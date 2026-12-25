@@ -158,9 +158,9 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`NewWaveEvent`](wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×4 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:213` |
 | [`ORCHESTRATION_DONE_TOOL`](wave/orchestrator.ts.md#interface-ORCHESTRATION_DONE_TOOL) | constant | ×1 | ×6 |  | `packages/agent-factory/src/wave/orchestrator.ts:77` |
 | [`OwnerNote`](wave/wave-record.ts.md#interface-OwnerNote) | type | ×1 | ×1 | An entry of a wave's closing that the owner sees, uses or must decide. | `packages/agent-factory/src/wave/wave-record.ts:109` |
-| [`Promotion`](wave/release-promotion.ts.md#interface-Promotion) | interface | ×1 | ×2 |  | `packages/agent-factory/src/wave/release-promotion.ts:31-44` |
+| [`Promotion`](wave/release-promotion.ts.md#interface-Promotion) | interface | ×1 | ×2 |  | `packages/agent-factory/src/wave/release-promotion.ts:32-45` |
 | [`RECENT_WAVES_MS`](wave/wave-store.ts.md#interface-RECENT_WAVES_MS) | constant | ×1 | ×1 | How long a final wave, from its last write, stays in the default listing and in its repository's index. | `packages/agent-factory/src/wave/wave-store.ts:167` |
-| [`ReleaseStatus`](wave/release-promotion.ts.md#interface-ReleaseStatus) | interface | ×1 | ×2 |  | `packages/agent-factory/src/wave/release-promotion.ts:46-62` |
+| [`ReleaseStatus`](wave/release-promotion.ts.md#interface-ReleaseStatus) | interface | ×1 | ×2 |  | `packages/agent-factory/src/wave/release-promotion.ts:47-63` |
 | [`RetryPlanSteps`](wave/wave-retry.ts.md#interface-RetryPlanSteps) | type | ×1 | ×1 | The plan steps of a retry. | `packages/agent-factory/src/wave/wave-retry.ts:30-34` |
 | [`RunPlace`](wave/wave-views.ts.md#interface-RunPlace) | type | ×1 | ×2 | Where a run belongs (contract wave-metrics-specification-39/runs). | `packages/agent-factory/src/wave/wave-views.ts:152` |
 | [`WatchedWorkspaces`](wave/wave-wait.ts.md#interface-WatchedWorkspaces) | type | ×1 | ×1 | The workspaces (exact ids) a `tasks.wait` watches, and the reader of their current view. | `packages/agent-factory/src/wave/wave-wait.ts:27` |
@@ -206,14 +206,14 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`proofGate`](wave/wave-proof-gate.ts.md#interface-proofGate) | function | ×1 | ×1 | Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed. | `packages/agent-factory/src/wave/wave-proof-gate.ts:24-33` |
 | [`queueMessage`](wave/wave-task-steps.ts.md#interface-queueMessage) | function | ×1 | ×1 | `tasks.message` to a wave's pending task: an `update` event holding the message with its sender line, which… | `packages/agent-factory/src/wave/wave-task-steps.ts:229-244` |
 | [`readContract`](wave/contracts.ts.md#interface-readContract) | function | ×1 | ×1 | The facts of the contract `name` (path -> text); an empty map when it does not exist, an error when it cannot be read. | `packages/agent-factory/src/wave/contracts.ts:98-119` |
-| [`releaseStatus`](wave/release-promotion.ts.md#interface-releaseStatus) | function | ×1 | ×1 | The current release against master's head of the factory's repository `repo`. | `packages/agent-factory/src/wave/release-promotion.ts:119-144` |
+| [`releaseStatus`](wave/release-promotion.ts.md#interface-releaseStatus) | function | ×1 | ×1 | The current release against master's head of the factory's repository `repo`. | `packages/agent-factory/src/wave/release-promotion.ts:120-146` |
 | [`removeTask`](wave/wave-task-steps.ts.md#interface-removeTask) | function | ×1 | ×1 | `tasks.remove`: its branch and record deleted under the task lock; `dropped` what `force` dropped, or null. | `packages/agent-factory/src/wave/wave-task-steps.ts:274-286` |
 | [`removeWaveWithTasks`](wave/wave-remove.ts.md#interface-removeWaveWithTasks) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-remove.ts:34-84` |
 | [`retryTask`](wave/wave-task-steps.ts.md#interface-retryTask) | function | ×1 | ×1 | `tasks.retry` but its message: the checked retry, then its wave poked. | `packages/agent-factory/src/wave/wave-task-steps.ts:257-260` |
 | [`retryWave`](wave/wave-retry.ts.md#interface-retryWave) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-retry.ts:51-96` |
 | [`scoutCallerOf`](wave/scout-caller.ts.md#interface-scoutCallerOf) | function | ×1 | ×1 | The caller of a scout started in `dir` (a real path), the store of its plan and the overrides of the wave whose models… | `packages/agent-factory/src/wave/scout-caller.ts:37-48` |
 | [`sessionPart`](wave/wave-views.ts.md#interface-sessionPart) | constant | ×1 | ×1 | What a row takes from a session file it has: its own calls, a session without a call has zero usage. | `packages/agent-factory/src/wave/wave-views.ts:149` |
-| [`startPromotion`](wave/release-promotion.ts.md#interface-startPromotion) | function | ×1 | ×1 | `release.promote`: starts the promotion of master's head of `repo`; answers it running. | `packages/agent-factory/src/wave/release-promotion.ts:156-169` |
+| [`startPromotion`](wave/release-promotion.ts.md#interface-startPromotion) | function | ×1 | ×1 | `release.promote`: starts the promotion of master's head of `repo`; answers it running. | `packages/agent-factory/src/wave/release-promotion.ts:158-171` |
 | [`syncedWaves`](wave/wave-sync.ts.md#interface-syncedWaves) | constant | ×1 | ×1 | The hooks of the waves for one sync run; `records` words what their orchestrators read of merged commits. | `packages/agent-factory/src/wave/wave-sync.ts:26-38` |
 | [`tagPrefix`](wave/wave-record.ts.md#interface-tagPrefix) | function | ×1 | ×1 | A milestone's tag prefix: the tag up to and including its last `/`; a one-segment tag: "". | `packages/agent-factory/src/wave/wave-record.ts:77-79` |
 | [`turnsTime`](wave/orchestrator-session.ts.md#interface-turnsTime) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/orchestrator-session.ts:111-113` |
@@ -675,7 +675,7 @@ export type OwnerNote
 
 An entry of a wave's closing that the owner sees, uses or must decide.
 
-**`Promotion`** · `packages/agent-factory/src/wave/release-promotion.ts:31-44` · interface · ×1 files · ×2 uses
+**`Promotion`** · `packages/agent-factory/src/wave/release-promotion.ts:32-45` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface Promotion
@@ -689,7 +689,7 @@ export const RECENT_WAVES_MS
 
 How long a final wave, from its last write, stays in the default listing and in its repository's index.
 
-**`ReleaseStatus`** · `packages/agent-factory/src/wave/release-promotion.ts:46-62` · interface · ×1 files · ×2 uses
+**`ReleaseStatus`** · `packages/agent-factory/src/wave/release-promotion.ts:47-63` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ReleaseStatus
@@ -1058,7 +1058,7 @@ export async function readContract(store: string, name: string, withIds = false)
 
 The facts of the contract `name` (path -> text); an empty map when it does not exist, an error when it cannot be read.
 
-**`releaseStatus`** · `packages/agent-factory/src/wave/release-promotion.ts:119-144` · function · ×1 files · ×1 uses
+**`releaseStatus`** · `packages/agent-factory/src/wave/release-promotion.ts:120-146` · function · ×1 files · ×1 uses
 
 ```ts
 export async function releaseStatus(repo: string): Promise<ReleaseStatus>
@@ -1110,7 +1110,7 @@ export const sessionPart
 
 What a row takes from a session file it has: its own calls, a session without a call has zero usage.
 
-**`startPromotion`** · `packages/agent-factory/src/wave/release-promotion.ts:156-169` · function · ×1 files · ×1 uses
+**`startPromotion`** · `packages/agent-factory/src/wave/release-promotion.ts:158-171` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startPromotion(repo: string, env: RunnerEnv): Promise<Promotion>

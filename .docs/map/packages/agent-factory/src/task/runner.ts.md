@@ -59,7 +59,7 @@ Facts:
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
-- [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/session-inbox.ts`](session-inbox.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](state.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](tasks.ts.md)

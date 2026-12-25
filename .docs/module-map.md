@@ -168,7 +168,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       └── workspace.ts                      The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in.
 │   └── tsconfig.json                             TypeScript settings for type-checking genai-host's source, tests and Pi extensions; nothing is compiled.
 ├── package.json                                  Joins genai-host and everything under packages/ into one bun workspace with a shared lockfile.
-├── packages/                                     Self-contained packages the app builds on: agent factory, agent control, model calls, stored knowledge, machine values.
+├── packages/                                     Self-contained packages the app builds on: agent factory and control, model calls, merging, stored knowledge and more.
 │   ├── agent-factory/                            The agent factory: runs coding agents in the background, checks their work and merges it into a repository.
 │   │   ├── .gitignore                            Keeps installed packages and local run output of the agent factory package out of git.
 │   │   ├── AGENTS.md                             The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats.
@@ -269,7 +269,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── central-test-kit.ts           Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three…
 │   │   │   │   ├── central.ts                    Central branches (contract central-branch): the one home of the concept, its terms and the rules its kinds differ in.
 │   │   │   │   ├── fork.ts                       Creates and removes central branches (contract central-branch): `forkCentral` and `cleanUpCentral`, for every kind.
-│   │   │   │   ├── land.ts                       Lands a central branch on its target (contract central-branch) through `mergeTask` of `task/merge.ts`, and does what…
+│   │   │   │   ├── land.ts                       Lands a central branch on its target (contract central-branch), and does what follows a landing: tells what lands on…
 │   │   │   │   ├── proof.ts                      The gate proof of a central branch or a target: `merge_gates` of the branch's `factory.yaml` run on its tip in a…
 │   │   │   │   └── sync.ts                       How a central branch follows its target (contracts central-branch and target-sync), deterministic and without a model.
 │   │   │   ├── cli.ts                            The `factory` command: runs any factory action from the shell and answers as text or JSON.
@@ -335,7 +335,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── pi-slot-host.ts               Launches an agent in a work folder's warm Pi process and records the launch, its waits and provider troubles.
 │   │   │   │   ├── pi-slots-folder.ts            Creates, resets and removes the reusable git worktrees agents work in, with or without installed dependencies.
 │   │   │   │   ├── pi-slots.ts                   Hands out the machine's limited set of agent work folders: who holds each, who waits, and which one to reuse or evict.
-│   │   │   │   ├── pool.ts                       The shared queue with numbered slots by which separate factory processes take turns on limited resources.
 │   │   │   │   └── reading-folders.ts            Hands out bare work folders to agents that only read code, apart from the folders coders work in.
 │   │   │   ├── release.ts                        Promotes, rolls back and reports releases: which built version of the factory this machine actually runs.
 │   │   │   ├── scenarios/                        Test support for running the whole agent factory end to end with real git and Pi, and the language model faked.
@@ -352,19 +351,20 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── insights.ts                   Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan.
 │   │   │   │   └── plan-report.ts                Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary.
 │   │   │   ├── task/                             Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch.
+│   │   │   │   ├── after-merge.ts                `hooks.after_merge` in the primary checkout: which changed files need them, running them, whether a run is owed.…
 │   │   │   │   ├── commit-writer.ts              Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff.
 │   │   │   │   ├── commitmsg.ts                  Defines the rules for the factory's commit messages and changelog entries: format, limits, prompts, parsing, fallback.
 │   │   │   │   ├── core-test-kit.ts              Shared test kit for the factory's process tests: temporary git repos, a scripted fake Pi agent and helpers.
 │   │   │   │   ├── gates.ts                      Runs a repository's gate commands (checks such as tests and lint) on a worktree and decides pass, flaky or fail.
 │   │   │   │   ├── land-hook.ts                  Does what follows a landing on a target branch: pushes it upstream and runs the repository's after-landing commands.
+│   │   │   │   ├── landing-commit.ts             Builds the commit a landing puts on the target from the gated head: the squash of a wave's commits, and the module map…
 │   │   │   │   ├── launch.ts                     Starts factory tasks in the background, sends messages to their agents, and stops or deletes them.
 │   │   │   │   ├── map-gaps.ts                   Finds where a change left the repository's map outdated: missing file headers, stale overviews, stale file notes.
-│   │   │   │   ├── merge-batch.ts                Batches of the merge queue (`merge.ts`): the merge whose turn it is tests itself and the merges waiting behind it as…
-│   │   │   │   ├── merge.ts                      Merges finished work into its target branch: commit, bring the target in, run merge gates, move the branch safely.
-│   │   │   │   ├── move-target.sh                Shell step that moves a target branch to a finished commit without losing uncommitted work in its checkout.
+│   │   │   │   ├── merge.ts                      Hands a landing to the merge queue and turns its answer into a result: merged, failed, conflict, gate failure and more.
 │   │   │   │   ├── ops.ts                        Carries out what happens to one factory task: start, retry, cancel, take a message, end a round, merge.
 │   │   │   │   ├── output-limits.ts              Decides when a task's agent has written too much output and must report or stop its round.
 │   │   │   │   ├── pipeline.ts                   Decides what follows a coder's turn: gates, change checks, feedback round, review or merge.
+│   │   │   │   ├── prepare-branch.ts             Prepares a branch for landing in its worktree: commits it, squashes it onto its base, brings the target in, drops…
 │   │   │   │   ├── review-browser.ts             Runs the reviewer's browser commands, confined to the preview of the change under review.
 │   │   │   │   ├── reviewer.ts                   Runs the reviewer agent on a diff and turns its answer into a checked verdict.
 │   │   │   │   ├── runner.ts                     Background process that runs a task's agent for one message in a leased worktree until the task rests.
@@ -470,7 +470,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── README.md                             Manual of harness-bridge: how apps run agents through it, configure roles and places, and serve tools to agents.
 │   │   ├── docs/                                 Background reading on harness-bridge's Pi engine: why it is built as it is and which Pi behaviour it depends on.
 │   │   │   └── pi-engine-audit.md                Audit of the Pi engine against Pi 1.11.0: why it runs Pi as child processes and which Pi behaviour it relies on.
-│   │   ├── package.json                          Package manifest of harness-bridge: its four public entries, check scripts and dependencies.
+│   │   ├── package.json                          Package manifest of harness-bridge: its five public entries, check scripts and dependencies.
 │   │   ├── src/                                  Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work.
 │   │   │   ├── conformance/                      Shared test kit that every engine adapter must pass to prove it runs coding agents as harness-bridge promises.
 │   │   │   │   ├── btw.ts                        Conformance tests that asking an agent a side question or for a handoff leaves its conversation unchanged.
@@ -605,183 +605,195 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── index.ts                          What TypeScript callers get of this machine's settings: the values, their sources and the error of a refused file.…
 │   │   │   └── reader.ts                         Reads the machine file and answers every entry's effective value and source.
 │   │   └── tsconfig.json                         ?
-│   └── memory-store/                             Package for what agents remember: file-based memory, repository map, memory about the user, exploration findings.
-│       ├── .gitignore                            Keeps run output and installed dependencies of the memory-store package out of git.
-│       ├── README.md                             Guide to memory-store, the file-based memory for agents: terms, command line, library and the plugins built on it.
-│       ├── apps/                                 Holds the desktop application of the memory-store package: a Linux window for browsing repository maps.
-│       │   └── repo-map-explorer/                Linux desktop app that shows the repository map explorer of a chosen server in a window of its own.
-│       │       ├── .gitignore                    Keeps the explorer desktop app's build output and generated files out of git.
-│       │       ├── Cargo.toml                    Rust package manifest of the repo-map explorer, the Linux desktop app around the explorer page.
-│       │       ├── build.rs                      Build step of the explorer desktop app: embeds its configuration and declares the commands pages may call.
-│       │       ├── capabilities/                 Permissions of the explorer desktop app: which app commands its own bundled page may call.
-│       │       │   └── default.json              Lists which app commands the explorer desktop app's own page may call.
-│       │       ├── mise.toml                     Toolchain versions and the build-and-install command of the explorer desktop app.
-│       │       ├── page/                         Web code bundled into the explorer desktop app: its server address page and the zoom script for every page.
-│       │       │   ├── address.ts                Turns a server address as the user pasted it into the exact page address the explorer app opens.
-│       │       │   ├── index.html                The explorer desktop app's own page, where the user enters the address of the repo-map server.
-│       │       │   ├── main.ts                   Script of the explorer app's start page: asks for the server address, stores it and opens the explorer.
-│       │       │   ├── shell.ts                  Script the explorer app runs in every page it shows, giving the window its zoom keys and Ctrl+wheel zoom.
-│       │       │   └── zoom.ts                   Decides which page zoom a key press or Ctrl+wheel step asks for in the explorer desktop app.
-│       │       ├── src/                          The native program of the explorer desktop app: its window, its settings and the guard over which pages it shows.
-│       │       │   └── main.rs                   The explorer desktop app itself: opens its one window, guards which pages it shows and keeps its settings.
-│       │       └── tauri.conf.json               Tauri configuration of the explorer desktop app: identity, page bundle, content security and packaging.
-│       ├── package.json                          Package manifest of memory-store: its two commands, five library entries, scripts and dependencies.
-│       ├── ts/                                   Stores agents' memory as plain files; repository map, user memory, changelog and exploration findings build on it.
-│       │   ├── changelog/                        Changelog library: records what landed on a repository's default branch, as a log and as a markdown file.
-│       │   │   └── index.ts                      Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
-│       │   ├── cli/                              The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
-│       │   │   └── main.ts                       The `memory-store` command, with which agents create, list, read and change their file-based memory.
-│       │   ├── exploration/                      Lets many agents record and judge problems they find in a repository, and renders the findings as a Markdown report.
-│       │   │   ├── cli.ts                        The `memory-store exploration` command: search a repository for problems, then judge, resolve and report findings.
-│       │   │   ├── index.ts                      Library through which many agents record, judge and resolve problems found in one repository, and get a report of them.
-│       │   │   ├── records.ts                    Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep.
-│       │   │   └── report.ts                     Renders the findings of a repository search as a Markdown report: confirmed ones in full, rejected ones in one line.
-│       │   ├── index.ts                          Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks.
-│       │   ├── lock.ts                           File locks that let only one process at a time write to a memory store or log.
-│       │   ├── log/                              Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.
-│       │   │   ├── index.ts                      Entry of the append-only log part of memory-store.
-│       │   │   └── records.ts                    Append-only logs of typed records: changes are kept as lines and the current state is replayed from them.
-│       │   ├── plugin-kit.ts                     The only door through which the repository map, user memory, changelog and exploration may use the memory-store core.
-│       │   ├── render/                           Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync.
-│       │   │   ├── sync.ts                       Makes a folder hold exactly a given set of generated pages, writing changed ones and removing leftovers.
-│       │   │   └── tree.ts                       Renders a tree of paths as nested bullets with a one-line description each.
-│       │   ├── repo_map/                         The repository map: describes what each file and directory of a repository is for, as a library, command and viewer.
-│       │   │   ├── DECISIONS.md                  Generated log of design decisions for the repository map, the memory store and the agent factory, with reasons.
-│       │   │   ├── README.md                     Reference manual of the repository map: storage, note and overview rules, library, commands, viewer and setup.
-│       │   │   ├── affected-tests.ts             Decides which test files a set of changed files can affect, or answers that all tests must run and why.
-│       │   │   ├── analysis/                     Source code analysis of repo-map: finds what each file defines, what it imports and which files those imports mean.
-│       │   │   │   ├── cache.ts                  On-disk cache of what parsing a source file yielded, so an unchanged file is not parsed again while its entry is kept.
-│       │   │   │   ├── extract.ts                Parses one source file and lifts out its definitions, imports and how often each imported name is used.
-│       │   │   │   ├── grammars.ts               Loads the tree-sitter parser and its language grammars, and hands out syntax trees and compiled queries.
-│       │   │   │   ├── index.ts                  Front door of source analysis: turns file contents into each file's imports, definitions and parse outcome.
-│       │   │   │   ├── languages/                Per-language rules by which repo-map finds definitions, imports and doc comments in Python, Rust and TypeScript.
-│       │   │   │   │   ├── comments.ts           Turns the doc comments directly above a definition into plain documentation text.
-│       │   │   │   │   ├── index.ts              Lists the programming languages repo-map can analyse and picks the right one for a file by its extension.
-│       │   │   │   │   ├── python.ts             Teaches source analysis to read Python: its definitions, imports, docstrings and module lookup.
-│       │   │   │   │   ├── rust.ts               Teaches source analysis to read Rust: its items, `use` and `mod` statements, doc comments and module lookup.
-│       │   │   │   │   ├── typescript.ts         Teaches source analysis to read TypeScript and JavaScript, with JSX: exports, imports, doc comments, path aliases.
-│       │   │   │   │   └── unit.ts               The contract a programming language must fulfil so that source analysis can read its files.
-│       │   │   │   ├── pool.ts                   Spreads the parsing of many files over worker threads, falling back to the calling thread.
-│       │   │   │   ├── resolve.ts                Maps the imports found in a file to files of the repository and builds the file's final analysis.
-│       │   │   │   ├── types.ts                  Defines the data shapes in which source analysis reports a file's imports, definitions and uses.
-│       │   │   │   └── worker.ts                 The program each parsing worker thread runs: it parses the files the pool sends and returns the results.
-│       │   │   ├── checks/                       Has agents check the map's notes and overviews against the source, and remembers what they checked and corrected.
-│       │   │   │   ├── check-pass.ts             Has agents that did not write the map's notes and overviews check them against the source and correct them.
-│       │   │   │   ├── records.ts                Remembers which pages of the repository map were checked, with which text and source, and which checks are still open.
-│       │   │   │   ├── types.ts                  Shared data shapes for checking the repository map's pages: page states, verdicts, corrections, options and outcomes.
-│       │   │   │   └── verdicts.ts               Reads a checking agent's report on map pages into typed verdicts and refuses a malformed one.
-│       │   │   ├── cli.ts                        Entry point of the `repo-map` command: picks the subcommand to run, or opens the map viewer.
-│       │   │   ├── cli/                          The subcommands of the `repo-map` command line tool: view, render and populate a map, or list affected tests.
-│       │   │   │   ├── affected-tests.ts         The `repo-map affected-tests` command: prints which test files a set of changed files can affect.
-│       │   │   │   ├── guidance.ts               The `repo-map guidance` command: prints the instructions someone writing map notes for a repository receives.
-│       │   │   │   ├── populate.ts               The `repo-map populate` command: has agents write and check the map's pages and, on request, explore the code.
-│       │   │   │   ├── render.ts                 The `repo-map render` command: writes a repository's map as markdown files.
-│       │   │   │   ├── repository.ts             Decides which repository a repo-map command means when given a name or a path.
-│       │   │   │   ├── test-support.ts           Test helpers that run the `repo-map` command, as a separate process or inside the test, and capture its output.
-│       │   │   │   └── visualize.ts              The default `repo-map` command: serves the map viewer in the browser or exports it as a static copy.
-│       │   │   ├── deploy/                       Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale.
-│       │   │   │   ├── repo-map-explorer.service  systemd user service that keeps the map viewer running for access over the Tailscale network.
-│       │   │   │   └── run-repo-map-explorer.sh  Runs the repo-map explorer for repo-map-explorer.service with the given options, plus the tailnet host it answers.
-│       │   │   ├── explore/                      Runs agents that explore a repository for problems and judge what was found, and remembers their jobs across aborts.
-│       │   │   │   ├── coupling.ts               Computes how a repository's folders depend on each other, from imports and from files that change together in git.
-│       │   │   │   ├── decoupling-pass.ts        Has agents examine a repository's folders for mixed concerns and missing boundaries, and records what they find.
-│       │   │   │   ├── findings.ts               The rules agents get for reporting problems in the code, the reader of their findings, and where these are stored.
-│       │   │   │   ├── judge-pass.ts             Has independent agents try to refute each reported problem and settle it as confirmed, rejected or duplicate.
-│       │   │   │   ├── recorded-jobs.ts          Runs exploring agents so that their work survives an aborted run: a later run collects what was left open.
-│       │   │   │   ├── records.ts                Remembers which agent explored what in a repository, so later runs skip finished work and collect open work.
-│       │   │   │   ├── types.ts                  Shared data shapes for exploring a repository with agents: recorded jobs, and options, plans and results of each pass.
-│       │   │   │   └── workflow-pass.ts          Has agents list a repository's main workflows and follow each through all modules, recording problems they find.
-│       │   │   ├── git.ts                        All git access of the repository map: lists files, reads them at a commit and finds what changed.
-│       │   │   ├── index.ts                      Public library surface of the repository map: what other packages can import from it.
-│       │   │   ├── module-map/                   Builds the module map, a repository's file tree with one line per file, and decides which files belong to it.
-│       │   │   │   ├── default.repomapignore     Default list of files left out of every repository's map, such as lockfiles, generated code and images.
-│       │   │   │   ├── index.ts                  Produces the module map: the repository's file tree with one summary line and note state per file.
-│       │   │   │   ├── module-lines.ts           Reads the comment at the top of a file and shortens it to the one line the map shows.
-│       │   │   │   ├── render.ts                 Formats the module map as an indented text tree and picks the lines of a map narrowed to some directories.
-│       │   │   │   ├── test-support.ts           Test helpers for repo-map: throwaway git repositories, temporary directories and commands played within the test.
-│       │   │   │   └── tree.ts                   Decides which files and folders of a repository belong to its map and which are left out.
-│       │   │   ├── notes/                        Reads, checks and stores the notes that describe each file of a repository, and decides whether a note is still valid.
-│       │   │   │   ├── guidance.ts               The instruction texts that tell agents how to write and read file notes and directory overviews.
-│       │   │   │   ├── interfaces.ts             Works out which names each file offers to others, who imports each one and how often it is used.
-│       │   │   │   ├── read.ts                   Reads files of the map with their notes, freshness state and import links, from the working tree or a commit.
-│       │   │   │   ├── render.ts                 Turns a file note into compact markdown for agents and for the rendered map pages people read.
-│       │   │   │   ├── snapshot.ts               Reads the whole map of a repository in one call, or only its directories with their overviews.
-│       │   │   │   ├── status.ts                 Decides whether a file's own note is current, stale, to be checked or missing; a moved file's note skips this rule.
-│       │   │   │   ├── types.ts                  The data shapes of file notes: states, notes, file views, interface rows, whole-map snapshots and write requests.
-│       │   │   │   ├── versions.ts               Stores every version of each file's note in an append-only log per file, and picks the one that fits a file's content.
-│       │   │   │   └── write.ts                  Checks and stores new file notes, one or many per call, and confirms existing ones against a file's present content.
-│       │   │   ├── pages/                        Reads, checks and stores the overview of each directory, and decides when an overview is out of date.
-│       │   │   │   ├── overviews.ts              Stores every version of each directory's overview in an append-only log per directory, and picks the one that fits.
-│       │   │   │   ├── page.ts                   Reads a directory's page (overview, files with notes, subdirectories) and checks and stores new overviews.
-│       │   │   │   ├── render.ts                 Turns a directory's overview into markdown; agents see it when their overview write names an outdated base.
-│       │   │   │   └── staleness.ts              The one rule that decides whether a directory's overview is out of date, and why.
-│       │   │   ├── populate/                     The `repo-map populate` command: has agents write and check a repository's map and, on request, explore its code.
-│       │   │   │   ├── fan-out.ts                Chooses the files that need a note and has scouts (read-only agents) write the notes, one scout per group of files.
-│       │   │   │   ├── overview-pass.ts          Has scouts (read-only agents) write the directory overviews of a populate run, from the deepest level up.
-│       │   │   │   ├── populate.ts               Runs `repo-map populate`: has a map's pages written and checked, the code explored on request, and the map rendered.
-│       │   │   │   ├── report.ts                 Formats what `repo-map populate` prints: the preview of a dry run and the final report of a run.
-│       │   │   │   ├── test-support.ts           Test helpers that play the agent factory and Repomix, and the agents that write and check a map.
-│       │   │   │   └── types.ts                  The data shapes only the steps of a populate run share: the outcome of a notes group and the names of the passes.
-│       │   │   ├── render/                       Writes a repository's map as linked markdown pages, by default into its `.docs` folder.
-│       │   │   │   ├── pages.ts                  Builds the text of every markdown page of a repository's rendered map: the module map, one per directory and file.
-│       │   │   │   └── render.ts                 Writes a repository's map as markdown files into an output directory, by default the repository's `.docs`.
-│       │   │   ├── scouting/                     The shared kit for giving work to scouts, the read-only agents that write, check and explore a repository's map.
-│       │   │   │   ├── directory-views.ts        What a scout that writes or checks overviews is shown of a directory: its view text, the text's estimated tokens and…
-│       │   │   │   ├── measure.ts                Measure: how many Repomix tokens each of the given files is, and whether a path lies in a run's scope.
-│       │   │   │   ├── pack.ts                   Packs a group's files for a scout: a header of each file's repo-map content hash, then Repomix's xml pack, delivered as…
-│       │   │   │   ├── report-block.ts           The JSON block a scout ends its report with: the rules that ask for it, and the readers of the block and its values.
-│       │   │   │   ├── scout-rounds.ts           The scout engine: starts scouts through the factory command, waits for each to end, checks every job through its pass…
-│       │   │   │   ├── split.ts                  Pure split of measured files into scout groups near a token target.
-│       │   │   │   └── types.ts                  Shapes the scouting modules and their callers pass around (types only, no behaviour).
-│       │   │   ├── store.ts                      Finds where a repository's map is stored, remembers which repositories have one and reads its logs safely.
-│       │   │   ├── types.ts                      Shared data shapes of directory pages and overviews, and the repository map's own error type with its codes.
-│       │   │   ├── views/                        Computes what the map shows for the whole repository, a directory or a file, and formats it as text.
-│       │   │   │   ├── render.ts                 Turns the repository index and the map's directory and file views into compact markdown for agents and people.
-│       │   │   │   ├── types.ts                  Defines the data shapes of the map's index and of directory and file views at each detail level.
-│       │   │   │   └── views.ts                  Computes what the map shows for the repository index and for a directory or file at each detail level.
-│       │   │   └── visualize/                    The map viewer: a web page for browsing repository maps, served locally or saved as a copy that opens from disk.
-│       │   │       ├── assets.ts                 Loads the map viewer's page, bundled browser script, stylesheet, fonts and vendored libraries into memory.
-│       │   │       ├── client-lib.ts             Shared pure helpers of the map viewer: URL fragments, state colours, escaping, start page summaries and entries.
-│       │   │       ├── client.ts                 Starts the map viewer in the browser: mounts its panels and runs the start page, top bar status and messages.
-│       │   │       ├── client/                   Browser code of the map explorer, the web page for browsing a repository's map as a picture, a file tree and pages.
-│       │   │       │   ├── app.ts                The map explorer page's central store: shown repository, selection, theme, URL navigation and live graph reload.
-│       │   │       │   ├── canvas-lib.ts         Computes the explorer canvas's circle layout, folding, import neighbourhoods and label choice, without a browser.
-│       │   │       │   ├── canvas.css            Styles the explorer's canvas area: drawing surface, fit/imports/focus controls, legend and hint.
-│       │   │       │   ├── canvas.ts             The explorer's centre canvas: draws the repository as zoomable nested circles with imports, legend and focus mode.
-│       │   │       │   ├── data.ts               Loads the explorer's data, from the document embedded in a static copy or from the server's API.
-│       │   │       │   ├── dom.ts                Small DOM helpers of the explorer page, among them the one place where HTML is inserted into it.
-│       │   │       │   ├── palette-lib.ts        Ranks files and directories for a search query in the explorer and builds the result rows with matches marked.
-│       │   │       │   ├── palette.css           Styles the explorer's search overlay: backdrop, card, search field, result rows and status line.
-│       │   │       │   ├── palette.ts            The explorer's search overlay (Ctrl+K): finds files and directories as you type and selects the chosen one.
-│       │   │       │   ├── shell.ts              The explorer page's frame: top bar buttons, collapsible sidebar and the closable, resizable page panel.
-│       │   │       │   ├── sidebar-lib.ts        Turns a repository graph into the explorer sidebar's file tree and the rows visible for a set of open directories.
-│       │   │       │   ├── sidebar.css           Styles the explorer's sidebar: repository switcher, search button and file tree.
-│       │   │       │   ├── sidebar.ts            The explorer's left sidebar: repository switcher, search button and the repository's file tree.
-│       │   │       │   ├── test-fixtures.ts      Sample graph nodes, a small graph and a file note for the tests of the explorer's browser logic.
-│       │   │       │   ├── wiki-lib.ts           Builds the HTML of a file's or directory's page in the explorer: state, note or overview, imports and interfaces.
-│       │   │       │   ├── wiki.css              Styles the explorer's page panel: page head, sections, path lists, interface rows and rendered markdown.
-│       │   │       │   └── wiki.ts               The explorer's right panel: loads and shows the map's page of the selected file or directory.
-│       │   │       ├── export.ts                 Writes a static copy of the map viewer to a directory, so a map can be opened from disk without a server.
-│       │   │       ├── graph.ts                  Builds the map viewer's data: a repository's graph and summary, each file's or directory's page, and the search index.
-│       │   │       ├── page.ts                   The map viewer's HTML page, in a served and a static variant, with its content security policy.
-│       │   │       ├── server.ts                 The map viewer's local web server: serves the page, its assets and the map data of every known, available repository.
-│       │   │       ├── styles.css                The map viewer's base stylesheet: light and dark design tokens, page layout, top bar, start page and messages.
-│       │   │       └── types.ts                  Defines the data shapes the map viewer's server, static copy and browser code exchange.
-│       │   ├── store/                            Library that keeps agents' memories as files on disk: finds, checks, reads and changes them safely.
-│       │   │   ├── index.ts                      Public surface of the memory store: which reading, listing and writing operations the rest of the package may use.
-│       │   │   ├── memory.ts                     Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and which facts are live.
-│       │   │   ├── paths.ts                      Decides which paths in the memory store are valid and where they lie on disk, and keeps access inside the root.
-│       │   │   ├── read.ts                       Lists and reads memory stores: their memories, documents and logs, as data or as text for agents.
-│       │   │   └── write.ts                      Changes memory stores: creates them and applies batches of fact and document edits under one lock.
-│       │   ├── user_memory/                      Long-term memory about the user: a tree of topics with lasting facts that agents read and edit through tools.
-│       │   │   ├── edit.ts                       Applies every change to the user's memory topics: adding, changing, moving, removing and purging facts and topics.
-│       │   │   ├── index.ts                      Library entry of the user memory: the reads, edits, agent tools and prompt block other packages may import.
-│       │   │   ├── lines.ts                      Formats what agents see of the user memory: the topic tree, a topic's facts and the result line of each edit.
-│       │   │   ├── prompt.ts                     Holds the rules telling agents when and how to remember, and builds the memory part of a thread's prompt.
-│       │   │   ├── tools.ts                      Defines the four tools through which agents list, read, save and edit the user memory, and runs their calls.
-│       │   │   └── topics.ts                     Defines what a user memory topic is, where it lies on disk and how it is read from its log.
-│       │   └── util.ts                           Shared basics of the memory-store library: its error type, tolerant JSON-lines reading and safe file writes.
-│       └── tsconfig.json                         Type-check settings for memory-store and the web page of its explorer app.
+│   ├── memory-store/                             Package for what agents remember: file-based memory, repository map, memory about the user, exploration findings.
+│   │   ├── .gitignore                            Keeps run output and installed dependencies of the memory-store package out of git.
+│   │   ├── README.md                             Guide to memory-store, the file-based memory for agents: terms, command line, library and the plugins built on it.
+│   │   ├── apps/                                 Holds the desktop application of the memory-store package: a Linux window for browsing repository maps.
+│   │   │   └── repo-map-explorer/                Linux desktop app that shows the repository map explorer of a chosen server in a window of its own.
+│   │   │       ├── .gitignore                    Keeps the explorer desktop app's build output and generated files out of git.
+│   │   │       ├── Cargo.toml                    Rust package manifest of the repo-map explorer, the Linux desktop app around the explorer page.
+│   │   │       ├── build.rs                      Build step of the explorer desktop app: embeds its configuration and declares the commands pages may call.
+│   │   │       ├── capabilities/                 Permissions of the explorer desktop app: which app commands its own bundled page may call.
+│   │   │       │   └── default.json              Lists which app commands the explorer desktop app's own page may call.
+│   │   │       ├── mise.toml                     Toolchain versions and the build-and-install command of the explorer desktop app.
+│   │   │       ├── page/                         Web code bundled into the explorer desktop app: its server address page and the zoom script for every page.
+│   │   │       │   ├── address.ts                Turns a server address as the user pasted it into the exact page address the explorer app opens.
+│   │   │       │   ├── index.html                The explorer desktop app's own page, where the user enters the address of the repo-map server.
+│   │   │       │   ├── main.ts                   Script of the explorer app's start page: asks for the server address, stores it and opens the explorer.
+│   │   │       │   ├── shell.ts                  Script the explorer app runs in every page it shows, giving the window its zoom keys and Ctrl+wheel zoom.
+│   │   │       │   └── zoom.ts                   Decides which page zoom a key press or Ctrl+wheel step asks for in the explorer desktop app.
+│   │   │       ├── src/                          The native program of the explorer desktop app: its window, its settings and the guard over which pages it shows.
+│   │   │       │   └── main.rs                   The explorer desktop app itself: opens its one window, guards which pages it shows and keeps its settings.
+│   │   │       └── tauri.conf.json               Tauri configuration of the explorer desktop app: identity, page bundle, content security and packaging.
+│   │   ├── package.json                          Package manifest of memory-store: its two commands, six library entries, scripts and dependencies.
+│   │   ├── ts/                                   Stores agents' memory as plain files; repository map, user memory, changelog and exploration findings build on it.
+│   │   │   ├── changelog/                        Changelog library: records what landed on a repository's default branch, as a log and as a markdown file.
+│   │   │   │   └── index.ts                      Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
+│   │   │   ├── cli/                              The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
+│   │   │   │   └── main.ts                       The `memory-store` command, with which agents create, list, read and change their file-based memory.
+│   │   │   ├── exploration/                      Lets many agents record and judge problems they find in a repository, and renders the findings as a Markdown report.
+│   │   │   │   ├── cli.ts                        The `memory-store exploration` command: search a repository for problems, then judge, resolve and report findings.
+│   │   │   │   ├── index.ts                      Library through which many agents record, judge and resolve problems found in one repository, and get a report of them.
+│   │   │   │   ├── records.ts                    Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep.
+│   │   │   │   └── report.ts                     Renders the findings of a repository search as a Markdown report: confirmed ones in full, rejected ones in one line.
+│   │   │   ├── index.ts                          Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks.
+│   │   │   ├── lock.ts                           File locks that let only one process at a time write to a memory store or log.
+│   │   │   ├── log/                              Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.
+│   │   │   │   ├── index.ts                      Entry of the append-only log part of memory-store.
+│   │   │   │   └── records.ts                    Append-only logs of typed records: changes are kept as lines and the current state is replayed from them.
+│   │   │   ├── plugin-kit.ts                     The only door through which the repository map, user memory, changelog and exploration may use the memory-store core.
+│   │   │   ├── render/                           Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync.
+│   │   │   │   ├── sync.ts                       Makes a folder hold exactly a given set of generated pages, writing changed ones and removing leftovers.
+│   │   │   │   └── tree.ts                       Renders a tree of paths as nested bullets with a one-line description each.
+│   │   │   ├── repo_map/                         The repository map: describes what each file and directory of a repository is for, as a library, command and viewer.
+│   │   │   │   ├── DECISIONS.md                  Generated log of design decisions for the repository map, the memory store and the agent factory, with reasons.
+│   │   │   │   ├── README.md                     Reference manual of the repository map: storage, note and overview rules, library, commands, viewer and setup.
+│   │   │   │   ├── affected-tests.ts             Decides which test files a set of changed files can affect, or answers that all tests must run and why.
+│   │   │   │   ├── analysis/                     Source code analysis of repo-map: finds what each file defines, what it imports and which files those imports mean.
+│   │   │   │   │   ├── cache.ts                  On-disk cache of what parsing a source file yielded, so an unchanged file is not parsed again while its entry is kept.
+│   │   │   │   │   ├── extract.ts                Parses one source file and lifts out its definitions, imports and how often each imported name is used.
+│   │   │   │   │   ├── grammars.ts               Loads the tree-sitter parser and its language grammars, and hands out syntax trees and compiled queries.
+│   │   │   │   │   ├── index.ts                  Front door of source analysis: turns file contents into each file's imports, definitions and parse outcome.
+│   │   │   │   │   ├── languages/                Per-language rules by which repo-map finds definitions, imports and doc comments in Python, Rust and TypeScript.
+│   │   │   │   │   │   ├── comments.ts           Turns the doc comments directly above a definition into plain documentation text.
+│   │   │   │   │   │   ├── index.ts              Lists the programming languages repo-map can analyse and picks the right one for a file by its extension.
+│   │   │   │   │   │   ├── python.ts             Teaches source analysis to read Python: its definitions, imports, docstrings and module lookup.
+│   │   │   │   │   │   ├── rust.ts               Teaches source analysis to read Rust: its items, `use` and `mod` statements, doc comments and module lookup.
+│   │   │   │   │   │   ├── typescript.ts         Teaches source analysis to read TypeScript and JavaScript, with JSX: exports, imports, doc comments, path aliases.
+│   │   │   │   │   │   └── unit.ts               The contract a programming language must fulfil so that source analysis can read its files.
+│   │   │   │   │   ├── pool.ts                   Spreads the parsing of many files over worker threads, falling back to the calling thread.
+│   │   │   │   │   ├── resolve.ts                Maps the imports found in a file to files of the repository and builds the file's final analysis.
+│   │   │   │   │   ├── types.ts                  Defines the data shapes in which source analysis reports a file's imports, definitions and uses.
+│   │   │   │   │   └── worker.ts                 The program each parsing worker thread runs: it parses the files the pool sends and returns the results.
+│   │   │   │   ├── checks/                       Has agents check the map's notes and overviews against the source, and remembers what they checked and corrected.
+│   │   │   │   │   ├── check-pass.ts             Has agents that did not write the map's notes and overviews check them against the source and correct them.
+│   │   │   │   │   ├── records.ts                Remembers which pages of the repository map were checked, with which text and source, and which checks are still open.
+│   │   │   │   │   ├── types.ts                  Shared data shapes for checking the repository map's pages: page states, verdicts, corrections, options and outcomes.
+│   │   │   │   │   └── verdicts.ts               Reads a checking agent's report on map pages into typed verdicts and refuses a malformed one.
+│   │   │   │   ├── cli.ts                        Entry point of the `repo-map` command: picks the subcommand to run, or opens the map viewer.
+│   │   │   │   ├── cli/                          The subcommands of the `repo-map` command line tool: view, render and populate a map, or list affected tests.
+│   │   │   │   │   ├── affected-tests.ts         The `repo-map affected-tests` command: prints which test files a set of changed files can affect.
+│   │   │   │   │   ├── guidance.ts               The `repo-map guidance` command: prints the instructions someone writing map notes for a repository receives.
+│   │   │   │   │   ├── populate.ts               The `repo-map populate` command: has agents write and check the map's pages and, on request, explore the code.
+│   │   │   │   │   ├── render.ts                 The `repo-map render` command: writes a repository's map as markdown files.
+│   │   │   │   │   ├── repository.ts             Decides which repository a repo-map command means when given a name or a path.
+│   │   │   │   │   ├── test-support.ts           Test helpers that run the `repo-map` command, as a separate process or inside the test, and capture its output.
+│   │   │   │   │   └── visualize.ts              The default `repo-map` command: serves the map viewer in the browser or exports it as a static copy.
+│   │   │   │   ├── deploy/                       Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale.
+│   │   │   │   │   ├── repo-map-explorer.service  systemd user service that keeps the map viewer running for access over the Tailscale network.
+│   │   │   │   │   └── run-repo-map-explorer.sh  Runs the repo-map explorer for repo-map-explorer.service with the given options, plus the tailnet host it answers.
+│   │   │   │   ├── explore/                      Runs agents that explore a repository for problems and judge what was found, and remembers their jobs across aborts.
+│   │   │   │   │   ├── coupling.ts               Computes how a repository's folders depend on each other, from imports and from files that change together in git.
+│   │   │   │   │   ├── decoupling-pass.ts        Has agents examine a repository's folders for mixed concerns and missing boundaries, and records what they find.
+│   │   │   │   │   ├── findings.ts               The rules agents get for reporting problems in the code, the reader of their findings, and where these are stored.
+│   │   │   │   │   ├── judge-pass.ts             Has independent agents try to refute each reported problem and settle it as confirmed, rejected or duplicate.
+│   │   │   │   │   ├── recorded-jobs.ts          Runs exploring agents so that their work survives an aborted run: a later run collects what was left open.
+│   │   │   │   │   ├── records.ts                Remembers which agent explored what in a repository, so later runs skip finished work and collect open work.
+│   │   │   │   │   ├── types.ts                  Shared data shapes for exploring a repository with agents: recorded jobs, and options, plans and results of each pass.
+│   │   │   │   │   └── workflow-pass.ts          Has agents list a repository's main workflows and follow each through all modules, recording problems they find.
+│   │   │   │   ├── git.ts                        All git access of the repository map: lists files, reads them at a commit and finds what changed.
+│   │   │   │   ├── index.ts                      Public library surface of the repository map: what other packages can import from it.
+│   │   │   │   ├── module-map/                   Builds the module map, a repository's file tree with one line per file, and decides which files belong to it.
+│   │   │   │   │   ├── default.repomapignore     Default list of files left out of every repository's map, such as lockfiles, generated code and images.
+│   │   │   │   │   ├── index.ts                  Produces the module map: the repository's file tree with one summary line and note state per file.
+│   │   │   │   │   ├── module-lines.ts           Reads the comment at the top of a file and shortens it to the one line the map shows.
+│   │   │   │   │   ├── render.ts                 Formats the module map as an indented text tree and picks the lines of a map narrowed to some directories.
+│   │   │   │   │   ├── test-support.ts           Test helpers for repo-map: throwaway git repositories, temporary directories and commands played within the test.
+│   │   │   │   │   └── tree.ts                   Decides which files and folders of a repository belong to its map and which are left out.
+│   │   │   │   ├── notes/                        Reads, checks and stores the notes that describe each file of a repository, and decides whether a note is still valid.
+│   │   │   │   │   ├── guidance.ts               The instruction texts that tell agents how to write and read file notes and directory overviews.
+│   │   │   │   │   ├── interfaces.ts             Works out which names each file offers to others, who imports each one and how often it is used.
+│   │   │   │   │   ├── read.ts                   Reads files of the map with their notes, freshness state and import links, from the working tree or a commit.
+│   │   │   │   │   ├── render.ts                 Turns a file note into compact markdown for agents and for the rendered map pages people read.
+│   │   │   │   │   ├── snapshot.ts               Reads the whole map of a repository in one call, or only its directories with their overviews.
+│   │   │   │   │   ├── status.ts                 Decides whether a file's own note is current, stale, to be checked or missing; a moved file's note skips this rule.
+│   │   │   │   │   ├── types.ts                  The data shapes of file notes: states, notes, file views, interface rows, whole-map snapshots and write requests.
+│   │   │   │   │   ├── versions.ts               Stores every version of each file's note in an append-only log per file, and picks the one that fits a file's content.
+│   │   │   │   │   └── write.ts                  Checks and stores new file notes, one or many per call, and confirms existing ones against a file's present content.
+│   │   │   │   ├── pages/                        Reads, checks and stores the overview of each directory, and decides when an overview is out of date.
+│   │   │   │   │   ├── overviews.ts              Stores every version of each directory's overview in an append-only log per directory, and picks the one that fits.
+│   │   │   │   │   ├── page.ts                   Reads a directory's page (overview, files with notes, subdirectories) and checks and stores new overviews.
+│   │   │   │   │   ├── render.ts                 Turns a directory's overview into markdown; agents see it when their overview write names an outdated base.
+│   │   │   │   │   └── staleness.ts              The one rule that decides whether a directory's overview is out of date, and why.
+│   │   │   │   ├── populate/                     The `repo-map populate` command: has agents write and check a repository's map and, on request, explore its code.
+│   │   │   │   │   ├── fan-out.ts                Chooses the files that need a note and has scouts (read-only agents) write the notes, one scout per group of files.
+│   │   │   │   │   ├── overview-pass.ts          Has scouts (read-only agents) write the directory overviews of a populate run, from the deepest level up.
+│   │   │   │   │   ├── populate.ts               Runs `repo-map populate`: has a map's pages written and checked, the code explored on request, and the map rendered.
+│   │   │   │   │   ├── report.ts                 Formats what `repo-map populate` prints: the preview of a dry run and the final report of a run.
+│   │   │   │   │   ├── test-support.ts           Test helpers that play the agent factory and Repomix, and the agents that write and check a map.
+│   │   │   │   │   └── types.ts                  The data shapes only the steps of a populate run share: the outcome of a notes group and the names of the passes.
+│   │   │   │   ├── render/                       Writes a repository's map as linked markdown pages, by default into its `.docs` folder.
+│   │   │   │   │   ├── pages.ts                  Builds the text of every markdown page of a repository's rendered map: the module map, one per directory and file.
+│   │   │   │   │   └── render.ts                 Writes a repository's map as markdown files into an output directory, by default the repository's `.docs`.
+│   │   │   │   ├── scouting/                     The shared kit for giving work to scouts, the read-only agents that write, check and explore a repository's map.
+│   │   │   │   │   ├── directory-views.ts        What a scout that writes or checks overviews is shown of a directory: its view text, the text's estimated tokens and…
+│   │   │   │   │   ├── measure.ts                Measure: how many Repomix tokens each of the given files is, and whether a path lies in a run's scope.
+│   │   │   │   │   ├── pack.ts                   Packs a group's files for a scout: a header of each file's repo-map content hash, then Repomix's xml pack, delivered as…
+│   │   │   │   │   ├── report-block.ts           The JSON block a scout ends its report with: the rules that ask for it, and the readers of the block and its values.
+│   │   │   │   │   ├── scout-rounds.ts           The scout engine: starts scouts through the factory command, waits for each to end, checks every job through its pass…
+│   │   │   │   │   ├── split.ts                  Pure split of measured files into scout groups near a token target.
+│   │   │   │   │   └── types.ts                  Shapes the scouting modules and their callers pass around (types only, no behaviour).
+│   │   │   │   ├── store.ts                      Finds where a repository's map is stored, remembers which repositories have one and reads its logs safely.
+│   │   │   │   ├── types.ts                      Shared data shapes of directory pages and overviews, and the repository map's own error type with its codes.
+│   │   │   │   ├── views/                        Computes what the map shows for the whole repository, a directory or a file, and formats it as text.
+│   │   │   │   │   ├── render.ts                 Turns the repository index and the map's directory and file views into compact markdown for agents and people.
+│   │   │   │   │   ├── types.ts                  Defines the data shapes of the map's index and of directory and file views at each detail level.
+│   │   │   │   │   └── views.ts                  Computes what the map shows for the repository index and for a directory or file at each detail level.
+│   │   │   │   └── visualize/                    The map viewer: a web page for browsing repository maps, served locally or saved as a copy that opens from disk.
+│   │   │   │       ├── assets.ts                 Loads the map viewer's page, bundled browser script, stylesheet, fonts and vendored libraries into memory.
+│   │   │   │       ├── client-lib.ts             Shared pure helpers of the map viewer: URL fragments, state colours, escaping, start page summaries and entries.
+│   │   │   │       ├── client.ts                 Starts the map viewer in the browser: mounts its panels and runs the start page, top bar status and messages.
+│   │   │   │       ├── client/                   Browser code of the map explorer, the web page for browsing a repository's map as a picture, a file tree and pages.
+│   │   │   │       │   ├── app.ts                The map explorer page's central store: shown repository, selection, theme, URL navigation and live graph reload.
+│   │   │   │       │   ├── canvas-lib.ts         Computes the explorer canvas's circle layout, folding, import neighbourhoods and label choice, without a browser.
+│   │   │   │       │   ├── canvas.css            Styles the explorer's canvas area: drawing surface, fit/imports/focus controls, legend and hint.
+│   │   │   │       │   ├── canvas.ts             The explorer's centre canvas: draws the repository as zoomable nested circles with imports, legend and focus mode.
+│   │   │   │       │   ├── data.ts               Loads the explorer's data, from the document embedded in a static copy or from the server's API.
+│   │   │   │       │   ├── dom.ts                Small DOM helpers of the explorer page, among them the one place where HTML is inserted into it.
+│   │   │   │       │   ├── palette-lib.ts        Ranks files and directories for a search query in the explorer and builds the result rows with matches marked.
+│   │   │   │       │   ├── palette.css           Styles the explorer's search overlay: backdrop, card, search field, result rows and status line.
+│   │   │   │       │   ├── palette.ts            The explorer's search overlay (Ctrl+K): finds files and directories as you type and selects the chosen one.
+│   │   │   │       │   ├── shell.ts              The explorer page's frame: top bar buttons, collapsible sidebar and the closable, resizable page panel.
+│   │   │   │       │   ├── sidebar-lib.ts        Turns a repository graph into the explorer sidebar's file tree and the rows visible for a set of open directories.
+│   │   │   │       │   ├── sidebar.css           Styles the explorer's sidebar: repository switcher, search button and file tree.
+│   │   │   │       │   ├── sidebar.ts            The explorer's left sidebar: repository switcher, search button and the repository's file tree.
+│   │   │   │       │   ├── test-fixtures.ts      Sample graph nodes, a small graph and a file note for the tests of the explorer's browser logic.
+│   │   │   │       │   ├── wiki-lib.ts           Builds the HTML of a file's or directory's page in the explorer: state, note or overview, imports and interfaces.
+│   │   │   │       │   ├── wiki.css              Styles the explorer's page panel: page head, sections, path lists, interface rows and rendered markdown.
+│   │   │   │       │   └── wiki.ts               The explorer's right panel: loads and shows the map's page of the selected file or directory.
+│   │   │   │       ├── export.ts                 Writes a static copy of the map viewer to a directory, so a map can be opened from disk without a server.
+│   │   │   │       ├── graph.ts                  Builds the map viewer's data: a repository's graph and summary, each file's or directory's page, and the search index.
+│   │   │   │       ├── page.ts                   The map viewer's HTML page, in a served and a static variant, with its content security policy.
+│   │   │   │       ├── server.ts                 The map viewer's local web server: serves the page, its assets and the map data of every known, available repository.
+│   │   │   │       ├── styles.css                The map viewer's base stylesheet: light and dark design tokens, page layout, top bar, start page and messages.
+│   │   │   │       └── types.ts                  Defines the data shapes the map viewer's server, static copy and browser code exchange.
+│   │   │   ├── slot-pool.ts                      The one slot queue (`memory-store/slot-pool`): the factory's pi-slots and reading folders and the merge queues are…
+│   │   │   ├── store/                            Library that keeps agents' memories as files on disk: finds, checks, reads and changes them safely.
+│   │   │   │   ├── index.ts                      Public surface of the memory store: which reading, listing and writing operations the rest of the package may use.
+│   │   │   │   ├── memory.ts                     Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and which facts are live.
+│   │   │   │   ├── paths.ts                      Decides which paths in the memory store are valid and where they lie on disk, and keeps access inside the root.
+│   │   │   │   ├── read.ts                       Lists and reads memory stores: their memories, documents and logs, as data or as text for agents.
+│   │   │   │   └── write.ts                      Changes memory stores: creates them and applies batches of fact and document edits under one lock.
+│   │   │   ├── user_memory/                      Long-term memory about the user: a tree of topics with lasting facts that agents read and edit through tools.
+│   │   │   │   ├── edit.ts                       Applies every change to the user's memory topics: adding, changing, moving, removing and purging facts and topics.
+│   │   │   │   ├── index.ts                      Library entry of the user memory: the reads, edits, agent tools and prompt block other packages may import.
+│   │   │   │   ├── lines.ts                      Formats what agents see of the user memory: the topic tree, a topic's facts and the result line of each edit.
+│   │   │   │   ├── prompt.ts                     Holds the rules telling agents when and how to remember, and builds the memory part of a thread's prompt.
+│   │   │   │   ├── tools.ts                      Defines the four tools through which agents list, read, save and edit the user memory, and runs their calls.
+│   │   │   │   └── topics.ts                     Defines what a user memory topic is, where it lies on disk and how it is read from its log.
+│   │   │   └── util.ts                           Shared basics of the memory-store library: its error type, tolerant JSON-lines reading and safe file writes.
+│   │   └── tsconfig.json                         Type-check settings for memory-store and the web page of its explorer app.
+│   └── merge-queue/                              ?
+│       ├── README.md                             ?
+│       ├── package.json                          ?
+│       ├── src/                                  ?
+│       │   ├── batch.ts                          Batches of the merge queue (`queue.ts`): the merge whose turn it is tests itself and the merges waiting behind it as…
+│       │   ├── commands.ts                       The commands the package runs through its caller, which decides how they are spawned and cancelled. The types are…
+│       │   ├── index.ts                          merge-queue: how work lands on a branch of a git repository.
+│       │   ├── move-target.sh                    Moves a branch to a commit; `move.ts` (`moveBranch`) runs it under the merge lock. Arguments: $1 primary checkout, $2…
+│       │   ├── move.ts                           Moves a branch by compare and swap under the repository's merge lock, without a turn in any queue.
+│       │   └── queue.ts                          A merge in the queue of its target branch: waits for its turn, then prepares, checks (`batch.ts`), seals and moves the…
+│       └── tsconfig.json                         ?
 ├── pi-extensions/                                Add-ons for Pi, the coding agent program: open files an agent changed, and wake terminal Pi on tool events.
 │   ├── README.md                                 Guide to the repository's Pi extensions, mainly how to connect terminal Pi to gigachad's tool server.
 │   ├── files.ts                                  Pi extension adding `/files`: pick a file the agent changed in this session and open it.
@@ -1079,7 +1091,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ContextUsage.tsx              Shows in the top bar how much of the model's context window the chat's last turn used.
 │   │   │   │   ├── EnabledToolsContext.tsx       Keeps which tools the model may call in each tab's chat, and remembers the last choice for new chats.
 │   │   │   │   ├── attachToComposer.ts           Attaches an existing file to the chat composer as a live reference to its source.
-│   │   │   │   ├── attachments.ts                The rules for chat attachments: what the model reads of them, their URLs, refreshing referenced files, deleting uploads.
+│   │   │   │   ├── attachments.ts                The chat's side of attachments: what the model reads of them, their URLs, the request and deleting uploads.
 │   │   │   │   ├── chatStore.ts                  Holds one tab's chat messages and usage, and streams the model's reply into them.
 │   │   │   │   ├── composer/                     The message box of desktop chats and agents: draft text, attachments, drawings, staged text, suggestions and sending.
 │   │   │   │   │   ├── AttachmentChip.tsx        The small pill above the message box that stands for one attachment, with preview, remove and on/off.
@@ -1413,7 +1425,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useNotebookFile.ts            Loads a notebook file, saves the editor's changes to it and merges in changes others write to disk.
 │   │   │   │   ├── useNotebookKernel.ts          Has the backend start or reuse the kernel of an open notebook and lets the user switch to another environment.
 │   │   │   │   └── webpackGlobals.ts             Declares a webpack global that the notebook library assigns, so it also loads under Turbopack.
-│   │   │   ├── pi/                               The coding-agent tab: shows and steers an agent's conversation, with panels for factory work, browser and preview.
+│   │   │   ├── pi/                               The coding-agent tab: shows and steers an agent's conversation, with panels such as browser, preview and diff.
 │   │   │   │   ├── AgentLine.tsx                 One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click.
 │   │   │   │   ├── BrainstormCards.tsx           Cards for brainstorm ideas, plans and fast-lane tasks, plus the editable record pieces that documents and inbox reuse.
 │   │   │   │   ├── BrainstormDiffNotice.tsx      Shows in the transcript which brainstorm changes the supervisor agent received at a turn, as a collapsed card.

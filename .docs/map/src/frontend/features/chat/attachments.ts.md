@@ -1,31 +1,28 @@
 # `src/frontend/features/chat/attachments.ts`
 
-The rules for chat attachments: what the model reads of them, their URLs, refreshing referenced files, deleting uploads.
+The chat's side of attachments: what the model reads of them, their URLs, the request and deleting uploads.
 
-An attachment is either an upload copied into the chat or a live reference to an app document or a file on disk (it has a `vaultPath`). These functions prepare both for sending, re-read references so the model sees the current file, store edits back to the source, and delete the upload of a removed attachment.
+An attachment is either an upload copied into the chat or a live reference to an app document or a file on disk (it has a `vaultPath`). These functions turn a chat's attachments into the model's request, patch re-read references into its messages and delete the upload of a removed one; re-reading a reference and saving an edit to it are in `features/conversation/attachments.ts`, shared with agent threads.
 
 Consumes:
 - Attachment and message records of saved chats
 - An injected parser that extracts text from uploaded files and marks those whose extraction failed
-- Reading and writing of referenced files, and deletion of uploads, through the API client
+- Re-read references from `features/conversation/attachments.ts`, and deletion of uploads through the API client
 
 Provides:
 - The hidden text put ahead of the prompt for active text attachments
 - A complete chat request with parsed files and active images, or a rejection when the parser fails, an upload's extraction is marked failed, or an active reference without text carries a failed extraction
-- References updated from their source, or marked missing
-- An edit saved over the base its editor names, else the attachment's text, so the source merges in changes made since; the attachment takes the stored text, a refused edit rejects
+- Re-read references patched into every message that names them, with its hidden text rebuilt
 - Deletion of a removed attachment's upload, only when the open chat owns it
 - Documents made from a tool call's diagram, mind map or plot
 
 Invariants:
 - A message's `hiddenContent` is rebuilt with every change to its attachments, else the model reads stale text
-- Extracted text (`parsedMd`, which an edit of it replaces) wins over `content`; an attachment without it is edited in `content`
-- A missing reference is never saved: writing it would recreate the deleted file
+- Extracted text (`parsedMd`) wins over `content`
 - Naming images in a request and switching the sent ones off go by the same identity
 - A removal deletes no file for a live reference or for an upload whose URL names another chat: a branch shows its parent's uploads
 
 Facts:
-- A refused edit gets a message of its own: the file route's offers saving again, which would be refused again here since the attachment keeps its old text
 - An uploaded image is named in a request by the storage key in its URL, as names like `img-01.png` repeat in every chat; without an upload URL it goes by its bare name
 - The chat id in the URL decides who owns an upload; the project slug does not, as it goes stale with a project rename or a move of the chat
 - An own upload is deleted under the URL's project first, and under the open project only after a 404: a moved chat can hold two files of one name in two projects
@@ -35,7 +32,6 @@ Facts:
 - Stored URLs are absolute against the origin of the upload, so only their path is trusted and rebased onto the current API
 - The open chat's id and project do not locate an upload reliably: uploads stay under the chat and project that were active when sent
 - Images are switched off once sent; text attachments stay active
-- A 404 marks a reference missing, any other read failure leaves it as is for the next send
 - An uploaded PDF without text is parsed at send unless its extraction was declined; a referenced PDF is not, so its `extractionFailed` comes from the attach or the latest re-read
 
 ## Directory

@@ -68,12 +68,11 @@ Facts:
 - [`packages/agent-factory/src/pool/pi-slot-host-runner.ts`](../pool/pi-slot-host-runner.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
-- [`packages/agent-factory/src/pool/pool.ts`](../pool/pool.ts.md)
 - [`packages/agent-factory/src/release.ts`](../release.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/task/after-merge.ts`](../task/after-merge.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
-- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
@@ -96,36 +95,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`withLock`](#interface-withLock) | re-export | ×20 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`unlockFile`](#interface-unlockFile) | re-export | ×14 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`lockHeld`](#interface-lockHeld) | re-export | ×12 | ×18 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`lockFile`](#interface-lockFile) | re-export | ×10 | ×10 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`lockRunner`](#interface-lockRunner) | function | ×5 | ×5 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:32-36` |
-| [`procAlive`](#interface-procAlive) | function | ×5 | ×5 | Liveness from `/proc`: the pid runs and its start time is `start`, which a reused pid never repeats. | `packages/agent-factory/src/base/lock.ts:27-29` |
-| [`procStart`](#interface-procStart) | re-export | ×5 | ×5 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`startRunner`](#interface-startRunner) | function | ×5 | ×6 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of `env` plus… | `packages/agent-factory/src/base/lock.ts:60-75` |
-| [`handLockFile`](#interface-handLockFile) | function | ×1 | ×1 | Passes the lock file `path` to the process `pid` (a runner this process spawned); only while this process holds it. | `packages/agent-factory/src/base/lock.ts:39-42` |
-| [`RunnerStart`](#interface-RunnerStart) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/lock.ts:44-53` |
+| [`withLock`](#interface-withLock) | re-export | ×19 | ×21 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`unlockFile`](#interface-unlockFile) | re-export | ×13 | ×21 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`lockHeld`](#interface-lockHeld) | re-export | ×11 | ×17 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`lockFile`](#interface-lockFile) | re-export | ×9 | ×9 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`lockRunner`](#interface-lockRunner) | function | ×5 | ×5 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:27-31` |
+| [`startRunner`](#interface-startRunner) | function | ×5 | ×6 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of `env` plus… | `packages/agent-factory/src/base/lock.ts:55-70` |
+| [`procAlive`](#interface-procAlive) | re-export | ×4 | ×4 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`procStart`](#interface-procStart) | re-export | ×4 | ×4 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`handLockFile`](#interface-handLockFile) | function | ×1 | ×1 | Passes the lock file `path` to the process `pid` (a runner this process spawned); only while this process holds it. | `packages/agent-factory/src/base/lock.ts:34-37` |
+| [`RunnerStart`](#interface-RunnerStart) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/lock.ts:39-48` |
 
 <a id="interface-withLock"></a>
 
-**`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×20 files · ×22 uses
+**`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×19 files · ×21 uses
 
 <a id="interface-unlockFile"></a>
 
-**`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×14 files · ×22 uses
+**`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×13 files · ×21 uses
 
 <a id="interface-lockHeld"></a>
 
-**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×12 files · ×18 uses
+**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×11 files · ×17 uses
 
 <a id="interface-lockFile"></a>
 
-**`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×10 files · ×10 uses
+**`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×9 files · ×9 uses
 
 <a id="interface-lockRunner"></a>
 
-**`lockRunner`** · `packages/agent-factory/src/base/lock.ts:32-36` · function · ×5 files · ×5 uses
+**`lockRunner`** · `packages/agent-factory/src/base/lock.ts:27-31` · function · ×5 files · ×5 uses
 
 ```ts
 export async function lockRunner(path: string, id: string): Promise<number | null>
@@ -133,23 +132,9 @@ export async function lockRunner(path: string, id: string): Promise<number | nul
 
 The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null.
 
-<a id="interface-procAlive"></a>
-
-**`procAlive`** · `packages/agent-factory/src/base/lock.ts:27-29` · function · ×5 files · ×5 uses
-
-```ts
-export async function procAlive(pid: number, start: string): Promise<boolean>
-```
-
-Liveness from `/proc`: the pid runs and its start time is `start`, which a reused pid never repeats.
-
-<a id="interface-procStart"></a>
-
-**`procStart`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×5 files · ×5 uses
-
 <a id="interface-startRunner"></a>
 
-**`startRunner`** · `packages/agent-factory/src/base/lock.ts:60-75` · function · ×5 files · ×6 uses
+**`startRunner`** · `packages/agent-factory/src/base/lock.ts:55-70` · function · ×5 files · ×6 uses
 
 ```ts
 export async function startRunner(runner: RunnerStart): Promise<void>
@@ -159,9 +144,17 @@ Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log
 `env` plus `vars`, and hands it the lock file `lock`, which the caller holds. A runner that does not start
 releases the lock and throws.
 
+<a id="interface-procAlive"></a>
+
+**`procAlive`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×4 files · ×4 uses
+
+<a id="interface-procStart"></a>
+
+**`procStart`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×4 files · ×4 uses
+
 <a id="interface-handLockFile"></a>
 
-**`handLockFile`** · `packages/agent-factory/src/base/lock.ts:39-42` · function · ×1 files · ×1 uses
+**`handLockFile`** · `packages/agent-factory/src/base/lock.ts:34-37` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handLockFile(path: string, pid: number): Promise<void>
@@ -171,7 +164,7 @@ Passes the lock file `path` to the process `pid` (a runner this process spawned)
 
 <a id="interface-RunnerStart"></a>
 
-**`RunnerStart`** · `packages/agent-factory/src/base/lock.ts:44-53` · type · ×0 files · ×0 uses
+**`RunnerStart`** · `packages/agent-factory/src/base/lock.ts:39-48` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunnerStart

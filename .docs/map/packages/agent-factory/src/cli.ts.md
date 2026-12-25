@@ -49,6 +49,6 @@ Facts:
 - [`packages/agent-factory/src/pi/agent-values.ts`](pi/agent-values.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](pool/borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/core-budget.ts`](pool/core-budget.ts.md)
-- [`packages/agent-factory/src/task/merge.ts`](task/merge.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](task/prepare-branch.ts.md)
 - [`packages/agent-factory/src/views/agent-view.ts`](views/agent-view.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](wave/orchestrator.ts.md)

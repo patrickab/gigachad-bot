@@ -5,7 +5,7 @@ Hands out the machine's limited set of agent work folders: who holds each, who w
 A pi-slot is a reusable git worktree with dependencies installed, in which a coder works. This registry caps how many exist across all repositories, leases them first come, first served, and recovers folders whose holder died or could not save its work. The same mechanics serve the separate pool of bare folders for reading agents; only pi-slots can be pinned, which lets a workspace hold one without a living process.
 
 Consumes:
-- The shared queue and pid locks of `pool.ts`
+- The shared queue and pid locks of `memory-store/slot-pool`
 - Folder preparation and removal by `pi-slots-folder.ts`
 - A callback from the acquirer that saves the work a dead holder left behind; it throws to keep the folder
 - The cap `agentSlots` of the machine's settings file (package `machine-settings`)
@@ -55,7 +55,6 @@ Facts:
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](app-claims.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](pi-slots-folder.ts.md)
-- [`packages/agent-factory/src/pool/pool.ts`](pool.ts.md)
 
 ## Imported by
 
@@ -69,6 +68,7 @@ Facts:
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](../task/prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
@@ -85,7 +85,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`lookPiSlots`](#interface-lookPiSlots) | function | ×10 | ×9 | The pool as it is, read without a lock. | `packages/agent-factory/src/pool/pi-slots.ts:366-368` |
-| [`SlotOwner`](#interface-SlotOwner) | interface | ×8 | ×10 |  | `packages/agent-factory/src/pool/pi-slots.ts:50-53` |
+| [`SlotOwner`](#interface-SlotOwner) | interface | ×9 | ×11 |  | `packages/agent-factory/src/pool/pi-slots.ts:50-53` |
 | [`PiSlot`](#interface-PiSlot) | interface | ×6 | ×8 |  | `packages/agent-factory/src/pool/pi-slots.ts:43-48` |
 | [`acquireSlot`](#interface-acquireSlot) | function | ×3 | ×3 | A lease on a slot of `repo` whose folder is at exactly `checkout`, once this owner's queue turn came; null when… | `packages/agent-factory/src/pool/pi-slots.ts:166-168` |
 | [`SlotLease`](#interface-SlotLease) | interface | ×2 | ×2 |  | `packages/agent-factory/src/pool/pi-slots.ts:55-64` |
@@ -111,7 +111,7 @@ The pool as it is, read without a lock.
 
 <a id="interface-SlotOwner"></a>
 
-**`SlotOwner`** · `packages/agent-factory/src/pool/pi-slots.ts:50-53` · interface · ×8 files · ×10 uses
+**`SlotOwner`** · `packages/agent-factory/src/pool/pi-slots.ts:50-53` · interface · ×9 files · ×11 uses
 
 ```ts
 export interface SlotOwner

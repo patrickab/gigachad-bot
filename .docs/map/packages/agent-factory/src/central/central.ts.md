@@ -55,7 +55,7 @@ Central branches (contract central-branch): the one home of the concept, its ter
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CentralBranch`](#interface-CentralBranch) | interface | ×8 | ×43 | One central branch, whatever its kind. | `packages/agent-factory/src/central/central.ts:28-39` |
-| [`targetMoved`](sync.ts.md#interface-targetMoved) | re-export | ×8 | ×9 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:188` |
+| [`targetMoved`](sync.ts.md#interface-targetMoved) | re-export | ×8 | ×8 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:188` |
 | [`ProofView`](proof.ts.md#interface-ProofView) | re-export | ×6 | ×9 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:176` |
 | [`proofView`](proof.ts.md#interface-proofView) | re-export | ×6 | ×7 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:168` |
 | [`RULES`](#interface-RULES) | constant | ×5 | ×7 |  | `packages/agent-factory/src/central/central.ts:113-141` |
@@ -92,6 +92,7 @@ Central branches (contract central-branch): the one home of the concept, its ter
 | [`proofsOf`](proof.ts.md#interface-proofsOf) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:166` |
 | [`proofsOfCommit`](proof.ts.md#interface-proofsOfCommit) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:167` |
 | [`proveBranch`](proof.ts.md#interface-proveBranch) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:169` |
+| [`publishLanding`](land.ts.md#interface-publishLanding) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/land.ts | `packages/agent-factory/src/central/central.ts:157` |
 | [`redProof`](proof.ts.md#interface-redProof) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:171` |
 | [`runProof`](proof.ts.md#interface-runProof) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:172` |
 | [`syncDependents`](sync.ts.md#interface-syncDependents) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:184` |
@@ -114,7 +115,7 @@ One central branch, whatever its kind.
 
 <a id="interface-targetMoved"></a>
 
-**`targetMoved`** · `packages/agent-factory/src/central/central.ts:188` · re-export · ×8 files · ×9 uses
+**`targetMoved`** · `packages/agent-factory/src/central/central.ts:188` · re-export · ×8 files · ×8 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](sync.ts.md#interface-targetMoved)
 
@@ -343,6 +344,12 @@ Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface
 **`proveBranch`** · `packages/agent-factory/src/central/central.ts:169` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface-proveBranch)
+
+<a id="interface-publishLanding"></a>
+
+**`publishLanding`** · `packages/agent-factory/src/central/central.ts:157` · re-export · ×1 files · ×1 uses
+
+Defined in [`packages/agent-factory/src/central/land.ts`](land.ts.md#interface-publishLanding)
 
 <a id="interface-redProof"></a>
 

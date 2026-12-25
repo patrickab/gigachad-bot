@@ -70,7 +70,7 @@ Facts:
 - [`packages/agent-factory/src/pi/agent-values.ts`](../pi/agent-values.ts.md)
 - [`packages/agent-factory/src/pi/map-tools.ts`](../pi/map-tools.ts.md)
 - [`packages/agent-factory/src/pi/scout-tool.ts`](../pi/scout-tool.ts.md)
-- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](../task/prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)

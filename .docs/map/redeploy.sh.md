@@ -15,7 +15,7 @@ Consumes:
 Provides:
 - A landing made live, called by factory.yaml's after_land hook
 - A catch-up with other hosts' landings, which first brings the main checkout up to date
-- The factory release promoted when a landing changed the agent factory's code
+- The factory release promoted when a landing changed the agent factory's or the merge queue's code
 - Exit 1 with the failed steps and the report path as last output lines, which is how the factory's supervisor learns of a failure
 
 Invariants:
@@ -45,9 +45,9 @@ Facts:
 - A landed deploy takes everything between production's commit and origin/master, so earlier pushed work goes live with it
 - Uncommitted changes to tracked files in the production worktree fail a run that has something to deploy; a landed branch other than master is only pushed
 - The genai-host restart job starts from the user manager's environment, so the three folder variables are handed to it explicitly
-- Full and landed deploys request the genai-host restart by the mapping of changed files, which counts packages/ except the agent factory; a full deploy also requests it when the installed Pi version differs from the served one or genai-host is down
+- Full and landed deploys request the genai-host restart by the mapping of changed files, which counts packages/ except the agent factory and the merge queue; a full deploy also requests it when the installed Pi version differs from the served one or genai-host is down
 - A request made while the restart job runs is taken as already pending, also when the job has restarted genai-host already and only waits for it
-- A full deploy does not promote the factory release, also when packages/agent-factory changed
+- A full deploy does not promote the factory release, also when its packages changed
 - A landed deploy promotes the factory release also while factory work runs, unlike the factory's own promote action
 - When the shared Python environment cannot start uvicorn, production installs its own with `uv sync --frozen`
 - Changed unit files are reported and deploy/install-systemd-service.sh has to be run by hand, except on a host that still has genai-host's unit under its former name, where the run installs the units

@@ -2,10 +2,10 @@
 
 Guide to memory-store, the file-based memory for agents: terms, command line, library and the plugins built on it.
 
-It defines the package's vocabulary (memory store, fact, document, log) and documents the behaviour callers depend on, from the command's exit codes to the library's failure codes. It also covers the changelog, explorations (judged findings about a repository) and user memory. The repository map has a guide of its own, `ts/repo_map/README.md`, which this one links to.
+It defines the package's vocabulary (memory store, fact, document, log) and documents the behaviour callers depend on, from the command's exit codes to the library's failure codes. It also covers the slot pool, changelog, explorations (judged findings about a repository) and user memory. The repository map has a guide of its own, `ts/repo_map/README.md`, which this one links to.
 
 Provides:
-- The reference for the `memory-store` command and for the root, changelog, exploration and user-memory entries of the library
+- The reference for the `memory-store` command and for the root, slot-pool, changelog, exploration and user-memory entries of the library
 - A suggested system prompt for agents that use the store
 
 Facts:
