@@ -4,11 +4,12 @@ Measures the factory's work: cost, time, machine use and failures per role, task
 
 The figures show where money, time and the machine's capacity go when agents build a plan, which tools and model providers fail, and how well estimates held. They come in two forms: the insights answer, over all finished waves (batches of tasks built and merged together) with a kept record or over a single wave, and the report of one plan. An unknown cost or time is null and not 0, but a model call that reports no cost counts as 0.
 
-For the insights answer, `insights.ts` reads the waves' records, the recorded run facts and the logs of failed tool calls of the waves' plans (the factory home's for a single wave without a plan), which `agents/tool-failures.ts` writes while agents run, and passes them to the `insights-*` files, which each compute one or more sections. `plan-report.ts` computes a plan's figures from its waves and tasks and takes machine use and task times from the same insights core. When a wave merges or the plan lands, it also scans for cold resumes (requests sent after the model's prompt cache expired) and rewrites `run/report.md` in the plan's store.
+For the insights answer, `insights.ts` reads the waves' records, the recorded run facts and the logs of failed tool calls of the waves' plans (the factory home's for a single wave without a plan), which `agents/tool-failures.ts` writes while agents run, and passes them to the `insights-*` files, which each compute one or more sections. Over all waves, not for a single one, `insights-summary.ts` also says by fixed rules what stands out in the recent waves against those before. `plan-report.ts` computes a plan's figures from its waves and tasks and takes machine use and task times from the same insights core. When a wave merges or the plan lands, it also scans for cold resumes (requests sent after the model's prompt cache expired) and rewrites `run/report.md` in the plan's store.
 
 ## Where to change
 
 - Add a section or figure to the statistics answer: `packages/agent-factory/src/stats/insights.ts`
+- Change what the statistics summary calls out and its thresholds: `packages/agent-factory/src/stats/insights-summary.ts`
 - Change what the plan's report document shows: `packages/agent-factory/src/stats/plan-report.ts`
 - Change which activity a moment of a wave is counted as: `packages/agent-factory/src/stats/insights-runtime.ts`
 - Change how a request is judged to have lost its prompt cache, or its extra cost: `packages/agent-factory/src/stats/cold-resumes.ts`
@@ -31,7 +32,6 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 | [`insights-task-times.ts`](stats/insights-task-times.ts.md) | Computes where each task's time went (queue, model, tools, tests, review) and how much of its work was discarded. |
 | [`insights.ts`](stats/insights.ts.md)                       | Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan. |
 | [`plan-report.ts`](stats/plan-report.ts.md)                 | Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary. |
-| [`tool-failures.ts`](stats/tool-failures.ts.md)             | Records failed tool calls of the factory's Pi agents and the supervisor, and reads those logs back. |
 
 ## Imports from
 
@@ -46,7 +46,6 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 ## Imported by
 
 - [`packages/agent-factory/src/actions/`](actions.md)
-- [`packages/agent-factory/src/pi/`](pi.md)
 - [`packages/agent-factory/src/views/`](views.md)
 - [`packages/agent-factory/src/wave/`](wave.md)
 
@@ -54,10 +53,8 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`recordToolFailures`](stats/tool-failures.ts.md#interface-recordToolFailures) | function | ×2 | ×2 | Records every failed tool call of `pi`, attributed to the role and plan `attribute` names at its end (null: nothing is… | `packages/agent-factory/src/stats/tool-failures.ts:30-56` |
 | [`writePlanReport`](stats/plan-report.ts.md#interface-writePlanReport) | function | ×2 | ×2 | Rewrites `run/report.md` of the plan's store from its plan state and the state of its waves; nothing for a store that… | `packages/agent-factory/src/stats/plan-report.ts:572-583` |
 | [`InsightWave`](stats/insights.ts.md#interface-InsightWave) | type | ×1 | ×1 | One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key. | `packages/agent-factory/src/stats/insights.ts:40-51` |
-| [`ToolFailure`](stats/tool-failures.ts.md#interface-ToolFailure) | type | ×1 | ×1 |  | `packages/agent-factory/src/stats/tool-failures.ts:22` |
 | [`coldResumeText`](stats/plan-report.ts.md#interface-coldResumeText) | function | ×1 | ×1 | Each role's cold resumes and their extra cost. | `packages/agent-factory/src/stats/plan-report.ts:244-246` |
 | [`insights`](stats/insights.ts.md#interface-insights) | function | ×1 | ×1 | The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when… | `packages/agent-factory/src/stats/insights.ts:108-123` |
 | [`insightsOf`](stats/insights.ts.md#interface-insightsOf) | function | ×1 | ×1 | The `Insights` of `input`'s waves. | `packages/agent-factory/src/stats/insights.ts:66-102` |
@@ -66,17 +63,6 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 | [`toolFailureText`](stats/plan-report.ts.md#interface-toolFailureText) | function | ×1 | ×1 |  | `packages/agent-factory/src/stats/plan-report.ts:213-216` |
 | [`waveDecisions`](stats/plan-report.ts.md#interface-waveDecisions) | function | ×1 | ×1 | The decisions of the wave's own contract, every `decisions` fact of it. | `packages/agent-factory/src/stats/plan-report.ts:646-649` |
 | [`waveReport`](stats/plan-report.ts.md#interface-waveReport) | function | ×1 | ×1 | The numbers of `wave`, its agents' runs (a final wave's kept ones) and the look they come from; `all`: a listing's… | `packages/agent-factory/src/stats/plan-report.ts:130-177` |
-
-**`recordToolFailures`** · `packages/agent-factory/src/stats/tool-failures.ts:30-56` · function · ×2 files · ×2 uses
-
-```ts
-export function recordToolFailures(
-  pi: ExtensionAPI,
-  attribute: (ctx: ExtensionContext) => Promise<{ role: string; plan: string | null } | null>,
-): void
-```
-
-Records every failed tool call of `pi`, attributed to the role and plan `attribute` names at its end (null: nothing is recorded).
 
 **`writePlanReport`** · `packages/agent-factory/src/stats/plan-report.ts:572-583` · function · ×2 files · ×2 uses
 
@@ -93,12 +79,6 @@ export type InsightWave
 ```
 
 One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key.
-
-**`ToolFailure`** · `packages/agent-factory/src/stats/tool-failures.ts:22` · type · ×1 files · ×1 uses
-
-```ts
-export type ToolFailure
-```
 
 **`coldResumeText`** · `packages/agent-factory/src/stats/plan-report.ts:244-246` · function · ×1 files · ×1 uses
 

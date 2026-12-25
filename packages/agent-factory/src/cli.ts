@@ -31,6 +31,7 @@ import { saveDeadTaskWork } from "./task/merge.ts";
 import { runInBorrowedFolder } from "./pool/borrowed-folder.ts";
 import { runBookedAttached, type CoreRequest } from "./pool/core-budget.ts";
 import { errorText } from "./base/util.ts";
+import { closeEngine } from "./base/engine.ts";
 
 const SLOT_USES: readonly CoreRequest["use"][] = ["check", "suite", "probe", "measurement"];
 const USE_FLAG = "--use";
@@ -209,3 +210,4 @@ async function main(args: string[]): Promise<number> {
 }
 
 process.exitCode = await main(process.argv.slice(2));
+await closeEngine();

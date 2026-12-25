@@ -5,7 +5,7 @@ Reads what the current factory agent is assigned to: its role, task, wave, plan 
 A factory Pi process stays warm and serves one agent after another, so an agent's identity cannot live in the process environment. It lives in an assignment file that the process's host rewrites, and every tool and hook reads it through this module at the moment it needs a value. A user's own Pi session has no such file and therefore no agent values.
 
 Consumes:
-- The JSON assignment file named by `FACTORY_PI_SLOT_ASSIGNMENT`; for a thread's tool call, the thread record, which has the same shape
+- The JSON assignment file named by `FACTORY_PI_SLOT_ASSIGNMENT`; for a thread's tool call and shell commands, the thread record, which has the same shape
 
 Provides:
 - The current value of an agent variable, never one inherited from the process environment
@@ -18,6 +18,7 @@ Invariants:
 - An environment variable read as an agent value must be in the list of agent value names, else a child process inherits a stale one from the environment
 
 Facts:
+- The name of the assignment variable is defined in `thread-shell.ts`, which a thread's Pi loads without this module's imports, and re-exported here
 - A missing assignment file means no assignment, while an unreadable or malformed one throws
 - A process counts as a factory Pi when the assignment variable is present, even while no agent is assigned
 
@@ -30,6 +31,7 @@ Facts:
 - [`packages/agent-factory/src/agents/agent-roles.ts`](../agents/agent-roles.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/pi/thread-shell.ts`](thread-shell.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
@@ -47,7 +49,6 @@ Facts:
 - [`packages/agent-factory/src/pi/factory-agent.ts`](factory-agent.ts.md)
 - [`packages/agent-factory/src/pi/git-tool.ts`](git-tool.ts.md)
 - [`packages/agent-factory/src/pi/index.ts`](index.ts.md)
-- [`packages/agent-factory/src/pi/read-only-bash.ts`](read-only-bash.ts.md)
 - [`packages/agent-factory/src/pi/register-factory-tool.ts`](register-factory-tool.ts.md)
 - [`packages/agent-factory/src/pi/reviewer-tool.ts`](reviewer-tool.ts.md)
 - [`packages/agent-factory/src/pi/scout-tool.ts`](scout-tool.ts.md)
@@ -60,10 +61,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`agentChildEnv`](#interface-agentChildEnv) | function | ×6 | ×9 | The environment of a child process an extension starts: the pi's own, its agent values from the assignment. | `packages/agent-factory/src/pi/agent-values.ts:115-119` |
+| [`agentChildEnv`](#interface-agentChildEnv) | function | ×5 | ×8 | The environment of a child process an extension starts: the pi's own, its agent values from the assignment. | `packages/agent-factory/src/pi/agent-values.ts:115-119` |
 | [`agentValue`](#interface-agentValue) | function | ×4 | ×22 |  | `packages/agent-factory/src/pi/agent-values.ts:83-87` |
 | [`isFactoryPi`](#interface-isFactoryPi) | function | ×4 | ×11 | A user's own Pi session is not a factory pi. | `packages/agent-factory/src/pi/agent-values.ts:134-136` |
-| [`ASSIGNMENT_ENV`](#interface-ASSIGNMENT_ENV) | constant | ×2 | ×2 | Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file. | `packages/agent-factory/src/pi/agent-values.ts:21` |
+| [`ASSIGNMENT_ENV`](thread-shell.ts.md#interface-ASSIGNMENT_ENV) | re-export | ×2 | ×2 | from packages/agent-factory/src/pi/thread-shell.ts | `packages/agent-factory/src/pi/agent-values.ts:21` |
 | [`isScoutPi`](#interface-isScoutPi) | function | ×2 | ×2 | Whether this pi runs a scout: a scout starts no scout. | `packages/agent-factory/src/pi/agent-values.ts:90-92` |
 | [`AGENT_VALUE_NAMES`](#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:29-55` |
 | [`REVIEW_PLAN_ENV`](#interface-REVIEW_PLAN_ENV) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-values.ts:26` |
@@ -76,7 +77,7 @@ Facts:
 
 <a id="interface-agentChildEnv"></a>
 
-**`agentChildEnv`** · `packages/agent-factory/src/pi/agent-values.ts:115-119` · function · ×6 files · ×9 uses
+**`agentChildEnv`** · `packages/agent-factory/src/pi/agent-values.ts:115-119` · function · ×5 files · ×8 uses
 
 ```ts
 export function agentChildEnv(): Record<string, string | undefined>
@@ -104,13 +105,9 @@ A user's own Pi session is not a factory pi.
 
 <a id="interface-ASSIGNMENT_ENV"></a>
 
-**`ASSIGNMENT_ENV`** · `packages/agent-factory/src/pi/agent-values.ts:21` · constant · ×2 files · ×2 uses
+**`ASSIGNMENT_ENV`** · `packages/agent-factory/src/pi/agent-values.ts:21` · re-export · ×2 files · ×2 uses
 
-```ts
-export const ASSIGNMENT_ENV
-```
-
-Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file.
+Defined in [`packages/agent-factory/src/pi/thread-shell.ts`](thread-shell.ts.md#interface-ASSIGNMENT_ENV)
 
 <a id="interface-isScoutPi"></a>
 

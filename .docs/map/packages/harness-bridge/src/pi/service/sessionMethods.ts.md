@@ -46,19 +46,23 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/lifecycle.ts`](lifecycle.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveProgress.ts`](liveProgress.ts.md)
 - [`packages/harness-bridge/src/pi/service/marks.ts`](marks.ts.md)
+- [`packages/harness-bridge/src/pi/service/modelRequests.ts`](modelRequests.ts.md)
 - [`packages/harness-bridge/src/pi/service/modelSwitch.ts`](modelSwitch.ts.md)
 - [`packages/harness-bridge/src/pi/service/models.ts`](models.ts.md)
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/protocol.ts`](protocol.ts.md)
 - [`packages/harness-bridge/src/pi/service/rename.ts`](rename.ts.md)
+- [`packages/harness-bridge/src/pi/service/resourceUsage.ts`](resourceUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](search.ts.md)
 - [`packages/harness-bridge/src/pi/service/server.ts`](server.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionDeletion.ts`](sessionDeletion.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/setAgent.ts`](setAgent.ts.md)
+- [`packages/harness-bridge/src/pi/service/stepHooks.ts`](stepHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/structuredOutput.ts`](structuredOutput.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](toolHooks.ts.md)
+- [`packages/harness-bridge/src/pi/service/toolLimit.ts`](toolLimit.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](turnControl.ts.md)
 - [`packages/harness-bridge/src/pi/service/usageMeters.ts`](usageMeters.ts.md)
 
@@ -79,15 +83,19 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/liveProgress.ts`](liveProgress.ts.md)
 - [`packages/harness-bridge/src/pi/service/main.ts`](main.ts.md)
 - [`packages/harness-bridge/src/pi/service/marks.ts`](marks.ts.md)
+- [`packages/harness-bridge/src/pi/service/modelRequests.ts`](modelRequests.ts.md)
 - [`packages/harness-bridge/src/pi/service/modelSwitch.ts`](modelSwitch.ts.md)
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/rename.ts`](rename.ts.md)
+- [`packages/harness-bridge/src/pi/service/resourceUsage.ts`](resourceUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionDeletion.ts`](sessionDeletion.ts.md)
 - [`packages/harness-bridge/src/pi/service/setAgent.ts`](setAgent.ts.md)
+- [`packages/harness-bridge/src/pi/service/stepHooks.ts`](stepHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/structuredOutput.ts`](structuredOutput.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](toolHooks.ts.md)
+- [`packages/harness-bridge/src/pi/service/toolLimit.ts`](toolLimit.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](turnControl.ts.md)
 - [`packages/harness-bridge/src/pi/service/usageMeters.ts`](usageMeters.ts.md)
 
@@ -95,18 +103,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OperationGroup`](#interface-OperationGroup) | type | ×23 | ×23 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:56-62` |
-| [`GroupContext`](#interface-GroupContext) | type | ×1 | ×3 | What an operation group gets inside the service: the service and the state the groups share. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:49-54` |
-| [`PI_BARE_CAPABILITIES`](#interface-PI_BARE_CAPABILITIES) | constant | ×1 | ×1 | The capabilities of `pi-bare` as the built-in operation groups declare them. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:91` |
-| [`WireHarness`](#interface-WireHarness) | type | ×1 | ×1 | A harness as it crosses the wire: its capabilities as an array. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:94` |
-| [`loadExtraModules`](#interface-loadExtraModules) | function | ×1 | ×1 | Loads extra modules by absolute path: a default export function is a service module, an object an operation group. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:106-115` |
-| [`servedMethods`](#interface-servedMethods) | function | ×1 | ×1 | Every method a service with the built-in groups and `extraGroups` answers, besides the core ones. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:100-103` |
-| [`ExtraModules`](#interface-ExtraModules) | type | ×0 | ×0 | The service modules and operation groups of a launch's extra modules. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:97` |
-| [`sessionMethods`](#interface-sessionMethods) | function | ×0 | ×0 | The service module of the sessions, with the built-in operation groups and `extraGroups`. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:118-144` |
+| [`OperationGroup`](#interface-OperationGroup) | type | ×27 | ×27 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:60-66` |
+| [`GroupContext`](#interface-GroupContext) | type | ×1 | ×3 | What an operation group gets inside the service: the service and the state the groups share. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:53-58` |
+| [`PI_BARE_CAPABILITIES`](#interface-PI_BARE_CAPABILITIES) | constant | ×1 | ×1 | The capabilities of `pi-bare` as the built-in operation groups declare them. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:99` |
+| [`WireHarness`](#interface-WireHarness) | type | ×1 | ×1 | A harness as it crosses the wire: its capabilities as an array. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:102` |
+| [`loadExtraModules`](#interface-loadExtraModules) | function | ×1 | ×1 | Loads extra modules by absolute path: a default export function is a service module, an object an operation group. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:114-123` |
+| [`servedMethods`](#interface-servedMethods) | function | ×1 | ×1 | Every method a service with the built-in groups and `extraGroups` answers, besides the core ones. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:108-111` |
+| [`ExtraModules`](#interface-ExtraModules) | type | ×0 | ×0 | The service modules and operation groups of a launch's extra modules. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:105` |
+| [`sessionMethods`](#interface-sessionMethods) | function | ×0 | ×0 | The service module of the sessions, with the built-in operation groups and `extraGroups`. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:126-152` |
 
 <a id="interface-OperationGroup"></a>
 
-**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:56-62` · type · ×23 files · ×23 uses
+**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:60-66` · type · ×27 files · ×27 uses
 
 ```ts
 export type OperationGroup
@@ -114,7 +122,7 @@ export type OperationGroup
 
 <a id="interface-GroupContext"></a>
 
-**`GroupContext`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:49-54` · type · ×1 files · ×3 uses
+**`GroupContext`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:53-58` · type · ×1 files · ×3 uses
 
 ```ts
 export type GroupContext
@@ -124,7 +132,7 @@ What an operation group gets inside the service: the service and the state the g
 
 <a id="interface-PI_BARE_CAPABILITIES"></a>
 
-**`PI_BARE_CAPABILITIES`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:91` · constant · ×1 files · ×1 uses
+**`PI_BARE_CAPABILITIES`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:99` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PI_BARE_CAPABILITIES: readonly Capability[]
@@ -134,7 +142,7 @@ The capabilities of `pi-bare` as the built-in operation groups declare them.
 
 <a id="interface-WireHarness"></a>
 
-**`WireHarness`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:94` · type · ×1 files · ×1 uses
+**`WireHarness`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:102` · type · ×1 files · ×1 uses
 
 ```ts
 export type WireHarness
@@ -144,7 +152,7 @@ A harness as it crosses the wire: its capabilities as an array.
 
 <a id="interface-loadExtraModules"></a>
 
-**`loadExtraModules`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:106-115` · function · ×1 files · ×1 uses
+**`loadExtraModules`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:114-123` · function · ×1 files · ×1 uses
 
 ```ts
 export async function loadExtraModules(paths: readonly string[]): Promise<ExtraModules>
@@ -154,7 +162,7 @@ Loads extra modules by absolute path: a default export function is a service mod
 
 <a id="interface-servedMethods"></a>
 
-**`servedMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:100-103` · function · ×1 files · ×1 uses
+**`servedMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:108-111` · function · ×1 files · ×1 uses
 
 ```ts
 export function servedMethods(extraGroups: readonly OperationGroup[] = []): string[]
@@ -164,7 +172,7 @@ Every method a service with the built-in groups and `extraGroups` answers, besid
 
 <a id="interface-ExtraModules"></a>
 
-**`ExtraModules`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:97` · type · ×0 files · ×0 uses
+**`ExtraModules`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:105` · type · ×0 files · ×0 uses
 
 ```ts
 export type ExtraModules
@@ -174,7 +182,7 @@ The service modules and operation groups of a launch's extra modules.
 
 <a id="interface-sessionMethods"></a>
 
-**`sessionMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:118-144` · function · ×0 files · ×0 uses
+**`sessionMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:126-152` · function · ×0 files · ×0 uses
 
 ```ts
 export function sessionMethods(extraGroups: readonly OperationGroup[] = []): ServiceModule

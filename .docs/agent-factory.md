@@ -257,7 +257,14 @@ Deeper behavior from here on.
 - **Engine** (the package's `src/base/engine.ts`, key `engine` of `<agent dir>/factory/agents.yaml`): harness-bridge's
   Pi engine (`connectPi`), the one engine gigachad serves
   - `agents: true` runs coders, reviewers and the other role children as its threads; `false`: only the tool server and
-    supervisor threads use it. No key: agents run in pi-slot hosts, and the tool server uses the Pi service that
+    supervisor threads use it
+  - A thread agent gets what its Pi process gets: the factory's composed system prompt, and the extensions, reading and
+    hidden tools of `agents.yaml`. Its first message holds the task alone. No place file applies (not
+    `~/.config/agents/place.md`, not the repository's `.agents/place.md`), nor the user's chat extensions, skills or
+    `AGENTS.md`
+  - `agents` decides only for new waves and agents outside a wave: a wave keeps the way it was declared with (none
+    recorded: Pi), a session the way it began; a thread agent fails when the engine cannot be reached
+  - No key: agents run in pi-slot hosts, and the tool server uses the Pi service that
     already runs at the default place; it never starts or replaces that service, and exits when none runs
   - `agentDir`, `stateDir`, `piCommand` are optional; their defaults share genai-host's engine service, so the factory's
     threads are listed in gigachad. Threads run on `pi-bare`, the only harness the Pi engine serves

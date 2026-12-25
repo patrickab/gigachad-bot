@@ -54,8 +54,10 @@ import {
   type InjectedContext,
   type InjectResult,
   type ModelId,
+  type ModelRequest,
   type Page,
   type PendingMessage,
+  type ResourceUsage,
   type RunHooks,
   type SearchMatch,
   type SessionId,
@@ -204,6 +206,14 @@ export class PiThreadsEngine implements Engine {
   /** A frozen thread's store holds no usage, so it rejects `unsupported` instead of answering zeros. */
   sessionUsage(id: SessionId): Promise<TurnUsage> {
     return this.onPi(id, (session) => this.pi.sessionUsage(session));
+  }
+
+  modelRequests(id: SessionId, opts?: { cursor?: Cursor; limit?: number }): Promise<Page<ModelRequest>> {
+    return this.onPi(id, (session) => this.pi.modelRequests(session, opts));
+  }
+
+  resourceUsage(id: SessionId): Promise<ResourceUsage | null> {
+    return this.onPi(id, (session) => this.pi.resourceUsage(session));
   }
 
   events(scope: EventScope, from?: Cursor): AsyncIterable<EngineEvent> {

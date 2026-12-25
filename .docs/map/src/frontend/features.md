@@ -41,7 +41,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`pi/`](features/pi.md)                     | The coding-agent tab: shows and steers an agent's conversation, with panels for factory work, browser and preview. |
 | [`plugins/`](features/plugins.md)           | Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app. |
 | [`projects/`](features/projects.md)         | A project's kanban board in a floating window, with cards in Backlog, Doing and Done. |
-| [`settings/`](features/settings.md)         | The app's settings: model and reasoning choice, model providers, system prompts, theme, server address, Pi packages. |
+| [`settings/`](features/settings.md)         | The app's settings: models, reasoning, providers, system prompts, theme, server address, Pi packages and machines. |
 | [`sharing/`](features/sharing.md)           | Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens. |
 | [`threads/`](features/threads.md)           | Gives desktop and phone views the live state of agent threads and the actions a user can take on them. |
 | [`workbench/`](features/workbench.md)       | The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side. |

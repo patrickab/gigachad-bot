@@ -13,6 +13,7 @@
 import type { TaskDiff } from "../base/git.ts";
 import { roleTier, type ModelSettings } from "../base/settings.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
+import type { AgentWay } from "../base/engine.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { composedPrompt, runRoleChild, type RoleRun } from "../agents/role-child.ts";
 import { isAssistantEnd, type PiEvent } from "../pool/pi-slot-host.ts";
@@ -33,6 +34,8 @@ export interface CommitWriterLaunch {
   dir: string;
   /** Who its agent record and cost belong to. */
   caller: AgentCaller;
+  /** What the wave the caller works for declared (`declaredWay`); null: it works for no wave. */
+  waveWay: AgentWay | null;
   diff: Pick<TaskDiff, "paths" | "patch">;
   /** The title of the message when the answer holds no valid one. */
   fallbackTitle: string;
@@ -63,6 +66,7 @@ export async function writeCommitMessage(input: CommitWriterLaunch): Promise<Com
     agentRole: "committer",
     handle: `committer:${input.caller.id ?? input.caller.kind}`,
     caller: input.caller,
+    waveWay: input.waveWay,
     agent,
     rolePrompt: undefined,
     prompt: prompt.text,

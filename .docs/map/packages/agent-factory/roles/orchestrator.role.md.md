@@ -8,10 +8,9 @@ Consumes:
 - Model and thinking level from the factory at each run
 - A brief with the goal, the plan's state, the contracts, the map of the named directories and the plan's scouts
 - Handoffs of finished coders, which the factory collects and shows at the start of the next turn
-- The shared read-only shell rules
 
 Provides:
-- The orchestrator's fixed prompt and granted tools
+- The orchestrator's fixed prompt, the built-in tools and the factory tools its thread gets
 - The answer schema that closes a turn: summary, decisions, deviations, changes the owner sees, breaking changes, at most two follow-ups, and limits
 
 Invariants:
@@ -19,6 +18,8 @@ Invariants:
 - The prompt forbids the orchestrator to write files or commit; it works through contracts and tasks
 
 Facts:
+- Its `bash` is Pi's built-in one, which `src/agents/thread-agent.ts` puts behind the read-only guard; it is not a server tool
+- An engine thread's system prompt is the composed one, which holds this file's text; the shell rules come with it, not from the role file
 - A turn that answers a coder's question uses its own schema from `src/wave/orchestrator.ts`, not the one here
 - A coder gets an answer only through a task message: the orchestrator's reply text reaches nobody
 - Only entries marked for the owner reach the plan's owner notes; breaking changes carry no such mark

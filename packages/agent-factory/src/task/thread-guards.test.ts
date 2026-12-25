@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFil
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext, ToolCallEvent } from "@earendil-works/pi-coding-agent";
-import { fakePiPrompt, reply, reportUsage, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { fakePiPrompt, reply, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
 import { TIERS, type StoredSettings } from "../answers.ts";
 import { lockHeld } from "../base/lock.ts";
@@ -101,7 +101,7 @@ test(
       // The fake Pi takes `~` for a directory name: a write let through would have landed as `~/through-home.txt`.
       expect(git(guarded.repo, "ls-tree", "-r", "--name-only", "main", "--", "~")).toBe("");
 
-      const limited = await restedThreadTask("limited", reportUsage(), { outputStopTokens: 1 });
+      const limited = await restedThreadTask("limited", fakePiPrompt(reply("a long answer")), { outputStopTokens: 1 });
       expect(limited.state).toMatchObject({ state: "blocked", reason: OUTPUT_LIMIT_REASON });
     } finally {
       await stopToolServer();

@@ -2,7 +2,7 @@
 
 Holds the factory's own prompt texts: the rules for each agent role and the scout's report format.
 
-Coder, documenter and fast-lane rules are written here; the read-only roles' texts are read from their role files, so that an agent on the thread engine and one on Pi follow the same words. Which role gets which text, and in which order, is declared in the role table.
+Coder, documenter and fast-lane rules are written here; the read-only roles' texts are read from their role files. An agent on the thread engine and one on Pi get the same composed prompt, so they follow the same words. Which role gets which text, and in which order, is declared in the role table.
 
 Consumes:
 - The role files and the shared shell rules in the package's `roles/` folder, read when the module loads
@@ -19,7 +19,7 @@ Facts:
 - A missing role file fails the import, not just that role's launch
 - The rules on when and how to ask the supervisor exist twice, here for the coder and in the orchestrator's role file: change both
 - The report's MEMORY section is appended by the scout runner and never asked of the model
-- Factory agents start without Pi's context file discovery, which would give them the user's whole global prompt; the repository's `AGENTS.md` reaches them as a declared part, and an engine thread also through a place file that lists it
+- Factory agents start without Pi's context file discovery, which would give them the user's whole global prompt; the repository's `AGENTS.md` reaches them as a declared part
 
 ## Directory
 

@@ -13,6 +13,11 @@
 //   one after another in stdout order: `entry_appended` and every `message_end` feed the conversation and announce
 //   its items, equal to the stored items of the same ids; a custom message is fed as its stored entry (read with
 //   `get_entries`), so its `at` is the entry's timestamp
+// - A model request is announced (`model.request`) at the assistant message's `message_end`, after its items: its
+//   stored entry is read with `get_entries` for the end time, so it equals what the file's reading gives
+// - A Pi that is gone before it answers such a `get_entries` (also for a custom message or a compaction) costs
+//   nothing: the entry is read from the file. An error of a Pi that still runs is logged. Observers get every event,
+//   also one this session could not take
 // - A compaction reaches no `entry_appended`: its `compaction_end` with a result feeds the stored `compaction` entry
 //   (read with `get_entries`), so context tokens drop as the file's reading gives them
 // - Live previews: Pi's RPC wire sends no message so far with `message_update`, only its delta by `contentIndex`
@@ -58,7 +63,17 @@ import { isDeepStrictEqual } from "node:util";
 // Not from the package's main entry: that loads the whole model library at every service start and client import.
 import { parseStreamingJson } from "@earendil-works/pi-ai/utils/json-parse";
 
-import type { AgentDefinition, ModelId, SessionId, ThinkingLevel, TranscriptItem, TurnId, TurnResult } from "harness-bridge";
+import type {
+  AgentDefinition,
+  ModelId,
+  ModelRequest,
+  ResourceUsage,
+  SessionId,
+  ThinkingLevel,
+  TranscriptItem,
+  TurnId,
+  TurnResult,
+} from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
 import { NEWLINE, readBytes } from "../files";
@@ -370,6 +385,11 @@ export class LiveSession {
     if (turn.isPromptAccepted) await this.request({ type: "abort" });
   }
 
+  /** What the session's Pi process and all it started used; `null` once it exited. */
+  resourceUsage(): ResourceUsage | null {
+    return this.piProcess.resourceUsage();
+  }
+
   close(): Promise<void> {
     this.dropHeldPreview();
     return this.piProcess.close();
@@ -387,8 +407,12 @@ export class LiveSession {
   }
 
   private async takeEvent(event: PiRecord): Promise<void> {
-    await this.takeOwnEvent(event);
-    for (const observer of this.observers) await observer(event);
+    // Observers count what Pi sent, so they get it also when this session could not take it
+    try {
+      await this.takeOwnEvent(event);
+    } finally {
+      for (const observer of this.observers) await observer(event);
+    }
   }
 
   private async takeOwnEvent(event: PiRecord): Promise<void> {
@@ -449,6 +473,16 @@ export class LiveSession {
     this.announceItems(await this.feedEndedMessage(message));
     this.streamingItems.clear();
     this.lastPreviewAt = 0;
+    if (message.role === "assistant") await this.takeModelRequest(message);
+  }
+
+  /** Announces the request behind an assistant message that ended. */
+  private async takeModelRequest(message: PiAssistantMessage): Promise<void> {
+    const isItsEntry = (entry: PiEntry) =>
+      entry.type === "message" && entry.message.role === "assistant" && entry.message.timestamp === message.timestamp;
+    const entry = await this.nextStoredEntry(isItsEntry, "assistant message");
+    const request = this.conversation.addModelRequest(message, entry.timestamp);
+    if (request !== undefined) this.appendEvent({ type: "model.request", request });
   }
 
   /** Feeds a message that ended to the conversation; answers its items. */
@@ -536,12 +570,24 @@ export class LiveSession {
 
   /** The first entry Pi appended since the last one taken that `isWanted` accepts; it becomes the last taken. */
   private async nextStoredEntry(isWanted: (entry: PiEntry) => boolean, description: string): Promise<PiEntry> {
-    const since = this.lastEntryId === null ? {} : { since: this.lastEntryId };
-    const { entries } = await this.request<{ entries: PiEntry[] }>({ type: "get_entries", ...since });
-    const entry = entries.find(isWanted);
+    const entry = (await this.entriesAfterLastTaken()).find(isWanted);
     if (entry === undefined) throw new Error(`Pi stored no ${description} after entry ${this.lastEntryId}`);
     this.lastEntryId = entry.id;
     return entry;
+  }
+
+  /** The entries after the last one taken: Pi's, or the file's once the process is gone. */
+  private async entriesAfterLastTaken(): Promise<PiEntry[]> {
+    const since = this.lastEntryId === null ? {} : { since: this.lastEntryId };
+    try {
+      const { entries } = await this.request<{ entries: PiEntry[] }>({ type: "get_entries", ...since });
+      return entries;
+    } catch (error) {
+      if (this.piProcess.isRunning) throw error;
+    }
+    const { entries } = await this.sessionFiles.read(this.file);
+    const lastTakenIndex = entries.findIndex((entry) => entry.id === this.lastEntryId);
+    return entries.slice(lastTakenIndex + 1);
   }
 
   /** Ends the active turn once Pi is idle, with the conversation's result, else `resultWithoutEnd`. */
@@ -590,7 +636,8 @@ export class LiveSession {
     event:
       | { type: "item.added" | "item.updated"; item: TranscriptItem }
       | { type: "turn.started"; turn: TurnId }
-      | { type: "turn.ended"; turn: TurnId; result: TurnResult },
+      | { type: "turn.ended"; turn: TurnId; result: TurnResult }
+      | { type: "model.request"; request: ModelRequest },
   ): void {
     this.api.appendEvent({ ...event, session: this.id, at: new Date().toISOString() });
   }

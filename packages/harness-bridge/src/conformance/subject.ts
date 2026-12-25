@@ -103,6 +103,8 @@ export type ConformanceScenarios = {
   fail(): string;
   /** Keeps running until interrupted. */
   busy(): string;
+  /** Runs a tool whose child process uses `cpuMs` of CPU time, then keeps running until interrupted; needed with `resourceUsage`. */
+  childProcess?(cpuMs: number): string;
   /** Reports its token usage at least once while it runs (several times where the harness streams it), then keeps running until interrupted. */
   reportUsage(): string;
   /** Completes with `text` as its only assistant message; with `""` it completes without any assistant message. */
@@ -185,7 +187,11 @@ export type ReportedContextUsage = {
 
 /** What a fake harness process reports of its own start. */
 export type LoadedDefinition = {
-  /** The built-in tools it was told to enable, by the harness's own names; may hold more than the definition lists where the harness adds its own (Claude's `Skill`). */
+  /**
+   * The built-in tools it was told to enable, by the harness's own names; may hold more than the definition lists where
+   * the harness adds its own (Claude's `Skill`). With `toolLimit` also the tools of HTTP MCP servers and of extras it
+   * would declare or let be called, as `tool_call` items name them.
+   */
   tools: string[];
   /** One text holding what else it was started with, however it got it (arguments, files it was pointed to, requests): the system prompt and each context file's labelled `<project_instructions path="...">` block as the model gets them, the `name` of each skill's SKILL.md frontmatter, each MCP server's name. */
   instructions: string;
@@ -205,6 +211,14 @@ export type ConformanceSubject = {
   toolNames: Partial<Record<BuiltinTool, string>>;
   /** An `extras` value the harness applies; left out when the harness takes none: then any `extras` must reject `unsupported`, field `extras`. */
   extras?: Json;
+  /** What the definitions suite checks a `toolLimit` with; needed with `toolLimit`. */
+  toolLimit?: {
+    /** An `extras` value that gives the session the tool `extrasTool`. */
+    extras: Json;
+    extrasTool: string;
+    /** The name `tool_call` items give `tool` of MCP server `server`. */
+    mcpToolName(server: string, tool: string): string;
+  };
   /** Whether the `extras` of the subject's harness are `PiExtras`; the definitions suite then checks that invalid `agentDirEntries` and `agentDirFiles` keys are refused. */
   readsPiExtras?: boolean;
   /** Whether a completed turn of the harness carries token counts; when false its `usage` must be `null`. */

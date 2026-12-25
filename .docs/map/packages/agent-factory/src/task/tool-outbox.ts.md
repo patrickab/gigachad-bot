@@ -2,7 +2,7 @@
 
 Hands a thread coder's notes and questions to the task runner through a file, and checks both.
 
-The tools of a coder thread run in another process than the task runner, but only the runner may write the task's log. The tools therefore append to an outbox file, whose new lines the runner reads at each run's end. The checks of a note or question also serve the Pi coder, so both hosts share these refusals and their words; the Pi tool also refuses a question asked beside another tool call or while a message is queued.
+The tools of a coder thread run in another process than the task runner, but only the runner may write the task's log. The tools append to an outbox file that the runner looks at between steps for a question and drains at each run's end. The checks of a note or question also serve the Pi coder.
 
 Consumes:
 - The task's snapshot and record, for the checks
@@ -10,7 +10,9 @@ Consumes:
 
 Provides:
 - Each complete outbox line is answered once, oldest first
+- Whether a question waits, without draining
 - One decision per call: a refusal, a note to record, a handover to another task, or a question to ask
+- Why an accepted question could not end the turn: other calls in its message or a queued message
 
 Invariants:
 - One append per line, so concurrent writers never tear a line
@@ -49,17 +51,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`decideAsk`](#interface-decideAsk) | function | ×2 | ×2 | Checks a coder's ask against its task's state: only a running task's coder asks, a structured ask must be valid. | `packages/agent-factory/src/task/tool-outbox.ts:50-59` |
-| [`decideNote`](#interface-decideNote) | function | ×2 | ×2 | Checks a coder's note against its task's state (`snapshot`) and record (`task`, used by a handover only). | `packages/agent-factory/src/task/tool-outbox.ts:33-47` |
-| [`appendOutbox`](#interface-appendOutbox) | function | ×1 | ×2 |  | `packages/agent-factory/src/task/tool-outbox.ts:63-66` |
-| [`drainOutbox`](#interface-drainOutbox) | function | ×1 | ×1 | The lines appended since the last drain, oldest first; each line is answered once. | `packages/agent-factory/src/task/tool-outbox.ts:69-78` |
-| [`AskOutcome`](#interface-AskOutcome) | type | ×0 | ×0 | What a `factory_ask_supervisor` call amounts to: its refusal, or the question text to ask with its structured ask. | `packages/agent-factory/src/task/tool-outbox.ts:28` |
-| [`NoteOutcome`](#interface-NoteOutcome) | type | ×0 | ×0 | What a `factory_note` call amounts to: its refusal, the note to record, or the handover to make. | `packages/agent-factory/src/task/tool-outbox.ts:25` |
-| [`OutboxLine`](#interface-OutboxLine) | type | ×0 | ×0 | `question`: the rendered text, as Pi's `factory_ask_supervisor` records it; `ask`: the structured ask, if any. | `packages/agent-factory/src/task/tool-outbox.ts:22` |
+| [`askTurnRefusal`](#interface-askTurnRefusal) | function | ×2 | ×2 | Why an ask that is otherwise fine could not end the turn; null when it can. `callCount`: the calls of its message. | `packages/agent-factory/src/task/tool-outbox.ts:64-68` |
+| [`decideAsk`](#interface-decideAsk) | function | ×2 | ×2 | Checks a coder's ask against its task's state: only a running task's coder asks, a structured ask must be valid. | `packages/agent-factory/src/task/tool-outbox.ts:52-61` |
+| [`decideNote`](#interface-decideNote) | function | ×2 | ×2 | Checks a coder's note against its task's state (`snapshot`) and record (`task`, used by a handover only). | `packages/agent-factory/src/task/tool-outbox.ts:35-49` |
+| [`appendOutbox`](#interface-appendOutbox) | function | ×1 | ×2 |  | `packages/agent-factory/src/task/tool-outbox.ts:72-75` |
+| [`drainOutbox`](#interface-drainOutbox) | function | ×1 | ×1 | The lines appended since the last drain, oldest first; each line is answered once. | `packages/agent-factory/src/task/tool-outbox.ts:94-100` |
+| [`hasUndrainedAsk`](#interface-hasUndrainedAsk) | function | ×1 | ×1 | Whether an ask waits for the next drain; drains nothing. | `packages/agent-factory/src/task/tool-outbox.ts:88-91` |
+| [`AskOutcome`](#interface-AskOutcome) | type | ×0 | ×0 | What a `factory_ask_supervisor` call amounts to: its refusal, or the question text to ask with its structured ask. | `packages/agent-factory/src/task/tool-outbox.ts:30` |
+| [`NoteOutcome`](#interface-NoteOutcome) | type | ×0 | ×0 | What a `factory_note` call amounts to: its refusal, the note to record, or the handover to make. | `packages/agent-factory/src/task/tool-outbox.ts:27` |
+| [`OutboxLine`](#interface-OutboxLine) | type | ×0 | ×0 | `question`: the rendered text, as Pi's `factory_ask_supervisor` records it; `ask`: the structured ask, if any. | `packages/agent-factory/src/task/tool-outbox.ts:24` |
+
+<a id="interface-askTurnRefusal"></a>
+
+**`askTurnRefusal`** · `packages/agent-factory/src/task/tool-outbox.ts:64-68` · function · ×2 files · ×2 uses
+
+```ts
+export function askTurnRefusal(callCount: number, hasPendingMessages: boolean): string | null
+```
+
+Why an ask that is otherwise fine could not end the turn; null when it can. `callCount`: the calls of its message.
 
 <a id="interface-decideAsk"></a>
 
-**`decideAsk`** · `packages/agent-factory/src/task/tool-outbox.ts:50-59` · function · ×2 files · ×2 uses
+**`decideAsk`** · `packages/agent-factory/src/task/tool-outbox.ts:52-61` · function · ×2 files · ×2 uses
 
 ```ts
 export function decideAsk(params: AskParams, snapshot: Snapshot | undefined): AskOutcome
@@ -69,7 +83,7 @@ Checks a coder's ask against its task's state: only a running task's coder asks,
 
 <a id="interface-decideNote"></a>
 
-**`decideNote`** · `packages/agent-factory/src/task/tool-outbox.ts:33-47` · function · ×2 files · ×2 uses
+**`decideNote`** · `packages/agent-factory/src/task/tool-outbox.ts:35-49` · function · ×2 files · ×2 uses
 
 ```ts
 export function decideNote({ kind, text, task: receiver, point }: NoteData, snapshot: Snapshot | undefined, task: Pick<TaskRecord, "id" | "wave"> | undefined): NoteOutcome
@@ -79,7 +93,7 @@ Checks a coder's note against its task's state (`snapshot`) and record (`task`, 
 
 <a id="interface-appendOutbox"></a>
 
-**`appendOutbox`** · `packages/agent-factory/src/task/tool-outbox.ts:63-66` · function · ×1 files · ×2 uses
+**`appendOutbox`** · `packages/agent-factory/src/task/tool-outbox.ts:72-75` · function · ×1 files · ×2 uses
 
 ```ts
 export async function appendOutbox(session: AgentSession, line: OutboxLine): Promise<void>
@@ -87,7 +101,7 @@ export async function appendOutbox(session: AgentSession, line: OutboxLine): Pro
 
 <a id="interface-drainOutbox"></a>
 
-**`drainOutbox`** · `packages/agent-factory/src/task/tool-outbox.ts:69-78` · function · ×1 files · ×1 uses
+**`drainOutbox`** · `packages/agent-factory/src/task/tool-outbox.ts:94-100` · function · ×1 files · ×1 uses
 
 ```ts
 export async function drainOutbox(session: AgentSession): Promise<OutboxLine[]>
@@ -95,9 +109,19 @@ export async function drainOutbox(session: AgentSession): Promise<OutboxLine[]>
 
 The lines appended since the last drain, oldest first; each line is answered once.
 
+<a id="interface-hasUndrainedAsk"></a>
+
+**`hasUndrainedAsk`** · `packages/agent-factory/src/task/tool-outbox.ts:88-91` · function · ×1 files · ×1 uses
+
+```ts
+export async function hasUndrainedAsk(session: AgentSession): Promise<boolean>
+```
+
+Whether an ask waits for the next drain; drains nothing.
+
 <a id="interface-AskOutcome"></a>
 
-**`AskOutcome`** · `packages/agent-factory/src/task/tool-outbox.ts:28` · type · ×0 files · ×0 uses
+**`AskOutcome`** · `packages/agent-factory/src/task/tool-outbox.ts:30` · type · ×0 files · ×0 uses
 
 ```ts
 export type AskOutcome
@@ -107,7 +131,7 @@ What a `factory_ask_supervisor` call amounts to: its refusal, or the question te
 
 <a id="interface-NoteOutcome"></a>
 
-**`NoteOutcome`** · `packages/agent-factory/src/task/tool-outbox.ts:25` · type · ×0 files · ×0 uses
+**`NoteOutcome`** · `packages/agent-factory/src/task/tool-outbox.ts:27` · type · ×0 files · ×0 uses
 
 ```ts
 export type NoteOutcome
@@ -117,7 +141,7 @@ What a `factory_note` call amounts to: its refusal, the note to record, or the h
 
 <a id="interface-OutboxLine"></a>
 
-**`OutboxLine`** · `packages/agent-factory/src/task/tool-outbox.ts:22` · type · ×0 files · ×0 uses
+**`OutboxLine`** · `packages/agent-factory/src/task/tool-outbox.ts:24` · type · ×0 files · ×0 uses
 
 ```ts
 export type OutboxLine

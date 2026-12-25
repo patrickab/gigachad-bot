@@ -9,7 +9,8 @@
  *   gets a new host
  * - `recordLaunch`: the run facts (contract run-facts) of one launch, for both launch points (`task/runner.ts`,
  *   `agents/role-child.ts`): its `launch` fact, written before `startAgent` so the session's later facts find its wave,
- *   its slot_wait and agent spans (a wave's agents only) and the provider events of its Pi event stream
+ *   its slot_wait and agent spans (a wave's agents only) and the provider events of its Pi event stream. An engine
+ *   thread's events carry their time `at`, which counts instead of their arrival
  */
 import { once } from "node:events";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
@@ -61,7 +62,7 @@ export interface AgentRun {
 
 /** What the caller sends the host. */
 export type CallerLine =
-  | { type: "assign"; assignment: Assignment }
+  | { type: "assign"; assignment: Assignment; launchedAtMs: number }
   | { type: "message"; text: string }
   | { type: "reply"; response: PiEvent }
   | { type: "abort" }
@@ -136,13 +137,15 @@ function extensionStamp(source: string): string {
 
 /** Runs `assignment` in the slot's warm pi, starting or replacing its host first when needed. */
 export async function startAgent(lease: HostLease, assignment: Assignment): Promise<AgentRun> {
+  // Before the host starts: its start is part of the launch.
+  const launchedAtMs = Date.now();
   const paths = hostPaths(lease.slot.hostLock);
   if (Buffer.byteLength(paths.socket) >= UNIX_SOCKET_PATH_LIMIT) {
     throw new FactoryError("invalid", `the pi-slot host's socket path is longer than the unix limit of ${UNIX_SOCKET_PATH_LIMIT} bytes: ${paths.socket}`);
   }
   const socket = await connectHost(lease.slot);
   const run = new SocketRun(socket, lease);
-  run.send({ type: "assign", assignment });
+  run.send({ type: "assign", assignment, launchedAtMs });
   await run.accepted;
   return run;
 }
@@ -381,7 +384,8 @@ export async function recordLaunch(subject: LaunchSubject, assignment: Assignmen
   if (slotWait !== null) recordSpan("slot_wait", slotWait.askedAt, slotWait.gotAt, slotWait.folders);
   let requestStartedAt: number | null = null;
   const observe = (event: PiEvent) => {
-    const now = Date.now();
+    // An engine thread's events tell their time `at`: they may arrive later.
+    const now = typeof event.at === "number" ? event.at : Date.now();
     if (event.type === "turn_start") requestStartedAt = now;
     // The retry's request starts after its delay.
     if (event.type === "auto_retry_start") requestStartedAt = now + Number(event.delayMs ?? 0);

@@ -26,6 +26,10 @@
 //   calls), so that handler asks the service for the ones it holds, with an `input` dialog titled
 //   `STEER_OPENING_TITLE`, and Pi waits. The service queues them in Pi, then answers (`service/turnControl.ts`). Not
 //   asked after an answer that failed or was aborted: Pi reads no steer then
+// - Step: the same ask's placeholder holds the step's tool calls (JSON of `StepCall[]`), which `service/stepHooks.ts`
+//   puts to `RunHooks.afterStep`. Answered `STEP_STOP_ANSWER`, the handler appends `harness-bridge.step-stop` and
+//   aborts the run: Pi 1.11 lets a `turn_end` handler ask for more turns, not for an end. The abort ends the run
+//   with an empty aborted answer without a model request; the record makes the turn read completed
 // - Command `/harness-bridge-inject <json>`: sends an injected context (contract `pi-engine-seams`, "Identity") as
 //   Pi's custom message `harness-bridge.injected-context`, its content the text verbatim, by the delivery the service
 //   chose: `start` starts a run with it (right after a turn marker), `running` steers it into the run going on, or
@@ -49,7 +53,7 @@
 //   `runCommand` refuses them as unknown. A command registered here must be listed there
 // - No import but Pi's own packages, and those only while a question is asked: Pi loads this file by path into its own
 //   process, where harness-bridge's package does not resolve, and the service imports it for its constants. The record types therefore repeat `TURN_MARKER_TYPE` / `STEER_MARK_TYPE` / `INJECTED_CONTEXT_TYPE` /
-//   `TURN_HANDLED_TYPE` of `transcriptItems.ts`; they must stay equal
+//   `TURN_HANDLED_TYPE` / `STEP_STOP_TYPE` of `transcriptItems.ts`; they must stay equal
 // - A further command or event handler of the engine is added here, inside `registerHarnessBridge`
 // Its path is passed to `launch.ts` as an extension by the service's live sessions (`service/liveSession.ts`).
 
@@ -65,6 +69,7 @@ export const TURN_HANDLED_COMMAND = "harness-bridge-turn-handled";
 export const TURN_REFUSED_COMMAND = "harness-bridge-turn-refused";
 const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
 const STEER_MARK_TYPE = "harness-bridge.steer";
+const STEP_STOP_TYPE = "harness-bridge.step-stop";
 /** The prompt `/<INJECT_COMMAND> <InjectCommandInput as JSON>` makes Pi take an injected context. */
 export const INJECT_COMMAND = "harness-bridge-inject";
 const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
@@ -75,6 +80,8 @@ export const REWIND_RECORD_TYPE = "harness-bridge.rewind";
 export const BTW_COMMAND = "harness-bridge-btw";
 /** The title of the dialog that asks the service for the steers it holds; its answer says they are queued. */
 export const STEER_OPENING_TITLE = "harness-bridge: steer opening";
+/** The answer to a steer opening that ends the turn there. */
+export const STEP_STOP_ANSWER = "stop";
 /** The commands this extension registers: the engine's own, never offered to a consumer. */
 export const ENGINE_COMMANDS: ReadonlySet<string> = new Set([
   TURN_MARKER_COMMAND,
@@ -104,7 +111,13 @@ type SessionMessage = Projection["messages"][number];
 /** A request the session sent: its messages without the system ones, the system prompt, and the conversation it came from. */
 type SentRequest = { messages: SessionMessage[]; systemPrompt: string; projection: Projection };
 
-type TurnEndEvent = { message: { stopReason?: string } };
+/** One tool call of a step, as `RunStep.calls` lists it. */
+export type StepCall = { callId: string; name: string; isError: boolean };
+
+type TurnEndEvent = {
+  message: { stopReason?: string; content?: { type: string; id?: string; name?: string }[] };
+  toolResults: { toolCallId: string; isError: boolean }[];
+};
 type MessageEndEvent = { message: { role: string; timestamp?: number } };
 type CommandContext = ExtensionContext & {
   navigateTree(targetId: string, options?: Record<string, unknown>): Promise<{ cancelled: boolean }>;
@@ -198,9 +211,14 @@ export default function registerHarnessBridge(pi: PiExtensionApi): void {
   pi.on("agent_settled", () => {
     isTurnOpen = false;
   });
-  pi.on("turn_end", async ({ message }, context) => {
-    if (message.stopReason === "error" || message.stopReason === "aborted") return;
-    await context.ui.input(STEER_OPENING_TITLE, undefined, { signal: context.signal });
+  pi.on("turn_end", async (event, context) => {
+    const { stopReason } = event.message;
+    if (stopReason === "error" || stopReason === "aborted") return;
+    const calls = JSON.stringify(stepCallsOf(event));
+    const answer = await context.ui.input(STEER_OPENING_TITLE, calls, { signal: context.signal });
+    if (answer !== STEP_STOP_ANSWER) return;
+    pi.appendEntry(STEP_STOP_TYPE, {});
+    context.abort();
   });
   pi.on("context", ({ messages }, context) => {
     const projection = context.sessionManager.buildSessionProjection();
@@ -275,6 +293,14 @@ function withoutHiddenTools(message: SessionMessage, hidden: ReadonlySet<string>
     ...(added.length > 0 ? { toolsAdded: added } : {}),
     ...(removed.length > 0 ? { toolsRemoved: removed } : {}),
   };
+}
+
+function stepCallsOf({ message, toolResults }: TurnEndEvent): StepCall[] {
+  const toolCalls = (message.content ?? []).filter((block) => block.type === "toolCall");
+  return toolCalls.map(({ id, name }) => {
+    const isError = toolResults.some((result) => result.toolCallId === id && result.isError);
+    return { callId: id!, name: name!, isError };
+  });
 }
 
 /** Pi's delivery of a custom message for `delivery`; a running turn between two runs gets a run of its own. */

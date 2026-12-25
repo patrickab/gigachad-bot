@@ -192,7 +192,7 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 ```
 
 - On PATH: `pi`, `git`, `bun`, `sh`, `awk`, `flock`, `sleep`; optional `systemd-run` (with `setsid` and `tail`: measured commands), `memory-store`, `agent-worktree`; Linux
-- Engine: `engine: {agents, agentDir?, stateDir?, piCommand?}` in `<home>/agents.yaml`: the Pi engine of tool server and supervisors; `agents: true` runs agents on it. Without the key the tool server uses the Pi service that already runs at the default place, never starting or replacing it
+- Engine: `engine: {agents, agentDir?, stateDir?, piCommand?}` in `<home>/agents.yaml`: the Pi engine of tool server and supervisors; `agents: true` runs new waves' agents and agents outside a wave on it: a wave keeps the way it was declared with, a session the way it began, and a thread agent fails when the engine cannot be reached. Without the key the tool server uses the Pi service that already runs at the default place, never starting or replacing it
 - The target branch needs a committed `factory.yaml` (`/factory init` drafts one)
 
 ## Where state lives
@@ -232,16 +232,16 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 - `summary`, over all waves only: what stands out in the last 7 days against the 28 before, in words, by the fixed rules of `src/stats/insights-summary.ts`; it states comparisons, never causes
 - `taskTimes`, per task of the scope: time queued, in the model, tools, tests and review, its rounds, CPU time and cost of the discarded ones
 
-`defaults.yaml`'s `agents` sets the extensions every factory pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole. New threads layer `~/.config/agents/place.md` and the repo's `.agents/place.md`.
+`defaults.yaml`'s `agents` sets the extensions every factory pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole.
 
-Role files `roles/<role>.role.md` hold a reading role's fixed prompt (shared by Pi and threads), read-only built-in tools, served `factory` tools and `handoff` schema.
+Role files `roles/<role>.role.md` hold a reading role's fixed prompt (shared by Pi and threads), read-only built-in tools, served `factory` tools and `handoff` schema. A thread gets the system prompt, extensions and tools of its role's Pi process (`src/agents/thread-agent.ts`); no place file applies.
 
 The **tool server** (one per machine, on demand) serves a run's token only its granted tools, each call in a child `src/agent-call.ts`. Orchestrator and coder threads resume across turns; others end revoked.
 
 **Coder threads** (`engine.agents` true):
-- `roles/coder.role.md` is the coder's and documenter's prompt, built-in and served tools (no `handoff`); `harnesses` in `agents.yaml` (tier → harness; Pi: `pi-bare` only)
-- The task runner steers the thread through harness-bridge run hooks: a write outside the worktree is denied, `outputStopTokens` stops the round, at a run end it syncs the target and runs the round's pipeline as on Pi
-- `ask` and `note` go to the task's outbox, drained at each run end; an ask rests the task until answered
+- `roles/coder.role.md` holds the coder's and documenter's built-in and served tools (no prompt, no `handoff`); `harnesses` in `agents.yaml` (tier → harness; Pi: `pi-bare` only)
+- The task runner steers the thread through harness-bridge run hooks: a write outside the worktree is denied, between steps it syncs the target and tells the output limits' report or stop, at a run end it runs the round's pipeline, all as on Pi
+- `ask` and `note` go to the task's outbox, drained at each run end; an ask ends the turn and rests the task until answered
 - `<dir>/thread.json` maps a task's session to its engine threads; views and cost read them through harness-bridge (`src/agents/thread-transcript.ts`)
 
 **Thread supervisor**: a gigachad thread can supervise over MCP, through CLI-only actions its genai-host calls as `factory <action> '<json>' --call`:

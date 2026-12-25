@@ -12,6 +12,7 @@ Provides:
 - A pending task's title, body, order, model and review setting can change, not its files or role; a started one only its body, and only while its wave is orchestrating or building and the task is not done, cancelled or merging
 - A changed goal sends a started wave back to its orchestrator before it is reviewed
 - A handover from one coder to another task: added to its text while pending, sent as a message once it started, told to the supervisor once it ended
+- A message a coder's host refused because the task is done is told to the supervisor as a note shaped like such a handover, unless the wave was removed
 - A replaced text of a pending task keeps the handovers appended since the update was called; an earlier handover goes unless the new text holds it
 
 Invariants:
@@ -59,6 +60,7 @@ Facts:
 - [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-start.ts`](wave-task-start.ts.md)
 
 ## Interfaces
@@ -66,6 +68,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`handOver`](#interface-handOver) | function | ×2 | ×2 | A coder's handover (`factory_note`) from its task `fromTaskId` to the task `key` of the same wave: appended to its… | `packages/agent-factory/src/wave/wave-update.ts:311-340` |
+| [`noteUndelivered`](#interface-noteUndelivered) | function | ×2 | ×2 | A message accepted for the wave's task `taskId` that reached its coder's host once it was done: told to the supervisor,… | `packages/agent-factory/src/wave/wave-update.ts:346-355` |
 | [`updateWave`](#interface-updateWave) | function | ×2 | ×2 | `waves.update`: title, request, goal and `after` checked and appended under the log lock as one `update` event. | `packages/agent-factory/src/wave/wave-update.ts:249-292` |
 | [`launchSpec`](#interface-launchSpec) | function | ×1 | ×1 | The runner is about to launch the pending task `key`: records a `launch` event and resolves with its spec as folded… | `packages/agent-factory/src/wave/wave-update.ts:37-48` |
 | [`updateTask`](#interface-updateTask) | function | ×1 | ×1 | `tasks.update`: a pending task's change appended as one `update` event, a started task's body sent to its coder and… | `packages/agent-factory/src/wave/wave-update.ts:75-141` |
@@ -83,6 +86,17 @@ export async function handOver(waveId: string, fromTaskId: string, key: string, 
 
 A coder's handover (`factory_note`) from its task `fromTaskId` to the task `key` of the same wave: appended to its
 `change` (a structured task) or `request` (a text task) while pending, sent as a message while it lives, told to the supervisor (a `note` event) once it ended.
+
+<a id="interface-noteUndelivered"></a>
+
+**`noteUndelivered`** · `packages/agent-factory/src/wave/wave-update.ts:346-355` · function · ×2 files · ×2 uses
+
+```ts
+export async function noteUndelivered(waveId: string, taskId: string, message: string): Promise<void>
+```
+
+A message accepted for the wave's task `taskId` that reached its coder's host once it was done: told to the supervisor,
+as a handover to an ended task is, so it is not lost. A removed wave has nobody left to tell.
 
 <a id="interface-updateWave"></a>
 

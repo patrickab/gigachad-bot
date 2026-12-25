@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import type { AgentType, InsightTask, RoundTrigger, TaskTime, WaveTableRow } from "../answers.ts";
 import type { InsightWave } from "./insights.ts";
 import { summaryOf } from "./insights-summary.ts";
-import type { ToolFailure } from "./tool-failures.ts";
+import type { ToolFailure } from "../agents/tool-failures.ts";
 
 const AT = "2025-03-31T12:00:00.000Z";
 const RECENT = "2025-03-30T09:00:00.000Z";

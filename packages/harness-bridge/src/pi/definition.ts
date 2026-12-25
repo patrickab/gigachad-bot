@@ -8,6 +8,7 @@
 //   e.g. `mcp.json`), MCP servers with a name outside `[A-Za-z0-9_-]+`, two names equal once `-` reads as `_` (Pi drops such servers silently after
 //   start), or a stdio command / argument starting with `~` (Pi replaces it by the home directory and has no escape)
 // - Pi's built-in tools carry the contract's names, so a tool passes under its own name
+// - `toolLimit`: `tools` holds only the built-ins it allows; the launch applies it to every other tool (`launch.ts`)
 // - Context files are read on every resolve: each becomes a `<project_instructions path="...">` block (path escaped,
 //   content verbatim) appended in definition order to the system prompt, parts joined by a blank line
 // - Unknown `extras` keys (e.g. `agentDirCopies`) pass; nothing here writes to the filesystem
@@ -49,8 +50,9 @@ const IDLE_COMMAND_PATTERN = /^[^/\s]\S*$/;
 export type ResolvedPiDefinition = {
   /** The system prompt followed by each context file's labelled block. */
   systemPrompt: string;
-  /** Pi's names of the definition's built-in tools. */
+  /** Pi's names of the definition's built-in tools that `toolLimit` allows. */
   tools: string[];
+  toolLimit?: AgentDefinition["toolLimit"];
   /** Skill directories, in definition order. */
   skills: string[];
   mcpServers: McpServer[];
@@ -72,13 +74,18 @@ export async function validatePiDefinition(agent: AgentDefinition): Promise<void
 
 /** The parts a Pi launch passes for `agent`; rejects what Pi cannot apply exactly. */
 export async function resolvePiDefinition(agent: AgentDefinition): Promise<ResolvedPiDefinition> {
-  const tools = agent.tools.map(piTool);
+  const tools = agent.tools.map(piTool).filter((tool) => isAllowedByLimit(tool, agent.toolLimit));
   const skills = agent.skills.map((skill) => absolutePath(skill.path, "skill directory"));
   assertValidMcpServers(agent.mcpServers);
   const extras = resolvePiExtras(agent.extras);
   const contextBlocks = await Promise.all(agent.contextFiles.map((file) => labelledContextBlock(file.path)));
   const systemPrompt = [agent.systemPrompt, ...contextBlocks].filter((part) => part !== "").join("\n\n");
-  return { systemPrompt, tools, skills, mcpServers: agent.mcpServers, ...extras };
+  return { systemPrompt, tools, toolLimit: agent.toolLimit, skills, mcpServers: agent.mcpServers, ...extras };
+}
+
+export function isAllowedByLimit(tool: string, toolLimit: AgentDefinition["toolLimit"]): boolean {
+  if (toolLimit === undefined) return true;
+  return "only" in toolLimit ? toolLimit.only.includes(tool) : !toolLimit.except.includes(tool);
 }
 
 function piTool(tool: BuiltinTool): string {

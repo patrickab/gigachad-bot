@@ -25,6 +25,7 @@ State:
 
 ## Imports
 
+- [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -43,11 +44,11 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`syncMovedTarget`](#interface-syncMovedTarget) | function | ×1 | ×1 | Brings what lands on `target` of `repo` up to it, after the runs of the same target before it. | `packages/agent-factory/src/workspace/target-moved-runner.ts:26-31` |
+| [`syncMovedTarget`](#interface-syncMovedTarget) | function | ×1 | ×1 | Brings what lands on `target` of `repo` up to it, after the runs of the same target before it. | `packages/agent-factory/src/workspace/target-moved-runner.ts:27-32` |
 
 <a id="interface-syncMovedTarget"></a>
 
-**`syncMovedTarget`** · `packages/agent-factory/src/workspace/target-moved-runner.ts:26-31` · function · ×1 files · ×1 uses
+**`syncMovedTarget`** · `packages/agent-factory/src/workspace/target-moved-runner.ts:27-32` · function · ×1 files · ×1 uses
 
 ```ts
 export async function syncMovedTarget(repo: string, target: string, origin: string | null = null): Promise<void>

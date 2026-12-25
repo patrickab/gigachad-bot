@@ -49,6 +49,7 @@ describe("role children in reading folders, with the host's fake pi", () => {
     agentRole: "reviewer",
     handle: "reviewer:w1",
     caller: { kind: "wave", id: "w1" },
+    waveWay: null,
     agent: REVIEWER,
     rolePrompt: "Be strict.",
     prompt: "review it",

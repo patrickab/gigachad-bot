@@ -222,7 +222,7 @@ export type WaveTaskReview
 One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round
 judged, `tree` the task worktree's tree it judged on `base` (the next review's diff starts there while the base stays),
 `contracts` the hash of the contracts' text in its prompt (null: none), `change` the patch id of `tree` against
-`base`: a later round with the same change takes an approval over unreviewed.
+`base`: a later round with the same change takes an approval over unreviewed. `error`: why a failed run failed.
 
 <a id="interface-waveCentral"></a>
 

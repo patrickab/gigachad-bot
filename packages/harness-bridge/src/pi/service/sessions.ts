@@ -7,7 +7,8 @@
 //   session file; a session without one (started in a terminal) launches as a terminal Pi would
 // - `createSession` writes a header-only session file plus Pi's own `model_change` (and `thinking_level_change`,
 //   `session_info` where given) at Pi's default location (`defaultSessionFile`), then tells the catalogue (`fileAdded`). A `toolGate`
-//   (`beforeTool`) is stored with the setup under the same writer lock, so the session is gated before anyone sees it
+//   (`beforeTool`) and a step hook (`afterStep`) are stored with the setup under the same writer lock, so the session is
+//   gated before anyone sees it
 // - Writer lock (contract `pi-engine-internals`, "The service"): every write runs inside `withSessionWriter`; a turn
 //   holds its session's lock from before its marker until it ended. `send` refuses `conflict` / `running` before it
 //   waits for the lock, in the same synchronous step that records the new turn as running (`runTurn`); a turn that
@@ -90,6 +91,7 @@ import { isEntryAppend, LiveSession, type TurnListener, type TurnPrompt } from "
 import type { ModelList } from "./models";
 import type { ServiceApi } from "./server";
 import { SessionFileCache } from "./sessionFiles";
+import { writeStepHook } from "./stepHooks";
 import { writeToolGate } from "./toolHooks";
 import { pageOf } from "../../values";
 
@@ -109,6 +111,8 @@ export type CreateSessionInput = {
   title?: string;
   /** The gate of a session created with `beforeTool`; absent for an ungated one. */
   toolGate?: ToolGate;
+  /** Set for a session created with `afterStep`. */
+  hasStepHook?: boolean;
 };
 
 export type ListOptions = { workspace?: string; archived?: boolean; pinned?: boolean; cursor?: Cursor; limit?: number };
@@ -177,6 +181,7 @@ export class Sessions {
     await this.api.withSessionWriter({ id, file, workspace: input.workspace, createdAt }, async () => {
       await writeSetup(this.api.stateDir, id, input.agent);
       if (input.toolGate !== undefined) await writeToolGate(this.api.stateDir, id, input.toolGate);
+      if (input.hasStepHook === true) await writeStepHook(this.api.stateDir, id);
       await mkdir(dirname(file), { recursive: true });
       await writeFile(file, newSessionFileContent(id, createdAt, input), { flag: "wx" });
     });

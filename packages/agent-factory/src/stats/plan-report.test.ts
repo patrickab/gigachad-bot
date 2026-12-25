@@ -14,7 +14,7 @@ import { orchestratorHome } from "../wave/orchestrator.ts";
 import { seedOrchestratorRecord } from "../wave/wave-test-kit.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { writeTask } from "../task/tasks.ts";
-import { recordToolFailures } from "./tool-failures.ts";
+import { recordToolFailures } from "../agents/tool-failures.ts";
 import { appendToolFailure, recordRunFact, type RunFactInput } from "../base/run-facts.ts";
 import { readMapReport, recordMapUse, type MapReport, type MapUse } from "../agents/map-use.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";

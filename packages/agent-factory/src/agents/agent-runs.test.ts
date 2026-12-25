@@ -1,12 +1,22 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { readAgentRecords, sessionFile } from "./agent-runs.ts";
+import type { SessionId } from "harness-bridge";
+import { readAgentRecords, recordSessionThread, sessionFile, sessionThreads } from "./agent-runs.ts";
 import { caseDir, git, makeRepo, registeredRepo, restingTask, useCoreFixture } from "../task/core-test-kit.ts";
 import { runRoleChild, withRoleSlot } from "./role-child.ts";
 
 useCoreFixture();
 
 const HOST_TEST_TIMEOUT_MS = 60_000;
+
+test("threads recorded at the same time are all listed", async () => {
+  const dir = join(caseDir, "reviews");
+  const sessions = ["first", "second", "third"].map((id) => ({ dir, id }));
+
+  await Promise.all(sessions.map((session) => recordSessionThread(session, `thread-of-${session.id}` as SessionId)));
+
+  for (const session of sessions) expect(await sessionThreads(session)).toEqual([`thread-of-${session.id}` as SessionId]);
+});
 
 test(
   "a role child's launch leaves the record of the session file its run wrote",
@@ -23,6 +33,7 @@ test(
         agentRole: "reviewer",
         handle: "reviewer:w1",
         caller,
+        waveWay: null,
         agent: { tier: "small", model: "test/reviewer", thinking: null },
         rolePrompt: undefined,
         prompt: "review it",

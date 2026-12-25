@@ -8,11 +8,12 @@ Whoever starts, answers or retries a task spawns this process, so the work outli
 Consumes:
 - Command line arguments: task id, session directory and id, inbox path, role and the message
 - The task's record and session log; a `/factory start` message itself carries the settings and model of a first run
+- The agent's way, decided from its session, its wave and the machine's setting
 - Environment `FACTORY_TASK_WAVE` (wave to wake) and `FACTORY_TASK_LOCK` (lock to release)
 - The task's change signal and the inbox file's stamp, polled every 250 ms, as the cue to read the session log
 
 Provides:
-- Exit code 0 for a completed run, also when a `/factory` command reported an error or a stop came while it waited for a slot, 1 for a refused or lost one, 2 for wrong arguments
+- Exit code 0 for a completed run, also when a `/factory` command reported an error or a stop came while it waited for a slot, 1 for a refused or lost one or an agent that did not start, 2 for wrong arguments
 - Run facts and an agent record for every launch
 - Messages in the inbox reach the coder as follow-ups, each at most once
 
@@ -25,6 +26,7 @@ State:
 - Run progress is in memory; the lasting state is the session log and the inbox with its offset file
 
 Facts:
+- A `thread` agent whose engine cannot be reached does not start: the reason goes to the runner's log
 - On Pi the task's rounds are driven by the factory plugin inside Pi, so a message that leaves no `factory-state` entry means the plugin is not installed and the run is refused
 - On the engine this process drives the rounds itself through the thread task flow, and the Pi event handling below that branch does not run
 - Work in a checkout off the task's branch or in a rebase or merge is saved neither here nor by the next lease, which logs the reason and resets the folder
@@ -44,6 +46,7 @@ Facts:
 - [`packages/agent-factory/src/agents/agent-contexts.ts`](../agents/agent-contexts.ts.md)
 - [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
 - [`packages/agent-factory/src/agents/context-launcher.ts`](../agents/context-launcher.ts.md)
+- [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
@@ -52,6 +55,7 @@ Facts:
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
+- [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
@@ -63,17 +67,18 @@ Facts:
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
+- [`packages/agent-factory/src/wave/wave-update.ts`](../wave/wave-update.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runTaskCommand`](#interface-runTaskCommand) | function | ×0 | ×0 | Runs the message to the task's rest in a pi-slot, sending the lines of `inboxPath` meanwhile, and resolves with the… | `packages/agent-factory/src/task/runner.ts:91-374` |
-| [`taskLaunch`](#interface-taskLaunch) | function | ×0 | ×0 | The task's settings and agents: the `/factory start` payload's in `message`, else the recorded `factory-task` entry's;… | `packages/agent-factory/src/task/runner.ts:69-73` |
+| [`runTaskCommand`](#interface-runTaskCommand) | function | ×0 | ×0 | Runs the message to the task's rest in a pi-slot, sending the lines of `inboxPath` meanwhile, and resolves with the… | `packages/agent-factory/src/task/runner.ts:94-391` |
+| [`taskLaunch`](#interface-taskLaunch) | function | ×0 | ×0 | The task's settings and agents: the `/factory start` payload's in `message`, else the recorded `factory-task` entry's;… | `packages/agent-factory/src/task/runner.ts:72-76` |
 
 <a id="interface-runTaskCommand"></a>
 
-**`runTaskCommand`** · `packages/agent-factory/src/task/runner.ts:91-374` · function · ×0 files · ×0 uses
+**`runTaskCommand`** · `packages/agent-factory/src/task/runner.ts:94-391` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runTaskCommand(taskId: string, sessionDir: string, sessionId: string, inboxPath: string, role: TaskRole, command: string): Promise<number>
@@ -84,7 +89,7 @@ runner's exit code. The slot is freed only once the task's work is committed on 
 
 <a id="interface-taskLaunch"></a>
 
-**`taskLaunch`** · `packages/agent-factory/src/task/runner.ts:69-73` · function · ×0 files · ×0 uses
+**`taskLaunch`** · `packages/agent-factory/src/task/runner.ts:72-76` · function · ×0 files · ×0 uses
 
 ```ts
 export async function taskLaunch(sessionDir: string, sessionId: string, message: string): Promise<TaskLaunch | undefined>

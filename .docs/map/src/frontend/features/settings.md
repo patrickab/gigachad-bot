@@ -1,12 +1,12 @@
 # `src/frontend/features/settings`
 
-The app's settings: model and reasoning choice, model providers, system prompts, theme, server address, Pi packages.
+The app's settings: models, reasoning, providers, system prompts, theme, server address, Pi packages and machines.
 
-Holds the controls with which the user decides which model answers, how much it reasons and how the app behaves. Two entry points lead to most of it: the settings menu in the sidebar, and the model picker that the desktop's chats and agent threads use; the phone has pickers of its own. The settings menu opens the prompt editor and, for users with host access, the gallery of Pi packages (extensions for the Pi coding agent). The model picker switches in place to the "Manage models" view and holds that view's state: provider and model changes are saved at once, while edited default models are saved only when the picker closes. For an agent thread whose harness (agent program) brings only its own models, the caller puts a list of these in place of that view.
+Holds the controls with which the user decides which model answers, how much it reasons and how the app behaves. Two entry points lead to most of it: the settings menu in the sidebar, and the model picker that the desktop's chats and agent threads use; the phone has pickers of its own. The settings menu opens the prompt editor and, for users with host access, the gallery of Pi packages (extensions for the Pi coding agent) and the window of the machines in the gigachad network. The model picker switches in place to the "Manage models" view and holds that view's state: provider and model changes are saved at once, while edited default models are saved only when the picker closes. For an agent thread whose harness (agent program) brings only its own models, the caller puts a list of these in place of that view.
 
 ## Boundaries
 
-- Start-page code reaches the prompt editor, the "Manage models" view and the package gallery only through the on-demand loader: a static import puts them into the start page's bundle
+- Start-page code reaches the prompt editor, the "Manage models" view, the package gallery and the machines window through the on-demand loader: a static import puts them into the start page's bundle
 - The desktop app's server address prompt must not call the backend: it shows before any server is known
 
 ## Where to change

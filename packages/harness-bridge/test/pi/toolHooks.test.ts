@@ -1,5 +1,6 @@
 // `beforeTool` of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: what a
-// gated session's decision lets reach the workspace, asserted on the files. A hook whose connection closed before the
+// gated session's decision lets reach the workspace, asserted on the files; an allowance with `input` runs the tool
+// with it. A hook whose connection closed before the
 // call and a service stopped while a call waits leave the file unwritten; the gate holds from the session's
 // announcement on, across a Pi process restart and a service restart. A plain allow, denial and throwing hook, and
 // that an approval shows as no dialog, are the conformance kit's (`src/conformance/runHooks.ts`); an ungated session
@@ -113,6 +114,24 @@ async function processesUnder(directory: string): Promise<string[]> {
 async function newSession(engine: Engine, workspace: string, hooks?: RunHooks, agent = AGENT): Promise<SessionId> {
   return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace, hooks })).id;
 }
+
+test(
+  "a tool runs with the replaced input",
+  async () => {
+    const directories = await directoriesOnSharedService();
+    const engine = await connect(directories);
+    const replaced = { path: "replaced.txt", content: "from the hook" };
+    const { beforeTool } = recordingHook(() => ({ allow: true, input: replaced }));
+    const session = await newSession(engine, directories.workspace, { beforeTool });
+
+    const turn = await sendWrite(engine, session, "original.txt", "from the model");
+    expect((await engine.awaitTurn(turn)).status).toBe("completed");
+
+    expect(await readFile(join(directories.workspace, replaced.path), "utf8")).toBe(replaced.content);
+    expect(existsSync(join(directories.workspace, "original.txt"))).toBe(false);
+  },
+  TURN_TIMEOUT_MS,
+);
 
 function sendScript(engine: Engine, session: SessionId, calls: CodemodeNestedCall[]): Promise<TurnId> {
   return engine.send(session, { message: [{ type: "text", text: codemodeToolCall({ calls }) }] });

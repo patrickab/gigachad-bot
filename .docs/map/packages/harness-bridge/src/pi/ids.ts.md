@@ -35,6 +35,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
+- [`packages/harness-bridge/src/pi/service/stepHooks.ts`](service/stepHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](service/toolHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](service/turnControl.ts.md)
 - [`packages/harness-bridge/src/pi/transcriptItems.ts`](transcriptItems.ts.md)
@@ -43,7 +44,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`encodeTurnId`](#interface-encodeTurnId) | function | ×8 | ×12 |  | `packages/harness-bridge/src/pi/ids.ts:31-33` |
+| [`encodeTurnId`](#interface-encodeTurnId) | function | ×9 | ×13 |  | `packages/harness-bridge/src/pi/ids.ts:31-33` |
 | [`decodeTurnId`](#interface-decodeTurnId) | function | ×4 | ×6 |  | `packages/harness-bridge/src/pi/ids.ts:35-40` |
 | [`newTurnKey`](#interface-newTurnKey) | function | ×3 | ×4 | A key for a turn the engine starts, chosen before the turn runs. | `packages/harness-bridge/src/pi/ids.ts:27-29` |
 | [`decodeImageId`](#interface-decodeImageId) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/ids.ts:80-90` |
@@ -60,7 +61,7 @@ Facts:
 
 <a id="interface-encodeTurnId"></a>
 
-**`encodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:31-33` · function · ×8 files · ×12 uses
+**`encodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:31-33` · function · ×9 files · ×13 uses
 
 ```ts
 export function encodeTurnId(session: SessionId, key: string): TurnId

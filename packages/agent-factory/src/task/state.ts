@@ -80,6 +80,8 @@ export function minorFindings(round: number, findings: readonly Finding[]): Mino
 export interface ReviewData {
   round: number;
   status: ReviewStatus;
+  /** Why a failed run failed, when it told. */
+  error?: string;
   approved: boolean;
   findings: Finding[];
   /** The review's UI checks; absent when it ran no UI review. */

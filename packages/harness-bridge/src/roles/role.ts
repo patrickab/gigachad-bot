@@ -4,6 +4,7 @@
 // `serverTools` and `toolServers` amend the shapes per contract `tool-server`; a tool server is known only by its type.
 // `harnessExtras` and `harnessContextFiles` split the `harness.<id>` blocks per contract `role-files-per-harness`.
 import type {
+  AgentDefinition,
   Awaitable,
   BuiltinTool,
   HarnessId,
@@ -71,6 +72,8 @@ export type RoleRunInput = {
   onHandoffUsage?: (usage: TurnUsage) => Awaitable<void>;
   /** Absent: only the role layer applies. Present: global and project layers apply too, `harness`/`model`/`thinking` above win over `deviations`. */
   places?: ResolveOptions & { deviations?: ThreadDeviations };
+  /** Changes the definition the role (and its places) resolved to, tool server grants included, right before `createSession`. */
+  adaptAgent?: (agent: AgentDefinition) => AgentDefinition;
 };
 
 export type RoleRun<H> = { session: SessionSummary; handoff: Promise<H> };

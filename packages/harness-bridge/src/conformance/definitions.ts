@@ -10,6 +10,8 @@
 //   before any session exists for the workspace; so does an invalid `agentDirFiles` key (`../x`, `/abs`, `auth.json`,
 //   `settings.json`, a key equal to an `agentDirEntries` entry of the same extras)
 // - With the harness's capability `fork`, a fork reports its source's definition
+// - With the harness's capability `toolLimit`, a session given one by `createSession` or `setAgent` starts with exactly
+//   the allowed tools among two built-ins, two of an MCP server of the suite's own and one of `subject.toolLimit.extras`
 // Skill and context files live in a temp directory of the suite's own. Uses the `Engine` contract only.
 // The marked definition, its check, the loading turn and the refused parts are exported for suites that start or
 // change a session's definition another way (session import, setAgent).
@@ -26,10 +28,13 @@ import {
   type Json,
   type SessionId,
 } from "harness-bridge";
+import { createToolServer, type Tool } from "harness-bridge/tools";
 
 import { useEngine, useHarnessCapabilities, type ConformanceSubject, type LoadedDefinition } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
+const LIMIT_SERVER_NAME = "conformance_limit";
+const LIMIT_SERVER_TOOLS = ["kept_tool", "dropped_tool"];
 export const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 export const BUILTIN_TOOLS = Object.keys({
   read: true,
@@ -146,6 +151,49 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
       expectLoadedDefinition(await loadedDefinitionOf(forked.id), definition);
     }, TURN_TIMEOUT_MS);
 
+    test("a toolLimit leaves exactly the allowed tools of built-in, MCP and extras origin", async () => {
+      if (!harnessCapabilities().has("toolLimit")) return;
+      const { read, bash, kept, dropped, extrasTool, agent } = limitedAgent();
+      const everyTool = [read, bash, kept, dropped, extrasTool];
+      const server = await createToolServer({
+        name: LIMIT_SERVER_NAME,
+        engine: engine(),
+        tools: LIMIT_SERVER_TOOLS.map(idleTool),
+      });
+      try {
+        const loadedToolsWith = async (toolLimit: AgentDefinition["toolLimit"], givenBy: "createSession" | "setAgent") => {
+          const grant = server.issue({ role: "conformance-limited", tools: LIMIT_SERVER_TOOLS });
+          const limitedDefinition = { ...agent, mcpServers: [grant.mcpServer], toolLimit };
+          const createdWith = givenBy === "createSession" ? limitedDefinition : { ...limitedDefinition, toolLimit: undefined };
+          const session = await createSession(createdWith);
+          await grant.bind(session.id);
+          if (givenBy === "setAgent") await engine().setAgent(session.id, limitedDefinition);
+          return (await loadedDefinitionOf(session.id)).tools.sort();
+        };
+
+        expect(await loadedToolsWith(undefined, "createSession")).toEqual(expect.arrayContaining(everyTool));
+        const only = { only: [read, kept, extrasTool, "no_such_tool", "write"] };
+        expect(await loadedToolsWith(only, "createSession")).toEqual([read, kept, extrasTool].sort());
+        expect(await loadedToolsWith({ only: [read] }, "setAgent")).toEqual([read]);
+        const except = { except: [bash, dropped, extrasTool, "no_such_tool"] };
+        expect(await loadedToolsWith(except, "createSession")).toEqual([read, kept].sort());
+      } finally {
+        await server.close();
+      }
+    }, TURN_TIMEOUT_MS);
+
+    /** A definition with two built-ins and the subject's extras tool, and the names of all its tools. */
+    function limitedAgent() {
+      const { toolNames, toolLimit } = subject;
+      if (toolLimit === undefined || toolNames.read === undefined || toolNames.bash === undefined) {
+        throw new Error(`${subject.name}: toolLimit needs subject.toolLimit and the tools read and bash`);
+      }
+      const [kept, dropped] = LIMIT_SERVER_TOOLS.map((tool) => toolLimit.mcpToolName(LIMIT_SERVER_NAME, tool));
+      const agent: AgentDefinition = { ...EMPTY_AGENT, tools: ["read", "bash"], extras: toolLimit.extras };
+      const { extrasTool } = toolLimit;
+      return { read: toolNames.read, bash: toolNames.bash, kept: kept!, dropped: dropped!, extrasTool, agent };
+    }
+
     /** `agent` rejects naming `field` and the harness, and no session exists for its workspace afterwards. */
     async function expectUnappliedField(agent: AgentDefinition, field: keyof AgentDefinition): Promise<void> {
       const workspace = await subject.workspace();
@@ -158,6 +206,11 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
       expect((await engine().list({ workspace })).items).toEqual([]);
     }
   });
+}
+
+/** A tool the suite only lists, never calls. */
+function idleTool(name: string): Tool {
+  return { name, description: "A conformance tool.", inputSchema: { type: "object" }, call: async () => ({ text: "" }) };
 }
 
 /** Runs the subject's `loadedDefinition()` turn on `session` and parses its one assistant message. */

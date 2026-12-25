@@ -58,6 +58,13 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** The input of a `read` without a range, ranged from the file start; null for any other call. A range is the only read
+ * pi-rtk-optimizer's compaction leaves whole. */
+export function rangedReadInput(tool: string, input: unknown): Record<string, unknown> | null {
+  const isUnrangedRead = tool === "read" && isRecord(input) && input.offset === undefined && input.limit === undefined;
+  return isUnrangedRead ? { ...input, offset: 1 } : null;
+}
+
 /** The trimmed end of a command's output, `"killed"` when it printed nothing. */
 export function outputTail(output: string, chars: number = ERROR_TAIL_CHARS): string {
   return output.trim().slice(-chars) || "killed";

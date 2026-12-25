@@ -173,7 +173,7 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
   const held = runners.length > 0 || (await lockHeld(waveLockPath(id)));
   const file = await readWave(id);
   const full = file.fold;
-  const { overrides: _overrides, base: _base, contracts: _contracts, conflicts: _conflicts, taskReviews: _taskReviews, taskPasses: _taskPasses, fixes: _fixes, reviewBegan: _began, gatedCommit: _gated, started: _started, spent: _spent, kept: _kept, ...fold } = full;
+  const { overrides: _overrides, way: _way, base: _base, contracts: _contracts, conflicts: _conflicts, taskReviews: _taskReviews, taskPasses: _taskPasses, fixes: _fixes, reviewBegan: _began, gatedCommit: _gated, started: _started, spent: _spent, kept: _kept, ...fold } = full;
   const { states, looks, views, spents, missing } = await waveTaskViews(full);
   const running = runners.length > 0;
   const isWaitingForPiSlot = (await lookPiSlots()).waiting.some((owner) => owner.kind === "wave" && owner.id === id);

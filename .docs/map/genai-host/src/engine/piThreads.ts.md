@@ -38,6 +38,7 @@ Facts:
 - A frozen transcript is read whole from the store for every page asked
 - Results of `btw`, `handoff` and `awaitTurn` pass through untranslated
 - Run hooks get Pi's session ids, not thread ids; genai-host registers none
+- Model requests and resource usage pass to Pi under the Pi session id, so a frozen thread refuses both
 
 ## Directory
 
@@ -55,12 +56,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:92-397` |
-| [`PiThreadsOptions`](#interface-PiThreadsOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piThreads.ts:73` |
+| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:94-407` |
+| [`PiThreadsOptions`](#interface-PiThreadsOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piThreads.ts:75` |
 
 <a id="interface-PiThreadsEngine"></a>
 
-**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:92-397` · class · ×1 files · ×2 uses
+**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:94-407` · class · ×1 files · ×2 uses
 
 ```ts
 export class PiThreadsEngine implements Engine
@@ -68,7 +69,7 @@ export class PiThreadsEngine implements Engine
 
 <a id="interface-PiThreadsOptions"></a>
 
-**`PiThreadsOptions`** · `genai-host/src/engine/piThreads.ts:73` · type · ×0 files · ×0 uses
+**`PiThreadsOptions`** · `genai-host/src/engine/piThreads.ts:75` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiThreadsOptions

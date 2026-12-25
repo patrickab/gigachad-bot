@@ -1,6 +1,6 @@
 /** The scout's `git` tool refuses every command that is not read-only. */
 import { expect, test } from "bun:test";
-import { gitRefusal } from "./git-tool.ts";
+import { gitRefusal } from "./read-only-bash.ts";
 
 const ALLOWED = [
   ["log", "--oneline", "-5", "--", "src/a.ts"],

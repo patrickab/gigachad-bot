@@ -1,18 +1,19 @@
 /**
  * A session's summary (`task-views.ts`): the handoff of the coder's report (`summarize`, contract coder-handoffs), and
  * when a new process answers it from its stored copy (`sessionSummary`); since when a thread coder is silent (`taskLook`);
- * which tasks the default listing holds (`currentTasks`).
+ * which tasks the default listing holds (`currentTasks`); a thread coder's timeline (`taskTimeline`).
  */
 import { afterAll, expect, test } from "bun:test";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { SessionId } from "harness-bridge";
+import type { HarnessId, ModelId, SessionId } from "harness-bridge";
+import { fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { recordSessionThread, sessionFile, sessionThread } from "../agents/agent-runs.ts";
 import { connectEngine } from "../base/engine.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { caseDir, fakePiEngine, fakeRecord, hangingThread, ID_1, ID_2, runnerHolding, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
-import { currentTasks, summarize, taskLook, tasksIn } from "./task-views.ts";
+import { currentTasks, summarize, taskLook, tasksIn, taskTimeline, type TimelineEntry } from "./task-views.ts";
 import { COMMIT_ASK_TYPE } from "./state.ts";
 import { taskLockPath, writeTask, type TaskRecord } from "./tasks.ts";
 import type { State } from "../answers.ts";
@@ -163,9 +164,48 @@ test("the default listing holds unfinished tasks of any age, a listed wave's, an
 
 const ENGINE_TEST_TIMEOUT_MS = 60_000;
 
-// One test for both: the engine's connection is kept per process.
+/**
+ * A thread coder's timeline, read on while its conversation grows: each entry once, the factory's own messages left out
+ * as on Pi.
+ */
+async function expectWholeConversationReadOn() {
+  const record = fakeRecord("0f8fad5b-d9cb-469f-a165-70867728950e", caseDir);
+  const session = { dir: record.sessionDir, id: record.sessionId };
+  const log = writeSession(record, [TASK_ENTRY]);
+  const append = (entry: object) => appendFileSync(log, `${JSON.stringify(entry)}\n`);
+  const engine = (await connectEngine(() => {}))!;
+  const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+  const thread = (await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace: caseDir })).id;
+  await recordSessionThread(session, thread);
+  const runTurn = async (text: string) => {
+    await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text }] }));
+  };
+  const conversation = (entries: TimelineEntry[]) =>
+    entries.filter(({ kind }) => kind === "coder" || kind === "user").map(({ kind, data }) => [kind, (data as { text: string }).text]);
+
+  const request = fakePiPrompt(reply("first answer"));
+  await runTurn(request);
+  const first = await taskTimeline(record, 0);
+  expect(conversation(first.entries)).toEqual([["user", request], ["coder", "first answer"]]);
+
+  // Logged late with an early time, as an entry written while the thread was read.
+  append(stateEntry("running"));
+  const feedback = fakePiPrompt(reply("second answer"));
+  append({ type: "custom_message", customType: "factory-feedback", content: feedback, timestamp: new Date().toISOString() });
+  await runTurn(feedback);
+  const second = await taskTimeline(record, first.next);
+  expect(second.entries.map(({ kind }) => kind)).toEqual(["state", "coder"]);
+  expect(conversation(second.entries)).toEqual([["coder", "second answer"]]);
+
+  expect(await taskTimeline(record, second.next)).toEqual({ entries: [], next: second.next });
+  const whole = await taskTimeline(record, 0);
+  expect(whole.next).toBe(second.next);
+  expect(whole.entries).toHaveLength(first.entries.length + second.entries.length);
+}
+
+// One test for all: the engine's connection is kept per process.
 test(
-  "a thread coder is silent since its thread's last entry, else its run's start, whatever the factory writes or sends it since",
+  "a thread coder's conversation is read once through its timeline, and it is silent since its thread's last entry, else its run's start",
   async () => {
     const pi = fakePiEngine(caseDir);
     const runnerEnd = join(caseDir, "runner-end");
@@ -194,6 +234,8 @@ test(
       const withoutThreadEntries = await runningTask(ID_2, new Date());
       await recordSessionThread(withoutThreadEntries.session, "unknown-thread" as SessionId);
       expect((await taskLook(withoutThreadEntries.record, null)).view.silentSince).toBe(stateEntry("running").timestamp);
+
+      await expectWholeConversationReadOn();
     } finally {
       writeFileSync(runnerEnd, "");
       await Promise.all(runners.map((runner) => runner.exited));

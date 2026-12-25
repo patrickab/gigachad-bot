@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * `bun agent-call.ts <tool> --session <engine session id>`: runs one tool for an engine thread, as the tool server's child
- * (`agents/tool-server-runner.ts`).
+ * (`agents/tool-server-runner.ts`), from the release that launched the thread's run.
  * - Input: the tool's params as JSON on stdin; output: one `{text, isError}` object on stdout, exit 0 (2: bad usage)
  * - The session's caller, in this order: its thread record (`agents/tool-server.ts`), whose tool comes from the agent
  *   tool table; else its supervisor binding, whose tool comes from the supervisor's table (`pi/agent-tools.ts`)
@@ -11,6 +11,7 @@
  * - Its own entry, not `cli.ts`: no other CLI call needs the tool table and what it loads
  */
 import { readSupervisorBinding, readThreadRecord, threadRecordPath } from "./agents/tool-server.ts";
+import { closeEngine } from "./base/engine.ts";
 import { errorText } from "./base/util.ts";
 import { AGENT_TOOLS, isToolOfRole, SUPERVISOR_AGENT_TOOLS, type AgentTool, type AgentToolResult } from "./pi/agent-tools.ts";
 import { ASSIGNMENT_ENV } from "./pi/agent-values.ts";
@@ -51,3 +52,4 @@ async function main([tool, sessionFlag, session]: string[]): Promise<number> {
 }
 
 process.exitCode = await main(process.argv.slice(2));
+await closeEngine();

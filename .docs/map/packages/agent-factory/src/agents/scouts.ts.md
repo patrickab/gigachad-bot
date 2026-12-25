@@ -105,7 +105,7 @@ Facts:
 | [`SCOUT_LIMIT`](#interface-SCOUT_LIMIT) | constant | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:39` |
 | [`SCOUT_RUNNER_PATH`](#interface-SCOUT_RUNNER_PATH) | constant | ×1 | ×1 | `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is not this directory. | `packages/agent-factory/src/agents/scouts.ts:48` |
 | [`SUPERVISOR_SCOUT_TIERS`](#interface-SUPERVISOR_SCOUT_TIERS) | constant | ×1 | ×1 | The tiers the supervisor may pick for its scouts. | `packages/agent-factory/src/agents/scouts.ts:385` |
-| [`ScoutDeclaration`](#interface-ScoutDeclaration) | interface | ×1 | ×3 |  | `packages/agent-factory/src/agents/scouts.ts:68-91` |
+| [`ScoutDeclaration`](#interface-ScoutDeclaration) | interface | ×1 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:68-91` |
 | [`ScoutLength`](#interface-ScoutLength) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:66` |
 | [`directoryPath`](#interface-directoryPath) | function | ×1 | ×2 | `path` as repo-map's DirectoryPath: no leading `./`, no trailing `/`; `.` is the root (""). | `packages/agent-factory/src/agents/scouts.ts:42-45` |
 | [`planScouts`](#interface-planScouts) | function | ×1 | ×1 | Every scout of `plan` (its store), oldest first. | `packages/agent-factory/src/agents/scouts.ts:355-369` |
@@ -315,7 +315,7 @@ The tiers the supervisor may pick for its scouts.
 
 <a id="interface-ScoutDeclaration"></a>
 
-**`ScoutDeclaration`** · `packages/agent-factory/src/agents/scouts.ts:68-91` · interface · ×1 files · ×3 uses
+**`ScoutDeclaration`** · `packages/agent-factory/src/agents/scouts.ts:68-91` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ScoutDeclaration

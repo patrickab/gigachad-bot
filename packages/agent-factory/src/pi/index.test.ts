@@ -19,7 +19,7 @@ import { CODER_REQUEST_LINE } from "../agents/prompts.ts";
 import { until } from "../task/core-test-kit.ts";
 import type { Settings } from "../answers.ts";
 import type { Draft, TaskAgents } from "../task/state.ts";
-import { restoreEnv, TASK_AGENTS } from "../task/core-test-kit.ts";
+import { restoreEnv, stateEntry, TASK_AGENTS, TASK_ENTRY } from "../task/core-test-kit.ts";
 
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
@@ -179,6 +179,23 @@ test("the answer to the commit message ask is the commit message, also when the 
     gitIn(repo, "worktree", "remove", "--force", worktree);
     gitIn(repo, "branch", "-D", "task");
   }
+});
+
+test("a message refused because the wave task is done becomes a note of its wave", async () => {
+  const { writeTask } = await import("../task/tasks.ts");
+  const { appendWaveEvent, createWave, readWave } = await import("../wave/wave-store.ts");
+  const [waveId, taskId] = [crypto.randomUUID(), crypto.randomUUID()];
+  const createdAt = "2026-01-01T00:00:00.000Z";
+  await createWave({ id: waveId, repo, tag: "t/done", plan: null, title: "feat: wave", request: "r", branch: "wave", target: "main", base: gitIn(repo, "rev-parse", "main"), origin: null, createdAt, overrides: {} });
+  await appendWaveEvent(waveId, { kind: "tasks", tasks: [{ key: "a", id: taskId, title: "feat: add b", request: "do a", after: [], review: false }] });
+  await writeTask({ id: taskId, repo, branch: "task", title: "feat: add b", sessionId: "done-session", sessionDir: scratch, createdAt, tag: "t/done", plan: null, wave: waveId, origin: null, start: "" });
+  const pi = session(addTaskWorktree(), [TASK_ENTRY, stateEntry("done")]);
+  pi.sessionManager.getSessionId = () => "done-session";
+  await pi.emit("session_start");
+
+  expect(await pi.emit("input", { text: "IMPORTANT" })).toEqual({ action: "handled" });
+  const notes = (await readWave(waveId)).events.filter((event) => event.kind === "note");
+  expect(notes).toEqual([expect.objectContaining({ taskId, to: "a", text: expect.stringContaining("IMPORTANT") })]);
 });
 
 describe("/factory start", () => {

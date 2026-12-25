@@ -18,21 +18,21 @@ Provides:
 
 Invariants:
 - `cwd` and session id come from the call, never from the model
-- A coder thread's tools never write the task log: asks and notes go to the task's tool outbox, since the task runner is the log's one writer; a handover note goes to the receiving task at once instead
+- A coder thread's tools never write the task log: asks and notes go to the task's tool outbox; a handover note goes to the receiving task at once instead
 - The turn-ending tools (`submit_verdict`, `orchestration_done`, `architect_done`) stay out of the table: on a thread they are the role's typed handoff
 - A supervisor digest is marked as told only after the tool answered without throwing
 
 State:
-- Process-wide: the schemas read from the CLI, cached on first use, and one scout tracker; each thread call runs in a child process of its own, so calls do not share the tracker
+- Process-wide: the schemas read from the CLI, cached on first use, and one scout tracker; each thread call runs in a child process of its own
 
 Facts:
 - Wrap a tool over its prototype, never by spreading it: a spread runs the lazy schema getters at import and starts the CLI
-- Ids are getters because a warm Pi serves another agent at its next assignment; copying them at registration would freeze the first agent's
+- Ids are getters because a warm Pi serves another agent at its next assignment
 - `factory` cannot be registered in Pi from this table: Pi's version has its role's own schema and cards
-- A thread's `factory` shows the orchestrator's schema to every role but a bound supervisor, whose own table has the supervisor's; the CLI child is what refuses an action outside the caller's role
-- A thread coder's ask cannot end its run, so the answer tells the coder to end its turn
+- A thread's `factory` shows the orchestrator's schema to every role but a bound supervisor; the CLI child refuses an action outside the caller's role
+- A thread coder's ask tool cannot end the run itself: the task runner ends the turn at the step, and the answer still tells the coder to end it, for threads without that hook
 - In Pi a tool of this table runs in the process's cwd, not in the context's cwd
-- A coder's map tools work at a snapshot commit of its working tree, because the factory commits a coder's work only after its turn
+- A coder's map tools work at a snapshot commit of its working tree
 
 ## Directory
 
@@ -54,7 +54,6 @@ Facts:
 - [`packages/agent-factory/src/pi/feedback-tool.ts`](feedback-tool.ts.md)
 - [`packages/agent-factory/src/pi/git-tool.ts`](git-tool.ts.md)
 - [`packages/agent-factory/src/pi/map-tools.ts`](map-tools.ts.md)
-- [`packages/agent-factory/src/pi/read-only-bash.ts`](read-only-bash.ts.md)
 - [`packages/agent-factory/src/pi/scout-tool.ts`](scout-tool.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](task-session.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
@@ -64,7 +63,6 @@ Facts:
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/review-browser.ts`](../task/review-browser.ts.md)
 - [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
-- [`packages/agent-factory/src/task/session-inbox.ts`](../task/session-inbox.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/task/tool-outbox.ts`](../task/tool-outbox.ts.md)
@@ -80,7 +78,6 @@ Facts:
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
 - [`packages/agent-factory/src/pi/git-tool.ts`](git-tool.ts.md)
 - [`packages/agent-factory/src/pi/index.ts`](index.ts.md)
-- [`packages/agent-factory/src/pi/read-only-bash.ts`](read-only-bash.ts.md)
 - [`packages/agent-factory/src/pi/reviewer-tool.ts`](reviewer-tool.ts.md)
 - [`packages/agent-factory/src/pi/scout-map-write.ts`](scout-map-write.ts.md)
 
@@ -88,29 +85,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentTool`](#interface-AgentTool) | interface | ×5 | ×6 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. | `packages/agent-factory/src/pi/agent-tools.ts:71-79` |
-| [`AGENT_TOOLS`](#interface-AGENT_TOOLS) | constant | ×3 | ×3 |  | `packages/agent-factory/src/pi/agent-tools.ts:556-572` |
-| [`AgentToolResult`](#interface-AgentToolResult) | type | ×3 | ×4 |  | `packages/agent-factory/src/pi/agent-tools.ts:68` |
-| [`registerAgentTools`](#interface-registerAgentTools) | function | ×3 | ×5 | Registers the table's tools `names` in Pi; never `factory`, whose Pi tool is `registerFactoryTool`'s. | `packages/agent-factory/src/pi/agent-tools.ts:600-606` |
-| [`SUPERVISOR_AGENT_TOOLS`](#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:574` |
-| [`CHILD_ROLES`](#interface-CHILD_ROLES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-tools.ts:119` |
-| [`ChildRole`](#interface-ChildRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-tools.ts:120` |
-| [`NOTIFY_TOOL`](#interface-NOTIFY_TOOL) | constant | ×1 | ×0 |  | `packages/agent-factory/src/pi/agent-tools.ts:81` |
-| [`ReviewerIds`](#interface-ReviewerIds) | interface | ×1 | ×1 | Whose reviewer this is: the wave, the task under review (null: none) and the plan store (null: none). | `packages/agent-factory/src/pi/agent-tools.ts:84-88` |
-| [`architectStore`](#interface-architectStore) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-tools.ts:117` |
-| [`childRole`](#interface-childRole) | function | ×1 | ×1 | Which role child the current values name. | `packages/agent-factory/src/pi/agent-tools.ts:123-127` |
-| [`isToolOfRole`](#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. | `packages/agent-factory/src/pi/agent-tools.ts:577-581` |
-| [`notifySupervisorTool`](#interface-notifySupervisorTool) | function | ×1 | ×1 | `notify_supervisor` of the reviewer `ids` names: one quiet notice; the review goes on. | `packages/agent-factory/src/pi/agent-tools.ts:300-318` |
-| [`orchestratorIds`](#interface-orchestratorIds) | constant | ×1 | ×1 | Read at each use: a warm pi runs another agent at its next assignment. | `packages/agent-factory/src/pi/agent-tools.ts:98-105` |
-| [`registerAgentTool`](#interface-registerAgentTool) | function | ×1 | ×2 | Registers `tool` in Pi; the call's cwd is the pi's own. | `packages/agent-factory/src/pi/agent-tools.ts:584-597` |
-| [`reviewerIds`](#interface-reviewerIds) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-tools.ts:106-116` |
-| [`roleFeedbackContext`](#interface-roleFeedbackContext) | function | ×1 | ×1 | Whose feedback a role child's is: an orchestrator's is its wave's own. | `packages/agent-factory/src/pi/agent-tools.ts:130-133` |
-| [`AgentToolCall`](#interface-AgentToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/agent-tools.ts:67` |
-| [`requiredValue`](#interface-requiredValue) | function | ×0 | ×0 | The value `name` of the current agent; refused when the agent is not one that has it. | `packages/agent-factory/src/pi/agent-tools.ts:91-95` |
+| [`AgentTool`](#interface-AgentTool) | interface | ×4 | ×5 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. | `packages/agent-factory/src/pi/agent-tools.ts:69-77` |
+| [`AGENT_TOOLS`](#interface-AGENT_TOOLS) | constant | ×3 | ×3 |  | `packages/agent-factory/src/pi/agent-tools.ts:554-569` |
+| [`registerAgentTools`](#interface-registerAgentTools) | function | ×3 | ×5 | Registers the table's tools `names` in Pi; never `factory`, whose Pi tool is `registerFactoryTool`'s. | `packages/agent-factory/src/pi/agent-tools.ts:597-603` |
+| [`AgentToolResult`](#interface-AgentToolResult) | type | ×2 | ×3 |  | `packages/agent-factory/src/pi/agent-tools.ts:66` |
+| [`SUPERVISOR_AGENT_TOOLS`](#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:571` |
+| [`CHILD_ROLES`](#interface-CHILD_ROLES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-tools.ts:117` |
+| [`ChildRole`](#interface-ChildRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-tools.ts:118` |
+| [`NOTIFY_TOOL`](#interface-NOTIFY_TOOL) | constant | ×1 | ×0 |  | `packages/agent-factory/src/pi/agent-tools.ts:79` |
+| [`ReviewerIds`](#interface-ReviewerIds) | interface | ×1 | ×1 | Whose reviewer this is: the wave, the task under review (null: none) and the plan store (null: none). | `packages/agent-factory/src/pi/agent-tools.ts:82-86` |
+| [`architectStore`](#interface-architectStore) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-tools.ts:115` |
+| [`childRole`](#interface-childRole) | function | ×1 | ×1 | Which role child the current values name. | `packages/agent-factory/src/pi/agent-tools.ts:121-125` |
+| [`isToolOfRole`](#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. | `packages/agent-factory/src/pi/agent-tools.ts:574-578` |
+| [`notifySupervisorTool`](#interface-notifySupervisorTool) | function | ×1 | ×1 | `notify_supervisor` of the reviewer `ids` names: one quiet notice; the review goes on. | `packages/agent-factory/src/pi/agent-tools.ts:298-316` |
+| [`orchestratorIds`](#interface-orchestratorIds) | constant | ×1 | ×1 | Read at each use: a warm pi runs another agent at its next assignment. | `packages/agent-factory/src/pi/agent-tools.ts:96-103` |
+| [`registerAgentTool`](#interface-registerAgentTool) | function | ×1 | ×2 | Registers `tool` in Pi; the call's cwd is the pi's own. | `packages/agent-factory/src/pi/agent-tools.ts:581-594` |
+| [`reviewerIds`](#interface-reviewerIds) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-tools.ts:104-114` |
+| [`roleFeedbackContext`](#interface-roleFeedbackContext) | function | ×1 | ×1 | Whose feedback a role child's is: an orchestrator's is its wave's own. | `packages/agent-factory/src/pi/agent-tools.ts:128-131` |
+| [`AgentToolCall`](#interface-AgentToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/agent-tools.ts:65` |
+| [`requiredValue`](#interface-requiredValue) | function | ×0 | ×0 | The value `name` of the current agent; refused when the agent is not one that has it. | `packages/agent-factory/src/pi/agent-tools.ts:89-93` |
 
 <a id="interface-AgentTool"></a>
 
-**`AgentTool`** · `packages/agent-factory/src/pi/agent-tools.ts:71-79` · interface · ×5 files · ×6 uses
+**`AgentTool`** · `packages/agent-factory/src/pi/agent-tools.ts:69-77` · interface · ×4 files · ×5 uses
 
 ```ts
 export interface AgentTool
@@ -120,23 +117,15 @@ export interface AgentTool
 
 <a id="interface-AGENT_TOOLS"></a>
 
-**`AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:556-572` · constant · ×3 files · ×3 uses
+**`AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:554-569` · constant · ×3 files · ×3 uses
 
 ```ts
 export const AGENT_TOOLS: readonly AgentTool[]
 ```
 
-<a id="interface-AgentToolResult"></a>
-
-**`AgentToolResult`** · `packages/agent-factory/src/pi/agent-tools.ts:68` · type · ×3 files · ×4 uses
-
-```ts
-export type AgentToolResult
-```
-
 <a id="interface-registerAgentTools"></a>
 
-**`registerAgentTools`** · `packages/agent-factory/src/pi/agent-tools.ts:600-606` · function · ×3 files · ×5 uses
+**`registerAgentTools`** · `packages/agent-factory/src/pi/agent-tools.ts:597-603` · function · ×3 files · ×5 uses
 
 ```ts
 export function registerAgentTools(pi: ExtensionAPI, names: readonly string[]): void
@@ -144,9 +133,17 @@ export function registerAgentTools(pi: ExtensionAPI, names: readonly string[]): 
 
 Registers the table's tools `names` in Pi; never `factory`, whose Pi tool is `registerFactoryTool`'s.
 
+<a id="interface-AgentToolResult"></a>
+
+**`AgentToolResult`** · `packages/agent-factory/src/pi/agent-tools.ts:66` · type · ×2 files · ×3 uses
+
+```ts
+export type AgentToolResult
+```
+
 <a id="interface-SUPERVISOR_AGENT_TOOLS"></a>
 
-**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:574` · constant · ×2 files · ×2 uses
+**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:571` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
@@ -154,7 +151,7 @@ export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
 
 <a id="interface-CHILD_ROLES"></a>
 
-**`CHILD_ROLES`** · `packages/agent-factory/src/pi/agent-tools.ts:119` · constant · ×1 files · ×1 uses
+**`CHILD_ROLES`** · `packages/agent-factory/src/pi/agent-tools.ts:117` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CHILD_ROLES
@@ -162,7 +159,7 @@ export const CHILD_ROLES
 
 <a id="interface-ChildRole"></a>
 
-**`ChildRole`** · `packages/agent-factory/src/pi/agent-tools.ts:120` · type · ×1 files · ×1 uses
+**`ChildRole`** · `packages/agent-factory/src/pi/agent-tools.ts:118` · type · ×1 files · ×1 uses
 
 ```ts
 export type ChildRole
@@ -170,7 +167,7 @@ export type ChildRole
 
 <a id="interface-NOTIFY_TOOL"></a>
 
-**`NOTIFY_TOOL`** · `packages/agent-factory/src/pi/agent-tools.ts:81` · constant · ×1 files · ×0 uses
+**`NOTIFY_TOOL`** · `packages/agent-factory/src/pi/agent-tools.ts:79` · constant · ×1 files · ×0 uses
 
 ```ts
 export const NOTIFY_TOOL
@@ -178,7 +175,7 @@ export const NOTIFY_TOOL
 
 <a id="interface-ReviewerIds"></a>
 
-**`ReviewerIds`** · `packages/agent-factory/src/pi/agent-tools.ts:84-88` · interface · ×1 files · ×1 uses
+**`ReviewerIds`** · `packages/agent-factory/src/pi/agent-tools.ts:82-86` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ReviewerIds
@@ -188,7 +185,7 @@ Whose reviewer this is: the wave, the task under review (null: none) and the pla
 
 <a id="interface-architectStore"></a>
 
-**`architectStore`** · `packages/agent-factory/src/pi/agent-tools.ts:117` · constant · ×1 files · ×1 uses
+**`architectStore`** · `packages/agent-factory/src/pi/agent-tools.ts:115` · constant · ×1 files · ×1 uses
 
 ```ts
 export const architectStore
@@ -196,7 +193,7 @@ export const architectStore
 
 <a id="interface-childRole"></a>
 
-**`childRole`** · `packages/agent-factory/src/pi/agent-tools.ts:123-127` · function · ×1 files · ×1 uses
+**`childRole`** · `packages/agent-factory/src/pi/agent-tools.ts:121-125` · function · ×1 files · ×1 uses
 
 ```ts
 export function childRole(): ChildRole
@@ -206,7 +203,7 @@ Which role child the current values name.
 
 <a id="interface-isToolOfRole"></a>
 
-**`isToolOfRole`** · `packages/agent-factory/src/pi/agent-tools.ts:577-581` · function · ×1 files · ×1 uses
+**`isToolOfRole`** · `packages/agent-factory/src/pi/agent-tools.ts:574-578` · function · ×1 files · ×1 uses
 
 ```ts
 export function isToolOfRole(role: string, tool: string): boolean
@@ -216,7 +213,7 @@ Whether `role`'s tool list (its factory tools and other tools) names `tool`; an 
 
 <a id="interface-notifySupervisorTool"></a>
 
-**`notifySupervisorTool`** · `packages/agent-factory/src/pi/agent-tools.ts:300-318` · function · ×1 files · ×1 uses
+**`notifySupervisorTool`** · `packages/agent-factory/src/pi/agent-tools.ts:298-316` · function · ×1 files · ×1 uses
 
 ```ts
 export function notifySupervisorTool(ids: ReviewerIds): AgentTool
@@ -226,7 +223,7 @@ export function notifySupervisorTool(ids: ReviewerIds): AgentTool
 
 <a id="interface-orchestratorIds"></a>
 
-**`orchestratorIds`** · `packages/agent-factory/src/pi/agent-tools.ts:98-105` · constant · ×1 files · ×1 uses
+**`orchestratorIds`** · `packages/agent-factory/src/pi/agent-tools.ts:96-103` · constant · ×1 files · ×1 uses
 
 ```ts
 export const orchestratorIds
@@ -236,7 +233,7 @@ Read at each use: a warm pi runs another agent at its next assignment.
 
 <a id="interface-registerAgentTool"></a>
 
-**`registerAgentTool`** · `packages/agent-factory/src/pi/agent-tools.ts:584-597` · function · ×1 files · ×2 uses
+**`registerAgentTool`** · `packages/agent-factory/src/pi/agent-tools.ts:581-594` · function · ×1 files · ×2 uses
 
 ```ts
 export function registerAgentTool(pi: ExtensionAPI, tool: AgentTool): void
@@ -246,7 +243,7 @@ Registers `tool` in Pi; the call's cwd is the pi's own.
 
 <a id="interface-reviewerIds"></a>
 
-**`reviewerIds`** · `packages/agent-factory/src/pi/agent-tools.ts:106-116` · constant · ×1 files · ×1 uses
+**`reviewerIds`** · `packages/agent-factory/src/pi/agent-tools.ts:104-114` · constant · ×1 files · ×1 uses
 
 ```ts
 export const reviewerIds: ReviewerIds
@@ -254,7 +251,7 @@ export const reviewerIds: ReviewerIds
 
 <a id="interface-roleFeedbackContext"></a>
 
-**`roleFeedbackContext`** · `packages/agent-factory/src/pi/agent-tools.ts:130-133` · function · ×1 files · ×1 uses
+**`roleFeedbackContext`** · `packages/agent-factory/src/pi/agent-tools.ts:128-131` · function · ×1 files · ×1 uses
 
 ```ts
 export function roleFeedbackContext(role: ChildRole): FeedbackContext
@@ -264,7 +261,7 @@ Whose feedback a role child's is: an orchestrator's is its wave's own.
 
 <a id="interface-AgentToolCall"></a>
 
-**`AgentToolCall`** · `packages/agent-factory/src/pi/agent-tools.ts:67` · type · ×0 files · ×0 uses
+**`AgentToolCall`** · `packages/agent-factory/src/pi/agent-tools.ts:65` · type · ×0 files · ×0 uses
 
 ```ts
 export type AgentToolCall
@@ -272,7 +269,7 @@ export type AgentToolCall
 
 <a id="interface-requiredValue"></a>
 
-**`requiredValue`** · `packages/agent-factory/src/pi/agent-tools.ts:91-95` · function · ×0 files · ×0 uses
+**`requiredValue`** · `packages/agent-factory/src/pi/agent-tools.ts:89-93` · function · ×0 files · ×0 uses
 
 ```ts
 export function requiredValue(name: string, role: string): string

@@ -9,6 +9,7 @@ import {
   EngineError,
   RoleRunError,
   runRole,
+  type AgentDefinition,
   type HarnessId,
   type Json,
   type ModelId,
@@ -120,6 +121,25 @@ describe("the agent definition", () => {
     const [without, withHooks] = engine.createSessionCalls;
     expect(without).not.toHaveProperty("hooks");
     expect(withHooks!.hooks).toBe(hooks);
+  });
+
+  test("adaptAgent gets the resolved definition with the tool server grants and its answer creates the session", async () => {
+    const engine = engineWithAllCapabilities();
+    const toolServer = fakeToolServer("factory", () => engine.sendCalls.length);
+    const received: AgentDefinition[] = [];
+
+    await runRole(engine, { ...plainRole, serverTools: { factory: ["wave"] } }, {
+      workspace,
+      task: "t",
+      toolServers: [toolServer],
+      adaptAgent: (agent) => {
+        received.push(agent);
+        return { ...agent, toolLimit: { except: ["bash"] } };
+      },
+    });
+
+    expect(received[0]!.mcpServers.map((server) => server.name)).toEqual(["memory", "factory"]);
+    expect(engine.createSessionCalls[0]!.agent).toEqual({ ...received[0]!, toolLimit: { except: ["bash"] } });
   });
 
   describe("per-harness blocks of the fixture role", () => {

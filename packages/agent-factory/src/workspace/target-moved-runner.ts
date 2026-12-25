@@ -5,6 +5,7 @@
  */
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { closeEngine } from "../base/engine.ts";
 import { withLock } from "../base/lock.ts";
 import { factoryHome, repoDirName } from "../base/settings.ts";
 import { errorText } from "../base/util.ts";
@@ -34,6 +35,7 @@ if (import.meta.main) {
   const [repo, target, origin] = process.argv.slice(2) as [string, string, string?];
   try {
     await syncMovedTarget(repo, target, origin);
+    await closeEngine();
   } catch (error) {
     console.error(`${new Date().toISOString()} ${repo} ${target}: ${errorText(error)}`);
     process.exit(1);

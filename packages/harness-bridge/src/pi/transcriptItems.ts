@@ -27,11 +27,17 @@
 // - A turn's result is a function of its messages: its last assistant message ends it unless a tool call is still
 //   due (`toolUse`, or a tool result or steer came after); `undefined` while it has no end, which the service reads as
 //   running, or as `TURN_LEFT_WITHOUT_END` when no process runs it. A turn-handled record (`TURN_HANDLED_TYPE`: Pi
-//   handled the turn's message without a run) ends a turn without an assistant message `TURN_HANDLED_WITHOUT_RUN`
+//   handled the turn's message without a run) ends a turn without an assistant message `TURN_HANDLED_WITHOUT_RUN`.
+//   A step-stop record (`STEP_STOP_TYPE`: `RunHooks.afterStep` answered `stop`) ends its turn completed, a turn with a
+//   schema `output_missing`. The aborted answer Pi writes after it was no request to a model: it counts nowhere (no
+//   item, position, model request or usage)
 // - Structured output (`structuredOutput.ts`): a user message carrying an output request gives its turn that schema
 //   and a user item without the request; a completed turn with a schema answers the output read from its last
 //   non-blank assistant text, or fails `output_invalid` / `output_missing`
 // - A turn's usage sums its assistant messages' usage and each tool result message's `usage` (what a script used)
+// - A model request is an assistant message of a turn: asked at the message's `timestamp`, ended at its entry's, which
+//   only the entry holds, so the live path records it (`addModelRequest`) once Pi stored the message. Its usage is
+//   null when Pi's counts are all zero (Pi's placeholder until the provider reports)
 // - Context tokens: the last assistant usage that is no error or abort and counts tokens, as Pi computes them; 0
 //   before the first, and again after a compaction until the next
 // - Trap: the live path feeds a turn marker and a steer mark (`addEntry`, from `entry_appended`) before the user
@@ -47,6 +53,8 @@ import {
   type InjectionOutcome,
   type Json,
   type JsonSchema,
+  type ModelId,
+  type ModelRequest,
   type Page,
   type SessionId,
   type TranscriptItem,
@@ -74,6 +82,7 @@ import {
   type PiImageBlock,
   type PiMessage,
   type PiNestedCallRecord,
+  type PiStopReason,
   type PiTextBlock,
   type PiUsage,
 } from "./sessionFile";
@@ -84,6 +93,7 @@ export const TURN_MARKER_TYPE = "harness-bridge.turn";
 export const STEER_MARK_TYPE = "harness-bridge.steer";
 export const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
 export const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
+export const STEP_STOP_TYPE = "harness-bridge.step-stop";
 
 /** The result of a turn whose message Pi handled without a run: nothing ran, so nothing was used. */
 export const TURN_HANDLED_WITHOUT_RUN: TurnResult = {
@@ -101,6 +111,16 @@ export const TURN_LEFT_WITHOUT_END: TurnResult = {
 /** The harness a `native` item names: Pi itself, whichever harness id the session runs under. */
 const NATIVE_ITEM_HARNESS = "pi" as HarnessId;
 
+const MODEL_CALL_FAILED = "The model call failed";
+
+const REQUEST_OUTCOMES: Record<PiStopReason, ModelRequest["outcome"]> = {
+  stop: "answered",
+  length: "length",
+  toolUse: "tool_calls",
+  error: "failed",
+  aborted: "interrupted",
+};
+
 const OUTCOMES: ReadonlySet<string> = new Set<InjectionOutcome>(["info", "success", "warning", "error"]);
 
 /** `result`: `undefined` while the turn has no end in the conversation. */
@@ -115,6 +135,8 @@ type TurnState = {
   lastAssistant: PiAssistantMessage | undefined;
   /** Pi handled the turn's message without a run (a turn-handled record). */
   isHandledWithoutRun: boolean;
+  /** The turn was stopped after a step (a step-stop record): the abort that follows ends it completed. */
+  isStoppedAfterStep: boolean;
   usage: TurnUsage;
   /** The schema the turn's output must match; `undefined` for a turn sent without one. */
   outputSchema: JsonSchema | undefined;
@@ -131,6 +153,7 @@ type Injection = { turnKey: string; context: InjectedContext };
 export class Conversation {
   readonly #session: SessionId;
   readonly #items: TranscriptItem[] = [];
+  readonly #modelRequests: ModelRequest[] = [];
   readonly #foldRecords: ContextEditRecord[] = [];
   readonly #turnsByKey = new Map<string, TurnState>();
   readonly #startedTurns: TurnState[] = [];
@@ -150,6 +173,11 @@ export class Conversation {
     return this.#items;
   }
 
+  /** The model requests of the turns so far, oldest first. */
+  get modelRequests(): readonly ModelRequest[] {
+    return this.#modelRequests;
+  }
+
   /** The started turns, oldest first. */
   turns(): Turn[] {
     return this.#startedTurns.map((turn) => ({ id: turn.id, key: turn.key, result: resultOf(turn) }));
@@ -158,6 +186,11 @@ export class Conversation {
   /** The turn new messages join; `undefined` before the first. */
   turnInProgress(): TurnId | undefined {
     return this.#startedTurns.at(-1)?.id;
+  }
+
+  /** The turn's usage so far. */
+  turnUsage(key: string): TurnUsage {
+    return { ...this.#turnState(key).usage };
   }
 
   contextTokens(): number {
@@ -175,8 +208,11 @@ export class Conversation {
   /** Feeds one entry of the active branch; answers the items it adds. */
   addEntry(entry: PiEntry): TranscriptItem[] {
     switch (entry.type) {
-      case "message":
-        return this.addMessage(entry.message, messageAt(entry.message), entry.id);
+      case "message": {
+        const items = this.addMessage(entry.message, messageAt(entry.message), entry.id);
+        if (entry.message.role === "assistant") this.addModelRequest(entry.message, entry.timestamp);
+        return items;
+      }
       case "custom_message": {
         const message = customMessageOf(entry);
         return this.addMessage(message, messageAt(message), entry.id);
@@ -190,6 +226,18 @@ export class Conversation {
       default:
         return [];
     }
+  }
+
+  /**
+   * Records the request behind an assistant message already fed, which ended at `endedAt`; answers it, or
+   * `undefined` for a message outside every turn.
+   */
+  addModelRequest(message: PiAssistantMessage, endedAt: string): ModelRequest | undefined {
+    const turn = this.turnInProgress();
+    if (turn === undefined || this.#isStepStopAbort(message)) return undefined;
+    const request = modelRequestOf(message, turn, endedAt);
+    this.#modelRequests.push(request);
+    return request;
   }
 
   /** Starts the turn of an engine-chosen key (what a turn marker records). */
@@ -212,6 +260,7 @@ export class Conversation {
    * only by a message that opens a terminal turn.
    */
   addMessage(message: PiMessage, at: string, entryId: string | null): TranscriptItem[] {
+    if (this.#isStepStopAbort(message)) return [];
     const isBeforeAnyTurn = this.#startedTurns.length === 0;
     if (isBeforeAnyTurn && entryId !== null && message.role === "assistant") {
       const opening = this.#opening;
@@ -235,6 +284,12 @@ export class Conversation {
     return placement === undefined ? [] : this.#itemsAt(message, placement, at);
   }
 
+  /** Whether `message` is the answer Pi writes, aborted, when a step's `stop` ends the turn in progress. */
+  #isStepStopAbort(message: PiMessage): boolean {
+    const isStopped = this.#startedTurns.at(-1)?.isStoppedAfterStep === true;
+    return isStopped && message.role === "assistant" && message.stopReason === "aborted";
+  }
+
   #addCustomEntry(entry: PiCustomEntry): void {
     const data = isPlainObject(entry.data) ? entry.data : {};
     if (entry.customType === TURN_MARKER_TYPE && typeof data.turn === "string") this.startTurn(data.turn);
@@ -242,6 +297,8 @@ export class Conversation {
     if (entry.customType === TURN_HANDLED_TYPE && typeof data.turn === "string") {
       this.#turnState(data.turn).isHandledWithoutRun = true;
     }
+    const inProgress = this.#startedTurns.at(-1);
+    if (entry.customType === STEP_STOP_TYPE && inProgress !== undefined) inProgress.isStoppedAfterStep = true;
   }
 
   #turnState(key: string): TurnState {
@@ -254,7 +311,8 @@ export class Conversation {
       messageCount: 0,
       lastAssistant: undefined,
       isHandledWithoutRun: false,
-      usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null },
+      isStoppedAfterStep: false,
+      usage: noUsage(),
       outputSchema: undefined,
       finalAssistantText: undefined,
     };
@@ -435,6 +493,11 @@ function isSteerMark(entry: PiEntry): boolean {
 
 function resultOf(turn: TurnState): TurnResult | undefined {
   const end = turn.lastAssistant;
+  if (turn.isStoppedAfterStep) {
+    const usage = { ...turn.usage };
+    if (turn.outputSchema === undefined) return { status: "completed", usage };
+    return structuredResultOf(turn.id, turn.outputSchema, undefined, usage);
+  }
   if (end === undefined) return turn.isHandledWithoutRun ? TURN_HANDLED_WITHOUT_RUN : undefined;
   switch (end.stopReason) {
     case "toolUse":
@@ -442,13 +505,40 @@ function resultOf(turn: TurnState): TurnResult | undefined {
     case "aborted":
       return { status: "interrupted" };
     case "error":
-      return { status: "failed", reason: "error", message: end.errorMessage ?? "The model call failed" };
+      return { status: "failed", reason: "error", message: end.errorMessage ?? MODEL_CALL_FAILED };
     default: {
       const usage = { ...turn.usage };
       if (turn.outputSchema === undefined) return { status: "completed", usage };
       return structuredResultOf(turn.id, turn.outputSchema, turn.finalAssistantText, usage);
     }
   }
+}
+
+function modelRequestOf(message: PiAssistantMessage, turn: TurnId, endedAt: string): ModelRequest {
+  const { cost } = message.usage;
+  const isUsageReported = contextTokensOf(message.usage) > 0;
+  const usage = noUsage();
+  addUsage(usage, message.usage);
+  const costsUsd =
+    cost === undefined
+      ? null
+      : { input: cost.input, output: cost.output, cacheRead: cost.cacheRead, cacheWrite: cost.cacheWrite };
+  const outcome = REQUEST_OUTCOMES[message.stopReason];
+  return {
+    turn,
+    model: `${message.provider}/${message.model}` as ModelId,
+    startedAt: messageAt(message),
+    endedAt,
+    usage: isUsageReported ? usage : null,
+    costsUsd: isUsageReported ? costsUsd : null,
+    callIds: message.content.flatMap((block) => (block.type === "toolCall" ? [block.id] : [])),
+    outcome,
+    ...(outcome === "failed" ? { error: message.errorMessage ?? MODEL_CALL_FAILED } : {}),
+  };
+}
+
+function noUsage(): TurnUsage {
+  return { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null };
 }
 
 /** The schema a user message's output request names; `undefined` when it carries none. */

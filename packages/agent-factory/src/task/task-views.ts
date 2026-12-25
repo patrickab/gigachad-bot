@@ -9,6 +9,8 @@
  *   grows without its file changing): only its finished summary is reused
  * - An agent's silence counts from its `lastActivity`: a thread's work never touches its session's file, and what the
  *   factory writes for it there or sends into its running turn is no sign of life
+ * - The timeline of a thread's session merges its task log with its threads' messages. A later read can bring an entry
+ *   older than one already read, so the cursor counts both sources apart (`THREAD_CURSOR_UNIT`)
  */
 import type { AgentLaunch, Finding, GraphSpan, MinorFinding, NoteData, Settings, SlotWait, State, TaskRole, Timeout, Usage, WaveStage } from "../answers.ts";
 import { readFile, stat } from "node:fs/promises";
@@ -21,7 +23,7 @@ import { factoryHome } from "../base/settings.ts";
 import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type RoundData, type StateData, type TaskAgents, type Trigger, type Snapshot, type Spent } from "./state.ts";
 import type { TestSelection } from "./gates.ts";
 import { listTasks, tagInGroup, type TaskRecord } from "./tasks.ts";
-import { addUsage, FactoryError, isRecord, jsonLines, NO_USAGE, short, writeAtomic } from "../base/util.ts";
+import { addUsage, FactoryError, isRecord, jsonLines, NO_USAGE, readJsonl, short, writeAtomic } from "../base/util.ts";
 import { callUsage, taskUsage } from "../agents/metrics.ts";
 import { scoutDirs, scoutFacts, type ScoutView } from "../agents/scouts.ts";
 import { isWaitingForCores } from "../pool/core-budget.ts";
@@ -485,8 +487,41 @@ const CUSTOM_KINDS: Record<string, TimelineKind | undefined> = {
   "factory-question": "question",
 };
 
+function timelineEntries(entries: Iterable<Record<string, unknown>>): TimelineEntry[] {
+  const shown: TimelineEntry[] = [];
+  for (const entry of entries) {
+    const kind = timelineKind(entry);
+    if (kind) shown.push({ at: typeof entry.timestamp === "string" ? entry.timestamp : "", ...kind });
+  }
+  return shown;
+}
+
+/**
+ * A thread's message as a Pi session holds it: a thread takes the factory's `custom_message`s (`factoryTexts`) as user
+ * text, which Pi keeps apart from it.
+ */
+function asPiMessage(entry: Record<string, unknown>, factoryTexts: readonly string[]): Record<string, unknown> {
+  if (!isRecord(entry.message) || entry.message.role !== "user") return entry;
+  let text = messageText(entry.message);
+  for (const factoryText of factoryTexts) text = text.replace(factoryText, "");
+  return { ...entry, message: { role: "user", content: text.trim() } };
+}
+
+/** The timeline entries of the session's threads after the first `since`; `count`: how many are read with them. */
+async function threadTimeline(session: AgentSession, since: number): Promise<{ entries: TimelineEntry[]; count: number }> {
+  if ((await sessionThreads(session)).length === 0) return { entries: [], count: since };
+  const threadEntries = (await agentSessionEntries(session)).filter((entry) => typeof entry.turn === "string");
+  // Read after the threads: the factory logs a message before a thread takes it.
+  const path = await sessionFile(session);
+  const logEntries = path === null ? [] : await readJsonl<Record<string, unknown>>(path);
+  const factoryTexts = logEntries.flatMap((entry) => (entry.type === "custom_message" && typeof entry.content === "string" ? [entry.content] : []));
+  const shown = timelineEntries(threadEntries.map((entry) => asPiMessage(entry, factoryTexts)));
+  // A thread the engine lost must not set the cursor back.
+  return { entries: shown.slice(since), count: Math.max(since, shown.length) };
+}
+
 /** The entries of the session file's complete lines from byte `since` on; `next` is the end of the last one. */
-export async function taskTimeline(record: TaskRecord, since: number): Promise<{ entries: TimelineEntry[]; next: number }> {
+async function logTimeline(record: TaskRecord, since: number): Promise<{ entries: TimelineEntry[]; next: number }> {
   const path = await sessionFile({ dir: record.sessionDir, id: record.sessionId });
   if (path === null) {
     if (since > 0) throw new FactoryError("invalid", `task ${short(record.id)} has no session file yet, since must be 0`);
@@ -498,12 +533,20 @@ export async function taskTimeline(record: TaskRecord, since: number): Promise<{
   const bytes = Buffer.from(await Bun.file(path).slice(since, size).arrayBuffer());
   const end = bytes.lastIndexOf(0x0a) + 1;
   if (end === 0) return { entries: [], next: since };
-  const entries: TimelineEntry[] = [];
-  for (const entry of jsonLines(bytes.subarray(0, end).toString("utf8"))) {
-    const kind = timelineKind(entry);
-    if (kind) entries.push({ at: typeof entry.timestamp === "string" ? entry.timestamp : "", ...kind });
-  }
-  return { entries, next: since + end };
+  return { entries: timelineEntries(jsonLines(bytes.subarray(0, end).toString("utf8"))), next: since + end };
+}
+
+/** One thread entry in the timeline's cursor; below it, the cursor is the byte offset in the session file. */
+const THREAD_CURSOR_UNIT = 2 ** 32;
+
+/** The task's entries after the cursor `since` (0: from the start), oldest first; `next` is the cursor behind them. */
+export async function taskTimeline(record: TaskRecord, since: number): Promise<{ entries: TimelineEntry[]; next: number }> {
+  const session = { dir: record.sessionDir, id: record.sessionId };
+  const thread = await threadTimeline(session, Math.floor(since / THREAD_CURSOR_UNIT));
+  const log = await logTimeline(record, since % THREAD_CURSOR_UNIT);
+  const entries =
+    thread.entries.length === 0 ? log.entries : [...log.entries, ...thread.entries].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return { entries, next: thread.count * THREAD_CURSOR_UNIT + log.next };
 }
 
 /** How long a finished task outside waves stays in the default listing, from its last state entry; the Plans tab's window. */
