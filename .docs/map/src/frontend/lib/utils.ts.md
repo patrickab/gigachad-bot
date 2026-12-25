@@ -26,6 +26,7 @@ Facts:
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
 - [`src/frontend/components/content/AssistantChat.tsx`](../components/content/AssistantChat.tsx.md)
 - [`src/frontend/components/content/MissingFile.tsx`](../components/content/MissingFile.tsx.md)
+- [`src/frontend/components/content/PassageComments.tsx`](../components/content/PassageComments.tsx.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../components/content/PlotElement.tsx.md)
 - [`src/frontend/components/content/pdf/usePdfZoom.ts`](../components/content/pdf/usePdfZoom.ts.md)
 - [`src/frontend/components/ui/BoardColumn.tsx`](../components/ui/BoardColumn.tsx.md)
@@ -254,9 +255,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](#interface-cn) | function | ×119 | ×319 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](#interface-errorMessage) | function | ×56 | ×79 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
-| [`describeError`](#interface-describeError) | function | ×40 | ×52 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
+| [`describeError`](#interface-describeError) | function | ×41 | ×53 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×66 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
-| [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
+| [`isModKey`](#interface-isModKey) | function | ×16 | ×16 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:28-32` |
 | [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×5 | ×5 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:13-15` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×4 | ×5 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:45-51` |
@@ -284,7 +285,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×40 files · ×52 uses
+**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×41 files · ×53 uses
 
 ```ts
 export function describeError(error: unknown): string
@@ -304,7 +305,7 @@ True for a plain object (not null, not an array), its values typed `V`: the shap
 
 <a id="interface-isModKey"></a>
 
-**`isModKey`** · `src/frontend/lib/utils.ts:35-37` · function · ×15 files · ×15 uses
+**`isModKey`** · `src/frontend/lib/utils.ts:35-37` · function · ×16 files · ×16 uses
 
 ```ts
 export function isModKey(event: { ctrlKey: boolean; metaKey: boolean }): boolean

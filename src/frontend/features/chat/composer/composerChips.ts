@@ -97,6 +97,14 @@ export function clearChips(conversationKey: string): void {
   if (chipsOf(conversationKey).length > 0) setChips(conversationKey, NO_CHIPS)
 }
 
+/** Move the chips of `from` behind those of `to`. */
+export function moveChips(from: string, to: string): void {
+  const moved = chipsOf(from)
+  if (from === to || moved.length === 0) return
+  setChips(to, [...chipsOf(to), ...moved])
+  setChips(from, NO_CHIPS)
+}
+
 /** `draft` followed by each chip's text verbatim, blank-line separated, empty parts skipped. */
 export function withChips(draft: string, chips: readonly ComposerChip[]): string {
   return [draft, ...chips.map((chip) => chip.text)].filter((part) => part.length > 0).join("\n\n")

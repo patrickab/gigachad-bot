@@ -40,12 +40,12 @@ Chats, agent threads, the editor and the factory views all show model output and
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`fenceCode`](chat-ui/src/selectionToMarkdown.ts.md#interface-fenceCode) | re-export | ×4 | ×4 | from src/frontend/packages/chat-ui/src/selectionToMarkdown.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
+| [`fenceCode`](chat-ui/src/selectionToMarkdown.ts.md#interface-fenceCode) | function | ×4 | ×4 | Fence `code` with a backtick run longer than any run inside it. | `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts:8-12` |
 | [`handleListKey`](chat-ui/src/listEditing.ts.md#interface-handleListKey) | re-export | ×4 | ×4 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`handleListKey`](chat-ui/src/listEditing.ts.md#interface-handleListKey) | function | ×4 | ×4 | Handles Enter, Tab and Shift+Tab of a markdown textarea inside a list. True: the key was taken. | `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` |
 | [`CodeBlock`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | function | ×3 | ×3 | Syntax-highlighted code under a header with its language and a copy button, lines numbered. Shared by markdown-rendered… | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:26-60` |
 | [`CodeBlock`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:1` |
-| [`fenceCode`](chat-ui/src/selectionToMarkdown.ts.md#interface-fenceCode) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/selectionToMarkdown.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
-| [`fenceCode`](chat-ui/src/selectionToMarkdown.ts.md#interface-fenceCode) | function | ×3 | ×3 | Fence `code` with a backtick run longer than any run inside it. | `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts:8-12` |
 | [`CodeBlockProps`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlockProps) | interface | ×2 | ×2 | A code fence. `plain` skips highlighting, for diagrams drawn with text characters. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-16` |
 | [`CodeBlockProps`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:1` |
 | [`PREVIEW_HEAD_CHARS`](chat-ui/src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
@@ -56,6 +56,8 @@ Chats, agent threads, the editor and the factory views all show model output and
 | [`TurnSurface`](chat-ui/src/Turn.tsx.md#interface-TurnSurface) | re-export | ×2 | ×6 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`previewHead`](chat-ui/src/previewHead.ts.md#interface-previewHead) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
 | [`previewHead`](chat-ui/src/previewHead.ts.md#interface-previewHead) | function | ×2 | ×2 | The head of `markdown` for a collapsed turn's preview: cut at the first blank line past `limit` characters that is… | `src/frontend/packages/chat-ui/src/previewHead.ts:14-27` |
+| [`selectionToMarkdown`](chat-ui/src/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/selectionToMarkdown.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
+| [`selectionToMarkdown`](chat-ui/src/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×2 | ×2 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts:142-151` |
 | [`CopyAction`](chat-ui/src/Turn.tsx.md#interface-CopyAction) | function | ×1 | ×1 | Copy `text` as markdown, confirmed by a check mark. | `src/frontend/packages/chat-ui/src/Turn.tsx:143-146` |
 | [`CopyAction`](chat-ui/src/Turn.tsx.md#interface-CopyAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`ForkAction`](chat-ui/src/Turn.tsx.md#interface-ForkAction) | function | ×1 | ×1 | Start a new session or branch from this point. | `src/frontend/packages/chat-ui/src/Turn.tsx:149-151` |
@@ -85,13 +87,23 @@ Chats, agent threads, the editor and the factory views all show model output and
 | [`listEnter`](chat-ui/src/listEditing.ts.md#interface-listEnter) | function | ×1 | ×1 | What Enter does with the caret at the end of a list item, null outside of one. | `src/frontend/packages/chat-ui/src/listEditing.ts:64-71` |
 | [`listTab`](chat-ui/src/listEditing.ts.md#interface-listTab) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`listTab`](chat-ui/src/listEditing.ts.md#interface-listTab) | function | ×1 | ×2 | What Tab (`outdent`: Shift+Tab) does in a list item, null outside of one. An item that can't move answers an edit… | `src/frontend/packages/chat-ui/src/listEditing.ts:74-89` |
-| [`selectionToMarkdown`](chat-ui/src/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/selectionToMarkdown.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
-| [`selectionToMarkdown`](chat-ui/src/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×1 | ×1 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts:142-151` |
 | [`useHighlightedHtml`](chat-ui/src/useHighlightedHtml.ts.md#interface-useHighlightedHtml) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/useHighlightedHtml.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`useHighlightedHtml`](chat-ui/src/useHighlightedHtml.ts.md#interface-useHighlightedHtml) | function | ×1 | ×1 | Highlighted HTML of `code`, "" until the async highlight resolves (and while not `enabled`); superseded results are… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:7-22` |
 | [`useHighlightedLines`](chat-ui/src/useHighlightedHtml.ts.md#interface-useHighlightedLines) | function | ×1 | ×1 | Highlighted lines of `code`, null until the async highlight resolves (and while not `enabled`). For code that grows at… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:28-45` |
 | [`usePreviewInteraction`](chat-ui/src/previewHead.ts.md#interface-usePreviewInteraction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
 | [`usePreviewInteraction`](chat-ui/src/previewHead.ts.md#interface-usePreviewInteraction) | function | ×1 | ×1 | Whether a collapsed turn's preview shows the whole answer: from the reader's first scroll or focus in it on. `attach`… | `src/frontend/packages/chat-ui/src/previewHead.ts:33-47` |
+
+**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:6` · re-export · ×4 files · ×4 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`](chat-ui/src/selectionToMarkdown.ts.md#interface-fenceCode)
+
+**`fenceCode`** · `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts:8-12` · function · ×4 files · ×4 uses
+
+```ts
+export function fenceCode(language: string, code: string): string
+```
+
+Fence `code` with a backtick run longer than any run inside it.
 
 **`handleListKey`** · `src/frontend/packages/chat-ui/src/index.ts:2` · re-export · ×4 files · ×4 uses
 
@@ -118,18 +130,6 @@ Syntax-highlighted code under a header with its language and a copy button, line
 **`CodeBlock`** · `src/frontend/packages/chat-ui/src/index.ts:1` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock)
-
-**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:6` · re-export · ×3 files · ×3 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`](chat-ui/src/selectionToMarkdown.ts.md#interface-fenceCode)
-
-**`fenceCode`** · `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts:8-12` · function · ×3 files · ×3 uses
-
-```ts
-export function fenceCode(language: string, code: string): string
-```
-
-Fence `code` with a backtick run longer than any run inside it.
 
 **`CodeBlockProps`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-16` · interface · ×2 files · ×2 uses
 
@@ -193,6 +193,18 @@ The head of `markdown` for a collapsed turn's preview: cut at the first blank li
 outside code fences and `$$` blocks, so the head parses like the start of the whole. Shorter markdown is returned as is.
 
 A block still open four limits in is cut at a line end.
+
+**`selectionToMarkdown`** · `src/frontend/packages/chat-ui/src/index.ts:6` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`](chat-ui/src/selectionToMarkdown.ts.md#interface-selectionToMarkdown)
+
+**`selectionToMarkdown`** · `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts:142-151` · function · ×2 files · ×2 uses
+
+```ts
+export function selectionToMarkdown(selection: Selection, root: HTMLElement): string | null
+```
+
+Markdown for the current selection inside `root`, or null when nothing is selected.
 
 **`CopyAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:143-146` · function · ×1 files · ×1 uses
 
@@ -394,18 +406,6 @@ export function listTab(text: string, cursor: number, outdent: boolean): TextEdi
 ```
 
 What Tab (`outdent`: Shift+Tab) does in a list item, null outside of one. An item that can't move answers an edit without change.
-
-**`selectionToMarkdown`** · `src/frontend/packages/chat-ui/src/index.ts:6` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`](chat-ui/src/selectionToMarkdown.ts.md#interface-selectionToMarkdown)
-
-**`selectionToMarkdown`** · `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts:142-151` · function · ×1 files · ×1 uses
-
-```ts
-export function selectionToMarkdown(selection: Selection, root: HTMLElement): string | null
-```
-
-Markdown for the current selection inside `root`, or null when nothing is selected.
 
 **`useHighlightedHtml`** · `src/frontend/packages/chat-ui/src/index.ts:8` · re-export · ×1 files · ×1 uses
 

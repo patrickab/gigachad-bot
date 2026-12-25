@@ -11,14 +11,14 @@ A small keeper process (`piService.ts`), separate from genai-host, starts the en
 - The backend reaches the agent engine through this bridge, never directly
 - genai-host's own tool server uses this bridge's guarded connection and opens no second one
 - genai-host itself never starts or replaces the engine; that is left to the keeper process, or to the agent factory where its machine settings configure an engine
-- The retired engine's stored threads are only read at runtime, never written
+- The retired engine's stored threads are only read at runtime, except that renaming a moved thread blanks its stored title
 
 ## Where to change
 
 - Let the backend call another engine method: `genai-host/src/engine/index.ts`, `genai-host/src/engine/ownThreads.ts`
 - Change what a role or place file can set on a thread: `genai-host/src/engine/roleDefinition.ts`
 - Change when a changed role reaches threads that already exist: `genai-host/src/engine/index.ts`, `genai-host/src/engine/threadSetup.ts`
-- Change how moved or frozen threads of the retired engine are listed and read: `genai-host/src/engine/piThreads.ts`, `genai-host/src/engine/threadsStore.ts`
+- Change how moved or frozen threads of the retired engine are listed, read or renamed: `genai-host/src/engine/piThreads.ts`, `genai-host/src/engine/threadsStore.ts`
 - Change how fast the engine comes back after a crash: `genai-host/src/engine/index.ts`, `genai-host/src/engine/piService.ts`
 
 ## Parent

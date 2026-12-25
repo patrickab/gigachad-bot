@@ -157,7 +157,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       └── workspace.ts                      The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in.
 │   └── tsconfig.json                             TypeScript settings for type-checking genai-host's source, tests and Pi extensions; nothing is compiled.
 ├── package.json                                  Joins genai-host and everything under packages/ into one bun workspace with a shared lockfile.
-├── packages/                                     Self-contained packages the app builds on: agent factory, agent control, model calls, stored knowledge.
+├── packages/                                     Self-contained packages the app builds on: agent factory, agent control, model calls, stored knowledge, machine values.
 │   ├── agent-factory/                            The agent factory: runs coding agents in the background, checks their work and merges it into a repository.
 │   │   ├── .gitignore                            Keeps installed packages and local run output of the agent factory package out of git.
 │   │   ├── AGENTS.md                             The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats.
@@ -283,7 +283,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── supervisor-session.ts         What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm
 │   │   │   │   ├── task-detail-tui.ts            The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail
 │   │   │   │   ├── task-session.ts               Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge
-│   │   │   │   ├── test-preload.ts               Makes tests start faster by loading the Pi coding agent's library only when one of its functions is called
+│   │   │   │   ├── test-preload.ts               Makes tests start faster by loading a few large libraries only when one of their functions is called
 │   │   │   │   ├── thread-supervisors.ts         Delivers factory notices to supervisors that run as engine threads, by waking each thread with one line
 │   │   │   │   ├── tool.ts                       The factory tool in Pi, and the way every Pi module runs factory actions: in a fresh CLI process
 │   │   │   │   └── workspace-session.ts          Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands
@@ -926,6 +926,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── LaTeXMarkdown.tsx             The app's markdown component: renders text with math, code and diagrams, and optionally lets the user edit it.
 │   │   │   │   ├── LazyPdfViewer.tsx             Loads the PDF viewer and the PDF page preview on demand, in the browser only.
 │   │   │   │   ├── MissingFile.tsx               The shared "File missing" placeholder, with image and video elements that fall back to it.
+│   │   │   │   ├── PassageComments.tsx           Point and comment: select a passage in any rendered content, then ask about it or comment on it. The one primitive for…
 │   │   │   │   ├── PdfViewer.tsx                 The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF.
 │   │   │   │   ├── PlotElement.tsx               Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download.
 │   │   │   │   ├── markdown/                     Rendering rules and in-place editing for markdown shown in the app: math, tables, checkboxes, links and blocks.
@@ -991,6 +992,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── PopoverSelector.tsx           A dropdown to pick one item from a list, with optional category tabs, footer and a settings view.
 │   │   │       ├── SaveAsModal.tsx               Small dialog asking for one name, e.g. to save a chat; Enter submits.
 │   │   │       ├── SelectionBubble.tsx           Speech-bubble button that appears at a text selection, to act on the selected text.
+│   │   │       ├── SelectionCard.tsx             The floating card a `SelectionBubble` opens beside the selected text, shared by the PDF assistant's question and…
 │   │   │       ├── SessionCard.tsx               What a list shows of one session, an agent's or a chat's: its title, state, place and age.
 │   │   │       ├── SidePanel.tsx                 The app's sidebar: a floating card at a window edge that eases open, can be dragged wider, and scrolls.
 │   │   │       ├── Skeleton.tsx                  Shimmering placeholder block shown where content is still loading.
@@ -1072,6 +1074,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── TurnQuestion.tsx              The question and answer parts of a conversation turn, with their edit, copy and branch actions.
 │   │   │   │   ├── TurnRail.tsx                  Tick marks at a conversation's right edge, one per turn, that preview a turn on hover and jump to it on click.
 │   │   │   │   ├── WideModeToggle.tsx            The top bar button that switches a conversation between its set column width and the full pane width.
+│   │   │   │   ├── answerPassage.ts              The selected passage of an answer in a conversation, for `PassageComments`: Markdown, with formulas and code as their…
 │   │   │   │   ├── tools/                        Shows the tool calls of chats and agent threads: status rows, input, output, diffs, and tool-specific displays.
 │   │   │   │   │   ├── CodemodeTool.tsx          Shows a codemode call, a script an agent runs, with its script as highlighted JavaScript.
 │   │   │   │   │   ├── DiffView.tsx              Shows a tool's result in its expanded row: a side-by-side diff for file changes, plain text otherwise.
@@ -1699,7 +1702,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── public/                               Static files served as they are: the app's icons and the manifest that installs the phone UI.
 │   │   │   └── manifest.webmanifest              ?
 │   │   ├── tsconfig.json                         TypeScript settings of the web frontend, including the import aliases for in-repo packages.
-│   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, shared setup file, time limit and import aliases.
+│   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, setup file, time limit, compile cache and import aliases.
 │   │   └── vitest.setup.ts                       Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps.
 │   └── lib/                                      The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
 │       ├── addresses.py                          The app's ports and loopback addresses for Python code, read from `deploy/addresses.json` of its own checkout.

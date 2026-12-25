@@ -2,7 +2,7 @@
 
 What happens to a plan when one of its waves ends: start what became possible, or land the finished plan.
 
-A plan can span several repositories, each with its own store, and lands as a whole. After every finished wave the wave runner calls this step, which runs the plan's approval, decides whether everything is merged, and lands the stores in the order they build on each other. Whatever came of that, it then starts the other plans of the brainstorm that are due.
+A plan can span several repositories, each with its own store, and lands as a whole. After every finished wave the wave runner calls this step, which runs the plan's approval, finishes a landing whose process died, decides whether everything is merged, and lands the stores in the order they build on each other. Whatever came of that, it then starts the other plans of the brainstorm that are due.
 
 Consumes:
 - The plan's approval and its landing order over all repositories
@@ -14,16 +14,18 @@ Provides:
 - The plan as one document for the orchestrator, null for a store without a plan record
 
 Invariants:
-- This step lands nothing until every wave of the plan is final and every specification, in every repository, has a merged wave; `plans.finish` called by hand looks at its own store alone
+- This step starts no landing until every wave of the plan is final and every specification, in every repository, has a merged wave; `plans.finish` called by hand looks at its own store alone
+- An interrupted landing is finished before that check, also of a store that counts as landed or has a later wave open
 - The approval runs first, so that a wave it declares keeps the plan open
 - The plan's dependency checkouts are removed only once every store has landed
 - Due plans start last, so a cancelled or stuck plan is judged after its own approval had its turn
 
 Facts:
-- A landing failure recorded since the last wave ended means this end was handled already: this step lands nothing again until another wave ends
+- A landing failure recorded since the last wave ended means this end was handled already: this step starts no landing again until another wave ends
 - A failed approval is noted to the supervisor and does not stop the landing decision
 - A landing that waits for its proof or its fix wave pauses the sequence without a note: the end of either calls this step again
 - A failed landing stops the stores after it
+- The same failure to finish an interrupted landing is noted once per wave, since the sweep repeats it every few minutes
 
 ## Directory
 

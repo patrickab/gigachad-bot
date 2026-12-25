@@ -11,7 +11,8 @@ Consumes:
 - The platform's storage, for read marks
 
 Provides:
-- Lists per filter that stay live while watched, and pin, archive and delete that refresh them
+- Lists per filter that stay live while watched, and pin, rename, archive and delete that refresh them
+- The result of an archive, restore or delete in the list of every session before its re-read answers
 - A thread's whole transcript, without a request when the thread is held live and loaded
 - A thread found by its Pi session id, also when it was imported from that session's file
 
@@ -24,6 +25,8 @@ State:
 - One list per filter and the watcher count, in module memory
 
 Facts:
+- Pin and rename, and lists with a filter, show a change only once the re-read answers
+- A finished change is written into the list before the lists are invalidated: a list without subscribers is then dropped, not left with a value nobody re-reads
 - Read marks belong to the installation, not the account
 - The storage is read on first use, because the platform is installed after this module loads
 - The warm prompt-cache time is an estimate: 5 minutes after the last change

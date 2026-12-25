@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - Entries sorted under four fixed sections, and the number appended
+- The owner entries of one wave, which a landing counts for its card
 - The path of the notes file, for the plan's card
 
 Invariants:

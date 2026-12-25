@@ -2,16 +2,17 @@
 
 Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff.
 
-When a workspace (a long-lived branch and folder for an agent outside the factory) lands, there is no factory coder to ask for a commit message. Where the user agreed to no message, or a changelog entry is missing, and the workspace's own thread gave none, this starts one fresh committer agent on the diff and returns its message, or nothing, in which case the caller falls back to a plain title.
+When a workspace (a long-lived branch and folder for an agent outside the factory) lands, there is no factory coder to ask for a commit message. Where the user agreed to no message, or a changelog entry is missing, and the workspace's own thread gave none, this starts one fresh committer agent on the diff and returns its message, or nothing when the run did not end clean, in which case the caller falls back to a plain title.
 
 Consumes:
 - A reading folder (a leased folder for read-only agents) the caller holds, already at a detached checkout of the change
 - The repository's resolved model settings: the committer runs on the scout role's tier, it has no setting of its own
 - The role-child runner for the agent record, the rerun after a rate limit and the thread revoke
+- The caller's fallback title, used when the answer holds no valid commit message
 
 Provides:
-- One committer run per call: a validated commit message or null, plus the launch and usage for cost accounting
-- The message carries the change's changelog entry when the agent wrote one below it
+- One committer run per call: a commit message or null, plus the launch and usage for cost accounting
+- The message carries the change's changelog entry when the agent wrote one below it, also when the message itself was invalid and the fallback title stands in
 
 Invariants:
 - A message is returned only from a run that settled, was not cancelled, edited no file and did not end on a rate limit

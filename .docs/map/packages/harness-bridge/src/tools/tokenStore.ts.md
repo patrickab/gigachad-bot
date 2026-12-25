@@ -42,13 +42,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ResolvedToken`](#interface-ResolvedToken) | type | ×2 | ×4 |  | `packages/harness-bridge/src/tools/tokenStore.ts:15` |
-| [`TokenStore`](#interface-TokenStore) | class | ×1 | ×2 |  | `packages/harness-bridge/src/tools/tokenStore.ts:20-97` |
+| [`ResolvedToken`](#interface-ResolvedToken) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/tokenStore.ts:15` |
+| [`TokenStore`](#interface-TokenStore) | class | ×1 | ×1 |  | `packages/harness-bridge/src/tools/tokenStore.ts:20-97` |
 | [`Grant`](#interface-Grant) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/tokenStore.ts:14` |
 
 <a id="interface-ResolvedToken"></a>
 
-**`ResolvedToken`** · `packages/harness-bridge/src/tools/tokenStore.ts:15` · type · ×2 files · ×4 uses
+**`ResolvedToken`** · `packages/harness-bridge/src/tools/tokenStore.ts:15` · type · ×2 files · ×3 uses
 
 ```ts
 export type ResolvedToken
@@ -56,7 +56,7 @@ export type ResolvedToken
 
 <a id="interface-TokenStore"></a>
 
-**`TokenStore`** · `packages/harness-bridge/src/tools/tokenStore.ts:20-97` · class · ×1 files · ×2 uses
+**`TokenStore`** · `packages/harness-bridge/src/tools/tokenStore.ts:20-97` · class · ×1 files · ×1 uses
 
 ```ts
 export class TokenStore

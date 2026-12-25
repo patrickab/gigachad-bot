@@ -13,9 +13,10 @@ Provides:
 - A session's decisions in the order they were taken
 
 Invariants:
-- Keys come from the notification code itself, never rebuilt here, but the answered key can be one never sent: a coder's question in an orchestrated wave or a block grouped with others reaches the supervisor under another key
+- Keys come from the notification code itself, never rebuilt here, but the answered key can be one never sent: a block grouped with others reaches the supervisor under the first block's key
+- A coder's question in an orchestrated wave that builds or orchestrates answers the orchestrator's note that passed it on, and nothing while no note has
 - The stored shape changes only by additions: gigachad-bot reads it
-- A task whose wave is no longer building answers its wave's notice, since the wave speaks for it then
+- Any other task whose wave is not building answers its wave's notice, since the wave speaks for it then
 
 State:
 - `<factory home>/decisions/<session>.jsonl`, append-only, one file per supervisor session

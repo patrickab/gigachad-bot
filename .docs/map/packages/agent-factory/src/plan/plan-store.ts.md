@@ -2,7 +2,7 @@
 
 Creates and reads a plan's store, branch and specifications, and brings the target into the plan's branch on demand.
 
-Each plan has one store per repository, with a central branch and worktree on which its waves build. This file sets them up, answers questions about a plan's specifications and waves, and brings the target into the central branch before a wave starts or is retried. Approval, landing, wave start and retry, and the target sync all build on it.
+Each plan has one store per repository, with a central branch and worktree on which its waves build. This file sets them up, answers questions about a plan's specifications, waves and landing, and brings the target into the central branch before a wave starts or is retried. Approval, landing, wave start and retry, and the target sync all build on it.
 
 Consumes:
 - The plan record and the specifications in the brainstorm that the plan names
@@ -17,7 +17,8 @@ Provides:
 - The order in which a plan's stores land, built-on repositories first
 - The Markdown of a specification that serves as its wave's goal
 - The plan-specific steps that declaring, updating and retrying a wave need
-- Whether a plan has landed with no wave declared since
+- The one rule which waves a landing covers, and by it whether a plan has landed with no wave declared since
+- Whether a landing moved the target without having ended
 
 Invariants:
 - A store is created only after the plan record claimed it: creation deletes an existing branch of the plan's name as a leftover
@@ -27,6 +28,9 @@ State:
 - The central branch and its worktree in the repository; the plan's identity is in the store's plan log
 
 Facts:
+- A landing covers the waves declared until it read them; one recorded without that time covers those declared until the landing
+- A wave gets its declaration time shortly before its record is written: a landing that reads the waves in between counts it as covered
+- An unfinished landing may still be running: only its lock tells it from an interrupted one
 - The sync before a wave's start or retry takes the target's tip without asking for its proof: the wave's own proof runs on the synced tip
 - A store exists as a plan only once its plan log has a declaration
 - Any change of the specification Markdown changes, at the next approval, the goal of every specification's wave that still takes one: not reviewing, merging, merged or cancelled

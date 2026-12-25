@@ -19,11 +19,12 @@ Invariants:
 - The system parts of a read-only role with a shell start with its role file's text and the shell rules, the part an engine thread gets from the role file itself; the composed prompt puts the configured prompt files before them
 - The module imports at run time only `node:`, the prompts and the settings, because the scout runner, the coder's Pi and the slot host load it
 - Every fixed text part must be an exported constant of the prompts module: composing looks up its name and throws otherwise
+- The line that points to `map_read` stands only in contexts of roles offered that tool; the reviewer gets the map's index and views without it
 
 Facts:
 - Tool names are literals because the modules registering them import the launchers, which import this module
 - Roles that see every loaded tool still never see the context-pruning tools; the orchestrator's list here names them, its role file for engine threads does not
-- The scout tool in the coder's and documenter's list works in their engine threads only: a coder's Pi shows it too, since one Pi loads the tools of every role, but refuses its calls
+- The scout tool in the coder's and documenter's list serves their engine threads only: their Pi extension does not register it in a factory Pi, so the visibility filter there hides it
 - A coder's or documenter's repository role prompt does not come from this table: on Pi the extension adds it as a section, on an engine thread the task runner puts it into the briefing
 - The scout's plan value names its map store, not its plan, so its runner passes the plan of its run facts explicitly
 - The committer has no extension, no shell and no shell rules in its prompt: the diff is in its first message

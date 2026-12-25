@@ -13,9 +13,11 @@ Provides:
 
 Invariants:
 - Pure: no I/O
+- A hint words an action that no role is offered in its `factory` tool (repos.list, branches.list, models.get) as a shell command: the tool would answer it with unknown action
 
 Facts:
 - The way out of `not_found` and `refused` is picked by matching words in the message (repository, branch, model, wave), so rewording an error elsewhere can change the hint
+- The hint does not know the reader's role: `waves.list` is named to a coder too, whose tool lacks it
 - With `keepPaths` only the home directory and uuids are replaced; a repository path under a home then reads `~/…`, which the actions' `repo` param does not expand
 - A refusal whose detail carries `force: true` tells the agent to repeat the call with force
 

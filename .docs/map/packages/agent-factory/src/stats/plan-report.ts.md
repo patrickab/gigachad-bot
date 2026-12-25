@@ -7,6 +7,7 @@ The same numbers serve the read-only report action and the report document in th
 Consumes:
 - Wave files, task records and kept runs of the plan; the costs of agents' runs come from agents/metrics.ts, the extra cost of cold resumes from their log
 - The plan's logs of map use, cold resumes and tool failures, its points, feedback and contract decisions
+- The session that declared the plan and those that declared its waves, which tell the plan's supervisor failures from foreign ones
 - The recorded run facts of all waves, and the statistics answer's pure core, which computes the machine section and where each task's time went
 - Git history of the wave's merge, to find added `scripts/migrate-*.ts` files
 
@@ -16,6 +17,7 @@ Provides:
 - A wave's closing notes and contract decisions for other views
 
 Invariants:
+- The figures that the action and the document share are collected in one function (`planFigures`); the action adds only what it alone answers
 - Costs stay unrounded dollars and null when unknown; only the text formats them
 - The machine section and the split of task times come from the statistics answer's core over the plan's own facts; the text derives CPU totals, the lowest available memory and the worst span from them, and times by state and from approval to merge are computed here
 - The document is written under a lock per plan store and rebuilt whole from state each time
@@ -24,8 +26,9 @@ State:
 - `run/report.md` and the map report in the plan's store
 
 Facts:
-- Only writing the document scans for new cold resumes; the action shows what is already logged
-- Supervisor failures, those of any Pi session with the factory extension that is no factory agent, are in the factory home's log and are assigned to a plan by time, between its first wave start and last wave end
+- Only writing the document scans for new cold resumes, before the figures are collected; the action shows what is already logged
+- The factory home's log holds the supervisor failures of every Pi session on the machine; a plan gets those of the sessions that declared it or a wave of it, between its first wave start and last wave end
+- Failures of a session that steered the plan but declared neither it nor a wave are not counted
 - Machine figures run from the first wave's start to the landing, or now; a launch last read or a command ended before that start, such as the architect's, is outside them
 - Commands and launches are the plan's own, but pressure samples are of the whole machine, whatever else ran on it
 - A plan without a launch or command recorded with a machine has null machine figures, even when samples exist for its window

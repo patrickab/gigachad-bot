@@ -376,6 +376,93 @@ describe("issued tokens", () => {
   });
 });
 
+describe("cancelling a call", () => {
+  /** A server whose tool `wait` runs until aborted or released, and what became of its calls by their `name` input. */
+  async function startWaitingServer() {
+    const release = Promise.withResolvers<void>();
+    const running = new Set<string>();
+    const aborted = new Set<string>();
+    const waitingTool: Tool = {
+      name: "wait",
+      description: "Waits until aborted",
+      inputSchema: { type: "object" },
+      call: async (input, context) => {
+        const name = String((input as { name: string }).name);
+        const left = new Promise<void>((resolve) => context.signal.addEventListener("abort", () => resolve(void aborted.add(name))));
+        running.add(name);
+        await Promise.race([left, release.promise]);
+        return { text: "done" };
+      },
+    };
+    const { server } = await startServer({
+      tools: [waitingTool],
+      fixedTokens: [{ token: FIXED_TOKEN, role: "terminal", tools: ["wait"] }],
+    });
+    const post = (token: string, message: object, headers: Record<string, string> = {}) =>
+      fetch(`${server.url}/mcp`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...headers },
+        body: JSON.stringify({ jsonrpc: "2.0", ...message }),
+      });
+    const answers: Promise<string>[] = [];
+    return {
+      server,
+      aborted,
+      /** Starts a call under the request id 1; answers once its tool runs. */
+      async call(token: string, name: string, headers?: Record<string, string>): Promise<void> {
+        answers.push(post(token, { id: 1, method: "tools/call", params: { name: "wait", arguments: { name } } }, headers).then((answer) => answer.text()));
+        while (!running.has(name)) await Bun.sleep(1);
+      },
+      /** Cancels the request id 1; the tools have heard of it when this answers. */
+      async cancel(token: string, headers?: Record<string, string>): Promise<void> {
+        expect((await post(token, { method: "notifications/cancelled", params: { requestId: 1 } }, headers)).status).toBe(202);
+        await Bun.sleep(20);
+      },
+      async finish(): Promise<void> {
+        release.resolve();
+        await Promise.all(answers);
+      },
+    };
+  }
+
+  test("a cancel aborts the call of its own session, never one of another session or token with the same id", async () => {
+    const { server, aborted, call, cancel, finish } = await startWaitingServer();
+    const own = await boundToken(server, ["wait"]);
+    const sameSession = await boundToken(server, ["wait"]);
+    const other = await boundToken(server, ["wait"], "session-2" as SessionId);
+    await call(own, "own");
+    await call(sameSession, "same session, other token");
+    await call(other, "other session");
+
+    await cancel(own);
+    expect([...aborted]).toEqual(["own"]);
+    await finish();
+  });
+
+  test("a fixed token's cancel reaches only the session its connection names", async () => {
+    const { aborted, call, cancel, finish } = await startWaitingServer();
+    await call(FIXED_TOKEN, "a", { "Harness-Bridge-Session": "pi-a" });
+    await call(FIXED_TOKEN, "b", { "Harness-Bridge-Session": "pi-b" });
+
+    await cancel(FIXED_TOKEN);
+    expect([...aborted]).toEqual([]);
+    await cancel(FIXED_TOKEN, { "Harness-Bridge-Session": "pi-b" });
+    expect([...aborted]).toEqual(["b"]);
+    await finish();
+  });
+
+  test("a cancel that could mean two running calls aborts neither", async () => {
+    const { server, aborted, call, cancel, finish } = await startWaitingServer();
+    const token = await boundToken(server, ["wait"]);
+    await call(token, "first process");
+    await call(token, "second process");
+
+    await cancel(token);
+    expect([...aborted]).toEqual([]);
+    await finish();
+  });
+});
+
 describe("wake", () => {
   test("wake on a bound session of a harness declaring injectContext injects it with a required reaction", async () => {
     const { server, engine } = await startServer();
