@@ -49,10 +49,11 @@
 #   HEAD, else local `main`, else `master`) to the working tree, untracked files included. Paths map to steps
 #   (`set_reached_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
 #   change reaches: `types` the TypeScript projects and packages it touches, `lint` eslint on the changed frontend files (all of them
-#   when eslint's config or the packages changed), vitest the tests the changed files import (`vitest --changed`,
-#   all when a package or config file changed)
+#   when eslint's config or the packages changed), both ty and the import rules for a Python file of src/ (see below), vitest the
+#   tests the changed files import (`vitest --changed`, all when a package or config file changed)
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
-#   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types
+#   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types, Python's as
+#     --changed does. A change of ty's baseline alone runs only ty
 #   - Keeps desktop for a change that reaches it: no test stands in for the build
 #   - A path the graph cannot judge (`is_judged_by_imports`) runs the steps --changed maps it to in full, tests a graph
 #     misses because they load code by path or package name are searched for (`unseen_users`)
@@ -85,6 +86,10 @@
 #   the service. Without them there the c4 step is 75, the Python tests skip
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
+# - Python of src/lib and src/backend, configured in pyproject.toml: `types` checks it with ty against the known errors in
+#   ty-baseline.json, `lint` checks the import rules with import-linter (`backend` imports `lib`, never the reverse; no
+#   cycles). Both check all of it, and with --changed only when the change holds a Python file of src/, a path no rule knows
+#   (pyproject.toml is one) or, for ty alone, the baseline
 # - desktop builds the app as .docs/desktop.md does: the static export (`npm run build`, needs the network for the
 #   ambient video), then `cargo tauri build --bundles deb` with the toolchain of src/desktop/mise.toml. Only
 #   src/desktop/, src/frontend/next.config.mjs and src/frontend/lib/platform/ reach it. Cargo's target directory is
@@ -105,6 +110,7 @@ set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # What a run without step names runs; desktop, slow, only when named or a --changed change reaches it.
 all_steps=(lint types python frontend genai-host packages openapi c4)
+TY_BASELINE=ty-baseline.json
 known_steps=("${all_steps[@]}" desktop)
 INFRA=75
 cd -- "$root"
@@ -297,8 +303,8 @@ set_reached_steps() {
             reached_steps="lint types frontend openapi" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
-        # tests/test_gates_selection.py runs the import graph's command.
-        packages/memory-store/ts/repo_map/*.ts) reached_steps="packages types genai-host python" ;;
+        # tests/test_gates_selection.py runs the import graph's command, tests/test_deploy_units.py reads the units.
+        packages/memory-store/ts/repo_map/*.ts|packages/memory-store/ts/repo_map/deploy/*) reached_steps="packages types genai-host python" ;;
         # The Python tests read the settings through scripts/machine-settings.sh, whose own change reaches every step.
         packages/machine-settings/*) reached_steps="packages types genai-host python" ;;
         packages/*) reached_steps="packages types genai-host" ;;
@@ -307,6 +313,7 @@ set_reached_steps() {
         src/*.py) reached_steps="lint types python openapi" ;;
         tests/*.py) reached_steps="lint python" ;;
         db/*) reached_steps="python" ;;
+        "$TY_BASELINE") reached_steps="types" ;;
         *) reached_steps="${all_steps[*]}" ;;
     esac
 }
@@ -335,7 +342,18 @@ reached_package_dirs() {
 }
 
 has_path_of_no_part() {
-    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$)' <<<"$1"
+    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
+}
+
+has_python_source() {
+    grep -qE '^src/.*\.py$' <<<"$1"
+}
+
+# Whether one of the changed paths $1 beside ty's baseline reaches a step.
+reaches_more_than_baseline() {
+    local wanted
+    wanted="$({ grep -vxF "$TY_BASELINE" <<<"$1" || true; } | select_steps)"
+    [[ -n ${wanted// /} ]]
 }
 
 base=""
@@ -344,14 +362,23 @@ frontend_all=1
 type_projects=(frontend genai-host pi-extensions)
 type_package_dirs=(packages/*/)
 eslint_files=(.)
+checks_python_types=1 checks_python_imports=1
 if [[ $changed_mode -eq 1 ]]; then
     base="$(change_base)"
     if [[ -n $base ]]; then
         paths="$(changed_paths "$base")"
         wanted="$(select_steps <<<"$paths")"
         if [[ $affected_mode -eq 1 ]]; then
-            [[ -z ${wanted// /} ]] || wanted+=" types packages openapi"
+            if reaches_more_than_baseline "$paths"; then
+                wanted+=" types packages openapi"
+            else
+                type_projects=() type_package_dirs=()
+            fi
             wanted="${wanted//lint/}"
+        fi
+        if ! has_path_of_no_part "$paths" && ! has_python_source "$paths"; then
+            checks_python_imports=0
+            grep -qxF "$TY_BASELINE" <<<"$paths" || checks_python_types=0
         fi
         selected=()
         for step in "${steps[@]}"; do
@@ -366,7 +393,7 @@ if [[ $changed_mode -eq 1 ]]; then
         type_package_dirs=("${package_dirs[@]}")
         # A path of no known part (a step's "every step" rule) keeps every project and every file.
         if ! has_path_of_no_part "$paths"; then
-            if ! grep -qE '^src/.*\.py$' <<<"$paths"; then
+            if ! has_python_source "$paths"; then
                 type_projects=()
                 grep -q '^src/frontend/' <<<"$paths" && type_projects+=(frontend)
                 grep -qE '^(genai-host|packages)/' <<<"$paths" && type_projects+=(genai-host)
@@ -730,6 +757,10 @@ step_lint() {
     # packages/ are TypeScript packages; their Python files are parser fixtures, some invalid on purpose.
     done < <({ git diff --name-only "$base" -- '*.py' ':!packages/**'; git ls-files --others --exclude-standard -- '*.py' ':!packages/**'; } | sort -u)
     local status=0
+    # First, so that many findings of the others push no broken rule out of the summary.
+    if [[ $checks_python_imports -eq 1 ]]; then
+        check_python_imports || status=1
+    fi
     if [[ ${#files[@]} -gt 0 ]]; then
         run "$python" -m ruff check "${files[@]}" || status=1
     fi
@@ -739,8 +770,20 @@ step_lint() {
     return "$status"
 }
 
+# The import rules of pyproject.toml. Through the interpreter: a worktree's .venv has the package but not its script.
+check_python_imports() {
+    local lint_imports='from importlinter.cli import lint_imports_command; lint_imports_command()'
+    # At the default 80 columns a long import breaks over two lines, which `summary` could not read.
+    run env PYTHONPATH=src COLUMNS=500 "$python" -c "$lint_imports" --no-cache
+}
+
 step_types() {
-    local status=0 project dir typed_packages=()
+    local status=0 project dir typed_packages=() checked=()
+    # First, so that many TypeScript errors push no Python error out of the summary.
+    if [[ $checks_python_types -eq 1 ]]; then
+        run "$python" -m ty check --python "$python" --output-format concise src/lib src/backend || status=1
+        checked+=(src/lib src/backend)
+    fi
     for project in "${type_projects[@]}"; do
         case "$project" in
             frontend) need_node_modules src/frontend || return
@@ -758,7 +801,7 @@ step_types() {
         need_node_modules . || return
         check_packages run_package_types "${typed_packages[@]}" || status=1
     fi
-    local checked=("${type_projects[@]}" "${typed_packages[@]}")
+    checked+=("${type_projects[@]}" "${typed_packages[@]}")
     printf 'checked: %s\n' "${checked[*]:-nothing}"
     return "$status"
 }
@@ -1112,8 +1155,8 @@ working_tree() {
 step_scope() {
     is_narrowed "$1" && printf 'affected tests only\n'
     case "$1" in
-        lint) printf '%s\n' "${eslint_files[@]}" "$(lint_base)" ;;
-        types) printf '%s\n' "${type_projects[@]}" "${type_package_dirs[@]}" ;;
+        lint) printf '%s\n' "${eslint_files[@]}" "$(lint_base)" "python imports: $checks_python_imports" ;;
+        types) printf '%s\n' "${type_projects[@]}" "${type_package_dirs[@]}" "python types: $checks_python_types" ;;
         python) printf '%s\n' "${python_tests[@]}" ;;
         frontend) printf '%s\n' "${frontend_files[@]}"; [[ $frontend_all -eq 1 ]] || printf 'since %s\n' "$base" ;;
         genai-host) printf '%s\n' "${genai_host_files[@]}" ;;
@@ -1161,20 +1204,28 @@ has_passed_before() {
     [[ $reuse -eq 1 && -e $passed_dir/${step_keys[$1]}-$1 ]]
 }
 
+# How many lines of a summary Python type errors may take: the rest is left to the TypeScript errors below them.
+MAX_PYTHON_TYPE_ERRORS=25
+
 # The failures in step $1's log $2: the lines that name them, each once, at most 50. The log's end when none match.
 summary() {
     local pattern
     case "$1" in
         python) pattern='^(FAILED|ERROR) |^[0-9]+ (failed|passed|error)' ;;
         frontend) pattern='^ FAIL |AssertionError|^(Type|Reference|Syntax)?Error:|^Expected|^Received|Tests +[0-9]' ;;
-        types) pattern='error TS[0-9]+|^-- failed: ' ;;
-        lint) pattern='^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
+        types) pattern='^[^ ]+:[0-9]+:[0-9]+: error\[|^ty failed|error TS[0-9]+|^-- failed: ' ;;
+        # The import rules: a broken rule, and its imports, which end in their lines or their number.
+        lint) pattern=' BROKEN$|\((l\.[^)]*|[0-9]+ imports?)\)$|^Syntax error in |^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
         genai-host|packages) pattern='^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
         openapi) pattern='^Traceback|Error|not up-to-date|openapi\.ts is not' ;;
         c4) pattern='^test at |^ *✖ |^ +[A-Za-z]*Error|^ℹ fail ' ;;
         desktop) pattern='^error|^ +--> |Failed to compile|Type error|Error:' ;;
     esac
-    { grep -E "$pattern" "$2" || tail -n 30 "$2"; } | awk '!seen[$0]++' | head -n 50
+    { grep -E "$pattern" "$2" || tail -n 30 "$2"; } | awk -v max_python_type_errors="$MAX_PYTHON_TYPE_ERRORS" '
+        seen[$0]++ { next }
+        /^[^ ]+:[0-9]+:[0-9]+: error\[/ && ++python_type_errors > max_python_type_errors { next }
+        { print }
+    ' | head -n 50
 }
 
 # How many names a `skipped:` line holds: without a database hundreds of tests skip for one reason.
@@ -1426,7 +1477,8 @@ selection_file="$TMPDIR/selection" exit_codes_file="$TMPDIR/exit-codes"
 # that run's exit codes the environment is broken: the message of `factory slot`, which exits 127 then, stays the last line.
 run_booked_steps() {
     local status=0
-    declare -p steps base affected_mode named_tests reuse step_keys logs type_projects type_package_dirs eslint_files narrowed_steps \
+    declare -p steps base affected_mode named_tests reuse step_keys logs type_projects type_package_dirs eslint_files \
+        checks_python_types checks_python_imports narrowed_steps \
         python_tests frontend_files frontend_all genai_host_files c4_files package_dirs package_targets package_tests >"$selection_file"
     # In the background: a signal ends `wait` at once, a foreground command would hold it back.
     "${with_machine_file[@]}" factory slot --use "$(booking_use)" -- bash factory/gates.sh --booked-steps &

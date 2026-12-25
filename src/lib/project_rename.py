@@ -307,6 +307,7 @@ class PostgresKeyRelocator:
         - A disk path `new` makes `old` a mounted file everywhere, so it is read from disk from then on
         - A disk path `old` has no row to rekey, it is renamed on disk by the caller and only its references and change events move
         - The change event of `old` records where it went (`moved_to`), so devices showing it follow
+        - A taken key `new`, or a stored `old` that is gone when it is rekeyed, raises StorageConflictError and changes nothing
         """
         refs = KeyReference(old, new)
         user_id = self._scope.user_id
@@ -339,12 +340,14 @@ class PostgresKeyRelocator:
                     self._scope.record(connection, kind="document", key=old, operation="move", moved_to=new)
                 else:
                     # Canvas shares and log keys follow the document FK ON UPDATE CASCADE.
-                    version = connection.execute(
+                    moved = connection.execute(
                         "UPDATE documents SET key = %s, version = version + 1, updated_at = now()"
                         " WHERE user_id = %s AND key = %s RETURNING version",
                         (new, user_id, old),
-                    ).fetchone()[0]
+                    ).fetchone()
+                    if moved is None:
+                        raise StorageConflictError(f"{old} was moved or deleted on another device; reload before moving it")
                     self._scope.record(connection, kind="document", key=old, operation="move", moved_to=new)
-                    self._scope.record(connection, kind="document", key=new, operation="move", version=version)
+                    self._scope.record(connection, kind="document", key=new, operation="move", version=moved[0])
         except UniqueViolation as exc:
             raise StorageConflictError(f"Destination already exists: {new}") from exc

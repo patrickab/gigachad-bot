@@ -1,6 +1,6 @@
 """Which steps and tests factory/gates.sh selects for a change, read from its dry run, how it judges flaky tests, which
 skipped tests it names, that a run leaves nothing behind, what it takes from the machine file and the main checkout, how
-it books cores, and the test times a full run records.
+it books cores, the test times a full run records, and that ty and the import rules refuse what they are there for.
 
 Runs in a committed copy of this working tree, so the import graph and the selected test files are the real ones. Only
 the TypeScript outside READ_TYPESCRIPT is emptied there: no test may expect an import in it.
@@ -272,6 +272,99 @@ def test_a_change_to_the_diagram_service_runs_its_tests_and_the_python_tests_tha
 
 def test_a_change_of_no_known_part_checks_every_package(selected_steps) -> None:
     assert "packages/memory-store" in selected_steps("pyproject.toml", "--changed")["packages"]
+
+
+TY = "-m ty check"
+IMPORT_RULES = "lint_imports_command()"
+
+
+# --affected leaves `lint` out. The import graph judges no `__init__.py`, so this run does not start it.
+@pytest.mark.parametrize(("path", "mode"), [("src/lib/text_merge.py", "--changed"), ("src/backend/__init__.py", "--affected")])
+def test_a_change_of_a_python_source_runs_ty_and_the_import_rules(selected_steps, path, mode) -> None:
+    steps = selected_steps(path, mode)
+
+    assert TY in steps["types"]
+    assert mode == "--affected" or IMPORT_RULES in steps["lint"]
+
+
+@pytest.mark.parametrize("mode", ["--changed", "--affected"])
+def test_a_change_of_the_type_baseline_runs_only_ty(selected_steps, mode) -> None:
+    steps = selected_steps("ty-baseline.json", mode)
+
+    assert set(steps) == {"types"}
+    ty_command, checked = steps["types"].strip().splitlines()
+    assert TY in ty_command
+    assert checked == "checked: src/lib src/backend"
+
+
+@pytest.mark.parametrize(
+    ("path", "mode"),
+    [("src/frontend/lib/domain/edgeRouting.ts", "--changed"), ("packages/agent-factory/README.md", "--affected")],
+)
+def test_a_change_without_python_runs_neither_ty_nor_the_import_rules(selected_steps, path, mode) -> None:
+    steps = selected_steps(path, mode)
+
+    assert "tsc" in steps["types"]
+    assert TY not in steps["types"]
+    assert IMPORT_RULES not in steps.get("lint", "")
+
+
+def test_a_change_of_the_explorers_units_runs_the_python_tests_that_read_them(selected_steps) -> None:
+    steps = selected_steps("packages/memory-store/ts/repo_map/deploy/repo-map-explorer.service", "--changed")
+
+    assert set(steps) == {"packages", "types", "genai-host", "python"}
+
+
+# More than a summary holds.
+MANY_ERRORS = 60
+
+
+@pytest.fixture
+def failing_typescript(repository_copy: Path) -> Iterator[None]:
+    """Packages whose TypeScript compiler finds many errors, whatever it checks."""
+    root_packages, frontend_packages = repository_copy / "node_modules", repository_copy / "src/frontend/node_modules"
+    linked_packages = root_packages.readlink()
+    root_packages.unlink()
+    for packages in (root_packages, frontend_packages):
+        (packages / "typescript-7/bin").mkdir(parents=True)
+        errors = f"printf 'lib/x.ts(%s,1): error TS2322: planted\\n' {{1..{MANY_ERRORS}}}; exit 2"
+        fake_command(packages / "typescript-7/bin", "tsc", errors)
+    yield
+    shutil.rmtree(root_packages)
+    shutil.rmtree(frontend_packages)
+    root_packages.symlink_to(linked_packages)
+
+
+def test_a_failed_types_step_names_python_and_typescript_errors(repository_copy, failing_typescript) -> None:
+    module = repository_copy / "src/lib/text_merge.py"
+    first_call = len(module.read_text().splitlines()) + 2
+    with module.open("a") as source:
+        source.write("def _planted(argument: str) -> None: ...\n" + "_planted()\n" * MANY_ERRORS)
+
+    run = gates_result(repository_copy, "--changed", "types")
+    undo_changes(repository_copy)
+
+    assert run.returncode == 1
+    assert f"src/lib/text_merge.py:{first_call}:1: error[missing-argument]" in run.stdout
+    assert "lib/x.ts(1,1): error TS2322" in run.stdout
+
+
+def test_a_failed_lint_step_names_the_imports_that_break_a_rule(repository_copy) -> None:
+    """`lib.disk_files` imports `lib.text_merge`: the import back closes a cycle."""
+    with (repository_copy / "src/lib/text_merge.py").open("a") as source:
+        source.write("from backend.sync import planted\nfrom lib.disk_files import planted\n")
+    frontend_packages = repository_copy / "src/frontend/node_modules"
+    frontend_packages.mkdir()  # the step waits for them, but lints no frontend file here
+
+    run = gates_result(repository_copy, "--changed", "lint")
+    undo_changes(repository_copy)
+    frontend_packages.rmdir()
+
+    assert run.returncode == 1
+    assert "backend may import lib, never the reverse BROKEN" in run.stdout
+    assert "- lib.text_merge -> backend.sync (l." in run.stdout
+    assert "no import cycles BROKEN" in run.stdout
+    assert "- .text_merge -> .disk_files (1 import)" in run.stdout
 
 
 def test_a_change_to_the_machine_settings_runs_the_python_tests_that_read_them(repository_copy, selected_steps) -> None:
