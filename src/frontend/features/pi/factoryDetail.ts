@@ -1,12 +1,11 @@
 // Pure markdown builders for the factory's agent windows (features/factory AgentWindow): an
 // orchestrator's contracts, tasks and questions, a wave's reviews, a plan by specification, a scout's concern and report.
-// Ported from the factory's own text (agent-factory src/task-detail.ts).
+// The orchestrator's and reviews' text is the factory's (`agent-factory/detail-text`), as Pi shows it.
 // - A wave counts whole in every specification it serves, so specification costs need not add up to the plan's
 // - An unknown cost renders as `formatCost`'s unknown mark, never as 0
-import type { FactoryOrchestrator, FactoryPlan, FactoryPlanSpecification, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
-import { formatCost } from "./subagents"
-
-const NONE = "_none_"
+import { orchestratorText, reviewsText, section } from "agent-factory/detail-text"
+import type { FactoryOrchestrator, FactoryPlan, FactoryPlanSpecification, FactoryPlanWave, FactoryWaveDetail } from "@/lib/domain/factory"
+import { formatCost } from "./figures"
 
 /** The part of `scouts.get`'s scout (agent-factory `ScoutView`) a scout's window shows; not in the synced answer types. */
 export interface FactoryScout {
@@ -20,56 +19,17 @@ export interface FactoryScout {
   report: string | null
 }
 
-function section(heading: string, entries: string[], separator: string): string {
-  return `## ${heading}\n\n${entries.length ? entries.join(separator) : NONE}`
-}
-
-/** ` · HH:MM` of an ISO time in local time, "" when it does not parse. */
-function clock(at: string): string {
-  const time = new Date(at)
-  if (Number.isNaN(time.getTime())) return ""
-  const pad = (value: number) => String(value).padStart(2, "0")
-  return ` · ${pad(time.getHours())}:${pad(time.getMinutes())}`
-}
-
 /** An orchestrator for its reader, as markdown: the contracts it wrote, the tasks it wrote, the questions it was asked with its answers. */
 export function orchestratorDetail(orchestrator: FactoryOrchestrator): string {
-  const contracts = orchestrator.contracts.map(
-    ({ name, op }) => `**${name}**\n\n\`\`\`json\n${JSON.stringify(op, null, 2)}\n\`\`\``,
-  )
-  const tasks = orchestrator.tasks.map(({ key, title }) => `- **${key}** ${title}`)
-  const questions = orchestrator.questions.map(
-    ({ task, question, answer }) =>
-      `**← task ${task} asks**\n\n${question.trim()}\n\n**→ answer**\n\n${answer.trim() || "_none yet_"}`,
-  )
-  return [
-    section("Contracts", contracts, "\n\n"),
-    section("Tasks", tasks, "\n"),
-    section("Questions", questions, "\n\n"),
-  ].join("\n\n")
+  return orchestratorText(orchestrator)
 }
 
-function findingLine({ severity, file, line, text }: FactoryWaveReview["findings"][number]): string {
-  const place = line === null ? file : `${file}:${line}`
-  return `- ${severity} \`${place}\` ${text}`
-}
-
-function reviewBlock(review: FactoryWaveReview, keyPrefix: string): string {
-  const heading = `**${keyPrefix}round ${review.round} · ${review.verdict}**${clock(review.at)}`
-  const findings = review.findings.map(findingLine)
-  return findings.length ? `${heading}\n\n${findings.join("\n")}` : heading
-}
-
-/** A wave's reviewer: its task reviews, then its wave reviews, each with findings. */
+/** A wave's reviewer: its task reviews by time, then its wave reviews. */
 export function reviewerDetail(wave: FactoryWaveDetail): string {
   const taskReviews = [...wave.taskReviews].sort((a, b) => a.at.localeCompare(b.at))
   const allReviews = [...taskReviews, ...wave.reviews]
   const cost = allReviews.reduce((total, review) => total + review.usage.cost, 0)
-  return [
-    `${allReviews.length} reviews · ${formatCost(cost)}`,
-    section("Task reviews", taskReviews.map((review) => reviewBlock(review, `${review.key} · `)), "\n\n"),
-    section("Wave reviews", wave.reviews.map((review) => reviewBlock(review, "")), "\n\n"),
-  ].join("\n\n")
+  return [`${allReviews.length} reviews · ${formatCost(cost)}`, reviewsText(taskReviews, wave.reviews)].join("\n\n")
 }
 
 function planTaskLine({ key, title, state, commit, files }: FactoryPlanWave["tasks"][number]): string {

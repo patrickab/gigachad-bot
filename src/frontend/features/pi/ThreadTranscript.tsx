@@ -4,7 +4,7 @@
 // - A turn whose prompt, items and `live` are unchanged stays the same object (`createTurnReader`), so an engine event renders the
 //   one turn it changes; a turn's render may rely on nothing outside it but contexts and stores it subscribes to
 // - Harness items render through the item renderer registry (`features/threads/renderers.ts`); an unregistered Pi `custom/*` item shows
-//   its text when displayed, every other unregistered one nothing (widgets feed the roster)
+//   its text when displayed, every other unregistered one nothing
 // - UI-only parts render through their tool's renderer (`renderUiPart`); an unregistered one shows its content as text
 // - Importing this module registers the Pi item renderers (factory, btw, brainstorm diff, subagents, video),
 //   the `factory`, memory and `codemode` tool rows, the `shell` part of a `!`/`!!` run and the row of a `/files` open (`openFile.tsx`)
@@ -597,7 +597,7 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   transcript: Transcript
   fileLinks: FileLinks
   paddingBottom?: number
-  /** Receives the turn column, which a top bar's model name makes way for. */
+  /** Receives the turn column, e.g. for passage comments on the answers in it. */
   onColumnChange?: (column: HTMLDivElement | null) => void
   turnActions?: ThreadTurnActions
   search?: ThreadTranscriptSearch

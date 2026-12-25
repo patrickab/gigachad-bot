@@ -12,7 +12,7 @@
  * - The timeline of a thread's session merges its task log with its threads' messages. A later read can bring an entry
  *   older than one already read, so the cursor counts both sources apart (`THREAD_CURSOR_UNIT`)
  */
-import type { AgentLaunch, Finding, GraphSpan, MinorFinding, NoteData, Settings, SlotWait, State, TaskRole, Timeout, Usage, WaveStage } from "../answers.ts";
+import type { AgentLaunch, Finding, GraphSpan, MinorFinding, NoteData, Settings, SlotWait, State, TaskRole, TimelineEntry, TimelineKind, Timeout, Usage, WaveStage } from "../answers.ts";
 import { readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { DONE_REFUSAL, liveRunners, MERGING_REFUSAL, refusesDone } from "./launch.ts";
@@ -118,14 +118,7 @@ export interface TaskRound {
 const TASK_ACTIONS = ["tasks.retry", "tasks.cancel", "tasks.remove", "tasks.message"] as const;
 export type TaskActionName = (typeof TASK_ACTIONS)[number];
 
-export type TimelineKind = "task" | "round" | "gate" | "review" | "merge" | "state" | "coder" | "user" | "question";
-
-/** `coder`/`user` data is `{text}`; the others carry the `factory-*` entry's data unchanged. */
-export interface TimelineEntry {
-  at: string;
-  kind: TimelineKind;
-  data: object;
-}
+export type { TimelineEntry, TimelineKind };
 
 /**
  * What a task's view reads of its wave, read by its caller (the wave tier's `taskWave`): null outside one, `removed`

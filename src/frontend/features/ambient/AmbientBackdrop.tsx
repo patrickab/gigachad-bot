@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { readSceneAnchor, startNightOcean, type NightOceanFrame } from "deepfocus-ambient"
+import { toRgba } from "@gigachad/chat-ui/themeColors"
 import { useAnimatedBackground } from "@/contexts/SettingsContext"
 import { useThemeName } from "@/hooks/useThemeName"
 import { setAmbientCanvas } from "@/lib/ambientCanvas"
@@ -24,13 +25,10 @@ const CONTEXT_WAIT_MS = 3000
 /** After a GPU reset the browser may refuse WebGL for a while: a canvas without a context is retried, waiting longer each time up to this. */
 const RETRY_MAX_MS = 60_000
 
+/** Channels from 0 to 1, black where no color can be read. */
 function toRgb(cssColor: string): [number, number, number] {
-  const context = document.createElement("canvas").getContext("2d")
-  if (!context) return [0, 0, 0]
-  context.fillStyle = cssColor
-  context.fillRect(0, 0, 1, 1)
-  const [r, g, b] = context.getImageData(0, 0, 1, 1).data
-  return [r / 255, g / 255, b / 255]
+  const [red, green, blue] = toRgba(cssColor) ?? [0, 0, 0]
+  return [red / 255, green / 255, blue / 255]
 }
 
 /**

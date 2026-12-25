@@ -44,7 +44,7 @@ import type {
   AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
 } from "./brainstormOverview"
 import { ConventionalTitle, PlanTree, TreeViewSwitch } from "./PlanTree"
-import { formatCost } from "./subagents"
+import { formatCost } from "./figures"
 import type { BrainstormData } from "./useBrainstorm"
 
 /** What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on this card, answers success), plan details, documents. */

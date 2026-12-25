@@ -20,7 +20,7 @@ import { composerEditor, draftText, sendText, typeInto } from "@/components/ui/_
  * settings) are stubbed, with values as stable as the real ones.
  *
  * Props covered, every one `TabContent` hands `TabChat` (add a new one here and to `ChatOfTab` below):
- * chatId, historyFile, draftKey, onChatColumnChange, chat (messages, isStreaming, cancel), historyLoading, onEditPair, extracting,
+ * chatId, historyFile, draftKey, chat (messages, isStreaming, cancel), historyLoading, onEditPair, extracting,
  * onSend, onBranch, reveal, branchMessageIdx, chatInputRef, slug, attachmentActions
  * (onToggleActive, onRemove, onContentChange, onPreviewOpen), attachMenuItems, composerLeading, composerNotice.
  * What `ChatContainer` hands a pair from them: the pair's messages and indexes, isStreaming, onCollapse,
@@ -192,7 +192,6 @@ function ChatOfTab({ onTabChat }: { onTabChat: (tabChat: ReturnType<typeof useTa
       chatId={chatId}
       historyFile={tab.tab.historyFile ?? null}
       draftKey={`chat::${tab.tab.historyFile}`}
-      onChatColumnChange={noop}
       historyLoading={historyLoading}
       onEditPair={onEditPair}
       extracting={extracting}

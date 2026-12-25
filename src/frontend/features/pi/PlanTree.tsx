@@ -25,7 +25,7 @@
 // - Text tones follow the chat's body text (--ink-muted); --ink stays for running work only
 // - An agent row opens its floating agent window by handle (./agentWindow, contract agent-window); without a window
 //   host the rows are inert
-// - Status marks and colours are its own; formatting is shared (./subagents); guides, mark slots, row frame and figure
+// - Status marks and colours are its own; formatting is shared (./figures); guides, mark slots, row frame and figure
 //   columns are the shared tree look (components/ui/TreeGuides), also drawn by the Docs tab's map tree
 "use client"
 
@@ -44,7 +44,7 @@ import { useNowMs } from "@/hooks/useNowMs"
 import { cn } from "@/lib/utils"
 import { useAgentWindow } from "./agentWindow"
 import type { PlanTree as PlanTreeModel, PlanTreeAgent, PlanTreeBranch, PlanTreeSummary, PlanTreeTask, TreeSpan, TreeStatus, TreeTokens } from "./planTree"
-import { formatCost, formatDuration, formatTokens } from "./subagents"
+import { formatCost, formatDuration, formatTokens } from "./figures"
 
 const NOW_TICK_MS = 1_000
 /** A plan's root row and a branch's title line. */

@@ -117,7 +117,7 @@ sequenceDiagram
   ("Notices" below).
 - **Stages**: `queued`, `orchestrating`, `building`, `reviewing`, `merging`, `merged`, `blocked` (reasons `conflict`,
   `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`. The frontend takes them from the
-  factory's answer types (`agent-factory/answers`, a committed snapshot in `src/frontend/lib/factory-answers/`, beside `actions.json`, the same release's `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against; `scripts/sync-factory-answers.sh` rewrites both by hand after a promotion changed an answer or a param schema, nothing compares them with an installed release).
+  factory's answer types (`agent-factory/answers`, a committed copy in `src/frontend/lib/factory-answers/`, beside `actions.json`, the `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against; `scripts/sync-factory-answers.sh` writes both from `packages/agent-factory` of the same checkout, and the `openapi` check fails while one is stale).
 - **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
   pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
 

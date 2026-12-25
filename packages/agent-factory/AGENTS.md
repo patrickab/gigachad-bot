@@ -150,7 +150,7 @@ a model or the network.
   | `src/notify/` | Notices, their exactly-once delivery record, decisions |
   | `src/actions/` | The action registry (`ACTIONS`, `callAction`), one module per namespace, the `factory` tool |
   | `src/pi/` | The Pi extension: task pipeline hooks, tools, notifier, TUI |
-  | `src/` | The outside contract and entry points only: `core.ts`, `cli.ts`, `answers.ts`, `answer-samples.ts`, `release.ts` |
+  | `src/` | The outside contract and entry points only: `core.ts`, `cli.ts`, `answers.ts`, `answer-samples.ts`, `detail-text.ts`, `release.ts` |
   | `src/scenarios/` | End-to-end scenario tests and their kit |
 
   A test file and a test kit live next to the module they test. A runner entry (`src/task/runner.ts`,
@@ -169,8 +169,9 @@ a model or the network.
     changed field also changes the table in `README.md` ("What plans, waves and workspaces differ in")
   - A rule all three kinds share is tested in `src/central/kinds.test.ts`, once per kind, and nowhere else
   - Code outside `src/central/` imports its operations from `src/central/central.ts` alone; the other files are internal
-  - `src/answers.ts` imports nothing, so every tier may import it
-  - Entry points are every `src/*.ts` but `answers.ts`, and the runner entries. A runner entry is its process's
+  - `src/answers.ts` imports nothing and `src/detail-text.ts` (`agent-factory/detail-text`, the markdown Pi and clients
+    show about a task, orchestrator or review) only that, so every tier may import them
+  - Entry points are every `src/*.ts` but those two, and the runner entries. A runner entry is its process's
     composition root: it may import every tier and hands the lower modules what they need; no module imports it
   - A lower tier gets what a higher one owns as a parameter from its caller or the composing entry: no registry filled
     by an import's side effect, no dynamic import to dodge a cycle. A type a lower tier needs lives in the lowest tier

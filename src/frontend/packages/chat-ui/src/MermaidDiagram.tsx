@@ -3,14 +3,16 @@
  *
  * - The source a diagram mounts with is drawn at once, a changed one only after it rested: a streamed fence grows every frame
  * - mermaid is a singleton: renders run one at a time, each with a fresh id, and a superseded one is skipped before it begins
+ * - Its colors are the role colors on `<html>` when it renders (`themeColors.ts`): the `theme` prop must be the page's, and
+ *   a change of it draws again
  * - `CodeBlock.tsx` shows the source while it grows and when mermaid rejects it
  */
 "use client"
 
 import { useEffect, useState } from "react"
 import { CodeBlock, type ColorScheme } from "./CodeBlock.tsx"
-import { DIAGRAM_DARK, DIAGRAM_LIGHT } from "./diagramPalette.ts"
 import { fenceCode } from "./selectionToMarkdown.ts"
+import { roleColor } from "./themeColors.ts"
 
 const SOURCE_REST_MS = 150
 
@@ -18,6 +20,39 @@ const SOURCE_REST_MS = 150
 export function useDrawDelayMs(code: string): number {
   const [mountedCode] = useState(code)
   return code === mountedCode ? 0 : SOURCE_REST_MS
+}
+
+/** mermaid's color variables from the active theme, without the unresolved ones: mermaid then keeps its own default. */
+function mermaidColors(): Record<string, string> {
+  const ink = roleColor("--ink")
+  const inkMuted = roleColor("--ink-muted")
+  const inkSubtle = roleColor("--ink-subtle")
+  const inkFaint = roleColor("--ink-faint")
+  const paper = roleColor("--paper")
+  const surface = roleColor("--surface")
+  const surfaceElevated = roleColor("--surface-elevated")
+  const colors = {
+    primaryColor: surfaceElevated,
+    primaryTextColor: ink,
+    primaryBorderColor: inkFaint,
+    secondaryColor: surface,
+    secondaryTextColor: inkMuted,
+    secondaryBorderColor: inkFaint,
+    tertiaryColor: paper,
+    tertiaryTextColor: inkSubtle,
+    tertiaryBorderColor: inkFaint,
+    lineColor: inkFaint,
+    textColor: ink,
+    mainBkg: surfaceElevated,
+    nodeBorder: inkFaint,
+    clusterBkg: surface,
+    clusterBorder: inkFaint,
+    edgeLabelBackground: paper,
+    noteBkgColor: surface,
+    noteTextColor: ink,
+    noteBorderColor: inkFaint,
+  }
+  return Object.fromEntries(Object.entries(colors).filter((entry): entry is [string, string] => entry[1] !== undefined))
 }
 
 // ponytail: mutex serializes mermaid renders, it's a singleton that corrupts on concurrent calls
@@ -31,7 +66,6 @@ function enqueueMermaidRender(id: string, code: string, theme: ColorScheme, sign
     await mermaid.registerPlugins([math])
     // mermaid measures labels on a canvas, which ignores a font that is a CSS variable: pass the family it stands for
     const font = getComputedStyle(document.body).getPropertyValue("--font-sans").trim()
-    const c = theme === "light" ? DIAGRAM_LIGHT : DIAGRAM_DARK
 
     // theme: "base" is the only mermaid theme fully driven by themeVariables; named
     // themes recompute their own palette and ignore overrides. Re-initialize every
@@ -42,25 +76,8 @@ function enqueueMermaidRender(id: string, code: string, theme: ColorScheme, sign
       securityLevel: "strict",
       fontFamily: font ? `${font}, system-ui, sans-serif` : "system-ui, sans-serif",
       logLevel: "fatal",
-      themeVariables: {
-        primaryColor: c.surfaceElevated,
-        primaryTextColor: c.ink,
-        primaryBorderColor: c.inkFaint,
-        secondaryColor: c.surface,
-        secondaryTextColor: c.inkMuted,
-        secondaryBorderColor: c.inkFaint,
-        tertiaryColor: c.paper,
-        tertiaryTextColor: c.inkSubtle,
-        tertiaryBorderColor: c.inkFaint,
-        lineColor: c.inkFaint,
-        textColor: c.ink,
-        mainBkg: c.surfaceElevated,
-        nodeBorder: c.inkFaint,
-        clusterBkg: c.surface,
-        clusterBorder: c.inkFaint,
-        edgeLabelBackground: c.paper,
-        fontSize: "14px",
-      },
+      // darkMode steers the colors mermaid derives itself
+      themeVariables: { darkMode: theme === "dark", ...mermaidColors(), fontSize: "14px" },
     })
     await mermaid.parse(code)
     const { svg } = await mermaid.render(id, code)

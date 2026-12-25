@@ -55,7 +55,6 @@ LABEL = "engine"
 # Calls that wait on the harness (starting, forking or rewinding a session, a turn, a command) get longer than reads'
 # `TIMEOUT_SECONDS`, so the backend does not hang up on work genai-host's engine is still doing.
 HARNESS_TIMEOUT_SECONDS = 75.0
-_REPLY_WIDGET = "pi.widget/subagent-inspect"
 # Summaries one list asks for at once. Hundreds at once queue in the HTTP pool, whose waiters block the event loop for
 # seconds (every other request stalls) and time out; a few lists at this bound stay under the pool's 100 connections.
 LIST_CONCURRENCY = 16
@@ -914,7 +913,7 @@ def without_unread_output(items: list[Item]) -> list[Item]:
     """*items* with the output of Pi extension records no view reads emptied: most of a long thread's bytes.
 
     - Emptied: every `pi.entry/*` (extension state, e.g. the pruner's index) and each `pi.widget/*` snapshot a later one replaced
-    - Kept whole: a widget's latest snapshot, and every `_REPLY_WIDGET`, which the subagent roster finds by its request id
+    - Kept whole: a widget's latest snapshot
     - The items themselves stay: folds name their range by item id
     """
     names = {item["callId"]: str(item["name"]) for item in items if item["type"] == "tool_call"}
@@ -923,7 +922,7 @@ def without_unread_output(items: list[Item]) -> list[Item]:
 
     def is_unread(item: Item) -> bool:
         name = names.get(item["callId"], "") if item["type"] == "tool_result" else ""
-        is_replaced = name.startswith("pi.widget/") and name != _REPLY_WIDGET and latest_call_ids[name] != item["callId"]
+        is_replaced = name.startswith("pi.widget/") and latest_call_ids[name] != item["callId"]
         return name.startswith("pi.entry/") or is_replaced
 
     return [{**item, "output": ""} if is_unread(item) else item for item in items]

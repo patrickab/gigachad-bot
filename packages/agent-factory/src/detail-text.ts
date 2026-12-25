@@ -1,0 +1,108 @@
+/**
+ * `agent-factory/detail-text`: the markdown a person reads about a task's messages, a wave's orchestrator and its
+ * reviews, shared by Pi's detail pages (`views/task-detail.ts`) and gigachad-bot's frontend (contract
+ * `factory-answers-copy`). Pure: no I/O.
+ * - Published like `answers.ts` and copied into the frontend: it imports only that (`answers.test.ts`)
+ * - Page titles, facts lines and cost formats are the caller's
+ */
+import type { Finding, OrchestratorView, TaskRole, TimelineEntry, UiCheck, WaveReview } from "./answers.ts";
+
+/** Lines of a failed gate's output shown. */
+const GATE_TAIL_LINES = 15;
+
+/** ` · HH:MM` of an ISO time in local time, "" when it does not parse. */
+export function clock(at: string): string {
+  const time = new Date(at);
+  return Number.isNaN(time.getTime()) ? "" : ` · ${String(time.getHours()).padStart(2, "0")}:${String(time.getMinutes()).padStart(2, "0")}`;
+}
+
+export function section(title: string, items: readonly string[], separator = "\n\n"): string {
+  return `## ${title}\n\n${items.length > 0 ? items.join(separator) : "_none_"}`;
+}
+
+function findingLine(finding: Finding): string {
+  return `- ${finding.severity} \`${finding.file}${finding.line === null ? "" : `:${finding.line}`}\` ${finding.text}`;
+}
+
+function uiCheckLine(check: UiCheck): string {
+  const screenshot = check.screenshot === undefined ? "" : ` · screenshot \`${check.screenshot}\``;
+  const detail = check.detail === undefined ? "" : `: ${check.detail}`;
+  return `- UI ${check.result} ${check.check}${screenshot}${detail}`;
+}
+
+/** A review: its heading, its findings, its interface checks. */
+function reviewText(review: WaveReview, headingPrefix: string): string {
+  const findings = review.findings.map(findingLine);
+  const uiChecks = (review.uiChecks ?? []).map(uiCheckLine);
+  const lists = [findings, uiChecks].filter((lines) => lines.length > 0).map((lines) => lines.join("\n"));
+  return [`**${headingPrefix}round ${review.round} · ${review.verdict}**${clock(review.at)}`, ...lists].join("\n\n");
+}
+
+/** A wave's task reviews, then its own passes, each in the given order. */
+export function reviewsText(taskReviews: readonly (WaveReview & { key: string })[], waveReviews: readonly WaveReview[]): string {
+  return [
+    section("Task reviews", taskReviews.map((review) => reviewText(review, `${review.key} · `))),
+    section("Wave reviews", waveReviews.map((review) => reviewText(review, ""))),
+  ].join("\n\n");
+}
+
+/** The contracts an orchestrator wrote, the tasks it wrote and the questions it was asked with its answers. */
+export function orchestratorText({ contracts, tasks, questions }: Pick<OrchestratorView, "contracts" | "tasks" | "questions">): string {
+  return [
+    section("Contracts", contracts.map(({ name, op }) => `**${name}**\n\n\`\`\`json\n${JSON.stringify(op, null, 2)}\n\`\`\``)),
+    section("Tasks", tasks.map(({ key, title }) => `- **${key}** ${title}`), "\n"),
+    section("Questions", questions.map(({ task, question, answer }) => `**← task ${task} asks**\n\n${question.trim()}\n\n**→ answer**\n\n${answer.trim() || "_none yet_"}`)),
+  ].join("\n\n");
+}
+
+function field<T>(data: object, key: string): T | undefined {
+  return (data as Record<string, T | undefined>)[key];
+}
+
+/** The messages section's blocks: heading line, then text. */
+function messageBlocks(entries: readonly TimelineEntry[], role: TaskRole): string[] {
+  const blocks: string[] = [];
+  const block = (entry: TimelineEntry, who: string, text: string) => blocks.push(`**${who}**${clock(entry.at)}\n\n${text.trim()}`);
+  let users = 0;
+  entries.forEach((entry, index) => {
+    const text = field<string>(entry.data, "text") ?? "";
+    if (entry.kind === "user") {
+      // the first one is the request: the brief
+      if (users++ > 0) block(entry, `→ to the ${role}`, text);
+    } else if (entry.kind === "question") {
+      block(entry, `← the ${role} asks`, text);
+    } else if (entry.kind === "coder") {
+      // what ended a turn: the last of the coder's messages in a row
+      if (entries[index + 1]?.kind !== "coder") block(entry, `← from the ${role}`, text);
+    } else if (entry.kind === "gate" && field<number | null>(entry.data, "exitCode") !== 0) {
+      const tail = (field<string>(entry.data, "outputTail") ?? "").trimEnd().split("\n").slice(-GATE_TAIL_LINES).join("\n");
+      block(entry, `→ gate failed: \`${(field<string[]>(entry.data, "argv") ?? []).join(" ")}\``, `\`\`\`\n${tail}\n\`\`\``);
+    } else if (entry.kind === "review" && field<boolean>(entry.data, "approved") === false) {
+      const findings = field<Finding[]>(entry.data, "findings") ?? [];
+      block(entry, "→ review rejected", findings.map(findingLine).join("\n"));
+    }
+  });
+  return blocks;
+}
+
+/**
+ * A task's brief, final message and open question, then what was said to and by its agent, oldest first: every message
+ * to it but the request (`→`), its questions and the message that ended each of its turns (`←`), each failed gate and
+ * each rejecting review (`→`).
+ */
+export function taskText(task: {
+  entries: readonly TimelineEntry[];
+  role: TaskRole;
+  /** Null while the task is unfinished. */
+  finalMessage: string | null;
+  openQuestion: string | null;
+}): string {
+  const request = task.entries.find((entry) => entry.kind === "task");
+  return [
+    "## Brief",
+    (request && field<string>(request.data, "request")) || "_not recorded yet_",
+    ...(task.finalMessage ? ["## Final message", task.finalMessage] : []),
+    ...(task.openQuestion ? ["## Open question", task.openQuestion] : []),
+    section("Messages", messageBlocks(task.entries, task.role), "\n\n---\n\n"),
+  ].join("\n\n");
+}

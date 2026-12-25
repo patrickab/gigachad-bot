@@ -30,6 +30,7 @@ const TRIGGER_LABELS: Record<FactoryRoundTrigger, string> = {
   retry: "retry",
   conflict: "after a merge conflict",
   tests: "after failed tests",
+  map: "after gaps in the repository map",
 }
 
 const PHASE_LABELS: Record<FactoryTimelineData["gate"]["phase"], string> = { hooks: "hook", gates: "gate", merge_gates: "merge gate", after_merge: "after merge" }

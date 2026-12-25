@@ -4,8 +4,8 @@
 // - Without a finding it says so, or that too little ran to compare: an empty list never reads as "all is well" by itself
 import type { ReactNode } from "react"
 import type { InsightFinding, InsightSummary, SummaryWave } from "agent-factory/answers"
+import { formatCost, formatDuration } from "./figures"
 import { formatShare, TrendChart } from "./InsightCharts"
-import { formatCost, formatDuration } from "./subagents"
 
 export type OpenWave = (wave: { id: string; tag: string }) => void
 

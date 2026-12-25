@@ -119,6 +119,13 @@ describe("TaskTimeline", () => {
     expect(second.getByText("rebase conflict").closest("details")!.open).toBe(false)
   })
 
+  it("names gaps in the repository map as the reason of a round", () => {
+    const entries = [{ at: "", kind: "round", data: { round: 1, trigger: "map" } }] as unknown as FactoryTimelineEntry[]
+    const round = within(render(<TaskTimeline entries={entries} usage={null} error="" />).getByLabelText("Round 1"))
+
+    expect(round.getByText("after gaps in the repository map")).toBeTruthy()
+  })
+
   it("reads the trigger tests and a review without model, session file or finding line", () => {
     const entries = [
       { at: "", kind: "round", data: { round: 1, trigger: "tests" } },

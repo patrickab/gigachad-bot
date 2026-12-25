@@ -3,6 +3,8 @@
  *
  * - A source that changed is drawn once it rested (`useDrawDelayMs` of `MermaidDiagram.tsx`), the previous map stays meanwhile
  * - Only new content is fitted to the frame: a canvas resize or theme switch keeps the user's pan and zoom
+ * - Its colors are the role colors on `<html>` when it draws (`themeColors.ts`): the `theme` prop must be the page's, and
+ *   a change of it draws again
  * - `CodeBlock.tsx` shows the source when drawing fails, for as long as the component is mounted
  */
 "use client"
@@ -10,13 +12,20 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react"
 import type { Markmap } from "markmap-view"
 import { CodeBlock, type ColorScheme } from "./CodeBlock.tsx"
-import { DIAGRAM_DARK } from "./diagramPalette.ts"
 import { useDrawDelayMs } from "./MermaidDiagram.tsx"
 import { fenceCode } from "./selectionToMarkdown.ts"
+import { roleColor } from "./themeColors.ts"
 
 const MIN_MARKMAP_SCALE = 0.5
 const CANVAS_MARKMAP_PADDING = 24
 const MARKMAP_TOP_PADDING = 16
+/** markmap's color variables and the role each takes. An unresolved role leaves markmap's default. */
+const MARKMAP_COLOR_ROLES = {
+  "--markmap-text-color": "--ink",
+  "--markmap-code-color": "--ink",
+  "--markmap-code-bg": "--surface-elevated",
+  "--markmap-circle-open-bg": "--paper",
+}
 
 /** The svg d3-zoom drives, with the transform d3 stores on it. */
 type D3ZoomSvg = SVGSVGElement & { __zoom?: { k: number; x: number; y: number } }
@@ -138,9 +147,10 @@ export function MarkmapDiagram({ code, theme, viewportRef }: { code: string; the
           svgRef.current = svg
         }
 
-        const isLight = theme === "light"
-        const ink = isLight ? "#1c1917" : DIAGRAM_DARK.ink
-        const linkColor = isLight ? "#a8a29e" : DIAGRAM_DARK.inkFaint
+        for (const [variable, role] of Object.entries(MARKMAP_COLOR_ROLES)) {
+          svgRef.current.style.setProperty(variable, roleColor(role) ?? "")
+        }
+        const linkColor = roleColor("--ink-faint") ?? "currentColor"
 
         // Markmap's native drag and wheel controls make this a real viewport. Fit only
         // new content. A canvas resize must preserve the user's pan and zoom.
@@ -151,17 +161,13 @@ export function MarkmapDiagram({ code, theme, viewportRef }: { code: string; the
           initialExpandLevel: -1,
           zoom: true,
           pan: true,
-          color: () => linkColor,
         })
-        await mmRef.current.setData(root)
+        await mmRef.current.setData(root, { color: () => linkColor })
         if (renderedRef.current?.code !== code) {
           userMovedRef.current = false
           await fitInFrame(mmRef.current, svgRef.current)
         }
         renderedRef.current = { code, theme }
-
-        // text recolors on theme switch; link color is baked at create (minor)
-        svgRef.current.style.setProperty("--markmap-text-color", ink)
       } catch {
         if (!cancelled) setFailed(true)
       }

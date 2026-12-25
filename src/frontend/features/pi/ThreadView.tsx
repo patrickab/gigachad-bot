@@ -12,7 +12,7 @@
 // - A first message (`firstSubmit`) that fails goes into this thread's composer, text and images
 // - Later parts plug into optional props, each absent until built: `onShell` (`!`/`!!`; absent: refused with a notice),
 //   `onSideQuestion` (/btw), `followUps` (held follow-ups), `turnActions` (fork, edit), `search`, `contextBreakdown`,
-//   `composerRoster` (subagents), `aside` (factory and btw panels)
+//   `aside` (factory and btw panels)
 // - A passage selected in an answer can be asked about (`/btw`) or commented on (a composer chip), through `PassageComments`
 // - A Pi `/files` pick arriving live opens in the tab's file panel (`openFile.tsx`)
 // - The composer shows the thread's live state on every harness: its status lines (`agent-proc` stays `PiComposer`'s inline
@@ -52,13 +52,13 @@ import type { ContextBreakdown } from "./contextUsage"
 import { useLiveOpenFileRequests } from "./openFile"
 import { imageRefusal, PiComposer, returnedMessage, takenBackMessage, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
 import { piModelOf } from "./piModels"
-import type { HarnessChoice, PiModelControls, PiTopBarHeader, PiUsageStats } from "./PiTopBar"
+import type { HarnessChoice, PiModelControls, PiPanelHeader, PiUsageStats } from "./PiTopBar"
 import { ThreadTranscript, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
 import type { ExtensionDialog, PiCommand } from "./types"
 import { describeError } from "@/lib/utils"
 
 /** What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. */
-export type ThreadHeaderProps = PiTopBarHeader & { summary: ThreadSummary | null }
+export type ThreadHeaderProps = PiPanelHeader & { summary: ThreadSummary | null }
 
 const SHELL_REFUSAL = "Shell commands (!) are not available in this chat"
 const OFFLINE_NOTICE = "Disconnected, retrying"
@@ -264,8 +264,6 @@ export interface ThreadViewProps {
   search?: ThreadTranscriptSearch
   /** What the context is made of; the header's context readout opens it. */
   contextBreakdown?: ContextBreakdown | null
-  /** Pinned above the composer's notices, beside the secret request cards (the subagent roster). */
-  composerRoster?: ReactNode
   /** Panels beside the thread's column (the factory panel, /btw). */
   aside?: ReactNode
 }
@@ -280,7 +278,7 @@ export interface ThreadViewProps {
 export function ThreadView({
   threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead, onLeadSent,
   firstSubmit = null, onFirstSubmitted, onShell, onSideQuestion, followUps, turnActions, search,
-  contextBreakdown, composerRoster, aside,
+  contextBreakdown, aside,
 }: ThreadViewProps) {
   const openFile = useOpenFile()
   const fileLinks = useMemo<FileLinks>(() => ({ base: cwd, open: openFile }), [cwd, openFile])
@@ -327,7 +325,6 @@ export function ThreadView({
     tone: toneOf(summary, connection === "open"),
     controls: { ...controls, stats: usageStatsOf(contextUsage), context: contextBreakdown, harnessSessionId: summary?.harnessSessionId },
     harnessChoice: harnessChoice && fixedHarness(harnessChoice),
-    column,
   }
 
   // The lead already sent: one the owner has not cleared yet never leads a second prompt
@@ -477,11 +474,9 @@ export function ThreadView({
       onDecline={() => secrets.decline(request.requestId)}
     />
   ))
-  const hasRoster = secretCards.length > 0 || composerRoster !== undefined
-  const roster = hasRoster ? <>
-    {composerRoster}
-    {secretCards.length > 0 && <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col gap-2">{secretCards}</div>}
-  </> : undefined
+  const secretRequests = secretCards.length > 0
+    ? <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col gap-2">{secretCards}</div>
+    : undefined
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
@@ -519,7 +514,7 @@ export function ThreadView({
             notices={notices}
             statusLines={statusLines}
             editorText={null}
-            roster={roster}
+            secretRequests={secretRequests}
             insertion={returned ?? insertion}
             onInserted={returned ? () => setReturned(null) : onInserted}
             leading={composerLeading?.(header)}

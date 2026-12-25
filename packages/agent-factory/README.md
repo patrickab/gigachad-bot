@@ -1,6 +1,6 @@
 # agent-factory
 
-Background coding for agents. A **task** is one request in its own git worktree and branch: a coder works in rounds, gates check them, a passed round lands on the target. A **wave** is a planned set of tasks on a central branch of its own, landed as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension.
+Background coding for agents. A **task** is one request in its own git worktree and branch: a coder works in rounds, gates check them, a passed round lands on the target. A **wave** is a planned set of tasks on a central branch of its own, landed as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension. Clients also import the published `agent-factory/answers` (answer types), `agent-factory/answer-samples` and `agent-factory/detail-text` (the markdown of a task, orchestrator or review).
 
 ## Concepts
 

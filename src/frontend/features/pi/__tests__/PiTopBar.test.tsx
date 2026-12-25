@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
-import { PiTopBar, type PiCatalogProps, type PiTopBarHeader, type PiTopBarSlots } from "../PiTopBar"
+import { PiTopBar, type PiCatalogProps, type PiPanelHeader, type PiTopBarSlots } from "../PiTopBar"
 import type { PiModel } from "../types"
 
 vi.mock("@/lib/client/api", () => ({
@@ -26,7 +26,7 @@ const HAIKU: PiModel = { provider: "anthropic", id: "claude-haiku-4-5", name: "C
 const OPUS: PiModel = { provider: "anthropic", id: "claude-opus-4-5", name: "Claude Opus 4.5", reasoning: true }
 const GPT: PiModel = { provider: "openai", id: "gpt-5", reasoning: true }
 
-function controls(overrides: Partial<PiTopBarHeader["controls"]> = {}): PiTopBarHeader["controls"] {
+function controls(overrides: Partial<PiPanelHeader["controls"]> = {}): PiPanelHeader["controls"] {
   return {
     model: OPUS,
     models: [HAIKU, OPUS, GPT],
@@ -39,8 +39,8 @@ function controls(overrides: Partial<PiTopBarHeader["controls"]> = {}): PiTopBar
   }
 }
 
-function header(overrides: Partial<PiTopBarHeader> = {}): PiTopBarHeader {
-  return { tone: "ready", sessionName: undefined, controls: controls(), column: null, ...overrides }
+function header(overrides: Partial<PiPanelHeader> = {}): PiPanelHeader {
+  return { tone: "ready", sessionName: undefined, controls: controls(), ...overrides }
 }
 
 /** The tab top bar's places, in the chat's order: thinking, model, usage. */

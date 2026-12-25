@@ -2,6 +2,7 @@
 // - `escapeCurrencyDollars` escapes every non-math `$` before remark-math, which would otherwise pair any two dollars
 // - The closing rule is stricter than pandoc: no letter, digit or `_` after it, so `"$HOME" "$PATH"` stays text
 // - `singleDollarEnd` is that rule, also for the message box's live math (components/ui/composerEditor/liveMath.ts)
+// - `mapAroundMath` splits raw HTML and table cells (markdownTables.ts) into text and formulas by that rule
 // - `CODE` is the one pattern of what counts as code; both text steps leave it alone
 
 const VERBATIM_TAGS = ["code", "pre", "kbd", "samp", "script", "style"]
@@ -58,6 +59,41 @@ export function singleDollarEnd(text: string, open: number): number {
   return -1
 }
 
+const BARE_DOLLAR = /(?<!\\)\$/
+
+/**
+ * Apply `text` to the parts of `value` outside math and `math` to the formulas, dollars included.
+ *
+ * - A formula is a match of `displayMath`, or `$…$` closed by `singleDollarEnd`
+ * - `$…$` holds no unescaped `$` here, so a price never takes in the formula after it
+ */
+export function mapAroundMath(
+  value: string,
+  displayMath: RegExp,
+  text: (part: string) => string,
+  math: (formula: string, isDisplay: boolean) => string,
+): string {
+  const displayOrDollar = new RegExp(`${displayMath.source}|\\$`, "g")
+  let result = ""
+  let textStart = 0
+  let match: RegExpExecArray | null
+  while ((match = displayOrDollar.exec(value))) {
+    const start = match.index
+    const isDisplay = match[0] !== "$"
+    let end = start + match[0].length
+    if (!isDisplay) {
+      const close = singleDollarEnd(value, start)
+      const tex = value.slice(start + 1, close)
+      if (close === -1 || tex === "" || BARE_DOLLAR.test(tex)) continue
+      end = close + 1
+      displayOrDollar.lastIndex = end
+    }
+    result += text(value.slice(textStart, start)) + math(value.slice(start, end), isDisplay)
+    textStart = end
+  }
+  return result + text(value.slice(textStart))
+}
+
 /**
  * Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is
  * preceded by a non-space and, stricter than pandoc, not followed by a letter, digit or `_`.
@@ -83,8 +119,7 @@ export function normalizeMathDelimiters(input: string): string {
   return input.replace(CODE_OR_DELIMITER, (match) => DOLLARS_OF_DELIMITER[match] ?? match)
 }
 
-// `$$tex$$`, or `$tex$` without space inside its dollars and no word character after (so `$5 and $10` stays text).
-const DOLLAR_MATH = /\$\$([\s\S]+?)\$\$|\$(?=\S)((?:\\\$|[^$])*?\S)\$(?![\p{L}\p{N}_])/gu
+const HTML_DISPLAY_MATH = /\$\$[\s\S]+?\$\$/
 const HTML_TAG = /(<[^>]*>)/
 const VERBATIM_TAG = new RegExp(`^<(/?)(?:${VERBATIM_TAGS.join("|")})\\b`, "i")
 
@@ -101,10 +136,10 @@ export function htmlMathToCode(html: string): string {
         return part
       }
       if (verbatimDepth > 0) return part
-      return part.replace(DOLLAR_MATH, (_, display: string | undefined, inline: string | undefined) =>
-        display !== undefined
-          ? `<pre><code class="language-math">${display}</code></pre>`
-          : `<code class="language-math">${inline}</code>`)
+      return mapAroundMath(part, HTML_DISPLAY_MATH, (text) => text, (formula, isDisplay) =>
+        isDisplay
+          ? `<pre><code class="language-math">${formula.slice(2, -2)}</code></pre>`
+          : `<code class="language-math">${formula.slice(1, -1)}</code>`)
     })
     .join("")
 }

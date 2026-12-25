@@ -51,7 +51,7 @@ import { isDiskPath, isNotebookPath } from "@/lib/paths"
 import { platform } from "@/lib/platform"
 
 /** Model picker props shared by the chat, document and Pi top bars. */
-export type ModelProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect" | "chatColumn">
+export type ModelProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect">
 
 /** The parts of the tab's canvas view state that the canvas surface reads. */
 type CanvasViewControls = Pick<ReturnType<typeof useCanvasView>,
@@ -63,7 +63,6 @@ interface WorkspaceSurfaceProps {
   reasoningLevels: string[] | undefined
   reasoningEffort: string
   chat: ChatStore
-  chatColumn: HTMLDivElement | null
   /** The chat, shown in chat mode and whenever another mode has no item to show. */
   chatBody: ReactNode
   /** What the new-thread launcher takes from and gives back to the chat. */
@@ -179,7 +178,7 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
 }
 
 /** The top bar and the surface of the tab's current mode. */
-export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps) {
+export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps) {
   const { tab, setModeLabel, updateConfig, hideItem, setWorkspaceItem } = useTab()
   const [pdfChatOpen, setPdfChatOpen] = useState(false)
   /** How the conversation bar fits against the chat column (collapsed names, or a card), see `TopBarFit`. */
@@ -254,7 +253,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
           </TopBarPill>,
           model: <TopBarPill>
             {/* One dropdown for both, so switching the harness inside it keeps it open */}
-            <ModelDropdown {...modelProps} {...(launchPicking ?? { selectedModel: config.selectedModel, onSelect: (m: string) => updateConfig({ selectedModel: m }) })} chatColumn={chatColumn} harnessChoice={launchHarness?.choice ?? undefined} />
+            <ModelDropdown {...modelProps} {...(launchPicking ?? { selectedModel: config.selectedModel, onSelect: (m: string) => updateConfig({ selectedModel: m }) })} harnessChoice={launchHarness?.choice ?? undefined} />
           </TopBarPill>,
           usage: <ChatContextUsage chat={chat} model={config.selectedModel} />,
         }),

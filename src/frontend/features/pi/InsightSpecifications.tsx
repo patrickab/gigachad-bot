@@ -11,7 +11,7 @@ import { useState, type ReactNode } from "react"
 import type { SpecificationOutcome } from "agent-factory/answers"
 import { formatRecorded, NOT_RECORDED } from "./InsightCharts"
 import { sortedByValue } from "./sortedByValue"
-import { formatCost, formatDuration, formatTokens } from "./subagents"
+import { formatCost, formatDuration, formatTokens } from "./figures"
 
 type SortValue = string | number | null
 type Column = { key: string; label: string; sortValue: (row: SpecificationOutcome) => SortValue; text: (row: SpecificationOutcome) => string }

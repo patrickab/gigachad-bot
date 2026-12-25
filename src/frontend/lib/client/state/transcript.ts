@@ -347,6 +347,7 @@ class ThreadDraft {
         return
       case "activity":
         this.activity = event.activity
+        // An engine service older than the contract sends no `startedAt`
         this.setStartTimes((event.activity?.kind === "tools" && event.activity.startedAt) || {})
         return
       case "tool.output":

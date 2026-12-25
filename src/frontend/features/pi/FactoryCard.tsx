@@ -1,10 +1,14 @@
+// Draws a factory card (contract `cards`), the collapsible event of the agent factory about a task, wave or plan, as parsed by
+// ./factoryCard.
+// - A card's `cost` is in cents, a specification's in dollars
+// - The specification list aligns by CSS subgrid through every wrapper: an element added between list and cells breaks it
 "use client"
 
 import type { ReactNode } from "react"
 import { Factory } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Disclosure } from "@/components/ui/Disclosure"
-import { formatCost, formatDuration } from "./subagents"
+import { formatCost, formatDuration } from "./figures"
 import { SEVERITIES, cardBody, splitConventionalTitle, cardPoints, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardChange, type FactoryCardFinding, type FactoryCardRow, type FactoryCardSection, type FactoryCardSpecification, type FactoryCardTask, type FindingSeverity } from "./factoryCard"
 
 interface FactoryCardProps {

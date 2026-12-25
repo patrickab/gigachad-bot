@@ -91,7 +91,6 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       return { horizonY: box.top + box.height * 0.6, lightX: box.left + box.width / 2, lightY: box.top + box.height * 0.52 }
     })
   }, [isActive, mainArea])
-  const [chatColumn, setChatColumn] = useState<HTMLDivElement | null>(null)
   const canvas = useCanvasView()
   const openBranch = useCallback((historyFile: string) => onOpenChat(historyFile, tab.id), [onOpenChat, tab.id])
   const {
@@ -162,7 +161,6 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       chatId={chatId}
       historyFile={tab.historyFile ?? null}
       draftKey={chatDraftKey}
-      onChatColumnChange={setChatColumn}
       historyLoading={historyLoading}
       loadFailure={loadFailure}
       onEditPair={onEditPair}
@@ -194,7 +192,6 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
           reasoningLevels={reasoningLevels}
           reasoningEffort={reasoningEffort}
           chat={chat}
-          chatColumn={chatColumn}
           chatBody={chatBody}
           launcher={{ carried, onCarriedTaken: dropCarried, onFolder: openFolder, onOpenThread }}
           launchHarness={isEmptyChat && hostAccess ? launchHarness : null}

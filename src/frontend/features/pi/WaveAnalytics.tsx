@@ -33,7 +33,7 @@ import { RuntimeViews } from "./InsightRuntime"
 import { SpecificationsTable } from "./InsightSpecifications"
 import { SummaryViews, type OpenWave } from "./InsightSummary"
 import { InsightSwimlanes } from "./InsightSwimlanes"
-import { formatCost, formatDuration, formatTokens } from "./subagents"
+import { formatCost, formatDuration, formatTokens } from "./figures"
 import { nextWaveSort, roleSumCellText, sortedWaveRows, waveCellText, waveColumns, type WaveSort } from "./waveAnalytics"
 import { describeError } from "@/lib/utils"
 

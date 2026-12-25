@@ -33,7 +33,6 @@ function CanvasTab() {
     reasoningLevels={undefined}
     reasoningEffort=""
     chat={{} as never}
-    chatColumn={null}
     chatBody={null}
     launcher={{ carried: null, onCarriedTaken: () => {}, onFolder: () => {}, onOpenThread: () => {} }}
     launchHarness={null}

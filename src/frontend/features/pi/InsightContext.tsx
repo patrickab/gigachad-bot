@@ -12,7 +12,7 @@ import {
   CONTEXT_PART_KINDS, type AgentType, type ContextPartKind, type OrchestrationOverhead, type RoleContext, type ToolInputShare,
 } from "agent-factory/answers"
 import { formatRecorded, formatShare, NOT_RECORDED, presentEntries, StackedBarChart, type StackedRow, type StackedSegment } from "./InsightCharts"
-import { formatDuration, formatTokens } from "./subagents"
+import { formatDuration, formatTokens } from "./figures"
 
 /** Tools named in a role's tool input bar; the rest are summed into one "other" segment. */
 const NAMED_TOOLS = 3

@@ -403,7 +403,6 @@ describe("PiTab", () => {
     expect(props.turnActions?.onFork).toBeTypeOf("function")
     expect(props.turnActions?.onEdit).toBeTypeOf("function")
     expect(props.search?.scrollRef).toBeDefined()
-    expect(props.composerRoster).toBeDefined()
     expect(props.aside).toBeDefined()
     // A Pi thread without Pi's context-usage widget has no breakdown yet
     expect(props).toHaveProperty("contextBreakdown", null)
@@ -439,15 +438,38 @@ describe("PiTab", () => {
     expect(onViewChange).toHaveBeenCalledWith({ repo: "/w/repo", threadId: "t-fork" })
   })
 
-  it("adds what the thread's subagents and factory agents cost in brackets", async () => {
-    const subagentResult = { content: [], details: { results: [{ agent: "scout", index: 0, exitCode: 0, usage: { input: 10, output: 5, cost: 0.3 } }] } }
-    backend.threads.set("t5", {
-      summary: threadSummary("t5"),
+  it("opens a thread of an earlier engine with its subagent records, and shows no subagent list", async () => {
+    const call = (callId: string, name: string, output: string): TranscriptItem[] => [
+      { id: callId, turn: "turn-1", at: "", type: "tool_call", callId, name, input: {} },
+      { id: `${callId}:result`, turn: "turn-1", at: "", type: "tool_result", callId, output, isError: false },
+    ]
+    const widget = (prefix: string, value: object) => JSON.stringify({ lines: [`${prefix}:${JSON.stringify(value)}`] })
+    const run = { id: "run-1", agent: "background-scout", state: "running" }
+    const result = { content: [], details: { results: [{ agent: "foreground-scout", index: 0, exitCode: 0 }] } }
+    backend.threads.set("t10", {
+      summary: threadSummary("t10"),
       items: [
         userItem("u1", "turn-1", "look around"),
-        { id: "call-1", turn: "turn-1", at: "", type: "tool_call", callId: "call-1", name: "subagent", input: {} },
-        { id: "call-1:result", turn: "turn-1", at: "", type: "tool_result", callId: "call-1", output: JSON.stringify(subagentResult), isError: false },
+        ...call("w1", "pi.widget/subagent-async", widget("PI_SUBAGENT_ASYNC_JSON", { runs: [run] })),
+        ...call("w2", "pi.widget/subagent-inspect", widget("PI_SUBAGENT_INSPECT_JSON", { requestId: "r1" })),
+        ...call("c1", "subagent", JSON.stringify(result)),
+        { id: "s1", turn: "turn-1", at: "", type: "subagent", session: "child-1", title: "review the diff" },
+        { id: "a1", turn: "turn-1", at: "", type: "assistant", text: "I looked around." },
       ],
+    })
+    render(<PiTab view={{ repo: "/w/repo", threadId: "t10" }} onViewChange={vi.fn()} {...TAB_PROPS} />)
+    socket()
+
+    expect(await screen.findByText("I looked around.")).toBeInTheDocument()
+    expect(screen.getByText("look around")).toBeInTheDocument()
+    expect(screen.queryByText("background-scout")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Clear finished subagents" })).not.toBeInTheDocument()
+  })
+
+  it("adds what the thread's factory agents cost in brackets", async () => {
+    backend.threads.set("t5", {
+      summary: threadSummary("t5"),
+      items: [userItem("u1", "turn-1", "look around")],
       usage: { inputTokens: 100, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.16 },
     })
     const wavesList = { waveRows: [], activeAgents: [], cost: 1, brainstormRef: null }
@@ -458,7 +480,7 @@ describe("PiTab", () => {
     render(<PiTab view={{ repo: "/w/repo", threadId: "t5" }} onViewChange={vi.fn()} {...TAB_PROPS} />)
     socket()
 
-    expect(await screen.findByText(/^0\.16\$/)).toHaveTextContent("0.16$ (1.30$)")
+    expect(await screen.findByText(/^0\.16\$/)).toHaveTextContent("0.16$ (1.00$)")
   })
 
   it("reads the factory's work under the harness's own session id, beside the thread id", async () => {

@@ -9,7 +9,7 @@
 import { useState, type ReactNode } from "react"
 import { RUNTIME_PARTS, type GateKind, type GateTime, type ParallelismInsight, type RuntimeBreakdown } from "agent-factory/answers"
 import { DistributionChart, formatRecorded, labelOf, NOT_RECORDED, presentEntries, StackedBarChart, type StackedRow } from "./InsightCharts"
-import { formatDuration } from "./subagents"
+import { formatDuration } from "./figures"
 
 const PART_LABELS: Record<string, string> = {
   landing: "landing",

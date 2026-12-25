@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Tests of the brainstorm's overview model: its cards and sections from the factory's answer.
-import type { BrainstormRecordName, GraphNodeKind, GraphStatus, WorkAction } from "agent-factory/answers"
+import type { BrainstormRecordName, GraphNodeKind, WorkAction } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import {
@@ -50,18 +50,18 @@ function brainstormOf(
   const recordNodes = RECORDS.flatMap((record) =>
     (items[record] ?? [])
       .filter((item) => !idsWithoutNode.includes(item.id))
-      .map((item) => graphNode(record, item.id, item.from ?? [], // The package's GraphStatus lacks "cancelled" until its next sync.
-      { status: (statuses[item.id] ?? "open") as GraphStatus })))
+      .map((item) => graphNode(record, item.id, item.from ?? [], { status: statuses[item.id] ?? "open" })))
   return { ...SAMPLE, repo: "/home/me/git/gigachad-bot", logs, graph: { nodes: [...recordNodes, ...extraNodes], roots: [] } }
 }
 
 /** Every field the frontend reads per editable record; keyed by them so a field added to the narrowing must be named here. */
-// `after` and `parked` are exempt while the sample in lib/factory-answers comes from a release without it: remove once a synced release carries it.
-const READ_FIELDS: { [R in EditableRecordKind]: Record<Exclude<keyof BrainstormFields[R], R extends "plan" ? "after" | "parked" : "after">, true> } = {
+const READ_FIELDS: { [R in EditableRecordKind]: Record<keyof BrainstormFields[R], true> } = {
   idea: { title: true, text: true, priority: true, parked: true, from: true },
   question: { title: true, text: true, from: true },
   decision: { title: true, text: true, priority: true, from: true },
-  plan: { plan_name: true, approved: true, architect: true, factory_plans: true, priority: true, from: true },
+  plan: {
+    plan_name: true, approved: true, architect: true, factory_plans: true, priority: true, from: true, after: true, parked: true,
+  },
   specification: {
     plan_name: true, title: true, repo: true, today: true, requirements: true, constraints: true, priority: true, from: true,
   },

@@ -13,7 +13,7 @@ import type { AgentType, InsightLane } from "agent-factory/answers"
 import { cn } from "@/lib/utils"
 import type { OpenAgentWindow } from "./agentWindow"
 import { NOT_RECORDED } from "./InsightCharts"
-import { formatDuration } from "./subagents"
+import { formatDuration } from "./figures"
 
 const TICK_FRACTIONS = [0, 0.5, 1]
 const LABEL_CLASS = "w-24 shrink-0 truncate font-sans text-[10px] text-ink-muted"

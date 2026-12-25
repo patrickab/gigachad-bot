@@ -7,7 +7,7 @@ import { EditorView } from "@codemirror/view"
 import remarkMath from "remark-math"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
-import { escapeCurrencyDollars as esc, normalizeMathDelimiters } from "@/components/content/markdown/math"
+import { escapeCurrencyDollars as esc, htmlMathToCode, normalizeMathDelimiters } from "@/components/content/markdown/math"
 import { liveMath } from "@/components/ui/composerEditor/liveMath"
 
 describe("escapeCurrencyDollars", () => {
@@ -46,6 +46,34 @@ describe("escapeCurrencyDollars", () => {
 
 it("leaves text between HTML tags", () => {
   expect(esc("<td>$5 and $10</td> $5")).toBe("<td>$5 and $10</td> \\$5")
+})
+
+describe("htmlMathToCode", () => {
+  const inline = (tex: string) => `<code class="language-math">${tex}</code>`
+  const display = (tex: string) => `<pre><code class="language-math">${tex}</code></pre>`
+
+  it.each([
+    ['"$HOME" "$PATH"'],
+    ["costs $5 and $10"],
+    ["the $n$th"],
+    ["$a$_b"],
+    ["$x$5"],
+    ["$a\n\nb$"],
+    ["$a\\$ b"],
+    ["a $$ b"],
+  ])("keeps %j as text", (text) => {
+    expect(htmlMathToCode(`<td>${text}</td>`)).toBe(`<td>${text}</td>`)
+  })
+  it.each([
+    ["$x^2$, done", `${inline("x^2")}, done`],
+    ["$x$ costs $5", `${inline("x")} costs $5`],
+    ["$5 and $x$", `$5 and ${inline("x")}`],
+    ["$a\nb$", inline("a\nb")],
+    ["$a\\$b$", inline("a\\$b")],
+    ["$5 and $$y$$", `$5 and ${display("y")}`],
+  ])("renders the math of %j", (text, html) => {
+    expect(htmlMathToCode(`<td>${text}</td>`)).toBe(`<td>${html}</td>`)
+  })
 })
 
 describe("normalizeMathDelimiters", () => {

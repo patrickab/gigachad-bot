@@ -1,6 +1,6 @@
 // Vitest for the frontend: jsdom, the test setup, and the same path aliases as tsconfig.json (`@/`, the in-repo packages).
-// - `agent-factory/*` are the committed copies of the factory release's two answer files in lib/factory-answers
-//   (scripts/sync-factory-answers.sh), as in tsconfig.json
+// - `agent-factory/*` are the committed copies of packages/agent-factory's published modules in
+//   lib/factory-answers (scripts/sync-factory-answers.sh), as in tsconfig.json
 // - Every test file gets a worker of its own, which loads jsdom and the packages anew: Node keeps their compiled code in
 //   node_modules/.cache/vitest-compile. It holds no transformed source of the app, and Node checks each entry against the
 //   file it was compiled from. Only with processes as workers: threads that write to the cache hang when they end
@@ -36,6 +36,7 @@ export default defineConfig({
       { find: /^@gigachad\/chat-ui\//, replacement: `${path.resolve(__dirname, "packages/chat-ui/src")}/` },
       { find: /^agent-factory\/answers$/, replacement: path.resolve(__dirname, "lib/factory-answers/answers.ts") },
       { find: /^agent-factory\/answer-samples$/, replacement: path.resolve(__dirname, "lib/factory-answers/answer-samples.ts") },
+      { find: /^agent-factory\/detail-text$/, replacement: path.resolve(__dirname, "lib/factory-answers/detail-text.ts") },
       { find: /^@\//, replacement: `${path.resolve(__dirname)}/` },
     ],
   },

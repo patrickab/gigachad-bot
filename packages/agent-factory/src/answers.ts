@@ -1,6 +1,6 @@
 /**
  * `agent-factory/answers`: the answer types of `waves.list`, `brainstorm.get`, `plans.get`, `insights`, `workspaces.get`,
- * `workspaces.list` and `map.agentView` and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`). Their one home: the
+ * `workspaces.list`, `map.agentView` and `tasks.timeline` and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`). Their one home: the
  * factory's modules import them from here.
  * - A closed set: it imports nothing, so a client type-checks it without Bun, node or Pi types (`answers.test.ts`)
  * - Sample answers: `agent-factory/answer-samples`
@@ -21,6 +21,13 @@ export type BrainstormItem = { id: string; seq: number; at: string; by: string }
  */
 export type State = "running" | "waiting_answer" | "blocked" | "merging" | "done" | "cancelled" | "reviewing";
 export type Severity = "blocker" | "major" | "minor";
+export type TimelineKind = "task" | "round" | "gate" | "review" | "merge" | "state" | "coder" | "user" | "question";
+/** `coder`/`user` data is `{text}`; the others carry the `factory-*` entry's data unchanged. */
+export interface TimelineEntry {
+  at: string;
+  kind: TimelineKind;
+  data: object;
+}
 export interface Settings {
   /** The branch the task's worktree starts from, is rebased onto and merges into. */
   branch: string;

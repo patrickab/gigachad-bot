@@ -97,8 +97,6 @@ export interface ChatContainerProps {
   composerLeading?: ReactNode
   /** Note under the draft, e.g. why the last attach failed. */
   composerNotice?: string
-  /** Expose the message column for top-bar overlap measurement. */
-  onChatColumnChange?: (element: HTMLDivElement | null) => void
 }
 
 /** A pair as the column's turn. */
@@ -155,7 +153,6 @@ export function ChatContainer({
   attachMenuItems,
   composerLeading,
   composerNotice,
-  onChatColumnChange,
 }: ChatContainerProps) {
   // The chat whose first message was sent here: only that move to the bottom animates, a loading history jumps
   const [launchedChatId, setLaunchedChatId] = useState<string | null>(null)
@@ -213,10 +210,6 @@ export function ChatContainer({
   const dock = useComposerDock(messages.length === 0 && !historyLoading)
   const { mountColumn } = dock
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
-  const attachColumn = useCallback((element: HTMLDivElement | null) => {
-    setColumn(element)
-    onChatColumnChange?.(element)
-  }, [onChatColumnChange])
 
   // Neovim starts from the text it is given, so a text preview waits for the fresh file. PDFs and images open at once and update.
   const onPreviewOpen = attachmentActions?.onPreviewOpen
@@ -295,7 +288,7 @@ export function ChatContainer({
             onWideChange={setWide}
             followSeq={followSeq}
             paddingBottom={dock.paddingBottom}
-            onColumnChange={attachColumn}
+            onColumnChange={setColumn}
           />
         </TurnEditsPaused.Provider>
         {loadFailure && (

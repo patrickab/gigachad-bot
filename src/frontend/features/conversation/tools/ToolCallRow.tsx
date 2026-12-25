@@ -5,14 +5,15 @@
 //   `CodemodeTool.tsx`) highlighted, any other input beyond a file's path as one `$ …` line with its
 //   full arguments behind a button
 // - A call still being written shows its command, file text or edit as far as it goes
+// - The row's frame (state, header, collapsing details) is `ToolRowFrame.tsx`
 // - Memoized by `sameRow`: a new prop must be compared there
 "use client"
 
 import { CodeBlock } from "@gigachad/chat-ui"
-import { memo, useId, useMemo, useState, type MouseEvent, type ReactNode } from "react"
-import { Bot, Check, CheckSquare, ChevronDown, CircleAlert, CircleSlash, Code2, FileEdit, FileText, Globe, LoaderCircle, Search, Terminal, Wrench, type LucideIcon } from "lucide-react"
+import { memo, useId, useMemo, useState, type ReactNode } from "react"
+import { Bot, Check, CheckSquare, CircleAlert, CircleSlash, Code2, FileEdit, FileText, Globe, Search, Terminal, Wrench, type LucideIcon } from "lucide-react"
 import type { ToolDisplay } from "./renderers"
-import type { TextContent, ToolCall, ToolRun } from "./types"
+import type { ToolCall, ToolRun } from "./types"
 import { DiffView, FileText as FileTextView, getResultDiff, PairedResult, ShellCommand } from "./DiffView"
 import {
   formatToolCommand,
@@ -30,11 +31,10 @@ import {
 } from "./format"
 import { RowFigures } from "./RowFigures"
 import { diffStats, editPreview, parseToolDiff } from "./patch"
-import { Collapse } from "@/components/ui/Collapse"
+import { runResultText, ToolRowFrame } from "./ToolRowFrame"
 import { useThemeName } from "@/hooks/useThemeName"
 import { nestedCallDepths, nestedCallState, type NestedCallState, type NestedToolCall } from "@/lib/domain/threads"
 import "@gigachad/chat-ui/code.css"
-import "./tools.css"
 
 interface ToolCallRowProps {
   call: ToolCall
@@ -197,15 +197,10 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
   const isDone = run !== undefined && !isRunning
   // Edits and tool images are always shown; a click on the header overrides that.
   const [userToggled, setUserToggled] = useState<boolean | null>(null)
-  // A call seen running draws its check when it ends; history shows the check at once
-  const [ran, setRan] = useState(isRunning)
-  if (isRunning && !ran) setRan(true)
-  const detailsId = useId()
 
-  const content = run?.result?.content ?? []
-  const resultText = run?.result ? content.filter((block): block is TextContent => block.type === "text").map((block) => block.text).join("\n") : null
+  const resultText = runResultText(run)
   // Images are not shown here: the thread transcript (`lib/client/state/transcript.ts`) carries tool images as result images, shown outside the fold
-  const hasImages = content.some((block) => block.type === "image")
+  const hasImages = run?.result?.content.some((block) => block.type === "image") ?? false
   const resultIsEmpty = resultText !== null && (resultText.trim() === "" || resultText.trim() === "(no output)")
   const category = getToolCategory(call.name)
   const isOpen = userToggled ?? category === "edit"
@@ -222,87 +217,62 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
   // A file call's path is in the header already; anything else it was given must stay readable
   const showsArguments = filePath === null || (isDone && !showsChange && Object.keys(call.arguments).length > 1)
   const exit = isError && category === "terminal" ? shellOutcome(resultText ?? "") : null
-  const ToolIcon = display?.icon ?? CATEGORY_ICONS[category]
   const todoSummary = category === "todo" ? getTodoSummary(call.arguments) : null
   const preview = getToolPreview(call)
   const previewTarget = getPreviewTarget(call, onOpenFile !== undefined)
-  const status = isError ? "failed" : isDone ? "done" : isRunning || streaming ? "running" : "not run"
 
-  const openPreviewTarget = (event: MouseEvent) => {
-    event.stopPropagation()
+  const openPreviewTarget = () => {
     if (previewTarget?.kind === "file") onOpenFile?.(previewTarget.path)
     else if (previewTarget?.kind === "web") window.open(previewTarget.url, "_blank", "noopener,noreferrer")
   }
 
   return (
-    <div className="pi-activity-row" data-activity-operation="true" data-status={status}>
-      {/* Clicks anywhere on the header toggle; the trigger button's own click (mouse or keyboard) bubbles here. */}
-      <div className="pi-activity-row-header" onClick={() => setUserToggled(!isOpen)}>
-        <button
-          type="button"
-          className="pi-activity-row-trigger"
-          data-fill={previewTarget ? undefined : "true"}
-          aria-expanded={isOpen}
-          aria-controls={detailsId}
-        >
-          <span className="pi-activity-row-indicator" data-error={isError || undefined} aria-hidden>
-            {isError ? (
-              <CircleAlert size={12} strokeWidth={1.8} />
-            ) : isDone ? (
-              <Check size={12} strokeWidth={2} className={ran ? "pi-activity-row-check-draw" : undefined} />
-            ) : isRunning || streaming ? (
-              <LoaderCircle size={12} strokeWidth={1.8} className="pi-activity-row-spinner" />
-            ) : (
-              <CircleSlash size={12} strokeWidth={1.8} className="pi-activity-row-idle" />
-            )}
-          </span>
-          <span className="sr-only">{status}</span>
-          <span className="pi-activity-tool-icon" data-category={category} aria-hidden>
-            <ToolIcon size={12} strokeWidth={1.8} />
-          </span>
-          <span className="pi-activity-row-tool" data-error={isError || undefined}>{display?.label ?? getToolLabel(call.name)}</span>
-          {stages != null && <span className="pi-activity-row-stages">{stages}</span>}
-          {!previewTarget && <span className="pi-activity-row-preview">{preview}</span>}
-        </button>
-        {previewTarget && (
-          <button type="button" className="pi-activity-row-preview pi-activity-file-link" onClick={openPreviewTarget}>
-            {preview}
-          </button>
-        )}
-        {stats && (
-          <span className="pi-activity-row-outcome">
-            {stats.added > 0 && <span data-tone="green">+{stats.added}</span>}
-            {stats.removed > 0 && <span data-tone="red">−{stats.removed}</span>}
-          </span>
-        )}
-        {writtenText !== null && !isError && (
-          <span className="pi-activity-row-outcome">{!isDone && (isRunning || streaming) && "writing · "}{lineCount(writtenText)}</span>
-        )}
-        {exit && <span className="pi-activity-row-outcome" data-tone="red">{exit}</span>}
-        <RowFigures run={run} resultText={resultText} />
-        <ChevronDown size={12} strokeWidth={1.8} aria-hidden className="pi-activity-row-chevron" data-expanded={isOpen || undefined} />
-      </div>
-      <Collapse open={isOpen} id={detailsId} className="pi-tool-call-details" data-error={isError || undefined}>
-        {code ? <InputCode code={code} /> : command !== null ? <ShellCommand command={command} /> : showsArguments && <ArgumentsInput call={call} />}
-        {todoSummary && (
-          <div className="pi-tool-call-todo-badge">
-            <span className="pi-todo-op-tag" data-op={todoSummary.op}>{todoSummary.action}</span>
-            <span className="pi-todo-task-name">{todoSummary.task ?? todoSummary.label}</span>
-          </div>
-        )}
-        {changedFiles ? <DiffView files={changedFiles} path={filePath} />
-          : writtenText !== null ? <FileTextView text={writtenText} path={filePath} keep={isDone ? "start" : "end"} />
-          : proposedEdit && <DiffView key="proposed" files={proposedEdit} path={filePath} />}
-        {isRunning && (resultText ?? "").trim() === "" ? (
-          // No output yet: say so instead of "(no output)", which would claim the tool finished with nothing.
-          !showsChange && <div className="pi-tool-call-running" data-tool-running="true">Running…</div>
-        ) : run?.result && !(showsChange && !isError) && !(resultIsEmpty && hasImages) ? (
-          category === "read" && filePath !== null && !isError && !resultIsEmpty
-            ? <FileTextView text={resultText ?? ""} path={filePath} firstLine={firstReadLine(call)} keep="start" />
-            : <PairedResult text={resultText ?? ""} isEmpty={resultIsEmpty} isError={isError && category !== "terminal"} keep={category === "search" ? "start" : "end"} />
-        ) : null}
-        {call.nestedCalls && call.nestedCalls.length > 0 && <NestedCalls calls={call.nestedCalls} />}
-      </Collapse>
-    </div>
+    <ToolRowFrame
+      run={run}
+      streaming={streaming}
+      icon={display?.icon ?? CATEGORY_ICONS[category]}
+      category={category}
+      name={display?.label ?? getToolLabel(call.name)}
+      preview={preview}
+      onPreviewClick={previewTarget ? openPreviewTarget : undefined}
+      stages={stages}
+      open={isOpen}
+      onOpenChange={setUserToggled}
+      trailing={
+        <>
+          {stats && (
+            <span className="pi-activity-row-outcome">
+              {stats.added > 0 && <span data-tone="green">+{stats.added}</span>}
+              {stats.removed > 0 && <span data-tone="red">−{stats.removed}</span>}
+            </span>
+          )}
+          {writtenText !== null && !isError && (
+            <span className="pi-activity-row-outcome">{!isDone && (isRunning || streaming) && "writing · "}{lineCount(writtenText)}</span>
+          )}
+          {exit && <span className="pi-activity-row-outcome" data-tone="red">{exit}</span>}
+          <RowFigures run={run} resultText={resultText} />
+        </>
+      }
+    >
+      {code ? <InputCode code={code} /> : command !== null ? <ShellCommand command={command} /> : showsArguments && <ArgumentsInput call={call} />}
+      {todoSummary && (
+        <div className="pi-tool-call-todo-badge">
+          <span className="pi-todo-op-tag" data-op={todoSummary.op}>{todoSummary.action}</span>
+          <span className="pi-todo-task-name">{todoSummary.task ?? todoSummary.label}</span>
+        </div>
+      )}
+      {changedFiles ? <DiffView files={changedFiles} path={filePath} />
+        : writtenText !== null ? <FileTextView text={writtenText} path={filePath} keep={isDone ? "start" : "end"} />
+        : proposedEdit && <DiffView key="proposed" files={proposedEdit} path={filePath} />}
+      {isRunning && (resultText ?? "").trim() === "" ? (
+        // No output yet: say so instead of "(no output)", which would claim the tool finished with nothing.
+        !showsChange && <div className="pi-tool-call-running" data-tool-running="true">Running…</div>
+      ) : run?.result && !(showsChange && !isError) && !(resultIsEmpty && hasImages) ? (
+        category === "read" && filePath !== null && !isError && !resultIsEmpty
+          ? <FileTextView text={resultText ?? ""} path={filePath} firstLine={firstReadLine(call)} keep="start" />
+          : <PairedResult text={resultText ?? ""} isEmpty={resultIsEmpty} isError={isError && category !== "terminal"} keep={category === "search" ? "start" : "end"} />
+      ) : null}
+      {call.nestedCalls && call.nestedCalls.length > 0 && <NestedCalls calls={call.nestedCalls} />}
+    </ToolRowFrame>
   )
 }, sameRow)

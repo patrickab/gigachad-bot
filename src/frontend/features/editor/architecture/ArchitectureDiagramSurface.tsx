@@ -15,7 +15,7 @@ import { DiagramDetails } from "@/components/diagram/DiagramDetails"
 import { DiagramSurface, type DiagramSurfaceHandle } from "@/components/diagram/DiagramSurface"
 import { reconcile } from "@/components/diagram/nestedNodes"
 import { useSurfaceDrawing } from "@/features/editor/architecture/useSurfaceDrawing"
-import { isDraft, nextDraftId, type DiagramEdge, type DiagramGraph } from "@/features/editor/architecture/diagramGraph"
+import { isBeingCreated, isDraft, nextDraftId, type DiagramEdge, type DiagramGraph } from "@/features/editor/architecture/diagramGraph"
 import { centre, type EdgeStyle, type Rect } from "@/lib/domain/edgeRouting"
 import { IconButton } from "@/components/ui/IconButton"
 import { cn } from "@/lib/utils"
@@ -160,8 +160,9 @@ export function ArchitectureDiagramSurface({ graph, onChange, className, readOnl
   // Only an activated (selected) card moves, and none when read-only. Any other card is paper: a drag
   // on it pans (React Flow pans from non-draggable nodes), a pen draws on it,
   // and a click activates it.
+  // A card being created holds still: its move would not be written, and the saved element would come back elsewhere.
   const flowNodes = useMemo(() => nodes.map((node) => {
-    const isMovable = !readOnly && !!node.selected
+    const isMovable = !readOnly && !!node.selected && !isBeingCreated(node.data)
     return node.draggable === isMovable ? node : { ...node, draggable: isMovable }
   }), [nodes, readOnly])
   const { cards, edgeGeometry } = useEdgeGeometry({ nodes, edges: graph.edges, edgeStyle, flow, readOnly, onPathChange: changeEdgePath, onLabelChange: changeEdgeLabel })

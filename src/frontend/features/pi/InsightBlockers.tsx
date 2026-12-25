@@ -11,7 +11,7 @@ import type { AgentType, ErrorLog, ProviderEventKind, RoleWaiting, ToolFailures 
 import { cn } from "@/lib/utils"
 import type { OpenAgentWindow } from "./agentWindow"
 import { formatShare, labelOf, NOT_RECORDED, presentEntries } from "./InsightCharts"
-import { formatDuration } from "./subagents"
+import { formatDuration } from "./figures"
 
 const TOOLS_SHOWN_FIRST = 5
 const TITLE = "font-sans text-[12px] text-ink"

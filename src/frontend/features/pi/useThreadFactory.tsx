@@ -16,7 +16,7 @@ import { callFactory } from "@/lib/client"
 import type { FactoryAgentRow } from "@/lib/domain/factory"
 import { useAgentWindow } from "./agentWindow"
 import { FACTORY_TAB_ID } from "./factoryTab"
-import type { PiTopBarHeader } from "./PiTopBar"
+import type { PiPanelHeader } from "./PiTopBar"
 import { useThreadWork } from "./useThreadWork"
 import { describeError } from "@/lib/utils"
 
@@ -31,7 +31,7 @@ const FACTORY_LAUNCHER_ORDER = 3
 export interface ThreadFactory {
   /** The Factory button and panel, null without an agent window host. */
   aside: ReactNode | null
-  header: Pick<PiTopBarHeader, "activeAgents"> & {
+  header: Pick<PiPanelHeader, "activeAgents"> & {
     /** Dollars the factory's agents cost for the thread, null while unknown. */
     cost: number | null
   }

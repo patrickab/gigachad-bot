@@ -28,6 +28,7 @@ STEP_OUTPUT = re.compile(rf"^-- ({STEPS})\n(.*?)(?=^-- [a-z-]+$|^all passed)", r
 READ_TYPESCRIPT = ("genai-host/", "packages/machine-settings/")
 IMPORT_GRAPH_COMMAND = "packages/memory-store/ts/repo_map/cli.ts"
 EMPTY_MODULE = "export {};\n"
+ANSWERS_COPY_CHECK = "scripts/sync-factory-answers.sh --check"
 BROAD_SUITE_FILES = 40
 RUN_START_SECONDS = 120
 CLEAN_UP_SECONDS = 30
@@ -181,11 +182,21 @@ def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_
     steps = selected_steps("packages/agent-factory/README.md", "--affected")
 
     assert "openapi:generate" in steps["openapi"]
+    assert ANSWERS_COPY_CHECK in steps["openapi"]
     assert "tsc" in steps["types"]
     assert type_checked_packages(steps["types"]) == every_package()
     assert type_checked_packages(steps["packages"]) == []
     assert "lint" not in steps
     assert not re.search(r"bun run gates", steps["packages"])
+
+
+@pytest.mark.parametrize(
+    "path", ["packages/agent-factory/src/answers.ts", "src/frontend/lib/factory-answers/actions.json"], ids=["source", "copy"]
+)
+def test_a_change_of_the_factory_answers_or_their_copy_compares_them(selected_steps, path) -> None:
+    steps = selected_steps(path, "--changed", "openapi")
+
+    assert ANSWERS_COPY_CHECK in steps["openapi"]
 
 
 def test_the_gate_after_a_coders_turn_checks_the_types_of_a_changed_package(selected_steps) -> None:

@@ -7,8 +7,9 @@ import type { ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { isRecord } from "@/lib/utils"
 import { registerMessageRenderer, textOf } from "./renderers"
-import { str } from "./subagents"
 import type { CustomMessage } from "./types"
+
+const str = (value: unknown): string | undefined => typeof value === "string" && value ? value : undefined
 
 /**
  * Cards for the messages the user's pi-subagents and pi-intercom extensions inject into the transcript:

@@ -1,6 +1,6 @@
 // Which file of a diff is selected: follows the scroll position, and jumps to a file or a review note.
 // - `jumpToFile` and `registerSection` keep their identity, the memoized file tree and file sections rely on it
-// - Used by DiffViewer and BranchDiff over the sections FileSection registers
+// - Used by DiffSurface over the sections FileSection registers
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import type { RootDiffFiles } from "@/lib/domain/files"
 

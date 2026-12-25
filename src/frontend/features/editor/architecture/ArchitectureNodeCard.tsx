@@ -15,7 +15,7 @@
 import { useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent } from "react"
 import { Handle, NodeResizer, Position, useStore, type NodeProps } from "@xyflow/react"
 import { X } from "lucide-react"
-import { isDraft } from "@/features/editor/architecture/diagramGraph"
+import { isBeingCreated, isDraft } from "@/features/editor/architecture/diagramGraph"
 import { cn } from "@/lib/utils"
 import { useElementSize } from "@/hooks/useElementSize"
 import { StyledSelect } from "@/components/ui/StyledSelect"
@@ -159,7 +159,7 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
       onFocus={(event) => { if (event.target instanceof HTMLTextAreaElement) setIsTextFocused(true) }} onBlur={handleBlur}
     >
       {!isFrame && text}
-      <NodeResizer isVisible={isEditable && selected && controls.hasRoomForGrips} autoScale={false} minWidth={Math.min(NODE_MIN_WIDTH, data.width)} minHeight={minHeight} onResizeEnd={(_event, params) => {
+      <NodeResizer isVisible={isEditable && selected && !isBeingCreated(data) && controls.hasRoomForGrips} autoScale={false} minWidth={Math.min(NODE_MIN_WIDTH, data.width)} minHeight={minHeight} onResizeEnd={(_event, params) => {
         const x = snapToGrid(params.x)
         const y = snapToGrid(params.y)
         const width = snapToGrid(params.x + params.width) - x

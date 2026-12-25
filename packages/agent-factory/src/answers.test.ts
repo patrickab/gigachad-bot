@@ -10,8 +10,8 @@ import { ANSWER_SAMPLES } from "./answer-samples.ts";
 import { answerSamples, regeneratedShapes, sampleShapes, type AnswerShapes } from "./views/view-fixtures.ts";
 
 const PACKAGE_ROOT = join(import.meta.dir, "..");
-const ANSWER_ENTRIES = ["./answers", "./answer-samples"];
-const CLOSED_SET = ["src/answer-samples.ts", "src/answers.ts"];
+const ANSWER_ENTRIES = ["./answers", "./answer-samples", "./detail-text"];
+const CLOSED_SET = ["src/answer-samples.ts", "src/answers.ts", "src/detail-text.ts"];
 const SHAPES_PATH = join(import.meta.dir, "answer-shapes.json");
 
 const entryFiles = (): string[] => {

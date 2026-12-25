@@ -12,7 +12,7 @@
 
 import type {
   AgentLaunch, AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
-  TaskRole, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
+  Finding, RoundTrigger, TaskRole, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
 } from "agent-factory/answers"
 import type { components } from "@/lib/client/generated/openapi"
 
@@ -231,26 +231,12 @@ export interface FactoryTaskRemoval {
 
 export type FactoryPreview = Schemas["Preview"]
 
-export type FactoryRoundTrigger = "start" | "hooks" | "gates" | "review" | "protected" | "message" | "retry" | "conflict" | "tests"
+/** What opened a round; `hooks` only in rounds an older factory stored. */
+export type FactoryRoundTrigger = RoundTrigger | "hooks"
 
 export type FactoryGatePhase = "hooks" | "gates" | "merge_gates" | "after_merge"
 
 export type FactoryReviewStatus = "ok" | "malformed" | "timeout" | "aborted" | "failed" | "no_diff"
-
-export interface FactoryReviewFinding {
-  file: string
-  line: number | null
-  severity: "blocker" | "major" | "minor"
-  text: string
-}
-
-export interface FactoryReviewUsage {
-  input: number
-  output: number
-  cacheRead: number
-  cacheWrite: number
-  cost: number
-}
 
 /** `data` of each timeline entry kind: the `factory-*` entry's data unchanged, the coder's and the user's text. */
 export interface FactoryTimelineData {
@@ -276,10 +262,10 @@ export interface FactoryTimelineData {
     round: number
     status: FactoryReviewStatus
     approved: boolean
-    findings: FactoryReviewFinding[]
+    findings: Finding[]
     model: string | null
     sessionFile: string | null
-    usage: FactoryReviewUsage
+    usage: FactoryUsage
     wallMs: number
   }
   merge: { ok: boolean; commit: string | null; error: string | null; depsSynced: boolean }

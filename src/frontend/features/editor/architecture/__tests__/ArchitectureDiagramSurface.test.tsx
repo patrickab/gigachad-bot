@@ -38,13 +38,13 @@ const nodeEvents = vi.hoisted(() => ({} as {
 vi.mock("@xyflow/react", async (importOriginal) => {
   const { useNodesState, useEdgesState } = await importOriginal<typeof import("@xyflow/react")>()
   return {
-    ReactFlow: ({ children, nodes = [], nodeTypes = {}, onInit, onBeforeDelete, onNodesChange, onNodeDragStop, onPointerDown }: typeof nodeEvents & { children: ReactNode; onPointerDown?: PointerEventHandler; nodes?: Array<{ id: string; type?: string; selected?: boolean; data: Record<string, unknown> }>; nodeTypes?: Record<string, ComponentType<{ data: Record<string, unknown>; selected: boolean }>>; onInit?: (instance: typeof flow) => void; onBeforeDelete?: typeof deleteKey.onBeforeDelete }) => {
+    ReactFlow: ({ children, nodes = [], nodeTypes = {}, onInit, onBeforeDelete, onNodesChange, onNodeDragStop, onPointerDown }: typeof nodeEvents & { children: ReactNode; onPointerDown?: PointerEventHandler; nodes?: Array<{ id: string; type?: string; selected?: boolean; draggable?: boolean; data: Record<string, unknown> }>; nodeTypes?: Record<string, ComponentType<{ data: Record<string, unknown>; selected: boolean }>>; onInit?: (instance: typeof flow) => void; onBeforeDelete?: typeof deleteKey.onBeforeDelete }) => {
       deleteKey.onBeforeDelete = onBeforeDelete ?? null
       Object.assign(nodeEvents, { onNodesChange, onNodeDragStop })
       useEffect(() => { onInit?.(flow) }, [onInit])
       return <div data-testid="flow" className="react-flow__pane" onPointerDown={onPointerDown}>{nodes.map((node) => {
         const NodeType = node.type ? nodeTypes[node.type] : undefined
-        return NodeType ? <div key={node.id} className={node.selected ? "react-flow__node selected" : "react-flow__node"}><NodeType data={node.data} selected={!!node.selected} /></div> : null
+        return NodeType ? <div key={node.id} className={node.selected ? "react-flow__node selected" : "react-flow__node"} data-draggable={node.draggable}><NodeType data={node.data} selected={!!node.selected} /></div> : null
       })}{children}</div>
     },
     Background: () => null,
@@ -334,6 +334,55 @@ describe("ArchitectureDiagramSurface", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save drafts" }))
     expect(selectedCards()).toEqual([false, false, true])
+  })
+
+  /** A surface with a copy of its one card, whose graph the test changes as the server would. */
+  function renderCopy() {
+    const bank = node("bank", "Bank")
+    let graph: DiagramGraph = { nodes: [bank], edges: [] }
+    const surface = () => <Surface graph={graph} onChange={show} />
+    const show = (next: DiagramGraph) => {
+      graph = next
+      rerender(surface())
+    }
+    const { rerender } = render(surface())
+    act(() => nodeEvents.onNodesChange([{ type: "select", id: "bank", selected: true }]))
+    fireEvent.keyDown(window, { key: "d", ctrlKey: true })
+
+    const copy = graph.nodes[1]!
+    const cards = () => [...screen.getByTestId("flow").querySelectorAll<HTMLElement>(".react-flow__node")]
+    return {
+      bank,
+      copy,
+      savedCopy: { ...copy, id: "bank2" },
+      serve: (nodes: DiagramNode[]) => show({ nodes, edges: [] }),
+      selected: () => cards().map((card) => card.classList.contains("selected")),
+      draggable: () => cards().map((card) => card.dataset.draggable === "true"),
+    }
+  }
+
+  it("holds a copy still until it is saved", () => {
+    const { bank, savedCopy, serve, draggable } = renderCopy()
+    expect(draggable()).toEqual([false, false])
+
+    serve([bank, savedCopy])
+    expect(draggable()).toEqual([false, true])
+  })
+
+  it("keeps a selection made before the copy is saved", () => {
+    const { bank, copy, savedCopy, serve, selected } = renderCopy()
+    act(() => nodeEvents.onNodesChange([{ type: "select", id: "bank", selected: true }, { type: "select", id: copy.id, selected: false }]))
+
+    serve([bank, savedCopy])
+    expect(selected()).toEqual([true, false])
+  })
+
+  it("selects no later card in place of a copy whose write was refused", () => {
+    const { bank, savedCopy, serve, selected } = renderCopy()
+
+    serve([bank])
+    serve([bank, savedCopy])
+    expect(selected()).toEqual([false, false])
   })
 
   it("edits the saved element when a draft is saved while its card is dragged", () => {

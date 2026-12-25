@@ -99,9 +99,12 @@
 #   src/desktop/, src/frontend/next.config.mjs and src/frontend/lib/platform/ reach it. Cargo's target directory is
 #   `<git common dir>/desktop-target`, shared by every worktree so a repeat build stays warm. The export rewrites the
 #   tracked src/frontend/next-env.d.ts: the step puts it back. No network, mise, its tools or the WebKitGTK headers: 75
-# - openapi regenerates the frontend's API types (src/frontend/lib/client/generated/openapi.ts) from the backend's
-#   schema, without database or network, and fails when the committed file differs. A backend change reaches it through
-#   the every-step rule; of src/frontend/ only the generated file and the packages (the generator's version) do
+# - openapi compares the frontend's generated files with their sources and fails when a committed one differs:
+#   - the API types (src/frontend/lib/client/generated/openapi.ts) with the backend's schema, without database or network.
+#     A backend change reaches it through the every-step rule
+#   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory
+#     (scripts/sync-factory-answers.sh --check)
+#   - Of src/frontend/ only these files and the packages (the generator's version) reach it
 # - The root package.json is a bun workspace of genai-host and packages/*: one bun.lock and one node_modules at the root.
 #   packages/<name>/ are libraries with their own package.json, README, types and tests. The `types` step runs
 #   `bun run types` and the `packages` step the tests in each package (with --changed: each one a change reaches),
@@ -303,7 +306,7 @@ set_reached_steps() {
         .docs/*|docs/*|README.md|CONTEXT.md|LICENSE|"") reached_steps="" ;;
         src/desktop/*) reached_steps="desktop" ;;
         src/frontend/next.config.mjs|src/frontend/lib/platform/*) reached_steps="lint types frontend desktop" ;;
-        src/frontend/lib/client/generated/*|src/frontend/package.json|src/frontend/package-lock.json)
+        src/frontend/lib/client/generated/*|src/frontend/lib/factory-answers/*|src/frontend/package.json|src/frontend/package-lock.json)
             reached_steps="lint types frontend openapi" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
@@ -311,6 +314,8 @@ set_reached_steps() {
         packages/memory-store/ts/repo_map/*.ts|packages/memory-store/ts/repo_map/deploy/*) reached_steps="packages types genai-host python" ;;
         # The Python tests read the settings through scripts/machine-settings.sh, whose own change reaches every step.
         packages/machine-settings/*) reached_steps="packages types genai-host python" ;;
+        # The source of the frontend's copies, which openapi compares.
+        packages/agent-factory/*) reached_steps="packages types genai-host openapi" ;;
         packages/*) reached_steps="packages types genai-host" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.
         src/c4/*) reached_steps="c4 python" ;;
@@ -1184,11 +1189,15 @@ step_c4() {
 
 # The generated API types match what the backend's schema generates now.
 step_openapi() {
-    local fix='npm --prefix src/frontend run openapi:generate'
+    local status=0 fix='npm --prefix src/frontend run openapi:generate'
     need_node_modules src/frontend || return
-    (cd src/frontend && PYTHON="$python" run npm run --silent openapi:generate -- --check) && return 0
-    printf 'src/frontend/lib/client/generated/openapi.ts is not what the backend generates: run `%s` and commit it\n' "$fix"
-    return 1
+    need_node_modules . || return
+    if ! (cd src/frontend && PYTHON="$python" run npm run --silent openapi:generate -- --check); then
+        printf 'src/frontend/lib/client/generated/openapi.ts is not what the backend generates: run `%s` and commit it\n' "$fix"
+        status=1
+    fi
+    run scripts/sync-factory-answers.sh --check || status=1
+    return "$status"
 }
 
 # Runs src/desktop/mise.toml's tools. The config counts as trusted for this run only, so a fresh worktree needs no
@@ -1297,7 +1306,7 @@ summary() {
         # The import rules: a broken rule, and its imports, which end in their lines or their number.
         lint) pattern=' BROKEN$|\((l\.[^)]*|[0-9]+ imports?)\)$|^Syntax error in |^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
         genai-host|packages) pattern='^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
-        openapi) pattern='^Traceback|Error|not up-to-date|openapi\.ts is not' ;;
+        openapi) pattern='^Traceback|Error|^error:|not up-to-date|openapi\.ts is not|factory-answers/.* is stale' ;;
         c4) pattern='^test at |^ *✖ |^ +[A-Za-z]*Error|^ℹ fail ' ;;
         desktop) pattern='^error|^ +--> |Failed to compile|Type error|Error:' ;;
     esac

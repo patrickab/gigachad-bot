@@ -167,8 +167,8 @@ interface PiComposerProps {
   notices: Notice[]
   statusLines: Record<string, string>
   editorText: { text: string } | null
-  /** Pinned above the notices, e.g. the subagent roster. */
-  roster?: ReactNode
+  /** The cards of the open secret requests, pinned above the notices. */
+  secretRequests?: ReactNode
   insertion?: PiInsertion | null
   onInserted?: () => void
   /** Controls of the action row after the "+" menu, e.g. the session's folder. */
@@ -195,7 +195,7 @@ interface PiComposerProps {
 // The `terminal` tool's status line, "<n> running": shown inline next to the repo, it opens the floating terminal on the thread's processes
 const RUNNING_PROCESSES_STATUS = "agent-proc"
 
-export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
+export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, editorText, secretRequests, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
   const ownInputRef = useRef<ChatInputHandle>(null)
   const inputRef = ownerInputRef ?? ownInputRef
   const draftKey = piDraftKey(sessionKey)
@@ -298,7 +298,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
 
   return (
     <div onKeyDownCapture={handleKeyDownCapture} onKeyDown={() => { followUpRef.current = false }}>
-      {roster}
+      {secretRequests}
       {/* Floats over the transcript with the composer, so it masks the turns beneath */}
       <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col gap-1 rounded-xl bg-paper px-3 py-1.5 text-xs empty:hidden">
         <ErrorText>{refusal}</ErrorText>

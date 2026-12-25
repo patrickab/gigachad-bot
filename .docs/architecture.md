@@ -348,7 +348,7 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 - **Refusals** keep the core's code: `invalid` 400, `not_found` 404, `busy` and `refused` 409, `failed` 500. No CLI: 503 `factory_plugin_missing`.
 - **Own behaviour**: deleting a merged task reverts its commit in the checkout, after a dry run that refuses another checked-out branch, an open revert, merge or rebase, and conflicts with later commits or uncommitted changes. The revert comes last because it rewrites files a dev server watches.
 - **Task diffs** are computed in the backend (`lib/factory_task_code.py`). The task's folder counts only while git shows it on the task's branch, because the factory reuses folders; else the branch or the merged commit does. The base of an unmerged task comes from the factory (`base` of `tasks.diff`), which leaves out the predecessors a task is stacked on; a release without that field gets the merge base with the target.
-- **Answer types** in `src/frontend/lib/factory-answers/` are committed copies from the installed release, so builds without a release pass. `scripts/sync-factory-answers.sh` writes them; never edit them.
+- **Answer types** in `src/frontend/lib/factory-answers/` are committed copies of what `packages/agent-factory` of the same checkout publishes, so builds need no installed release. `scripts/sync-factory-answers.sh` writes them and the `openapi` check fails while one is stale; never edit them.
 - **Decisions** (`lib/decision_asks.py`): an answer is stored first, then delivered to the asking task, else its wave, else the thread of its session. A session that is no thread of the app stays pending, and nothing sends it later. A failed delivery keeps the answer.
 
 ### Previews

@@ -4,7 +4,7 @@ import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import type { FactoryOrchestrator, FactoryPlan, FactoryPlanSpecification, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
 import { orchestratorDetail, planDetail, reviewerDetail } from "../factoryDetail"
-import { formatCost } from "../subagents"
+import { formatCost } from "../figures"
 
 // Every fixture is the published `waves.list` or `plans.get` sample or an element of it, with only the fields its case is about overridden.
 const WAVES_SAMPLE = ANSWER_SAMPLES["waves.list"]
@@ -65,6 +65,19 @@ describe("reviewerDetail", () => {
     const text = reviewerDetail(wave)
     expect(text.startsWith("2 reviews · $1.75")).toBe(true)
     expect(isAscending(indexesOf(text, ["## Task reviews", "**types · round 2 · rejected** · 10:05", "- major `src/a.ts:12` off by one", "- minor `src/b.ts` naming", "## Wave reviews", "**round 1 · approved** · 10:05"]))).toBe(true)
+  })
+
+  it("shows each interface check, a failed one with its screenshot and detail, and nothing for a review without checks", () => {
+    const checked = review({ uiChecks: [
+      { check: "opens the menu", result: "passed" },
+      { check: "saves the draft", result: "failed", screenshot: "/shots/save.jpg", detail: "no toast" },
+    ] })
+    const wave: FactoryWaveDetail = { ...SAMPLE_WAVE, tasks: [], contracts: [], taskReviews: [], reviews: [checked, review({ round: 2 })] }
+    expect(reviewerDetail(wave).split("## Wave reviews\n\n")[1]).toBe([
+      "**round 1 · approved** · 10:05",
+      "- UI passed opens the menu\n- UI failed saves the draft · screenshot `/shots/save.jpg`: no toast",
+      "**round 2 · approved** · 10:05",
+    ].join("\n\n"))
   })
 })
 

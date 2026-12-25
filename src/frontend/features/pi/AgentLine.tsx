@@ -1,11 +1,11 @@
 // One-line agent row: role, name, then tier, tokens in/out and cost; the whole row opens the agent window.
 // - Values are shown as the factory gives them; an unknown (null) cost shows the unknown mark, never 0; an unknown tier or tokens is left out
-// - Formatting is shared with the agents table (./subagents)
+// - Formatting is shared with the agents table (./figures)
 "use client"
 
 import type { ReactNode } from "react"
 import type { AgentType, Tier } from "agent-factory/answers"
-import { formatCost, formatTokens } from "./subagents"
+import { formatCost, formatTokens } from "./figures"
 
 interface AgentLineProps {
   role: AgentType

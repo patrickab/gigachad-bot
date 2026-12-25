@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/core.ts",
     "./answers": "./src/answers.ts",
-    "./answer-samples": "./src/answer-samples.ts"
+    "./answer-samples": "./src/answer-samples.ts",
+    "./detail-text": "./src/detail-text.ts"
   },
   "bin": {
     "factory": "./src/cli.ts"
