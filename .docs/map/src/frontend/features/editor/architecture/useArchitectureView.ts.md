@@ -34,7 +34,6 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/features/editor/architecture/architectureLabelWidth.ts`](architectureLabelWidth.ts.md)
 - [`src/frontend/features/editor/architecture/diagramGraph.ts`](diagramGraph.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../../hooks/useResource.ts.md)
@@ -51,12 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Mutate`](#interface-Mutate) | type | ×1 | ×1 |  | `src/frontend/features/editor/architecture/useArchitectureView.ts:11` |
-| [`useArchitectureView`](#interface-useArchitectureView) | function | ×1 | ×1 | A `.c4` file of a project's architecture, drawn through the view it opens in: a system's own `view x of x`, its… | `src/frontend/features/editor/architecture/useArchitectureView.ts:21-129` |
+| [`Mutate`](#interface-Mutate) | type | ×1 | ×1 |  | `src/frontend/features/editor/architecture/useArchitectureView.ts:10` |
+| [`useArchitectureView`](#interface-useArchitectureView) | function | ×1 | ×1 | A `.c4` file of a project's architecture, drawn through the view it opens in: a system's own `view x of x`, its… | `src/frontend/features/editor/architecture/useArchitectureView.ts:20-128` |
 
 <a id="interface-Mutate"></a>
 
-**`Mutate`** · `src/frontend/features/editor/architecture/useArchitectureView.ts:11` · type · ×1 files · ×1 uses
+**`Mutate`** · `src/frontend/features/editor/architecture/useArchitectureView.ts:10` · type · ×1 files · ×1 uses
 
 ```ts
 export type Mutate
@@ -64,7 +63,7 @@ export type Mutate
 
 <a id="interface-useArchitectureView"></a>
 
-**`useArchitectureView`** · `src/frontend/features/editor/architecture/useArchitectureView.ts:21-129` · function · ×1 files · ×1 uses
+**`useArchitectureView`** · `src/frontend/features/editor/architecture/useArchitectureView.ts:20-128` · function · ×1 files · ×1 uses
 
 ```ts
 export function useArchitectureView(slug: string, file: string)

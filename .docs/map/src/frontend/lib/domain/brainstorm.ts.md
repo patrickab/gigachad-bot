@@ -57,7 +57,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormGraphNode`](#interface-BrainstormGraphNode) | type | ×5 | ×49 |  | `src/frontend/lib/domain/brainstorm.ts:71` |
+| [`BrainstormGraphNode`](#interface-BrainstormGraphNode) | type | ×5 | ×52 |  | `src/frontend/lib/domain/brainstorm.ts:71` |
 | [`BrainstormSpecification`](#interface-BrainstormSpecification) | type | ×5 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:60` |
 | [`Brainstorm`](#interface-Brainstorm) | type | ×4 | ×12 | The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens… | `src/frontend/lib/domain/brainstorm.ts:74-79` |
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). | `src/frontend/lib/domain/brainstorm.ts:52-55` |
@@ -81,7 +81,7 @@ Facts:
 
 <a id="interface-BrainstormGraphNode"></a>
 
-**`BrainstormGraphNode`** · `src/frontend/lib/domain/brainstorm.ts:71` · type · ×5 files · ×49 uses
+**`BrainstormGraphNode`** · `src/frontend/lib/domain/brainstorm.ts:71` · type · ×5 files · ×52 uses
 
 ```ts
 export type BrainstormGraphNode

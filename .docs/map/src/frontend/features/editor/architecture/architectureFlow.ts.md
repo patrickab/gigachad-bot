@@ -38,21 +38,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GraphFlowNode`](#interface-GraphFlowNode) | type | ×4 | ×7 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:32` |
-| [`GraphFlowEdge`](#interface-GraphFlowEdge) | type | ×3 | ×5 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:33` |
-| [`GraphFlowInstance`](#interface-GraphFlowInstance) | type | ×3 | ×3 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:34` |
-| [`ArchitectureNodeData`](#interface-ArchitectureNodeData) | interface | ×2 | ×2 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:22-30` |
-| [`GRID_SIZE`](#interface-GRID_SIZE) | constant | ×2 | ×6 | Drag/resize commits round to this grid, so autosaved positions stay stable pixel values instead of accumulating… | `src/frontend/features/editor/architecture/architectureFlow.ts:11` |
-| [`NODE_MIN_HEIGHT`](#interface-NODE_MIN_HEIGHT) | constant | ×2 | ×3 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:7` |
-| [`NodePatch`](#interface-NodePatch) | type | ×2 | ×2 | What a card may change about its node; a position is relative to the node's parent. | `src/frontend/features/editor/architecture/architectureFlow.ts:20` |
-| [`snapToGrid`](#interface-snapToGrid) | constant | ×2 | ×8 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:12` |
-| [`NodeRemoval`](#interface-NodeRemoval) | interface | ×1 | ×1 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:14-17` |
-| [`toFlowEdges`](#interface-toFlowEdges) | function | ×1 | ×2 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:43-45` |
-| [`toFlowNodes`](#interface-toFlowNodes) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:36-41` |
+| [`GraphFlowNode`](#interface-GraphFlowNode) | type | ×4 | ×9 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:34` |
+| [`GraphFlowEdge`](#interface-GraphFlowEdge) | type | ×3 | ×6 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:35` |
+| [`GraphFlowInstance`](#interface-GraphFlowInstance) | type | ×3 | ×3 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:36` |
+| [`ArchitectureNodeData`](#interface-ArchitectureNodeData) | interface | ×2 | ×3 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:24-32` |
+| [`GRID_SIZE`](#interface-GRID_SIZE) | constant | ×2 | ×5 | Drag/resize commits round to this grid, so autosaved positions stay stable pixel values instead of accumulating… | `src/frontend/features/editor/architecture/architectureFlow.ts:13` |
+| [`NODE_MIN_HEIGHT`](#interface-NODE_MIN_HEIGHT) | constant | ×2 | ×4 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:9` |
+| [`NODE_MIN_WIDTH`](#interface-NODE_MIN_WIDTH) | constant | ×2 | ×2 | The narrowest card a user can draw or resize one to; the text wraps inside it. | `src/frontend/features/editor/architecture/architectureFlow.ts:8` |
+| [`NodePatch`](#interface-NodePatch) | type | ×2 | ×2 | What a card may change about its node; a position is relative to the node's parent. | `src/frontend/features/editor/architecture/architectureFlow.ts:22` |
+| [`snapToGrid`](#interface-snapToGrid) | constant | ×2 | ×10 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:14` |
+| [`NodeRemoval`](#interface-NodeRemoval) | interface | ×1 | ×1 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:16-19` |
+| [`toFlowEdges`](#interface-toFlowEdges) | function | ×1 | ×2 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:45-47` |
+| [`toFlowNodes`](#interface-toFlowNodes) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/architectureFlow.ts:38-43` |
 
 <a id="interface-GraphFlowNode"></a>
 
-**`GraphFlowNode`** · `src/frontend/features/editor/architecture/architectureFlow.ts:32` · type · ×4 files · ×7 uses
+**`GraphFlowNode`** · `src/frontend/features/editor/architecture/architectureFlow.ts:34` · type · ×4 files · ×9 uses
 
 ```ts
 export type GraphFlowNode
@@ -60,7 +61,7 @@ export type GraphFlowNode
 
 <a id="interface-GraphFlowEdge"></a>
 
-**`GraphFlowEdge`** · `src/frontend/features/editor/architecture/architectureFlow.ts:33` · type · ×3 files · ×5 uses
+**`GraphFlowEdge`** · `src/frontend/features/editor/architecture/architectureFlow.ts:35` · type · ×3 files · ×6 uses
 
 ```ts
 export type GraphFlowEdge
@@ -68,7 +69,7 @@ export type GraphFlowEdge
 
 <a id="interface-GraphFlowInstance"></a>
 
-**`GraphFlowInstance`** · `src/frontend/features/editor/architecture/architectureFlow.ts:34` · type · ×3 files · ×3 uses
+**`GraphFlowInstance`** · `src/frontend/features/editor/architecture/architectureFlow.ts:36` · type · ×3 files · ×3 uses
 
 ```ts
 export type GraphFlowInstance
@@ -76,7 +77,7 @@ export type GraphFlowInstance
 
 <a id="interface-ArchitectureNodeData"></a>
 
-**`ArchitectureNodeData`** · `src/frontend/features/editor/architecture/architectureFlow.ts:22-30` · interface · ×2 files · ×2 uses
+**`ArchitectureNodeData`** · `src/frontend/features/editor/architecture/architectureFlow.ts:24-32` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface ArchitectureNodeData extends DiagramNode, Record<string, unknown>
@@ -84,7 +85,7 @@ export interface ArchitectureNodeData extends DiagramNode, Record<string, unknow
 
 <a id="interface-GRID_SIZE"></a>
 
-**`GRID_SIZE`** · `src/frontend/features/editor/architecture/architectureFlow.ts:11` · constant · ×2 files · ×6 uses
+**`GRID_SIZE`** · `src/frontend/features/editor/architecture/architectureFlow.ts:13` · constant · ×2 files · ×5 uses
 
 ```ts
 export const GRID_SIZE
@@ -95,15 +96,25 @@ pixel values instead of accumulating sub-pixel drift across edit sessions.
 
 <a id="interface-NODE_MIN_HEIGHT"></a>
 
-**`NODE_MIN_HEIGHT`** · `src/frontend/features/editor/architecture/architectureFlow.ts:7` · constant · ×2 files · ×3 uses
+**`NODE_MIN_HEIGHT`** · `src/frontend/features/editor/architecture/architectureFlow.ts:9` · constant · ×2 files · ×4 uses
 
 ```ts
 export const NODE_MIN_HEIGHT
 ```
 
+<a id="interface-NODE_MIN_WIDTH"></a>
+
+**`NODE_MIN_WIDTH`** · `src/frontend/features/editor/architecture/architectureFlow.ts:8` · constant · ×2 files · ×2 uses
+
+```ts
+export const NODE_MIN_WIDTH
+```
+
+The narrowest card a user can draw or resize one to; the text wraps inside it.
+
 <a id="interface-NodePatch"></a>
 
-**`NodePatch`** · `src/frontend/features/editor/architecture/architectureFlow.ts:20` · type · ×2 files · ×2 uses
+**`NodePatch`** · `src/frontend/features/editor/architecture/architectureFlow.ts:22` · type · ×2 files · ×2 uses
 
 ```ts
 export type NodePatch
@@ -113,7 +124,7 @@ What a card may change about its node; a position is relative to the node's pare
 
 <a id="interface-snapToGrid"></a>
 
-**`snapToGrid`** · `src/frontend/features/editor/architecture/architectureFlow.ts:12` · constant · ×2 files · ×8 uses
+**`snapToGrid`** · `src/frontend/features/editor/architecture/architectureFlow.ts:14` · constant · ×2 files · ×10 uses
 
 ```ts
 export const snapToGrid
@@ -121,7 +132,7 @@ export const snapToGrid
 
 <a id="interface-NodeRemoval"></a>
 
-**`NodeRemoval`** · `src/frontend/features/editor/architecture/architectureFlow.ts:14-17` · interface · ×1 files · ×1 uses
+**`NodeRemoval`** · `src/frontend/features/editor/architecture/architectureFlow.ts:16-19` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface NodeRemoval
@@ -129,7 +140,7 @@ export interface NodeRemoval
 
 <a id="interface-toFlowEdges"></a>
 
-**`toFlowEdges`** · `src/frontend/features/editor/architecture/architectureFlow.ts:43-45` · function · ×1 files · ×2 uses
+**`toFlowEdges`** · `src/frontend/features/editor/architecture/architectureFlow.ts:45-47` · function · ×1 files · ×2 uses
 
 ```ts
 export function toFlowEdges(edges: DiagramEdge[]): GraphFlowEdge[]
@@ -137,7 +148,7 @@ export function toFlowEdges(edges: DiagramEdge[]): GraphFlowEdge[]
 
 <a id="interface-toFlowNodes"></a>
 
-**`toFlowNodes`** · `src/frontend/features/editor/architecture/architectureFlow.ts:36-41` · function · ×1 files · ×1 uses
+**`toFlowNodes`** · `src/frontend/features/editor/architecture/architectureFlow.ts:38-43` · function · ×1 files · ×1 uses
 
 ```ts
 export function toFlowNodes(nodes: DiagramNode[], onNodeChange: ArchitectureNodeData["onChange"], kinds: readonly string[], claimAutoEdit?: ArchitectureNodeData["claimAutoEdit"], remove?: NodeRemoval): GraphFlowNode[]

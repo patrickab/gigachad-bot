@@ -47,7 +47,7 @@ Facts:
 | [`addRelation`](#interface-addRelation) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:35-44` |
 | [`setDescription`](#interface-setDescription) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:59-75` |
 | [`setKind`](#interface-setKind) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:97-103` |
-| [`setLabel`](#interface-setLabel) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:105-118` |
+| [`setLabel`](#interface-setLabel) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:105-119` |
 | [`setTitle`](#interface-setTitle) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:46-57` |
 
 <a id="interface-addElement"></a>
@@ -84,7 +84,7 @@ export async function setKind(c: PlanContext, op: Op<'setKind'>): Promise<Plan>
 
 <a id="interface-setLabel"></a>
 
-**`setLabel`** · `src/c4/ops/plan-elements.ts:105-118` · function · ×1 files · ×1 uses
+**`setLabel`** · `src/c4/ops/plan-elements.ts:105-119` · function · ×1 files · ×1 uses
 
 ```ts
 export function setLabel(c: PlanContext, op: Op<'setLabel'>): Plan

@@ -40,19 +40,18 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/diagram/DiagramLine.tsx`](../../../components/diagram/DiagramLine.tsx.md)
+- [`src/frontend/components/diagram/DiagramSurface.tsx`](../../../components/diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/diagram/nestedNodes.ts`](../../../components/diagram/nestedNodes.ts.md)
 - [`src/frontend/components/diagram/useConnectionRoutes.ts`](../../../components/diagram/useConnectionRoutes.ts.md)
-- [`src/frontend/components/diagram/useSurfaceCamera.ts`](../../../components/diagram/useSurfaceCamera.ts.md)
-- [`src/frontend/components/ui/IconButton.tsx`](../../../components/ui/IconButton.tsx.md)
+- [`src/frontend/components/diagram/useUnchangedItems.ts`](../../../components/diagram/useUnchangedItems.ts.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphCard.tsx`](PlanGraphCard.tsx.md)
-- [`src/frontend/features/pi/planGraph/PlanGraphConnection.tsx`](PlanGraphConnection.tsx.md)
 - [`src/frontend/features/pi/planGraph/StateDot.tsx`](StateDot.tsx.md)
 - [`src/frontend/features/pi/planGraph/planGraphLayout.ts`](planGraphLayout.ts.md)
 - [`src/frontend/features/pi/planGraph/planGraphModel.ts`](planGraphModel.ts.md)
-- [`src/frontend/hooks/useElementSize.ts`](../../../hooks/useElementSize.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../lib/domain/edgeRouting.ts.md)
-- [`src/frontend/lib/domain/viewport.ts`](../../../lib/domain/viewport.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
+- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -62,11 +61,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanGraphSurface`](#interface-PlanGraphSurface) | function | ×1 | ×1 | The plans of `shownPlanIds` as a graph; fills its parent's box. | `src/frontend/features/pi/planGraph/PlanGraphSurface.tsx:53-124` |
+| [`PlanGraphSurface`](#interface-PlanGraphSurface) | function | ×1 | ×1 | The plans of `shownPlanIds` as a graph; fills its parent's box. | `src/frontend/features/pi/planGraph/PlanGraphSurface.tsx:62-145` |
 
 <a id="interface-PlanGraphSurface"></a>
 
-**`PlanGraphSurface`** · `src/frontend/features/pi/planGraph/PlanGraphSurface.tsx:53-124` · function · ×1 files · ×1 uses
+**`PlanGraphSurface`** · `src/frontend/features/pi/planGraph/PlanGraphSurface.tsx:62-145` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect }: PlanGraphSurfaceProps): ReactElement

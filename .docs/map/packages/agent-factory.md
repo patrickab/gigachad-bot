@@ -8,7 +8,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 
 ## Boundaries
 
-- Imports no code of the app that calls it, but some of its texts and checks name gigachad's conventions, such as its `ask_decision` tool
+- Imports no code of the app that calls it, but some of its texts name gigachad's conventions, such as its machine settings file
 - Its library surface is the exports listed in its package.json; gigachad's backend and genai-host call the `factory` command instead, and the frontend uses committed copies of the two answer files
 - Commands, stored formats and published answers are read by older and newer releases alike: they change additively, or by the procedure in `AGENTS.md`
 

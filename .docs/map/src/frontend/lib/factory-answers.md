@@ -40,9 +40,9 @@ The agent factory runs coding agents in the background and lives in a package of
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentType`](factory-answers/answers.ts.md#interface-AgentType) | type | ×9 | ×19 |  | `src/frontend/lib/factory-answers/answers.ts:409` |
-| [`WorkGraph`](factory-answers/answers.ts.md#interface-WorkGraph) | type | ×7 | ×12 |  | `src/frontend/lib/factory-answers/answers.ts:405` |
-| [`WorkNode`](factory-answers/answers.ts.md#interface-WorkNode) | type | ×5 | ×23 |  | `src/frontend/lib/factory-answers/answers.ts:389-404` |
+| [`AgentType`](factory-answers/answers.ts.md#interface-AgentType) | type | ×10 | ×24 |  | `src/frontend/lib/factory-answers/answers.ts:409` |
+| [`WorkGraph`](factory-answers/answers.ts.md#interface-WorkGraph) | type | ×9 | ×15 |  | `src/frontend/lib/factory-answers/answers.ts:405` |
+| [`WorkNode`](factory-answers/answers.ts.md#interface-WorkNode) | type | ×5 | ×48 |  | `src/frontend/lib/factory-answers/answers.ts:389-404` |
 | [`Tier`](factory-answers/answers.ts.md#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:97` |
 | [`AgentRow`](factory-answers/answers.ts.md#interface-AgentRow) | interface | ×3 | ×6 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:861-877` |
 | [`BrainstormRecordName`](factory-answers/answers.ts.md#interface-BrainstormRecordName) | type | ×3 | ×15 |  | `src/frontend/lib/factory-answers/answers.ts:351` |
@@ -118,19 +118,19 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`WorkKind`](factory-answers/answers.ts.md#interface-WorkKind) | type | ×1 | ×2 |  | `src/frontend/lib/factory-answers/answers.ts:376` |
 | [`WorkState`](factory-answers/answers.ts.md#interface-WorkState) | type | ×1 | ×6 | draft: a plan the owner has not approved. waiting: starts by itself once every `after` link is fulfilled. ready:… | `src/frontend/lib/factory-answers/answers.ts:384` |
 
-**`AgentType`** · `src/frontend/lib/factory-answers/answers.ts:409` · type · ×9 files · ×19 uses
+**`AgentType`** · `src/frontend/lib/factory-answers/answers.ts:409` · type · ×10 files · ×24 uses
 
 ```ts
 export type AgentType
 ```
 
-**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:405` · type · ×7 files · ×12 uses
+**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:405` · type · ×9 files · ×15 uses
 
 ```ts
 export type WorkGraph
 ```
 
-**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:389-404` · type · ×5 files · ×23 uses
+**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:389-404` · type · ×5 files · ×48 uses
 
 ```ts
 export type WorkNode

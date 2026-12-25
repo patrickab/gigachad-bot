@@ -11,7 +11,6 @@ Provides:
 - The current value of an agent variable, never one inherited from the process environment
 - The environment for child processes: the process's own with every agent value replaced by the assignment's
 - Whether this process is a factory Pi and whether it runs a scout
-- Whom a reading agent works for (its scout, wave, workspace or plan), as the owner `factory borrow` leases a folder for; refused when no such value is set
 
 Invariants:
 - Values are read at each use, never cached: the host can switch the process to another agent between calls

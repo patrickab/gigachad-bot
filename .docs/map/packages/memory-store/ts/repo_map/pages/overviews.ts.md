@@ -1,20 +1,18 @@
 # `packages/memory-store/ts/repo_map/pages/overviews.ts`
 
-Stores every version of each directory's overview in an append-only log per directory, and picks the one that fits.
+Stores every version of each directory's overview in an append-only log per directory, and reads the latest.
 
-Overviews live outside the repository, beside the file notes, in one store that all worktrees share. A writer names the version it read, so two writers working from the same version in one checkout cannot silently overwrite each other.
+Overviews live outside the repository, beside the file notes. A writer names the version it read, so two writers working from the same version cannot silently overwrite each other.
 
 Consumes:
 - The append-only log of memory-store and the store directory resolved by the caller
-- The staleness rule, which decides whether a version is current for a directory's fingerprint
 
 Provides:
-- Every version of the overviews of given directories, oldest first
-- The choice of version for a directory's fingerprint: the newest one current for it, else the newest
-- An append that stores only when the named base is the version chosen for the writer's fingerprint, and otherwise answers the chosen one; without any version yet, a confirm or a named base fails with no_overview
+- The latest overview of given directories
+- An append that stores only when the named base is still the latest version, and otherwise answers the newer one; without any version yet, a confirm or a named base fails with no_overview
 
 Invariants:
-- The base is compared under the directory log's own lock; the stored version becomes the chosen one for its fingerprint, so of concurrent writes from one tree on one base exactly one is stored
+- The base is compared under the directory log's own lock, so of concurrent writes on one base exactly one is stored
 - The older shared log is read-only history: never appended to or rewritten
 - The text is stored as rendered at the write, because the parent directory's staleness compares a digest of it
 
@@ -23,12 +21,10 @@ State:
 - overviews.jsonl, the older log shared by all directories, still read where it exists
 
 Facts:
-- Writes from two trees on the same base are both stored when the base is still current for the second tree
-- A directory's history is its versions in the older log, then those of its own log
+- A directory's own log wins over the older log; the older one counts only while the directory has no log of its own
 - The two logs use different record names so that a new version id can never equal an old one
 - The log is read before the append so that a damaged log fails as store_malformed instead of memory-store's own error
-- A confirmation copies the text and parts of the chosen version into a new version
-- `latestOverviews` ignores the tree; in this repository only tests call it
+- A confirmation copies the latest text and parts into a new version, unlike a note confirmation, which stores no text
 
 ## Directory
 

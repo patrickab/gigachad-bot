@@ -47,9 +47,9 @@ Facts:
 - [`src/frontend/features/pi/PlanTree.tsx`](../../features/pi/PlanTree.tsx.md)
 - [`src/frontend/features/pi/WaveAnalytics.tsx`](../../features/pi/WaveAnalytics.tsx.md)
 - [`src/frontend/features/pi/brainstormOverview.ts`](../../features/pi/brainstormOverview.ts.md)
+- [`src/frontend/features/pi/decideInbox.ts`](../../features/pi/decideInbox.ts.md)
 - [`src/frontend/features/pi/mapAgentView.ts`](../../features/pi/mapAgentView.ts.md)
 - [`src/frontend/features/pi/planGraph/PlanGraph.tsx`](../../features/pi/planGraph/PlanGraph.tsx.md)
-- [`src/frontend/features/pi/planGraph/PlanGraphCard.tsx`](../../features/pi/planGraph/PlanGraphCard.tsx.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](../../features/pi/planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`](../../features/pi/planGraph/PlanGraphSurface.tsx.md)
 - [`src/frontend/features/pi/planGraph/planGraphModel.ts`](../../features/pi/planGraph/planGraphModel.ts.md)
@@ -65,9 +65,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentType`](#interface-AgentType) | type | ×9 | ×19 |  | `src/frontend/lib/factory-answers/answers.ts:409` |
-| [`WorkGraph`](#interface-WorkGraph) | type | ×7 | ×12 |  | `src/frontend/lib/factory-answers/answers.ts:405` |
-| [`WorkNode`](#interface-WorkNode) | type | ×5 | ×23 |  | `src/frontend/lib/factory-answers/answers.ts:389-404` |
+| [`AgentType`](#interface-AgentType) | type | ×10 | ×24 |  | `src/frontend/lib/factory-answers/answers.ts:409` |
+| [`WorkGraph`](#interface-WorkGraph) | type | ×9 | ×15 |  | `src/frontend/lib/factory-answers/answers.ts:405` |
+| [`WorkNode`](#interface-WorkNode) | type | ×5 | ×48 |  | `src/frontend/lib/factory-answers/answers.ts:389-404` |
 | [`Tier`](#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:97` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×3 | ×6 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:861-877` |
 | [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×3 | ×5 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `src/frontend/lib/factory-answers/answers.ts:901` |
@@ -238,7 +238,7 @@ Facts:
 
 <a id="interface-AgentType"></a>
 
-**`AgentType`** · `src/frontend/lib/factory-answers/answers.ts:409` · type · ×9 files · ×19 uses
+**`AgentType`** · `src/frontend/lib/factory-answers/answers.ts:409` · type · ×10 files · ×24 uses
 
 ```ts
 export type AgentType
@@ -246,7 +246,7 @@ export type AgentType
 
 <a id="interface-WorkGraph"></a>
 
-**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:405` · type · ×7 files · ×12 uses
+**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:405` · type · ×9 files · ×15 uses
 
 ```ts
 export type WorkGraph
@@ -254,7 +254,7 @@ export type WorkGraph
 
 <a id="interface-WorkNode"></a>
 
-**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:389-404` · type · ×5 files · ×23 uses
+**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:389-404` · type · ×5 files · ×48 uses
 
 ```ts
 export type WorkNode

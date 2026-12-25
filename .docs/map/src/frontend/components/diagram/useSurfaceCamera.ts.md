@@ -48,25 +48,39 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/diagram/nestedNodes.ts`](nestedNodes.ts.md)
+- [`src/frontend/hooks/useElementSize.ts`](../../hooks/useElementSize.ts.md)
 - [`src/frontend/hooks/useTwoFingerGesture.ts`](../../hooks/useTwoFingerGesture.ts.md)
 - [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
+- [`src/frontend/lib/domain/edgeRouting.ts`](../../lib/domain/edgeRouting.ts.md)
+- [`src/frontend/lib/domain/viewport.ts`](../../lib/domain/viewport.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`](../../features/editor/architecture/ArchitectureDiagramSurface.tsx.md)
-- [`src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`](../../features/pi/planGraph/PlanGraphSurface.tsx.md)
+- [`src/frontend/components/diagram/DiagramSurface.tsx`](DiagramSurface.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MAX_ZOOM`](#interface-MAX_ZOOM) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:11` |
-| [`MIN_ZOOM`](#interface-MIN_ZOOM) | constant | ×2 | ×2 | The zoom range at a host scale of 1; ReactFlow's minZoom and maxZoom are these times `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:10` |
-| [`useSurfaceCamera`](#interface-useSurfaceCamera) | function | ×1 | ×1 | The surface's camera: fitting, wheel and pinch zoom, and keeping the view steady while the frame resizes or the host… | `src/frontend/components/diagram/useSurfaceCamera.ts:18-78` |
+| [`DiagramFraming`](#interface-DiagramFraming) | type | ×1 | ×1 | `fit` shows the whole graph; `readable-start` its top left, at a zoom that keeps cards readable. | `src/frontend/components/diagram/useSurfaceCamera.ts:43` |
+| [`MAX_ZOOM`](#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:20` |
+| [`MIN_ZOOM`](#interface-MIN_ZOOM) | constant | ×1 | ×1 | The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:19` |
+| [`useSurfaceCamera`](#interface-useSurfaceCamera) | function | ×1 | ×1 | Frames the graph once its box has a size and there is a card, then moves only as asked. | `src/frontend/components/diagram/useSurfaceCamera.ts:165-351` |
+
+<a id="interface-DiagramFraming"></a>
+
+**`DiagramFraming`** · `src/frontend/components/diagram/useSurfaceCamera.ts:43` · type · ×1 files · ×1 uses
+
+```ts
+export type DiagramFraming
+```
+
+`fit` shows the whole graph; `readable-start` its top left, at a zoom that keeps cards readable.
 
 <a id="interface-MAX_ZOOM"></a>
 
-**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:11` · constant · ×2 files · ×2 uses
+**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:20` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MAX_ZOOM
@@ -74,29 +88,33 @@ export const MAX_ZOOM
 
 <a id="interface-MIN_ZOOM"></a>
 
-**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:10` · constant · ×2 files · ×2 uses
+**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:19` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MIN_ZOOM
 ```
 
-The zoom range at a host scale of 1; ReactFlow's minZoom and maxZoom are these times `hostScale`.
+The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`.
 
 <a id="interface-useSurfaceCamera"></a>
 
-**`useSurfaceCamera`** · `src/frontend/components/diagram/useSurfaceCamera.ts:18-78` · function · ×1 files · ×1 uses
+**`useSurfaceCamera`** · `src/frontend/components/diagram/useSurfaceCamera.ts:165-351` · function · ×1 files · ×1 uses
 
 ```ts
-export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({ flow, viewportRef, onNodesChange, autoFit, hostScale, readOnly }: {
-  flow: ReactFlowInstance<FlowNode, FlowEdge> | null
-  viewportRef: RefObject<HTMLDivElement | null>
-  onNodesChange: (changes: NodeChange<FlowNode>[]) => void
+export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({ boxRef, nodes, showsEmpty, framing, autoFit, hostScale: givenHostScale }: {
+  boxRef: RefObject<HTMLDivElement | null>
+  nodes: readonly FlowNode[]
+  showsEmpty: boolean
+  framing: DiagramFraming
   autoFit: boolean
-  hostScale: number
-  readOnly: boolean
+  hostScale: number | undefined
 })
 ```
 
-The surface's camera: fitting, wheel and pinch zoom, and keeping the view
-steady while the frame resizes or the host canvas zooms. Read-only leaves the
-pinch to React Flow (`zoomOnPinch`).
+Frames the graph once its box has a size and there is a card, then moves only as asked.
+
+- `firstViewport` is null until React Flow can mount with it: once the box has a size and, unless `showsEmpty`, a card
+- The first cards on a canvas shown empty are framed too, unless the user moved or pressed it before: a card drawn there stays under the pen
+- `hostScale` is only given for a diagram embedded in a canvas. That canvas resizes the box as it zooms, so the
+  view then keeps its centre through a resize; on any other surface a resized box leaves the camera alone
+- `autoFit` shows the whole graph each time it turns true

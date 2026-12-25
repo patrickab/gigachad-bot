@@ -29,13 +29,24 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
+| [`DiagramCard.css`](diagram/DiagramCard.css.md)               | Outlines of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node, the card's parent. |
+| [`DiagramCard.tsx`](diagram/DiagramCard.tsx.md)               | The frame of one card in a diagram drawn with React Flow: border, fill and state, the same for every diagram; what it… |
+| [`DiagramDetails.tsx`](diagram/DiagramDetails.tsx.md)         | A diagram with the details of what is selected: a side panel right of it in a wide box, a bottom sheet below it in a… |
+| [`DiagramLine.css`](diagram/DiagramLine.css.md)               | Looks of a diagram's connections (DiagramLine.tsx): widths, halo, dashes and travelling dots, in ink that follows the… |
+| [`DiagramLine.tsx`](diagram/DiagramLine.tsx.md)               | The one line of a diagram connection, drawn along given points inside a feature's React Flow edge type. |
+| [`DiagramSurface.css`](diagram/DiagramSurface.css.md)         | React Flow ships a light palette of its own. Mapped to the app's tokens, so its selection box, handles and connection… |
+| [`DiagramSurface.tsx`](diagram/DiagramSurface.tsx.md)         | The canvas every diagram is drawn on: the app's one mount of React Flow, with its look, gestures and view controls. |
 | [`nestedNodes.ts`](diagram/nestedNodes.ts.md)                 | Converts a diagram's nested cards between absolute positions and the parent-relative ones React Flow needs. |
 | [`useConnectionRoutes.ts`](diagram/useConnectionRoutes.ts.md) | Decides when a diagram's connections are routed around its cards, and what is drawn until the routes arrive |
+| [`useDiagramDetail.ts`](diagram/useDiagramDetail.ts.md)       | How much a diagram card should show at the current zoom. DiagramSurface keeps the level in a context, so a card… |
 | [`useSurfaceCamera.ts`](diagram/useSurfaceCamera.ts.md)       | The camera of every diagram surface: first view, zoom, pan, and holding or revealing a card. |
+| [`useUnchangedItems.ts`](diagram/useUnchangedItems.ts.md)     | Keeps cards and connections of a read-only diagram the same objects while their content is: a diagram rebuilds its… |
 
 ## Imports from
 
+- [`src/frontend/components/ui/`](ui.md)
 - [`src/frontend/hooks/`](../hooks.md)
+- [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 
 ## Imported by
@@ -47,28 +58,63 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MAX_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:11` |
-| [`MIN_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×2 | ×2 | The zoom range at a host scale of 1; ReactFlow's minZoom and maxZoom are these times `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:10` |
+| [`useDiagramDetail`](diagram/useDiagramDetail.ts.md#interface-useDiagramDetail) | constant | ×3 | ×3 | The detail level of the surrounding `DiagramSurface`, `full` outside of one. | `src/frontend/components/diagram/useDiagramDetail.ts:24` |
+| [`DiagramCard`](diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:22-39` |
+| [`DiagramDetails`](diagram/DiagramDetails.tsx.md#interface-DiagramDetails) | function | ×2 | ×4 | Lays a diagram out with the details of what is selected; fills its parent's box. | `src/frontend/components/diagram/DiagramDetails.tsx:93-136` |
+| [`DiagramLine`](diagram/DiagramLine.tsx.md#interface-DiagramLine) | function | ×2 | ×3 |  | `src/frontend/components/diagram/DiagramLine.tsx:64-99` |
+| [`DiagramSurface`](diagram/DiagramSurface.tsx.md#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:64-118` |
+| [`DiagramSurfaceHandle`](diagram/DiagramSurface.tsx.md#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:20-32` |
 | [`nestCards`](diagram/nestedNodes.ts.md#interface-nestCards) | function | ×2 | ×2 | React Flow nodes for the cards, parents before their children; `contentOf` gives what placement does not decide, such… | `src/frontend/components/diagram/nestedNodes.ts:33-50` |
+| [`DiagramDetail`](diagram/useDiagramDetail.ts.md#interface-DiagramDetail) | type | ×1 | ×1 | - `full`: text at its normal size is readable | `src/frontend/components/diagram/useDiagramDetail.ts:10` |
 | [`FALLBACK_SIZE`](diagram/nestedNodes.ts.md#interface-FALLBACK_SIZE) | constant | ×1 | ×1 | The size of a card React Flow has not measured yet, and of a card's first render. | `src/frontend/components/diagram/nestedNodes.ts:9` |
 | [`reconcile`](diagram/nestedNodes.ts.md#interface-reconcile) | function | ×1 | ×2 | Rebuild flow items from the graph, carrying over only what React Flow owns. A blind replace clears selection and drops… | `src/frontend/components/diagram/nestedNodes.ts:77-88` |
-| [`useConnectionRoutes`](diagram/useConnectionRoutes.ts.md#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:67-92` |
-| [`useFrameRoutes`](diagram/useConnectionRoutes.ts.md#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:149-171` |
-| [`useSurfaceCamera`](diagram/useSurfaceCamera.ts.md#interface-useSurfaceCamera) | function | ×1 | ×1 | The surface's camera: fitting, wheel and pinch zoom, and keeping the view steady while the frame resizes or the host… | `src/frontend/components/diagram/useSurfaceCamera.ts:18-78` |
+| [`useConnectionRoutes`](diagram/useConnectionRoutes.ts.md#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:224-248` |
+| [`useFrameRoutes`](diagram/useConnectionRoutes.ts.md#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:325-358` |
+| [`useUnchangedItems`](diagram/useUnchangedItems.ts.md#interface-useUnchangedItems) | function | ×1 | ×2 | The given items, as the objects of the render before where their content is the same; the list itself too. | `src/frontend/components/diagram/useUnchangedItems.ts:48-51` |
 
-**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:11` · constant · ×2 files · ×2 uses
-
-```ts
-export const MAX_ZOOM
-```
-
-**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:10` · constant · ×2 files · ×2 uses
+**`useDiagramDetail`** · `src/frontend/components/diagram/useDiagramDetail.ts:24` · constant · ×3 files · ×3 uses
 
 ```ts
-export const MIN_ZOOM
+export const useDiagramDetail
 ```
 
-The zoom range at a host scale of 1; ReactFlow's minZoom and maxZoom are these times `hostScale`.
+The detail level of the surrounding `DiagramSurface`, `full` outside of one.
+
+**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:22-39` · function · ×2 files · ×4 uses
+
+```tsx
+export function DiagramCard({ kind, header, selected = false, emphasis = "normal", className, children, ...domProps }: DiagramCardProps)
+```
+
+**`DiagramDetails`** · `src/frontend/components/diagram/DiagramDetails.tsx:93-136` · function · ×2 files · ×4 uses
+
+```tsx
+export function DiagramDetails({ children, details, title, actions, onClose, label, focusAfterClose }: DiagramDetailsProps): ReactElement
+```
+
+Lays a diagram out with the details of what is selected; fills its parent's box.
+
+**`DiagramLine`** · `src/frontend/components/diagram/DiagramLine.tsx:64-99` · function · ×2 files · ×3 uses
+
+```tsx
+export function DiagramLine({ points, shape = "elbow", emphasis = "normal", selected = false, pattern = "solid", isActive = false, color, arrow = true, label, labelAbove, isLabelEdited = false, children }: DiagramLineProps)
+```
+
+**`DiagramSurface`** · `src/frontend/components/diagram/DiagramSurface.tsx:64-118` · function · ×2 files · ×3 uses
+
+```tsx
+export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
+  nodes, edges, mode, framing, autoFit = false, hostScale, label, toolbar, children, ref, onNodesChange, ...flowProps
+}: DiagramSurfaceProps<FlowNode, FlowEdge>)
+```
+
+A diagram on a canvas to pan and zoom; fills its parent's box.
+
+**`DiagramSurfaceHandle`** · `src/frontend/components/diagram/DiagramSurface.tsx:20-32` · interface · ×2 files · ×2 uses
+
+```tsx
+export interface DiagramSurfaceHandle<FlowNode extends Node = Node, FlowEdge extends Edge = Edge>
+```
 
 **`nestCards`** · `src/frontend/components/diagram/nestedNodes.ts:33-50` · function · ×2 files · ×2 uses
 
@@ -77,6 +123,16 @@ export function nestCards<Card extends NestableCard, Content extends object>(car
 ```
 
 React Flow nodes for the cards, parents before their children; `contentOf` gives what placement does not decide, such as `type` and `data`.
+
+**`DiagramDetail`** · `src/frontend/components/diagram/useDiagramDetail.ts:10` · type · ×1 files · ×1 uses
+
+```ts
+export type DiagramDetail
+```
+
+- `full`: text at its normal size is readable
+- `compact`: only a title and one or two marks stay readable
+- `minimal`: no text is readable, show a state mark or colour only
 
 **`FALLBACK_SIZE`** · `src/frontend/components/diagram/nestedNodes.ts:9` · constant · ×1 files · ×1 uses
 
@@ -98,7 +154,7 @@ edges jump and handles fade mid-interaction. Merging the other way round is
 just as wrong: it would keep keys the rebuilt item deliberately omits, e.g. a
 stale `parentId` after a node is dropped out of its frame.
 
-**`useConnectionRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:67-92` · function · ×1 files · ×1 uses
+**`useConnectionRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:224-248` · function · ×1 files · ×1 uses
 
 ```ts
 export function useConnectionRoutes(nodes: readonly RoutableNode[], connections: readonly DiagramConnection[]): ConnectionRoutes
@@ -106,7 +162,9 @@ export function useConnectionRoutes(nodes: readonly RoutableNode[], connections:
 
 Where the connections between the live flow nodes run. The arguments may be new objects on every render.
 
-**`useFrameRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:149-171` · function · ×1 files · ×1 uses
+A connection whose bend just changed keeps its last route until one through the new bend arrives.
+
+**`useFrameRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:325-358` · function · ×1 files · ×1 uses
 
 ```ts
 export function useFrameRoutes(cards: readonly NestableCard[], connections: readonly DiagramConnection[], framePadding: number): Routes
@@ -117,21 +175,12 @@ Routes for connections from left to right between cards of the same frame, by co
 - An open frame is an obstacle like any card for its siblings; its contents are routed apart
 - Routes are kept relative to their frame, so a frame that moves as a whole is not routed again
 - `framePadding`: the free space above and below a frame's contents, which its routes may use but not leave
-- Until the router has loaded, connections run straight to their cards
+- Until its first route arrives, a connection runs straight to its cards
 
-**`useSurfaceCamera`** · `src/frontend/components/diagram/useSurfaceCamera.ts:18-78` · function · ×1 files · ×1 uses
+**`useUnchangedItems`** · `src/frontend/components/diagram/useUnchangedItems.ts:48-51` · function · ×1 files · ×2 uses
 
 ```ts
-export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({ flow, viewportRef, onNodesChange, autoFit, hostScale, readOnly }: {
-  flow: ReactFlowInstance<FlowNode, FlowEdge> | null
-  viewportRef: RefObject<HTMLDivElement | null>
-  onNodesChange: (changes: NodeChange<FlowNode>[]) => void
-  autoFit: boolean
-  hostScale: number
-  readOnly: boolean
-})
+export function useUnchangedItems<T extends Item>(items: T[]): T[]
 ```
 
-The surface's camera: fitting, wheel and pinch zoom, and keeping the view
-steady while the frame resizes or the host canvas zooms. Read-only leaves the
-pinch to React Flow (`zoomOnPinch`).
+The given items, as the objects of the render before where their content is the same; the list itself too.

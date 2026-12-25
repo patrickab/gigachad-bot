@@ -34,12 +34,16 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md)
+- [`src/frontend/lib/domain/edgeRoutingWorker.ts`](edgeRoutingWorker.ts.md)
 - [`src/frontend/lib/paths.ts`](../paths.ts.md)
 
 ## Imported by
 
+- [`src/frontend/components/diagram/DiagramLine.tsx`](../../components/diagram/DiagramLine.tsx.md)
 - [`src/frontend/components/diagram/nestedNodes.ts`](../../components/diagram/nestedNodes.ts.md)
 - [`src/frontend/components/diagram/useConnectionRoutes.ts`](../../components/diagram/useConnectionRoutes.ts.md)
+- [`src/frontend/components/diagram/useSurfaceCamera.ts`](../../components/diagram/useSurfaceCamera.ts.md)
 - [`src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`](../../features/editor/architecture/ArchitectureDiagramSurface.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](../../features/editor/architecture/ArchitectureEdge.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureWindow.tsx`](../../features/editor/architecture/ArchitectureWindow.tsx.md)
@@ -55,48 +59,52 @@ Facts:
 - [`src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`](../../features/editor/canvas/selection/useCanvasSelection.ts.md)
 - [`src/frontend/features/editor/canvas/useCanvasView.ts`](../../features/editor/canvas/useCanvasView.ts.md)
 - [`src/frontend/features/mobile/files/architectureGeometry.ts`](../../features/mobile/files/architectureGeometry.ts.md)
-- [`src/frontend/features/pi/planGraph/PlanGraphConnection.tsx`](../../features/pi/planGraph/PlanGraphConnection.tsx.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`](../../features/pi/planGraph/PlanGraphSurface.tsx.md)
 - [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](canvasDocument.ts.md)
+- [`src/frontend/lib/domain/edgeRoutingWorker.ts`](edgeRoutingWorker.ts.md)
 - [`src/frontend/lib/domain/viewport.ts`](viewport.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Point`](#interface-Point) | interface | ×18 | ×52 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
-| [`EdgeStyle`](#interface-EdgeStyle) | type | ×6 | ×12 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:10` |
-| [`Rect`](#interface-Rect) | interface | ×4 | ×7 |  | `src/frontend/lib/domain/edgeRouting.ts:16-19` |
-| [`RouteCard`](#interface-RouteCard) | interface | ×4 | ×12 |  | `src/frontend/lib/domain/edgeRouting.ts:21-26` |
-| [`CORNER_RADIUS`](#interface-CORNER_RADIUS) | constant | ×2 | ×2 | Orthogonal connector, like a flowchart: leave each card perpendicular to its side. Facing sides give a Z whose middle… | `src/frontend/lib/domain/edgeRouting.ts:327` |
-| [`EdgeAttachment`](#interface-EdgeAttachment) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/edgeRouting.ts:219-222` |
-| [`arrowHeadPath`](#interface-arrowHeadPath) | function | ×2 | ×4 | Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side. | `src/frontend/lib/domain/edgeRouting.ts:315-322` |
-| [`bendPoint`](#interface-bendPoint) | constant | ×2 | ×2 | Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line… | `src/frontend/lib/domain/edgeRouting.ts:205` |
-| [`centre`](#interface-centre) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/edgeRouting.ts:190` |
-| [`orthogonalRoute`](#interface-orthogonalRoute) | function | ×2 | ×2 | The unrouted elbow between two attach points; `axis` is the way a Z's middle lane slides, null for an L. | `src/frontend/lib/domain/edgeRouting.ts:330-350` |
-| [`roundedPath`](#interface-roundedPath) | function | ×2 | ×2 | A polyline with each corner rounded off by up to `radius`, never more than half of either adjoining segment. | `src/frontend/lib/domain/edgeRouting.ts:282-297` |
-| [`RoutingStyle`](#interface-RoutingStyle) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/edgeRouting.ts:76-83` |
-| [`bendThrough`](#interface-bendThrough) | constant | ×1 | ×1 | The bend that makes a connection pass `point`'s projection onto the normal: the inverse of `bendPoint`. | `src/frontend/lib/domain/edgeRouting.ts:208` |
-| [`edgeAttachments`](#interface-edgeAttachments) | function | ×1 | ×3 | Slot points for every edge, keyed by edge id. An edge with an endpoint missing from `cards` is omitted. | `src/frontend/lib/domain/edgeRouting.ts:246-279` |
-| [`loadRouter`](#interface-loadRouter) | function | ×1 | ×1 | Loads libavoid once; resolves false (and logs why) if it cannot load, leaving connections unrouted. | `src/frontend/lib/domain/edgeRouting.ts:91-100` |
-| [`normalOffset`](#interface-normalOffset) | function | ×1 | ×1 | The offset that puts `normalPoint(a, b, offset)` level with `point`: its inverse. | `src/frontend/lib/domain/edgeRouting.ts:199-202` |
-| [`normalPoint`](#interface-normalPoint) | function | ×1 | ×2 | The point `offset` off the midpoint of `a` and `b`, along the normal of the line joining them. | `src/frontend/lib/domain/edgeRouting.ts:193-196` |
-| [`polylineMidpoint`](#interface-polylineMidpoint) | function | ×1 | ×1 | The point halfway along a polyline. | `src/frontend/lib/domain/edgeRouting.ts:300-312` |
-| [`routeEdges`](#interface-routeEdges) | function | ×1 | ×2 | Routes every connection; null when libavoid has not loaded. A connection is missing from the result when it cannot be… | `src/frontend/lib/domain/edgeRouting.ts:108-188` |
-| [`Side`](#interface-Side) | type | ×0 | ×0 |  | `src/frontend/lib/domain/edgeRouting.ts:14` |
+| [`Point`](edgeBend.ts.md#interface-Point) | re-export | ×18 | ×67 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:11` |
+| [`EdgeStyle`](#interface-EdgeStyle) | type | ×7 | ×12 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:14` |
+| [`Rect`](edgeBend.ts.md#interface-Rect) | re-export | ×6 | ×15 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:11` |
+| [`RouteCard`](#interface-RouteCard) | interface | ×5 | ×15 |  | `src/frontend/lib/domain/edgeRouting.ts:18-23` |
+| [`centre`](edgeBend.ts.md#interface-centre) | re-export | ×3 | ×3 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:11` |
+| [`EdgeAttachment`](#interface-EdgeAttachment) | interface | ×2 | ×4 |  | `src/frontend/lib/domain/edgeRouting.ts:155-158` |
+| [`RouteInput`](#interface-RouteInput) | interface | ×2 | ×3 | What to route: every connection around every card, all in one go. | `src/frontend/lib/domain/edgeRouting.ts:46-50` |
+| [`Routes`](#interface-Routes) | type | ×2 | ×5 | Routes by connection id; a connection that cannot be routed is missing. | `src/frontend/lib/domain/edgeRouting.ts:53` |
+| [`RoutingStyle`](#interface-RoutingStyle) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/edgeRouting.ts:36-43` |
+| [`bendPoint`](edgeBend.ts.md#interface-bendPoint) | re-export | ×2 | ×2 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:11` |
+| [`orthogonalRoute`](#interface-orthogonalRoute) | function | ×2 | ×2 | The unrouted elbow between two attach points; `axis` is the way a Z's middle lane slides, null for an L. | `src/frontend/lib/domain/edgeRouting.ts:266-286` |
+| [`polylineMidpoint`](#interface-polylineMidpoint) | function | ×2 | ×2 | The point halfway along a polyline. | `src/frontend/lib/domain/edgeRouting.ts:236-248` |
+| [`CORNER_RADIUS`](#interface-CORNER_RADIUS) | constant | ×1 | ×1 | Orthogonal connector, like a flowchart: leave each card perpendicular to its side. Facing sides give a Z whose middle… | `src/frontend/lib/domain/edgeRouting.ts:263` |
+| [`RouteEdge`](#interface-RouteEdge) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/edgeRouting.ts:25-34` |
+| [`RouteEnds`](#interface-RouteEnds) | interface | ×1 | ×1 | Two cards a route joins. | `src/frontend/lib/domain/edgeRouting.ts:118` |
+| [`RouterName`](#interface-RouterName) | type | ×1 | ×2 | "settled" routes whole diagrams, "quick" the few connections a drag moves, which must not wait behind a whole diagram. | `src/frontend/lib/domain/edgeRouting.ts:56` |
+| [`Side`](#interface-Side) | type | ×1 | ×1 |  | `src/frontend/lib/domain/edgeRouting.ts:16` |
+| [`arrowHeadPath`](#interface-arrowHeadPath) | function | ×1 | ×1 | Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side. | `src/frontend/lib/domain/edgeRouting.ts:251-258` |
+| [`bendThrough`](edgeBend.ts.md#interface-bendThrough) | re-export | ×1 | ×3 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:11` |
+| [`edgeAttachments`](#interface-edgeAttachments) | function | ×1 | ×3 | Slot points for every edge, keyed by edge id. An edge with an endpoint missing from `cards` is omitted. | `src/frontend/lib/domain/edgeRouting.ts:182-215` |
+| [`loadRouter`](#interface-loadRouter) | function | ×1 | ×1 | Starts the settled router once; resolves false if it cannot route, leaving connections unrouted. | `src/frontend/lib/domain/edgeRouting.ts:72-75` |
+| [`requestRoutes`](#interface-requestRoutes) | function | ×1 | ×1 | Routes in the background, in the order asked; null when routing is unavailable or failed. A router's worker starts with… | `src/frontend/lib/domain/edgeRouting.ts:63-67` |
+| [`roundedPath`](#interface-roundedPath) | function | ×1 | ×1 | A polyline with each corner rounded off by up to `radius`, never more than half of either adjoining segment. | `src/frontend/lib/domain/edgeRouting.ts:218-233` |
+| [`stretchedRoute`](#interface-stretchedRoute) | function | ×1 | ×1 | A right-angled route whose cards moved: its ends stay attached and its segments right-angled, cards in the way are… | `src/frontend/lib/domain/edgeRouting.ts:121-144` |
+| [`normalOffset`](edgeBend.ts.md#interface-normalOffset) | re-export | ×0 | ×0 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:11` |
+| [`normalPoint`](edgeBend.ts.md#interface-normalPoint) | re-export | ×0 | ×0 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:11` |
 
 <a id="interface-Point"></a>
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · interface · ×18 files · ×52 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:11` · re-export · ×18 files · ×67 uses
 
-```ts
-export interface Point
-```
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-Point)
 
 <a id="interface-EdgeStyle"></a>
 
-**`EdgeStyle`** · `src/frontend/lib/domain/edgeRouting.ts:10` · type · ×6 files · ×12 uses
+**`EdgeStyle`** · `src/frontend/lib/domain/edgeRouting.ts:14` · type · ×7 files · ×12 uses
 
 ```ts
 export type EdgeStyle
@@ -106,23 +114,89 @@ How connections are drawn: a preference of the window or canvas hosting the grap
 
 <a id="interface-Rect"></a>
 
-**`Rect`** · `src/frontend/lib/domain/edgeRouting.ts:16-19` · interface · ×4 files · ×7 uses
+**`Rect`** · `src/frontend/lib/domain/edgeRouting.ts:11` · re-export · ×6 files · ×15 uses
 
-```ts
-export interface Rect extends Point
-```
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-Rect)
 
 <a id="interface-RouteCard"></a>
 
-**`RouteCard`** · `src/frontend/lib/domain/edgeRouting.ts:21-26` · interface · ×4 files · ×12 uses
+**`RouteCard`** · `src/frontend/lib/domain/edgeRouting.ts:18-23` · interface · ×5 files · ×15 uses
 
 ```ts
 export interface RouteCard extends Rect
 ```
 
+<a id="interface-centre"></a>
+
+**`centre`** · `src/frontend/lib/domain/edgeRouting.ts:11` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-centre)
+
+<a id="interface-EdgeAttachment"></a>
+
+**`EdgeAttachment`** · `src/frontend/lib/domain/edgeRouting.ts:155-158` · interface · ×2 files · ×4 uses
+
+```ts
+export interface EdgeAttachment
+```
+
+<a id="interface-RouteInput"></a>
+
+**`RouteInput`** · `src/frontend/lib/domain/edgeRouting.ts:46-50` · interface · ×2 files · ×3 uses
+
+```ts
+export interface RouteInput
+```
+
+What to route: every connection around every card, all in one go.
+
+<a id="interface-Routes"></a>
+
+**`Routes`** · `src/frontend/lib/domain/edgeRouting.ts:53` · type · ×2 files · ×5 uses
+
+```ts
+export type Routes
+```
+
+Routes by connection id; a connection that cannot be routed is missing.
+
+<a id="interface-RoutingStyle"></a>
+
+**`RoutingStyle`** · `src/frontend/lib/domain/edgeRouting.ts:36-43` · interface · ×2 files · ×3 uses
+
+```ts
+export interface RoutingStyle
+```
+
+<a id="interface-bendPoint"></a>
+
+**`bendPoint`** · `src/frontend/lib/domain/edgeRouting.ts:11` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-bendPoint)
+
+<a id="interface-orthogonalRoute"></a>
+
+**`orthogonalRoute`** · `src/frontend/lib/domain/edgeRouting.ts:266-286` · function · ×2 files · ×2 uses
+
+```ts
+export function orthogonalRoute(from: AttachPoint, to: AttachPoint, bend: number)
+```
+
+The unrouted elbow between two attach points; `axis` is the way a Z's middle lane slides, null for an L.
+
+<a id="interface-polylineMidpoint"></a>
+
+**`polylineMidpoint`** · `src/frontend/lib/domain/edgeRouting.ts:236-248` · function · ×2 files · ×2 uses
+
+```ts
+export function polylineMidpoint(points: readonly Point[]): Point
+```
+
+The point halfway along a polyline.
+
 <a id="interface-CORNER_RADIUS"></a>
 
-**`CORNER_RADIUS`** · `src/frontend/lib/domain/edgeRouting.ts:327` · constant · ×2 files · ×2 uses
+**`CORNER_RADIUS`** · `src/frontend/lib/domain/edgeRouting.ts:263` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CORNER_RADIUS
@@ -132,17 +206,45 @@ Orthogonal connector, like a flowchart: leave each card perpendicular to its
 side. Facing sides give a Z whose middle lane `bend` shifts along the axis;
 perpendicular sides give a single L. Corners are rounded.
 
-<a id="interface-EdgeAttachment"></a>
+<a id="interface-RouteEdge"></a>
 
-**`EdgeAttachment`** · `src/frontend/lib/domain/edgeRouting.ts:219-222` · interface · ×2 files · ×3 uses
+**`RouteEdge`** · `src/frontend/lib/domain/edgeRouting.ts:25-34` · interface · ×1 files · ×1 uses
 
 ```ts
-export interface EdgeAttachment
+export interface RouteEdge
+```
+
+<a id="interface-RouteEnds"></a>
+
+**`RouteEnds`** · `src/frontend/lib/domain/edgeRouting.ts:118` · interface · ×1 files · ×1 uses
+
+```ts
+export interface RouteEnds
+```
+
+Two cards a route joins.
+
+<a id="interface-RouterName"></a>
+
+**`RouterName`** · `src/frontend/lib/domain/edgeRouting.ts:56` · type · ×1 files · ×2 uses
+
+```ts
+export type RouterName
+```
+
+"settled" routes whole diagrams, "quick" the few connections a drag moves, which must not wait behind a whole diagram.
+
+<a id="interface-Side"></a>
+
+**`Side`** · `src/frontend/lib/domain/edgeRouting.ts:16` · type · ×1 files · ×1 uses
+
+```ts
+export type Side
 ```
 
 <a id="interface-arrowHeadPath"></a>
 
-**`arrowHeadPath`** · `src/frontend/lib/domain/edgeRouting.ts:315-322` · function · ×2 files · ×4 uses
+**`arrowHeadPath`** · `src/frontend/lib/domain/edgeRouting.ts:251-258` · function · ×1 files · ×1 uses
 
 ```ts
 export function arrowHeadPath(tip: Point, from: Point): string
@@ -150,65 +252,15 @@ export function arrowHeadPath(tip: Point, from: Point): string
 
 Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side.
 
-<a id="interface-bendPoint"></a>
-
-**`bendPoint`** · `src/frontend/lib/domain/edgeRouting.ts:205` · constant · ×2 files · ×2 uses
-
-```ts
-export const bendPoint
-```
-
-Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line joining them.
-
-<a id="interface-centre"></a>
-
-**`centre`** · `src/frontend/lib/domain/edgeRouting.ts:190` · constant · ×2 files · ×2 uses
-
-```ts
-export const centre
-```
-
-<a id="interface-orthogonalRoute"></a>
-
-**`orthogonalRoute`** · `src/frontend/lib/domain/edgeRouting.ts:330-350` · function · ×2 files · ×2 uses
-
-```ts
-export function orthogonalRoute(from: AttachPoint, to: AttachPoint, bend: number)
-```
-
-The unrouted elbow between two attach points; `axis` is the way a Z's middle lane slides, null for an L.
-
-<a id="interface-roundedPath"></a>
-
-**`roundedPath`** · `src/frontend/lib/domain/edgeRouting.ts:282-297` · function · ×2 files · ×2 uses
-
-```ts
-export function roundedPath(points: readonly Point[], radius: number): string
-```
-
-A polyline with each corner rounded off by up to `radius`, never more than half of either adjoining segment.
-
-<a id="interface-RoutingStyle"></a>
-
-**`RoutingStyle`** · `src/frontend/lib/domain/edgeRouting.ts:76-83` · interface · ×1 files · ×1 uses
-
-```ts
-export interface RoutingStyle
-```
-
 <a id="interface-bendThrough"></a>
 
-**`bendThrough`** · `src/frontend/lib/domain/edgeRouting.ts:208` · constant · ×1 files · ×1 uses
+**`bendThrough`** · `src/frontend/lib/domain/edgeRouting.ts:11` · re-export · ×1 files · ×3 uses
 
-```ts
-export const bendThrough
-```
-
-The bend that makes a connection pass `point`'s projection onto the normal: the inverse of `bendPoint`.
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-bendThrough)
 
 <a id="interface-edgeAttachments"></a>
 
-**`edgeAttachments`** · `src/frontend/lib/domain/edgeRouting.ts:246-279` · function · ×1 files · ×3 uses
+**`edgeAttachments`** · `src/frontend/lib/domain/edgeRouting.ts:182-215` · function · ×1 files · ×3 uses
 
 ```ts
 export function edgeAttachments(cards: readonly RouteCard[], edges: ReadonlyArray<Pick<RouteEdge, "id" | "source" | "target">>): Map<string, EdgeAttachment>
@@ -219,61 +271,52 @@ missing from `cards` is omitted.
 
 <a id="interface-loadRouter"></a>
 
-**`loadRouter`** · `src/frontend/lib/domain/edgeRouting.ts:91-100` · function · ×1 files · ×1 uses
+**`loadRouter`** · `src/frontend/lib/domain/edgeRouting.ts:72-75` · function · ×1 files · ×1 uses
 
 ```ts
-export function loadRouter(wasmUrl = appPath("/libavoid.wasm")): Promise<boolean>
+export function loadRouter(): Promise<boolean>
 ```
 
-Loads libavoid once; resolves false (and logs why) if it cannot load, leaving connections unrouted.
+Starts the settled router once; resolves false if it cannot route, leaving connections unrouted.
+
+<a id="interface-requestRoutes"></a>
+
+**`requestRoutes`** · `src/frontend/lib/domain/edgeRouting.ts:63-67` · function · ×1 files · ×1 uses
+
+```ts
+export function requestRoutes(name: RouterName, input: RouteInput): Promise<Routes | null>
+```
+
+Routes in the background, in the order asked; null when routing is unavailable or failed. A router's worker starts with its first request.
+
+<a id="interface-roundedPath"></a>
+
+**`roundedPath`** · `src/frontend/lib/domain/edgeRouting.ts:218-233` · function · ×1 files · ×1 uses
+
+```ts
+export function roundedPath(points: readonly Point[], radius: number): string
+```
+
+A polyline with each corner rounded off by up to `radius`, never more than half of either adjoining segment.
+
+<a id="interface-stretchedRoute"></a>
+
+**`stretchedRoute`** · `src/frontend/lib/domain/edgeRouting.ts:121-144` · function · ×1 files · ×1 uses
+
+```ts
+export function stretchedRoute(route: Point[], before: RouteEnds, after: RouteEnds): Point[]
+```
+
+A right-angled route whose cards moved: its ends stay attached and its segments right-angled, cards in the way are ignored.
 
 <a id="interface-normalOffset"></a>
 
-**`normalOffset`** · `src/frontend/lib/domain/edgeRouting.ts:199-202` · function · ×1 files · ×1 uses
+**`normalOffset`** · `src/frontend/lib/domain/edgeRouting.ts:11` · re-export · ×0 files · ×0 uses
 
-```ts
-export function normalOffset(a: Point, b: Point, point: Point): number
-```
-
-The offset that puts `normalPoint(a, b, offset)` level with `point`: its inverse.
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-normalOffset)
 
 <a id="interface-normalPoint"></a>
 
-**`normalPoint`** · `src/frontend/lib/domain/edgeRouting.ts:193-196` · function · ×1 files · ×2 uses
+**`normalPoint`** · `src/frontend/lib/domain/edgeRouting.ts:11` · re-export · ×0 files · ×0 uses
 
-```ts
-export function normalPoint(a: Point, b: Point, offset: number): Point
-```
-
-The point `offset` off the midpoint of `a` and `b`, along the normal of the line joining them.
-
-<a id="interface-polylineMidpoint"></a>
-
-**`polylineMidpoint`** · `src/frontend/lib/domain/edgeRouting.ts:300-312` · function · ×1 files · ×1 uses
-
-```ts
-export function polylineMidpoint(points: readonly Point[]): Point
-```
-
-The point halfway along a polyline.
-
-<a id="interface-routeEdges"></a>
-
-**`routeEdges`** · `src/frontend/lib/domain/edgeRouting.ts:108-188` · function · ×1 files · ×2 uses
-
-```ts
-export function routeEdges(cards: readonly RouteCard[], edges: readonly RouteEdge[], style: RoutingStyle = DEFAULT_ROUTING): Map<string, Point[]> | null
-```
-
-Routes every connection; null when libavoid has not loaded. A connection is
-missing from the result when it cannot be routed, e.g. one end inside the other.
-Every card is an obstacle, frames are not: all connections share one router,
-which is what lets libavoid see them all and nudge them apart.
-
-<a id="interface-Side"></a>
-
-**`Side`** · `src/frontend/lib/domain/edgeRouting.ts:14` · type · ×0 files · ×0 uses
-
-```ts
-export type Side
-```
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-normalPoint)
