@@ -36,6 +36,13 @@ async function pin(repo: string, owner: SlotOwner): Promise<PiSlot | null> {
 
 const workspace: SlotOwner = { kind: "workspace", id: "ws1" };
 
+/** Commits an app `main` to `repo`, whose pool command notes each action in `calls`. */
+function declareApp(repo: string): void {
+  writeFileSync(join(repo, "factory.yaml"), `app_slots: [sh, -c, 'echo "$0" >> calls; echo "{\\"url\\": \\"u\\"}"']\npreview:\n  apps:\n    main: {description: The app}\n`);
+  git(repo, "add", "-A");
+  git(repo, "commit", "--quiet", "-m", "apps");
+}
+
 /** A task of `repo` whose process died holding a slot with the uncommitted `work.txt` in it: its branch. */
 async function dieHoldingWork(repo: string): Promise<string> {
   const baseSha = git(repo, "rev-parse", "HEAD");
@@ -138,9 +145,7 @@ describe("acquireSlot on temp git repositories", () => {
     setMachine({ agentSlots: 1 });
     const repoA = makeRepo(true, "a");
     const repoB = makeRepo(true, "b");
-    writeFileSync(join(repoA, "factory.yaml"), `app_slots: [sh, -c, 'echo "$0" >> calls; echo "{\\"url\\": \\"u\\"}"']\npreview:\n  apps:\n    main: {description: The app}\n`);
-    git(repoA, "add", "-A");
-    git(repoA, "commit", "--quiet", "-m", "apps");
+    declareApp(repoA);
     const slotA = (await acquire(repoA, { kind: "scout", id: "s1" }))!;
     await serveApp(runCommand, slotA.slot.dir, "claim", "main");
     // Its holder dies: the lease is gone, the owner still written.
@@ -150,6 +155,25 @@ describe("acquireSlot on temp git repositories", () => {
 
     expect(readFileSync(join(repoA, "calls"), "utf8").trim().split("\n")).toEqual(["claim", "release"]);
     expect(await releaseApps(runCommand, slotA.slot.dir)).toBe(false);
+  });
+
+  test("a slot released with unsaved work frees its app, and the next lease is handed its holder to save", async () => {
+    setMachine({ agentSlots: 1 });
+    const repo = makeRepo(true, "a");
+    declareApp(repo);
+    const holder: SlotOwner = { kind: "task", id: "t1" };
+    const lease = (await acquire(repo, holder))!;
+    await serveApp(runCommand, lease.slot.dir, "claim", "main");
+
+    await lease.releaseWithUnsavedWork();
+
+    expect(readFileSync(join(repo, "calls"), "utf8").trim().split("\n")).toEqual(["claim", "release"]);
+    const saved: SlotOwner[] = [];
+    const saveDeadHolderWork = async (_slot: PiSlot, deadHolder: SlotOwner) => void saved.push(deadHolder);
+    const next = (await acquireSlot({ repo, checkout: { commit: "HEAD" }, owner: { kind: "wave", id: "w1" }, stop: () => true, saveDeadHolderWork }))!;
+    expect(next.slot).toEqual(lease.slot);
+    expect(saved).toEqual([holder]);
+    await next.release();
   });
 
   test("a child's slot above the cap is removed although its detach fails", async () => {

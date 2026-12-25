@@ -3535,7 +3535,7 @@ export interface paths {
         };
         /**
          * Get Task Diff
-         * @description The task's code against where it branched off its target.
+         * @description The task's own code: a merged task's commit, else its branch or worktree against the core's base.
          */
         get: operations["get_task_diff_api_factory_tasks__task_id__diff_get"];
         put?: never;

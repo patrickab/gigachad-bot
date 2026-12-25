@@ -34,6 +34,7 @@ Facts:
 - Any notice that covers a transcript write seen by the watch restarts the transcripts' 10 seconds
 - The hold files of pi-slots are silent, the queue markers in waiting/ are not: views show who waits, not who holds
 - A core booking is one file whether it waits or holds, so its start and end are noticed too; the command sizes kept beside the bookings are silent
+- The index files of tasks and waves that reads fill are silent, matched by their full path ending; the first creation of an index folder still causes one notice
 - A new folder ends the current watch and triggers a rescan, otherwise its files would go unnoticed
 - Some folders are watched only to see a brainstorm log folder appear; changes in them are no notice, though a folder added there restarts the watch, which notifies once
 - With both roots missing, or after a watch failed with an OSError, the scan is tried again every 5 seconds; one missing root beside an existing one is looked for again only at the next scan
@@ -57,19 +58,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:152-253` |
-| [`factory_home`](#interface-factory_home) | function | ×1 | ×1 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_changes.py:86-88` |
+| [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:156-257` |
+| [`factory_home`](#interface-factory_home) | function | ×1 | ×1 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_changes.py:90-92` |
 | [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:50` |
 | [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:48` |
 | [`TRANSCRIPT_INTERVAL_SECONDS`](#interface-TRANSCRIPT_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:46` |
 | [`WINDOW_SECONDS`](#interface-WINDOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:45` |
-| [`WatchSet`](#interface-WatchSet) | class | ×0 | ×0 | Real paths of the folders to watch. | `src/lib/factory_changes.py:71-83` |
+| [`WatchSet`](#interface-WatchSet) | class | ×0 | ×0 | Real paths of the folders to watch. | `src/lib/factory_changes.py:75-87` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:43` |
-| [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_changes.py:132-149` |
+| [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_changes.py:136-153` |
 
 <a id="interface-FactoryChanges"></a>
 
-**`FactoryChanges`** · `src/lib/factory_changes.py:152-253` · class · ×1 files · ×3 uses
+**`FactoryChanges`** · `src/lib/factory_changes.py:156-257` · class · ×1 files · ×3 uses
 
 ```python
 class FactoryChanges
@@ -79,7 +80,7 @@ The shared watch of the factory's state: `listen` registers a callback run once 
 
 <a id="interface-factory_home"></a>
 
-**`factory_home`** · `src/lib/factory_changes.py:86-88` · function · ×1 files · ×1 uses
+**`factory_home`** · `src/lib/factory_changes.py:90-92` · function · ×1 files · ×1 uses
 
 ```python
 def factory_home() -> Path
@@ -121,7 +122,7 @@ WINDOW_SECONDS
 
 <a id="interface-WatchSet"></a>
 
-**`WatchSet`** · `src/lib/factory_changes.py:71-83` · class · ×0 files · ×0 uses
+**`WatchSet`** · `src/lib/factory_changes.py:75-87` · class · ×0 files · ×0 uses
 
 ```python
 class WatchSet
@@ -142,7 +143,7 @@ log
 
 <a id="interface-scan"></a>
 
-**`scan`** · `src/lib/factory_changes.py:132-149` · function · ×0 files · ×0 uses
+**`scan`** · `src/lib/factory_changes.py:136-153` · function · ×0 files · ×0 uses
 
 ```python
 def scan(factory_root: Path, store_root: Path) -> WatchSet

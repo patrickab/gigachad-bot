@@ -44,6 +44,7 @@ Facts:
 - [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
+- [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
@@ -53,12 +54,13 @@ Facts:
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/wave/wave-table.ts`](../wave/wave-table.ts.md)
 - [`packages/agent-factory/src/wave/wave-test-kit.ts`](../wave/wave-test-kit.ts.md)
+- [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentSession`](#interface-AgentSession) | type | ×8 | ×21 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
+| [`AgentSession`](#interface-AgentSession) | type | ×10 | ×24 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`CHARS_PER_TOKEN`](#interface-CHARS_PER_TOKEN) | constant | ×5 | ×5 | Estimated characters per token: the factory's one token estimate, no tokenizer runs. | `packages/agent-factory/src/agents/agent-contexts.ts:13` |
 | [`ContextPartRecord`](#interface-ContextPartRecord) | type | ×4 | ×17 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
 | [`contextPart`](#interface-contextPart) | function | ×3 | ×7 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
@@ -69,7 +71,7 @@ Facts:
 
 <a id="interface-AgentSession"></a>
 
-**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×8 files · ×21 uses
+**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×10 files · ×24 uses
 
 ```ts
 export type AgentSession

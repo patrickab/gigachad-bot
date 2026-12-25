@@ -52,12 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelWave`](#interface-cancelWave) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-cancel.ts:20-37` |
-| [`cancelWaveWork`](#interface-cancelWaveWork) | function | ×1 | ×1 | The work of a wave whose stage is `cancelled` already: its scouts and tasks cancelled, a conflict task's move of its… | `packages/agent-factory/src/wave/wave-cancel.ts:43-64` |
+| [`cancelWave`](#interface-cancelWave) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-cancel.ts:21-42` |
+| [`cancelWaveWork`](#interface-cancelWaveWork) | function | ×1 | ×1 | The work of a wave whose stage is `cancelled` already: its scouts and tasks cancelled, a conflict task's move of its… | `packages/agent-factory/src/wave/wave-cancel.ts:48-69` |
 
 <a id="interface-cancelWave"></a>
 
-**`cancelWave`** · `packages/agent-factory/src/wave/wave-cancel.ts:20-37` · function · ×1 files · ×1 uses
+**`cancelWave`** · `packages/agent-factory/src/wave/wave-cancel.ts:21-42` · function · ×1 files · ×1 uses
 
 ```ts
 export async function cancelWave(waveId: string, env: RunnerEnv | undefined): Promise<{ wave: WaveView }>
@@ -65,7 +65,7 @@ export async function cancelWave(waveId: string, env: RunnerEnv | undefined): Pr
 
 <a id="interface-cancelWaveWork"></a>
 
-**`cancelWaveWork`** · `packages/agent-factory/src/wave/wave-cancel.ts:43-64` · function · ×1 files · ×1 uses
+**`cancelWaveWork`** · `packages/agent-factory/src/wave/wave-cancel.ts:48-69` · function · ×1 files · ×1 uses
 
 ```ts
 export async function cancelWaveWork(id: string, env?: RunnerEnv): Promise<string[]>

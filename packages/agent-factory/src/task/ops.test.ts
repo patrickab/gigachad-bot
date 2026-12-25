@@ -1,19 +1,25 @@
 /**
  * The task operations of `ops.ts` over a fake `OpsDeps`: each expected failure is `{ ok: false }`, each operation has
- * one success. Commands that need git run real git in throwaway repos in a temp dir.
+ * one success. Commands that need git run real git in throwaway repos in a temp dir. The task's signal is tested through
+ * the task session of a Pi process (`pi/task-session.ts`) with a fake `pi` that writes the session file as Pi does.
  */
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadTaskFiles } from "../base/config.ts";
 import { landHooksDir, type LandHook } from "./land-hook.ts";
 import { applyReviewed, askSupervisor, cancelTask, endRound, finishMerge, openRun, newTaskSession, pipelineSteps, record, resumeAnswered, resumeTask, routeMessage, startTask, type CoderMessage, type OpsDeps } from "./ops.ts";
-import { CommandRunner } from "../base/run.ts";
+import { CommandRunner, timedOut } from "../base/run.ts";
 import { runRound } from "./pipeline.ts";
 import { readAgentContexts, recordContext } from "../agents/agent-contexts.ts";
-import { until } from "./core-test-kit.ts";
+import { AGENT_ROLE_ENV } from "../agents/agent-roles.ts";
+import { createTaskSession } from "../pi/task-session.ts";
+import { TASK_ID_VALUE } from "./launch.ts";
+import { TASK_SESSION_ENV } from "./session-inbox.ts";
+import { taskChangedPath, writeTask } from "./tasks.ts";
+import { assignAgentValues, until } from "./core-test-kit.ts";
 import type { Settings, State } from "../answers.ts";
 import { type Task, type TaskAgents } from "./state.ts";
 import { restoreEnv, TASK_AGENTS } from "./core-test-kit.ts";
@@ -79,6 +85,7 @@ function fake(cwd: string) {
     hasPendingMessages: () => false,
     sessionId: () => "ops-test",
     contextSession: () => ({ dir: join(scratch, `sessions-${counter}`), id: "ops-test" }),
+    taskRecord: async () => undefined,
     wave: async () => null,
     retitle: async () => undefined,
   };
@@ -364,6 +371,117 @@ describe("askSupervisor and resumeAnswered", () => {
     resumeAnswered(pi.deps, pi.deps.session.snapshot!);
     expect(pi.entries.slice(5)).toEqual([{ customType: "factory-state", data: { state: "running", round: 1, reason: "answer" } }]);
     expect(pi.deps.session.snapshot).toMatchObject({ state: "running", round: 1, runFirstRound: 1 });
+  });
+});
+
+describe("the task's signal in a Pi process", () => {
+  const TASK_ID = "abc10000-0000-4000-8000-000000000001";
+
+  /** The task session of a factory pi in `cwd`. Each write to its session file removes the task's marker: one that exists was written after the last entry. */
+  function piProcess(cwd: string) {
+    const sessionPath = join(scratch, `pi-${counter}.jsonl`);
+    const branch: { type: string; customType?: string; data?: any }[] = [];
+    const tools = new Map<string, any>();
+    const append = (entry: (typeof branch)[number]) => {
+      rmSync(taskChangedPath(TASK_ID), { force: true });
+      branch.push(entry);
+      appendFileSync(sessionPath, `${JSON.stringify(entry)}\n`);
+    };
+    const pi = {
+      registerTool: (tool: { name: string }) => tools.set(tool.name, tool),
+      appendEntry: (customType: string, data: unknown) => append({ type: "custom", customType, data }),
+      sendUserMessage: () => undefined,
+      sendMessage: () => undefined,
+      setModel: async () => true,
+    };
+    const ctx = {
+      cwd,
+      isIdle: () => true,
+      hasPendingMessages: () => false,
+      ui: {
+        setStatus: () => undefined,
+        notify: (text: string) => {
+          throw new Error(text);
+        },
+      },
+      modelRegistry: { find: (provider: string, id: string) => ({ provider, id }), hasConfiguredAuth: () => true },
+      sessionManager: { getSessionId: () => `session-${TASK_ID}`, getSessionFile: () => sessionPath, getBranch: () => branch },
+    };
+    return {
+      session: createTaskSession(pi as never, () => undefined),
+      ctx: ctx as never,
+      append,
+      answer: (text: string) => append({ type: "message", message: { role: "assistant", content: [{ type: "text", text }] } } as never),
+      call: (name: string, params: unknown) => tools.get(name).execute("call", params, undefined, undefined, ctx),
+      lastState: () => branch.findLast((entry) => entry.customType === "factory-state")?.data.state as State,
+    };
+  }
+
+  test("every recorded state, question, note, timeout and result moves the task's marker once it can be read in the log, a message does not", async () => {
+    const savedHome = process.env.PI_CODING_AGENT_DIR;
+    process.env.PI_CODING_AGENT_DIR = join(scratch, `agent-${counter}`);
+    const unassign = assignAgentValues({ [TASK_SESSION_ENV]: "1", [AGENT_ROLE_ENV]: "coder", [TASK_ID_VALUE]: TASK_ID });
+    try {
+      await writeTask({ id: TASK_ID, repo, branch: "task", title: "Add task file", sessionId: `session-${TASK_ID}`, sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t", plan: null, wave: null, origin: null, start: "" });
+      const worktree = addTaskWorktree();
+      const { session, ctx, append, answer, call, lastState } = piProcess(worktree);
+      const isSignalled = () => existsSync(taskChangedPath(TASK_ID));
+      const message = async () => {
+        await session.input({ text: "a message" } as never, ctx);
+        await session.beforeAgentStart({ messageType: "user", systemPromptOptions: { sections: {} } } as never, ctx);
+      };
+      /** Pi writes the entries of a turn's end after the handler that returned them. */
+      const endTurn = async (outcome = "completed") => {
+        const { entries = [] } = (await session.beforeSettle({ outcome, entries: [] } as never, ctx)) ?? {};
+        for (const entry of entries) append(entry as never);
+        expect(isSignalled()).toBe(false);
+      };
+
+      await session.sessionStart(ctx);
+      await session.command(`start ${payload()}`, ctx);
+      expect([lastState(), isSignalled()]).toEqual(["running", true]);
+
+      answer("I look at the code.");
+      expect(isSignalled()).toBe(false);
+
+      await call("factory_note", { kind: "risk", text: "a risk" });
+      expect(isSignalled()).toBe(true);
+
+      answer("I ask.");
+      timedOut("the review", 1000);
+      expect(isSignalled()).toBe(true);
+
+      await call("factory_ask_supervisor", { question: "Which table?" });
+      expect([lastState(), isSignalled()]).toEqual(["waiting_answer", true]);
+
+      answer("I stop.");
+      await message();
+      expect([lastState(), isSignalled()]).toEqual(["running", true]);
+
+      await endTurn("error");
+      expect(lastState()).toBe("blocked");
+      await session.settled({ aborted: false } as never, ctx);
+      expect(isSignalled()).toBe(true);
+
+      await message();
+      writeFileSync(join(worktree, "task.txt"), "work\n");
+      await endTurn();
+      session.agentStart(ctx);
+      expect(isSignalled()).toBe(true);
+
+      answer("feat: add the task file");
+      await endTurn();
+      expect(lastState()).toBe("merging");
+      await session.settled({ aborted: false } as never, ctx);
+      expect(isSignalled()).toBe(true);
+
+      await until(() => lastState() === "done");
+      expect([gitIn(repo, "show", "main:task.txt"), isSignalled()]).toEqual(["work", true]);
+    } finally {
+      unassign();
+      if (savedHome === undefined) delete process.env.PI_CODING_AGENT_DIR;
+      else process.env.PI_CODING_AGENT_DIR = savedHome;
+    }
   });
 });
 

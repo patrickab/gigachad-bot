@@ -2,28 +2,23 @@
 
 Connects a factory process to the machine's Pi engine, the service that runs agent threads.
 
-Threads on this engine are the ones the gigachad app can list. Transcripts and workspace lands use the engine when it is configured, and the tool server also without configuration, as long as the engine's service already runs; ordinary agents use it only when the machine opts in, and otherwise run on Pi in pi-slot hosts.
+Threads on this engine are the ones the gigachad app can list. The tool server, supervisor threads and transcripts use the engine whenever it is configured; ordinary agents use it only when the machine opts in, and otherwise run on Pi in pi-slot hosts.
 
 Consumes:
 - The `engine` key of the machine's agent configuration, `<factory home>/agents.yaml`
-- harness-bridge's Pi connection, which with the key starts the engine service when none runs
+- harness-bridge's Pi connection, which starts the engine service when none runs
 
 Provides:
-- One connection per process of a configured engine, or null when it is unconfigured or unreachable; it does not throw for an unreachable engine
-- For the tool server without the key: the service that runs at harness-bridge's default place, or null when none answers within 5 seconds
+- One connection per process, or null when the engine is unconfigured or unreachable; it does not throw for an unreachable engine
 - A separate answer for agents, null unless `engine.agents` is true
 
-Invariants:
-- Without the `engine` key no service is started or replaced, at the connect or at a later reconnect
-
 State:
-- The configured connection and what was already logged are kept in module variables for the life of the process
+- The connection and what was already logged are kept in module variables for the life of the process
 
 Facts:
-- A failed configured connection is cached as null: the process does not try again
+- A failed connection is cached as null: the process does not try again
 - A missing configuration is not cached: it is read again on the next call
 - The state dir must stay harness-bridge's default for gigachad to list the threads
-- A connection whose service ended is opened again by harness-bridge at the next call
 
 ## Directory
 
@@ -39,6 +34,7 @@ Facts:
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
+- [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
@@ -51,7 +47,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`agentEngine`](#interface-agentEngine) | function | ×6 | ×8 | The engine agents run on as threads: null unless `engine.agents` is true and the engine is reached. | `packages/agent-factory/src/base/engine.ts:24-31` |
-| [`connectEngine`](#interface-connectEngine) | function | ×3 | ×3 | The engine of this process; null when it is not configured or cannot be reached. | `packages/agent-factory/src/base/engine.ts:40-50` |
+| [`connectEngine`](#interface-connectEngine) | function | ×4 | ×4 | The engine of this process; null when it is not configured or cannot be reached. | `packages/agent-factory/src/base/engine.ts:40-50` |
 
 <a id="interface-agentEngine"></a>
 
@@ -65,7 +61,7 @@ The engine agents run on as threads: null unless `engine.agents` is true and the
 
 <a id="interface-connectEngine"></a>
 
-**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:40-50` · function · ×3 files · ×3 uses
+**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:40-50` · function · ×4 files · ×4 uses
 
 ```ts
 export function connectEngine(log: (line: string) => void): Promise<Engine | null>

@@ -14,7 +14,7 @@ import { planNameOf } from "../wave/wave-store.ts";
 import { proofsDir, proofView } from "../central/central.ts";
 import { ownerNotesPath } from "./owner-notes.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
-import { isPlanLanded } from "./plan-store.ts";
+import { isPlanLanded, isPlanLanding } from "./plan-store.ts";
 import { liveWaveRunners, appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
 
 useCoreFixture();
@@ -217,6 +217,26 @@ describe("plans.finish on a landing stop", () => {
     await finish(plan);
     const entries = (await markdownOf()).match(/ENTRY-w\d/g);
     expect(entries).toEqual(["ENTRY-w4", "ENTRY-w1", "ENTRY-w2"]);
+  });
+
+  test("a cancelled wave lands the plan again: its own commit stays a landing, one made by hand on the target is none", async () => {
+    const { plan } = await approvedPlanStore(await registeredRepo());
+    commit(plan.worktree, "planned.txt", "planned\n");
+    await endedWave(plan, "w1", "merged");
+    const { commit: landed } = await finish(plan);
+    await endedWave(plan, "w2", "cancelled");
+    await finish(plan);
+    expect(await isPlanLanding(plan.repo, landed)).toBe(true);
+
+    const madeByHand = commit(plan.repo, "by-hand.txt", "by hand\n");
+    git(plan.worktree, "merge", "-q", "--ff-only", plan.target);
+    for (const name of ["w3", "w4"]) {
+      await endedWave(plan, name, "cancelled");
+      await finish(plan);
+      expect((await readPlanState(plan.plan))!.landed?.commit).toBe(madeByHand);
+      expect(await isPlanLanded(plan.plan)).toBe(true);
+      expect(await isPlanLanding(plan.repo, madeByHand)).toBe(false);
+    }
   });
 
   // The hook's parent is `flock` or git, whose parent is the process that lands.

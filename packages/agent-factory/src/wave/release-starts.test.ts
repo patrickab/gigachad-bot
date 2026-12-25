@@ -61,7 +61,7 @@ type Execute = (id: string, params: unknown, signal: undefined, onUpdate: undefi
 
 /** What a chat in `repo` that loaded the plugin from the release at `root` calls: its `factory` and `brainstorm` tools, answering their text. */
 async function openChat(root: string, repo: string) {
-  const { registerFactoryTool } = (await import(join(root, "src/pi/tool.ts"))) as typeof import("../pi/tool.ts");
+  const { registerFactoryTool } = (await import(join(root, "src/pi/register-factory-tool.ts"))) as typeof import("../pi/register-factory-tool.ts");
   const { supervisorBrainstormTool } = (await import(join(root, "src/pi/brainstorm-session.ts"))) as typeof import("../pi/brainstorm-session.ts");
   const { openBrainstorm } = (await import(join(root, "src/plan/brainstorm.ts"))) as typeof import("../plan/brainstorm.ts");
   let execute: Execute | undefined;

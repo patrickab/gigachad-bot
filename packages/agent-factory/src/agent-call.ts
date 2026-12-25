@@ -8,7 +8,7 @@
  * - A thread record becomes the agent values' assignment file (`ASSIGNMENT_ENV`), so `agentValue()` reads what a Pi
  *   agent reads; the record's or binding's workspace is the cwd
  * - A session with neither, or a tool outside the caller's role's tool list, answers `isError`
- * - Its own entry, not `cli.ts`: the table loads Pi's runtime, which would slow every other CLI call
+ * - Its own entry, not `cli.ts`: no other CLI call needs the tool table and what it loads
  */
 import { readSupervisorBinding, readThreadRecord, threadRecordPath } from "./agents/tool-server.ts";
 import { errorText } from "./base/util.ts";

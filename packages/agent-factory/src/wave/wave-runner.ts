@@ -7,6 +7,8 @@
  * - Never rests while a background job (an orchestrator turn, a task review) runs, and awaits them before it ends
  * - A started wave not yet final reports a move of its repository's target or of its own central branch through
  *   `targetMoved`, whose detached run syncs every branch below; a failure is only logged, it never stops the wave's own step
+ * - Ends without a word only when its own wave was removed; a record the plan stage of a final wave misses is noted to the
+ *   supervisor once and the wave rests (`landPlanOrNote`), as looking again brings none back
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
  *   proof's end pokes it
  * - The process's composition root: it hands its stages what lies above wave (`callFactoryTool`, the plan's steps: points, closing minors task,
@@ -18,8 +20,8 @@ import { afterLook, pokeQueuedAfter, startQueuedWave } from "./wave-queue.ts";
 import { cancelWaveWork } from "./wave-cancel.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { errorText, FactoryError, isBusy } from "../base/util.ts";
-import { awaitsWaveRuling, waveRests, waveFinal, waveTasksMerged, type WaveFold } from "./wave-record.ts";
-import { clearPoke, lockWave, waveLockPath, wavePokePath, appendWaveEvents, readWave } from "./wave-store.ts";
+import { awaitsWaveRuling, waveRests, waveFinal, waveTasksMerged, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePokePath, appendWaveEvents, readWave } from "./wave-store.ts";
 import { unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
 import { targetMoved } from "../central/central.ts";
@@ -52,6 +54,8 @@ const HAND_WAIT_MS = 10_000;
 /** How often a running review looks at the log for a stage change. */
 const STAGE_POLL_MS = 250;
 
+const isNotFound = (error: unknown): boolean => error instanceof FactoryError && error.code === "not_found";
+
 /**
  * Runs `act` while watching the wave's log: once the wave left `stage` (a `waves.add` moved it back to `building`,
  * the wave was removed) the running commands are killed, so the step ends at once; its stage change then loses its
@@ -65,7 +69,7 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
       if (done) return;
       const now = await readWave(id).then(
         (file) => file.fold.stage,
-        (error: unknown) => (error instanceof FactoryError && error.code === "not_found" ? "removed" : stage),
+        (error: unknown) => (isNotFound(error) ? "removed" : stage),
       );
       if (now !== stage) {
         log(id, `the wave left ${stage} (${now}): stopping the running step`);
@@ -96,12 +100,13 @@ interface ReportedSync {
  * and waits instead of resting while that landing waits on uncommitted files of the target's checkout (nothing pokes it).
  */
 async function step(id: string, reported: ReportedSync): Promise<Next> {
-  const { fold, events } = await readWave(id);
+  const wave = await readWave(id);
+  const { fold, events } = wave;
   if (fold.stage === "queued") return (await startQueuedWave(id)) ? "again" : "rest";
   if (waveTasksMerged(fold.stage) || waveFinal(fold.stage)) {
     for (const failure of await pokeQueuedAfter(id, process.env)) log(id, `poking a queued wave failed: ${failure}`);
   }
-  const isLandingWaiting = waveFinal(fold.stage) && (await landFinishedPlan(fold, callFactoryTool));
+  const isLandingWaiting = waveFinal(fold.stage) && (await landPlanOrNote(wave));
   if (fold.started && !waveFinal(fold.stage)) {
     const { never } = await afterLook(fold);
     if (never !== null) {
@@ -131,6 +136,20 @@ async function step(id: string, reported: ReportedSync): Promise<Next> {
   // The review folder is released unless the wave goes on to merge, also when the runner is stopping.
   if (chosen?.to !== "merging") await releaseReviewSlot();
   return "again";
+}
+
+/** `landFinishedPlan`; a record it misses, e.g. the plan's in the brainstorm, is noted to the supervisor once and leaves nothing to wait for. */
+async function landPlanOrNote({ fold, events }: WaveFile): Promise<boolean> {
+  try {
+    return await landFinishedPlan(fold, callFactoryTool);
+  } catch (error) {
+    if (fold.plan === null || !isNotFound(error)) throw error;
+    const text = `plan ${planNameOf(fold.plan)} cannot land: ${errorText(error)}`;
+    log(fold.id, text);
+    const isNoted = events.some((event) => event.kind === "note" && event.text === text);
+    if (!isNoted) await noteToSupervisor(fold.id, text, null, "plan_failed");
+    return false;
+  }
 }
 
 /** The repository target the wave's central branch descends from: its plan's target, else its own. */
@@ -206,6 +225,9 @@ async function takeLock(id: string): Promise<boolean> {
   }
 }
 
+/** Whether the wave's own record was removed. */
+const isWaveGone = (id: string): Promise<boolean> => readWave(id).then(() => false, isNotFound);
+
 /** Runs the wave until it rests (or the runner stops); the caller holds the lock. */
 async function drive(id: string, reported: ReportedSync): Promise<void> {
   while (!stopping) {
@@ -216,7 +238,7 @@ async function drive(id: string, reported: ReportedSync): Promise<void> {
     } catch (error) {
       log(id, `step: ${errorText(error)}`);
       // A removed wave has nothing left to drive.
-      if (error instanceof FactoryError && error.code === "not_found") return;
+      if (await isWaveGone(id)) return;
       next = "wait";
     }
     // A background job still runs: its end pokes the wave, so the runner waits for it instead of resting.

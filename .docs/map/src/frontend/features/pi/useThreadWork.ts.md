@@ -23,12 +23,12 @@ The factory work of an agent thread, for the Pi tab's factory part (./useThreadF
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWork`](#interface-useThreadWork) | function | ×2 | ×2 | The factory work recorded under any id of thread `threadId`; empty for a thread that supervises none. | `src/frontend/features/pi/useThreadWork.ts:59-81` |
+| [`useThreadWork`](#interface-useThreadWork) | function | ×2 | ×2 | The factory work recorded under any id of thread `threadId`; empty for a thread that supervises none. | `src/frontend/features/pi/useThreadWork.ts:57-79` |
 | [`ThreadWork`](#interface-ThreadWork) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWork.ts:14-28` |
 
 <a id="interface-useThreadWork"></a>
 
-**`useThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:59-81` · function · ×2 files · ×2 uses
+**`useThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:57-79` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadWork(threadId: string): ThreadWork

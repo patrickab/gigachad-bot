@@ -42,14 +42,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryHome`](factory/FactoryHome.tsx.md#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:63-80` |
+| [`FactoryHome`](factory/FactoryHome.tsx.md#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:64-81` |
 | [`TaskScreen`](factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:38-105` |
 | [`WaveRow`](factory/FactoryRows.tsx.md#interface-WaveRow) | function | ×1 | ×2 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:25-42` |
 | [`WaveScreen`](factory/WaveScreen.tsx.md#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:39-99` |
 | [`isWaveFinal`](factory/FactoryRows.tsx.md#interface-isWaveFinal) | constant | ×1 | ×2 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:16` |
-| [`useFactoryRepo`](factory/FactoryHome.tsx.md#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:48-61` |
+| [`useFactoryRepo`](factory/FactoryHome.tsx.md#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:49-62` |
 
-**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:63-80` · function · ×1 files · ×1 uses
+**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:64-81` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryHome()
@@ -64,7 +64,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string })
 **`WaveRow`** · `src/frontend/features/mobile/factory/FactoryRows.tsx:25-42` · function · ×1 files · ×2 uses
 
 ```tsx
-export function WaveRow({ wave }: { wave: FactoryWave })
+export function WaveRow({ wave }: { wave: FactoryWaveRow })
 ```
 
 **`WaveScreen`** · `src/frontend/features/mobile/factory/WaveScreen.tsx:39-99` · function · ×1 files · ×1 uses
@@ -79,7 +79,7 @@ export function WaveScreen({ repo, waveId }: { repo: string; waveId: string })
 export const isWaveFinal
 ```
 
-**`useFactoryRepo`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:48-61` · function · ×1 files · ×1 uses
+**`useFactoryRepo`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:49-62` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useFactoryRepo()

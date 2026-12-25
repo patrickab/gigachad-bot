@@ -2,15 +2,19 @@
  * The task's runner (`runner.ts`) with the kit's fake `pi` in a real pi-slot host. Most tests run its command in this
  * process (`runHere`); what only a process of its own shows (a real signal, its exit code, the detached start) starts one.
  */
-import { describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { describe, expect, spyOn, test } from "bun:test";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseDir, fakeRecord, git, ID_1, ID_2, makeRepo, noted, stateOf, TASK_AGENTS, until, useCoreFixture } from "./core-test-kit.ts";
+import { sessionFile } from "../agents/agent-runs.ts";
 import { readAgentContexts } from "../agents/agent-contexts.ts";
 import { sendCommand } from "./launch.ts";
-import { lookPiSlots } from "../pool/pi-slots.ts";
+import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
+import { saveDeadTaskWork } from "./merge.ts";
 import { runTaskCommand, taskLaunch } from "./runner.ts";
-import { lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "./tasks.ts";
+import * as sessionInbox from "./session-inbox.ts";
+import { CHECK_INTERVAL_MS } from "./thread-task.ts";
+import { lockTask, signalTaskChanged, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "./tasks.ts";
 
 useCoreFixture();
 
@@ -26,13 +30,13 @@ async function task(): Promise<TaskRecord & { inbox: string }> {
 }
 
 /** A runner for `message` (default: the task's start), its fake `pi` playing `script` (null: the command's own steps). */
-function startRunner(c: TaskRecord & { inbox: string }, script: string[] | null, message = c.start) {
+function startRunner(c: TaskRecord & { inbox: string }, script: string[] | null, message = c.start!) {
   const env = { ...process.env, FAKE_PI_SCRIPT: script === null ? undefined : JSON.stringify(script) };
   return Bun.spawn(["bun", RUNNER, c.id, c.sessionDir, c.sessionId, c.inbox, "coder", message], { env, stdout: "pipe", stderr: "pipe" });
 }
 
 /** The same command run by `runTaskCommand` in this process, which saves loading the runner's modules in a new one; its exit code. */
-function runHere(c: TaskRecord & { inbox: string }, script: string[] | null, message = c.start): Promise<number> {
+function runHere(c: TaskRecord & { inbox: string }, script: string[] | null, message = c.start!): Promise<number> {
   if (script === null) delete process.env.FAKE_PI_SCRIPT;
   else process.env.FAKE_PI_SCRIPT = JSON.stringify(script);
   return runTaskCommand(c.id, c.sessionDir, c.sessionId, c.inbox, "coder", message);
@@ -75,6 +79,37 @@ describe("runner", () => {
     expect(launches[0]!.parts.every((part) => part.stable && part.text !== "")).toBe(true);
   }, 60_000);
 
+  test("streamed events cause no read of the session's state; a state recorded and signalled after them ends the run before the slow tick", async () => {
+    const streamedEventCount = 20;
+    const c = await task();
+    const stateReads = spyOn(sessionInbox, "readFactoryStates");
+    try {
+      const stream = Array.from({ length: streamedEventCount }, () => ["appended", "wait"]).flat();
+      const run = runHere(c, ["task", "answer", "run", "running", "wait", ...stream, "merging", "settle"]);
+      await until(() => noted("state").includes("running"));
+      const readsBeforeStream = stateReads.mock.calls.length;
+      await until(() => noted("state").includes("merging"));
+      // What is left is the start of the run and the slow tick.
+      expect(stateReads.mock.calls.length - readsBeforeStream).toBeLessThan(streamedEventCount / 2);
+
+      // Pi is idle and the task merges: only the slow tick still reads, so the next one is a whole interval away.
+      await until(() => noted("settled").length === 1);
+      await Bun.sleep(CHECK_INTERVAL_MS / 4);
+      const readsAtIdle = stateReads.mock.calls.length;
+      await until(() => stateReads.mock.calls.length > readsAtIdle);
+      const readsAtTick = stateReads.mock.calls.length;
+      const recordedAtMs = Date.now();
+      const blocked = { type: "custom", customType: "factory-state", timestamp: new Date().toISOString(), data: { state: "blocked", round: 1, reason: "gates" } };
+      appendFileSync((await sessionFile({ dir: c.sessionDir, id: c.sessionId }))!, `${JSON.stringify(blocked)}\n`);
+      signalTaskChanged(c.id);
+      await until(() => stateReads.mock.calls.length > readsAtTick);
+      expect(Date.now() - recordedAtMs).toBeLessThan(CHECK_INTERVAL_MS / 2);
+      expect(await run).toBe(0);
+    } finally {
+      stateReads.mockRestore();
+    }
+  }, 30_000);
+
   test("a prompt pi did not handle as a command (no factory plugin): exits 1 and frees the slot", async () => {
     const c = await task();
     expect(await startRunner(c, ["answer:started", "run", "settle"]).exited).toBe(1);
@@ -98,6 +133,27 @@ describe("runner", () => {
     appendFileSync(c.inbox, `${JSON.stringify({ text: "use spaces" })}\n`);
     expect(await runHere(c, script, "go on")).toBe(0);
     expect(noted("coder")).toEqual(["use tabs", "use spaces"]);
+  }, 20_000);
+
+  test("work an index.lock kept from being committed is on the branch after the next lease of its folder", async () => {
+    const c = await task();
+    restingIn(c, "blocked");
+    const run = runHere(c, ["answer:started", "run", "running", "fix", "followup", "blocked", "settle"], "go on");
+    await until(() => noted("state").includes("running"));
+    const { dir } = (await lookPiSlots()).slots[0]!.slot;
+    await until(() => existsSync(join(dir, "fix.txt")));
+    const indexLock = join(git(dir, "rev-parse", "--absolute-git-dir"), "index.lock");
+    writeFileSync(indexLock, "");
+    appendFileSync(c.inbox, `${JSON.stringify({ text: "finish" })}\n`);
+    expect(await run).toBe(0);
+    expect(await isEverySlotFree()).toBe(true);
+
+    rmSync(indexLock);
+    const next = (await acquireSlot({ repo: c.repo, checkout: { commit: "main" }, owner: { kind: "wave", id: "w1" }, prefer: dir, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;
+
+    expect(next.slot.dir).toBe(dir);
+    expect(git(c.repo, "show", `refs/heads/${c.branch}:fix.txt`)).toBe("fixed in round 1");
+    await next.release();
   }, 20_000);
 
   // SIGTERM reaches a real process; SIGINT only its handler here, in this process.

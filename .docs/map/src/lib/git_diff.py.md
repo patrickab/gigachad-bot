@@ -18,7 +18,6 @@ Invariants:
 - Editable diffs refuse paths that leave the folder or pass through a symlink
 
 Facts:
-- A patch shows bytes that are not UTF-8 as replacement characters, while file listings raise on them
 - The stamp needs the HEAD commit: a partial commit or a soft or mixed reset changes a file's patch without writing the file
 - A deleted file's stamp is the HEAD commit alone, empty before the first commit
 - Limiting the status to one file hides staged renames, so a file that looks added triggers a full scan

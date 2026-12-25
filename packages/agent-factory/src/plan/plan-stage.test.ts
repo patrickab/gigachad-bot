@@ -58,8 +58,8 @@ describe("landFinishedPlan and the plan's minor findings", () => {
 
   const minor = (waveId: string, text: string): Point => ({ id: text, kind: "minor", state: "open", text, file: "a.ts", line: 1, waveId, wave: "p/specification-1", task: "a", why: null });
 
-  /** An approved plan `p` whose only wave merged and left two open minor points. */
-  async function endedPlan(name: string): Promise<{ repo: string; store: string; waveId: string }> {
+  /** An approved plan `p` whose first wave merged, after `beforeMerge`, and left two open minor points. */
+  async function endedPlan(name: string, beforeMerge?: (repo: string) => Promise<void>): Promise<{ repo: string; store: string; waveId: string }> {
     process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
     const repo = join(caseDir, name);
     mkdirSync(repo);
@@ -76,6 +76,7 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     const plan = (await readPlanState(store))!;
     commit(plan.worktree, "landed.txt", "landed\n", "feat: a");
     const [wave] = await listWaves({ repo });
+    await beforeMerge?.(repo);
     await appendWaveEvent(wave.declaration.id, { kind: "stage", stage: "merged", reason: null });
     await appendPoints(store, [minor(wave.declaration.id, "m1"), minor(wave.declaration.id, "m2")]);
     return { repo, store, waveId: wave.declaration.id };
@@ -171,6 +172,20 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     const { events } = await readWave(servingId);
     // The landing notes its own failed approval too: only the opening tells the plan stage's note from it.
     expect(events.filter((event) => event.kind === "note" && event.by === "plan_failed" && event.text.startsWith("the approval of plan p failed"))).toHaveLength(1);
+  });
+
+  test("a plan whose specification was moved onto another wave with waves.update lands once that wave merged", async () => {
+    const { repo, store, waveId } = await endedPlan("moved", async (repo) => {
+      const { logs } = await openBrainstorm(repo);
+      const { id: moved } = await logs.specification.add({ plan_name: "p", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
+      await startApprovedPlan(repo, "p", {});
+      const [serving, own] = await listWaves({ repo });
+      await appendWaveEvent(own.declaration.id, { kind: "stage", stage: "cancelled", reason: null });
+      await callAction("waves.update", { id: serving.declaration.id, specifications: [...serving.fold.specifications!, moved] });
+    });
+    await land(waveId);
+    expect((await readPlanState(store))!.stage).toBe("landed");
+    expect(await listWaves({ repo })).toHaveLength(2);
   });
 
   /** Makes `repo` a git repository with a commit of `factory.yaml` and registers it. */

@@ -2,15 +2,22 @@
  * The factory's own list of tasks, kept outside any Pi session: one JSON file per task, `<factoryHome>/tasks/<id>.json`.
  * - The task lock `<id>.lock` (`lock.ts`): whoever checks a task's state and then acts on it holds it, and a spawned
  *   runner holds it until it exits
- * - `taskStart` reads a task's start command from the record or from `<id>.start` beside it; nothing here writes that file
+ * - The marker `<id>.changed` (`signalTaskChanged`, contract task-records): whoever records news in a task's log rewrites
+ *   it after the entry, so a watch of `tasksDir()` hears of it without watching session files
+ * - A task's start command lies in `<id>.start` (`writeTaskStart`, before the record), so listings never parse it; an
+ *   older record still holds it inline. `taskStart` reads both, `scripts/migrate-task-starts.ts` moves the old ones
+ * - The task index `index/records.jsonl` (contract task-records) keeps what never changes in a record, so a reader chooses
+ *   its records before it reads any. It is only a cache, filled by `indexedTasks` without a lock: a task twice in it does
+ *   no harm, one missing from it is read again, and only tasks still stored are taken from it
  */
 import type { TaskRole } from "../answers.ts";
-import { readdir, readFile, rm } from "node:fs/promises";
+import { writeFileSync } from "node:fs";
+import { appendFile, mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { userInfo } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { lockFile } from "../base/lock.ts";
 import { factoryHome } from "../base/settings.ts";
-import { byId, errorText, FactoryError, ifMissing, nonEmpty, writeAtomic } from "../base/util.ts";
+import { byId, errorText, FactoryError, ifMissing, nonEmpty, readJsonl, writeAtomic } from "../base/util.ts";
 
 export interface TaskRecord {
   id: string;
@@ -32,11 +39,8 @@ export interface TaskRecord {
   wave: string | null;
   /** The Pi session that started the task (a wave's task: the wave's), notified when it needs attention; null otherwise. */
   origin: string | null;
-  /**
-   * The `/factory start ...` command `launchTask` sent; a retry of a task without a state sends it again. Once Pi ran,
-   * the session's first user message holds the same text. Send what `taskStart` answers, not this field.
-   */
-  start: string;
+  /** The start command of a task an older release launched; a new record has none. Read it through `taskStart`. */
+  start?: string;
   /** Which system prompt the task's agent starts with, on every runner start; absent: coder. */
   role?: TaskRole;
   /** Ids of the brainstorm ideas or decisions the task comes from (`tasks.start` `from`). */
@@ -52,6 +56,9 @@ export interface TaskRecord {
 
 /** A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). */
 export type ContractStamp = { hash: string; facts: Record<string, string> };
+
+/** A line of the task index: the fields of a record that never change after its first write. */
+export type IndexedTask = Pick<TaskRecord, "id" | "origin" | "wave" | "repo">;
 
 /** The shape of `crypto.randomUUID()`: a task id never holds a path separator. */
 const TASK_ID = /^[0-9a-f-]{36}$/;
@@ -84,6 +91,10 @@ function taskPath(id: string): string {
   return join(tasksDir(), `${id}.json`);
 }
 
+function taskIndexPath(): string {
+  return join(tasksDir(), "index", "records.jsonl");
+}
+
 function taskStartPath(id: string): string {
   return join(tasksDir(), `${id}.start`);
 }
@@ -95,6 +106,23 @@ export function taskLogPath(id: string): string {
 
 export function taskLockPath(id: string): string {
   return join(tasksDir(), `${id}.lock`);
+}
+
+/** Rewritten empty after every entry of the task's log that tells its news (`signalTaskChanged`). */
+export function taskChangedPath(id: string): string {
+  return join(tasksDir(), `${id}.changed`);
+}
+
+/**
+ * Tells watchers of `tasksDir()` to read the task again; call it once the news can be read in the task's log.
+ * Never throws: the entry is recorded, a failed signal is only logged.
+ */
+export function signalTaskChanged(id: string): void {
+  try {
+    writeFileSync(taskChangedPath(id), "");
+  } catch (error) {
+    console.error(`factory: signalling the change of task ${id}: ${errorText(error)}`);
+  }
 }
 
 export async function writeTask(record: TaskRecord): Promise<void> {
@@ -114,8 +142,13 @@ export async function readTask(id: string): Promise<TaskRecord> {
   }
 }
 
-/** The task's `/factory start ...` command: the record's own `start`, else the content of `<id>.start`; an empty one counts as missing. */
-export async function taskStart(record: Pick<TaskRecord, "id"> & Partial<Pick<TaskRecord, "start">>): Promise<string> {
+/** Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without one. */
+export async function writeTaskStart(id: string, command: string): Promise<void> {
+  await writeAtomic(taskStartPath(id), command);
+}
+
+/** The task's `/factory start ...` command, sent again by a retry of a task without a state: the record's own `start`, else the content of `<id>.start`; an empty one counts as missing. */
+export async function taskStart(record: Pick<TaskRecord, "id" | "start">): Promise<string> {
   const path = taskStartPath(record.id);
   const start = nonEmpty(record.start) ?? nonEmpty(await ifMissing(readFile(path, "utf8"), ""));
   if (start === undefined) throw new FactoryError("not_found", `task ${record.id} has no start command: none in its record and none in ${path}`);
@@ -134,7 +167,7 @@ async function readTasks(ids: readonly string[]): Promise<TaskRecord[]> {
   return records.filter((record) => record !== undefined).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-/** Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`. */
+/** Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`, to choose them by origin, wave or repo `indexedTasks`. */
 export async function listTasks(repo?: string): Promise<TaskRecord[]> {
   const records = await readTasks(await storedTaskIds());
   return repo === undefined ? records : records.filter((record) => record.repo === repo);
@@ -145,6 +178,22 @@ export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, 
   return new Map((await readTasks(ids)).map((record) => [record.id, record]));
 }
 
+/** Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is left out. */
+export async function indexedTasks(): Promise<IndexedTask[]> {
+  const storedIds = await storedTaskIds();
+  const indexed = new Map((await readJsonl<IndexedTask>(taskIndexPath())).map((task) => [task.id, task]));
+  const missingRecords = await readTasks(storedIds.filter((id) => !indexed.has(id)));
+  const added = missingRecords.map(({ id, origin, wave, repo }): IndexedTask => ({ id, origin, wave, repo }));
+  if (added.length > 0) await appendToIndex(added);
+  for (const task of added) indexed.set(task.id, task);
+  return storedIds.flatMap((id) => indexed.get(id) ?? []);
+}
+
+async function appendToIndex(tasks: readonly IndexedTask[]): Promise<void> {
+  await mkdir(dirname(taskIndexPath()), { recursive: true });
+  await appendFile(taskIndexPath(), tasks.map((task) => `${JSON.stringify(task)}\n`).join(""));
+}
+
 /** The record of the task whose id is `id` or starts with it, reading only the records that match; errors as `byId`. */
 export async function taskByIdOrPrefix(id: string): Promise<TaskRecord> {
   const wanted = nonEmpty(id)?.trim() ?? "";
@@ -152,16 +201,18 @@ export async function taskByIdOrPrefix(id: string): Promise<TaskRecord> {
   return byId(await readTasks(matchingIds), (task) => task.id, wanted, "task");
 }
 
-/** The record of the task whose Pi session is `sessionId`. */
+/** The record of the task whose Pi session is `sessionId`. Reads every record: for a user's own Pi, which knows no task id; else `readTask`. */
 export async function sessionTask(sessionId: string): Promise<TaskRecord | undefined> {
   return (await listTasks()).find((task) => task.sessionId === sessionId);
 }
 
-/** Removes the record, its runner log and its lock. The branch and session file stay. */
+/** Removes the record, its start command, its runner log, its lock and its marker. The branch and session file stay. */
 export async function removeTask(id: string): Promise<void> {
   await rm(taskPath(id), { force: true });
+  await rm(taskStartPath(id), { force: true });
   await rm(taskLogPath(id), { force: true });
   await rm(taskLockPath(id), { force: true });
+  await rm(taskChangedPath(id), { force: true });
 }
 
 /** Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. */

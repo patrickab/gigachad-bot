@@ -4,7 +4,8 @@
  * - A failed step runs once more; failing, then passing, it counts as passed and `flaky`. No rerun after exit
  *   `INFRA_EXIT`, a kill or a timeout, nor for a step whose trailer (`rerunsTrailer`, last output line) says it reran itself
  * - Each run books its cores (`coreRequest`) and is measured for `recordAs` through `runBooked` of `pool/core-budget.ts`,
- *   which alone decides that a run inside a booked command does neither
+ *   which alone decides that a run inside a booked command does neither. A run on the change's own tests is recorded
+ *   under a name of its own (`recordedName`), as its size says nothing about the same step's full run
  * - Before its first step a run refreshes the packages of its root when that is a pi-slot folder (`refreshSlotPackages`),
  *   so a lockfile changed since the folder was prepared never runs the gates on old `node_modules`
  * - Throws only for an empty root, its own git failure or a failed package refresh; a failing command is a verdict
@@ -129,6 +130,9 @@ export function innerReruns(output: string): { flaky: string[]; failing: string[
   const failing = [...new Set(names(record.reran))].slice(0, MAX_NAMES);
   return { flaky, failing, reran: flaky.length > 0 || failing.length > 0 };
 }
+
+/** Asks a test gate for the changed test files alone (contract task-gate-env). */
+const OWN_TESTS_ENV = "FACTORY_OWN_TESTS";
 
 /** At most this many names are recorded for one step. */
 const MAX_NAMES = 20;
@@ -263,6 +267,12 @@ function coreRequest(argv: string[], { gatesQueue, recordAs: { kind } }: GateTre
   return { use: isFullSuite ? "suite" : "probe", by };
 }
 
+/** The name a step's run is recorded under and sized by; `env` is what the run gets, so one that lost its change variables counts as the full run it is. */
+function recordedName(argv: string[], env: Record<string, string>): string {
+  const command = argv.join(" ");
+  return env[OWN_TESTS_ENV] === undefined ? command : `${OWN_TESTS_ENV}=${env[OWN_TESTS_ENV]} ${command}`;
+}
+
 /** One step, once more when it failed and may (`rerunnable`), did not rerun inside and `stop` allows. */
 async function runStep(argv: string[], tree: GateTree, onStart: (at: string) => void): Promise<{ result: CommandResult; flaky: string[] | null }> {
   const { wave, plan, task } = tree.recordAs;
@@ -272,8 +282,8 @@ async function runStep(argv: string[], tree: GateTree, onStart: (at: string) => 
     return tree.exec(...call);
   };
   const onBooked = ({ gotAt }: CoreBooking) => onStart(gotAt);
-  const options = { cwd: tree.root, exec, stop: tree.stop, onBooked, command: argv.join(" "), subject: { wave, plan, task, agent: null } };
-  const run = () => withChangeEnv(tree, (env) => runBooked(argv, coreRequest(argv, tree), { ...options, env }));
+  const options = { cwd: tree.root, exec, stop: tree.stop, onBooked, subject: { wave, plan, task, agent: null } };
+  const run = () => withChangeEnv(tree, (env) => runBooked(argv, coreRequest(argv, tree), { ...options, env, command: recordedName(argv, env) }));
   const first = await run();
   const inner = innerReruns(first.output);
   if (passed(first)) return { result: first, flaky: inner.flaky.length > 0 ? inner.flaky : null };
@@ -303,5 +313,5 @@ async function taskGateEnv(tree: GateTree, base: () => Promise<string>, file: st
   const commit = await git(tree.exec, tree.root, ["rev-parse", "--verify", `${await base()}^{commit}`]);
   const paths = await worktreeChangedPaths(tree.exec, tree.root, commit);
   await writeFile(file, paths.map((path) => `${path}\n`).join(""));
-  return { FACTORY_BASE: commit, FACTORY_CHANGED: file, ...(tree.ownTests ? { FACTORY_OWN_TESTS: "1" } : {}) };
+  return { FACTORY_BASE: commit, FACTORY_CHANGED: file, ...(tree.ownTests ? { [OWN_TESTS_ENV]: "1" } : {}) };
 }

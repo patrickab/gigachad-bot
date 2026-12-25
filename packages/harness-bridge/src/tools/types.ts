@@ -5,7 +5,7 @@
 // binds its grants for a role's `serverTools`.
 // Status lines and notices of a tool (contract `thread-features`) never reach an engine transcript: the kit hands them
 // to the consumer as the same neutral items, with origin `{ kind: "toolServer", server: <name> }`.
-import type { Engine, Json, JsonSchema, McpServer, Notice, SessionId, StatusLine } from "../contract";
+import type { Engine, InjectedContext, Json, JsonSchema, McpServer, Notice, SessionId, StatusLine } from "../contract";
 
 export type ToolServerOptions = {
   /** Name of the MCP entry in a thread's definition, and the server name a role file's `serverTools` uses. */
@@ -90,6 +90,12 @@ export type UiOnlyPart = {
   content: Json;
 };
 
+/**
+ * A wake whose agent gets more than the line its user sees: `text` whole, `summary` a wake line. `react: false` starts
+ * no turn on an idle session, unless its harness cannot take context while idle.
+ */
+export type WakeContext = Pick<InjectedContext, "text" | "summary" | "react">;
+
 export interface ToolServer {
   readonly name: string;
   /** `http://127.0.0.1:<port>` */
@@ -98,7 +104,8 @@ export interface ToolServer {
   issue(grant: { role: string; tools: readonly string[] }): ToolGrant;
   /** Drops every token bound to `session`; a session without one: no-op. */
   revoke(session: SessionId): Promise<void>;
-  wake(session: SessionId, line: string): Promise<void>;
+  /** `wake`: a line of 1 to 500 characters is text and summary at once and asks for a reaction. */
+  wake(session: SessionId, wake: string | WakeContext): Promise<void>;
   /** Sets (`text` a string) or clears (`null`) a status line of `session`, e.g. for background work after a call. */
   status(session: SessionId, key: string, text: string | null): void;
   notice(session: SessionId, notice: Omit<Notice, "origin">): void;

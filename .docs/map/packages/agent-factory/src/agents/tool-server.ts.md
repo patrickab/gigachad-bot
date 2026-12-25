@@ -64,13 +64,13 @@ Facts:
 | [`ControlAnswer`](#interface-ControlAnswer) | type | ×1 | ×2 | `grant` and `mcpServer` answer `issue` only; a refusal's `code` is `failed` unless given. | `packages/agent-factory/src/agents/tool-server.ts:50` |
 | [`ControlRequest`](#interface-ControlRequest) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/tool-server.ts:42-47` |
 | [`SupervisorBinding`](#interface-SupervisorBinding) | type | ×1 | ×1 | A thread bound as the factory's supervisor, keyed by gigachad's id of it (`session`); `engineSession`: the engine's id… | `packages/agent-factory/src/agents/tool-server.ts:57` |
-| [`bindGrant`](#interface-bindGrant) | function | ×1 | ×1 | Binds the issued grant to the session, once; a supervisor grant also writes the session's binding. `engineSession`: the… | `packages/agent-factory/src/agents/tool-server.ts:155-157` |
-| [`issueGrant`](#interface-issueGrant) | function | ×1 | ×1 | A new, unbound grant: its id for `bindGrant` and the thread's MCP entry; `invalid` for a tool its server lacks. | `packages/agent-factory/src/agents/tool-server.ts:146-149` |
-| [`revokeGrant`](#interface-revokeGrant) | function | ×1 | ×1 | Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSession` drops a bound one). | `packages/agent-factory/src/agents/tool-server.ts:160-162` |
-| [`revokeSession`](#interface-revokeSession) | function | ×1 | ×1 | Drops every token bound to the session, on both servers, and its supervisor binding. | `packages/agent-factory/src/agents/tool-server.ts:165-167` |
-| [`revokeThread`](#interface-revokeThread) | function | ×1 | ×1 | Drops the session's tokens and its thread record. | `packages/agent-factory/src/agents/tool-server.ts:140-143` |
+| [`bindGrant`](#interface-bindGrant) | function | ×1 | ×1 | Binds the issued grant to the session, once; a supervisor grant also writes the session's binding. `engineSession`: the… | `packages/agent-factory/src/agents/tool-server.ts:159-161` |
+| [`issueGrant`](#interface-issueGrant) | function | ×1 | ×1 | A new, unbound grant: its id for `bindGrant` and the thread's MCP entry; `invalid` for a tool its server lacks. | `packages/agent-factory/src/agents/tool-server.ts:150-153` |
+| [`revokeGrant`](#interface-revokeGrant) | function | ×1 | ×1 | Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSession` drops a bound one). | `packages/agent-factory/src/agents/tool-server.ts:164-166` |
+| [`revokeSession`](#interface-revokeSession) | function | ×1 | ×1 | Drops every token bound to the session, on both servers, and its supervisor binding. | `packages/agent-factory/src/agents/tool-server.ts:169-171` |
+| [`revokeThread`](#interface-revokeThread) | function | ×1 | ×1 | Drops the session's tokens and its thread record. | `packages/agent-factory/src/agents/tool-server.ts:144-147` |
 | [`supervisorBindingsDir`](#interface-supervisorBindingsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:81-83` |
-| [`toolServerFor`](#interface-toolServerFor) | function | ×1 | ×1 | A `ToolServer` whose one `issue` answers `grant`, obtained from the running process (started when needed). | `packages/agent-factory/src/agents/tool-server.ts:109-137` |
+| [`toolServerFor`](#interface-toolServerFor) | function | ×1 | ×1 | A `ToolServer` whose one `issue` answers `grant`, obtained from the running process (started when needed). | `packages/agent-factory/src/agents/tool-server.ts:109-141` |
 | [`toolServerPaths`](#interface-toolServerPaths) | function | ×1 | ×1 | The tool server's files: control socket, kit state, kept port, pid lock and log. | `packages/agent-factory/src/agents/tool-server.ts:63-75` |
 | [`Grant`](#interface-Grant) | type | ×0 | ×0 |  | `packages/agent-factory/src/agents/tool-server.ts:40` |
 
@@ -160,7 +160,7 @@ its digest told it.
 
 <a id="interface-bindGrant"></a>
 
-**`bindGrant`** · `packages/agent-factory/src/agents/tool-server.ts:155-157` · function · ×1 files · ×1 uses
+**`bindGrant`** · `packages/agent-factory/src/agents/tool-server.ts:159-161` · function · ×1 files · ×1 uses
 
 ```ts
 export async function bindGrant(grant: string, session: string, engineSession?: string): Promise<void>
@@ -171,7 +171,7 @@ the engine's id of a supervisor thread whose `session` is gigachad's alias of it
 
 <a id="interface-issueGrant"></a>
 
-**`issueGrant`** · `packages/agent-factory/src/agents/tool-server.ts:146-149` · function · ×1 files · ×1 uses
+**`issueGrant`** · `packages/agent-factory/src/agents/tool-server.ts:150-153` · function · ×1 files · ×1 uses
 
 ```ts
 export async function issueGrant(grant: Grant): Promise<{ grant: string; mcpServer: McpServer }>
@@ -181,7 +181,7 @@ A new, unbound grant: its id for `bindGrant` and the thread's MCP entry; `invali
 
 <a id="interface-revokeGrant"></a>
 
-**`revokeGrant`** · `packages/agent-factory/src/agents/tool-server.ts:160-162` · function · ×1 files · ×1 uses
+**`revokeGrant`** · `packages/agent-factory/src/agents/tool-server.ts:164-166` · function · ×1 files · ×1 uses
 
 ```ts
 export async function revokeGrant(grant: string): Promise<void>
@@ -191,7 +191,7 @@ Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSe
 
 <a id="interface-revokeSession"></a>
 
-**`revokeSession`** · `packages/agent-factory/src/agents/tool-server.ts:165-167` · function · ×1 files · ×1 uses
+**`revokeSession`** · `packages/agent-factory/src/agents/tool-server.ts:169-171` · function · ×1 files · ×1 uses
 
 ```ts
 export async function revokeSession(session: string): Promise<void>
@@ -201,7 +201,7 @@ Drops every token bound to the session, on both servers, and its supervisor bind
 
 <a id="interface-revokeThread"></a>
 
-**`revokeThread`** · `packages/agent-factory/src/agents/tool-server.ts:140-143` · function · ×1 files · ×1 uses
+**`revokeThread`** · `packages/agent-factory/src/agents/tool-server.ts:144-147` · function · ×1 files · ×1 uses
 
 ```ts
 export async function revokeThread(session: SessionId): Promise<void>
@@ -219,7 +219,7 @@ export function supervisorBindingsDir(): string
 
 <a id="interface-toolServerFor"></a>
 
-**`toolServerFor`** · `packages/agent-factory/src/agents/tool-server.ts:109-137` · function · ×1 files · ×1 uses
+**`toolServerFor`** · `packages/agent-factory/src/agents/tool-server.ts:109-141` · function · ×1 files · ×1 uses
 
 ```ts
 export async function toolServerFor(grant: Grant): Promise<ToolServer>

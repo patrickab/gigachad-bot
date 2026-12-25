@@ -9,6 +9,7 @@ Consumes:
 - Command line arguments: task id, session directory and id, inbox path, role and the message
 - The task's record and session log; a `/factory start` message itself carries the settings and model of a first run
 - Environment `FACTORY_TASK_WAVE` (wave to wake) and `FACTORY_TASK_LOCK` (lock to release)
+- The task's change signal and the inbox file's stamp, polled every 250 ms, as the cue to read the session log
 
 Provides:
 - Exit code 0 for a completed run, also when a `/factory` command reported an error or a stop came while it waited for a slot, 1 for a refused or lost one, 2 for wrong arguments
@@ -26,11 +27,13 @@ State:
 Facts:
 - On Pi the task's rounds are driven by the factory plugin inside Pi, so a message that leaves no `factory-state` entry means the plugin is not installed and the run is refused
 - On the engine this process drives the rounds itself through the thread task flow, and the Pi event handling below that branch does not run
+- Work in a checkout off the task's branch or in a rebase or merge is saved neither here nor by the next lease, which logs the reason and resets the folder
 - Inbox lines wait while the task is `merging`, because the plugin would drop them
 - A line that arrives after the run closed is the sender's to deliver with a new runner
 - A merged or cancelled wave is not woken: its cancel would otherwise start a new wave runner after stopping the old one
 - Interactive dialogs of the agent are always answered as cancelled
 - Changed contracts of the task are appended to its next message, or on Pi sent as a follow-up of their own when a coder run begins; a failed check is only logged
+- On Pi the session log is read for the task's state only on the signal, a written inbox, Pi's answer or a turn's or run's start or end, never on streamed content; a read every 2 s covers a missed cue
 
 ## Directory
 
@@ -65,23 +68,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runTaskCommand`](#interface-runTaskCommand) | function | ×0 | ×0 | Runs the message to the task's rest in a pi-slot, sending the lines of `inboxPath` meanwhile, and resolves with the… | `packages/agent-factory/src/task/runner.ts:85-372` |
-| [`taskLaunch`](#interface-taskLaunch) | function | ×0 | ×0 | The task's settings and agents: the `/factory start` payload's in `message`, else the recorded `factory-task` entry's;… | `packages/agent-factory/src/task/runner.ts:63-67` |
+| [`runTaskCommand`](#interface-runTaskCommand) | function | ×0 | ×0 | Runs the message to the task's rest in a pi-slot, sending the lines of `inboxPath` meanwhile, and resolves with the… | `packages/agent-factory/src/task/runner.ts:91-374` |
+| [`taskLaunch`](#interface-taskLaunch) | function | ×0 | ×0 | The task's settings and agents: the `/factory start` payload's in `message`, else the recorded `factory-task` entry's;… | `packages/agent-factory/src/task/runner.ts:69-73` |
 
 <a id="interface-runTaskCommand"></a>
 
-**`runTaskCommand`** · `packages/agent-factory/src/task/runner.ts:85-372` · function · ×0 files · ×0 uses
+**`runTaskCommand`** · `packages/agent-factory/src/task/runner.ts:91-374` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runTaskCommand(taskId: string, sessionDir: string, sessionId: string, inboxPath: string, role: TaskRole, command: string): Promise<number>
 ```
 
 Runs the message to the task's rest in a pi-slot, sending the lines of `inboxPath` meanwhile, and resolves with the
-runner's exit code. The slot's lease is released only after the task's work is committed on its branch.
+runner's exit code. The slot is freed only once the task's work is committed on its branch.
 
 <a id="interface-taskLaunch"></a>
 
-**`taskLaunch`** · `packages/agent-factory/src/task/runner.ts:63-67` · function · ×0 files · ×0 uses
+**`taskLaunch`** · `packages/agent-factory/src/task/runner.ts:69-73` · function · ×0 files · ×0 uses
 
 ```ts
 export async function taskLaunch(sessionDir: string, sessionId: string, message: string): Promise<TaskLaunch | undefined>

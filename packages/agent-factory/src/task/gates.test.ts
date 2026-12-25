@@ -6,9 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { restoreEnv, setMachine, until } from "./core-test-kit.ts";
 import { failingTests, rerunsTrailer, runGates, testSelection, type GateRecord, type GateTree } from "./gates.ts";
-import { readRunFacts } from "../base/run-facts.ts";
+import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { type CommandResult, runCommand } from "../base/run.ts";
 import { type CoreRequest, isWaitingForCores, lookCores, runBooked } from "../pool/core-budget.ts";
+import { MIN_COMMAND_RUNS } from "../pool/core-sizes.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -143,6 +144,36 @@ describe("the command facts of a gate run", () => {
     expect(gates.map((gate) => gate.kind)).toEqual([merges === undefined ? kind : "merge_batch"]);
     const booked = (use: CoreRequest["use"], cores: number) => ({ use, booking: { cores, askedAt: expect.any(String), gotAt: expect.any(String) } });
     expect(commands.map(({ use, booking }) => ({ use, booking }))).toEqual([booked(check.use, 2), booked(other.use, 4)]);
+  });
+
+  test.each<[string, string[][], CoreRequest["use"]]>([
+    ["a check", [["tests"]], "check"],
+    ["a probe", [], "probe"],
+  ])("%s with own tests and without books each by the runs of its own kind", async (_name, gatesQueue, use) => {
+    const agentDir = process.env.PI_CODING_AGENT_DIR!;
+    setMachine({ cores: 8, reserved: 0, suiteCores: 8 }, agentDir);
+    const commandOf = async (ownTests: boolean) => {
+      const wave = crypto.randomUUID();
+      const recordAs = { ...NO_RECORD, kind: "merge" as const, wave };
+      await runGates([["tests"]], fakeTree({ tests: [result(0)], git: [result(0)] }, { base: async () => "base", ownTests, gatesQueue, recordAs }));
+      return (await readRunFacts({ wave })).commands[0];
+    };
+    const [own, full] = [await commandOf(true), await commandOf(false)];
+    expect([own, full].map((fact) => ({ use: fact.use, command: fact.command }))).toEqual([
+      { use, command: "FACTORY_OWN_TESTS=1 tests" },
+      { use, command: "tests" },
+    ]);
+
+    const runMs = 60_000;
+    const endedAt = new Date().toISOString();
+    const startedAt = new Date(Date.parse(endedAt) - runMs).toISOString();
+    for (const [fact, cores] of [[own, 1], [full, 6]] as const) {
+      const usage = { ...fact.usage, cpuUserMs: cores * runMs, cpuSystemMs: 0 };
+      for (let run = 0; run < MIN_COMMAND_RUNS; run++) await recordRunFact({ ...fact, fact: "command", booking: null, startedAt, endedAt, usage });
+    }
+    // The bookings above kept figures of a store without these runs.
+    rmSync(join(agentDir, "factory", "core-budget", "sizes.json"));
+    expect([(await commandOf(true)).booking?.cores, (await commandOf(false)).booking?.cores]).toEqual([1, 6]);
   });
 
   test("a check sees the held mark and its cores as test jobs", async () => {

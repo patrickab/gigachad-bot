@@ -1,13 +1,14 @@
 /** The brainstorm answer of waves.list and brainstorm.get (`brainstorm-answer.ts`), over the fixture of `core-test-kit.ts`. */
 import { describe, expect } from "bun:test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
 import { startPlanStore, caseDir, caseTests, fakeRecord, git, makeRepo, registeredRepo, runnerHolding, spec, TASK_ENTRY, taskEntry, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import type { BrainstormAnswer, BrainstormGraph, FactoryTree } from "../answers.ts";
-import { taskLockPath, writeTask } from "../task/tasks.ts";
+import { factoryHome } from "../base/settings.ts";
+import { removeTask, taskLockPath, writeTask } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, RECENT_WAVES_MS } from "../wave/wave-store.ts";
 
 useCoreFixture();
@@ -20,6 +21,83 @@ async function declareWave(repo: string, tag: string, store: string, after: stri
   await createWave({ id, repo, tag, plan: store, specifications: [], title: "feat: Wave", request: "r", branch: `main-${tag.replace("/", "-")}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, after });
   return id;
 }
+
+const inputCacheDir = () => join(factoryHome(), "cache", "brainstorm-waves");
+const inputCachePath = (waveId: string) => join(inputCacheDir(), `${waveId}.json`);
+
+/** A brainstorm whose plan has a merged wave with a done task, and an open wave; both waves are declared with the title "feat: Wave". */
+async function brainstormWithFinalAndOpenWave() {
+  const repo = await registeredRepo();
+  const { plan: store } = await startPlanStore(repo);
+  const plans = (await openBrainstorm(repo)).logs.plan;
+  const plan = await plans.add({ plan_name: "cached", approved: "yes" }, "user");
+  await plans.edit(plan.id, { factory_plans: [store] }, "factory", plan.seq);
+  const final = await declareWave(repo, "cached/final", store);
+  const open = await declareWave(repo, "cached/open", store);
+  const task = { ...fakeRecord(taskId(1), repo), wave: final, plan: store };
+  await writeTask(task);
+  const stateEntry = (state: string, timestamp: string) => ({ type: "custom", customType: "factory-state", timestamp, data: { state, round: 1, reason: "test" } });
+  const mergeEntry = { type: "custom", customType: "factory-merge", timestamp: "2026-01-01T00:00:05.000Z", data: { ok: true, commit: git(repo, "rev-parse", "HEAD").trim(), error: null, depsSynced: false } };
+  writeSession(task, [TASK_ENTRY, stateEntry("running", "2026-01-01T00:00:02.000Z"), mergeEntry, stateEntry("done", "2026-01-01T00:00:06.000Z")]);
+  await appendWaveEvent(final, { kind: "tasks", tasks: [{ ...spec("done"), id: task.id }] });
+  await appendWaveEvent(final, { kind: "task", key: "done", taskId: task.id, sessionId: task.sessionId });
+  await appendWaveEvent(final, { kind: "stage", stage: "merged", reason: null });
+  const read = async () => (await callAction("brainstorm.get", { repo })) as BrainstormAnswer;
+  return { final, open, task, read };
+}
+
+/** Marks the kept input of the wave with another title, so an answer built from it is told from a computed one. */
+function markKeptInput(waveId: string, keyChange: object = {}): void {
+  const kept = JSON.parse(readFileSync(inputCachePath(waveId), "utf8"));
+  writeFileSync(inputCachePath(waveId), JSON.stringify({ key: { ...kept.key, ...keyChange }, input: { ...kept.input, wave: { ...kept.input.wave, title: "kept" } } }));
+}
+
+const nodeOf = (answer: BrainstormAnswer, id: string) => answer.graph.nodes.find((node) => node.id === id)!;
+
+describe("the kept input of final waves", () => {
+  test("the answer is equal with a cold, a warm and a deleted cache, which holds the final wave alone", async () => {
+    const { final, open, read } = await brainstormWithFinalAndOpenWave();
+    const cold = await read();
+    expect([existsSync(inputCachePath(final)), existsSync(inputCachePath(open))]).toEqual([true, false]);
+    expect(await read()).toEqual(cold);
+    rmSync(inputCacheDir(), { recursive: true });
+    expect(await read()).toEqual(cold);
+    markKeptInput(final);
+    expect(nodeOf(await read(), final).title).toBe("cached/final: kept");
+  });
+
+  test("a final wave whose log got a further entry is computed again", async () => {
+    const { final, read } = await brainstormWithFinalAndOpenWave();
+    const cold = await read();
+    markKeptInput(final);
+    await appendWaveEvent(final, { kind: "message", text: "a further entry" });
+    expect(await read()).toEqual(cold);
+  });
+
+  test("an entry kept under another version is not used", async () => {
+    const { final, read } = await brainstormWithFinalAndOpenWave();
+    const cold = await read();
+    markKeptInput(final, { version: "another" });
+    expect(await read()).toEqual(cold);
+  });
+
+  test("a final wave is computed again once the record of one of its tasks is removed", async () => {
+    const { final, task, read } = await brainstormWithFinalAndOpenWave();
+    expect(nodeOf(await read(), task.id).state).toBe("done");
+    await removeTask(task.id);
+    const removed = await read();
+    expect(nodeOf(removed, task.id).state).toBe("cancelled");
+    rmSync(inputCachePath(final));
+    expect(await read()).toEqual(removed);
+  });
+
+  test("a final wave with a task that has not ended is not kept", async () => {
+    const { final, task, read } = await brainstormWithFinalAndOpenWave();
+    writeSession(task, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:02.000Z", data: { state: "blocked", round: 1, reason: "test" } }]);
+    expect(nodeOf(await read(), task.id).state).toBe("blocked");
+    expect(existsSync(inputCachePath(final))).toBe(false);
+  });
+});
 
 describe("waves", () => {
   test("waves.list {origin} answers the brainstorm of a session marked by brainstorm.open, null for an unmarked one", async () => {

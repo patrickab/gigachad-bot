@@ -2,12 +2,15 @@
  * The machine's core budget: who may start as a table over the pure decision, the bookings in a factory home of each
  * test's own. The test of the enforced limit is skipped without a systemd user manager.
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CoreBooking } from "../answers.ts";
 import { isUserManagerReachable, userRuntimeDirectory } from "../base/control-group.ts";
+import { procStart } from "../base/lock.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { until } from "../task/core-test-kit.ts";
 import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, OVERTAKING_LIMIT_MS, runBooked } from "./core-budget.ts";
@@ -162,6 +165,7 @@ describe("the bookings of a factory home", () => {
   });
 
   afterEach(() => {
+    setSystemTime();
     for (const name of ["PI_CODING_AGENT_DIR", "GIGACHAD_MACHINE_FILE", "FACTORY_SLOT_HELD", "FACTORY_TEST_JOBS", "PI_SESSION_ID"]) {
       if (savedEnv[name] === undefined) delete process.env[name];
       else process.env[name] = savedEnv[name];
@@ -193,8 +197,231 @@ describe("the bookings of a factory home", () => {
   }
 
   /** A process of its own that runs `script`, with the module's exports in scope. */
-  const startScript = (script: string) =>
-    Bun.spawn(["bun", "-e", `import * as budget from ${JSON.stringify(join(import.meta.dir, "core-budget.ts"))};\n${script}`], { cwd: agentDir, stdout: "pipe", stderr: "inherit" });
+  const startScript = (script: string, env: Record<string, string> = {}) =>
+    Bun.spawn(["bun", "-e", `import * as budget from ${JSON.stringify(join(import.meta.dir, "core-budget.ts"))};\n${script}`], {
+      ...{ cwd: agentDir, stdout: "pipe", stderr: "inherit" },
+      env: { ...process.env, ...env },
+    });
+
+  const budgetDir = () => join(agentDir, "factory", "core-budget");
+  const bookingIds = () => readdirSync(join(budgetDir(), "bookings")).map((name) => name.replace(".json", ""));
+  const heldCores = async () => (await lookCores()).held.map(({ cores }) => cores);
+
+  /** Another live process, whose bookings the test writes: it never looks at the budget itself. */
+  async function startOtherProcess() {
+    const child = Bun.spawn(["tail", `--pid=${process.pid}`, "-f", "/dev/null"], { stdout: "ignore" });
+    const processStart = await procStart(child.pid);
+    return {
+      wait: (id: string, cores: number, askedAt: string, mark: { takesGrants?: true }) => {
+        const booking = { ...REQUEST, id, cores, askedAt, gotAt: null, pid: child.pid, processStart, parentPid: process.pid, ...mark };
+        mkdirSync(join(budgetDir(), "bookings"), { recursive: true });
+        writeFileSync(join(budgetDir(), "bookings", `${id}.json`), JSON.stringify(booking));
+      },
+      end: async () => {
+        child.kill();
+        await child.exited;
+      },
+    };
+  }
+
+  /** A process that has read the waiting booking `id` under the budget lock; `grant` has it write the grant, the lock stays held. */
+  async function startGranter(id: string) {
+    const path = JSON.stringify(join(budgetDir(), "bookings", `${id}.json`));
+    const script = `
+      import { withLock } from ${JSON.stringify(join(import.meta.dir, "..", "base", "lock.ts"))};
+      const orders = console[Symbol.asyncIterator]();
+      await withLock(${JSON.stringify(join(budgetDir(), "budget.lock"))}, "busy", 0, async () => {
+        const booking = await Bun.file(${path}).json();
+        console.log("read");
+        await orders.next();
+        await Bun.write(${path}, JSON.stringify({ ...booking, gotAt: new Date().toISOString() }));
+        console.log("granted");
+        await orders.next();
+      });
+      process.exit();`;
+    const granter = Bun.spawn(["bun", "-e", script], { cwd: agentDir, stdin: "pipe", stdout: "pipe", stderr: "inherit" });
+    const answers = granter.stdout.getReader();
+    await answers.read();
+    return {
+      grant: async () => {
+        granter.stdin.write("grant\n");
+        await granter.stdin.flush();
+        await answers.read();
+      },
+      end: async () => {
+        await granter.stdin.end();
+        await granter.exited;
+      },
+      crash: async () => {
+        granter.kill("SIGKILL");
+        await granter.exited;
+      },
+    };
+  }
+
+  /**
+   * A process whose own `runBooked` may start every waiter and stands still under the budget lock, after it has read the
+   * bookings and before it writes a grant; `resume` lets it grant and ends it.
+   * It stands still at its machine file, a named pipe that it reads for its size, at its look and again under the lock.
+   */
+  async function startPausedGranter() {
+    const pipe = join(agentDir, "granter-machine.yaml");
+    const largeMachine = "cores: 64\nreserved: 0\n";
+    const answerNextRead = async () => {
+      const reader = await open(pipe, "w");
+      await reader.writeFile(largeMachine);
+      await reader.close();
+    };
+    execFileSync("mkfifo", [pipe]);
+    const bookingsBefore = bookingIds().length;
+    const granter = startScript(`await budget.runBooked(["true"], ${JSON.stringify(REQUEST)}, { cwd: "." });`, { GIGACHAD_MACHINE_FILE: pipe });
+    await answerNextRead();
+    await until(() => bookingIds().length > bookingsBefore);
+    await answerNextRead();
+    await until(() => existsSync(join(budgetDir(), "budget.lock")));
+    // Opens only once the granter reads the pipe under the lock.
+    const pausedRead = await open(pipe, "w");
+    return {
+      resume: async () => {
+        writeFileSync(`${pipe}.regular`, largeMachine);
+        renameSync(`${pipe}.regular`, pipe);
+        await pausedRead.writeFile(largeMachine);
+        await pausedRead.close();
+        expect(await granter.exited).toBe(0);
+      },
+    };
+  }
+
+  /** Lets the clock run past every wait for the budget lock until `wait` has ended, either way. */
+  async function outlastLockWait(wait: Promise<unknown>): Promise<void> {
+    let hasEnded = false;
+    const markEnded = () => (hasEnded = true);
+    wait.then(markEnded, markEnded);
+    while (!hasEnded) {
+      setSystemTime(Date.now() + 2 * 60_000);
+      await Bun.sleep(20);
+    }
+  }
+
+  const waitedMs = ({ askedAt, gotAt }: CoreBooking) => Date.parse(gotAt) - Date.parse(askedAt);
+
+  test("a waiter of an older release that is first in line and does not start itself holds up nobody", async () => {
+    const olderRelease = await startOtherProcess();
+    olderRelease.wait("older", 2, "2026-01-01T00:00:00.000Z", {});
+    const deadline = Date.now() + 3000;
+    let booking: CoreBooking | null = null;
+    await bookProbe(["true"], { stop: () => Date.now() > deadline, onBooked: (got) => (booking = got) });
+    expect(booking).not.toBeNull();
+    expect(waitedMs(booking!)).toBeLessThan(1000);
+    expect(bookingIds()).toEqual(["older"]);
+    expect((await lookCores()).held).toEqual([]);
+    await olderRelease.end();
+  });
+
+  test("one look grants every waiter that may start, within the budget", async () => {
+    const other = await startOtherProcess();
+    other.wait("first", 1, "2026-01-01T00:00:00.000Z", { takesGrants: true });
+    other.wait("second", 2, "2026-01-01T00:01:00.000Z", { takesGrants: true });
+    other.wait("too big", 2, "2026-01-01T00:02:00.000Z", { takesGrants: true });
+    let isStopped = false;
+    const own = bookProbe(["true"], { stop: () => isStopped });
+    await until(async () => (await heldCores()).length > 1);
+    isStopped = true;
+    expect((await own).killed).toBe(true);
+    expect((await heldCores()).sort()).toEqual([1, 2]);
+    expect((await lookCores()).waiting).toHaveLength(1);
+    await other.end();
+  });
+
+  test("a granter killed under the lock is replaced, and what it granted counts as held", async () => {
+    setMachine("cores: 4\nreserved: 0\nsuiteCores: 2\n");
+    const other = await startOtherProcess();
+    other.wait("granted", 2, "2026-01-01T00:00:00.000Z", { takesGrants: true });
+    const granter = await startGranter("granted");
+    await granter.grant();
+    let bookedAtMs = 0;
+    let coresWhileRunning: number[] = [];
+    const next = bookProbe(["true"], {
+      onBooked: ({ gotAt }) => (bookedAtMs = Date.parse(gotAt)),
+      exec: async () => {
+        coresWhileRunning = await heldCores();
+        return { exitCode: 0, killed: false, timedOut: false, durationMs: 0, stdout: "", stdoutTruncated: false, output: "" };
+      },
+    });
+    await until(() => isWaitingForCores([process.pid]));
+    other.wait("younger", 2, new Date().toISOString(), { takesGrants: true });
+    const killedAtMs = Date.now();
+    await granter.crash();
+    await next;
+    expect(bookedAtMs - killedAtMs).toBeLessThan(1000);
+    expect(coresWhileRunning).toEqual([2, 2]);
+    await other.end();
+  });
+
+  test("a wait stopped while another process holds the budget lock leaves no booking behind", async () => {
+    const holder = await holdProbe();
+    const [holderId] = bookingIds();
+    let isStopped = false;
+    let hasSeenStop = false;
+    const waiter = bookProbe(["true"], { stop: () => (hasSeenStop = isStopped) });
+    await until(() => isWaitingForCores([process.pid]));
+    const granter = await startGranter(bookingIds().find((id) => id !== holderId)!);
+    isStopped = true;
+    await until(() => hasSeenStop);
+    // Time for a removal that does not wait for the lock: the grant would then bring the booking back.
+    await Promise.race([waiter, Bun.sleep(200)]);
+    await granter.grant();
+    await granter.end();
+    expect((await waiter).killed).toBe(true);
+    expect(bookingIds()).toEqual([holderId!]);
+    await holder.release();
+  });
+
+  test("a wait stopped while the budget lock stays busy ends as killed, and a late granter does not bring its booking back", async () => {
+    const holder = await holdProbe();
+    const [holderId] = bookingIds();
+    let isStopped = false;
+    const waiter = bookProbe(["true"], { stop: () => isStopped });
+    await until(() => isWaitingForCores([process.pid]));
+    const granter = await startPausedGranter();
+    isStopped = true;
+    await outlastLockWait(waiter);
+    expect((await waiter).killed).toBe(true);
+    await granter.resume();
+    expect(bookingIds()).toEqual([holderId!]);
+    await holder.release();
+  });
+
+  test("a wait that fails while the budget lock stays busy keeps its own error and leaves no booking behind", async () => {
+    const holder = await holdProbe();
+    const [holderId] = bookingIds();
+    const waiter = bookProbe(["true"]);
+    await until(() => isWaitingForCores([process.pid]));
+    const granter = await startGranter(bookingIds().find((id) => id !== holderId)!);
+    setMachine("suites: 1.5\n");
+    await outlastLockWait(waiter);
+    await expect(waiter).rejects.toMatchObject({ name: "MachineFileError" });
+    expect(bookingIds()).toEqual([holderId!]);
+    await granter.crash();
+    await holder.release();
+  });
+
+  test("a granted waiter runs while the budget lock is busy, though another waiter may start", async () => {
+    const holder = await holdProbe();
+    const [holderId] = bookingIds();
+    const waiter = bookProbe(["true"]);
+    await until(() => isWaitingForCores([process.pid]));
+    const granter = await startGranter(bookingIds().find((id) => id !== holderId)!);
+    const other = await startOtherProcess();
+    other.wait("may start", 1, new Date().toISOString(), { takesGrants: true });
+    await granter.grant();
+    setMachine("cores: 64\nreserved: 0\n");
+    const ended = await Promise.race([waiter, Bun.sleep(4000)]);
+    await granter.end();
+    expect(ended).toMatchObject({ exitCode: 0 });
+    await other.end();
+    await holder.release();
+  });
 
   test("the booked command gets its cores and the held mark, onBooked and the fact its booking", async () => {
     const bookings: CoreBooking[] = [];

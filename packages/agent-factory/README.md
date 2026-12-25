@@ -34,6 +34,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 - Whoever approves a change did not write it; a reviewer never edits
 - A wave never waits silently: a resting stage says why
 - Every notice is delivered once per key, across restarts; it starts the supervisor's turn only if a plan is done, something failed or an agent asks
+- A new source of notices changes a file in a watched folder or sets `lookAgainAt`, else it is heard up to 60 s late: [how a supervisor hears of news](../../.docs/agent-factory.md#how-a-supervisor-hears-of-news)
 - A central worktree is never merged or deleted while an agent works in it. Plans and waves keep this by design: each of their agents works in a pi-slot or reading folder of its own, at a detached commit or on a task branch, never in the plan's central worktree; a wave has none
 - Uncommitted changes in a central worktree are never deleted: a workspace's `release` commits them, and starting a plan whose name still has an old central worktree with such changes is refused, naming that worktree
 - Interrupted work is retried once, then goes to the supervisor
@@ -54,7 +55,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | `running` | has started and is not finished |
 | `done` | has landed; a store left without waves and specifications is not waited for |
 | `cancelled` | ended without a result: all its waves were cancelled |
-| `stuck` | needs someone to act, e.g. after a failed landing or a refused start, with a repository still to land whose folder is gone, or behind a cancelled, stuck or deleted plan |
+| `stuck` | needs someone to act, e.g. after a failed landing, a refused start or an architect cut off three times in a row, with a repository still to land whose folder is gone, or behind a cancelled, stuck or deleted plan |
 
 - **Approving means "start when its turn comes"**: at once without open links, else when the last linked plan lands; no chat or supervisor has to be open
 - **Behind a cancelled or failed plan** nothing starts: the plans keep waiting as `stuck` and the owner is told once. They go on when the failed plan lands after all or their links are changed
@@ -148,7 +149,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 |---|---|
 | `hooks.after_create` | argv lists run in every new worktree (install packages) |
 | `hooks.after_merge` | run in the primary checkout after a lockfile-changing merge |
-| `hooks.after_land` | once per landing of a plan, a lone task, or a wave or workspace on the default branch, detached, in the primary checkout; env `FACTORY_REPO`, `FACTORY_BRANCH`, `FACTORY_COMMIT`, `FACTORY_PLAN` |
+| `hooks.after_land` | once per landing of a plan, a lone task, or a wave or workspace on the default branch, detached, in the primary checkout; env `FACTORY_REPO`, `FACTORY_BRANCH`, `FACTORY_COMMIT`, `FACTORY_PLAN`. Its end and a refused push are a notice to the declaring session, for a workspace the `thread` stored by `workspaces.changelog`; without one nobody is told |
 | `gates` | fast checks (types, lint): after every coder turn of a wave's task and every task's merge |
 | `task_gates` | extra commands at every task's merge, after `gates` |
 | `gates_at_task_merge` | `false`: a wave task's or workspace's merge runs `task_gates` only (default `true`) |
@@ -162,7 +163,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `app_slots` | argv of the pool running the `preview.apps` that coder, reviewer and orchestrator claim with the `app` tool, run in the main checkout; agents see name and `description` (`src/pool/app-claims.ts`) |
 | `settings` | repo settings (`maxRounds`, `models`, `roles`, ...) under start overrides |
 
-Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (then `flaky`). Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither), a wave task's merge also `FACTORY_OWN_TESTS=1` (only the changed test files); other gate runs run the whole suite.
+Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (then `flaky`), unless its last output line, the trailer `gate-reruns: {"flaky": [...], "reran": [...]}`, names what it reran itself. Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither), a wave task's merge also `FACTORY_OWN_TESTS=1` (only the changed test files); other gate runs run the whole suite.
 
 ## Core budget
 
@@ -176,6 +177,8 @@ Every gate step, `factory slot` and `factory borrow` command books cores from on
 - **Limit**: the CPU quota of a systemd user scope, also for a command started with `XDG_RUNTIME_DIR` unset or empty (then `/run/user/<uid>` is tried). Without a reachable user manager, `systemd-run` or the kernel's CPU controller the command still books, waits and gets `FACTORY_TEST_JOBS`, but nothing stops it from using more cores; `factory slot` and `factory borrow` then say so on stderr when it ended, a gate step only in its `command` fact (`limited: false`)
 - `--use <use>` counts only as the first argument of `factory slot`; `--use=<use>` is not supported
 - **Order**: checks, then merges, then agents, the oldest first in each. A later one passes only on cores those ahead cannot use now, and not where it would delay an older one that waited over 10 minutes
+- **Grants**: every waiting process looks once a second and gives cores to all waiters that may start, not only to its own; no daemon. One that dies while granting is replaced by the next look, and what it granted counts as held
+- **Waiters of older releases** (a session keeps its release until it is reloaded) take no grants: they start themselves by their own rule and hold up nobody, so newer waiters may pass them, also after 10 minutes
 - **Browsers** book nothing and take no cores from commands: a CPU quota limits each to 2 cores, all together to 4
 
 ## Install
@@ -198,8 +201,13 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 
 | Where | What |
 |---|---|
-| `<home>/tasks/` | per task record, log, lock, inbox |
-| `<home>/waves/` | per wave a link to its home, lock, log |
+| `<home>/tasks/` | per task record, log, lock, inbox; `<id>.start`: its start command, written before the record (older records hold it inline as `start`, still read); `<id>.changed`: empty marker, rewritten after each new state, question, block, note, result, timeout or handoff in the task's log, never for transcript content |
+| `<home>/tasks/index/records.jsonl` | cache of the origin, wave and repository of each task record; a supervisor's look and `waves.list {origin}` choose the records they read by it and add the missing ones. Lines of removed tasks stay and are ignored |
+| `<home>/waves/` | per wave a link to its home, lock, log; `<id>.changed`: empty marker, rewritten after each event of its log |
+| `<home>/waves/index/origins.jsonl` | cache of the session that declared each wave; a session's lookup of its waves adds the missing ones by itself. Lines of removed waves stay and are ignored |
+| `<home>/waves/index/ended.jsonl` | cache of the repository, plan and merge commit of each ended wave, by which a commit is recognised as a wave's merge or a plan's landing; the lookup (`waveMerges`) adds the missing ones. Lines of removed waves stay and are ignored |
+| `<home>/cache/brainstorm-waves/<wave id>.json` | cache of what `brainstorm.get` takes from an ended wave, computed again when the wave's log changes or a task of it is removed; safe to delete |
+| `<home>/architects/` | per plan store (URI-encoded) a folder with the architect's log, turns and lock; `<store>.changed`: empty marker, rewritten after each event of that log |
 | `<home>/workspaces/` | per workspace its record |
 | `<home>/threads/<session>.json`, `supervisors/<session>.json` | a thread; a bound supervisor |
 | `<home>/tool-server/` | the tool server's state |
@@ -220,6 +228,7 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 
 **Statistics**: `insights {wave?, from?, to?}` answers from them:
 - `machine`, per machine in the window `from`/`to` (default: the wave's time, else the last 7 days): usage per command, role, task and wave, stalled shares, pressure over time, the sampler's own CPU
+  - A gate step that ran only a change's own tests is a command of its own, `FACTORY_OWN_TESTS=1 <command>`, here and in the plan report
 - `taskTimes`, per task of the scope: time queued, in the model, tools, tests and review, its rounds, CPU time and cost of the discarded ones
 
 `defaults.yaml`'s `agents` sets the extensions every factory pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole. New threads layer `~/.config/agents/place.md` and the repo's `.agents/place.md`.
@@ -239,8 +248,12 @@ The **tool server** (one per machine, on demand) serves a run's token only its g
 - `grants.bind {grant, session, engineSession?}` binds it once (`<home>/supervisors/<session>.json`; engine calls: `engineSession`); a tool server restart loses unbound grants: issue anew
 - `grants.revoke {session}` drops the session's tokens and binding (`{grant}`: an unbound grant)
 - A second kit server (`supervisor-port`) serves `factory` and `brainstorm` as the Pi supervisor's; `brainstorm.open` comes first
+<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 - Notices (`src/pi/thread-supervisors.ts`): one wake line of at most 500 characters
 
 **Engine session without a binding** (a coding thread that started factory work):
 - Its own Pi process delivers its notices while it runs, as in a terminal
 - While work it started is open, that process keeps a record `<home>/engine-sessions/<session>.json`. Once the process is gone (idle close, service restart) the tool server delivers through the engine, as injected context, until the session has a process again or nothing is open
+=======
+- Notices (`src/pi/thread-supervisors.ts`): one injected context per look, briefs whole, its transcript line at most 500 characters; without a notice that needs an answer it starts no turn (needs the harness's `idleContext`)
+>>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7

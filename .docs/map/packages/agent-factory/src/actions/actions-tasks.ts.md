@@ -25,6 +25,7 @@ Facts:
 - A message goes out in the name of the caller, supervisor or orchestrator
 - Waiting on a workspace first resumes its interrupted landing or review
 - Lists show finished tasks to agents only as a count, to keep a long history out of their context
+- The task listing leaves out finished tasks of waves outside the default wave listing, and those outside waves that ended over 7 days ago, unless asked with `all`: a view of every task ever is what made it slow
 
 ## Directory
 
@@ -63,11 +64,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TASKS`](#interface-TASKS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-tasks.ts:71-340` |
+| [`TASKS`](#interface-TASKS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-tasks.ts:73-354` |
 
 <a id="interface-TASKS"></a>
 
-**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:71-340` · constant · ×1 files · ×1 uses
+**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:73-354` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TASKS

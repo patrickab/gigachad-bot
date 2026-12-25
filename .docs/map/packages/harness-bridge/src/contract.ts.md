@@ -80,11 +80,12 @@ Facts:
 | [`Engine`](#interface-Engine) | interface | ×3 | ×7 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:580-747` |
 | [`Notice`](#interface-Notice) | type | ×3 | ×5 |  | `packages/harness-bridge/src/contract.ts:289` |
 | [`Awaitable`](#interface-Awaitable) | type | ×2 | ×2 |  | `packages/harness-bridge/src/contract.ts:556` |
+| [`Capability`](#interface-Capability) | type | ×2 | ×2 |  | `packages/harness-bridge/src/contract.ts:35-69` |
 | [`TurnUsage`](#interface-TurnUsage) | type | ×2 | ×2 |  | `packages/harness-bridge/src/contract.ts:252-258` |
-| [`Capability`](#interface-Capability) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:35-69` |
 | [`Cursor`](#interface-Cursor) | type | ×1 | ×3 |  | `packages/harness-bridge/src/contract.ts:18` |
 | [`HandoffResult`](#interface-HandoffResult) | type | ×1 | ×1 | `output` is valid against the asked schema. `usage` is in no turn's or session's usage. | `packages/harness-bridge/src/contract.ts:276` |
 | [`Harness`](#interface-Harness) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:185` |
+| [`InjectedContext`](#interface-InjectedContext) | type | ×1 | ×1 | A text for the session's agent that did not come from the user, with a one-line summary for the user. | `packages/harness-bridge/src/contract.ts:322-331` |
 | [`InjectionSource`](#interface-InjectionSource) | type | ×1 | ×1 | Who injected a context: a background process the consumer runs, a tool of a tool server, or the consumer itself. | `packages/harness-bridge/src/contract.ts:313-316` |
 | [`Page`](#interface-Page) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:22` |
 | [`RunHooks`](#interface-RunHooks) | type | ×1 | ×1 | Callbacks a client registers for a session on its Engine connection (`createSession`'s `hooks`, `attachHooks`). | `packages/harness-bridge/src/contract.ts:565-573` |
@@ -112,7 +113,6 @@ Facts:
 | [`ImageId`](#interface-ImageId) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:17` |
 | [`ImageRef`](#interface-ImageRef) | type | ×0 | ×0 |  | `packages/harness-bridge/src/contract.ts:403` |
 | [`InjectResult`](#interface-InjectResult) | type | ×0 | ×0 | Where an injection went. | `packages/harness-bridge/src/contract.ts:334-340` |
-| [`InjectedContext`](#interface-InjectedContext) | type | ×0 | ×0 | A text for the session's agent that did not come from the user, with a one-line summary for the user. | `packages/harness-bridge/src/contract.ts:322-331` |
 | [`InjectionOutcome`](#interface-InjectionOutcome) | type | ×0 | ×0 | How the user should read the injection's summary. | `packages/harness-bridge/src/contract.ts:319` |
 | [`ItemOrigin`](#interface-ItemOrigin) | type | ×0 | ×0 | Who set a status line or raised a notice. | `packages/harness-bridge/src/contract.ts:279` |
 | [`LiveEvent`](#interface-LiveEvent) | type | ×0 | ×0 | What a session shows only while it happens (capability `liveProgress`). Each kind (a `tool.output` per call) is one… | `packages/harness-bridge/src/contract.ts:508-511` |
@@ -247,20 +247,20 @@ export type Notice
 export type Awaitable<T>
 ```
 
+<a id="interface-Capability"></a>
+
+**`Capability`** · `packages/harness-bridge/src/contract.ts:35-69` · type · ×2 files · ×2 uses
+
+```ts
+export type Capability
+```
+
 <a id="interface-TurnUsage"></a>
 
 **`TurnUsage`** · `packages/harness-bridge/src/contract.ts:252-258` · type · ×2 files · ×2 uses
 
 ```ts
 export type TurnUsage
-```
-
-<a id="interface-Capability"></a>
-
-**`Capability`** · `packages/harness-bridge/src/contract.ts:35-69` · type · ×1 files · ×1 uses
-
-```ts
-export type Capability
 ```
 
 <a id="interface-Cursor"></a>
@@ -288,6 +288,16 @@ export type HandoffResult
 ```ts
 export type Harness
 ```
+
+<a id="interface-InjectedContext"></a>
+
+**`InjectedContext`** · `packages/harness-bridge/src/contract.ts:322-331` · type · ×1 files · ×1 uses
+
+```ts
+export type InjectedContext
+```
+
+A text for the session's agent that did not come from the user, with a one-line summary for the user.
 
 <a id="interface-InjectionSource"></a>
 
@@ -538,16 +548,6 @@ export type InjectResult
 ```
 
 Where an injection went.
-
-<a id="interface-InjectedContext"></a>
-
-**`InjectedContext`** · `packages/harness-bridge/src/contract.ts:322-331` · type · ×0 files · ×0 uses
-
-```ts
-export type InjectedContext
-```
-
-A text for the session's agent that did not come from the user, with a one-line summary for the user.
 
 <a id="interface-InjectionOutcome"></a>
 

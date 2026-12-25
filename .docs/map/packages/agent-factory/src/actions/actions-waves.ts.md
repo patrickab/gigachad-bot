@@ -12,18 +12,19 @@ Consumes:
 
 Provides:
 - The `waves.*` operations of the command line and the agents' tool
-- The overview answer from which a session is drawn
+- The overview answer from which a session is drawn, whole or in the parts a caller names
 
 Invariants:
 - Declaring and retrying a wave do their work in the current release, every other action here in the caller's own
 - Retrying a plan's wave first brings the plan's target into its central branch; a conflict there blocks the wave and stops the retry
 
 Facts:
+- The list action's result type is the full answer, although a call with `parts` gets only those: its card must not assume a part is there
 - Adding tasks counts as a decision only when it answers a rejection or a block
 - Changed requirements go through the update action with a new goal, not through a message
 - The full overview is slow on a long session because of the brainstorm; the brief flag leaves its content out
 - The list card shows finished waves and plans only as counts and leaves draft plans out, so a long history does not fill an agent's context
-- The list card has plan rows only when the answer carries a brainstorm: the call names an origin that has one and is not brief
+- The list card has plan rows only when the answer carries a brainstorm; of an answer without `waves` it names the parts instead of a wave count
 
 ## Directory
 
@@ -60,11 +61,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:42-215` |
+| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:42-220` |
 
 <a id="interface-WAVES"></a>
 
-**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:42-215` · constant · ×1 files · ×1 uses
+**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:42-220` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WAVES

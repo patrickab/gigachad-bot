@@ -42,8 +42,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolServer`](#interface-ToolServer) | interface | ×3 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:93-107` |
-| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:109-116` |
+| [`ToolServer`](#interface-ToolServer) | interface | ×3 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:99-114` |
+| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:116-123` |
 | [`FixedToken`](#interface-FixedToken) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:31` |
 | [`ThreadItemPart`](#interface-ThreadItemPart) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:72-77` |
 | [`Tool`](#interface-Tool) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:33-40` |
@@ -51,11 +51,12 @@ Facts:
 | [`ToolResult`](#interface-ToolResult) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:56-64` |
 | [`ToolServerOptions`](#interface-ToolServerOptions) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:10-29` |
 | [`UiOnlyPart`](#interface-UiOnlyPart) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/types.ts:79-91` |
+| [`WakeContext`](#interface-WakeContext) | type | ×1 | ×1 | A wake whose agent gets more than the line its user sees: `text` whole, `summary` a wake line. `react: false` starts no… | `packages/harness-bridge/src/tools/types.ts:97` |
 | [`ToolImage`](#interface-ToolImage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:66-70` |
 
 <a id="interface-ToolServer"></a>
 
-**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:93-107` · interface · ×3 files · ×3 uses
+**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:99-114` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ToolServer
@@ -63,7 +64,7 @@ export interface ToolServer
 
 <a id="interface-ToolGrant"></a>
 
-**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:109-116` · type · ×2 files · ×3 uses
+**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:116-123` · type · ×2 files · ×3 uses
 
 ```ts
 export type ToolGrant
@@ -124,6 +125,17 @@ export type ToolServerOptions
 ```ts
 export type UiOnlyPart
 ```
+
+<a id="interface-WakeContext"></a>
+
+**`WakeContext`** · `packages/harness-bridge/src/tools/types.ts:97` · type · ×1 files · ×1 uses
+
+```ts
+export type WakeContext
+```
+
+A wake whose agent gets more than the line its user sees: `text` whole, `summary` a wake line. `react: false` starts
+no turn on an idle session, unless its harness cannot take context while idle.
 
 <a id="interface-ToolImage"></a>
 

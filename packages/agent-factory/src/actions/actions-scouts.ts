@@ -2,14 +2,16 @@
  * The scouts namespace: `scouts.start` and `scouts.get` over the scout domain (`scouts.ts`), and the notice of an ended scout.
  * - The supervisor's notice carries only the report's head (RESULT, ANSWERS; section names from `prompts.ts`, MEMORY among the later ones);
  *   `scouts.get` and a waited `scouts.start` answer the whole report
- * - `wait` on either action is the same wait (`waitForScout`): one process holds it until the scout ended
+ * - `wait` on either action is the same wait (`waitForScout`): one process holds it until the scout ended. An ended scout's
+ *   report answered to the session that started it claims its notice (`claimWaitedNotice`), so it is not delivered again
  * - `scouts.start` finds the scout's caller, plan and wave overrides (`scoutCallerOf`, `wave/scout-caller.ts`) and hands them to `sendScout`
  * - A scout starts no scout: its id is in `SCOUT_ID_ENV`, where the command line puts it for a scout on Pi (`cli.ts`)
  */
 import { arr, bool, oneOf, opt, str } from "@earendil-works/pi-schema";
-import { action, namespace, primaryOf, repoPath } from "./action.ts";
+import { action, namespace, primaryOf, repoPath, type ActionContext } from "./action.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import { notice, scoutCard, scoutEndTitle } from "../views/cards.ts";
+import { claimNotices } from "../notify/notified.ts";
 import { scoutNoticeKey, type Notice } from "../notify/notify.ts";
 import { SCOUT_MEMORY_SECTION, SCOUT_REPORT_HEAD_COUNT, SCOUT_REPORT_SECTIONS } from "../agents/prompts.ts";
 import { realPath, SCOUT_ID_ENV, SCOUT_LENGTHS, scoutDirOf, scoutTier, scoutView, sendScout, SUPERVISOR_SCOUT_TIERS, waitForScout, type ScoutView } from "../agents/scouts.ts";
@@ -50,6 +52,13 @@ function scoutNotice(scout: ScoutView): Notice | null {
   return notice(scoutNoticeKey(scout.id), scout.caller.id, title, () => scoutCard(headOnly, title), { withText: true });
 }
 
+/** Claims the notice of a waited scout when the call answers its report to the session the notice is for. */
+async function claimWaitedNotice(scout: ScoutView, { origin, signal }: ActionContext): Promise<void> {
+  const dueNotice = scoutNotice(scout);
+  if (dueNotice === null || dueNotice.origin !== origin || signal?.aborted) return;
+  await claimNotices([dueNotice]);
+}
+
 export const SCOUTS = namespace({
   name: "scouts",
   actions: {
@@ -75,7 +84,8 @@ export const SCOUTS = namespace({
         tier: opt(oneOf(SUPERVISOR_SCOUT_TIERS, { description: "Supervisor only: mini for lookups, small (default) when the answer needs judgement" })),
       },
       mutates: true,
-      run: async (params, { cwd, env, origin, signal }) => {
+      run: async (params, context) => {
+        const { cwd, env, origin, signal } = context;
         if (process.env[SCOUT_ID_ENV] !== undefined) throw new FactoryError("refused", "a scout starts no scout");
         const concern = nonEmpty(params.concern)?.trim();
         if (concern === undefined) throw new FactoryError("invalid", "scouts.start needs a concern that is not empty");
@@ -87,7 +97,9 @@ export const SCOUTS = namespace({
         const repo = await primaryOf(dir, undefined);
         const sent = await sendScout({ caller, plan, repo, waveOverrides, dir, concern, questions, writes, length: params.length, tier }, env);
         if (params.wait !== true) return { scout: await scoutView(sent.dir), timedOut: false, joined: sent.joined };
-        return { ...(await waitForScout(sent.dir, signal)), joined: sent.joined };
+        const waited = await waitForScout(sent.dir, signal);
+        await claimWaitedNotice(waited.scout, context);
+        return { ...waited, joined: sent.joined };
       },
       view: (result) => scoutCard(result.scout, startTitle(result)),
     }),
@@ -102,9 +114,11 @@ export const SCOUTS = namespace({
         wait: opt(bool({ description: "true: answer once the scout ended (15 minutes at the latest); default: answer at once" })),
       },
       mutates: false,
-      run: async (params, { signal }) => {
+      run: async (params, context) => {
         const dir = await scoutDirOf(params.id);
-        const scout = params.wait === true ? (await waitForScout(dir, signal)).scout : await scoutView(dir);
+        if (params.wait !== true) return { scout: await scoutView(dir) };
+        const { scout } = await waitForScout(dir, context.signal);
+        await claimWaitedNotice(scout, context);
         return { scout };
       },
       view: (result) => scoutCard(result.scout, `scout ${short(result.scout.id)}`),

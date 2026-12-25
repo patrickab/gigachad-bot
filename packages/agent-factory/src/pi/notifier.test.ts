@@ -10,7 +10,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { assignAgentValues, caseDigits, caseSerial, caseTests, restoreEnv, TASK_ENTRY, until } from "../task/core-test-kit.ts";
+import { assignAgentValues, caseDigits, caseSerial, caseTests, restoreEnv, runnerHolding, TASK_ENTRY, until } from "../task/core-test-kit.ts";
 import factory from "./index.ts";
 import { startNotifier } from "./notifier.ts";
 import type { AgentTable, FactoryTree } from "../answers.ts";
@@ -21,7 +21,10 @@ import { deliveryRecordPath, readDeliveryRecord, toolServerPaths } from "../agen
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import * as cliCalls from "./tool.ts";
-import { taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { landHooksDir } from "../task/land-hook.ts";
+import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
+import { BLOCK_GROUP_WINDOW_MS } from "../notify/notify.ts";
 import { lockFile } from "../base/lock.ts";
 import { recordScoutState, scoutDir, scoutLockPath, writeScoutDeclaration } from "../agents/scouts.ts";
 import { appendArchitectEvent } from "../plan/architect.ts";
@@ -59,6 +62,8 @@ afterEach(() => {
 
 const ID = (n: number) => `00000000-0000-4000-8000-${caseDigits(caseSerial() * 10 + n)}`;
 
+const sessionIdOf = (n: number) => `session-${caseSerial()}-${n}`;
+
 /** A task of `origin` whose session holds the state `state`, `fields` over the record's. Answers the session file's path. */
 async function taskOf(n: number, origin: string | null, state: string, fields: Partial<TaskRecord> = {}): Promise<string> {
   const sessionDir = join(process.env.PI_CODING_AGENT_DIR!, "factory", "sessions", "repo");
@@ -67,7 +72,7 @@ async function taskOf(n: number, origin: string | null, state: string, fields: P
     repo: join(scratch, "repo"),
     branch: `task-${n}`,
     title: `task ${n}`,
-    sessionId: `session-${caseSerial()}-${n}`,
+    sessionId: sessionIdOf(n),
     sessionDir,
     createdAt: `2026-01-01T00:00:0${n}.000Z`,
     tag: "team/a",
@@ -84,8 +89,16 @@ async function taskOf(n: number, origin: string | null, state: string, fields: P
   return file;
 }
 
+<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 /** The extension in a session `sessionId`; `branch` = the session's entries, `mode` Pi's. */
 function piSession(sessionId: string, branch: { type: string; customType?: string; data?: unknown; message?: unknown; timestamp?: string }[] = [], mode?: "tui" | "rpc") {
+=======
+/** What the writer of a task's state leaves (contract task-records), by its path. */
+const signalTask = (n: number) => writeFileSync(join(tasksDir(), `${ID(n)}.changed`), "");
+
+/** The extension in a session `sessionId`; `branch` = the session's entries. */
+function piSession(sessionId: string, branch: { type: string; customType?: string; data?: unknown; message?: unknown; timestamp?: string }[] = []) {
+>>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
   const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
   const sent: { message: { customType: string; content: string; display?: boolean; details?: unknown }; options: unknown }[] = [];
   const entries: { customType: string; data: { text: string; brief: string } }[] = [];
@@ -113,13 +126,20 @@ function piSession(sessionId: string, branch: { type: string; customType?: strin
   return { sent, entries, emit };
 }
 
-/** A notifier of `origin` started directly; `sent` holds what it delivered, `peers` the keys of its peer notes. */
-function notifierOf(origin: string, lastTurnAt: string | null = null) {
+/** `onError` of a notifier whose test judges its deliveries only: a retry of work the test holds is refused. */
+const ignoreErrors = () => undefined;
+
+/** The callback of a notifier whose session draws the waves widget, where the test judges no drawing. */
+const drawNothing = () => undefined;
+
+/** A notifier of `origin` started directly, drawing with `onWaves` when given; `sent` holds what it delivered, `peers` the keys of its peer notes. */
+function notifierOf(origin: string, lastTurnAt: string | null = null, onWaves?: (input: TreeInput) => void) {
   const sent: string[] = [];
   const peers: string[] = [];
-  const notifier = startNotifier({ origin, send: (text, notice) => (notice.key.startsWith("peer:") ? peers : sent).push(text), isTaskSession: () => false, lastTurnAt });
+  const send = (text: string, notice: { key: string }) => void (notice.key.startsWith("peer:") ? peers : sent).push(text);
+  const notifier = startNotifier({ origin, send, isTaskSession: () => false, onError: ignoreErrors, lastTurnAt, onWaves });
   stops.push(() => notifier.stop());
-  return { sent, peers, look: () => notifier.look() };
+  return { sent, peers, look: () => notifier.look(), stop: () => notifier.stop() };
 }
 
 /** A listener where the tool server's socket is: a session that needs the server finds it running and starts none. */
@@ -198,6 +218,201 @@ describe("scout reports to the session that started them", () => {
   });
 });
 
+describe("what starts a look", () => {
+  /** Longer than a heard change waits for its look (`DEBOUNCE_MS`). */
+  const SETTLE_MS = 1_200;
+
+  /** A notifier of sess-A at rest whose looks are counted; `duringLook` runs once, inside the next look, after its read. */
+  async function countedNotifier() {
+    const looks = { count: 0, duringLook: undefined as (() => void) | undefined };
+    spyOn(cliCalls, "factoryCall").mockImplementation((async (action, params, options) => {
+      const answer = await callInProcess(action, params, options);
+      if (action !== "notices.pending") return answer;
+      looks.count++;
+      looks.duringLook?.();
+      looks.duringLook = undefined;
+      return answer;
+    }) as FactoryCall);
+    // Drawing: only then does an edit of the brainstorm start a look.
+    const notifier = notifierOf("sess-A", null, drawNothing);
+    await notifier.look();
+    // What the case's own setup changed is heard and looked at before the count starts.
+    await Bun.sleep(SETTLE_MS);
+    await notifier.look();
+    looks.count = 0;
+    return { looks, notifier };
+  }
+
+  /** A task at work: a stand-in for its runner holds its lock until the test ends. */
+  async function workingTask(n: number, origin: string): Promise<string> {
+    const file = await taskOf(n, origin, "running");
+    const runner = await runnerHolding(taskLockPath(ID(n)), sessionIdOf(n), { ...process.env, FAKE_RUNNER_END: join(scratch, "runner-end") });
+    stops.push(() => runner.kill("SIGKILL"));
+    return file;
+  }
+
+  // Each prepares its records and answers what makes the news.
+  const news: [string, () => Promise<() => unknown>][] = [
+    [
+      "a task's marker",
+      async () => {
+        await workingTask(1, "sess-A");
+        return () => signalTask(1);
+      },
+    ],
+    [
+      "a task's lock removed, as by a runner of an older release",
+      async () => {
+        await workingTask(1, "sess-A");
+        return () => rmSync(taskLockPath(ID(1)));
+      },
+    ],
+    [
+      "a wave's event",
+      async () => {
+        await waveOf(1, "sess-A");
+        await lockFile(waveLockPath(ID(1)), "held by the test");
+        return () => appendWaveEvent(ID(1), { kind: "stage", stage: "building", reason: null });
+      },
+    ],
+    [
+      "a proof's end",
+      async () => {
+        const file = proofOf(1, "sess-A");
+        return () => appendFileSync(file, `${JSON.stringify({ seq: 2, at: "2026-01-01T00:01:00.000Z", by: "factory", op: "event", data: { state: "passed", steps: [] } })}\n`);
+      },
+    ],
+    [
+      "a scout's report",
+      async () => {
+        const dir = await scoutOf(1, "sess-A");
+        return () => scoutDone(dir, "the report");
+      },
+    ],
+    [
+      "a landing hook's exit code",
+      async () => {
+        await workingTask(1, "sess-A");
+        return () => writeFileSync(join(landHooksDir(), "hook.exit"), "0");
+      },
+    ],
+    [
+      "an architect turn's end",
+      async () => {
+        const store = `app/plan-${caseSerial()}`;
+        await appendArchitectEvent(store, { kind: "turn", id: ID(9), origin: "sess-A" });
+        return () => appendArchitectEvent(store, { kind: "end", id: ID(9), state: "failed", error: "no slot" });
+      },
+    ],
+    [
+      "a brainstorm record",
+      async () => {
+        process.env.MEMORY_STORE_ROOT = join(scratch, `stores-${caseSerial()}`);
+        const repo = join(scratch, "repo");
+        await markBrainstormSession("sess-A", repo);
+        const brainstorm = await openBrainstorm(repo);
+        return () => brainstorm.logs.plan.add({ plan_name: "p", approved: "no" }, "user");
+      },
+    ],
+  ];
+  for (const [name, prepare] of news) {
+    test(`${name} does`, async () => {
+      const makeNews = await prepare();
+      const { looks } = await countedNotifier();
+      await makeNews();
+      await until(() => looks.count > 0);
+    });
+  }
+
+  test("an append to a task's session file and the marker of another session's task do not", async () => {
+    const file = await workingTask(1, "sess-A");
+    await workingTask(2, "sess-B");
+    const { looks } = await countedNotifier();
+    appendFileSync(file, `${JSON.stringify({ type: "message", message: { role: "assistant", content: [] } })}\n`);
+    signalTask(2);
+    await Bun.sleep(SETTLE_MS);
+    expect(looks.count).toBe(0);
+  });
+
+  describe("in a session without own work", () => {
+    /** Another session's task and wave, held by this process as by live runners; answers what changes both. */
+    async function othersWork(): Promise<() => Promise<void>> {
+      await taskOf(1, "sess-B", "running");
+      await waveOf(2, "sess-B");
+      await lockFile(taskLockPath(ID(1)), "held by the test");
+      await lockFile(waveLockPath(ID(2)), "held by the test");
+      return async () => {
+        rmSync(taskLockPath(ID(1)));
+        await appendWaveEvent(ID(2), { kind: "stage", stage: "building", reason: null });
+      };
+    }
+    const factoryToolCall = (origin: string) => cliCalls.callFactoryToolChild({ params: { action: "tasks.list" }, role: "supervisor", cwd: scratch, origin });
+
+    test("another session's task and wave do not, the slow look does", async () => {
+      const intervals = spyOn(globalThis, "setInterval");
+      const changeOthersWork = await othersWork();
+      const { looks } = await countedNotifier();
+      const slowLook = intervals.mock.calls.find(([, delay]) => delay === 60_000)?.[0] as () => void;
+      intervals.mockRestore();
+      await changeOthersWork();
+      await Bun.sleep(SETTLE_MS);
+      expect(looks.count).toBe(0);
+      slowLook();
+      await until(() => looks.count > 0);
+    });
+
+    test("a factory call of its own does once, another session's and one after stop() do not", async () => {
+      const { looks, notifier } = await countedNotifier();
+      await factoryToolCall("sess-B");
+      await Bun.sleep(SETTLE_MS);
+      expect(looks.count).toBe(0);
+      await factoryToolCall("sess-A");
+      await Bun.sleep(SETTLE_MS);
+      expect(looks.count).toBe(1);
+      await notifier.stop();
+      await factoryToolCall("sess-A");
+      await Bun.sleep(SETTLE_MS);
+      expect(looks.count).toBe(1);
+    });
+
+    test("a change in a shared folder does once a look found own work", async () => {
+      const changeOthersWork = await othersWork();
+      const { looks, notifier } = await countedNotifier();
+      await workingTask(3, "sess-A");
+      await notifier.look();
+      await Bun.sleep(SETTLE_MS);
+      looks.count = 0;
+      await changeOthersWork();
+      await until(() => looks.count > 0);
+    });
+  });
+
+  test("a signal written while a look runs leads to another look", async () => {
+    await workingTask(1, "sess-A");
+    const { looks, notifier } = await countedNotifier();
+    looks.duringLook = () => signalTask(1);
+    await notifier.look();
+    await until(() => looks.count === 2);
+  });
+
+  test("the end of a held block's window does, though no file changes", async () => {
+    await workingTask(1, "sess-A");
+    const blockedFile = await taskOf(2, "sess-A", "running");
+    const windowEnd = Date.now() + 3_000;
+    const at = new Date(windowEnd - BLOCK_GROUP_WINDOW_MS).toISOString();
+    const entries = [
+      { type: "custom", customType: "factory-merge", timestamp: at, data: { ok: false, commit: null, error: "the target is gone", depsSynced: false } },
+      { type: "custom", customType: "factory-state", timestamp: at, data: { state: "blocked", round: 1, reason: "merge_failed" } },
+    ];
+    appendFileSync(blockedFile, entries.map((entry) => `${JSON.stringify(entry)}\n`).join(""));
+    const { sent, look } = notifierOf("sess-A");
+    await look();
+    expect(sent).toEqual([]);
+    await until(() => sent.length > 0);
+    expect(Date.now()).toBeGreaterThanOrEqual(windowEnd);
+  });
+});
+
 describe("the widget's input", () => {
   test("holds every wave's look (a merged one as read again after a write) and its plans' agents", async () => {
     process.env.MEMORY_STORE_ROOT = join(scratch, `stores-${caseSerial()}`);
@@ -207,7 +422,7 @@ describe("the widget's input", () => {
     await waveOf(1, "sess-A", [{ kind: "stage", stage: "merged", reason: null }]);
     await createWave({ id: ID(2), repo: join(scratch, "repo"), tag: "p/open", plan: store, title: "open", request: "", branch: "wave-2", target: "main", base: "0".repeat(40), contracts: [], origin: "sess-A", createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
     const inputs: TreeInput[] = [];
-    const notifier = startNotifier({ origin: "sess-A", send: () => {}, isTaskSession: () => false, lastTurnAt: null, onWaves: (input) => inputs.push(input) });
+    const notifier = startNotifier({ origin: "sess-A", send: () => {}, isTaskSession: () => false, onError: ignoreErrors, lastTurnAt: null, onWaves: (input) => inputs.push(input) });
     stops.push(() => notifier.stop());
     await notifier.look();
     // A write after the wave became final: it is read again, and shows it cancelled.
@@ -234,7 +449,7 @@ describe("the widget's input", () => {
     await appendArchitectEvent(store, { kind: "turn", id: ID(9), origin: "sess-A" });
     await taskOf(4, "sess-A", "done");
     const inputs: TreeInput[] = [];
-    const notifier = startNotifier({ origin: "sess-A", send: () => {}, isTaskSession: () => false, lastTurnAt: null, onWaves: (input) => inputs.push(input) });
+    const notifier = startNotifier({ origin: "sess-A", send: () => {}, isTaskSession: () => false, onError: ignoreErrors, lastTurnAt: null, onWaves: (input) => inputs.push(input) });
     stops.push(() => notifier.stop());
     const expectSameAsListing = async () => {
       await notifier.look();
@@ -248,6 +463,38 @@ describe("the widget's input", () => {
     // A look first read is read once more; from then on the kept looks stand in for fresh ones.
     expect(await expectSameAsListing()).toEqual({ looks: [ID(2), ID(3)], folds: [ID(1)] });
     expect(await expectSameAsListing()).toEqual({ looks: [ID(2), ID(3)], folds: [ID(1)] });
+  });
+});
+
+describe("a final, delivered wave", () => {
+  /** Two merged waves and three looks of a notifier: what each look asked and answered of the tree and the skipped waves. */
+  async function threeLooks(onWaves?: (input: TreeInput) => void) {
+    for (const n of [1, 2]) await waveOf(n, "sess-A", [{ kind: "stage", stage: "merged", reason: null }]);
+    const looks: { hasTree: boolean; skipped: string[] }[] = [];
+    spyOn(cliCalls, "factoryCall").mockImplementation((async (action, params, options) => {
+      const answer = await callInProcess(action, params, options);
+      if (action !== "notices.pending") return answer;
+      const { skip } = params as { skip: { waves: string[] } };
+      looks.push({ hasTree: (answer as { tree: TreeInput | null }).tree !== null, skipped: skip.waves });
+      return answer;
+    }) as FactoryCall);
+    const { look } = notifierOf("sess-A", null, onWaves);
+    for (let lookCount = 0; lookCount < 3; lookCount++) await look();
+    return looks;
+  }
+
+  test("is read no more by a notifier that draws nothing, which asks for no tree", async () => {
+    const looks = await threeLooks();
+    expect(looks.some((look) => look.hasTree)).toBe(false);
+    expect([looks[0].skipped, looks.at(-1)!.skipped]).toEqual([[], [ID(1), ID(2)]]);
+  });
+
+  test("is drawn on every look of a notifier that draws, also once it is read no more", async () => {
+    const drawn: string[][] = [];
+    const looks = await threeLooks((input) => drawn.push(input.waves.map((wave) => wave.view.id)));
+    expect(looks.at(-1)!.skipped).toEqual([ID(1), ID(2)]);
+    expect(looks.every((look) => look.hasTree)).toBe(true);
+    expect(drawn).toEqual(looks.map(() => [ID(1), ID(2)]));
   });
 });
 
@@ -286,7 +533,8 @@ describe("the extension delivers notices", () => {
     expect(a.sent).toEqual([]);
     appendFileSync(file, `${JSON.stringify({ type: "custom", customType: "factory-question", data: { text: "Which branch?" } })}\n`);
     appendFileSync(file, `${JSON.stringify({ type: "custom", customType: "factory-state", data: { state: "waiting_answer", round: 1, reason: "asked" }, timestamp: "2026-01-01T00:02:00.000Z" })}\n`);
-    // Heard through the watch of the session dir: no look of the test's.
+    signalTask(1);
+    // Heard through the watch of the tasks dir: no look of the test's.
     await until(() => a.sent.length > 0);
     expect(a.sent).toHaveLength(1);
   });
@@ -476,6 +724,113 @@ describe("informing notices of states before the session's last turn", () => {
   }
 });
 
+describe("notices that were claimed and not delivered", () => {
+  /** A notifier of sess-A whose `send` first runs `attempt`; `delivered` holds the texts of the notices it let through. */
+  function deliveryOf(attempt: (key: string) => void | Promise<void>, lastTurnAt: string | null = null) {
+    const delivered: string[] = [];
+    const errors: unknown[] = [];
+    const send = async (text: string, notice: { key: string }) => {
+      await attempt(notice.key);
+      delivered.push(text);
+    };
+    const notifier = startNotifier({ origin: "sess-A", send, isTaskSession: () => false, onError: (error) => errors.push(error), lastTurnAt });
+    stops.push(() => notifier.stop());
+    return { delivered, errors, notifier };
+  }
+
+  test("a look that ends after stop() sends nothing; the session's next notifier gets its notice once", async () => {
+    await taskOf(1, "sess-A", "blocked");
+    const stopped = deliveryOf(() => undefined);
+    await stopped.notifier.stop();
+    const next = notifierOf("sess-A");
+    await next.look();
+    await next.look();
+    expect([stopped.delivered.length, next.sent.length]).toEqual([0, 1]);
+  });
+
+  test("stop() ends its wait for a look that is stuck", async () => {
+    spyOn(cliCalls, "factoryCall").mockImplementation((() => new Promise(() => undefined)) as FactoryCall);
+    const { notifier, delivered } = deliveryOf(() => undefined);
+    await notifier.stop();
+    expect(delivered).toEqual([]);
+  }, 15_000);
+
+  test("interrupted work whose retry a stopped look claimed and did not make is retried by the next look", async () => {
+    await taskOf(1, "sess-A", "running");
+    const retried: string[] = [];
+    spyOn(cliCalls, "factoryCall").mockImplementation((async (action, params, options) => {
+      if (!action.endsWith(".retry")) return callInProcess(action, params, options);
+      retried.push(action);
+      return {};
+    }) as FactoryCall);
+    await deliveryOf(() => undefined).notifier.stop();
+    expect(retried).toEqual([]);
+    const next = notifierOf("sess-A");
+    await next.look();
+    expect(retried).toEqual(["tasks.retry"]);
+  });
+
+  test("a throwing send leaves only its own notice due, also when the task or scout is final", async () => {
+    await taskOf(1, "sess-A", "blocked");
+    await scoutOf(2, "sess-A", "the report");
+    let isRefusing = true;
+    const { delivered, errors, notifier } = deliveryOf((key) => {
+      if (isRefusing && key.startsWith("scout:")) throw new Error("stale");
+    });
+    await notifier.look();
+    const deliveredWhileRefusing = delivered.length;
+    isRefusing = false;
+    await notifier.look();
+    await notifier.look();
+    expect([deliveredWhileRefusing, delivered.length, delivered[1]?.includes("the report"), errors.length > 0]).toEqual([1, 2, true, true]);
+  });
+
+  test("an undelivered folded line leaves every notice it stands for due", async () => {
+    process.env.MEMORY_STORE_ROOT = join(scratch, `stores-${caseSerial()}`);
+    for (const n of [1, 2]) await waveOf(n, "sess-A", [{ kind: "stage", stage: "merged", reason: null }]);
+    await waveOf(3, "sess-A");
+    // Held by this process, as by a live runner: the open wave is not interrupted.
+    await lockFile(waveLockPath(ID(3)), "held by the test");
+    await deliveryOf(() => Promise.reject(new Error("refused")), "2999-01-01T00:00:00.000Z").notifier.look();
+    const next = notifierOf("sess-A");
+    await next.look();
+    expect(next.sent).toHaveLength(2);
+  });
+
+  test("a retry that was made is told although the notifier stops during the look's next retry", async () => {
+    for (const n of [1, 2]) await taskOf(n, "sess-A", "running");
+    let retryCount = 0;
+    spyOn(cliCalls, "factoryCall").mockImplementation((async (action, params, options) => {
+      if (!action.endsWith(".retry")) return callInProcess(action, params, options);
+      retryCount++;
+      if (retryCount === 2) void notifier.stop();
+      return {};
+    }) as FactoryCall);
+    const { delivered, notifier } = deliveryOf(() => undefined);
+    await notifier.look();
+    expect([retryCount, delivered.filter((text) => text.includes("retried once")).length]).toEqual([2, 1]);
+  });
+
+  test("the notice of a retry that was made is told by a later look; the retry is not made again", async () => {
+    await taskOf(1, "sess-A", "running");
+    const retried: string[] = [];
+    spyOn(cliCalls, "factoryCall").mockImplementation((async (action, params, options) => {
+      if (!action.endsWith(".retry")) return callInProcess(action, params, options);
+      retried.push(action);
+      return {};
+    }) as FactoryCall);
+    let isRefusing = true;
+    const { delivered, notifier } = deliveryOf(() => {
+      if (isRefusing) throw new Error("refused");
+    });
+    await notifier.look();
+    isRefusing = false;
+    await notifier.look();
+    await notifier.look();
+    expect([retried.length, delivered.filter((text) => text.includes("retried once")).length]).toEqual([1, 1]);
+  });
+});
+
 describe("an origin-less plan wave reports to the supervisor sessions of its repository", () => {
   test("its notices and its task's reach one session of the repository once, none of another, and wait while none is open", async () => {
     process.env.MEMORY_STORE_ROOT = join(scratch, `stores-${caseSerial()}`);
@@ -491,7 +846,7 @@ describe("an origin-less plan wave reports to the supervisor sessions of its rep
     await taskOf(3, null, "blocked", { wave: ID(2), plan });
     const sessionOf = (origin: string, sessionRepo: string) => {
       const sent: { key: string; origin: string }[] = [];
-      const notifier = startNotifier({ origin, repo: sessionRepo, send: (_text, notice) => sent.push({ key: notice.key, origin: notice.origin }), isTaskSession: () => false, lastTurnAt: null });
+      const notifier = startNotifier({ origin, repo: sessionRepo, send: (_text, notice) => void sent.push({ key: notice.key, origin: notice.origin }), isTaskSession: () => false, onError: ignoreErrors, lastTurnAt: null });
       stops.push(() => notifier.stop());
       return { sent, look: () => notifier.look() };
     };
@@ -512,7 +867,7 @@ describe("a write to a final wave", () => {
     await createWave({ id: ID(1), repo: join(scratch, "repo"), tag: "p/w1", plan, title: "wave 1", request: "", branch: "wave-1", target: "main", base: "0".repeat(40), contracts: [], origin: "sess-A", createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
     await appendWaveEvent(ID(1), { kind: "stage", stage: "merged", reason: null });
     const sent: { key: string; startsTurn: boolean }[] = [];
-    const notifier = startNotifier({ origin: "sess-A", send: (_text, notice, startsTurn) => sent.push({ key: notice.key, startsTurn }), isTaskSession: () => false, lastTurnAt: null });
+    const notifier = startNotifier({ origin: "sess-A", send: (_text, notice, startsTurn) => void sent.push({ key: notice.key, startsTurn }), isTaskSession: () => false, onError: ignoreErrors, lastTurnAt: null });
     stops.push(() => notifier.stop());
     // Read, read once more, then skipped as final and delivered.
     for (let lookCount = 0; lookCount < 3; lookCount++) await notifier.look();

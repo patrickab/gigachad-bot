@@ -3,6 +3,7 @@
 // - The repository is the user's last pick on this device; without one that of the newest session
 // - A task of a wave shows inside its wave only; it surfaces here while it waits
 // - Finished work grows without end: `FINISHED_PAGE` entries at a time
+// - Reads the whole task history (`all`): the finished count and the supervisor sessions span all of it
 "use client"
 
 import Link from "next/link"
@@ -80,8 +81,7 @@ export function FactoryHome() {
 }
 
 function RepoFactory({ repo }: { repo: string }) {
-  const { tasks, waves, error } = useFactoryTasks(repo)
-  const { answer } = useFactoryRead("waves.list", { repo })
+  const { tasks, waves, error, isRead } = useFactoryTasks(repo, { all: true })
   const [finishedShown, setFinishedShown] = useState(FINISHED_PAGE)
 
   const needsYou = tasks.filter((task) => WAITING_STATES.includes(shownState(task)))
@@ -93,7 +93,7 @@ function RepoFactory({ repo }: { repo: string }) {
     ...tasks.filter((task) => task.wave === null && FINISHED_STATES.includes(shownState(task))).map((task) => ({ key: task.id, at: task.at ?? task.createdAt, row: <TaskRow task={task} /> })),
   ].sort((left, right) => right.at.localeCompare(left.at))
 
-  if (answer === undefined && !error) return <LoadingPlaceholder />
+  if (!isRead && !error) return <LoadingPlaceholder />
   const waitingCount = waitingWaves.length + needsYou.length
   const workingCount = workingWaves.length + working.length
   return (
@@ -133,7 +133,7 @@ function LinkButton({ href }: { href: string }) {
 
 /** The agent sessions that started factory work in `repo`, newest first. */
 function Supervisors({ repo }: { repo: string }) {
-  const { answer } = useFactoryRead("tasks.list", { repo })
+  const { answer } = useFactoryRead("tasks.list", { repo, all: true })
   const { rows } = useSessionRows()
   const statuses = useSessionStatuses(rows)
   const nowMs = useNowMs()

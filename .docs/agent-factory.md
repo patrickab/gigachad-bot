@@ -67,6 +67,8 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
   the extension from the same release (`factory/releases/current` in Pi's packages).
   - An open Pi session keeps the release it loaded until `/reload`; the waves and tasks it starts or retries run on the
     current one (a task of a running wave on that wave's), so a promotion needs no reload for them
+  - Between a landing that changes a param or an answer of the factory and the promotion of its release, the app's reads that use
+    it fail: they keep the last answer and show the error (`parts` of `waves.list`, `all` of `tasks.list`)
   - Which release runs what, failed starts and deletion: `packages/agent-factory/README.md`, "Releases in use"
 - **Factory tasks of this repo cannot change the factory.** A factory change is a commit in `agent-factory` (its
   tests: `bun run test`, `bun run types`). A change to the contract between the two needs a commit in both.
@@ -107,6 +109,8 @@ sequenceDiagram
 
 - **Declared once**: `waves.start {repo, tag, title, request, tasks: [{key, title, request, after?, model?, review?}]}`. The
   wave's central branch is named from the supervisor's branch and the tag.
+- **Gate proof**: a wave without `after` lets its tasks start only once `merge_gates` passed on its target's tip. A tip that a wave's
+  merge or a plan's latest landing produced needs no proof, one a plan only found on its target does; `waves.retry` after a failed or interrupted proof still proves a plan's landing.
 - **The reviewer only judges.** Findings go to the supervisor, who decides and adds fix tasks. The factory never
   creates fix tasks and never talks back to a finished coder.
 - **A wave never waits silently.** Whatever needs the supervisor rests in a state the factory reports
@@ -128,8 +132,11 @@ the states and rules are in `packages/agent-factory/README.md`, "Plans that wait
 - **Behind a cancelled or failed plan** nothing starts; the waiting plans read `stuck` and the owner is told once.
 - **History**: links and approval can change until the plan starts, never after.
 - **Missed starts** (a crash, a restart at the wrong moment) are caught up by the backend's sweep ("Parts", Backend).
-- **Interrupted landings** (the process died after the target moved) are finished by the same sweep: recorded, pushed,
-  `after_land` started, reported.
+- **Interrupted landings** are finished by the same sweep: one that died after the target moved is recorded, pushed,
+  `after_land` started, reported; one that died before (waiting for its proof or the checkout) lands. A landing that failed
+  is not repeated.
+- **An architect cut off by a dead process** is started again by the same sweep; after three turns in a row cut off the plan
+  reads `stuck`.
 
 ## Checks (the CI)
 
@@ -166,17 +173,19 @@ flowchart LR
       took about 20 percent longer on 8 booked cores (figures: the header of `factory/gates.sh`)
   - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
   - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
-    with the target. Docs alone run nothing. A path outside the known projects runs everything.
+    with the target. Docs alone run nothing, Python files alone no TypeScript type check. A path outside the known projects runs everything.
   - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
     A path the graph cannot judge (configuration, SQL, fixtures, shell scripts, `conftest.py`, a deleted file) runs its
     steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
   - `--reuse`: a step is skipped when it passed on the same files before, counting only files whose change reaches it. A
     run narrowed to some tests never counts as a pass of the whole step.
   - Hermetic (`env -i`), at low priority. Without booked cores a suite runs on every core but one, at most 10. Each pytest worker has
-    a database of its own. A failed test, in the bun suites (`packages`, `genai-host`) a failed test file, is rerun once, alone:
-    passing then, the step passes and says `flaky`. A bun run that broke off, or whose failure names no test file, stays failed.
+    a database of its own. A failed test, in the frontend and the bun suites (`packages`, `genai-host`) a failed test file, is rerun once, alone:
+    passing then, the step passes and says `flaky`. A vitest or bun run that broke off, or whose failure names no test file, stays failed.
+  - A run that reran its failures itself ends with the trailer `gate-reruns: {"flaky": [...], "reran": [...]}`; lint, types and openapi count
+    as settled without a rerun. After any other failure (c4, desktop, a run that broke off) there is no trailer, and the factory repeats the gate whole.
   - Output: a passed step is one line, a failed one a summary (at most 50 lines) and the path of its full log
-    (`<git common dir>/check-logs/`, last 20 runs and the last 20 with test times). A failed run ends with one `rerun:` command per failed step that
+    (`<git common dir>/check-logs/`, last 20 runs and the last 20 with test times). A failed run ends, above a trailer, with one `rerun:` command per failed step that
     repeats only what failed. That is all the coder gets back.
   - Skipped tests: a `skipped:` line below the step names them, with the reason where the runner knows it, also when
     `--reuse` repeats an earlier pass.
@@ -324,7 +333,13 @@ Deeper behavior from here on.
     factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling.
     Views read `tasks.list`, `waves.list`, `brainstorm.get` and `release.status` through `hooks/useFactoryRead.ts` only: one
     shared read per action and params, none while no view of it is visible.
-    A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
+    The repeated `waves.list` reads name the `parts` they show (its help lists them), since the full answer of a long session is
+    megabytes: the board `waves`, a session `waveRows`, `activeAgents`, `cost` and `brainstormRef`. The parser requires
+    each part asked for.
+  - `tasks.list` answers the current tasks (its help names the window); only the board's "Show all" and the phone's factory
+    channel read the whole history with `all`. Its window for tasks outside waves and the Plans tab's are two constants that must
+    agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/pi/fastLaneCards.ts`)
+  - A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
     the host a CPU core for a second or more, and overlapping ones overloaded it
   - catching up plan starts: at its start and every 5 minutes the backend asks the factory, per repository, to start the
     plans that are due. The factory alone decides what is due and never starts a plan twice, so several backends may
@@ -441,8 +456,9 @@ One per target branch, shared by every task's session through ticket files in
 
 ## Notices
 
-The factory tells the Pi session that declared a task or wave (`origin`) whatever needs it, and each notice starts a
-turn there. No session has to poll.
+The factory tells the Pi session that declared a task or wave (`origin`) whatever needs it. Notices sent together start
+one turn there at most, and only if one of them needs an answer or tells that a plan, or the last open wave of a tag
+group without a plan, has ended. No session has to poll.
 
 | Event | Notice |
 |---|---|
@@ -452,9 +468,14 @@ turn there. No session has to poll.
 | a plan waits behind a cancelled or stuck plan, or the start of a plan that is due is refused | why, once |
 | a wave merged | the commit range and what the review left open |
 
-- Delivered exactly once per event, also across restarts (`<agent dir>/factory/notified.jsonl`).
+- Delivered at most once per event, also across restarts (`<agent dir>/factory/notified.jsonl`): claimed before it is sent; a claim
+  whose delivery fails is given back and comes at a later look. Two cases lose notices:
+  - A process that dies during a look loses that look's notices
+  - A session that ends after a retry of interrupted work, before its "retried once" was delivered, loses that notice: giving
+    the claim back would retry the work a second time
 - Work declared outside a Pi session (the CLI, the board) has no origin: watch the board, or block on
   `factory tasks.wait '{"wave": "<id>"}'`.
+- How a session's notifier learns that something is due: [below](#how-a-supervisor-hears-of-news)
 - In a Pi tab a notice with a card (`details.card`, version 1; `details.key` names it) shows the card; one without
   (only in old transcripts) its first line that opens to its text (`features/pi/FactoryNotices.tsx`, custom message type `factory-notice`). A
   settled `factory` tool result with a card shows it the same way (`FactoryTool.tsx`), otherwise its row.
@@ -470,6 +491,38 @@ turn there. No session has to poll.
 - **Orchestrator question**: its card (row next `waves.message`) has an "Answer the orchestrator" button that opens an
   input sending `waves.message` to the wave. The answer is not remembered across reloads: a message the app sends is
   logged as no decision.
+
+### How a supervisor hears of news
+
+Each supervising session has a notifier (`src/pi/notifier.ts`). A look asks the factory once what is due
+(`notices.pending`, `src/notify/notice-look.ts`) and delivers it. In Pi's terminal UI it also redraws the panel; only there does a
+look build the work tree, not in print, JSON and RPC sessions nor for engine threads. Four things start a look:
+
+| Trigger | When |
+|---|---|
+| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts; once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects); with the panel also the logs of its brainstorm |
+| a factory call of the session itself ends | 0.5 s later, only while it does not watch the shared folders |
+| `lookAgainAt` in a look's answer | at that time: a notice is held back until then (blocked tasks that may share a cause), and its falling due changes no file |
+| the safety net | every 60 s, and 10 s after a look or delivery failed (a second failure in a row waits for the 60 s) |
+
+- **Rule for a new source of notices**: its writer changes a file in a watched folder, or the look sets `lookAgainAt`.
+  Agents' transcripts are not watched, so nothing is noticed by chance along with one. A new source of a session's own work is
+  added to `hasOwnWork` in `notice-look.ts`, never derived from the tree, which a session without the panel does not build
+- **Work of its own**: tasks, waves (ended ones too), plans, scouts, gate proofs, landing hooks or an open brainstorm. The first look that finds
+  some starts the watch of the shared folders, which then stays; a session without any is not woken by the work of others
+- Task news is the marker `<task id>.changed`; another session's task starts no look with it. The removal of a task's
+  lock counts too: a runner of an older release, which writes no marker, is heard by it
+- Heard only at the 60 s look:
+  - the first work of a session started by a factory command in a shell, and a session's only wave when this release cannot read it
+  - a runner that died, an agent gone silent
+  - an architect turn that ended on an older release, which writes no marker
+  - a scout whose waiting tool call is aborted just after the scout ended: while the call waits, looks leave the scout to it
+- The terminal panel shows these up to 60 s late while no news arrives:
+  - output tokens and cost of running agents, and the wave and plan sums built from them
+  - the time of a running orchestrator or reviewer
+  - the note that an agent waits for cores or a slot
+- `packages/agent-factory/scripts/measure-looks.ts [factory root] [seconds]` measures looks and their CPU on a synthetic
+  store, for this checkout or any installed release
 
 ## Failures
 
@@ -519,36 +572,25 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   runs, the merged commit range). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
 - **Factory panel in a Pi tab** (`features/pi/FactorySidebar.tsx`): the top bar's Factory button reveals the file panel's
-  Factory tab (opening a brainstorm first when the session has none), with three collapsible sections: Brainstorm (while
-  the session has one), Analytics (`WaveAnalytics.tsx`, `waves.table` per session wave, while it has waves) and Tree
-  (below). It shows only under the agent window host (`agentWindow.ts`, provided by `WorkspaceSurface.tsx`); every agent
+  Factory tab (opening a brainstorm first when the session has none), with three tabs: Plans (the brainstorm, below), Analytics
+  (`WaveAnalytics.tsx`: `insights` over all waves or one of the session) and Docs (`FactoryDocs.tsx`: what an agent loads of the
+  repository's map). It shows only under the agent window host (`agentWindow.ts`, provided by `WorkspaceSurface.tsx`); every agent
   click in it opens that agent's floating window (`features/factory/AgentWindow.tsx`) by handle, never the task view.
-- **Waves in a Pi tab** (`features/pi/SessionWaves.tsx`, `useSessionWaves.ts`, `factoryGrid.ts`): the panel's Tree, the
-  factory's `tree` of `waves.list` (`origin`: the session) drawn as one monospace grid; the frontend computes no row,
-  mark, count or sum (contract `factory-tree`). Columns: tree marks, mark, `time`, context (or a `done/total` count), tier, `type`,
-  name (cut at the 90th percentile name width), the muted `type(scope)` title prefix (as wide as the widest shown, absent
-  when none has one, so conventional titles align), description with step and facts (cut first), cost and status at the
-  right edge; one set of widths over every shown line, so columns align across groups. The header line `Factory` holds
-  cost and time per task over the last plans (`last <n> plans`), the session cost and `<n> active`, and collapses the panel (open while a wave is
-  active). Below it a closed `Agents · <n>` section (`AgentsTable.tsx`: the `agents` table of `waves.list`, every agent of the session in order of first call, a foot per type; head click sorts, right-click hides, drag reorders, all remembered), the `Decisions · <n>` entry (`decisions.list`, each jumping to the card it answers), then the tree's groups as sections:
-  `Now` (current work, `idle` when empty), `Plans` (open plans: the brainstorm, then each plan opening to its architect,
-  scouts, specification waves and their tasks) open, and `History` (ended plans, waves, tasks) closed; empty `Plans` and `History` are not drawn. A stored answer of the older flat tree is dropped.
-  A click toggles a section or a row with rows; on a started task, an orchestrator, reviewer or architect row (and on an
-  agents table row) it opens that agent's window (markdown from `factoryDetail.ts`). While all three groups and the
-  decisions are empty it is absent.
+- **Waves in a Pi tab** (`features/pi/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
+  `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`useThreadWork.ts`)
+  - The top bar counts the active agents and adds the factory's cost to the session's; the count opens a list of them, each leading to its window
+  - The waves decide what Analytics covers. No view of the frontend draws the `tree` or the agents table of `waves.list`: plans,
+    their waves, tasks and agents come from `brainstorm.get` (the Plans tab), and a wave outside a plan shows on the board
+  - Decisions taken for the owner stand at the end of the Plans tab (`DecidedForYou.tsx`)
 - **Brainstorm** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
-  Brainstorm section, for a session with a brainstorm (`waves.list`'s `brainstormRef`; the panel reads the list `brief`, the content comes from `brainstorm.get`)
+  Plans tab, for a session with a brainstorm (`waves.list`'s `brainstormRef`; the panel reads no other part of the brainstorm there, the content comes from `brainstorm.get`)
   - A flat overview (`brainstormOverview.ts`, contract brainstorm-overview): one card per idea and per plan, shown once,
-    in sections Needs you, Building, Ideas, Landed, Parked (empty ones absent; Landed and Parked start closed)
-  - Idea and plan refer to each other by name, never by nesting; a click on a reference opens and scrolls to that card
-  - A closed card is one row (ideas: decided and open counts, plan references; plans: landed/total or specification count,
-    open points, cost) plus what waits on the owner: open questions in full, an unapproved plan's specifications with repos
-  - Open, a card lists its records as lines that open their text in place: ideas their text, questions (answered ones as
-    `question → decision`), the owner's decisions, plans and fast-lane tasks; plans their specifications (stage, repo) and
-    count lines for points, factory decisions and feedback; a Building or Landed plan also the chain of ideas, questions,
-    decisions and specifications it came from, one indent deep
-  - The accent dot only marks what needs the owner; waves, tasks and agents are not drawn and cost shows on plans only: a specification's stage opens
-    the plan's architect window
+    in the groups Planning (Needs you, Ideas, Parked), Building and Landed; above them the Decide section with all that waits on the owner
+  - Idea and plan refer to each other by name, never by nesting; a click on a reference opens that card's document
+  - A plan's card holds its tree (`PlanTree.tsx`): specifications, their tasks and agents with time and cost; an agent's row opens its window
+  - A card's title opens its document (`BrainstormDocument.tsx`) in place of the list: texts, questions, decisions, points, feedback
+    and the chain of records a plan came from
+  - The accent dot only marks what needs the owner
   - The owner renames, edits texts in place, deletes (cards and question, decision, specification lines) and parks or
     unparks an idea; every edit takes an optional Reason stored on the log line
   - A Local/Global switch lists the session's own work (default) or every session's in the repo, also records without an
@@ -575,7 +617,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   questions, each gate with duration and failed output, the review with findings, the merge.
 - **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,
   then what was said to and by its coder in order: messages sent to it, its questions, the message that ended each of
-  its turns, failed gates, rejecting reviews. A click on a task in a Pi tab's factory panel floats the same text in its agent window
+  its turns, failed gates, rejecting reviews. A click on a coder in a Pi tab's factory panel floats the same text in its agent window
   (`AgentWindow.tsx`).
 - **Terminal**: `factory-tui` (read-only), or `factory waves.list`, `factory tasks.list`, `factory waves.get`.
 - **Logs**: the backend logs failed or slow (> 5 s) genai-host calls; genai-host logs its slow requests and event-loop stalls.

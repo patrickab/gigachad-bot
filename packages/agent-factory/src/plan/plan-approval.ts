@@ -1,10 +1,12 @@
 /**
  * The approval of a plan's specifications: `startApprovedPlan` (idempotent) gives an approved plan a store per
  * repository, a wave per specification once those it builds on have theirs, and changed goals to waves that still take
- * one; an edit of a specification whose wave reviews, merges or merged is refused (`requireSpecificationEditable`).
+ * one; an edit of a specification whose wave reviews, merges or merged is refused, and so is moving one with a wave to
+ * another plan (`requireSpecificationEditable`); a started plan is deleted only once it landed or was cancelled
+ * (`purgePlan`).
  * What refuses a start is `plan-startable.ts`; whether the plans it waits for have landed is `plan-standing.ts`.
- * - A plan starts by naming its stores in its record (`claimPlanStart`), under the lock that writes of links and approvals
- *   take, before anything of the start exists: a call that finds a claimed store, a wave's central branch or its runner
+ * - A plan starts by naming its stores in its record (`claimPlanStart`), under the lock that writes of links, approvals
+ *   and names take, before anything of the start exists: a call that finds a claimed store, a wave's central branch or its runner
  *   missing or half made completes it
  * - Run after each brainstorm write of a plan or specification (`brainstorm.call` through `performUserCall`, the
  *   brainstorm session), after an architect's done turn (`architect-runner.ts`), after a landing (`plan-landing.ts`) and
@@ -19,6 +21,8 @@
  *   dependencies alike at declaration and update so an unchanged plan updates none; the central branch of the
  *   dependency's plan is pushed to its repository's upstream once per commit, a refused push again by the next run
  *   (`pushedPlanCentral`)
+ * - A wave serves the specifications its fold names (`waves.update` may have changed them); its goal follows only those
+ *   it was declared for
  * - A plan stuck with specifications no wave can start for, and nothing running, notes the supervisor once per stuck
  *   state on its most recently ended wave (`noteStuckPlan`)
  * - A store it creates records its spec inputs (contract run-facts `PlanSpecInputs`); a failure to measure them is a
@@ -43,12 +47,12 @@ import { removeLeftover, RULES } from "../central/central.ts";
 import { pushPlanCentral } from "../task/land-hook.ts";
 import { localBranchExists, type RunnerEnv } from "../task/launch.ts";
 import { waveClosed, waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
-import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave, storeDependencies } from "../wave/wave-store.ts";
+import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave, readWave, storeDependencies } from "../wave/wave-store.ts";
 import { declareWave, waveCentralBranchName } from "../wave/wave-declare.ts";
 import { updateWave } from "../wave/wave-update.ts";
 import { architectContracts, architectPending, startArchitect } from "./architect.ts";
 import { findBrainstorm, lookBrainstorm, sessionsOf, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
-import { planStandings, planStoreWaves } from "./plan-standing.ts";
+import { planStandings, planStoreWaves, type PlanStanding } from "./plan-standing.ts";
 import { approvedSpecifications, requireStartable, storeOf, type ApprovedPlan, type ApprovedSpecification } from "./plan-startable.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
 import { createPlanStore, lastEndedWave, specificationMarkdown, specificationRepo, WAVE_PLAN_STEPS } from "./plan-store.ts";
@@ -104,11 +108,16 @@ async function recordSpecInputs(store: string, repo: string, specifications: App
   }
 }
 
-/** What the plan `planId` waits for by its links; null when nothing holds it back. */
-async function awaitedPlans(brainstorm: Brainstorm, planId: string): Promise<string | null> {
+/** The standing of the plan `planId` now; undefined when no live record has that id. */
+async function standingOf(brainstorm: Brainstorm, planId: string): Promise<PlanStanding | undefined> {
   const look = await lookBrainstorm(brainstorm);
   const standings = await planStandings(brainstorm, look, await planStoreWaves(look));
-  const { state, why } = standings.get(planId)!;
+  return standings.get(planId);
+}
+
+/** What the plan `planId` waits for by its links; null when nothing holds it back. */
+async function awaitedPlans(brainstorm: Brainstorm, planId: string): Promise<string | null> {
+  const { state, why } = (await standingOf(brainstorm, planId))!;
   return state === "ready" ? null : why;
 }
 
@@ -151,11 +160,14 @@ async function createMissingStores(brainstorm: Brainstorm, planName: string, spe
   }
 }
 
-/** The waves of `store` in `repo` by the specification ids they serve, in any stage. */
+/** The waves of `store` in `repo` by the specification ids they serve now, in any stage; a cancelled one only where no other serves the id. */
 async function storeWaves(repo: string, store: string): Promise<Map<string, WaveFold>> {
   const waves = new Map<string, WaveFold>();
-  for (const { declaration, fold } of await listWaves({ repo, plan: store })) {
-    for (const id of declaration.specifications ?? []) waves.set(id, fold);
+  for (const { fold } of await listWaves({ repo, plan: store })) {
+    for (const id of fold.specifications ?? []) {
+      const isReplaced = fold.stage === "cancelled" && waves.has(id);
+      if (!isReplaced) waves.set(id, fold);
+    }
   }
   return waves;
 }
@@ -169,15 +181,21 @@ async function specificationWaves(planName: string, specifications: ApprovedSpec
   return waves;
 }
 
-/** Throws `refused` when the specification `id` has a wave that takes no new goal any more (reviewing, merging, merged). */
-export async function requireSpecificationEditable(brainstorm: Brainstorm, id: string): Promise<void> {
+/**
+ * Throws `refused` when `changes` may not be written to the specification `id`: its wave takes no new goal any more
+ * (reviewing, merging, merged), or they move it to another plan although it has a wave. A cancelled wave refuses nothing.
+ */
+export async function requireSpecificationEditable(brainstorm: Brainstorm, id: string, changes: Record<string, unknown> | undefined): Promise<void> {
   const item = (await brainstorm.logs.specification.state()).find((candidate) => candidate.id === id);
   if (item === undefined) return;
   // A repository that does not resolve has no wave, and an edit must stay possible to correct it.
   const repo = await specificationRepo(brainstorm, item).catch(() => null);
   if (repo === null) return;
   const wave = (await storeWaves(repo, storeOf(repo, item.plan_name as string))).get(id);
-  if (wave === undefined || wave.stage === "cancelled" || takesGoal(wave.stage)) return;
+  if (wave === undefined || wave.stage === "cancelled") return;
+  const isMoved = changes?.plan_name !== undefined && changes.plan_name !== item.plan_name;
+  if (isMoved) throw new FactoryError("refused", `${id} has the wave ${wave.tag} (${wave.stage}) and stays in the plan ${item.plan_name}: cancel that wave first, or add a new specification to the other plan`);
+  if (takesGoal(wave.stage)) return;
   throw new FactoryError("refused", `${id}'s wave ${wave.tag} is ${wave.stage} and takes no new goal: add a new specification for the change`);
 }
 
@@ -374,13 +392,19 @@ async function declareReadyWaves(planName: string, specifications: ApprovedSpeci
   return declared;
 }
 
-/** Gives each specification's wave that still takes a goal its specification's goal and title; answers the tags changed. */
+/**
+ * Gives each specification's wave that still takes a goal its specification's goal and title; answers the tags changed.
+ * A wave given the specification after its declaration (`waves.update`) keeps its goal: that link changes no goal.
+ */
 async function updateSpecificationGoals(planName: string, specifications: ApprovedSpecification[], waves: Map<string, WaveFold>, context: { origin?: string; env?: RunnerEnv }): Promise<string[]> {
   const byId = new Map(specifications.map((specification) => [specification.id, specification]));
   const updated: string[] = [];
   for (const specification of specifications) {
     const wave = waves.get(specification.id);
     if (wave === undefined || !takesGoal(wave.stage)) continue;
+    const { declaration } = await readWave(wave.id);
+    const isDeclaredForSpecification = declaration.specifications?.includes(specification.id) ?? false;
+    if (!isDeclaredForSpecification) continue;
     const goal = await waveGoal(planName, specification, byId, waves, wave.dependencies ?? []);
     const title = specification.title;
     if (wave.goal === goal && wave.title === title) continue;
@@ -476,11 +500,26 @@ function isIdeaHousekeeping(record: BrainstormRecordName, call: UserBrainstormCa
 }
 
 /**
+ * Runs `purge` on the plan record `id`, `refused` while the plan has started and neither landed nor was cancelled: its
+ * waves could then never land. No start of the plan comes between the check and the purge.
+ */
+function purgePlan(brainstorm: Brainstorm, id: string, purge: () => Promise<Item | null>): Promise<Item | null> {
+  return withPlanRecordsLock(brainstorm.repo, async () => {
+    const standing = await standingOf(brainstorm, id);
+    const isUnfinished = standing?.isStarted === true && (standing.state === "running" || standing.state === "stuck");
+    if (!isUnfinished) return purge();
+    const why = standing.why === null ? "" : ` (${standing.why})`;
+    throw new FactoryError("refused", `${id} has started and is ${standing.state}${why}: it can be deleted once it landed or all its waves are cancelled`);
+  });
+}
+
+/**
  * `brainstorm.call`: one op of the user's schema on `record`, then the approval of a written plan or specification.
  * - `brainstorm` writes as the calling session `context.origin`: an add belongs to it, an edit adopts a record without owner
  * - An edit or purge of a record of another brainstorm session is refused before the write, except parking, unparking or
  *   purging an idea (`isIdeaHousekeeping`): the owner clears ideas from any session, and the idea keeps its session
- * - An edit of a specification whose wave takes no new goal is refused before the write
+ * - An edit of a specification its wave does not allow (`requireSpecificationEditable`) and the purge of a plan that is
+ *   still being built (`purgePlan`) are refused before the write
  * - `started` is null for a plan its links hold back: it stays approved and starts once they are fulfilled
  * - A plan that fails to start after the write keeps the item written; the error says so
  */
@@ -502,8 +541,10 @@ export async function performUserCall(
     const isOtherSessionRecord = owners.length > 0 && !owners.includes(context.origin);
     if (isOtherSessionRecord && !isIdeaHousekeeping(record, call)) throw new FactoryError("refused", `brainstorm.call: ${call.id} belongs to another brainstorm session`);
   }
-  if (record === "specification" && userOp === "edit") await requireSpecificationEditable(brainstorm, call.id as string);
-  const item = await log.perform(USER_ROLE, userOp, data, USER_ROLE);
+  if (record === "specification" && userOp === "edit") await requireSpecificationEditable(brainstorm, call.id as string, call.data);
+  const perform = () => log.perform(USER_ROLE, userOp, data, USER_ROLE);
+  const isPlanPurge = record === "plan" && userOp === "purge";
+  const item = isPlanPurge ? await purgePlan(brainstorm, call.id as string, perform) : await perform();
   const planName = approvalPlanName(record, item);
   if (planName === undefined) return { item, started: null };
   try {

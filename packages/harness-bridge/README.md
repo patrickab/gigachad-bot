@@ -873,7 +873,9 @@ async call(input, context) {
 }
 ```
 
-- `line` is one line (no line break) of 1 to 500 characters; otherwise `wake` rejects `EngineError` `invalid_input` and nothing is sent
+- `server.wake(session, { text, summary, react })` (`WakeContext`) wakes with more than one line: the agent gets `text` whole, the user sees `summary`. `react: false` starts no turn on an idle session: the agent reads the text at its next one
+  - Harness without `idleContext`: sent as `react: true`. Without `injectContext`: `text` is the steer. A terminal client's stream gets `summary` as its line
+- `line` (and `summary`) is one line (no line break) of 1 to 500 characters; otherwise `wake` rejects `EngineError` `invalid_input` and nothing is sent
 - A session with a bound issued token, chosen by the capabilities of the session's harness (`getSession`, `harnesses`):
   - Harness declaring `injectContext`: `engine.injectContext(session, { text: line, summary: line, outcome: "info", source: { kind: "toolServer", server: server.name }, react: true })`. A running turn gets it between the agent's steps, an idle session starts a turn with it; a user's interrupt keeps it in the conversation
   - Any other harness: `engine.send(session, { message: [{ type: "text", text: line }], delivery: "steer" })`. A steer joins the running turn; on an idle session it starts one

@@ -7,15 +7,15 @@
  * - Imports nothing above wave/: the answers joining plans, the brainstorm and the tree live in `src/views/`
  */
 import type { AgentRow, AgentRun, MinorFinding, ScoutRow, State, Unknown, Usage, WaveDeclaration, WaveView } from "../answers.ts";
-import { readScouts, refusal, scoutLastFacts, sessionSummary, taskLastFacts, taskLook, type ScoutRead, type SessionSummary, type TaskLook, type TaskView, type TaskWave } from "../task/task-views.ts";
+import { lastActivity, readScouts, refusal, scoutLastFacts, sessionSummary, taskLastFacts, taskLook, type ScoutRead, type SessionSummary, type TaskLook, type TaskView, type TaskWave } from "../task/task-views.ts";
 import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
 import { awaitsOrchestratorAnswer, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
-import { listWaves, readWave, liveWaveRunners, waveLockPath, waveReviewsDir } from "./wave-store.ts";
+import { listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
 import { stackOf, startsTasks, stuckKeys, waveTaskState, type TaskStates } from "./wave-tasks.ts";
-import { lastReviewerWrite } from "../task/reviewer.ts";
 import { lockHeld } from "../base/lock.ts";
+import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionIds, agentSessions, readAgentRecords, type AgentRecord } from "../agents/agent-runs.ts";
 import { runsUsage, taskCount, unknownRuns, waveTime } from "../agents/metrics.ts";
 import { isWaitingForCores } from "../pool/core-budget.ts";
@@ -46,11 +46,12 @@ export async function taskView(record: TaskRecord): Promise<TaskView> {
 /** A task in a listing: its view without the texts and histories that grow with its rounds; `tasks.get` answers those. */
 export type ListedTask = Omit<TaskView, "lastMessage" | "review" | "minors" | "notes" | "rounds">;
 
-/** The listed views of `records`, each wave read once however many of its tasks are listed. */
-export async function listedTasks(records: readonly TaskRecord[]): Promise<ListedTask[]> {
+/** The listed views of `records`, each wave read once however many of its tasks are listed; one of `readWaves`, which the caller read already, not again. */
+export async function listedTasks(records: readonly TaskRecord[], readWaves: readonly WaveFile[] = []): Promise<ListedTask[]> {
+  const readFolds = new Map<string | null, WaveFold>(readWaves.map(({ fold }) => [fold.id, fold]));
   const waves = new Map<string | null, Promise<TaskWave>>();
   return Promise.all(records.map(async (record) => {
-    const wave = waves.get(record.wave) ?? taskWave(record);
+    const wave = waves.get(record.wave) ?? taskWave(record, readFolds.get(record.wave));
     waves.set(record.wave, wave);
     const { lastMessage: _message, review: _review, minors: _minors, notes: _notes, rounds: _rounds, ...listed } = (await taskLook(record, await wave)).view;
     return listed;
@@ -161,9 +162,10 @@ export function byStarted<Row extends AgentRow>(rows: Row[]): Row[] {
 
 /**
  * The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and
- * runs. `all`: every wave, read already (else they are read).
+ * runs. `known`: waves read already, every open one among them (else the open ones are read). Final ones are not needed:
+ * they neither wait for this wave nor block its removal, and `afterLook` reads each wave it misses there.
  */
-export async function lookWave(id: string, all?: readonly WaveFile[]): Promise<WaveLook> {
+export async function lookWave(id: string, known?: readonly WaveFile[]): Promise<WaveLook> {
   // Liveness before the log: a runner writes its last stage before it exits, so the log read after a dead runner is its
   // last one. A copy read before, by a runner that wrote `merged` and exited since, would look interrupted.
   const runners = await liveWaveRunners(id);
@@ -176,7 +178,7 @@ export async function lookWave(id: string, all?: readonly WaveFile[]): Promise<W
   const running = runners.length > 0;
   const isWaitingForPiSlot = (await lookPiSlots()).waiting.some((owner) => owner.kind === "wave" && owner.id === id);
   const waitingForSlot = (await isWaitingForCores(runners)) ? "cores" : isWaitingForPiSlot ? "pi-slot" : null;
-  const waves = all ?? (await listWaves());
+  const waves = known ?? (await listWaves({ scope: "open" }));
   const look = full.started || fold.stage === "queued" ? await afterLook(full, waves) : null;
   const stackedOn = full.started && !waveFinal(fold.stage) ? (look?.stackedOn ?? []) : [];
   const queue = fold.stage === "queued" ? look : null;
@@ -214,9 +216,10 @@ export async function lookWave(id: string, all?: readonly WaveFile[]): Promise<W
   const actions = (Object.keys(allowed) as WaveActionName[]).filter((name) => allowed[name]);
   const attention = interrupted || stuck || waveAttention(fold.stage);
   const time = waveTime({ stages: waveSpentUntil(full, interrupted, new Date().toISOString()), gates: full.gates, reviews: full.reviews }, [...spents.values()]);
-  const silentSince = running ? await reviewerSilentSince(full, [...views.values()]) : null;
+  const reviewerReads = await readReviewerSessions(waveRecords, `reviewer:${fold.id}`);
+  const silentSince = running ? await reviewerSilentSince(full, [...views.values()], reviewerReads) : null;
   const isReviewerWorking = running && isReviewerLaunched(full, [...views.values()]);
-  const agents = await waveAgents(full, isReviewerWorking, looks, orchestrator, waveScoutReads, waveRecords);
+  const agents = await waveAgents(full, isReviewerWorking, looks, orchestrator, reviewerReads, waveScoutReads, waveRecords);
   const runs = [...agents, ...missing.map((task) => missingTaskRun(full, task))];
   const view: WaveView = { ...fold, stackedOn, stages, scouts: scouting || fold.stage === "orchestrating" ? scouts : [], minors, notes, running, interrupted, stuck, attention, tasks, counts: taskCount(tasks), usage: runsUsage(runs), time, silentSince, actions, ...(waitingForSlot ? { waitingForSlot } : {}) };
   const began = full.started ? (file.events.find((event) => event.kind === "start")?.at ?? full.createdAt) : null;
@@ -248,12 +251,13 @@ async function waveAgents(
   isReviewerWorking: boolean,
   looks: Map<string, TaskLook>,
   orchestrator: WaveOrchestrator | null,
+  reviewerReads: readonly ReviewerSessionRead[],
   waveScoutReads: ScoutRead[],
   waveRecords: readonly AgentRecord[],
 ): Promise<AgentRow[]> {
   const rows: AgentRow[] = [];
   if (orchestrator !== null) rows.push(orchestratorRow(fold, orchestrator, agentSessionIds(waveRecords, `orchestrator:${fold.id}`)));
-  const reviewerSessions = await reviewerSessionPart(waveRecords, `reviewer:${fold.id}`);
+  const reviewerSessions = reviewerSessionPart(reviewerReads, waveRecords, `reviewer:${fold.id}`);
   if (reviewerSessions !== null) rows.push(reviewerRow(fold, isReviewerWorking, looks, reviewerSessions));
   rows.push(...waveScoutReads.map((scout) => scoutAgentRow(scout, wavePlace(fold, null), fold.tag)));
   for (const task of fold.tasks) {
@@ -276,15 +280,23 @@ function orchestratorRow(fold: WaveFold, orchestrator: WaveOrchestrator, session
   return agentRow(`orchestrator:${fold.id}`, caller, { ...sessionPart(summary), sessionIds });
 }
 
+/** A session of the wave's reviewer and its summary, read once for the look. */
+type ReviewerSessionRead = { session: AgentSession; summary: SessionSummary };
+
+/** Every session of the reviewer `handle`, in order of their first launch. */
+async function readReviewerSessions(waveRecords: readonly AgentRecord[], handle: string): Promise<ReviewerSessionRead[]> {
+  return Promise.all(agentSessions(waveRecords, handle).map(async (session) => ({ session, summary: await sessionSummary(session) })));
+}
+
 /**
  * What the reviewer's row takes from all its sessions (one per reviewed task, one for the fit pass), null before its
  * first launch: their usage summed, the earliest start, the first session's first turn, the context of the session
  * launched last.
  */
-async function reviewerSessionPart(waveRecords: readonly AgentRecord[], handle: string): Promise<(SessionPart & { started: string | null }) | null> {
-  const sessions = agentSessions(waveRecords, handle);
-  if (sessions.length === 0) return null;
-  const summaries = await Promise.all(sessions.map(sessionSummary));
+function reviewerSessionPart(reads: readonly ReviewerSessionRead[], waveRecords: readonly AgentRecord[], handle: string): (SessionPart & { started: string | null }) | null {
+  if (reads.length === 0) return null;
+  const sessions = reads.map((read) => read.session);
+  const summaries = reads.map((read) => read.summary);
   const lastLaunched = waveRecords.findLast((record) => record.handle === handle)!.session;
   const lastIndex = sessions.findIndex((session) => session.dir === lastLaunched.dir && session.id === lastLaunched.id);
   const usage = summaries.reduce((total, summary) => addUsage(total, summary.ownUsage), { ...NO_USAGE });
@@ -337,11 +349,12 @@ function isReviewerLaunched(fold: WaveFold, tasks: TaskView[]): boolean {
   return fold.stage === "reviewing" || (fold.stage === "building" && tasks.some((task) => isAwaitingReviewer(fold, task)));
 }
 
-/** `WaveView.silentSince` of a wave whose runner lives: the newest write of any reviewer session file; `tasks`: its tasks' views. */
-async function reviewerSilentSince(fold: WaveFold, tasks: TaskView[]): Promise<string | null> {
+/** `WaveView.silentSince` of a wave whose runner lives: the newest activity in any reviewer session; `tasks`: its tasks' views. */
+async function reviewerSilentSince(fold: WaveFold, tasks: TaskView[], reviewerReads: readonly ReviewerSessionRead[]): Promise<string | null> {
   const reviewing = tasks.flatMap((task) => (isAwaitingReviewer(fold, task) && task.at !== null ? [Date.parse(task.at)] : []));
   const began = fold.stage === "reviewing" ? Date.parse(fold.spent.since) : fold.stage === "building" && reviewing.length > 0 ? Math.min(...reviewing) : null;
   if (began === null) return null;
-  const written = await lastReviewerWrite(waveReviewsDir(fold.id));
-  return written !== null && written > began ? new Date(written).toISOString() : null;
+  const activities = await Promise.all(reviewerReads.map(({ session, summary }) => lastActivity(session, summary.threadActivityAt)));
+  const newest = Math.max(...activities.filter((activity) => activity !== null));
+  return newest > began ? new Date(newest).toISOString() : null;
 }

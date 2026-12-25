@@ -48,9 +48,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`workGraph`](#interface-workGraph) | function | ×2 | ×2 | Every plan, then every wave by plan, then every task by wave. | `packages/agent-factory/src/plan/work-graph.ts:159-170` |
 | [`OtherWave`](#interface-OtherWave) | type | ×1 | ×1 | What is known of a wave outside the plan of the wave that names it. | `packages/agent-factory/src/plan/work-graph.ts:21` |
+| [`WorkTaskInput`](#interface-WorkTaskInput) | type | ×1 | ×1 | `failure`: why the task is blocked (`TaskView.failure`), null when unknown. | `packages/agent-factory/src/plan/work-graph.ts:17` |
 | [`WorkWaveInput`](#interface-WorkWaveInput) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/work-graph.ts:19` |
 | [`WorkGraphInput`](#interface-WorkGraphInput) | type | ×0 | ×0 | `standings`: of every plan record (`planStandings`). `waves`: in declared order. `otherWaves`: the waves read by id,… | `packages/agent-factory/src/plan/work-graph.ts:26` |
-| [`WorkTaskInput`](#interface-WorkTaskInput) | type | ×0 | ×0 | `failure`: why the task is blocked (`TaskView.failure`), null when unknown. | `packages/agent-factory/src/plan/work-graph.ts:17` |
 
 <a id="interface-workGraph"></a>
 
@@ -72,6 +72,16 @@ export type OtherWave
 
 What is known of a wave outside the plan of the wave that names it.
 
+<a id="interface-WorkTaskInput"></a>
+
+**`WorkTaskInput`** · `packages/agent-factory/src/plan/work-graph.ts:17` · type · ×1 files · ×1 uses
+
+```ts
+export type WorkTaskInput
+```
+
+`failure`: why the task is blocked (`TaskView.failure`), null when unknown.
+
 <a id="interface-WorkWaveInput"></a>
 
 **`WorkWaveInput`** · `packages/agent-factory/src/plan/work-graph.ts:19` · type · ×1 files · ×1 uses
@@ -90,13 +100,3 @@ export type WorkGraphInput
 
 `standings`: of every plan record (`planStandings`). `waves`: in declared order.
 `otherWaves`: the waves read by id, whatever their plan; `waves` may be among them.
-
-<a id="interface-WorkTaskInput"></a>
-
-**`WorkTaskInput`** · `packages/agent-factory/src/plan/work-graph.ts:17` · type · ×0 files · ×0 uses
-
-```ts
-export type WorkTaskInput
-```
-
-`failure`: why the task is blocked (`TaskView.failure`), null when unknown.

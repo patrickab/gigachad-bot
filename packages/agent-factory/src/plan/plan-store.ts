@@ -21,7 +21,7 @@ import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.t
 import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch, type CentralSync } from "../central/central.ts";
 import { requireTarget } from "../task/launch.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
-import { listWaves, planNameOf } from "../wave/wave-store.ts";
+import { listWaves, planNameOf, waveMerges } from "../wave/wave-store.ts";
 import type { WavePlanSteps } from "../wave/wave-declare.ts";
 
 /** The plan name each store in the plan records' `factory_plans` belongs to: that of the first record claiming it. */
@@ -187,7 +187,25 @@ export function manualTargetMergeText({ repo, branch, target, worktree }: PlanSt
   ].join(" ");
 }
 
-/** The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`. */
+/** The plan stores `waves` name. */
+export function planStoresOf(waves: readonly { plan: string | null }[]): Set<string> {
+  return new Set(waves.flatMap(({ plan }) => (plan === null ? [] : [plan])));
+}
+
+/**
+ * Whether the last landing of a plan of `repo`, found through its waves however old, brought `commit` to the target; one
+ * it only found there does not count. The plans are read each time: one can land after its last wave ended.
+ */
+export async function isPlanLanding(repo: string, commit: string): Promise<boolean> {
+  for (const store of planStoresOf(await waveMerges(repo))) {
+    const plan = await readPlanState(store);
+    if (plan?.repo !== repo || plan.landed === null) continue;
+    if (plan.landed.commit === commit && !plan.landed.foundOnTarget) return true;
+  }
+  return false;
+}
+
+/** The plan steps of declaring and updating a wave, handed to `declareWave` and `updateWave`. */
 export const WAVE_PLAN_STEPS: WavePlanSteps = {
   requireSpecifications,
   readPlan: readPlanState,
@@ -196,6 +214,7 @@ export const WAVE_PLAN_STEPS: WavePlanSteps = {
     const { conflicts } = await syncPlanCentral(plan);
     if (conflicts.length > 0) throw new FactoryError("refused", `waves.start: ${syncConflictText(plan, conflicts)}, then start the wave again`);
   },
+  isPlanLanding,
 };
 
 /** The tip of a wave's target a `waves.retry` works from: a plan's central branch synced first, `conflict` when that sync conflicts. */

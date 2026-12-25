@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { lockHeld } from "../base/lock.ts";
@@ -10,7 +10,7 @@ import { saveDeadTaskWork } from "../task/merge.ts";
 import { git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { landJob } from "./workspace-land.ts";
 import { workspaceOfRoot } from "./workspace-turns.ts";
-import { findWorkspace, updateWorkspace, workspacesDir, workspaceView, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
+import { findWorkspace, updateWorkspace, workspacesDir, workspaceTargets, workspaceView, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
 
 useCoreFixture();
 
@@ -61,6 +61,38 @@ test("a workspace opens on a picked target; targets lists the branches that can 
   expect(current).toBe("feature");
   expect(branches[0]).toBe("feature");
   expect([...branches].sort()).toEqual(["feature", "main", "other"]);
+});
+
+test("targets answers exactly the branches whose tip holds the file factory.yaml, the last committed first", async () => {
+  const repo = makeRepo(false);
+  await registerRepo(repo);
+  expect(await workspaceTargets(repo)).toEqual({ current: null, branches: [] });
+  const commitOn = (branch: string, file: string, day: number) => {
+    git(repo, "switch", "-qc", branch, "main");
+    mkdirSync(dirname(join(repo, file)), { recursive: true });
+    writeFileSync(join(repo, file), "gates: []\n");
+    git(repo, "add", "-A");
+    process.env.GIT_COMMITTER_DATE = `2040-01-0${day}T00:00:00Z`;
+    git(repo, "commit", "-qm", branch);
+  };
+  commitOn("plain", "factory.yaml", 1);
+  commitOn("directory", "factory.yaml/inner.txt", 2);
+  commitOn("feature/slash", "factory.yaml", 3);
+  commitOn("without", "other.txt", 4);
+  commitOn("größe-\"it's\"-%(x)-$HOME", "factory.yaml", 5);
+
+  const { branches } = await workspaceTargets(repo);
+
+  expect(branches).toEqual(["größe-\"it's\"-%(x)-$HOME", "feature/slash", "plain"]);
+});
+
+test("targets of a repository without branches are none", async () => {
+  const repo = makeRepo();
+  await registerRepo(repo);
+  git(repo, "switch", "-q", "--detach");
+  git(repo, "branch", "-qD", "main");
+
+  expect(await workspaceTargets(repo)).toEqual({ current: null, branches: [] });
 });
 
 test("a target branch deleted meanwhile leaves the workspace readable, unlandable and releasable", async () => {

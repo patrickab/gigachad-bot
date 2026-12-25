@@ -79,13 +79,12 @@ export interface LandedCommits {
   isPlanLanding(repo: string, commit: string): Promise<boolean>;
 }
 
-export interface ProofOptions {
+/** A lookup of `LandedCommits` left out: such a commit is proven like any other. */
+export interface ProofOptions extends Partial<LandedCommits> {
   /** Linked into the proof's worktree; none by default. */
   dependencies?: SlotDependencies | null;
   /** The id of a new proof, for a caller that names it before it starts. */
   id?: string;
-  /** Absent: a wave's merge is proven like any other commit. */
-  isWaveMerge?: LandedCommits["isWaveMerge"];
 }
 
 type End = { state: Exclude<ProofState, "running">; at: string; steps: GateStep[]; step?: string; tail?: string; log?: string };
@@ -229,17 +228,18 @@ export async function proveBranch(repo: string, branch: string, origin: string |
  * - One lock per commit, so callers at the same moment share the proof
  */
 export async function proveCentral(repo: string, branch: string, commit: string, origin: string | null, env: RunnerEnv, options: ProofOptions = {}): Promise<string | null> {
-  if (!(await needsProof(repo, commit, options.isWaveMerge))) return null;
+  if (!(await needsProof(repo, commit, options))) return null;
   await mkdir(proofsDir(), { recursive: true });
   const lock = join(proofsDir(), `${repoDirName(repo)}.${commit}.start.lock`);
   return withLock(lock, `a proof of ${commit} is starting`, Infinity, async () => (await usableProof(repo, commit)) ?? startProof(repo, branch, commit, origin, env, options));
 }
 
-/** Whether only a proof tells that `commit` is green: it has `merge_gates` and no wave's merge produced it. */
-async function needsProof(repo: string, commit: string, isWaveMerge?: LandedCommits["isWaveMerge"]): Promise<boolean> {
+/** Whether only a proof tells that `commit` is green: it has `merge_gates` and, by the lookups handed, no landing produced it. */
+async function needsProof(repo: string, commit: string, { isWaveMerge, isPlanLanding }: Partial<LandedCommits>): Promise<boolean> {
   const { config } = await loadTaskFiles(runCommand, repo, commit);
   if (config.merge_gates.length === 0) return false;
-  return isWaveMerge === undefined || !(await isWaveMerge(repo, commit));
+  const isLanded = (await isWaveMerge?.(repo, commit)) || (await isPlanLanding?.(repo, commit));
+  return !isLanded;
 }
 
 /** A passed, flaky or running proof of `commit`; null when there is none. */
@@ -296,7 +296,8 @@ export async function recordedTargetGate(repo: string, commit: string, landed: P
   if (await landed.isPlanLanding?.(repo, commit)) return GREEN;
   const red = await redProof(repo, commit);
   if (red !== undefined) return { state: "failing", proof: red.id, step: red.failing?.step ?? "" };
-  if (!(await needsProof(repo, commit, landed.isWaveMerge))) return GREEN;
+  // A plan's landing answered above.
+  if (!(await needsProof(repo, commit, { isWaveMerge: landed.isWaveMerge }))) return GREEN;
   const proofId = await usableProof(repo, commit);
   return proofId === null ? null : gateOfProof(proofId);
 }

@@ -108,4 +108,20 @@ describe("a supervisor's scouts", () => {
     expect(result).toMatchObject({ timedOut: false, scout: { state: "done" } });
     expect((await readDelivered()).has(scoutNoticeKey(result.scout.id))).toBe(true);
   });
+
+  test.each([
+    { starter: "supervisor-session", isClaimed: true },
+    { starter: "other-session", isClaimed: false },
+  ])("a waited report of a scout $starter started is answered whole, its notice claimed: $isClaimed", async ({ starter, isClaimed }) => {
+    answerInProcess();
+    const { scout } = await callAction("scouts.start", { concern: "how a works" }, { cwd: ctx.cwd, origin: starter });
+    const tracker = createScoutTracker({ isCoder: () => false });
+    const waitedCall = tracker.call({ concern: "how a works", wait: true }, undefined, ctx);
+    await until(() => tracker.waiting.has(scout.id));
+    await reportScout(await scoutDirOf(scout.id), REPORT);
+    const { text, result } = await waitedCall;
+    expect([result.scout.id, result.joined]).toEqual([scout.id, true]);
+    expect(text).toContain("the answer");
+    expect((await readDelivered()).has(scoutNoticeKey(scout.id))).toBe(isClaimed);
+  });
 });

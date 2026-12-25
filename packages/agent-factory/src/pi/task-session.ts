@@ -7,7 +7,12 @@
  * - What a message does by the task's state is `routeMessage`'s (`task/ops.ts`): `input` takes its route and refuses
  *   with a notification, `before_agent_start` applies it to the user message's run
  * - The verbs, the round's end and the rest after a run are `task/ops.ts`'s, shared with thread coders
- *   (`task/thread-task.ts`); `sessionWave` and `retitleSessionTask` serve both (the task runner imports them)
+ *   (`task/thread-task.ts`); `taskWave` and `retitleTask` serve both (the task runner imports them)
+ * - The task's record is read by the id in the Pi's assignment; only a user's own Pi, which has none, finds it by session
+ * - Every `factory-*` entry signals the task's change (`signalTaskChanged`) once it can be read in the session file: at
+ *   once for `pi.appendEntry`, at the next `agent_start` or `agent_settled` for the entries `agent_before_settle` returns,
+ *   as Pi writes those only after the handler. Pi holds the entries of a session without a message back from its file,
+ *   but not here: a pi-slot's host creates the file before the Pi opens it (`pool/pi-slot-host-runner.ts`)
  * - `factory_note` and `factory_ask_supervisor` check a call through `decideNote`/`decideAsk` (`task/tool-outbox.ts`,
  *   shared with thread coders); only the ask's two Pi checks (alone in its message, no queued message) are this file's
  * - `factory.yaml` and the role prompts come from the task's base commit, never from the tree the coder edits
@@ -46,7 +51,7 @@ import { withContractsLock } from "../wave/contracts.ts";
 import { snapshotCommit } from "../base/git.ts";
 import { syncRecords } from "../plan/sync-facts.ts";
 import { boundarySync, SYNC_MESSAGE_TYPE, worktreeRefusal } from "../task/worktree-sync.ts";
-import { DONE_REFUSAL } from "../task/launch.ts";
+import { DONE_REFUSAL, TASK_ID_VALUE } from "../task/launch.ts";
 import { dueTelling, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, tellingDraft } from "../task/output-limits.ts";
 import {
   askSupervisor,
@@ -71,9 +76,9 @@ import {
 } from "../task/ops.ts";
 import { recordTimeoutsIn, runCommand } from "../base/run.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
-import { applyEntry, isResting, messageText, rebuild } from "../task/state.ts";
+import { applyEntry, isResting, messageText, rebuild, type EntryData, type EntryType } from "../task/state.ts";
 import { testFiles } from "../task/task-shape.ts";
-import { sessionTask, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { readTask, sessionTask, signalTaskChanged, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { errorText, FactoryError, isRecord, short } from "../base/util.ts";
 import { DECISION_ASK_PARAMS } from "../base/decision-ask.ts";
 import { decideAsk, decideNote } from "../task/tool-outbox.ts";
@@ -116,8 +121,20 @@ export const NOTE_PARAMS = obj({
   point: opt(str({ description: "left only, required there: the id in brackets of the listed point you do not fix, without the brackets" })),
 });
 
+/** The record of the task in this Pi's session `sessionId`; undefined when the factory has none. */
+async function ownTask(sessionId: string): Promise<TaskRecord | undefined> {
+  const assignedId = agentValue(TASK_ID_VALUE);
+  return assignedId === undefined ? sessionTask(sessionId) : readTask(assignedId);
+}
+
+/** `taskWave` of the task in this Pi's session `sessionId`. */
+export async function sessionWave(sessionId: string): ReturnType<typeof taskWave> {
+  const record = await ownTask(sessionId);
+  return record === undefined ? null : taskWave(record);
+}
+
 /**
- * The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now
+ * The wave of the task `record` (null: none) and why the task's merge must not land now
  * (`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits
  * onto the wave's central branch that its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
  * no path (an action, a `/factory` command typed into the session, a resume) gets past it. A task outside a wave
@@ -125,9 +142,8 @@ export const NOTE_PARAMS = obj({
  * holds for the next round. `key` (null when the wave lists no such task) and `plan` name the task's gate runs and merge
  * in the run facts.
  */
-export async function sessionWave(sessionId: string): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null } | null> {
-  const record = await sessionTask(sessionId);
-  if (record === undefined || record.wave === null) return null;
+export async function taskWave(record: TaskRecord): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null } | null> {
+  if (record.wave === null) return null;
   const id = record.wave;
   let file: WaveFile;
   try {
@@ -144,15 +160,14 @@ export async function sessionWave(sessionId: string): Promise<{ id: string; merg
   return { id, mergeRefusal: `its wave ${short(id)} is ${stage}, its review began: nothing more reaches its branch ${branch} (the reviewed tree is what merges); give the work to the wave with waves.add`, testFiles: files, ...identity };
 }
 
-/** Sets the title of the task in the Pi session `sessionId`: its record and, for a wave's task, the wave's `update` event. */
-export async function retitleSessionTask(sessionId: string, title: string): Promise<void> {
+/** Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event. */
+export async function retitleTask(taskId: string, title: string): Promise<void> {
   // Read and written under the contracts lock, as every change of a started task's record: no stamp or note is lost.
   const record = await withContractsLock(async () => {
-    const found = await sessionTask(sessionId);
-    if (found !== undefined) await writeTask({ ...found, title });
+    const found = await readTask(taskId);
+    await writeTask({ ...found, title });
     return found;
   });
-  if (record === undefined) return;
   if (record.wave === null) return;
   await appendWaveEvents(record.wave, (fold) => {
     const task = fold.tasks.find((candidate) => candidate.id === record.id);
@@ -204,10 +219,26 @@ export interface TaskSession {
 /** The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. */
 export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSession {
   const session = newTaskSession();
+  /** The id of the task a user's own Pi resumed; a factory pi's assignment names its task. */
+  let resumedTaskId: string | undefined;
+  const signalChanged = () => {
+    const taskId = agentValue(TASK_ID_VALUE) ?? resumedTaskId;
+    if (taskId !== undefined) signalTaskChanged(taskId);
+  };
+  const appendEntry = <K extends EntryType>(customType: K, data: EntryData[K]) => {
+    pi.appendEntry(customType, data);
+    signalChanged();
+  };
+  /** `agent_before_settle` returned entries whose signal waits until Pi wrote them. */
+  let isSignalDue = false;
+  const signalReturnedEntries = () => {
+    if (isSignalDue) signalChanged();
+    isSignalDue = false;
+  };
   // A task's Pi records the limits its steps ran into (`timedOut`) in the task's session.
   recordTimeoutsIn((timeout) => {
     if (agentValue(TASK_SESSION_ENV) !== "1" || !session.snapshot) return;
-    pi.appendEntry("factory-timeout", timeout);
+    appendEntry("factory-timeout", timeout);
     session.snapshot = applyEntry(session.snapshot, "factory-timeout", timeout);
   });
   // A turn end with the commit message ask open waits for no scout (`agent_before_settle`): a scout then is not owed.
@@ -222,14 +253,14 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   /** The factory's record of this session's task, looked up once. */
   let taskRecord: Promise<TaskRecord | undefined> | undefined;
   const sessionRecord = (ctx: ExtensionContext): Promise<TaskRecord | undefined> => {
-    taskRecord ??= sessionTask(ctx.sessionManager.getSessionId()).catch(() => undefined);
+    taskRecord ??= ownTask(ctx.sessionManager.getSessionId()).catch(() => undefined);
     return taskRecord;
   };
 
   const deps = (ctx: ExtensionContext): OpsDeps => ({
     session,
     cwd: ctx.cwd,
-    appendEntry: (customType, data) => pi.appendEntry(customType, data),
+    appendEntry,
     sendUserMessage: (text) => pi.sendUserMessage(text),
     sendMessage: (message, options) => pi.sendMessage(message, options),
     setStatus: (key, text) => ctx.ui.setStatus(key, text),
@@ -251,8 +282,12 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       if (sessionFile === undefined) throw new Error("factory: the task session has no session file to record its context beside");
       return { dir: dirname(sessionFile), id: ctx.sessionManager.getSessionId() };
     },
+    taskRecord: () => ownTask(ctx.sessionManager.getSessionId()),
     wave: () => sessionWave(ctx.sessionManager.getSessionId()),
-    retitle: (title) => retitleSessionTask(ctx.sessionManager.getSessionId(), title),
+    retitle: async (title) => {
+      const record = await ownTask(ctx.sessionManager.getSessionId());
+      if (record !== undefined) await retitleTask(record.id, title);
+    },
   });
 
   /** Merges the mainBranch's tip into a running coder's worktree; the message the coder must read of it, if any. */
@@ -360,6 +395,8 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       session.snapshot = rebuild(ctx.sessionManager.getBranch());
       session.files = undefined;
       taskRecord = undefined;
+      isSignalDue = false;
+      resumedTaskId = session.snapshot && !isFactoryPi() ? (await sessionRecord(ctx))?.id : undefined;
       registerTools();
       // A run is active only inside the process that started it: a task loaded in a state that does not rest was interrupted.
       if (session.snapshot && !isResting(session.snapshot.state)) await resumeTask(deps(ctx), session.snapshot);
@@ -420,6 +457,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     },
 
     agentStart(ctx) {
+      signalReturnedEntries();
       if (session.snapshot?.state === "running") ctx.ui.setStatus(STATUS_KEY, `round ${session.snapshot.round}: coder`);
     },
 
@@ -464,7 +502,8 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       const answer = lastAssistantText(ctx.sessionManager.getBranch());
       const { result, commitAsk: nextAsk } = await endRound(deps(ctx), current, { stopReason, answer }, asked);
       commitAsk = nextAsk;
-      // Pi commits the returned entries: the snapshot follows them without `appendEntry`.
+      // Pi commits the returned entries: the snapshot follows them without `appendEntry`, their signal once they are written.
+      isSignalDue = result.entries.length > 0;
       for (const draft of result.entries) if (draft.type === "custom") session.snapshot = applyEntry(session.snapshot, draft.customType, draft.data);
       roundEnd = session.snapshot?.state;
       const entries = [...event.entries, ...result.entries];
@@ -472,6 +511,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     },
 
     async settled(event, ctx) {
+      signalReturnedEntries();
       const current = session.snapshot;
       if (!current) return;
       const ops = deps(ctx);

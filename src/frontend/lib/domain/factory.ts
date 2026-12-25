@@ -12,7 +12,7 @@
 
 import type {
   AgentLaunch, AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
-  TaskRole, Usage, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer,
+  TaskRole, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
 } from "agent-factory/answers"
 import type { components } from "@/lib/client/generated/openapi"
 
@@ -329,6 +329,10 @@ export type FactoryOrchestrator = OrchestratorView
 export type FactoryVersioned<Answer extends { version: number }> = Omit<Answer, "version"> & { version?: number }
 /** `waves.list`; `brainstorm` is null outside a factory session. */
 export type FactoryWaveList = FactoryVersioned<Omit<WavesListAnswer, "brainstorm" | "workspaces">> & { brainstorm: FactoryVersioned<BrainstormAnswer> | null }
+/** A wave as one line of a listing, part `waveRows` of `waves.list`. */
+export type FactoryWaveRow = WaveListRow
+/** `waves.list` read with `parts`: only the parts asked for are there. */
+export type FactoryWaveListParts = Partial<FactoryWaveList & Pick<WavesListParts, "waveRows" | "activeAgents" | "cost">>
 
 /** A review of one task of a wave. */
 export type FactoryWaveTaskReview = FactoryWaveReview & { key: string; taskId: string }

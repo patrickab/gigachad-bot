@@ -1,6 +1,6 @@
 """Which steps and tests factory/gates.sh selects for a change, read from its dry run, how it judges flaky tests, which
 skipped tests it names, that a run leaves nothing behind, what it takes from the machine file and the main checkout, how
-it books cores, and the test times a full run records.
+it books cores, the test times a full run records, and that ty and the import rules refuse what they are there for.
 
 Runs in a committed copy of this working tree, so the import graph and the selected test files are the real ones. Only
 the TypeScript outside READ_TYPESCRIPT is emptied there: no test may expect an import in it.
@@ -144,6 +144,15 @@ def pytest_files(python_step: str) -> set[str]:
     return set(re.findall(r"tests/\S+\.py", python_step))
 
 
+def every_package() -> list[str]:
+    return sorted(str(path.parent.relative_to(REPOSITORY)) for path in REPOSITORY.glob("packages/*/package.json"))
+
+
+def type_checked_packages(output: str) -> list[str]:
+    """The package of every type check in *output*, repeated ones included."""
+    return sorted(re.findall(r"^-- (packages/\S+)\nbun run types$", output, re.M))
+
+
 def test_a_changed_module_runs_the_tests_that_import_it_or_read_the_sources(selected_steps) -> None:
     selected = pytest_files(selected_steps("src/lib/git_diff.py", "--affected")["python"])
 
@@ -173,9 +182,38 @@ def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_
 
     assert "openapi:generate" in steps["openapi"]
     assert "tsc" in steps["types"]
-    assert steps["packages"].count("bun run types") == len(list((REPOSITORY / "packages").glob("*/package.json")))
+    assert type_checked_packages(steps["types"]) == every_package()
+    assert type_checked_packages(steps["packages"]) == []
     assert "lint" not in steps
     assert not re.search(r"bun run gates", steps["packages"])
+
+
+def test_the_gate_after_a_coders_turn_checks_the_types_of_a_changed_package(selected_steps) -> None:
+    steps = selected_steps("packages/agent-factory/src/base/config.ts", "--changed", "lint", "types")
+
+    assert type_checked_packages(steps["types"]) == ["packages/agent-factory"]
+    assert "checked: genai-host pi-extensions packages/agent-factory" in steps["types"].splitlines()
+
+
+@pytest.mark.parametrize(
+    "arguments", [[], ["packages"], ["types", "packages/memory-store:types"]], ids=["full", "packages alone", "named twice"]
+)
+def test_a_run_checks_the_types_of_each_package_once(repository_copy, arguments) -> None:
+    output = run_gates(repository_copy, "--dry-run", *arguments)
+
+    assert type_checked_packages(output) == every_package()
+
+
+def test_a_pass_that_left_the_types_to_the_types_step_does_not_count_without_it(repository_copy, sample_package) -> None:
+    (sample_package / "package.json").write_text('{"scripts": {\n"types": "exit 1"\n}}')
+    target = "packages/sample:types"
+
+    with_types_step = gates_result(repository_copy, "--changed", "--reuse", "types", target)
+    alone = gates_result(repository_copy, "--reuse", target)
+
+    assert "== packages: passed" in with_types_step.stdout
+    assert "-- failed: packages/sample:types" in with_types_step.stdout
+    assert alone.returncode == 1
 
 
 def test_the_full_run_leaves_the_factory_scenarios_to_its_release(repository_copy) -> None:
@@ -234,6 +272,119 @@ def test_a_change_to_the_diagram_service_runs_its_tests_and_the_python_tests_tha
 
 def test_a_change_of_no_known_part_checks_every_package(selected_steps) -> None:
     assert "packages/memory-store" in selected_steps("pyproject.toml", "--changed")["packages"]
+
+
+TY = "-m ty check"
+IMPORT_RULES = "lint_imports_command()"
+
+
+# --affected leaves `lint` out. The import graph judges no `__init__.py`, so this run does not start it.
+@pytest.mark.parametrize(("path", "mode"), [("src/lib/text_merge.py", "--changed"), ("src/backend/__init__.py", "--affected")])
+def test_a_change_of_a_python_source_runs_ty_and_the_import_rules(selected_steps, path, mode) -> None:
+    steps = selected_steps(path, mode)
+
+    assert TY in steps["types"]
+    assert mode == "--affected" or IMPORT_RULES in steps["lint"]
+
+
+@pytest.mark.parametrize(
+    ("typescript_paths", "projects"),
+    [([], ""), (["src/frontend/lib/domain/edgeRouting.ts"], " frontend"), (["pi-extensions/files.ts"], " pi-extensions")],
+    ids=["python alone", "with the frontend", "with an extension"],
+)
+def test_a_python_change_checks_only_the_typescript_projects_it_also_touches(
+    repository_copy, selected_steps, typescript_paths, projects
+) -> None:
+    change_files(repository_copy, *typescript_paths)
+
+    steps = selected_steps("src/lib/text_merge.py", "--changed")
+
+    assert {"lint", "types", "python", "openapi"} <= set(steps)
+    assert TY in steps["types"]
+    assert f"checked: src/lib src/backend{projects}" in steps["types"].splitlines()
+    assert ("tsc" in steps["types"]) == bool(projects)
+
+
+@pytest.mark.parametrize("mode", ["--changed", "--affected"])
+def test_a_change_of_the_type_baseline_runs_only_ty(selected_steps, mode) -> None:
+    steps = selected_steps("ty-baseline.json", mode)
+
+    assert set(steps) == {"types"}
+    ty_command, checked = steps["types"].strip().splitlines()
+    assert TY in ty_command
+    assert checked == "checked: src/lib src/backend"
+
+
+@pytest.mark.parametrize(
+    ("path", "mode"),
+    [("src/frontend/lib/domain/edgeRouting.ts", "--changed"), ("packages/agent-factory/README.md", "--affected")],
+)
+def test_a_change_without_python_runs_neither_ty_nor_the_import_rules(selected_steps, path, mode) -> None:
+    steps = selected_steps(path, mode)
+
+    assert "tsc" in steps["types"]
+    assert TY not in steps["types"]
+    assert IMPORT_RULES not in steps.get("lint", "")
+
+
+def test_a_change_of_the_explorers_units_runs_the_python_tests_that_read_them(selected_steps) -> None:
+    steps = selected_steps("packages/memory-store/ts/repo_map/deploy/repo-map-explorer.service", "--changed")
+
+    assert set(steps) == {"packages", "types", "genai-host", "python"}
+
+
+# More than a summary holds.
+MANY_ERRORS = 60
+
+
+@pytest.fixture
+def failing_typescript(repository_copy: Path) -> Iterator[None]:
+    """Packages whose TypeScript compiler finds many errors, whatever it checks."""
+    root_packages, frontend_packages = repository_copy / "node_modules", repository_copy / "src/frontend/node_modules"
+    linked_packages = root_packages.readlink()
+    root_packages.unlink()
+    for packages in (root_packages, frontend_packages):
+        (packages / "typescript-7/bin").mkdir(parents=True)
+        errors = f"printf 'lib/x.ts(%s,1): error TS2322: planted\\n' {{1..{MANY_ERRORS}}}; exit 2"
+        fake_command(packages / "typescript-7/bin", "tsc", errors)
+    yield
+    shutil.rmtree(root_packages)
+    shutil.rmtree(frontend_packages)
+    root_packages.symlink_to(linked_packages)
+
+
+def test_a_failed_types_step_names_python_and_typescript_errors(repository_copy, failing_typescript) -> None:
+    module = repository_copy / "src/lib/text_merge.py"
+    first_call = len(module.read_text().splitlines()) + 2
+    with module.open("a") as source:
+        source.write("def _planted(argument: str) -> None: ...\n" + "_planted()\n" * MANY_ERRORS)
+
+    change_files(repository_copy, "src/frontend/lib/domain/edgeRouting.ts")
+
+    run = gates_result(repository_copy, "--changed", "types")
+    undo_changes(repository_copy)
+
+    assert run.returncode == 1
+    assert f"src/lib/text_merge.py:{first_call}:1: error[missing-argument]" in run.stdout
+    assert "lib/x.ts(1,1): error TS2322" in run.stdout
+
+
+def test_a_failed_lint_step_names_the_imports_that_break_a_rule(repository_copy) -> None:
+    """`lib.disk_files` imports `lib.text_merge`: the import back closes a cycle."""
+    with (repository_copy / "src/lib/text_merge.py").open("a") as source:
+        source.write("from backend.sync import planted\nfrom lib.disk_files import planted\n")
+    frontend_packages = repository_copy / "src/frontend/node_modules"
+    frontend_packages.mkdir()  # the step waits for them, but lints no frontend file here
+
+    run = gates_result(repository_copy, "--changed", "lint")
+    undo_changes(repository_copy)
+    frontend_packages.rmdir()
+
+    assert run.returncode == 1
+    assert "backend may import lib, never the reverse BROKEN" in run.stdout
+    assert "- lib.text_merge -> backend.sync (l." in run.stdout
+    assert "no import cycles BROKEN" in run.stdout
+    assert "- .text_merge -> .disk_files (1 import)" in run.stdout
 
 
 def test_a_change_to_the_machine_settings_runs_the_python_tests_that_read_them(repository_copy, selected_steps) -> None:
@@ -316,7 +467,7 @@ def test_a_package_test_file_that_fails_again_is_all_the_rerun_line_names(reposi
     run = gates_result(repository_copy, "packages/sample:test")
 
     assert run.returncode == 1
-    assert run.stderr.splitlines()[-1] == "rerun: factory/gates.sh packages/sample/b.test.ts"
+    assert run.stderr.splitlines()[-2] == "rerun: factory/gates.sh packages/sample/b.test.ts"
 
 
 @pytest.mark.parametrize(
@@ -330,7 +481,8 @@ def test_a_flaky_file_does_not_hide_one_that_ends_its_worker(repository_copy, sa
     run = gates_result(repository_copy, "packages/sample:test", FACTORY_TEST_JOBS=workers)
 
     assert run.returncode == 1
-    assert rerun_target in run.stderr.splitlines()[-1].split()
+    [rerun_line] = [line for line in run.stderr.splitlines() if line.startswith("rerun: ")]
+    assert rerun_target in rerun_line.split()
 
 
 SEES_NO_MACHINE_FILE_TEST = """
@@ -405,7 +557,7 @@ def test_genai_host_test_files_that_fail_again_are_all_the_rerun_line_names(repo
     run = gates_result(repository_copy, *samples)
 
     assert run.returncode == 1
-    assert run.stderr.splitlines()[-1] == f"rerun: factory/gates.sh {samples[1]} {samples[2]}"
+    assert run.stderr.splitlines()[-2] == f"rerun: factory/gates.sh {samples[1]} {samples[2]}"
 
 
 SKIPPING_BUN = """

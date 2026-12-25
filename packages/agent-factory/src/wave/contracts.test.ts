@@ -8,7 +8,7 @@ import { callAction } from "../core.ts";
 import { caseDir, expectError, fakeRecord, makeRepo, prompts, registeredRepo, RUN, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { read } from "../base/store.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
-import { readTask, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { readTask, taskStart, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { WaveView } from "../answers.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { untoldContractChanges } from "./wave-record.ts";
@@ -86,7 +86,7 @@ describe("the launch prefix", () => {
     await startWaveTasks(started.wave.id);
     const { wave } = (await callAction("waves.get", { id: started.wave.id })) as { wave: WaveView };
     const record = await readTask(wave.tasks[0].taskId as string);
-    const { prefix } = JSON.parse(record.start.slice("/factory start ".length)) as { prefix: string };
+    const { prefix } = JSON.parse((await taskStart(record)).slice("/factory start ".length)) as { prefix: string };
     expect(prefix).toContain("{ok}");
     expect(prefix).toContain(`memory-store read ${STORE} run/contract/one.md`);
     expect(Object.keys(record.contracts ?? {}).sort()).toEqual(["api", "core", "one"]);
@@ -167,9 +167,9 @@ describe("contracts.apply", () => {
     expect(answer.kept.map((task) => task.key)).toEqual(["ask"]);
     expect((await readTask(asked)).contractNotes).toHaveLength(1);
     // No session yet: its stamp is the launch's; the check before its first coder turn says it, once.
-    const note = await contractCheck((await readTask(starting)).sessionId);
+    const note = await contractCheck(starting);
     expect([note?.includes("run/contract/api/answer"), note?.includes("{ok, raced}")]).toEqual([true, true]);
-    expect(await contractCheck((await readTask(starting)).sessionId)).toBeNull();
+    expect(await contractCheck(starting)).toBeNull();
   });
 
   test("a merged wave listing the contract is neither listed nor given an event", async () => {
@@ -205,7 +205,7 @@ describe("a contract change on an orchestrated wave", () => {
     expect(answer.orchestrators.map((told) => told.wave)).toEqual([wave]);
     expect([answer.notified, answer.kept, answer.done]).toEqual([[], [], []]);
     expect((await readTask(id)).contractNotes).toBeUndefined();
-    expect(await contractCheck(record.sessionId)).toBeNull();
+    expect(await contractCheck(record.id)).toBeNull();
     const events = (await readWave(wave)).events.filter((event) => event.kind === "contract");
     expect(events.map((event) => event.kind === "contract" && event.done)).toEqual([[]]);
   });
@@ -229,7 +229,7 @@ describe("the runner's check", () => {
   test("a direct edit of the store is caught before the next coder turn: the facts that differ, said once", async () => {
     const repo = makeRepo();
     const record = await blockedTask(repo);
-    expect(await contractCheck(record.sessionId)).toBeNull();
+    expect(await contractCheck(record.id)).toBeNull();
     const data = readStore(storeRoot, STORE);
     data.memories["run/contract/api/answer"] = ["{ok, edited}"];
     writeStore(storeRoot, STORE, data);
@@ -241,7 +241,7 @@ describe("the runner's check", () => {
     // The note names each fact that differs and its new text.
     expect(["run/contract/api/answer", "{ok, edited}", "run/contract/api/errors/codes"].every((fact) => sent.includes(fact))).toBe(true);
     expect((await readTask(ID_4)).contracts?.api).toEqual(stampOf(await readContract(STORE, "api")));
-    expect(await contractCheck(record.sessionId)).toBeNull();
+    expect(await contractCheck(record.id)).toBeNull();
   }, 30_000);
 
   test("a direct edit is reported for the done tasks of a wave listing the contract", async () => {
@@ -259,7 +259,7 @@ describe("the runner's check", () => {
     data.memories["run/contract/api/answer"] = ["{ok, edited}"];
     writeStore(storeRoot, STORE, data);
 
-    await contractCheck(record.sessionId);
+    await contractCheck(record.id);
     const events = (await readWave(wave)).events.filter((event) => event.kind === "contract");
     expect(events.map((event) => event.kind === "contract" && event.done)).toEqual([["a"]]);
   });
@@ -268,7 +268,7 @@ describe("the runner's check", () => {
     const record = fakeRecord(ID_4, makeRepo());
     await writeTask(record);
     process.env.MEMORY_STORE_ROOT = join(caseDir, "no-stores");
-    expect(await contractCheck(record.sessionId)).toBeNull();
+    expect(await contractCheck(record.id)).toBeNull();
   });
 });
 
@@ -354,7 +354,7 @@ describe("the changed parts of a contract", () => {
     expect(note.includes("keep it small")).toBe(false);
     // The stamps were stored: the check finds no direct edit, so it logs no further event.
     const eventCount = (await readWave(wave)).events.length;
-    await contractCheck(blocked.sessionId);
+    await contractCheck(blocked.id);
     expect((await readWave(wave)).events.length).toBe(eventCount);
   });
 });

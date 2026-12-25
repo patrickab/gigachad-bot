@@ -133,6 +133,7 @@ export const PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
   role: "The agent role the action is about",
   from: "What it starts from. tasks.start: brainstorm ids the task comes from; workspaces.open: id of the released workspace to go on with; insights: ISO time the machine section starts at",
   message: "tasks.retry: sent to the task after the retry; workspaces.commitMessage: the commit message, title, then optionally a blank line and the body",
+  all: "true: the whole history, not only what is unfinished or ended recently",
   brief: "waves.list: true names only the session's brainstorm, without its content; workspaces.review: text for the reviewer, what the user wanted and which choices were deliberate",
   wait: "true: answer once the scout ended, after 15 minutes at the latest; default: answer at once",
   about: "help: the action to explain, default every action; decisions.record: the wave, task or brainstorm record id the decision belongs to",

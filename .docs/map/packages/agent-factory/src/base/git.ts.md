@@ -109,11 +109,11 @@ Facts:
 | [`snapshotCommit`](#interface-snapshotCommit) | function | ×7 | ×8 | The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched. | `packages/agent-factory/src/base/git.ts:177-181` |
 | [`mergeTrees`](#interface-mergeTrees) | function | ×6 | ×12 | `git merge-tree --write-tree` of `theirs` onto `ours` from `base` (commits or trees): the tree and the conflicting… | `packages/agent-factory/src/base/git.ts:92-98` |
 | [`snapshotTree`](#interface-snapshotTree) | function | ×6 | ×9 | Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out; under… | `packages/agent-factory/src/base/git.ts:156-174` |
+| [`taskBase`](#interface-taskBase) | function | ×6 | ×11 | The commit the task's own change sits on: its stack commit, else the merge base of HEAD and its target branch. What is… | `packages/agent-factory/src/base/git.ts:260-262` |
 | [`treeDiff`](#interface-treeDiff) | function | ×6 | ×7 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:322-334` |
 | [`TaskDiff`](#interface-TaskDiff) | interface | ×5 | ×10 |  | `packages/agent-factory/src/base/git.ts:312-319` |
 | [`checkedOutBranch`](#interface-checkedOutBranch) | function | ×5 | ×5 | The short name of the branch checked out in `cwd`: a linked worktree answers its own. | `packages/agent-factory/src/base/git.ts:50-55` |
 | [`removeWorktree`](#interface-removeWorktree) | function | ×5 | ×6 | Removes the worktree `path` of `repo` whatever it holds: its package snapshots, its folder (also one git left behind)… | `packages/agent-factory/src/base/git.ts:438-446` |
-| [`taskBase`](#interface-taskBase) | function | ×5 | ×10 | The commit the task's own change sits on: its stack commit, else the merge base of HEAD and its target branch. What is… | `packages/agent-factory/src/base/git.ts:260-262` |
 | [`abortLeftoverRebase`](#interface-abortLeftoverRebase) | function | ×3 | ×4 | Aborts a rebase that a killed merge left behind in `root`. `exec` must be one a cancel does not stop. | `packages/agent-factory/src/base/git.ts:307-310` |
 | [`commitSubjects`](#interface-commitSubjects) | function | ×3 | ×4 | The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_SHOWN`. | `packages/agent-factory/src/base/git.ts:202-207` |
 | [`conflictMarkerFiles`](#interface-conflictMarkerFiles) | function | ×3 | ×3 | The files of `base..head` whose added lines hold a merge's conflict markers, sorted: `git diff --check` reports a… | `packages/agent-factory/src/base/git.ts:353-364` |
@@ -216,6 +216,17 @@ export async function snapshotTree(exec: Exec, root: string, { trackedOnly = fal
 Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out; under
 `trackedOnly` only the files of its index. Staged in a scratch copy of its index: the checkout's own index stays as it is.
 
+<a id="interface-taskBase"></a>
+
+**`taskBase`** · `packages/agent-factory/src/base/git.ts:260-262` · function · ×6 files · ×11 uses
+
+```ts
+export async function taskBase(exec: Exec, root: string, task: TaskBaseInput, head = "HEAD"): Promise<string>
+```
+
+The commit the task's own change sits on: its stack commit, else the merge base of HEAD and its target branch. What
+is in it is not the task's. The diff is taken against it, and `factory.yaml` and the role prompts are read from it.
+
 <a id="interface-treeDiff"></a>
 
 **`treeDiff`** · `packages/agent-factory/src/base/git.ts:322-334` · function · ×6 files · ×7 uses
@@ -255,17 +266,6 @@ export async function removeWorktree(exec: Exec, repo: string, path: string): Pr
 Removes the worktree `path` of `repo` whatever it holds: its package snapshots, its folder (also one git left behind)
 and git's note of it. A path that does not exist is no error; throws when the folder or the note stays.
 - Refuses a repository's main working tree (its `.git` is a directory): the folder would go with its repository
-
-<a id="interface-taskBase"></a>
-
-**`taskBase`** · `packages/agent-factory/src/base/git.ts:260-262` · function · ×5 files · ×10 uses
-
-```ts
-export async function taskBase(exec: Exec, root: string, task: TaskBaseInput, head = "HEAD"): Promise<string>
-```
-
-The commit the task's own change sits on: its stack commit, else the merge base of HEAD and its target branch. What
-is in it is not the task's. The diff is taken against it, and `factory.yaml` and the role prompts are read from it.
 
 <a id="interface-abortLeftoverRebase"></a>
 

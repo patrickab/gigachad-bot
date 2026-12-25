@@ -84,7 +84,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
         ]} />
         <ErrorText className="px-4 py-1">{shownError}</ErrorText>
         {task?.question && <p className="mx-3 mb-2 rounded-2xl border border-divider bg-surface px-4 py-3 text-sm text-ink">{task.question}</p>}
-        {!task ? (isRead ? <EmptyNote>This task is no longer listed</EmptyNote> : !listError && <LoadingPlaceholder />)
+        {!task ? (isRead && lastMessageError ? <EmptyNote>This task is no longer listed</EmptyNote> : !shownError && <LoadingPlaceholder />)
           : pane === "session" ? <TaskSessionPane key={task.sessionId} sessionId={task.sessionId} revision={revision} isRunning={isRunning} />
           : <div className="min-h-0 flex-1 overflow-y-auto">
             {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={canMessage} />

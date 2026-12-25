@@ -1,4 +1,5 @@
 /**
+<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
  * Delivery of factory notices to engine threads from outside their Pi process: one notifier (`notifier.ts`) per file
  * of a directory, started when the file appears and stopped when it goes. A file rewritten in place keeps its notifier.
  * - `startThreadSupervisors` (contract supervisor-delivery, Notice delivery): the supervisor bindings. A look's
@@ -10,12 +11,30 @@
  * - A look sends its notices synchronously one after another: they are collected and delivered once in a microtask
  * - The notices of a look are claimed by `notices.pending`, so exactly once, whoever else looks
  * Works with the tool server process, which owns the binding files (`agents/tool-server.ts`), the wake and the engine.
+=======
+ * Delivery of factory notices to thread supervisors (contract supervisor-delivery, Notice delivery): one notifier
+ * (`notifier.ts`) per supervisor binding file, started when the file appears and stopped when it goes.
+ * - The notices a look delivers (claimed by `notices.pending`, so by one look) become ONE wake: the agent gets their
+ *   briefs whole, the transcript shows one line of at most `MAX_WAKE_LINE_CHARS`. It asks for a turn only when the
+ *   notifier starts one with any of them
+ * - A look sends its notices synchronously one after another: they are collected and delivered once in a microtask
+ * - `send` answers the wake's promise: a refused wake rejects it for each of its notices, so the notifier reports the
+ *   error once, gives their claims back and a later look wakes with them again
+ * - A thread draws no waves widget: its notifier gets no `onWaves`, so its looks build no tree
+ * - A binding file rewritten in place (the digest's `seen`) keeps its notifier
+ * Works with the tool server process, which owns the binding files (`agents/tool-server.ts`) and the wake.
+>>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
  */
 import { mkdirSync, watch } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { basename } from "node:path";
+<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import { deliveryRecordsDir, dropDeliveryRecord, readDeliveryRecord, readSupervisorBinding, supervisorBindingsDir, TOOL_SERVER_NAME } from "../agents/tool-server.ts";
+=======
+import type { WakeContext } from "harness-bridge/tools";
+import { readSupervisorBinding, supervisorBindingsDir } from "../agents/tool-server.ts";
+>>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
 import { primaryCheckout } from "../base/git.ts";
 import { procAlive } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
@@ -27,16 +46,20 @@ const SESSION_FILE_SUFFIX = ".json";
 const CONFLICT_RETRY_MS = 60_000;
 
 export interface ThreadSupervisorsOptions {
-  wake(session: string, line: string): Promise<void>;
+  wake(session: string, context: WakeContext): Promise<void>;
   onError(error: unknown): void;
 }
 
+<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 export interface EngineSessionDeliveryOptions {
   engine: Pick<Engine, "getSession" | "injectContext">;
   onError(error: unknown): void;
 }
 
 /** The briefs as one line of at most `MAX_WAKE_LINE_CHARS`. */
+=======
+/** The briefs for the transcript: one line of at most `MAX_WAKE_LINE_CHARS`. */
+>>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
 function wakeLine(briefs: readonly string[]): string {
   const line = briefs.map((brief) => brief.replace(/\s+/g, " ").trim()).join(" | ");
   if (line.length <= MAX_WAKE_LINE_CHARS) return line;
@@ -53,6 +76,7 @@ async function repositoryOf(workspace: string): Promise<string | undefined> {
   }
 }
 
+<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 /** A notifier's `send` that hands the notices of one look to `deliver` together; `startsTurn` when one of them does. */
 function collected(deliver: (briefs: readonly string[], startsTurn: boolean) => void): NotifierOptions["send"] {
   let briefs: string[] = [];
@@ -78,18 +102,58 @@ function serveSessionFiles(
   optionsFor: (session: string, isServed: () => boolean) => Promise<NotifierOptions | null>,
   onError: (error: unknown) => void,
 ): { stop(): void } {
+=======
+/**
+ * A notifier's `send` that hands the notices of one look to `deliver` together; `startsTurn` when one of them does.
+ * Each of them gets the promise of that one delivery.
+ */
+function collected(deliver: (briefs: readonly string[], startsTurn: boolean) => Promise<void>): NotifierOptions["send"] {
+  let look: { briefs: string[]; startsTurn: boolean; delivered: Promise<void> } | undefined;
+  const flush = () => {
+    const { briefs, startsTurn } = look!;
+    look = undefined;
+    return deliver(briefs, startsTurn);
+  };
+  return (brief, _notice, startsTurn) => {
+    look ??= { briefs: [], startsTurn: false, delivered: Promise.resolve().then(flush) };
+    look.briefs.push(brief);
+    look.startsTurn ||= startsTurn;
+    return look.delivered;
+  };
+}
+
+/** `stop` resolves when every notifier's `stop` has: their running looks deliver or give back what they claimed, in bounded time. */
+export function startThreadSupervisors(options: ThreadSupervisorsOptions): { stop(): Promise<void> } {
+  const { wake, onError } = options;
+  const directory = supervisorBindingsDir();
+>>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
   const notifiers = new Map<string, Notifier>();
   let stopped = false;
   let reconciling = Promise.resolve();
 
+<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
   /** Starts a notifier for every file without one and stops those whose file is gone. */
+=======
+  const startFor = async (session: string) => {
+    const binding = await readSupervisorBinding(session);
+    if (binding === null || stopped) return;
+    const repo = await repositoryOf(binding.workspace);
+    if (stopped) return;
+    const send = collected((briefs, startsTurn) => wake(session, { text: briefs.join("\n\n"), summary: wakeLine(briefs), react: startsTurn }));
+    notifiers.set(session, startNotifier({ origin: session, repo, send, isTaskSession: () => false, onError, lastTurnAt: null }));
+  };
+
+  /** Starts a notifier for every binding without one and stops those whose file is gone. */
+>>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
   const reconcile = async () => {
     if (stopped) return;
     const names = await readdir(directory);
     const sessions = new Set(names.filter((name) => name.endsWith(SESSION_FILE_SUFFIX)).map((name) => basename(name, SESSION_FILE_SUFFIX)));
     for (const [session, notifier] of notifiers) {
       if (sessions.has(session)) continue;
-      notifier.stop();
+      // Waited for: a binding that comes back starts a notifier that finds the claims given back.
+      await notifier.stop();
+      // Deleted only now: a `stop` of all meanwhile waits for this notifier too.
       notifiers.delete(session);
     }
     for (const session of sessions) {
@@ -111,11 +175,12 @@ function serveSessionFiles(
   schedule();
 
   return {
-    stop() {
+    async stop() {
       stopped = true;
       watcher.close();
-      for (const notifier of notifiers.values()) notifier.stop();
+      const running = [...notifiers.values()];
       notifiers.clear();
+      await Promise.all(running.map((notifier) => notifier.stop()));
     },
   };
 }

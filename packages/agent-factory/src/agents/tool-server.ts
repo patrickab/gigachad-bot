@@ -167,7 +167,11 @@ export async function toolServerFor(grant: Grant): Promise<ToolServer> {
       };
     },
     revoke: revokeSession,
-    wake: async (session, line) => void (await control({ op: "wake", session, line })),
+    wake: async (session, wake) => {
+      // The control protocol, which older releases speak too, carries a line only.
+      if (typeof wake !== "string") throw new FactoryError("invalid", "the tool server's client wakes with one line only");
+      await control({ op: "wake", session, line: wake });
+    },
     // Status lines and notices come from the tools inside the process; this handle only issues grants to `runRole`.
     status: () => {
       throw new FactoryError("invalid", "the tool server's client sets no status line: its tools do");

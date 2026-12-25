@@ -32,7 +32,7 @@ export type WaitAnswer = { tasks: TaskView[]; waves: WaveView[]; proofs?: ProofV
 /** What a wait of workspaces alone watches. */
 export const watchedNothing: Watched = async () => ({ records: [], waves: [] });
 
-const isWorkspaceRunning = (view: WorkspaceView): boolean => view.state === "landing" || view.state === "reviewing";
+export const isWorkspaceRunning = (view: WorkspaceView): boolean => view.state === "landing" || view.state === "reviewing";
 
 /**
  * Polls the watched tasks and waves until all rest, one needs attention, the deadline passes or nothing is watched.
@@ -49,11 +49,11 @@ export async function waitForTasks(watched: Watched, timeoutMs: number, signal: 
     // while the wave's view still shows the task pending, without its id.
     const named = new Set(files.flatMap((file) => file.fold.tasks.filter((task) => task.started).map((task) => task.id)));
     const recorded = records.filter((record) => record.wave === null || !waveIds.has(record.wave) || named.has(record.id));
-    // One read of the waves for every watched wave, as `waves.list` does.
-    const all = files.length === 0 ? [] : await listWaves();
+    // One read of the open waves for the looks of all watched waves.
+    const openWaves = files.length === 0 ? [] : await listWaves({ scope: "open" });
     const [tasks, looks, proofs, workspaceViews] = await Promise.all([
       Promise.all(recorded.map((record) => taskView(record))),
-      Promise.all(files.map((file) => lookWave(file.declaration.id, all))),
+      Promise.all(files.map((file) => lookWave(file.declaration.id, openWaves))),
       Promise.all(proofIds.map(proofView)),
       workspaces === undefined ? [] : Promise.all(workspaces.ids.map((id) => workspaces.read(id))),
     ]);

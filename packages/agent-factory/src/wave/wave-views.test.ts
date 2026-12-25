@@ -3,7 +3,8 @@ import { describe, expect } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { caseDir, caseTests, commitSettings, fakeRecord, getWave, makeRepo, runnerHolding, setMachine, taskId, TASK_AGENTS, TASK_ENTRY, until, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
+import { agentConfigPath } from "../base/settings.ts";
+import { caseDir, caseTests, commitSettings, fakePiEngine, fakeRecord, getWave, hangingThread, makeRepo, runnerHolding, setMachine, stateEntry, taskId, TASK_AGENTS, TASK_ENTRY, until, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
 import { orchestratorHome } from "./orchestrator.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { sessionAgents } from "../views/tree-input.ts";
@@ -13,7 +14,7 @@ import { taskLockPath, tasksDir, writeTask } from "../task/tasks.ts";
 import type { TaskView } from "../task/task-views.ts";
 import { isWaitingForCores, runBooked } from "../pool/core-budget.ts";
 import { taskCard, waveCard } from "../views/cards.ts";
-import { waveLockPath, waveReviewsDir, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
+import { waveLockPath, waveReviewsDir, appendWaveEvent, createWave, listWaves, readWave } from "./wave-store.ts";
 import { seedAgentRecord, seedOrchestratorRecord, writeScoutSession } from "./wave-test-kit.ts";
 
 useCoreFixture();
@@ -171,6 +172,42 @@ describe("waves", () => {
     expect(unknown).toHaveLength(2);
   });
 
+  test("a wave's look without a handed list judges what it waits for and what blocks its removal as with every recent wave", async () => {
+    const repo = makeRepo();
+    const declare = async (n: number, end: "open" | "merged" | "cancelled", after: string[] = [], isStarted = true) => {
+      const id = waveId(7, n);
+      await createWave({ id, repo, tag: `plan/w${n}`, plan: null, title: "feat: w", request: "r", branch: `main-plan-w${n}`, target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {}, after });
+      if (after.length > 0 && isStarted) await appendWaveEvent(id, { kind: "start", base: "abc" });
+      if (end !== "open") await appendWaveEvent(id, { kind: "stage", stage: end, reason: null });
+      return id;
+    };
+    const mergedAwaited = await declare(20, "merged");
+    const mergedFree = await declare(21, "merged");
+    const cancelled = await declare(22, "cancelled");
+    const building = await declare(23, "open");
+    const queued = await declare(24, "open", [mergedAwaited, building], false);
+    const stacked = await declare(25, "open", [mergedFree, building]);
+    const neverStarting = await declare(26, "open", [cancelled], false);
+    const finalAfter = await declare(27, "merged", [mergedFree]);
+    const cancelledAfter = await declare(28, "cancelled", [mergedFree, stacked], false);
+
+    const recentWaves = await listWaves();
+    expect(recentWaves).toHaveLength(9);
+    const shown = async (id: string, known?: typeof recentWaves) => {
+      const { stackedOn, stuck, interrupted, attention, actions } = (await lookWave(id, known)).view;
+      return { stackedOn, stuck, interrupted, attention, actions };
+    };
+    const removable: string[] = [];
+    for (const { declaration } of recentWaves) {
+      const alone = await shown(declaration.id);
+      expect(alone).toEqual(await shown(declaration.id, recentWaves));
+      if (alone.actions.includes("waves.remove")) removable.push(declaration.id);
+    }
+    expect(removable.sort()).toEqual([mergedFree, queued, stacked, neverStarting, finalAfter, cancelledAfter].sort());
+    expect((await shown(stacked)).stackedOn).toEqual([building]);
+    expect([(await shown(queued)).stuck, (await shown(neverStarting)).stuck]).toEqual([false, true]);
+  });
+
   test("a task or wave whose runner waits for cores says so in its view and on its card, the other does not", async () => {
     const repo = makeRepo();
     const id = waveId(7, 8);
@@ -216,4 +253,41 @@ describe("waves", () => {
     expect(await shownWhileWaiting(waveLockPath(id), id)).toEqual({ task: none, wave: waiting });
     expect(await shownWaits()).toEqual({ task: none, wave: none });
   });
+
+  test(
+    "a wave whose thread reviewer hangs is silent since that thread's last entry, in a task's review and in the final one",
+    async () => {
+      const id = waveId(7, 8);
+      const record = { ...fakeRecord(taskId(1), makeRepo()), wave: id };
+      const pi = fakePiEngine(caseDir);
+      const runnerEnd = join(caseDir, "runner-end");
+      await createWave({ id, repo: record.repo, tag: "plan/w8", plan: null, title: "feat: w", request: "r", branch: "main-plan-w8", target: "main", base: "abc", origin: null, createdAt: record.createdAt, overrides: {} });
+      await writeTask(record);
+      await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "r", after: [], id: record.id, review: true }] });
+      await appendWaveEvent(id, { kind: "task", key: "t", taskId: record.id, sessionId: record.sessionId });
+      await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
+      writeSession(record, [TASK_ENTRY, stateEntry("reviewing")]);
+      const launchHangingReviewer = async (sessionId: string) => {
+        const session = { dir: waveReviewsDir(id), id: sessionId };
+        await seedAgentRecord(`reviewer:${id}`, "reviewer", { kind: "wave", id }, session);
+        return hangingThread(session);
+      };
+      const runner = await runnerHolding(waveLockPath(id), id, { ...process.env, FAKE_RUNNER_END: runnerEnd });
+      try {
+        writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: true }));
+        const taskReviewLast = await launchHangingReviewer("task-review");
+        expect((await getWave(id)).silentSince).toBe(taskReviewLast);
+
+        await appendWaveEvent(id, { kind: "stage", stage: "reviewing", reason: null });
+        expect((await getWave(id)).silentSince).toBeNull();
+        const finalReviewLast = await launchHangingReviewer("final-review");
+        expect((await getWave(id)).silentSince).toBe(finalReviewLast);
+      } finally {
+        writeFileSync(runnerEnd, "");
+        await runner.exited;
+        await pi.stop();
+      }
+    },
+    60_000,
+  );
 });

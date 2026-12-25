@@ -3,10 +3,11 @@
 Backend settings from the environment: storage folders, allowed browser origins, deployment mode and model keys.
 
 Consumes:
-- `GIGACHAD_*` variables, `XDG_STATE_HOME`, `OLLAMA_BASE_URL` and `MINERU_SERVER_URL`
+- `GIGACHAD_*` variables, `XDG_STATE_HOME`, `PI_CODING_AGENT_DIR`, `MEMORY_STORE_ROOT`, `OLLAMA_BASE_URL` and `MINERU_SERVER_URL`
 
 Provides:
 - Storage roots for documents and workbench files, and the state directory
+- Pi's agent folder and the memory store for all Python code; an unset or empty variable gives the default below `~/.pi`
 - Whether the process runs as production, development or a task preview
 
 Invariants:
@@ -15,7 +16,7 @@ Invariants:
 
 Facts:
 - The origin list defaults to `*`, which production counts as unsafe
-- Folders, origins and service URLs are read once at import; mode checks and the state directory are read on every call
+- Folders, origins and service URLs are read once at import; mode checks, the state directory, Pi's agent folder and the memory store are read on every call: no constant may hold a path made from them
 - A preview is recognised by the variable `FACTORY_SANDBOX_ENV` being set, whatever its value
 - Without `MINERU_SERVER_URL` the backend parses PDFs locally, one process per PDF
 

@@ -59,17 +59,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`sessionEntries`](#interface-sessionEntries) | function | ×6 | ×8 | The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line… | `packages/agent-factory/src/task/session-inbox.ts:21-26` |
 | [`TASK_SESSION_ENV`](#interface-TASK_SESSION_ENV) | constant | ×5 | ×5 | Set to `1` in the environment of the Pi a runner starts: that Pi holds a task's session (`tool.ts` reads it). | `packages/agent-factory/src/task/session-inbox.ts:14` |
 | [`lastFactoryState`](#interface-lastFactoryState) | function | ×5 | ×8 | The data of the last `factory-state` entry of the session file, `undefined` before the first. | `packages/agent-factory/src/task/session-inbox.ts:40-42` |
-| [`sessionEntries`](#interface-sessionEntries) | function | ×5 | ×7 | The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line… | `packages/agent-factory/src/task/session-inbox.ts:21-26` |
 | [`readFactoryStates`](#interface-readFactoryStates) | function | ×4 | ×7 | The `factory-state` entries of the session file so far: how many, and the data of the last one. | `packages/agent-factory/src/task/session-inbox.ts:29-32` |
 | [`readInboxOffset`](#interface-readInboxOffset) | function | ×4 | ×5 |  | `packages/agent-factory/src/task/session-inbox.ts:49-53` |
 | [`writeInboxOffset`](#interface-writeInboxOffset) | function | ×3 | ×3 | Atomic: a reader never sees a torn offset. | `packages/agent-factory/src/task/session-inbox.ts:56-58` |
 | [`unreadInboxLines`](#interface-unreadInboxLines) | function | ×2 | ×3 | The complete lines of the inbox after `offset` (a line still being written stays), and the offset after them. | `packages/agent-factory/src/task/session-inbox.ts:61-72` |
 | [`inboxReadPath`](#interface-inboxReadPath) | function | ×1 | ×1 | The sidecar of an inbox that holds how many of its bytes have been sent to Pi (`&lt;inbox>.read`). | `packages/agent-factory/src/task/session-inbox.ts:45-47` |
 | [`takeInboxLine`](#interface-takeInboxLine) | function | ×1 | ×1 | The first unsent message of the inbox, marked sent (`&lt;inbox>.read` moved past it), for the next runner's prompt;… | `packages/agent-factory/src/task/session-inbox.ts:91-103` |
-| [`taskMainBranch`](#interface-taskMainBranch) | function | ×1 | ×2 | The branch the task merges into (`Task.mainBranch`), `undefined` before its `factory-task` entry is written. | `packages/agent-factory/src/task/session-inbox.ts:35-37` |
+| [`taskMainBranch`](#interface-taskMainBranch) | function | ×1 | ×1 | The branch the task merges into (`Task.mainBranch`), `undefined` before its `factory-task` entry is written. | `packages/agent-factory/src/task/session-inbox.ts:35-37` |
 | [`withdrawInboxLine`](#interface-withdrawInboxLine) | function | ×1 | ×1 | Takes back the caller's own `line` (as appended, newline included) while it is unsent: blanked in place, so the offsets… | `packages/agent-factory/src/task/session-inbox.ts:109-119` |
+
+<a id="interface-sessionEntries"></a>
+
+**`sessionEntries`** · `packages/agent-factory/src/task/session-inbox.ts:21-26` · function · ×6 files · ×8 uses
+
+```ts
+export async function sessionEntries(path: string | null, customType?: string): Promise<Record<string, unknown>[]>
+```
+
+The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line
+is skipped. With `customType` a line is parsed only if it holds the type's name: most of a session is tool output, and
+every state read would parse all of it.
 
 <a id="interface-TASK_SESSION_ENV"></a>
 
@@ -90,18 +102,6 @@ export async function lastFactoryState(sessionDir: string, sessionId: string): P
 ```
 
 The data of the last `factory-state` entry of the session file, `undefined` before the first.
-
-<a id="interface-sessionEntries"></a>
-
-**`sessionEntries`** · `packages/agent-factory/src/task/session-inbox.ts:21-26` · function · ×5 files · ×7 uses
-
-```ts
-export async function sessionEntries(path: string | null, customType?: string): Promise<Record<string, unknown>[]>
-```
-
-The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line
-is skipped. With `customType` a line is parsed only if it holds the type's name: most of a session is tool output, and
-every state read would parse all of it.
 
 <a id="interface-readFactoryStates"></a>
 
@@ -164,7 +164,7 @@ undefined when every line was sent. A broken line before it is passed over.
 
 <a id="interface-taskMainBranch"></a>
 
-**`taskMainBranch`** · `packages/agent-factory/src/task/session-inbox.ts:35-37` · function · ×1 files · ×2 uses
+**`taskMainBranch`** · `packages/agent-factory/src/task/session-inbox.ts:35-37` · function · ×1 files · ×1 uses
 
 ```ts
 export async function taskMainBranch(sessionDir: string, sessionId: string): Promise<string | undefined>

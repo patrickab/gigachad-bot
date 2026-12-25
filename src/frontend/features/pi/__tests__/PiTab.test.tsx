@@ -415,10 +415,9 @@ describe("PiTab", () => {
       ],
       usage: { inputTokens: 100, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.16 },
     })
-    const sample = ANSWER_SAMPLES["waves.list"]
-    const wavesList = { ...sample, tree: { ...sample.tree, header: { ...sample.tree.header, cost: 1 } } }
+    const wavesList = { waveRows: [], activeAgents: [], cost: 1, brainstormRef: null }
     answerRoutes((path, body) => {
-      const isWavesListOfThread = path === "/factory/call" && JSON.stringify(body) === JSON.stringify({ action: "waves.list", params: { origin: "t5", brief: true } })
+      const isWavesListOfThread = path === "/factory/call" && JSON.stringify(body) === JSON.stringify({ action: "waves.list", params: { origin: "t5", parts: ["waveRows", "activeAgents", "cost", "brainstormRef"] } })
       return isWavesListOfThread ? Response.json(wavesList) : null
     })
     render(<PiTab view={{ repo: "/w/repo", threadId: "t5" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
@@ -434,7 +433,7 @@ describe("PiTab", () => {
       const { action, params } = (body ?? {}) as { action?: string; params?: { origin?: string } }
       if (path !== "/factory/call" || action !== "waves.list") return null
       origins.push(params?.origin ?? "")
-      return Response.json(ANSWER_SAMPLES["waves.list"])
+      return Response.json({ waveRows: [], activeAgents: [], cost: null, brainstormRef: null })
     })
     render(<PiTab view={{ repo: "/w/repo", threadId: "t6" }} onViewChange={vi.fn()} modelProps={MODEL_PROPS} />)
     socket()

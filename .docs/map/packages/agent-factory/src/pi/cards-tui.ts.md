@@ -37,8 +37,8 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/pi/index.ts`](index.ts.md)
+- [`packages/agent-factory/src/pi/register-factory-tool.ts`](register-factory-tool.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](supervisor-session.ts.md)
-- [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
 
 ## Interfaces
 

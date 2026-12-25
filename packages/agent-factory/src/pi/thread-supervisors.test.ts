@@ -3,18 +3,30 @@
  * records with a session file holding their state, a fake `wake` (the engine is the boundary). Engine sessions without
  * a binding: delivery records of a dead or this living process, a fake engine noting its injections.
  */
+<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 import { afterAll, afterEach, expect } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+=======
+import { afterAll, afterEach, expect, spyOn } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+>>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { WakeContext } from "harness-bridge/tools";
 import { caseSerial, caseTests, restoreEnv, TASK_ENTRY, until } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { EngineError, type InjectedContext, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
 import { deliveryRecordPath, supervisorBindingPath, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
 import { procStart } from "../base/lock.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
+<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 import { startNotifier } from "./notifier.ts";
 import { startEngineSessionDelivery, startThreadSupervisors } from "./thread-supervisors.ts";
+=======
+import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
+import * as cliCalls from "./tool.ts";
+import { startThreadSupervisors } from "./thread-supervisors.ts";
+>>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-thread-supervisors-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -33,14 +45,23 @@ const test = caseTests(() => {
 // Distinct in the first 8 characters: a brief names a task by them.
 const taskId = (n: number) => `${String(caseSerial() * 10 + n).padStart(8, "0")}-0000-4000-8000-000000000000`;
 
-/** A blocked task started by `origin`. */
-async function blockedTaskOf(n: number, origin: string): Promise<void> {
+const BLOCKED = { type: "custom", customType: "factory-state", data: { state: "blocked", round: 1, reason: "gates_failed" }, timestamp: "2026-01-01T00:01:00.000Z" };
+
+/** A task started by `origin` whose session holds `entries`. */
+async function taskOf(n: number, origin: string, entries: readonly object[]): Promise<void> {
   const sessionDir = join(process.env.PI_CODING_AGENT_DIR!, "factory", "sessions", "repo");
   const sessionId = `session-${caseSerial()}-${n}`;
   mkdirSync(sessionDir, { recursive: true });
-  const blocked = { type: "custom", customType: "factory-state", data: { state: "blocked", round: 1, reason: "gates_failed" }, timestamp: "2026-01-01T00:01:00.000Z" };
-  writeFileSync(join(sessionDir, `2026-01-01T00-00-00-000Z_${sessionId}.jsonl`), `${JSON.stringify(TASK_ENTRY)}\n${JSON.stringify(blocked)}\n`);
+  writeFileSync(join(sessionDir, `2026-01-01T00-00-00-000Z_${sessionId}.jsonl`), [TASK_ENTRY, ...entries].map((entry) => `${JSON.stringify(entry)}\n`).join(""));
   await writeTask({ id: taskId(n), repo: join(scratch, "repo"), branch: `task-${n}`, title: `task ${n}`, sessionId, sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "team/a", plan: null, wave: null, start: "", origin });
+}
+
+const blockedTaskOf = (n: number, origin: string): Promise<void> => taskOf(n, origin, [BLOCKED]);
+
+/** A merged wave of a plan, declared by `origin`: its notice only informs. */
+async function mergedPlanWaveOf(n: number, origin: string): Promise<void> {
+  await createWave({ id: taskId(n), repo: join(scratch, "repo"), tag: `p/w${n}`, plan: "repo/p", title: `wave ${n}`, request: "", branch: `wave-${n}`, target: "main", base: "0".repeat(40), contracts: [], origin, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+  await appendWaveEvent(taskId(n), { kind: "stage", stage: "merged", reason: null });
 }
 
 function bind(session: string, fields: Partial<SupervisorBinding> = {}): void {
@@ -49,6 +70,7 @@ function bind(session: string, fields: Partial<SupervisorBinding> = {}): void {
   writeFileSync(supervisorBindingPath(session), JSON.stringify(binding));
 }
 
+<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 /** The delivery record of `session`, whose own process is this one or, with `isGone`, one that ended. */
 async function recordDeliveryOf(session: string, { isGone }: { isGone: boolean }): Promise<void> {
   const start = isGone ? "ended" : (await procStart(process.pid))!;
@@ -130,12 +152,104 @@ test("a session whose work has all ended is no longer served", async () => {
   engineDelivery();
   await recordDeliveryOf("finished", { isGone: true });
   await until(() => !existsSync(deliveryRecordPath("finished")));
+=======
+/** The wakes of a delivery started here, which refuses none. */
+function recordedWakes(): WakeContext[] {
+  const wakes: WakeContext[] = [];
+  const delivery = startThreadSupervisors({ wake: async (_session, context) => void wakes.push(context), onError: console.error });
+  stops.push(() => delivery.stop());
+  return wakes;
+}
+
+test("a long question arrives whole, its transcript line short, and starts a turn", async () => {
+  const question = `Which table?\n\n${"- an option and what it implies\n".repeat(40)}\nThe last option`;
+  const asked = [
+    { type: "custom", customType: "factory-question", data: { text: question }, timestamp: "2026-01-01T00:01:00.000Z" },
+    { type: "custom", customType: "factory-state", data: { state: "waiting_answer", round: 1, reason: "question" }, timestamp: "2026-01-01T00:01:00.000Z" },
+  ];
+  const wakes = recordedWakes();
+  await taskOf(1, "thread-a", asked);
+  bind("thread-a");
+  await until(() => wakes.length > 0);
+
+  const [{ text, summary, react }] = wakes;
+  expect(text).toContain(question);
+  expect(text).toContain("tasks.message");
+  expect([summary.length <= 500, summary.includes("\n"), react]).toEqual([true, false, true]);
+});
+
+test("a thread's looks build no tree and deliver its notices", async () => {
+  const calls = spyOn(cliCalls, "factoryCall");
+  stops.push(() => calls.mockRestore());
+  const wakes = recordedWakes();
+  await blockedTaskOf(1, "thread-a");
+  bind("thread-a");
+  await until(() => wakes.length > 0);
+
+  expect(wakes[0].text).toContain(taskId(1).slice(0, 8));
+  const looks = calls.mock.calls.flatMap(([action], index) => (action === "notices.pending" ? [calls.mock.results[index].value as Promise<{ tree: unknown }>] : []));
+  expect((await looks[0]).tree).toBeNull();
+});
+
+test("a look with informing notices only starts no turn", async () => {
+  const wakes = recordedWakes();
+  for (const n of [1, 2]) await mergedPlanWaveOf(n, "thread-a");
+  bind("thread-a");
+  await until(() => wakes.length > 0);
+
+  expect(wakes.map(({ text, react }) => [text.includes("p/w1"), text.includes("p/w2"), react])).toEqual([[true, true, false]]);
+});
+
+test("a refused wake is followed by a later wake with the same notices", async () => {
+  const lines: string[] = [];
+  const errors: unknown[] = [];
+  const wake = async (_session: string, { summary: line }: WakeContext) => {
+    lines.push(line);
+    if (lines.length === 1) throw new Error("the engine is unreachable");
+  };
+  const delivery = startThreadSupervisors({ wake, onError: (error) => errors.push(error) });
+  stops.push(() => delivery.stop());
+
+  for (const n of [1, 2]) await blockedTaskOf(n, "thread-a");
+  bind("thread-a");
+  await until(() => lines.length === 1);
+  // A change makes the next look: its wake holds the refused notices and the new one.
+  await blockedTaskOf(3, "thread-a");
+  await until(() => lines.length > 1);
+
+  const heldTasks = lines.map((line) => [1, 2, 3].filter((n) => line.includes(taskId(n).slice(0, 8))));
+  expect([heldTasks, errors.length]).toEqual([[[1, 2], [1, 2, 3]], 1]);
+});
+
+test("stop waits for the running wake of a session whose binding went just before", async () => {
+  const events: string[] = [];
+  const wakeEnd = Promise.withResolvers<void>();
+  const wake = async () => {
+    events.push("wake started");
+    await wakeEnd.promise;
+    events.push("wake ended");
+  };
+  const delivery = startThreadSupervisors({ wake, onError: console.error });
+  stops.push(() => delivery.stop());
+  await blockedTaskOf(1, "thread-a");
+  bind("thread-a");
+  await until(() => events.length > 0);
+
+  rmSync(supervisorBindingPath("thread-a"));
+  // Nothing shows that the removal was seen: a pause too short for it makes the test pass, never fail.
+  await Bun.sleep(200);
+  const stopping = delivery.stop().then(() => events.push("stopped"));
+  await Bun.sleep(50);
+  wakeEnd.resolve();
+  await stopping;
+  expect(events).toEqual(["wake started", "wake ended", "stopped"]);
+>>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
 });
 
 test("a bound session is woken once per notice with one short line; after its binding goes, nothing", async () => {
   const wakes: { session: string; line: string }[] = [];
   const errors: unknown[] = [];
-  const delivery = startThreadSupervisors({ wake: async (session, line) => void wakes.push({ session, line }), onError: (error) => errors.push(error) });
+  const delivery = startThreadSupervisors({ wake: async (session, { summary: line }) => void wakes.push({ session, line }), onError: (error) => errors.push(error) });
   stops.push(() => delivery.stop());
 
   bind("thread-a");

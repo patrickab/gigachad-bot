@@ -1,21 +1,25 @@
 /**
- * `notices.pending` and `notices.claim` on the real core: a due notice is answered once, whichever process asks, and
- * an origin-less plan wave's notice reaches a session of its repository.
+ * The notices actions on the real core: a due notice is answered once, whichever process asks, again when released, and
+ * an origin-less plan wave's notice reaches a session of its repository, and an unreadable wave costs no other notice.
  */
 import { describe, expect, test } from "bun:test";
+import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { caseDir, fakeRecord, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { lockFile } from "../base/lock.ts";
 import { recordScoutState, scoutDir, scoutLockPath, writeScoutDeclaration } from "../agents/scouts.ts";
+import { appendPlanEvent } from "../plan/plan-state.ts";
 import { writeTask } from "../task/tasks.ts";
-import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
+import { appendWaveEvent, createWave, noteToSupervisor, removeWave, wavePath } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 
 useCoreFixture();
 
 const TASK_ID = "a0710000-0000-4000-8000-000000000001";
 const WAVE_ID = "a0710000-0000-4000-8000-000000000002";
 const SCOUT_ID = "a0710000-0000-4000-8000-000000000003";
+const UNREADABLE_WAVE_ID = "a0710000-0000-4000-8000-000000000004";
 
 /** The keys `notices.pending` answers `origin` of `repo`, through the core in this process. */
 async function pendingKeys(origin: string, repo?: string): Promise<string[]> {
@@ -38,6 +42,12 @@ async function blockedTask(origin: string): Promise<void> {
   writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:01:00.000Z", data: { state: "blocked", round: 1, reason: "gates_failed" } }]);
 }
 
+/** Appends an event of a kind this release does not know to the wave's log. */
+function makeUnreadable(waveId: string): void {
+  const lastAction = JSON.parse(readFileSync(wavePath(waveId), "utf8").trimEnd().split("\n").at(-1)!);
+  appendFileSync(wavePath(waveId), `${JSON.stringify({ ...lastAction, seq: lastAction.seq + 1, data: { kind: "from_a_newer_release" } })}\n`);
+}
+
 describe("notices.pending", () => {
   test("answers a due notice once, to this process or another", async () => {
     await blockedTask("sess-A");
@@ -53,6 +63,37 @@ describe("notices.pending", () => {
     const elsewhere = await pendingKeys("sess-C", join(caseDir, "other"));
     const [own, peer] = [await pendingKeys("sess-A", repo), await pendingKeys("sess-B", repo)];
     expect([elsewhere, own.filter((key) => key.startsWith(`wave:${WAVE_ID}`)).length, peer]).toEqual([[], 1, []]);
+  });
+
+  test("answers a session's notices, a failed landing's as open, while another wave of that landed plan is unreadable", async () => {
+    const repo = join(caseDir, "repo");
+    const plan = "repo/p";
+    await blockedTask("sess-A");
+    // First: a wave lies in its plan's store only when that store exists.
+    await appendPlanEvent(plan, { kind: "declared", repo, planName: "p", branch: "p", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+    await createWave(declaration(WAVE_ID, { repo, tag: "p/w1", plan, origin: "sess-A" }));
+    await createWave(declaration(UNREADABLE_WAVE_ID, { repo, tag: "p/w2", plan, origin: "sess-A" }));
+    await appendWaveEvent(WAVE_ID, { kind: "stage", stage: "merged", reason: null });
+    await noteToSupervisor(WAVE_ID, "the landing failed", null, "plan_failed");
+    await appendPlanEvent(plan, { kind: "landed", target: "main", commit: "0".repeat(40), wavesReadAt: new Date().toISOString() });
+    makeUnreadable(UNREADABLE_WAVE_ID);
+
+    const { notices } = await callAction("notices.pending", { origin: "sess-A" });
+    const openKeys = notices.filter((notice) => notice.needsAnswer).map((notice) => notice.key);
+    const isToldOpen = (keyStart: string) => openKeys.some((key) => key.startsWith(keyStart));
+    expect([isToldOpen(`task:${TASK_ID}`), isToldOpen(`wave:${WAVE_ID}:note:`)]).toEqual([true, true]);
+    // The fixture's cleanup lists every wave.
+    await removeWave(UNREADABLE_WAVE_ID);
+  });
+});
+
+describe("notices.release", () => {
+  test("makes an answered notice due again", async () => {
+    await blockedTask("sess-A");
+    const { notices } = await callAction("notices.pending", { origin: "sess-A" });
+    await callAction("notices.release", { sendings: notices.flatMap((notice) => notice.sendings) });
+    expect(await pendingKeys("sess-A")).toEqual(notices.map((notice) => notice.key));
+    expect(notices).toHaveLength(1);
   });
 });
 

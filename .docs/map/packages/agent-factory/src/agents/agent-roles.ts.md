@@ -58,6 +58,7 @@ Facts:
 - [`packages/agent-factory/src/pi/cli-test-kit.ts`](../pi/cli-test-kit.ts.md)
 - [`packages/agent-factory/src/pi/factory-agent.ts`](../pi/factory-agent.ts.md)
 - [`packages/agent-factory/src/pi/map-tools.ts`](../pi/map-tools.ts.md)
+- [`packages/agent-factory/src/pi/register-factory-tool.ts`](../pi/register-factory-tool.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](../pi/tool.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host-runner.ts`](../pool/pi-slot-host-runner.ts.md)
@@ -72,7 +73,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AgentRole`](#interface-AgentRole) | type | ×13 | ×25 |  | `packages/agent-factory/src/agents/agent-roles.ts:213` |
-| [`AGENT_ROLE_ENV`](#interface-AGENT_ROLE_ENV) | constant | ×9 | ×15 |  | `packages/agent-factory/src/agents/agent-roles.ts:285` |
+| [`AGENT_ROLE_ENV`](#interface-AGENT_ROLE_ENV) | constant | ×10 | ×15 |  | `packages/agent-factory/src/agents/agent-roles.ts:285` |
 | [`ROLES`](#interface-ROLES) | constant | ×9 | ×13 |  | `packages/agent-factory/src/agents/agent-roles.ts:102-211` |
 | [`AGENT_ROLES`](#interface-AGENT_ROLES) | constant | ×4 | ×9 |  | `packages/agent-factory/src/agents/agent-roles.ts:214` |
 | [`ToolRole`](#interface-ToolRole) | type | ×4 | ×10 | A role that sees tools: an agent role, or the user's own pi. | `packages/agent-factory/src/agents/agent-roles.ts:220` |
@@ -97,7 +98,7 @@ export type AgentRole
 
 <a id="interface-AGENT_ROLE_ENV"></a>
 
-**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:285` · constant · ×9 files · ×15 uses
+**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:285` · constant · ×10 files · ×15 uses
 
 ```ts
 export const AGENT_ROLE_ENV

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseDir, git, makeRepo, noted, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
-import type { PiEvent } from "../pool/pi-slot-host.ts";
+import type { PiEvent, RunEnd } from "../pool/pi-slot-host.ts";
 import { acquireSlot, lookPiSlots, type PiSlot, type SlotOwner } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { contextPart, readAgentContexts } from "./agent-contexts.ts";
@@ -135,6 +135,19 @@ describe("role children in reading folders, with the host's fake pi", () => {
       });
       expect(git(repo, "rev-parse", "B")).toBe(merged);
       expect(run).toMatchObject({ end: { kind: "settled" }, handoff: null, edited: ["edited.txt"] });
+    },
+    HOST_TEST_TIMEOUT_MS,
+  );
+
+  const OVERLOADED = '529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}';
+  test.each<{ name: string; values: Record<string, string>; end: RunEnd }>([
+    { name: "a run that ends on a provider error is failed with its message", values: { FAKE_PROVIDER_ERROR: OVERLOADED }, end: { kind: "failed", error: OVERLOADED } },
+    { name: "a run that recovered after a provider error is settled", values: { FAKE_PROVIDER_ERROR: OVERLOADED, FAKE_PROVIDER_RECOVERS: "1" }, end: { kind: "settled", error: null } },
+  ])(
+    "$name",
+    async ({ values, end }) => {
+      const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("committer", roleLaunch(slot, { agentRole: "committer", values })));
+      expect(run?.end).toEqual(end);
     },
     HOST_TEST_TIMEOUT_MS,
   );

@@ -470,6 +470,16 @@ def test_relocate_reads_only_the_rows_it_can_rewrite(stores, postgres_pool):
     assert values == [{"id": "a", "path": "note/y.md"}, {"id": "a", "path": "note/other.md"}]
 
 
+def test_relocating_a_document_that_is_gone_meanwhile_is_a_conflict_and_changes_nothing(stores, postgres_pool):
+    docs, _, _, user = stores
+    docs.write_bytes("note/links.md", b"[x](note/x.md)")
+
+    with pytest.raises(StorageConflictError):
+        PostgresKeyRelocator(UserScope(postgres_pool, user)).relocate("note/x.md", "note/y.md")
+
+    assert docs.read_bytes("note/links.md")[0] == b"[x](note/x.md)"
+
+
 def test_project_rename_moves_binary_content_by_key_only(stores, postgres_pool):
     docs, projects, _, user = stores
     projects.create_project("Old")

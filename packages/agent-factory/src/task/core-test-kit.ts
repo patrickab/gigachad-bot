@@ -11,6 +11,7 @@
  * - `makeCurrentRelease`: a release of the case's own factory home with the package's real code, for tests of which
  *   release a start runs from
  * - `fakePiEngine`: the Pi engine of the tests that run agents as engine threads; its service is stopped by the test
+ *   (`hangingThread`: an agent's thread on it that worked and now writes nothing)
  * - A task at rest: `writeRestingTask` writes it without a process; `restingTask` only where the run itself matters
  * - `caseTests`: a `test` whose body runs in a scope of its own, so an id built from `caseSerial()` stays the test's
  *   even when the body outlives its timeout and the next test has started
@@ -24,6 +25,7 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import type { HarnessId, ModelId } from "harness-bridge";
 import type { MachineSettings } from "machine-settings";
 import { callAction, FactoryError, type TaskView } from "../core.ts";
 import { liveRunners, stopRunners } from "./launch.ts";
@@ -38,7 +40,11 @@ import { stopProcesses } from "../base/spawn.ts";
 import { listTasks, writeTask, type TaskRecord } from "./tasks.ts";
 import { stopWaveRunners, listWaves, planNameOf } from "../wave/wave-store.ts";
 import { stopService } from "../../../harness-bridge/src/pi/client.ts";
-import { fakePiNativeCommand } from "../../../harness-bridge/test/support/fakePi.ts";
+import { busyUntilAborted, fakePiNativeCommand, fakePiPrompt, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import type { AgentSession } from "../agents/agent-contexts.ts";
+import { recordSessionThread } from "../agents/agent-runs.ts";
+import { transcriptItems } from "../agents/thread-transcript.ts";
+import { connectEngine } from "../base/engine.ts";
 
 // Without the preload (bunfig.toml), the factory home and memory-store root are the real ones and fixtures leak into them.
 const memoryStoreRoot = process.env.MEMORY_STORE_ROOT;
@@ -72,6 +78,8 @@ for (const [name, path] of [["factory home", factoryHome()], ["memory-store root
  *   `FAKE_PI_HOLD=1`: a start runs forever; `FAKE_PI_START_END`: the state a start rests in (default `blocked`)
  * - `FAKE_RATE_LIMIT=<n>`: the first n calls of each other role note `rate_limited` and end on a 429 assistant error;
  *   counted per role over the log, so one warm pi in host mode shares each role's count across its assignments
+ * - `FAKE_PROVIDER_ERROR=<message>`: a run of each other role says an interim sentence, then its next message ends on
+ *   that error; the run ends there, or with `FAKE_PROVIDER_RECOVERS=1` goes on with its role
  * - scout: notes `prompt` (each `@path` argument's file inlined, then the message arguments), passes each of
  *   `$FAKE_SCOUT.writes` through the real `map_write`, then holds (`hold`) or ends with `report`; each assistant
  *   message costs `$FAKE_SCOUT.cost` and is also appended to its session file; for each path of `$FAKE_SCOUT.read` (relative to its cwd) it appends
@@ -140,6 +148,14 @@ const playRateLimit = (role, values, session) => {
   const errorMessage = '429 {"type":"error","error":{"type":"rate_limit_error","message":"This request would exceed the rate limit for your organization"}}';
   emit({ type: "message_end", message: { role: "assistant", stopReason: "error", errorMessage, usage: usage(0.01) } });
   return true;
+};
+
+// Emits an interim sentence and a message that ends on $FAKE_PROVIDER_ERROR; true when that ends the run.
+const playProviderError = (values) => {
+  if (values.FAKE_PROVIDER_ERROR === undefined) return false;
+  message("Let me read the next file", 0.01);
+  emit({ type: "message_end", message: { role: "assistant", content: [], stopReason: "error", errorMessage: values.FAKE_PROVIDER_ERROR, usage: usage(0) } });
+  return values.FAKE_PROVIDER_RECOVERS !== "1";
 };
 
 const playScout = async (prompt, values, session) => {
@@ -267,6 +283,7 @@ const playCoder = async (text, values, session) => {
 const playRole = async (role, prompt, values, session) => {
   if (CODER_ROLES.includes(role)) return playCoder(prompt, values, session);
   if (playRateLimit(role, values, session)) return;
+  if (playProviderError(values)) return;
   if (role === "scout") return playScout(prompt, values, session);
   if (role === "architect") return playArchitect(prompt, values, session);
   if (role === "committer") return message(values.FAKE_COMMIT_ANSWER ?? "feat: fake change\\n\\n- one fake line", 0.05);
@@ -521,6 +538,21 @@ export function fakePiEngine(dir: string): FakePiEngine {
     agentsYaml: ({ agents }) => Bun.YAML.stringify({ engine: { agents, agentDir, stateDir, piCommand: fakePiNativeCommand() } }),
     stop: () => stopService(stateDir),
   };
+}
+
+/** Gives `session` a thread on the configured engine whose turn ran one tool and then hangs; answers the time of its last item. */
+export async function hangingThread(session: AgentSession): Promise<string> {
+  const engine = await connectEngine(() => {});
+  if (engine === null) throw new Error("no engine: write fakePiEngine's agentsYaml to agentConfigPath() first");
+  const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+  const thread = (await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace: caseDir })).id;
+  mkdirSync(session.dir, { recursive: true });
+  await recordSessionThread(session, thread);
+  const prompt = fakePiPrompt(toolCall({ name: "bash", input: { command: "ls" }, output: "a.txt" }), busyUntilAborted());
+  await engine.send(thread, { message: [{ type: "text", text: prompt }] });
+  const lastItem = async () => (await transcriptItems(engine, thread)).at(-1);
+  await until(async () => (await lastItem())?.type === "tool_result");
+  return (await lastItem())!.at;
 }
 
 /** Stops every process whose command line holds `home` (a unique temporary directory), then removes it. */

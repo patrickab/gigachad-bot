@@ -1,13 +1,12 @@
 # `src/lib/postgres_pool.py`
 
-Keeps the pool of PostgreSQL connections a backend process shares, and listens to notification channels beside it
+Keeps the one pool of PostgreSQL connections that a backend process shares
 
 Consumes:
 - The database URL from the schema module
 - `GIGACHAD_PG_POOL_MIN_SIZE` (default 4) and `GIGACHAD_PG_POOL_MAX_SIZE` (default 10)
 
 Provides:
-- Listening to one NOTIFY channel on a connection of its own, ready once entered
 - The shared pool, created on first use
 - Closing at backend shutdown, after which the next use creates a new pool
 
@@ -18,7 +17,6 @@ State:
 - One pool per process, in a module variable: every backend worker has its own, so the size limits count per worker
 
 Facts:
-- The notification iterator is closed before its connection, else closing hangs on the connection's lock
 - Connections are checked before they are handed out, so one the server closed (restart, dropped database) is replaced instead of failing the request
 - The size variables are read only when the pool is created
 - LISTEN connections are opened beside the pool and do not count against its limit

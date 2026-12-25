@@ -2,7 +2,8 @@
  * Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the checks of their params.
  * - `declareWave` declares a wave in full or not at all: a step that fails leaves no branch, no record, no task
  * - A plan's wave that gets a gate proof starts on its central branch synced with the plan's target
- * - A wave without `after` starts at once on a base proof (`central/proof.ts`); one with `after` waits in the queue (`wave-queue.ts`)
+ * - A wave without `after` starts at once on a base proof (`central/proof.ts`), or on none when a wave's merge or a
+ *   plan's landing produced its base; one with `after` waits in the queue (`wave-queue.ts`)
  * - The plan's steps (`WavePlanSteps`) come from the caller in plan/ or actions/: plan/ lies above wave
  * - A declared wave records its `wave` run fact (contract run-facts) once it stands: it puts the wave into the covered
  *   waves; recording never fails the declaration
@@ -10,7 +11,7 @@
  *   declared without them gets its plan store's (`storeDependencies`)
  */
 import { realpath, rm } from "node:fs/promises";
-import { cleanUpCentral, forkCentral, proveCentral } from "../central/central.ts";
+import { cleanUpCentral, forkCentral, proveCentral, type LandedCommits } from "../central/central.ts";
 import { waveContracts } from "./contracts.ts";
 import { cancelTask, findTask } from "./wave-task-steps.ts";
 import { checkedOutBranch, git } from "../base/git.ts";
@@ -106,7 +107,7 @@ export interface WaveInput {
 /** Who declares: `cwd` names the target of a wave without a plan (its checked-out branch). */
 export type DeclareContext = { cwd: string | undefined; env: RunnerEnv | undefined; origin: string | undefined };
 
-/** The plan steps of declaring or updating a plan's wave (`WAVE_PLAN_STEPS` in `plan-store.ts`), run where its checks reach them. */
+/** The plan steps of declaring or updating a wave (`WAVE_PLAN_STEPS` in `plan-store.ts`), run where its checks reach them. */
 export type WavePlanSteps = {
   /** Refuses `ids` the plan store `plan` has no specification of, naming `action`. */
   requireSpecifications: (action: string, plan: string, ids: readonly string[]) => Promise<void>;
@@ -114,6 +115,8 @@ export type WavePlanSteps = {
   readPlan: (plan: string) => Promise<PlanState | null>;
   /** Brings the plan's target into its central branch; refuses on a conflict. */
   syncCentralBranch: (plan: PlanState) => Promise<void>;
+  /** Whether a plan's landing produced the commit: a wave starts on it without a proof. */
+  isPlanLanding: LandedCommits["isPlanLanding"];
 };
 
 /** Declares a wave (`waves.start`) and pokes its runner; answers its view. */
@@ -152,7 +155,9 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   if ((await runCommand(["git", "check-ref-format", "--branch", branch], { cwd: repo })).exitCode !== 0) {
     throw new FactoryError("invalid", `waves.start: ${branch} (target and tag) is no valid branch name`);
   }
-  const after = resolveAfter(params.after, await listWaves({ repo }), { id: "", tag, target }, "waves.start");
+  // Every wave, however long ago it ended: a plan may go on days after its last wave merged.
+  const waves = params.after === undefined ? [] : await listWaves({ repo, scope: "all" });
+  const after = resolveAfter(params.after, waves, { id: "", tag, target }, "waves.start");
   checkFileOverlaps(specs);
   // The tip proven below holds what landed on the plan's target meanwhile; a wave with after starts on its waves' merges.
   if (plan !== null && after.length === 0) await planSteps.syncCentralBranch(plan);
@@ -162,7 +167,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   const base = await git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${target}^{commit}`]);
   // A wave after others starts on a tip their merge produced: known green.
   const proofDependencies = params.plan === undefined ? null : { plan: planNameOf(params.plan), dependencies };
-  const proof = after.length > 0 ? null : await proveCentral(repo, target, base, origin ?? null, env ?? process.env, { dependencies: proofDependencies, isWaveMerge });
+  const proof = after.length > 0 ? null : await proveCentral(repo, target, base, origin ?? null, env ?? process.env, { dependencies: proofDependencies, isWaveMerge, isPlanLanding: planSteps.isPlanLanding });
   const declaration: WaveDeclaration = {
     id: crypto.randomUUID(),
     repo,

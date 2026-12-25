@@ -7,12 +7,12 @@ Consumers that need everything at once, such as the run that fills the map, use 
 Consumes:
 - The module tree of the working tree, or of a commit when one is given
 - The file reads with headers, interface rows and parse diagnostics; for the directories read the headers alone
-- The stored overview versions of each directory
+- The latest stored overview of each directory
 
 Provides:
 - Files and directories sorted by path, plus interface rows and the files that did not parse cleanly
 - The directories alone, equal to those of the whole read at the same tree and store, with every file's header comment
-- The overview version and stale reasons by the same rules a directory page applies
+- Overview stale reasons by the same rule a directory page applies
 
 Invariants:
 - The whole read reads every file once per call and analyses once each file of a language with a grammar
@@ -21,7 +21,7 @@ Invariants:
 
 Facts:
 - A malformed note log fails the whole read only, one outside the tree only while a file of the tree has no own note; a malformed overview log of a directory of the tree, or the older shared one, fails both
-- The default is the working tree, while a directory page defaults to HEAD: with uncommitted changes the two can show different overview versions and stale reasons
+- The default is the working tree, while a directory page defaults to HEAD: with uncommitted changes the two can give different stale reasons
 - Of the logs per directory only those of directories in the tree are opened, beside the older shared log, so overviews of removed directories do not appear
 
 ## Directory

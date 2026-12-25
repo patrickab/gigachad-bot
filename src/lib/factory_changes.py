@@ -56,8 +56,12 @@ IDLE_ANSWER_MS = 200
 _SKIPPED_FACTORY_FOLDERS = ("releases", "cache")
 
 # What the factory's log and lock writers leave beside a record; a fold is only a cache of its log, the sizes one of
-# the recorded commands. A core booking (`core-budget/bookings/<id>.json`) is no such file: views show who waits for cores.
-_DERIVED_SUFFIXES = (".tmp", ".stale", ".fold", "/core-budget/sizes.json")
+# the recorded commands, the indexes ones of the task and wave records. A core booking
+# (`core-budget/bookings/<id>.json`) is no such file: views show who waits for cores.
+_DERIVED_SUFFIXES = (
+    ".tmp", ".stale", ".fold", "/core-budget/sizes.json",
+    "/tasks/index/records.jsonl", "/waves/index/origins.jsonl", "/waves/index/ended.jsonl",
+)
 # `hold` is the lock of a taken pi-slot: views show who waits for one, not who holds one.
 _LOCK_ENDINGS = (".lock", "/lock", "/hold")
 # An id holds no dot, which tells `<id>.lock` from `<id>.start.lock` and `<file name>.lock`.

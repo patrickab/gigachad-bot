@@ -486,6 +486,23 @@ describe("FactoryBoard", () => {
     expect(titles("Finished")).toHaveLength(12)
   })
 
+  it("reads the whole history on Show all and then shows the finished tasks the default read did not hold", async () => {
+    const older = task("Task older", "done")
+    const recent = task("Task recent", "done")
+    api.handlers["tasks.list"] = async ({ all }) => ({ tasks: all ? [older, recent] : [recent] })
+    const { view, titles, onOpenTask } = renderBoard([recent])
+    expect(titles("Finished")).toEqual(["Task recent"])
+    expect(called("tasks.list")).toEqual([])
+
+    fireEvent.click(view.getByRole("button", { name: "Show all" }))
+    await waitFor(() => expect(titles("Finished")).toEqual(["Task recent", "Task older"]))
+    expect(called("tasks.list")).toEqual([{ repo: REPO, all: true }])
+    expect(view.queryByRole("button", { name: "Show all" })).toBeNull()
+
+    fireEvent.click(view.getByText("Task older"))
+    expect(onOpenTask).toHaveBeenCalledWith(older.id)
+  })
+
   it("archives a finished task out of the finished count into a separate counter, and brings it back", async () => {
     const stored = new Map<string, string>()
     vi.stubGlobal("localStorage", {
