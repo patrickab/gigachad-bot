@@ -1,8 +1,4 @@
-<<<<<<< feb2118f50971e32874fe0e4e8718a48d1da6d8b
-"""Chat attachments: uploads with their parsed-markdown sidecars, mounted files and project PDFs as live references.
-=======
-"""Chat attachments: uploads, parsed to markdown on demand, and mounted files attached as live references.
->>>>>>> 1f9ff38d479df0eb60b956172e033ec0d9079f48
+"""Chat attachments: uploads, parsed to markdown on demand, and mounted files and project PDFs as live references.
 
 PDFs also go into the shared library (``attachment_materialize``), which caches their MinerU markdown.
 """

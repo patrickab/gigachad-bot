@@ -293,7 +293,7 @@ describe("the phone's chat session", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Model: gpt" })).toBeEnabled())
     fireEvent.change(screen.getByLabelText("Files to attach"), { target: { files: [new File(["x"], "cat.gif", { type: "image/gif" })] } })
     const stream = await sendMessage("Look")
-    expect(chatRequests[0].img_paths).toEqual(["cat.gif"])
+    expect(chatRequests[0].img_paths).toEqual(["attachment/chat/chat-1/cat.gif"])
     const continued = [...savedMessages, ...turn("Asked on the desktop", "Answered there.")]
     storeMessages(continued)
     finishReply(stream, "A cat.")
