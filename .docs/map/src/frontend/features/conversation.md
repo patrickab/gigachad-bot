@@ -32,10 +32,12 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`TurnQuestion.tsx`](conversation/TurnQuestion.tsx.md)                 | The question and answer parts of a conversation turn, with their edit, copy and branch actions. |
 | [`TurnRail.tsx`](conversation/TurnRail.tsx.md)                         | Tick marks at a conversation's right edge, one per turn, that preview a turn on hover and jump to it on click. |
 | [`WideModeToggle.tsx`](conversation/WideModeToggle.tsx.md)             | The top bar button that switches a conversation between its set column width and the full pane width. |
+| [`answerPassage.ts`](conversation/answerPassage.ts.md)                 | The selected passage of an answer in a conversation, for `PassageComments`: Markdown, with formulas and code as their… |
 | [`useTextHighlights.ts`](conversation/useTextHighlights.ts.md)         | Highlights search hits in a conversation's rendered text and scrolls to the one being shown. |
 
 ## Imports from
 
+- [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/features/navigation/`](navigation.md)
@@ -69,7 +71,9 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`TextHighlight`](conversation/useTextHighlights.ts.md#interface-TextHighlight) | interface | ×2 | ×3 | A query painted in a conversation: every hit in the tagged texts, the shown one apart. | `src/frontend/features/conversation/useTextHighlights.ts:11-20` |
 | [`ToolCallRow`](conversation/tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:194-308` |
 | [`TurnAnswer`](conversation/TurnQuestion.tsx.md#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with… | `src/frontend/features/conversation/TurnQuestion.tsx:154-173` |
+| [`commentLabel`](conversation/answerPassage.ts.md#interface-commentLabel) | function | ×2 | ×2 | A comment's name on its composer chip. | `src/frontend/features/conversation/answerPassage.ts:41-44` |
 | [`currentRange`](conversation/useTextHighlights.ts.md#interface-currentRange) | function | ×2 | ×2 | The shown hit's range, else null (its text is not rendered the way the store counted it). | `src/frontend/features/conversation/useTextHighlights.ts:56-61` |
+| [`readAnswerPassage`](conversation/answerPassage.ts.md#interface-readAnswerPassage) | function | ×2 | ×2 | The selection when it lies in one answer; a triple click's range may end at the start of whatever follows it. | `src/frontend/features/conversation/answerPassage.ts:25-38` |
 | [`scrollToRange`](conversation/useTextHighlights.ts.md#interface-scrollToRange) | function | ×2 | ×2 | Scrolls `root` so `range` sits in its middle. Instant: a smooth scroll would race the sentinel that loads an earlier… | `src/frontend/features/conversation/useTextHighlights.ts:104-109` |
 | [`useTextHighlights`](conversation/useTextHighlights.ts.md#interface-useTextHighlights) | function | ×2 | ×2 | Paints every hit of `highlight` in the texts mounted in `container` and the shown one apart, with the CSS Custom… | `src/frontend/features/conversation/useTextHighlights.ts:67-101` |
 | [`ConversationColumnProps`](conversation/ConversationColumn.tsx.md#interface-ConversationColumnProps) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/ConversationColumn.tsx:56-86` |
@@ -232,6 +236,14 @@ export function TurnAnswer({ text, live = false, onBranch, branchLabel, tail, ch
 A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with `onBranch`.
 A live turn has none.
 
+**`commentLabel`** · `src/frontend/features/conversation/answerPassage.ts:41-44` · function · ×2 files · ×2 uses
+
+```ts
+export function commentLabel(note: string): string
+```
+
+A comment's name on its composer chip.
+
 **`currentRange`** · `src/frontend/features/conversation/useTextHighlights.ts:56-61` · function · ×2 files · ×2 uses
 
 ```ts
@@ -239,6 +251,14 @@ export function currentRange(container: Element, highlight: TextHighlight): Rang
 ```
 
 The shown hit's range, else null (its text is not rendered the way the store counted it).
+
+**`readAnswerPassage`** · `src/frontend/features/conversation/answerPassage.ts:25-38` · function · ×2 files · ×2 uses
+
+```ts
+export function readAnswerPassage(root: HTMLElement): Passage | null
+```
+
+The selection when it lies in one answer; a triple click's range may end at the start of whatever follows it.
 
 **`scrollToRange`** · `src/frontend/features/conversation/useTextHighlights.ts:104-109` · function · ×2 files · ×2 uses
 

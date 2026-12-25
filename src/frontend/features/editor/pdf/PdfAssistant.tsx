@@ -1,18 +1,16 @@
 // The PDF assistant: MinerU text extraction (polled until done), selection cards and the side chat of a PDF.
 "use client"
 
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
-import { createPortal } from "react-dom"
+import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { AssistantChat, SendStopButton, useAssistantChat, useOneShotStream } from "@/components/content/AssistantChat"
 import { FilePanel } from "@/features/editor/FilePanel"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { SelectionBubble } from "@/components/ui/SelectionBubble"
+import { SelectionCard } from "@/components/ui/SelectionCard"
 import { InTopBar } from "@/features/navigation/TopBarSlots"
-import { useEscapeLayer } from "@/hooks/useEscapeLayer"
-import { useEventListener } from "@/hooks/useEventListener"
 import { usePolling } from "@/hooks/usePolling"
-import { useSelectionAction } from "@/hooks/useSelectionAction"
+import { lastLineBounds, useSelectionAction } from "@/hooks/useSelectionAction"
 import { attachReference, rewriteImages } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
 import { baseName } from "@/lib/paths"
@@ -20,10 +18,6 @@ import { cn, errorMessage, isModKey } from "@/lib/utils"
 
 /** Poll interval while MinerU extracts the PDF. */
 const EXTRACTION_POLL_MS = 5000
-const CARD_WIDTH_PX = 380
-const CARD_GAP_PX = 8
-/** Room a card needs below the selection before it flips above it. */
-const CARD_MIN_ROOM_PX = 260
 /** The extracted text's page, the look of the workbench's rendered Markdown page (`PREVIEW_PAGE`, which the editor feature may not import). */
 const TEXT_PAGE = "rounded-2xl bg-page p-6 shadow-[var(--shadow-md)]"
 /** Narrow, so the pages keep the space. */
@@ -140,16 +134,14 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
           onActivate={() => { setAsking(selected); clearSelection() }}
         />
       )}
-      {/* Portaled: native key and pointer events inside the card must not reach the selection listeners */}
-      {asking && createPortal(
+      {asking && (
         <SelectionQuestionCard
           key={asking.id}
           selection={asking}
           pdfText={pdfText}
           model={model}
           onClose={() => setAsking(null)}
-        />,
-        document.body,
+        />
       )}
     </div>
   )
@@ -188,18 +180,7 @@ function readPageSelection(container: HTMLElement): Omit<PdfSelection, "id"> | n
   const anchorElement = anchor instanceof Element ? anchor : anchor?.parentElement
   const page = anchorElement?.closest<HTMLElement>(".pdf-page[data-page-number]")
   if (!text || !page || !container.contains(page)) return null
-  const range = selection.getRangeAt(0)
-  const lineRects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0)
-  return { text, page: Number(page.dataset.pageNumber), anchor: lineRects.at(-1) ?? range.getBoundingClientRect() }
-}
-
-/** Below the selection, or above it when the viewport has too little room below. */
-function cardPosition(anchor: DOMRect): CSSProperties {
-  const left = Math.min(Math.max(anchor.left, CARD_GAP_PX), window.innerWidth - CARD_WIDTH_PX - CARD_GAP_PX)
-  const roomBelow = window.innerHeight - anchor.bottom
-  return roomBelow >= CARD_MIN_ROOM_PX || roomBelow >= anchor.top
-    ? { left, top: anchor.bottom + CARD_GAP_PX, maxHeight: roomBelow - 2 * CARD_GAP_PX }
-    : { left, bottom: window.innerHeight - anchor.top + CARD_GAP_PX, maxHeight: anchor.top - 2 * CARD_GAP_PX }
+  return { text, page: Number(page.dataset.pageNumber), anchor: lastLineBounds(selection.getRangeAt(0)) }
 }
 
 function isCopyShortcut(event: KeyboardEvent<HTMLInputElement>): boolean {
@@ -213,20 +194,13 @@ function SelectionQuestionCard({ selection, pdfText, model, onClose }: {
   model: string
   onClose: () => void
 }) {
-  const cardRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [question, setQuestion] = useState("")
   const { text: answer, isStreaming, ask: askModel, abort, stop } = useOneShotStream(model, { appendErrors: true })
   const ready = pdfText.status === "ready"
 
   const close = useCallback(() => { abort(); onClose() }, [abort, onClose])
-  useEscapeLayer(close)
   useLayoutEffect(() => { inputRef.current?.focus() }, [])
-
-  // Any press outside the card closes it, including the press that starts the next selection
-  useEventListener("window", "pointerdown", (event) => {
-    if (!cardRef.current?.contains(event.target as Node)) close()
-  }, { capture: true })
 
   const ask = async () => {
     if (pdfText.status !== "ready" || !question.trim()) return
@@ -242,16 +216,7 @@ function SelectionQuestionCard({ selection, pdfText, model, onClose }: {
   }
 
   return (
-    <div
-      ref={cardRef}
-      role="dialog"
-      aria-label={`Ask about selection on page ${selection.page}`}
-      style={{ ...cardPosition(selection.anchor), width: CARD_WIDTH_PX }}
-      className="fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-divider/50 bg-surface shadow-[var(--shadow-lg)]"
-    >
-      <div className="shrink-0 border-b border-divider/50 px-3 py-2 text-[11px] text-ink-subtle">
-        <span className="line-clamp-2">p. {selection.page} · {selection.text}</span>
-      </div>
+    <SelectionCard bounds={selection.anchor} label={`Ask about selection on page ${selection.page}`} quote={`p. ${selection.page} · ${selection.text}`} onClose={close}>
       {answer && (
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 text-[11px] leading-relaxed">
           <LaTeXMarkdown content={answer} streaming={isStreaming} />
@@ -278,6 +243,6 @@ function SelectionQuestionCard({ selection, pdfText, model, onClose }: {
           iconClassName="h-3 w-3"
         />
       </div>
-    </div>
+    </SelectionCard>
   )
 }

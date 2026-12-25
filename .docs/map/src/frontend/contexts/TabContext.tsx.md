@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/app/_components/deepLink.ts`](../app/_components/deepLink.ts.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
+- [`src/frontend/components/content/PassageComments.tsx`](../components/content/PassageComments.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](tabWorkingDirectory.ts.md)
 - [`src/frontend/features/chat/ChatPicker.tsx`](../features/chat/ChatPicker.tsx.md)
@@ -94,7 +95,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×21 | ×34 |  | `src/frontend/contexts/TabContext.tsx:18-33` |
-| [`useTabActive`](#interface-useTabActive) | function | ×17 | ×18 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:153-155` |
+| [`useTabActive`](#interface-useTabActive) | function | ×18 | ×19 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:153-155` |
 | [`useTab`](#interface-useTab) | function | ×14 | ×14 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:146-150` |
 | [`Tab`](#interface-Tab) | interface | ×5 | ×49 |  | `src/frontend/contexts/TabContext.tsx:70-80` |
 | [`shownItem`](#interface-shownItem) | function | ×5 | ×7 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:83-85` |
@@ -128,7 +129,7 @@ export interface WorkspaceItem
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:153-155` · function · ×17 files · ×18 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:153-155` · function · ×18 files · ×19 uses
 
 ```tsx
 export function useTabActive(): boolean

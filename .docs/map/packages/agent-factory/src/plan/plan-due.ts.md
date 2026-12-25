@@ -2,27 +2,31 @@
 
 Starts every approved plan that nothing holds back any more, and tells the owner once about plans that stay behind.
 
-A plan can wait for other plans of the same repository's brainstorm. When one lands, the plans behind it have to start with no chat or session open, and a start that was missed or cut off has to be caught up. It runs after a landing, at the end of each plan stage of a wave runner and from the backend's regular sweep, and hands each due plan to the plan approval.
+A plan can wait for other plans of the same repository's brainstorm. When one lands, the plans behind it have to start with no chat or session open, and a start that was missed or cut off has to be caught up. It runs after a landing, at the end of each plan stage of a wave runner and from the backend's regular sweep, and hands each due plan to the plan approval. The same run wakes a plan whose landing was interrupted after the target moved.
 
 Consumes:
 - The standing of every plan, which alone decides whether a plan is ready or stuck
 - The plan approval's start, which is idempotent
 - The architect's log of a plan store, to tell a cut-off start from a failed architect
+- A landing's intent and lock, to tell an interrupted landing from a running one
 
 Provides:
 - The due plans of a brainstorm with the waves each start declared or why it failed
 - A variant for landings and wave runners that never throws: its failure becomes a tool failure of the factory
 - One attention note per waiting plan and cancelled or stuck plan it waits for, and one per plan with links to other plans whose due start was refused
+- A poke of the last ended wave of a plan with an interrupted landing, whose runner then finishes it
 
 Invariants:
 - Notes are looked up and written under one lock, so runs at the same time write each once
-- A failed start of one plan never keeps the others from starting
+- A failed start of one plan never keeps the others from starting, nor does a failed wake
 - A started plan with any wave or architect turn is never started again here, whatever state it reads
 
 State:
 - The notes on the waves of the plan waited for are the only record of what the owner was told
 
 Facts:
+- A wave whose runner lives is not poked for an interrupted landing: that runner may be the caller, and the poke would repeat a failure at once
+- A sandbox call wakes no interrupted landing
 - A note is recognised by its headline, so a later change of the reason does not repeat it; renaming one of the plans does
 - A plan whose blocker has no wave, such as a blocker that never started, is told nowhere: it only reads stuck
 - A due plan starts as the first session its record belongs to, not as the caller's

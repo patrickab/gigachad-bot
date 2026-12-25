@@ -128,8 +128,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](lib/utils.ts.md#interface-cn) | function | ×119 | ×319 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×55 | ×78 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
+| [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×41 | ×53 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×40 | ×63 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
-| [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×40 | ×52 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×21 | ×83 |  | `src/frontend/lib/domain/types.ts:19-36` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×20 | ×33 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×33 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
@@ -137,7 +137,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×45 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
 | [`Point`](lib/domain/edgeRouting.ts.md#interface-Point) | interface | ×17 | ×45 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`CanvasDocument`](lib/domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×46 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
-| [`isModKey`](lib/utils.ts.md#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
+| [`isModKey`](lib/utils.ts.md#interface-isModKey) | function | ×16 | ×16 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`isRecord`](lib/utils.ts.md#interface-isRecord) | function | ×15 | ×54 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
 | [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×12 | ×16 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | re-export | ×12 | ×16 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
@@ -1148,6 +1148,14 @@ export function errorMessage(cause: unknown, fallback: string): string
 
 Message of `cause` when it is an `Error` with a non-empty message, else `fallback`.
 
+**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×41 files · ×53 uses
+
+```ts
+export function describeError(error: unknown): string
+```
+
+Message of an `Error`, else the string form of `error`.
+
 **`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×40 files · ×63 uses
 
 ```ts
@@ -1155,14 +1163,6 @@ export function baseName(path: string): string
 ```
 
 Return the last segment of a slash-separated path.
-
-**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×40 files · ×52 uses
-
-```ts
-export function describeError(error: unknown): string
-```
-
-Message of an `Error`, else the string form of `error`.
 
 **`Attachment`** · `src/frontend/lib/domain/types.ts:19-36` · interface · ×21 files · ×83 uses
 
@@ -1211,7 +1211,7 @@ export interface Point
 export interface CanvasDocument
 ```
 
-**`isModKey`** · `src/frontend/lib/utils.ts:35-37` · function · ×15 files · ×15 uses
+**`isModKey`** · `src/frontend/lib/utils.ts:35-37` · function · ×16 files · ×16 uses
 
 ```ts
 export function isModKey(event: { ctrlKey: boolean; metaKey: boolean }): boolean

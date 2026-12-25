@@ -13,14 +13,14 @@ Provides:
 
 Invariants:
 - With a running Pi process the change goes through it, since that process is the file's writer; the file is written directly only without one
-- Outside a turn running in Pi the change holds the writer lock, and a Pi process that lacks entries of the file is restarted before it takes the change; otherwise the other writer's turns drop off the active branch
+- Outside a running turn the change holds the writer lock, and a Pi process that lacks entries of the file is restarted before it takes the change; otherwise the other writer's turns drop off the active branch
 - The change through Pi has to send Pi a request: the lock then outlasts the start-up entries of a process started for it
 
 Facts:
-- While a turn runs in Pi the change takes no lock: the turn holds it until its end, so waiting would delay the change past the turn
-- A change that arrives while a turn is still on its way to Pi waits for that turn's end
+- While a turn runs the change takes no lock: the turn holds it until its end, so waiting would delay the change past the turn
+- A change that arrives while a turn is still starting waits until the turn's Pi process holds the whole file, not for the turn's end; a process already running may still be replaced until then
 - For a process started while waiting for the lock, the change calls liveSessionHoldingFile of the sessions, since writeThroughPi takes the lock itself and would deadlock
-- Without a process none is started: the next one reads the change from the file
+- Without a process or a running turn none is started: the next one reads the change from the file
 - The entries appended directly hang on the file's last entry
 
 ## Directory
