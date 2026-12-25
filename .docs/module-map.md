@@ -614,9 +614,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── cli/                              The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
 │       │   │   └── main.ts                       The `memory-store` command, with which agents create, list, read and change their file-based memory.
 │       │   ├── exploration/                      Lets many agents record and judge problems they find in a repository, and renders the findings as a Markdown report.
-│       │   │   ├── cli.ts                        The `memory-store exploration` command: start a search for problems in a repository, record, judge and report findings.
-│       │   │   ├── index.ts                      Library through which many agents record and judge problems found in one repository, and get a report of them.
-│       │   │   ├── records.ts                    Defines what an exploration and a finding consist of, and the rules a finding and its verdict must keep.
+│       │   │   ├── cli.ts                        The `memory-store exploration` command: search a repository for problems, then judge, resolve and report findings.
+│       │   │   ├── index.ts                      Library through which many agents record, judge and resolve problems found in one repository, and get a report of them.
+│       │   │   ├── records.ts                    Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep.
 │       │   │   └── report.ts                     Renders the findings of a repository search as a Markdown report: confirmed ones in full, rejected ones in one line.
 │       │   ├── index.ts                          Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks.
 │       │   ├── lock.ts                           File locks that let only one process at a time write to a memory store or log.

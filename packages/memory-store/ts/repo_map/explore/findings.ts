@@ -1,19 +1,27 @@
 /**
- * What every scout of an exploring run is told about findings, how its findings are read, and where they are kept.
+ * What every scout of an exploring run is told about findings, how its findings are read, where they are kept and which
+ * are known already.
  *
  * - The rule texts decide what the exploration records: every finder gets FINDING_RULES and FINDINGS_FORM, a judge RANK_RULES
  * - MAP_RULES goes to every scout of the workflow, decoupling and judge passes, not to a checking scout, which corrects pages
  * - The options named in the texts and the check of an entry come from the exploration plugin's record, so they cannot differ
  * - An exploration lies below the map's store as a memory_store of its own; one name is one exploration, continued by every run
+ * - A finder is pointed to a file of the known findings of all explorations, written once per pass into the run's work
+ *   directory; one exploration that cannot be read fails the run
  * - Consumes `memory-store/exploration` (the plugin boundary forbids a relative import) and ts/scouting/report-block.ts;
  *   provides its texts and readers to ts/checks and to the exploring passes
  */
-import { FINDING_KINDS, findingProposal, RANKS, readFindings, startExploration, type FindingProposal } from "memory-store/exploration";
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
+import {
+  FINDING_KINDS, findingProposal, RANKS, readFindings, startExploration, type Finding, type FindingProposal,
+} from "memory-store/exploration";
 import { MemoryStoreError, splitPath } from "../../plugin-kit.ts";
 import { listAt } from "../scouting/report-block.ts";
 import type { ResolvedStore } from "../store.ts";
 
 const EXPLORATIONS_DIRECTORY = "explorations";
+const KNOWN_FINDINGS_FILE = "known-findings.txt";
 
 export const EXPLORATION_GOAL =
   "A highly efficient and effective codebase that is extendable and survives the test of time: first runtime speed and memory, second a clean, lean, extensible architecture.";
@@ -157,6 +165,66 @@ function findingAt(entry: unknown, place: string): FindingProposal {
   } catch (error) {
     throw new Error(`${place}: ${(error as Error).message}`);
   }
+}
+
+/**
+ * What a finder is told about the findings recorded already, which are written into `workDirectory`;
+ * no lines when no exploration of the repository has a finding.
+ */
+export async function knownFindingsRules(store: ResolvedStore, workDirectory: string): Promise<string[]> {
+  const knownLines = await knownFindingLines(store);
+  if (knownLines.length === 0) return [];
+  const listPath = join(workDirectory, KNOWN_FINDINGS_FILE);
+  await Bun.write(listPath, `${knownLines.join("\n")}\n`);
+  return [
+    "## Findings already known",
+    "",
+    `The findings recorded in this and in earlier explorations of the repository are in \`${listPath}\`, one per line:`,
+    "`file:line | kind | title | exploration finding-id | verdict`, for a resolved one followed by `| outcome at commit`.",
+    "",
+    "- Before you record a finding, search that file for the files and folders you are about to report on; do not read it whole",
+    "- A known finding is not recorded again, whether it is open, rejected or dropped on purpose",
+    "- One marked fixed or obsolete is recorded again only when the present source still shows the problem",
+    "",
+  ];
+}
+
+/** One line per finding of every exploration of the repository, duplicates left out. */
+async function knownFindingLines(store: ResolvedStore): Promise<string[]> {
+  const lines: string[] = [];
+  for (const name of await explorationNames(store)) {
+    const findings = await readKnownFindings(store, name);
+    const originals = findings.filter(({ status }) => status !== "duplicate");
+    lines.push(...originals.map((finding) => knownFindingLine(name, finding)));
+  }
+  return lines;
+}
+
+async function explorationNames(store: ResolvedStore): Promise<string[]> {
+  try {
+    const entries = await readdir(join(store.directory, EXPLORATIONS_DIRECTORY), { withFileTypes: true });
+    return entries.filter((entry) => entry.isDirectory()).map(({ name }) => name).sort();
+  } catch (error) {
+    const hasNoExplorations = (error as NodeJS.ErrnoException).code === "ENOENT";
+    if (!hasNoExplorations) throw error;
+    return [];
+  }
+}
+
+async function readKnownFindings(store: ResolvedStore, name: string): Promise<Finding[]> {
+  const exploration = `${store.store}/${EXPLORATIONS_DIRECTORY}/${name}`;
+  try {
+    return await readFindings(exploration, { root: store.root });
+  } catch (error) {
+    throw new Error(`the known findings of ${exploration} cannot be read: ${(error as Error).message}`, { cause: error });
+  }
+}
+
+function knownFindingLine(exploration: string, finding: Finding): string {
+  const { file, line, kind, title, id, status, resolution, resolved_commit } = finding;
+  const fields = [`${file}:${line}`, kind, title, `${exploration} ${id}`, status];
+  if (resolution) fields.push(`${resolution} at ${resolved_commit}`);
+  return fields.join(" | ");
 }
 
 /** The memory_store path of the run's exploration, which is started when missing and else continued. */

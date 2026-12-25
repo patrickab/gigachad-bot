@@ -62,7 +62,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ResolvedStore`](#interface-ResolvedStore) | interface | ×14 | ×42 |  | `packages/memory-store/ts/repo_map/store.ts:33-36` |
+| [`ResolvedStore`](#interface-ResolvedStore) | interface | ×14 | ×46 |  | `packages/memory-store/ts/repo_map/store.ts:33-36` |
 | [`resolveStore`](#interface-resolveStore) | function | ×14 | ×25 | The store of the repository `repositoryDir` is in; creates nothing but the checkout record and its directory. | `packages/memory-store/ts/repo_map/store.ts:49-55` |
 | [`KnownRepository`](#interface-KnownRepository) | interface | ×9 | ×20 | A repository repo-map was used for: a store under the memory-store root that holds a checkout record. | `packages/memory-store/ts/repo_map/store.ts:39-46` |
 | [`listRepositories`](#interface-listRepositories) | function | ×5 | ×5 | Every known repository under the root (default memory-store's), sorted by name by code unit. | `packages/memory-store/ts/repo_map/store.ts:80-87` |
@@ -71,7 +71,7 @@ Facts:
 
 <a id="interface-ResolvedStore"></a>
 
-**`ResolvedStore`** · `packages/memory-store/ts/repo_map/store.ts:33-36` · interface · ×14 files · ×42 uses
+**`ResolvedStore`** · `packages/memory-store/ts/repo_map/store.ts:33-36` · interface · ×14 files · ×46 uses
 
 ```ts
 export interface ResolvedStore extends StoreOptions

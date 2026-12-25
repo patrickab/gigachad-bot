@@ -24,7 +24,7 @@ import { mkdir } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import { addFindings, type FindingProposal } from "memory-store/exploration";
 import { MemoryStoreError } from "../../plugin-kit.ts";
-import { FINDING_RULES, FINDINGS_FORM } from "../explore/findings.ts";
+import { FINDING_RULES, FINDINGS_FORM, knownFindingsRules } from "../explore/findings.ts";
 import { noteStates } from "../notes/read.ts";
 import { noteLines } from "../notes/render.ts";
 import { readDirectories } from "../notes/snapshot.ts";
@@ -233,12 +233,13 @@ async function runGroups(run: CheckRun, groups: readonly string[][], firstIndex:
   const pagesBefore = await readStoredPages(repositoryDir, kind, groups.flat());
   const statesBefore = (paths: readonly string[]): PageState[] => paths.map((path) => entryOf(pagesBefore, path).state);
   const judgements = new Map<ScoutRun, RunJudgement>();
+  const knownRules = exploration === null ? [] : await knownFindingsRules(store, workDirectory);
   const checkPass: ScoutPass = {
     repositoryDir,
     factoryCommand,
     prepare: (paths, deliveryDirectory) => {
       const refusedBefore = uncheckedPages(kind, [...judgements.values()]).filter((page) => paths.includes(page.path));
-      return prepareRequest(run, paths, pagesBefore, refusedBefore, deliveryDirectory);
+      return prepareRequest(run, paths, pagesBefore, refusedBefore, knownRules, deliveryDirectory);
     },
     started: async (scoutId, paths) => {
       const isRecorded = await hasCheckOf(store, scoutId, ["open", "settled"]);
@@ -449,6 +450,7 @@ async function prepareRequest(
   paths: readonly string[],
   pagesBefore: ReadonlyMap<string, StoredPage>,
   refusedBefore: readonly UncheckedPage[],
+  knownRules: readonly string[],
   deliveryDirectory: string,
 ): Promise<ScoutRequest> {
   const { repositoryDir } = options;
@@ -464,7 +466,7 @@ async function prepareRequest(
       ...CHECKING_RULES,
       ...ERROR_PATTERNS,
       ...correctingRules(kind),
-      ...(isExploring ? [...EXPLORING_RULES, ...FINDING_RULES] : []),
+      ...(isExploring ? [...EXPLORING_RULES, ...FINDING_RULES, ...knownRules] : []),
       ...reportRules(isExploring),
       ...(isExploring ? FINDINGS_FORM : []),
     ].join("\n");

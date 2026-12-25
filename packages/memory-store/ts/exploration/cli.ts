@@ -2,26 +2,34 @@
  * The command line of the exploration plugin, reached as `memory-store exploration ...` through `ts/cli/main.ts`.
  * - `add`, `list` and `judge` run the tool a finder or judge gets from `index.ts`, so shell and tool meet the same
  *   refusals and answers
+ * - `resolve` and `reopen` have no tool: they call the library of `index.ts`
  * - Data is one JSON object, never a flag per field: evidence holds backticks and quotes, which break in a shell
  */
 import { parseArgs } from "node:util";
 import { MemoryStoreError } from "../plugin-kit.ts";
-import { explorationTool, renderReport, startExploration, type ExplorationRole, type ExplorationStart } from "./index.ts";
+import {
+  explorationTool, renderReport, reopenFinding, resolveFinding, startExploration,
+  type ExplorationRole, type ExplorationStart, type Resolution,
+} from "./index.ts";
 
 const USAGE = `usage:
   memory-store [--root <dir>] exploration start <exploration> [--data <json>]
   memory-store [--root <dir>] exploration add <exploration> [--data <json>]
-  memory-store [--root <dir>] exploration list <exploration> [<finding id>] [--rank <rank>] [--kind <kind>] [--area <area>] [--status <status>]
+  memory-store [--root <dir>] exploration list <exploration> [<finding id>] [--rank <rank>] [--kind <kind>] [--area <area>] [--status <status>] [--all]
   memory-store [--root <dir>] exploration judge <exploration> <finding id> --seq <n> [--data <json>]
-  memory-store [--root <dir>] exploration report <exploration>
+  memory-store [--root <dir>] exploration resolve <exploration> <finding id> [--data <json>]
+  memory-store [--root <dir>] exploration reopen <exploration> <finding id>
+  memory-store [--root <dir>] exploration report <exploration> [--all]
 
 Findings of a search through a repository, by convention at <repository>/explorations/<name>.
   --root <dir>    root directory (default: MEMORY_STORE_ROOT or ~/.pi/memory_store)
-  --data <json>   start, add, judge: one JSON object (default: stdin, best as a quoted heredoc) with
+  --data <json>   start, add, judge, resolve: one JSON object (default: stdin, best as a quoted heredoc) with
                     start: goal, yardstick, repository
                     add:   title, kind, area, file, line, evidence, proposed_change, expected_gain,
                            added_complexity, rank, and for a finding about a boundary: boundary
                     judge: status with status_reason, rank, duplicate_of
+                    resolve: resolution (fixed, obsolete or dropped), commit, reason
+  --all           list, report: resolved findings too, not only the open ones
   --seq <n>       judge: the seq the finding was last seen at, as list shows it
 `;
 
@@ -33,10 +41,11 @@ export const EXPLORATION_OPTIONS = {
   kind: { type: "string" },
   area: { type: "string" },
   status: { type: "string" },
+  all: { type: "boolean" },
   help: { type: "boolean", short: "h" },
 } as const;
 
-type Values = { [Option in Exclude<keyof typeof EXPLORATION_OPTIONS, "help">]?: string };
+type Values = { [Option in Exclude<keyof typeof EXPLORATION_OPTIONS, "help" | "all">]?: string } & { all?: boolean };
 type Output = { exitCode: number; stdout: string; stderr: string };
 type Invocation = { exploration: string; findingId?: string; values: Values; readStdin: () => Promise<string> };
 
@@ -89,10 +98,12 @@ const COMMANDS: Record<string, Command> = {
     run: async (invocation) => callTool("finder", invocation, { op: "add", data: await readData(invocation) }),
   },
   list: {
-    takesFindingId: "optional", options: ["rank", "kind", "area", "status"],
+    takesFindingId: "optional", options: ["rank", "kind", "area", "status", "all"],
     run: async (invocation) => {
       const { rank, kind, area, status } = invocation.values;
-      return callTool("finder", invocation, { op: "list", id: invocation.findingId, data: { rank, kind, area, status } });
+      // A finding asked for by its id is shown whatever its state.
+      const all = invocation.findingId === undefined ? invocation.values.all : undefined;
+      return callTool("finder", invocation, { op: "list", id: invocation.findingId, data: { rank, kind, area, status, all } });
     },
   },
   judge: {
@@ -104,9 +115,26 @@ const COMMANDS: Record<string, Command> = {
       return callTool("judge", invocation, { op: "edit", id: invocation.findingId, based_on_seq: Number(seq), data });
     },
   },
+  resolve: {
+    takesFindingId: "required", options: ["data"],
+    run: async (invocation) => {
+      const { exploration, findingId, values } = invocation;
+      // resolveFinding checks the fields itself.
+      const resolution = (await readData(invocation)) as unknown as Resolution;
+      await resolveFinding(exploration, findingId!, resolution, "cli", { root: values.root });
+      return `resolved ${findingId}\n`;
+    },
+  },
+  reopen: {
+    takesFindingId: "required", options: [],
+    run: async ({ exploration, findingId, values }) => {
+      await reopenFinding(exploration, findingId!, "cli", { root: values.root });
+      return `reopened ${findingId}\n`;
+    },
+  },
   report: {
-    takesFindingId: "never", options: [],
-    run: ({ exploration, values }) => renderReport(exploration, { root: values.root }),
+    takesFindingId: "never", options: ["all"],
+    run: ({ exploration, values }) => renderReport(exploration, { root: values.root, all: values.all }),
   },
 };
 

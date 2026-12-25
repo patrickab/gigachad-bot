@@ -17,9 +17,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { readFindings, renderReport } from "memory-store/exploration";
+import { addFindings, readFindings, renderReport } from "memory-store/exploration";
 import { runCommandInProcess, runCommandProcess, type CommandRun } from "../cli/test-support.ts";
-import { explorationPath } from "../explore/findings.ts";
+import { explorationPath, openRunExploration } from "../explore/findings.ts";
 import { noteStates, readRepository, resolveStore } from "../index.ts";
 import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, git } from "../module-map/test-support.ts";
 import {
@@ -74,6 +74,8 @@ let correctedDirectories: string[];
 let stillRunningKind: "notes" | "overviews" | null;
 /** Each call the fake factory played, in call order: the kind of scout, then the pages, folders or findings it was given. */
 let factoryCalls: string[];
+/** Kind of scout -> the list of known findings its request named, null when it named none. */
+let knownFindingsByKind: Map<string, string | null>;
 const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
 
 beforeEach(() => {
@@ -86,6 +88,7 @@ beforeEach(() => {
   correctedDirectories = [];
   stillRunningKind = null;
   factoryCalls = [];
+  knownFindingsByKind = new Map();
   playRepomix(join(binDirectory, "repomix"));
   playFactory(join(binDirectory, "factory"), playScout);
   process.env.MEMORY_STORE_ROOT = join(world, "store");
@@ -361,6 +364,24 @@ describe("repo-map populate", () => {
     expect(continuedRun.exitCode).toBe(0);
   }, TEST_TIMEOUT_MS);
 
+  test("every kind of finder of a new exploration is given the findings of an earlier one", async () => {
+    repositoryDir = createCommittedRepository(COUPLED_FILES).repositoryDir;
+    const earlier = await openRunExploration(await resolveStore(repositoryDir), "earlier");
+    const finding = {
+      title: "Known already", kind: "bug", area: "src", file: "src/b.ts", line: 1, evidence: "Evidence.",
+      proposed_change: "Change.", expected_gain: "Gain.", added_complexity: "None.", rank: "high", boundary: [] as string[],
+    } as const;
+    await addFindings(earlier, [finding], "scout", { root: join(world, "store") });
+
+    const result = await runCli([repositoryDir, "--explore", "trial"]);
+
+    expect(result.exitCode).toBe(0);
+    for (const kind of ["check-notes", "check-overviews", "workflow", "decoupling"]) {
+      expect(knownFindingsByKind.get(kind)).toContain("Known already | earlier finding-1");
+    }
+    for (const kind of ["workflow-list", "judge"]) expect(knownFindingsByKind.get(kind)).toBeNull();
+  }, TEST_TIMEOUT_MS);
+
   test("--dry-run with --explore lists the exploring passes and creates no exploration", async () => {
     repositoryDir = createCommittedRepository(COUPLED_FILES).repositoryDir;
 
@@ -606,6 +627,9 @@ console.log(lines.join("\\n") + "\\n");
 async function playScout({ params }: FactoryCall): Promise<FactoryReply> {
   const pageKind = params.writes === undefined ? "notes" : "overviews";
   const exploringKind = EXPLORING_SCOUTS.find(({ opening }) => params.concern.startsWith(opening))?.kind;
+  const listPath = /`([^`]*known-findings\.txt)`/.exec(params.concern)?.[1];
+  const scoutKind = exploringKind ?? (isCheckScout(params) ? `check-${pageKind}` : pageKind);
+  knownFindingsByKind.set(scoutKind, listPath === undefined ? null : readFileSync(listPath, "utf8"));
   if (exploringKind !== undefined) return finishedScoutReply({ report: exploringReport(exploringKind, params) });
   if (isCheckScout(params)) return finishedScoutReply({ report: await checkReport(`check-${pageKind}`, params) });
 
