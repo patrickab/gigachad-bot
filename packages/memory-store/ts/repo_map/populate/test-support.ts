@@ -1,15 +1,17 @@
 /**
- * Shared test helpers of populate: a fake `factory` command, and the notes and overviews its fake scouts write.
+ * Shared test helpers of populate: a fake `factory` and a fake `repomix` command, and the notes and overviews the fake
+ * scouts write.
  *
  * - The calls played are `scouts.start`, which may answer a finished scout at once, and `scouts.get`, the wait for one
- * - Every call of the fake command is a process of its own, so starts, exit codes and concurrency are real; the process
- *   only hands the call to a server in the test's process, whose `reply` decides the answer. That spares each call
- *   loading repo-map
+ * - Both commands are played within the test's process (playCommand). They run as real processes in scout-rounds.test.ts
+ *   (factory: start, wait, failing exit), measure.test.ts and pack.test.ts (repomix) and the full run of populate.test.ts
  * - A scout played in the test's process shares module state with the code under test, so a test about reading what
  *   another process wrote uses a script of its own (populate.test.ts, the full run)
  */
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { readRepository, repoStoreName, writeNote, writeOverview } from "../index.ts";
+import { playCommand } from "../module-map/test-support.ts";
 
 const FAKE_SCOUT = { role: "scout", id: "fake" };
 
@@ -32,47 +34,38 @@ export interface FactoryReply {
   exitCode: number;
 }
 
-export interface FakeFactory {
-  stop(): Promise<void>;
-}
-
 /**
- * Write a `factory` command to `scriptPath` that answers each `scouts.start` with `replyToStart` and each `scouts.get`
+ * Play a `factory` command at `scriptPath` that answers each `scouts.start` with `replyToStart` and each `scouts.get`
  * with `replyToWait`; a rejected reply fails the call, and so does every wait without `replyToWait`.
  */
-export function startFakeFactory(
+export function playFactory(
   scriptPath: string,
   replyToStart: (call: FactoryCall) => Promise<FactoryReply>,
   replyToWait: (scoutId: string) => Promise<FactoryReply> = refuseWait,
-): FakeFactory {
+): void {
   async function replyTo({ argv, params }: { argv: string[]; params: unknown }): Promise<FactoryReply> {
     if (argv[0] === "scouts.get") return replyToWait((params as { id: string }).id);
     return replyToStart({ argv, params: params as ScoutParams });
   }
-  const server = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    idleTimeout: 0,
-    fetch: async (request) => {
-      try {
-        return Response.json(await replyTo((await request.json()) as { argv: string[]; params: unknown }));
-      } catch (error) {
-        return new Response(String(error), { status: 500 });
-      }
-    },
+  playCommand(scriptPath, async ({ args, stdin }) => {
+    const { answer, exitCode } = await replyTo({ argv: args, params: JSON.parse(stdin) });
+    return { stdout: JSON.stringify(answer), stderr: "", exitCode };
   });
-  writeExecutable(
-    scriptPath,
-    `#!${process.execPath}
-const call = { argv: process.argv.slice(2), params: JSON.parse(await Bun.stdin.text()) };
-const response = await fetch(${JSON.stringify(server.url.href)}, { method: "POST", body: JSON.stringify(call) });
-if (!response.ok) throw new Error(await response.text());
-const { answer, exitCode } = await response.json();
-console.log(JSON.stringify(answer));
-process.exitCode = exitCode;
-`,
-  );
-  return { stop: () => server.stop(true) };
+}
+
+/** Play a `repomix` command at `scriptPath`: a token count tree of 100 tokens per file, or a pack of the files. */
+export function playRepomix(scriptPath: string): void {
+  playCommand(scriptPath, ({ args, stdin, directory }) => {
+    const paths = stdin.split("\n").filter(Boolean);
+    if (args.includes("--token-count-tree")) return { stdout: tokenCountTree(paths), stderr: "", exitCode: 0 };
+    const files = paths.map((path) => `<file path="${path}">\n${readFileSync(join(directory, path), "utf8")}</file>\n`);
+    writeFileSync(args[args.indexOf("--output") + 1]!, files.join(""));
+    return { stdout: "", stderr: "", exitCode: 0 };
+  });
+}
+
+function tokenCountTree(paths: string[]): string {
+  return ["🔢 Token Count Tree:", "────────────────────", ...paths.map((path) => `├── ${path} (100 tokens)`)].join("\n");
 }
 
 async function refuseWait(scoutId: string): Promise<FactoryReply> {

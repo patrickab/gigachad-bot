@@ -6,21 +6,23 @@ The factory reuses its worktree folders (extra checkouts agents work in), so a f
 
 Consumes:
 - The task's repository, branch, target branch and merged commit from its caller
+- The base of an unmerged task's diff from its caller, who asks the factory for it
 - git in the repository's checkout, whose worktree list says which folder holds the task's branch
 
 Provides:
-- The task's diff against the point where it branched off, with line counts per file and lockfiles last
+- The task's diff against its base, with line counts per file and lockfiles last
 - The task's files as plain files in a new folder
-- An error when the code is gone or the task has no target branch yet
+- An error when the code is gone or the task has no target branch yet, also as a check before the factory is asked
 
 Invariants:
 - No folder is read but the one git lists on the task's branch at that moment
 - The worktree's own index is never written: a snapshot of uncommitted work is staged in a scratch copy
 
 Facts:
+- Without a base from the caller the diff starts at the merge base with the target, which shows a stacked task's predecessors as its own changes
 - Snapshots include untracked files but leave out nested git repositories
 - The diff text is cut at one million characters, which can end it in the middle of a file; the file counts stay complete
-- A merged task is compared with the merge commit's first parent, not with its target branch
+- A merged task is compared with the merge commit's first parent, not with its target branch or a given base
 - A worktree can stand on a branch whose ref is missing; its diff is refused as unavailable instead of failing with a git error
 - The export destination must not exist yet, and the archive is held in memory
 - Calls block on git, so async callers run them in a thread

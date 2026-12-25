@@ -1,7 +1,11 @@
-/** The waves namespace (`actions-waves.ts`), `tasks.wait` over waves and what the wave's runner asks, over the fixture of `core-test-kit.ts`. */
+/**
+ * The waves namespace (`actions-waves.ts`), `tasks.wait` over waves and what the wave's runner asks, over the fixture of
+ * `core-test-kit.ts`. Runners and orchestrators run in the test process; the tests that call `isolated` keep the real
+ * chain: a task's runner that pokes its wave, and a cancel that stops the runners.
+ */
 import { afterEach, describe, expect, mock, spyOn } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
 import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
@@ -19,12 +23,17 @@ import { lastFactoryState } from "../task/session-inbox.ts";
 import { listTasks, taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { DEFAULT_THINKING } from "../wave/wave-record.ts";
 import * as waveStore from "../wave/wave-store.ts";
-import { liveWaveRunners, stopWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, planNameOf, readWave } from "../wave/wave-store.ts";
+import { liveWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, planNameOf, readWave } from "../wave/wave-store.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
 import { actionView, callFactoryTool } from "./factory-tool.ts";
 import type { PlanState, WavesListAnswer, WaveView, WorkNode, WorkState } from "../answers.ts";
 import { ANSWER_SAMPLES } from "../answer-samples.ts";
+import * as locks from "../base/lock.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
+import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
+useInProcessAgents();
+const runners = useInProcessRunners();
 useCoreFixture();
 
 const test = caseTests();
@@ -32,6 +41,18 @@ afterEach(() => mock.restore());
 
 /** Stands in for the wave runners the test's actions start, for tests of what the action itself records or answers. */
 const stubWaveRunners = () => spyOn(waveStore, "pokeWaveRunner").mockResolvedValue();
+
+/** From now on the runner of each task `isFailing` names dies at its start, the others start as before; answers the undo. */
+function failTaskStarts(isFailing: (taskId: string) => boolean): () => void {
+  const starts = spyOn(locks, "startRunner");
+  const start = starts.getMockImplementation()!;
+  starts.mockImplementation(async (runner) => {
+    const [entry, id] = runner.argv as [string, string];
+    if (basename(entry) === "runner.ts" && isFailing(id)) throw new Error("the runner exits");
+    return start(runner);
+  });
+  return () => starts.mockImplementation(start);
+}
 
 /** A plan store of `repo` whose plan record is unapproved and has no specification: it lands without starting any. */
 async function landablePlanStore(repo: string): Promise<PlanState> {
@@ -101,19 +122,15 @@ describe("waves", () => {
 
   test("an orchestrator turn that ends on a rate limit runs again in its session after a wait and orchestrates", async () => {
     mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_ORCHESTRATION: "orchestrated", FAKE_RATE_LIMIT: "1", FACTORY_RATE_LIMIT_WAIT_MS: "50", FAKE_PI_HOLD: "1" });
+    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_ORCHESTRATION: "orchestrated", FAKE_RATE_LIMIT: "1", FACTORY_RATE_LIMIT_WAIT_MS: "50" });
     const repo = await registeredRepo();
     const { plan: store } = await startPlanStore(repo);
     const wave = await startWave(repo, [spec("a")], { goal: "GOAL-RATE-LIMITED", plan: store });
-    try {
-      await until(async () => (await readWave(wave.id)).events.some((event) => event.kind === "orchestrated"), 60_000);
-      const sessionPaths = orchestratorSessions(wave.id);
-      expect([noted("rate_limited").length, sessionPaths.length, new Set(sessionPaths).size]).toEqual([1, 2, 1]);
-      const stages = (await readWave(wave.id)).events.filter((event) => event.kind === "stage").map((event) => event.stage);
-      expect(stages).not.toContain("blocked");
-    } finally {
-      await stopWaveRunners(wave.id);
-    }
+    await until(async () => (await readWave(wave.id)).events.some((event) => event.kind === "orchestrated"), 60_000);
+    const sessionPaths = orchestratorSessions(wave.id);
+    expect([noted("rate_limited").length, sessionPaths.length, new Set(sessionPaths).size]).toEqual([1, 2, 1]);
+    const stages = (await readWave(wave.id)).events.filter((event) => event.kind === "stage").map((event) => event.stage);
+    expect(stages).not.toContain("blocked");
   });
 
   test("waves.retry runs the orchestrator on the tier and model stored with the wave, whatever the repository's settings name now, in the same session; each turn records its launch with the wave's thinking level", async () => {
@@ -123,43 +140,26 @@ describe("waves", () => {
     const { repo, goal } = await repoWithGoalPath();
     const { plan: store } = await startPlanStore(repo);
     const wave = await startWave(repo, [spec("a")], { goal, plan: store });
-    try {
-      await until(async () => (await getWave(wave.id)).stage === "blocked", 60_000);
-      const settings = resolveSettings([await loadSettings(repo)]);
-      const newTier = WAVE_TIERS.find((tier) => tier !== settings.roles.orchestrator && settings.models[tier] !== settings.models[settings.roles.orchestrator]);
-      if (!newTier) throw new Error("the default settings hold no tier with a model other than the orchestrator's");
-      commitSettings(repo, { roles: { orchestrator: newTier } });
-      process.env.FAKE_ORCHESTRATION = "orchestrated";
-      await callAction("waves.retry", { id: wave.id }, { cwd: repo });
-      await until(() => orchestratorSessions(wave.id).length === 2 && isLatestOrchestratorModelSet(wave.id), 60_000);
-      const model = noted<{ type: string; provider: string; modelId: string }>("rpc").findLast((command) => command.type === "set_model")!;
-      expect(`${model.provider}/${model.modelId}`).toBe(settings.models[settings.roles.orchestrator]);
-      expect(new Set(orchestratorSessions(wave.id)).size).toBe(1);
-      const tier = settings.roles.orchestrator;
-      const launch = { tier, model: settings.models[tier], thinking: DEFAULT_THINKING };
-      const launches = (await readWave(wave.id)).events.filter((event) => event.kind === "orchestrator_launch");
-      expect(launches.map((event) => event.agent)).toEqual([launch, launch]);
-    } finally {
-      await stopWaveRunners(wave.id);
-    }
+    await until(async () => (await getWave(wave.id)).stage === "blocked", 60_000);
+    const settings = resolveSettings([await loadSettings(repo)]);
+    const newTier = WAVE_TIERS.find((tier) => tier !== settings.roles.orchestrator && settings.models[tier] !== settings.models[settings.roles.orchestrator]);
+    if (!newTier) throw new Error("the default settings hold no tier with a model other than the orchestrator's");
+    commitSettings(repo, { roles: { orchestrator: newTier } });
+    process.env.FAKE_ORCHESTRATION = "orchestrated";
+    await callAction("waves.retry", { id: wave.id }, { cwd: repo });
+    await until(() => orchestratorSessions(wave.id).length === 2, 60_000);
+    const model = noted<{ type: string; provider: string; modelId: string }>("rpc").findLast((command) => command.type === "set_model")!;
+    expect(`${model.provider}/${model.modelId}`).toBe(settings.models[settings.roles.orchestrator]);
+    expect(new Set(orchestratorSessions(wave.id)).size).toBe(1);
+    const tier = settings.roles.orchestrator;
+    const launch = { tier, model: settings.models[tier], thinking: DEFAULT_THINKING };
+    const launches = (await readWave(wave.id)).events.filter((event) => event.kind === "orchestrator_launch");
+    expect(launches.map((event) => event.agent)).toEqual([launch, launch]);
   }, 60_000);
 
-  /** An orchestrated wave on `GOAL-ONE` whose first turn added the task `a` (held running): the wave builds, the orchestrator's gate stays open. The caller stops its runners. */
-  async function buildingOrchestratedWave(): Promise<WaveView> {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_REVIEW_GATE: reviewGate(), FAKE_ORCHESTRATION: "orchestrated", FAKE_PI_HOLD: "1" });
-    const repo = await registeredRepo();
-    const { plan: store } = await startPlanStore(repo);
-    const wave = await startWave(repo, undefined, { goal: "GOAL-ONE", plan: store });
-    await callAction("waves.add", { id: wave.id, tasks: [spec("a")] });
-    releaseOrchestrator();
-    await until(async () => (await getWave(wave.id)).stage === "building", 60_000);
-    return wave;
-  }
-
   /**
-   * The wave of `buildingOrchestratedWave` written directly: the events, the session and the agent record its first turn
-   * leaves, and its task `a` running with a live stand-in as its runner. Its next turn runs for real, held at the gate.
+   * An orchestrated wave on `GOAL-ONE` at building, written directly: the events, the session and the agent record its
+   * first turn leaves, and its task `a` running with a live stand-in as its runner. Its next turn is held at the gate.
    */
   async function writtenOrchestratedWave(): Promise<{ id: string }> {
     Object.assign(process.env, { FAKE_REVIEW_GATE: reviewGate(), FAKE_ORCHESTRATION: "orchestrated" });
@@ -186,7 +186,6 @@ describe("waves", () => {
   }
 
   const releaseOrchestrator = () => writeFileSync(reviewGate(), "");
-  const holdOrchestrator = () => rmSync(reviewGate(), { force: true });
 
   const orchestratorCalls = () => noted<{ prompt: string; role: string }>("reviewed").filter((call) => call.role === "orchestrator");
   const briefFile = (prompt: string) => (/its brief is in (\S+),/.exec(prompt) as RegExpExecArray)[1] as string;
@@ -194,73 +193,55 @@ describe("waves", () => {
   const orchestratingEvents = async (id: string) =>
     (await readWave(id)).events.filter((event) => event.kind === "update" || event.kind === "orchestrated" || event.kind === "stage").map((event) => (event.kind === "stage" ? `stage ${event.stage}` : `${event.kind} ${event.goal}`));
   const orchestratedOn = async (id: string, goal: string) => (await orchestratingEvents(id)).includes(`orchestrated ${goal}`);
-  const endOrchestratedWave = async (id: string) => {
-    releaseOrchestrator();
-    await stopWaveRunners(id);
-  };
 
   test("a changed goal gets an orchestrator turn, told the goal before and the tasks, before the wave reviews", async () => {
     const wave = await writtenOrchestratedWave();
-    try {
-      await callAction("waves.update", { id: wave.id, goal: "GOAL-TWO" });
-      expect((await getWave(wave.id)).stage).toBe("orchestrating");
-      releaseOrchestrator();
-      await until(() => orchestratorCalls().length === 1, 60_000);
-      const brief = briefOf(orchestratorCalls()[0]?.prompt as string);
-      for (const text of ["GOAL-TWO", "GOAL-ONE", "- a "]) expect(brief).toContain(text);
-      await until(() => orchestratedOn(wave.id, "GOAL-TWO"), 60_000);
-      const events = await orchestratingEvents(wave.id);
-      const sinceUpdate = events.slice(events.indexOf("update GOAL-TWO"));
-      expect(sinceUpdate.slice(0, sinceUpdate.indexOf("orchestrated GOAL-TWO"))).not.toContain("stage reviewing");
-    } finally {
-      await endOrchestratedWave(wave.id);
-    }
+    await callAction("waves.update", { id: wave.id, goal: "GOAL-TWO" });
+    expect((await getWave(wave.id)).stage).toBe("orchestrating");
+    releaseOrchestrator();
+    await until(() => orchestratorCalls().length === 1, 60_000);
+    const brief = briefOf(orchestratorCalls()[0]?.prompt as string);
+    for (const text of ["GOAL-TWO", "GOAL-ONE", "- a "]) expect(brief).toContain(text);
+    await until(() => orchestratedOn(wave.id, "GOAL-TWO"), 60_000);
+    const events = await orchestratingEvents(wave.id);
+    const sinceUpdate = events.slice(events.indexOf("update GOAL-TWO"));
+    expect(sinceUpdate.slice(0, sinceUpdate.indexOf("orchestrated GOAL-TWO"))).not.toContain("stage reviewing");
   }, 60_000);
 
   test("a goal changed while its turn runs gets a turn of its own", async () => {
-    const wave = await buildingOrchestratedWave();
-    try {
-      holdOrchestrator();
-      await callAction("waves.update", { id: wave.id, goal: "GOAL-TWO" });
-      const brief = briefFile(orchestratorCalls()[0]?.prompt as string);
-      await until(() => readFileSync(brief, "utf8").includes("GOAL-TWO"), 60_000);
-      await callAction("waves.update", { id: wave.id, goal: "GOAL-THREE" });
-      releaseOrchestrator();
-      await until(() => orchestratedOn(wave.id, "GOAL-THREE"), 60_000);
-      const events = await orchestratingEvents(wave.id);
-      const afterTwo = events.slice(events.indexOf("orchestrated GOAL-TWO"));
-      expect(afterTwo[1]).toBe("stage orchestrating");
-      expect(afterTwo.indexOf("orchestrated GOAL-THREE")).toBeGreaterThan(1);
-      const lastBrief = readFileSync(brief, "utf8");
-      for (const text of ["GOAL-THREE", "GOAL-TWO"]) expect(lastBrief).toContain(text);
-    } finally {
-      await endOrchestratedWave(wave.id);
-    }
+    const wave = await writtenOrchestratedWave();
+    await callAction("waves.update", { id: wave.id, goal: "GOAL-TWO" });
+    await until(() => noted("reviewing").length === 1, 60_000);
+    await callAction("waves.update", { id: wave.id, goal: "GOAL-THREE" });
+    releaseOrchestrator();
+    await until(() => orchestratedOn(wave.id, "GOAL-THREE"), 60_000);
+    const events = await orchestratingEvents(wave.id);
+    const afterTwo = events.slice(events.indexOf("orchestrated GOAL-TWO"));
+    expect(afterTwo[1]).toBe("stage orchestrating");
+    expect(afterTwo.indexOf("orchestrated GOAL-THREE")).toBeGreaterThan(1);
+    const lastBrief = briefOf(orchestratorCalls().at(-1)?.prompt as string);
+    for (const text of ["GOAL-THREE", "GOAL-TWO"]) expect(lastBrief).toContain(text);
   }, 60_000);
 
   test("a message to a building wave gets a relay turn before the wave reviews", async () => {
     const wave = await writtenOrchestratedWave();
-    try {
-      await callAction("waves.message", { id: wave.id, text: "RELAY-ME" });
-      releaseOrchestrator();
-      await until(() => orchestratorCalls().length === 1, 60_000);
-      const prompt = orchestratorCalls()[0]?.prompt as string;
-      expect(prompt).toContain("RELAY-ME");
-      const launches = (await readWave(wave.id)).events.filter((event) => event.kind === "orchestrator_launch");
-      expect(launches.at(-1)).toMatchObject({ turn: "relaying" });
-      const toldAfterMessage = async () => {
-        const { events } = await readWave(wave.id);
-        const sinceMessage = events.slice(events.findIndex((event) => event.kind === "message"));
-        return sinceMessage.findIndex((event) => event.kind === "told" && event.count === 1);
-      };
-      await until(async () => (await toldAfterMessage()) > 0, 60_000);
+    await callAction("waves.message", { id: wave.id, text: "RELAY-ME" });
+    releaseOrchestrator();
+    await until(() => orchestratorCalls().length === 1, 60_000);
+    const prompt = orchestratorCalls()[0]?.prompt as string;
+    expect(prompt).toContain("RELAY-ME");
+    const launches = (await readWave(wave.id)).events.filter((event) => event.kind === "orchestrator_launch");
+    expect(launches.at(-1)).toMatchObject({ turn: "relaying" });
+    const toldAfterMessage = async () => {
       const { events } = await readWave(wave.id);
       const sinceMessage = events.slice(events.findIndex((event) => event.kind === "message"));
-      const untilTold = sinceMessage.slice(0, await toldAfterMessage());
-      expect(untilTold.some((event) => event.kind === "stage" && event.stage === "reviewing")).toBe(false);
-    } finally {
-      await endOrchestratedWave(wave.id);
-    }
+      return sinceMessage.findIndex((event) => event.kind === "told" && event.count === 1);
+    };
+    await until(async () => (await toldAfterMessage()) > 0, 60_000);
+    const { events } = await readWave(wave.id);
+    const sinceMessage = events.slice(events.findIndex((event) => event.kind === "message"));
+    const untilTold = sinceMessage.slice(0, await toldAfterMessage());
+    expect(untilTold.some((event) => event.kind === "stage" && event.stage === "reviewing")).toBe(false);
   }, 60_000);
 
   test("plans.report adds each wave's orchestrator session to its cost and their sum as the orchestrator's", async () => {
@@ -390,7 +371,7 @@ describe("waves", () => {
 
     writeFileSync(green, "");
     await until(async () => (await notes()).length > 0, 60_000);
-    await until(async () => (await liveWaveRunners(id)).length === 0);
+    await runners.ended();
     const [landed] = await notes();
     expect(git(repo, "rev-parse", "HEAD")).toBe(base);
     expect(landed).toMatchObject({ by: "plan", card: { kind: "plan", landing: { sha: base.slice(0, 8) } } });
@@ -454,6 +435,7 @@ describe("waves", () => {
   });
 
   test("a task with after starts once its predecessor is done (its runner pokes the wave); a wave without changes ends merged", async () => {
+    runners.isolated();
     // The wave runner never polls in this test: only the pokes of the tasks' runners move it on.
     process.env.FACTORY_WAVE_POLL_MS = "600000";
     process.env.FAKE_PI_START_END = "done";
@@ -472,15 +454,15 @@ describe("waves", () => {
     expect([done.counts, done.merge, done.running, done.interrupted]).toEqual([{ total: 2, done: 2 }, null, false, false]);
   });
 
-  test("a task whose pi exits before it answers blocks the wave (infra) and stays pending; waves.retry with a working pi starts it", async () => {
-    process.env.FAKE_PI_EXIT = "1";
+  test("a task whose runner does not start blocks the wave (infra) and stays pending; waves.retry with a working runner starts it", async () => {
+    const startTasksAgain = failTaskStarts(() => true);
     const repo = await registeredRepo();
     const wave = await startWave(repo, [spec("a")]);
     await until(async () => (await getWave(wave.id)).stage === "blocked");
-    await until(async () => (await liveWaveRunners(wave.id)).length === 0);
+    await runners.ended();
     const blocked = await getWave(wave.id);
     expect([blocked.reason, taskOf(blocked, "a").state, taskOf(blocked, "a").taskId, await listTasks()]).toEqual(["infra", "pending", null, []]);
-    delete process.env.FAKE_PI_EXIT;
+    startTasksAgain();
     await callAction("waves.retry", { id: wave.id });
     await until(async () => taskOf(await getWave(wave.id), "a").taskId !== null);
     expect(await stateOf(await recordById(taskOf(await getWave(wave.id), "a").taskId))).toBeDefined();
@@ -507,13 +489,12 @@ describe("waves", () => {
     const [a, c] = wave.records as [TaskRecord, TaskRecord];
     for (const record of wave.records) expect(((await callAction("tasks.get", { id: record.id })) as TaskView).interrupted).toBe(true);
     expect((await getWave(wave.id)).interrupted).toBe(true);
-    // c's runner cannot start: its retry fails, a's goes on.
-    git(repo, "update-ref", "-d", `refs/heads/${c.branch}`);
+    failTaskStarts((id) => id === c.id);
     const answer = (await callAction("waves.retry", { id: wave.id })) as { wave: WaveView; retried: string[]; refused: { id: string; why: string }[] };
     expect(answer.retried).toEqual([a.id]);
     expect(answer.refused).toEqual([{ id: c.id, why: expect.any(String) }]);
     expect(prompts().filter((line) => line === "/factory retry")).toHaveLength(1);
-    await until(async () => (await lastFactoryState(a.sessionDir, a.sessionId))?.reason === "gates");
+    await until(async () => (await lastFactoryState(a.sessionDir, a.sessionId))?.reason === "stand-in");
   });
 
   test("a task whose runner died before its first state, its wave's runner gone: both interrupted, waves.retry starts it again", async () => {
@@ -766,6 +747,7 @@ describe("waiting on waves and the wave actions", () => {
   });
 
   test("waves.cancel stops the wave's runner and its running tasks, the branch stays; then nothing moves; its home stays", async () => {
+    runners.isolated();
     process.env.FAKE_PI_HOLD = "1";
     const repo = makeRepo();
     await callAction("repos.add", {}, { cwd: repo });
@@ -867,11 +849,4 @@ async function repoWithGoalPath(): Promise<{ repo: string; goal: string }> {
 function orchestratorSessions(id: string): string[] {
   const switches = noted<{ type: string; sessionPath: string }>("rpc").filter((command) => command.type === "switch_session");
   return switches.map((command) => command.sessionPath).filter((path) => path.startsWith(orchestratorHome(id).dir));
-}
-
-/** Whether wave `id`'s latest orchestrator run got its model: its host sends `set_model` a round-trip after the session switch. */
-function isLatestOrchestratorModelSet(id: string): boolean {
-  const commands = noted<{ type: string; sessionPath?: string }>("rpc");
-  const latestSwitch = commands.findLastIndex((command) => command.type === "switch_session" && command.sessionPath!.startsWith(orchestratorHome(id).dir));
-  return latestSwitch !== -1 && commands.slice(latestSwitch).some((command) => command.type === "set_model");
 }

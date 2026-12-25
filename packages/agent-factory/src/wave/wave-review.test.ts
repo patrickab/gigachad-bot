@@ -1,8 +1,11 @@
 /**
- * The review and merge stages of the wave runner (`wave-review.ts`), run by `runWave` over real git repos with the fake `pi`
- * reviewer of `wave-test-kit.ts`.
+ * The review and merge stages of the wave runner (`wave-review.ts`), run by `runWave` over real git repos.
+ * - A test of what follows a final review starts from a recorded one (`approveBranch`) or gives its outcome
+ *   (`standInFinalReview`). Any other agent is played in the test process (`in-process-agents-test-kit.ts`); with
+ *   `agents.isolated()` it is the fake `pi` in its real host
+ * - A test of what the wave does before or after its landing lands nothing (`standInLanding`)
  */
-import { describe, expect } from "bun:test";
+import { afterEach, describe, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
@@ -11,7 +14,7 @@ import { lookPiSlots } from "../pool/pi-slots.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
-import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
+import { approveBranch, BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, REVIEWER, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { announceSession } from "../workspace/workspace-turns.ts";
 import { findWorkspace } from "../workspace/workspaces.ts";
@@ -22,15 +25,37 @@ import { memoryStoreRoot } from "../base/store.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { appendPoints, planPoints, pointId } from "../plan/plan-points.ts";
-import type { UiCheck, WaveStage } from "../answers.ts";
+import type { Finding, UiCheck, WaveStage } from "../answers.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
+import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
+import * as merges from "../task/merge.ts";
+import * as reviews from "./review-each.ts";
 
+const agents = useInProcessAgents();
 const runners = useInProcessRunners();
 const test = useWaveFixture();
 
-/** Records an approving final review of the wave's central branch: a test of what comes after it needs no reviewer. */
-async function approveBranch(repo: string): Promise<void> {
-  await appendWaveEvent(WAVE(), { kind: "review", round: 1, commit: git(repo, "rev-parse", BRANCH), sessionId: null, agent: { tier: "big", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 0 });
+const standIns: { mockRestore(): void }[] = [];
+afterEach(() => {
+  for (const standIn of standIns.splice(0)) standIn.mockRestore();
+});
+
+/** Each final review of the test runs `act` and ends with `outcome`, by default an approval, without a reviewer process. */
+function standInFinalReview(outcome: Partial<reviews.FinalReviewRun> = {}, act: () => void = () => {}): void {
+  const approval: reviews.FinalReviewRun = { status: "ok", verdict: "approved", findings: [], uiChecks: undefined, sessionId: null, sessionFile: null, agent: REVIEWER, usage: NO_USAGE, wallMs: 0, edited: [] };
+  const standIn = async () => {
+    act();
+    return { ...approval, ...outcome };
+  };
+  standIns.push(spyOn(reviews, "reviewFit").mockImplementation(standIn));
+}
+
+const REJECTED: Partial<reviews.FinalReviewRun> = { verdict: "rejected", findings: [{ file: "x.txt", line: 1, severity: "major", text: "x is wrong" }] };
+
+/** The wave's landing succeeds without touching git: its target does not move. */
+function standInLanding(): void {
+  const landed: merges.MergeOutcome = { gates: [], result: { kind: "merged", merge: { ok: true, commit: null, error: null, depsSynced: false } } };
+  standIns.push(spyOn(merges, "mergeTask").mockResolvedValue(landed));
 }
 
 describe("the wave runner", () => {
@@ -57,6 +82,7 @@ describe("the wave runner", () => {
 
   test("a failing gate blocks it with reason gates, its output in the gate event; the wave's commits stay", async () => {
     const repo = await waveRepo('gates:\n  - ["sh", "-c", "echo gate broke; exit 1"]\n');
+    await approveBranch(repo);
     await runWave(WAVE());
     const wave = await getWave();
     expect([wave.stage, wave.reason, wave.reviews.map((review) => review.verdict)]).toEqual(["blocked", "gates", ["approved"]]);
@@ -89,7 +115,7 @@ describe("the wave runner", () => {
 
     test("a rejected round runs none", async () => {
       const count = join(caseDir, "merge-gates");
-      process.env.FAKE_VERDICT_wave = "reject";
+      standInFinalReview(REJECTED);
       await waveRepo(config(count));
       // Without its fix tasks left the wave rests, rejected.
       await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
@@ -106,6 +132,7 @@ describe("the wave runner", () => {
     test("a retry after a failed suite runs the suite again, not the review of the same commit", async () => {
       const count = join(caseDir, "merge-gates");
       const repo = await waveRepo(`gates:\n  - ["true"]\nmerge_gates:\n  - ["sh", "-c", "echo run >> ${count}; test -e ${join(caseDir, "green")}"]\n`);
+      await approveBranch(repo);
       await runWave(WAVE());
       expect([(await getWave()).stage, (await getWave()).reason]).toEqual(["blocked", "gates"]);
       const failed = runs(count);
@@ -120,10 +147,15 @@ describe("the wave runner", () => {
 
   describe("failed merge_gates of an orchestrated wave go to its orchestrator once", () => {
     const failing = 'gates: []\nmerge_gates:\n  - ["sh", "-c", "echo \'(fail) suite > breaks\'; exit 1"]\n';
+    /** A wave with a goal, approved and about to run its failing suite: the ruling is its orchestrator's only turn. */
+    async function orchestratedWave(): Promise<void> {
+      await approveBranch(await waveRepo(failing, "done", {}, "plan-store", "deliver b and c"));
+      await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
+    }
     const rulings = async () => (await readWave(WAVE())).events.filter((event) => event.kind === "ruling");
 
     test("with a goal: one ruling turn naming the failing test and the file of the whole output", async () => {
-      await waveRepo(failing, "done", {}, "plan-store", "deliver b and c");
+      await orchestratedWave();
       await runWave(WAVE());
       const rulingLaunches = (await readWave(WAVE())).events.filter((event) => event.kind === "orchestrator_launch" && event.turn === "ruling");
       expect(rulingLaunches).toHaveLength(1);
@@ -137,10 +169,9 @@ describe("the wave runner", () => {
     }, 30_000);
 
     test("without a goal: no turn, the supervisor rules", async () => {
-      await waveRepo(failing);
+      await approveBranch(await waveRepo(failing));
       await runWave(WAVE());
-      // The final review alone: no ruling turn.
-      expect(noted("reviewed")).toHaveLength(1);
+      expect(noted("reviewed")).toEqual([]);
       expect(await rulings()).toEqual([]);
       const wave = await getWave();
       expect([wave.stage, wave.reason]).toEqual(["blocked", "gates"]);
@@ -160,7 +191,9 @@ describe("the wave runner", () => {
       ];
       for (const [name, orchestration, expected] of cases) {
         test(name, async () => {
-          await waveRepo(failing, "done", {}, "plan-store", "deliver b and c");
+          // The played orchestrator closes with a plain summary only.
+          if (orchestration !== undefined) agents.isolated();
+          await orchestratedWave();
           await appendWaveEvent(WAVE(), { kind: "orchestrated", goal: "deliver b and c", ...earlier });
           if (orchestration !== undefined) process.env.FAKE_ORCHESTRATION = orchestration;
           await runWave(WAVE());
@@ -174,6 +207,7 @@ describe("the wave runner", () => {
   test("a failing after_create hook blocks it (infra) and leaves no review folder: waves.retry prepares a fresh one", async () => {
     const mark = join(caseDir, "hook-may-pass");
     const repo = await waveRepo(`hooks:\n  after_create:\n    - ["test", "-e", "${mark}"]\ngates: []\n`);
+    await approveBranch(repo);
     await runWave(WAVE());
     const blocked = await getWave();
     expect([blocked.stage, blocked.reason]).toEqual(["blocked", "infra"]);
@@ -204,7 +238,7 @@ describe("the wave runner", () => {
   });
 
   test("a final review that still rejects once the fix tasks are used up blocks it with reason rejected; its target does not move", async () => {
-    process.env.FAKE_VERDICT_wave = "reject";
+    standInFinalReview(REJECTED);
     process.env.FAKE_PI_START_END = "done";
     const repo = await waveRepo();
     await runWave(WAVE());
@@ -215,13 +249,13 @@ describe("the wave runner", () => {
     expect(git(repo, "log", "--format=%s", "main")).toBe("init");
   }, 30_000);
 
-  const withoutVerdict: [string, Record<string, string>][] = [
-    ["whose reviewer never answers", { FAKE_RATE_LIMIT: "99", FACTORY_RATE_LIMIT_WAIT_MS: "1" }],
-    ["whose reviewer edited its folder", { FAKE_REVIEW_WRITE: "edit.txt" }],
+  const withoutVerdict: [string, () => void][] = [
+    ["whose reviewer never answers", () => Object.assign(process.env, { FAKE_RATE_LIMIT: "99", FACTORY_RATE_LIMIT_WAIT_MS: "1" })],
+    ["whose reviewer edited its folder", () => standInFinalReview({ verdict: "failed", status: "failed", edited: ["edit.txt"] })],
   ];
-  for (const [name, reviewerEnv] of withoutVerdict) {
+  for (const [name, prepareReviewer] of withoutVerdict) {
     test(`a final review ${name} blocks it with reason review_failed; its target does not move`, async () => {
-      Object.assign(process.env, reviewerEnv);
+      prepareReviewer();
       const repo = await waveRepo();
       await runWave(WAVE());
       const wave = await getWave();
@@ -256,18 +290,19 @@ describe("the wave runner", () => {
 
   describe("a wave given one task gets a final review exactly when its UI check is due", () => {
     // Without review_preview: "a wave given one task merges with no review event and no fit-pass slot".
-    /** The factory.yaml of the wave's central branch: `review_preview` with the `userVisible` glob; its start fails. */
-    const config = (userVisible: string) => `gates:\n  - ["true"]\nreview_preview:\n  start: ["sh", "-c", "exit 1"]\n  stop: ["true"]\n  user_visible: ["${userVisible}"]\n`;
-    const notChecked: UiCheck[] = [{ check: "the change's user-visible behaviour", result: "not_checked", detail: expect.stringContaining("exited 1") }];
-    const cases: [string, string, boolean, (UiCheck[] | undefined)[]][] = [
-      ["its diff user-visible: one final review with its UI checks", "b.txt", false, [notChecked]],
+    /** The factory.yaml of the wave's central branch: `review_preview` with the `userVisible` glob. */
+    const config = (userVisible: string) => `gates:\n  - ["true"]\nreview_preview:\n  start: ["true"]\n  stop: ["true"]\n  user_visible: ["${userVisible}"]\n`;
+    const uiChecks: UiCheck[] = [{ check: "b shows", result: "passed" }];
+    const cases: [string, string, boolean, UiCheck[][]][] = [
+      ["its diff user-visible: one final review with its UI checks", "b.txt", false, [uiChecks]],
       ["its diff not user-visible: none", "z/**", false, []],
       ["with its closing minors task: none", "b.txt", true, []],
     ];
     for (const [name, userVisible, hasClosingTask, uiChecksPerReview] of cases) {
       test(name, async () => {
+        standInFinalReview({ uiChecks });
+        standInLanding();
         const repo = await eachWave(["a"], "done");
-        fakeAgentBrowser();
         waveCommit(repo, "factory.yaml", config(userVisible), "chore: factory.yaml");
         waveCommit(repo, "b.txt", "b\n", "feat: add b");
         if (hasClosingTask) await doneClosingMinorsTask(repo);
@@ -280,14 +315,6 @@ describe("the wave runner", () => {
   });
 
 });
-
-/** A fake `agent-browser` (a CLI the factory does not own) first on PATH: the review's browser closes without it. */
-function fakeAgentBrowser(): void {
-  const bin = join(caseDir, "bin");
-  mkdirSync(bin, { recursive: true });
-  writeFileSync(join(bin, "agent-browser"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
-  process.env.PATH = `${bin}:${process.env.PATH}`;
-}
 
 /** The wave's closing minors task `m`, done. */
 async function doneClosingMinorsTask(repo: string): Promise<void> {
@@ -328,7 +355,6 @@ test("a wave of its own on the default branch is pushed and followed by hooks.af
 }, 30_000);
 
 describe("the closing minors task of a plan's last wave", () => {
-
   /**
    * The wave `WAVE()` of a plan store with its plan record, given tasks a and b, and an earlier wave of the store at
    * `earlierStage`; with `isPointOpen` that wave left the open minor point `m1` on the plan's list. Answers the store.
@@ -352,6 +378,7 @@ describe("the closing minors task of a plan's last wave", () => {
     runners.isolated();
     // The closing task's coder ends done.
     process.env.FAKE_PI_START_END = "done";
+    standInFinalReview();
     const store = await planWave("merged");
     await runWave(WAVE());
     const wave = (await readWave(WAVE())).fold;
@@ -363,6 +390,8 @@ describe("the closing minors task of a plan's last wave", () => {
 
   test("a wave whose plan's other wave ends during its suite still builds the closing task", async () => {
     process.env.FAKE_PI_START_END = "done";
+    standInFinalReview();
+    standInLanding();
     const [started, go] = [join(caseDir, "suite-started"), join(caseDir, "suite-go")];
     const store = await planWave("reviewing", true, `gates: []\nmerge_gates:\n  - ["sh", "-c", "touch ${started}; until test -e ${go}; do sleep 0.05; done"]\n`);
     const run = runWave(WAVE());
@@ -377,6 +406,8 @@ describe("the closing minors task of a plan's last wave", () => {
   }, 30_000);
 
   test("a task that passed unreviewed after the closing one gets the final review, once", async () => {
+    standInFinalReview();
+    standInLanding();
     const repo = await eachWave(["a"], "done");
     waveCommit(repo, "b.txt", "b\n", "feat: add b");
     await doneClosingMinorsTask(repo);
@@ -394,10 +425,12 @@ describe("the closing minors task of a plan's last wave", () => {
 
   test("the closing task holds the minor finding of the final review that approved", async () => {
     process.env.FAKE_PI_START_END = "done";
-    process.env.FAKE_VERDICT_wave = "minor";
+    const nit: Finding = { file: "x.txt", line: 2, severity: "minor", text: "a minor nit" };
+    standInFinalReview({ findings: [nit] });
+    standInLanding();
     const store = await planWave("merged");
     await runWave(WAVE());
-    const reviewMinor = pointId(WAVE(), { task: null, kind: "minor", file: "x.txt", line: 2, text: "a minor nit" });
+    const reviewMinor = pointId(WAVE(), { task: null, kind: "minor", file: nit.file, line: nit.line, text: nit.text });
     const { fold } = await readWave(WAVE());
     const closingTask = fold.tasks.find((task) => task.key === `minors-${WAVE().slice(0, 8)}`);
     expect([fold.stage, fold.minorsTasks.map((task) => task.points)]).toEqual(["merged", [["m1", reviewMinor]]]);
@@ -411,6 +444,8 @@ describe("the closing minors task of a plan's last wave", () => {
   ];
   for (const [name, earlierStage, isPointOpen] of mergingCases) {
     test(`${name}: it goes on to merging without a minors task`, async () => {
+      standInFinalReview();
+      standInLanding();
       await planWave(earlierStage, isPointOpen);
       await runWave(WAVE());
       const wave = (await readWave(WAVE())).fold;
@@ -424,21 +459,22 @@ describe("the review folder is a pi-slot", () => {
   /** Each suite run as its folder, branch and commit. */
   const suiteRuns = () => readFileSync(suiteLog(), "utf8").trim().split("\n").map((line) => line.split(" "));
 
-  /** A wave whose runner waits in its final review until `openReview`; `run` ends with the runner. */
-  async function waveInReview() {
-    const reviewGate = join(caseDir, "review-gate");
-    process.env.FAKE_REVIEW_GATE = reviewGate;
+  /** A wave about to be reviewed whose suite logs its run. */
+  async function reviewingWave(): Promise<string> {
     const repo = await waveRepo(`gates: []\nmerge_gates:\n  - ["sh", "-c", "echo $(pwd) $(git symbolic-ref HEAD) $(git rev-parse HEAD) >> ${suiteLog()}"]\n`);
     await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
-    const run = runWave(WAVE());
-    await until(() => noted("reviewing").length > 0);
-    return { repo, run, openReview: () => writeFileSync(reviewGate, "") };
+    return repo;
   }
 
   test("none is held on the wave's central branch while the reviewer runs; the suite then runs in one, on the branch at the reviewed commit", async () => {
-    const { repo, run, openReview } = await waveInReview();
+    agents.isolated();
+    const reviewGate = join(caseDir, "review-gate");
+    process.env.FAKE_REVIEW_GATE = reviewGate;
+    const repo = await reviewingWave();
+    const run = runWave(WAVE());
+    await until(() => noted("reviewing").length > 0);
     const headsWhileReviewing = (await waveHeldSlots()).map((dir) => git(dir, "rev-parse", "--abbrev-ref", "HEAD"));
-    openReview();
+    writeFileSync(reviewGate, "");
     await run;
     expect(headsWhileReviewing).not.toContain(BRANCH);
     const { fold } = await readWave(WAVE());
@@ -451,12 +487,16 @@ describe("the review folder is a pi-slot", () => {
   }, 30_000);
 
   test("a branch that moved during the review is reviewed again: the suite runs on the new tip only", async () => {
-    const { repo, run, openReview } = await waveInReview();
+    const repo = await reviewingWave();
     const reviewedTip = git(repo, "rev-parse", BRANCH);
-    waveCommit(repo, "d.txt", "d\n", "feat: add d");
-    const movedTip = git(repo, "rev-parse", BRANCH);
-    openReview();
-    await run;
+    let movedTip = "";
+    standInFinalReview({}, () => {
+      if (movedTip !== "") return;
+      waveCommit(repo, "d.txt", "d\n", "feat: add d");
+      movedTip = git(repo, "rev-parse", BRANCH);
+    });
+    standInLanding();
+    await runWave(WAVE());
     const { fold } = await readWave(WAVE());
     expect([fold.stage, fold.reviews.map((review) => review.commit)]).toEqual(["merged", [reviewedTip, movedTip]]);
     expect(suiteRuns().map(([, , commit]) => commit)).toEqual([movedTip]);
@@ -464,9 +504,9 @@ describe("the review folder is a pi-slot", () => {
 });
 
 /** The log of a wave whose review approved it: the runner resumes at the merge. */
-async function approvedForMerge(): Promise<void> {
+async function approvedForMerge(repo: string): Promise<void> {
   await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
-  await appendWaveEvent(WAVE(), { kind: "review", round: 1, sessionId: null, agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 1 });
+  await approveBranch(repo);
   await appendWaveEvent(WAVE(), { kind: "stage", stage: "merging", reason: null });
 }
 
@@ -480,9 +520,9 @@ describe("a wave whose branch solved a conflict with its target by a merge commi
     git(repo, "worktree", "remove", work);
   }
 
-  /** Runs the wave from its review; it lands without a conflict event. */
-  async function expectLandsWithoutConflict(repo: string): Promise<void> {
-    await approveBranch(repo);
+  /** Runs the wave from its merge, with `approve: approveBranch` from its review; it lands without a conflict event. */
+  async function expectLandsWithoutConflict(repo: string, approve: (repo: string) => Promise<void> = approvedForMerge): Promise<void> {
+    await approve(repo);
     await runWave(WAVE());
     const { fold, events } = await readWave(WAVE());
     expect([fold.stage, fold.detail, events.filter((event) => event.kind === "conflict")]).toEqual(["merged", null, []]);
@@ -530,7 +570,7 @@ describe("a wave whose branch solved a conflict with its target by a merge commi
       solveByMerge(repo, "solved a\n");
       if (isTargetMoved) commit(repo, "d.txt", "d\n", "main: add d");
       const target = git(repo, "rev-parse", "main");
-      await expectLandsWithoutConflict(repo);
+      await expectLandsWithoutConflict(repo, isTargetMoved ? approveBranch : approvedForMerge);
       expect([git(repo, "rev-parse", "main^"), git(repo, "show", "main:a.txt")]).toEqual([target, "solved a"]);
       expect(changedByLanding(repo)).toEqual(["a.txt", "b.txt", "c.txt"]);
     }, 30_000);
@@ -565,7 +605,7 @@ describe("a wave whose branch solved a conflict with its target by a merge commi
 describe("the merge takes the review folder as it is (invariant 2)", () => {
   test("a merge gate that rewrites a tracked file blocks it as dirty: the gated tree is not the one that would merge", async () => {
     const repo = await waveRepo('gates: []\nmerge_gates:\n  - ["sh", "-c", "echo changed > b.txt"]\n');
-    await approvedForMerge();
+    await approvedForMerge(repo);
     await runWave(WAVE());
     const wave = await getWave();
     expect([wave.stage, wave.reason, wave.merge, wave.gates.map((gate) => [gate.phase, gate.passed])]).toEqual(["blocked", "dirty", null, [["merge", true]]]);
@@ -575,7 +615,7 @@ describe("the merge takes the review folder as it is (invariant 2)", () => {
 
   test("what a merge gate leaves untracked is removed: the target gets the wave's commits only", async () => {
     const repo = await waveRepo('gates: []\nmerge_gates:\n  - ["sh", "-c", "echo x > out.log"]\n');
-    await approvedForMerge();
+    await approvedForMerge(repo);
     expect(await runWave(WAVE())).toBe(0);
     expect([(await getWave()).stage, (await getWave()).gates.map((gate) => [gate.phase, gate.passed])]).toEqual(["merged", [["merge", true]]]);
     expectLandedAsOne(repo, "init");
@@ -593,7 +633,7 @@ describe("the merge takes the review folder as it is (invariant 2)", () => {
     commit(work, "proof.test.ts", "proof\n", "test: add proof");
     commit(work, "lasting.test.ts", "lasting\n", "test: add lasting");
     git(repo, "worktree", "remove", work);
-    await approvedForMerge();
+    await approvedForMerge(repo);
     await runWave(WAVE());
     expect((await getWave()).stage).toBe("merged");
     const tree = git(repo, "ls-tree", "-r", "--name-only", "main").split("\n");

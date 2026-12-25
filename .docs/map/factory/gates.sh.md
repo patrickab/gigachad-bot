@@ -13,6 +13,7 @@ Consumes:
 - factory/suite_times.py, which wraps the test command of a suite that runs in full and prints the --times report
 - The network, mise and the WebKitGTK headers, for the desktop build only
 - The caller's machine file, read through scripts/machine-settings.sh for the core count; not read when FACTORY_TEST_JOBS is set
+- A `types` script in the package.json of each package
 
 Provides:
 - Exit 0 for passed, 1 for a failed step, 75 for a broken environment, which the factory does not hand to the coder
@@ -30,6 +31,7 @@ Invariants:
 - A path no rule knows runs every step but desktop, and an unjudgeable import graph runs the reached steps in full
 - A step whose tests start reading files outside its paths needs a line in `set_reached_steps`, else --changed and --reuse skip it wrongly
 - A pass of a narrowed run never counts for the whole step under --reuse, and a narrowed suite records no test times
+- The packages step leaves a package's types to the types step when the run has one that covers the package; its --reuse key says so, so that pass does not count for a run without the types step
 - A new global that a step reads and the selection sets must be added to the `declare -p` list in `run_booked_steps`, else the booked part does not see it
 - The booked command starts with `bash factory/gates.sh`: the core budget sizes a probe by these two words
 - The booked part must not signal the run's end (`end_run`): the outer run still reports from the temp folder
@@ -43,6 +45,7 @@ State:
 - A Cargo target directory in the shared git directory, used by every worktree
 
 Facts:
+- --changed checks the types of the packages whose own files changed, not of the packages that import them; --affected and a full run check every package
 - A booked part that ends without its exit codes file makes the run 75, also when `factory slot` answers 0
 - `factory slot` runs in the background under `wait`, so that a signal to the run ends it at once instead of after the steps
 - The booking is a `suite` when the run executes more than half of the test files of the Python tests, the frontend or packages/agent-factory, else a `probe`; lint, types, openapi and a dry run book nothing

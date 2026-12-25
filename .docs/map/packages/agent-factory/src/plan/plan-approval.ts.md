@@ -6,22 +6,25 @@ Approving a plan in the brainstorm means: start when its turn comes. This step i
 
 Consumes:
 - The approved plan record and its specifications; their `from` links within the plan are the build order
-- The refusals of a start, decided in `plan-startable.ts`, and the plan's standing (`plan-standing.ts`), which says whether the plans it waits for have landed
-- The lock on plan records in `brainstorm.ts`, which writes of links and approvals also take
+- The refusals of a start, decided in `plan-startable.ts`, and the plan's standing (`plan-standing.ts`), which says whether the plans it waits for have landed and whether a started plan is still being built
+- The lock on plan records in `brainstorm.ts`, which writes of links, approvals and names also take
 - The architect's state and contracts per plan store
+- The specifications each wave serves now, from its fold: `waves.update` may have changed the declared ones
 - The merged commits of waves in other repositories, which become a dependent wave's dependencies
 - repo-map's note states, measured once as input facts when a store is created
 
 Provides:
-- One plan store per repository and one wave per specification, declared once those it builds on allow it
+- One plan store per repository and a wave for each specification no wave serves yet, declared once those it builds on allow it
 - What an approved plan waits for, when its links hold it back
-- The refusal of an edit to a specification whose wave is reviewing, merging or merged
+- The refusal of an edit to a specification whose wave is reviewing, merging or merged, and of moving one with a wave to another plan name; a cancelled wave refuses neither
+- The refusal to delete a started plan that is running or stuck
 - The refusal of changes to another brainstorm session's records, except parking, unparking or purging ideas
 - One note to the supervisor per stuck state, when specifications can get no wave and nothing of the plan runs; none while the plan has no wave or an architect is pending
 
 Invariants:
 - The plan record names its stores before any store, branch or wave of the start exists; every plan-level refusal comes before that
-- From reading the plan record to naming its stores the plan records lock is held; inside it no plan may be added and neither links nor approval written, since the lock is not reentrant
+- From reading the plan record to naming its stores the plan records lock is held; inside it no plan may be added and neither links, approval nor name written, since the lock is not reentrant
+- A plan's deletion is judged and written under the same lock, so no start comes in between
 - A wave's dependency commits are fixed when it is declared
 - Goals are rendered by one function at declaration and update: any difference between the two would change open waves' goals for no reason
 - One approval of a plan at a time, across processes
@@ -32,10 +35,13 @@ State:
 - The approval lock in `<factory home>/locks/`
 
 Facts:
+- A wave's goal follows only specifications it was declared for: one given to it later by `waves.update` is a link only, so its text and later edits do not reach that wave's goal
+- An open wave whose specification was unlinked and given to no other wave keeps its tag's branch, so declaring that specification's wave again is refused and the approval fails
 - A named store without a plan log, a wave's central branch without a wave and a wave with no event and no runner are what a cut-off start leaves; the next call replaces or starts them
 - A refusal of the plan's own is raised even when the plan would have to wait
 - Within a repository a dependent wave is declared at once and ordered by `after`; across repositories it waits until the other wave has merged
-- A cancelled wave still counts as its specification's wave: the specification gets no new one here
+- A cancelled wave still counts as its specification's wave unless another serves it: the specification gets no new one here
+- A specification whose repository no longer resolves passes every edit, so its path can be corrected
 - A brainstorm write is kept even when the plan then fails to start; `brainstorm.call` says so when the failure is a `FactoryError` and passes any other error on as it is
 - A failure to measure the input facts is logged as a tool failure and never fails the approval
 

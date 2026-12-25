@@ -7,11 +7,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { AgentDefinition, Engine, HarnessId, ModelId, SessionId } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import { forgetMarks } from "../../src/pi/marks";
-import { FAKE_PI_MODEL, fakePiNativeCommand } from "../support/fakePi";
+import { FAKE_PI_MODEL } from "../support/fakePi";
+import { connectQuietPi } from "../support/quietService";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -38,7 +38,7 @@ afterAll(async () => {
 });
 
 function connectEngine(): Promise<Engine> {
-  return connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  return connectQuietPi({ agentDir, stateDir });
 }
 
 async function newWorkspace(): Promise<string> {

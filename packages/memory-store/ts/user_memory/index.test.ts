@@ -59,7 +59,8 @@ test(
     const typeCheck = Bun.spawn(
       [
         process.execPath,
-        Bun.resolveSync("typescript/bin/tsc", REPOSITORY),
+        // TypeScript 7, as the package's own type check; its exports leave out bin/tsc, so the path starts at its package.json
+        join(dirname(Bun.resolveSync("typescript-7/package.json", REPOSITORY)), "bin", "tsc"),
         ...["--noEmit", "--strict", "--target", "ESNext", "--lib", "ESNext", "--module", "Preserve", "--moduleResolution", "bundler"],
         ...["--allowImportingTsExtensions", "--skipLibCheck", "--types", "bun"],
         // Resolved, not under REPOSITORY/node_modules: in a workspace the packages sit at the workspace root.

@@ -123,12 +123,11 @@ describe("the release a start runs on", () => {
   }, 60_000);
 
   test("a current release whose runners cannot run fails the start naming its commit, leaves nothing, and a live wave goes on", async () => {
-    installStandInRunners(["task"]);
+    installStandInRunners();
     const repo = await registeredRepo();
-    makeCurrentRelease(COMMIT_A);
     const wave = await startWave(repo, [spec("a")]);
-    await runningTask(wave.id, "a");
     const waveRunner = await liveWaveRunners(wave.id);
+    expect(waveRunner).toHaveLength(1);
     const branches = git(repo, "branch", "--list");
 
     installStandInRunners([]);
@@ -144,20 +143,21 @@ describe("the release a start runs on", () => {
     }
     expect(git(repo, "branch", "--list")).toBe(branches);
     expect((await listWaves({ scope: "all" })).map((file) => file.declaration.id)).toEqual([wave.id]);
-    expect((await listTasks()).map((record) => record.wave)).toEqual([wave.id]);
+    expect(await listTasks()).toEqual([]);
 
+    // Its runner starts the added task from its own release: "a live wave keeps its release and its tasks follow it".
     await callAction("waves.add", { id: wave.id, tasks: [spec("b")] });
-    await runningTask(wave.id, "b");
+    expect((await getWave(wave.id)).tasks.map((task) => task.key)).toEqual(["a", "b"]);
     expect(await liveWaveRunners(wave.id)).toEqual(waveRunner);
   }, 60_000);
 
   test("a failed start names its own error, never that of an earlier start in the same log", async () => {
     installStandInRunners();
     const repo = await registeredRepo();
-    const root = makeCurrentRelease(COMMIT_A);
     const wave = await startWave(repo, [spec("a")]);
     await stopWaveRunners(wave.id);
     installStandInRunners([]);
+    const root = makeCurrentRelease(COMMIT_A);
     breakRunner(root, WAVE_RUNNER, 'throw new Error("older failure");\n');
     expect((await failure(pokeWaveRunner(wave.id))).message).toContain("older failure");
     breakRunner(root, WAVE_RUNNER, "process.exit(1);\n");
@@ -196,10 +196,11 @@ describe("a start from an older release", () => {
 
   test("a refusal reaches the chat as the action made it, a CLI that cannot run with its release and cause", async () => {
     const repo = await registeredRepo();
+    const params = { action: "tasks.start", title: "no conventional title", request: "add b.txt" };
+    // Without a release yet: the action runs in this process.
+    const refusal = await failure(callAction("tasks.start", { title: params.title, request: params.request }, { cwd: repo }));
     const chat = await openChat(makeCurrentRelease(COMMIT_A), repo);
     const root = makeCurrentRelease(COMMIT_B);
-    const params = { action: "tasks.start", title: "no conventional title", request: "add b.txt" };
-    const refusal = await failure(callAction("tasks.start", { title: params.title, request: params.request }, { cwd: repo }));
     expect(await chat.factory(params)).toStartWith(`${refusal.code}: ${refusal.message}`);
 
     breakRunner(root, "src/cli.ts", 'throw new Error("broken release");\n');

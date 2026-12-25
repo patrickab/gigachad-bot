@@ -25,6 +25,7 @@ Facts:
 - A wave that can never start stays queued, with the reason as its detail, rather than blocked
 - A queued wave whose named waves all merged while no runner lives counts as stalled: a runner died before its poke
 - A tag resolves to the newest wave carrying it that is not cancelled
+- A named wave whose log this release cannot fold counts as not merged only for a caller that passes the waves it has read (views); without them the look throws, so the runner starts nothing on it
 
 ## Directory
 

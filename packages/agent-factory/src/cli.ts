@@ -24,15 +24,12 @@ import { ACTIONS, callAction, FactoryError } from "./core.ts";
 import { actionView, callFactoryTool, factoryToolDescription, factoryToolParameters, hasView, offeredActions } from "./actions/factory-tool.ts";
 import type { ToolRole } from "./agents/agent-roles.ts";
 import { AGENT_ROLE_ENV } from "./agents/agent-roles.ts";
-import { ARCHITECT_PLAN_ENV } from "./plan/architect.ts";
 import { ORCHESTRATOR_WAVE_ENV } from "./wave/orchestrator.ts";
 import { SCOUT_ID_ENV } from "./agents/scouts.ts";
-import { agentValues, REVIEW_WAVE_ENV } from "./pi/agent-values.ts";
+import { agentValues, borrowOwner } from "./pi/agent-values.ts";
 import { saveDeadTaskWork } from "./task/merge.ts";
-import { REVIEW_WORKSPACE_ENV } from "./task/reviewer.ts";
 import { runInBorrowedFolder } from "./pool/borrowed-folder.ts";
 import { runBookedAttached, type CoreRequest } from "./pool/core-budget.ts";
-import type { SlotOwner } from "./pool/pi-slots.ts";
 import { errorText } from "./base/util.ts";
 
 const SLOT_USES: readonly CoreRequest["use"][] = ["check", "suite", "probe", "measurement"];
@@ -135,19 +132,6 @@ function actions(name: string | undefined, json: boolean): number {
 function nameCallingScout(): void {
   const scoutId = agentValues()[SCOUT_ID_ENV];
   if (scoutId !== undefined) process.env[SCOUT_ID_ENV] = scoutId;
-}
-
-/** Whom the calling reading agent works for, from its agent values; refused for any other caller. */
-function borrowOwner(): SlotOwner {
-  const values = agentValues();
-  const owners: [SlotOwner["kind"], string | undefined][] = [
-    ["scout", values[SCOUT_ID_ENV]],
-    ["wave", values[REVIEW_WAVE_ENV] ?? values[ORCHESTRATOR_WAVE_ENV]],
-    ["workspace", values[REVIEW_WORKSPACE_ENV]],
-    ["plan", values[ARCHITECT_PLAN_ENV]],
-  ];
-  for (const [kind, id] of owners) if (id !== undefined) return { kind, id };
-  throw new FactoryError("refused", "only a reading agent of the factory (reviewer, orchestrator, architect, scout) borrows a folder; run the command in your own with `factory slot -- <command>`");
 }
 
 /** `factory slot [--use <use>] -- <command...>`. */

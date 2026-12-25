@@ -25,6 +25,7 @@ Facts:
 - Without a repository every open workspace joins, not only those of the session's repositories
 - For the notifier a looked wave's tasks take their views from that look; any other task's wave is read at most once per look
 - The brainstorm joins with its whole records
+- A wave whose log this release cannot fold is left out with its tasks and named as unknown, whoever's it is: whose it is cannot be read
 
 ## Directory
 

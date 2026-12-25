@@ -7,6 +7,7 @@
  *   removed after the file
  * - `setMachine`: the machine file of a test, for the cores and pi-slots it runs with; every case starts with one
  * - The helpers read the fixture of the file running (`caseDir`, `$FAKE_PI_LOG`): call them only inside its tests
+ * - `makeRepo`: a copy of a repo made once per process (`copyRepoTemplate`), so two repos share their first commit
  * - `makeCurrentRelease`: a release of the case's own factory home with the package's real code, for tests of which
  *   release a start runs from
  * - `fakePiEngine`: the Pi engine of the tests that run agents as engine threads; its service is stopped by the test
@@ -142,7 +143,6 @@ const playRateLimit = (role, values, session) => {
 };
 
 const playScout = async (prompt, values, session) => {
-  const { map_write } = await loadTools();
   // As the real pi, the scout's messages also land in its session file: its only usage record.
   const message = (text, cost) => {
     const assistant = { role: "assistant", content: [{ type: "text", text }], usage: usage(cost) };
@@ -152,6 +152,8 @@ const playScout = async (prompt, values, session) => {
   const plan = JSON.parse(values.FAKE_SCOUT ?? "{}");
   note("prompt", prompt);
   for (const write of plan.writes ?? []) {
+    // Only here: loading the tools starts five CLI processes, a second of CPU time.
+    const { map_write } = await loadTools();
     await map_write.execute("call", write, undefined, undefined, { sessionManager: { getSessionId: () => session.id } });
     message("", plan.cost ?? 0.25);
   }
@@ -559,15 +561,39 @@ export function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
+/** The template folders by the key of `copyRepoTemplate`: building a repo costs a process per git command. */
+const repoTemplates = new Map<string, string>();
+
+/**
+ * Makes `repo` as `build` does, which gets an empty repo with `main` unborn. The process's first call per `key` builds,
+ * so a key names the whole content; each repo is a copy of its own. `build` leaves no linked worktree and no absolute
+ * path behind: the copy lies elsewhere.
+ */
+export function copyRepoTemplate(repo: string, key: string, build: (template: string) => void): void {
+  let template = repoTemplates.get(key);
+  if (template === undefined) {
+    // In the run's folder, not the file's: one process may run several files, and this map outlives each one's scratch dir.
+    template = mkdtempSync(join(tempDir, "repo-template-"));
+    // Without git's template folder: its sample hooks are half the files of a new repo.
+    git(template, "init", "--quiet", "--template=", "-b", "main");
+    for (const dir of ["hooks", "info"]) mkdirSync(join(template, ".git", dir));
+    build(template);
+    repoTemplates.set(key, template);
+  }
+  cpSync(template, repo, { recursive: true });
+  // The index holds the inodes of the template's files: a command that trusts it would take every file for changed.
+  git(repo, "update-index", "-q", "--refresh");
+}
+
 /** A repo on `main` with one commit, `factory.yaml` in it unless `withConfig` is false. */
 export function makeRepo(withConfig = true, name = "repo"): string {
   const repo = join(caseDir, name);
-  mkdirSync(repo);
-  git(repo, "init", "--quiet", "-b", "main");
-  writeFileSync(join(repo, "a.txt"), "a\n");
-  if (withConfig) writeFileSync(join(repo, "factory.yaml"), "gates: []\n");
-  git(repo, "add", "-A");
-  git(repo, "commit", "--quiet", "-m", "init");
+  copyRepoTemplate(repo, `makeRepo ${withConfig}`, (template) => {
+    writeFileSync(join(template, "a.txt"), "a\n");
+    if (withConfig) writeFileSync(join(template, "factory.yaml"), "gates: []\n");
+    git(template, "add", "-A");
+    git(template, "commit", "--quiet", "-m", "init");
+  });
   return repo;
 }
 

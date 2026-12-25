@@ -15,6 +15,7 @@ Provides:
 - The model gateway and usage, agent engine routes and events, memory routes, tool secrets and the browser stream
 - A health answer with Pi's version, which redeploy.sh compares with the installed Pi
 - Log lines for requests over five seconds and for an event loop blocked for more than one second
+- The tmux socket and session of a thread's running terminal processes, null when none runs, for the backend's floating terminal
 
 Invariants:
 - Every route, health and sockets included, passes the origin and token check first; the gateway token opens the model gateway's `/v1/*` only
@@ -30,7 +31,8 @@ Facts:
 - Slow engine calls are missing from the request log here, because the engine bridge logs them itself by method
 - One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame
 - The config versions file is named for Pi so that versions recorded under the retired engine never count as applied
-- Deleting a thread also closes its browser; idle browsers are looked for once a minute
+- Deleting a thread also closes its browser and ends its terminal processes, after the deletion answered; a failure of either is only logged
+- Idle browsers are looked for once a minute
 
 ## Directory
 

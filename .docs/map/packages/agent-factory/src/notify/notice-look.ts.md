@@ -2,7 +2,7 @@
 
 Answers a Pi session's regular check for news: what to tell it, retry, draw and watch.
 
-The notifier calls this when something may have changed; it runs in the factory's plugin in Pi, and in the factory's tool server for each bound supervisor thread. One look gathers the session's tasks, waves, scouts and other sessions' relevant work, claims the notices that are due and returns them with the tree the plugin draws and the folders it watches next.
+The notifier calls this when something may have changed; it runs for the factory's plugin in Pi, and for the factory's tool server for each bound supervisor thread. One look gathers the session's tasks, waves, scouts and other sessions' relevant work, claims the notices that are due and returns them with the tree the plugin draws and the folders it watches next.
 
 Consumes:
 - What only the plugin knows: its session, repository, last turn and the finished work it can skip
@@ -10,11 +10,11 @@ Consumes:
 - The log of notices sent so far
 
 Provides:
-- Notices already claimed for this session, in sending order
+- Notices already claimed for this session, in sending order, each with the ids of its claims so that an undelivered one can be given back
 - One automatic retry for interrupted work, claimed so that no other session repeats it
 
 Invariants:
-- Every returned notice or retry was claimed first, a folded line through the notices it stands for, so a key is delivered at most once, across sessions, processes and restarts
+- Every returned notice or retry was claimed first, a folded line through the notices it stands for, whose claims it carries: no two looks hold the same key
 - Other sessions' notes come before the session's own notices, but after folded lines: in a Pi session the last message starts the turn when a notice needs an answer, and such a note never may
 - Folding works only on what this session claimed; notices a racing session claimed are that one's to deliver
 
@@ -23,6 +23,7 @@ Facts:
 - An interrupted wave's retry covers its tasks, so those get none of their own
 - Blocked tasks are grouped before claiming, and a held group is not claimed until a later look
 - When a wave was last noticed is taken from notice keys of the form `wave:<id>:...`, so that key format matters here
+- A landed plan with a wave this release cannot read counts as not landed here, so its failed-landing notice stays open; any other error of that check fails the look, since hiding it would lose notices without a sign
 
 ## Directory
 

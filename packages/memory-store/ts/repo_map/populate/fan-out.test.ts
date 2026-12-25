@@ -18,13 +18,12 @@ import {
   finishedScoutReply,
   hashedFilesOf,
   isRetry,
+  playFactory,
+  playRepomix,
   runningScoutReply,
-  startFakeFactory,
-  writeExecutable,
   writeScoutNotes,
   type FactoryCall,
   type FactoryReply,
-  type FakeFactory,
   type ScoutParams,
 } from "./test-support.ts";
 import type { GroupOutcome } from "./types.ts";
@@ -49,7 +48,6 @@ let world: string;
 let repositoryDir: string;
 let workDirectory: string;
 let fakeFactoryPath: string;
-let fakeFactory: FakeFactory;
 let plan: FakePlan;
 /** The `scouts.start` calls. */
 let calls: FactoryCall[];
@@ -72,16 +70,15 @@ beforeEach(() => {
   waitedScoutIds = new Set();
   runningScoutIds = new Set();
   runningScoutCounts = [];
-  writeFakeRepomix(binDirectory);
+  playRepomix(join(binDirectory, "repomix"));
   fakeFactoryPath = join(binDirectory, "fake-factory");
-  fakeFactory = startFakeFactory(fakeFactoryPath, startByPlan, endByPlan);
+  playFactory(fakeFactoryPath, startByPlan, endByPlan);
   process.env.PATH = `${binDirectory}:${savedEnvironment.PATH}`;
   process.env.MEMORY_STORE_ROOT = storeRoot;
 });
 
-afterEach(async () => {
+afterEach(() => {
   setSystemTime();
-  await fakeFactory.stop();
   process.env.PATH = savedEnvironment.PATH;
   if (savedEnvironment.MEMORY_STORE_ROOT === undefined) delete process.env.MEMORY_STORE_ROOT;
   else process.env.MEMORY_STORE_ROOT = savedEnvironment.MEMORY_STORE_ROOT;
@@ -223,7 +220,7 @@ describe("populateGroups", () => {
 
   test(`never runs more than ${MAX_CONCURRENT_SCOUTS} scouts at once`, async () => {
     const groups = createGroups(Array.from({ length: 7 }, (_, fileIndex) => [`src/file-${fileIndex}.ts`]));
-    plan = { delayMs: 400 };
+    plan = { delayMs: 50 };
 
     const outcomes = await populate(groups);
 
@@ -338,23 +335,6 @@ function plannedFailureOf(params: ScoutParams): FailureKind | undefined {
   if (isRetry(params)) return undefined;
   const failureKinds = hashedFilesOf(params).map(([path]) => plan.failOnFirstRun?.[path]);
   return failureKinds.find((kind) => kind !== undefined);
-}
-
-function writeFakeRepomix(binDirectory: string): void {
-  const script = `#!/usr/bin/env bash
-set -euo pipefail
-output=""
-while [[ $# -gt 0 ]]; do
-  if [[ "$1" == "--output" ]]; then output="$2"; shift; fi
-  shift
-done
-: > "$output"
-while IFS= read -r path; do
-  [[ -z "$path" ]] && continue
-  { printf '<file path="%s">\\n' "$path"; cat "$path"; printf '</file>\\n'; } >> "$output"
-done
-`;
-  writeExecutable(join(binDirectory, "repomix"), script);
 }
 
 function createRepository(files: Record<string, string>): void {

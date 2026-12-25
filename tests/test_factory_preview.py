@@ -1,7 +1,7 @@
 """A factory task's preview starts from its workspace's `factory.yaml`, reads `ready` or `failed`, and stops clean.
 
 - The task's code is a branch of a throwaway git repository whose checkout stays on `main`, the
-  preview process `python -m http.server` or a shell line
+  preview process a small file server or a shell line
 - State goes to a scratch `XDG_STATE_HOME`, ports come from a few free ones instead of 8100-8199, and whatever a test
   leaves running is stopped after it
 - The database tests need the test database (`POSTGRES_TEST_DATABASE_URL`), without one they skip; the routes find
@@ -14,6 +14,7 @@ from collections.abc import Iterator
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import signal
 import socket
@@ -38,10 +39,11 @@ from lib.factory_preview import Preview, PreviewError, PreviewNotConfigured, get
 from lib.factory_task_code import FactoryTaskRef
 from tests.conftest import git, is_running, requires_proc, still_running
 from tests.support.routes import request_identity, route_client
+from tests.test_app_slots import file_server
 
 pytestmark = requires_proc
 
-SERVER = [sys.executable, "-m", "http.server", "{port.web}", "--bind", "127.0.0.1"]
+SERVER = file_server("{port.web}")
 WEB = {"name": "web", "argv": SERVER, "ready_url": "http://127.0.0.1:{port.web}/"}
 SERVED = {"processes": [WEB], "url": "http://127.0.0.1:{port.web}/app?x=1"}
 
@@ -445,7 +447,7 @@ def test_the_routes_refuse_unknown_tasks_missing_previews_and_logins_without_hos
 
 
 def test_a_preview_runs_in_an_export_of_the_task_branch_and_never_touches_the_worktree(tmp_path, previews):
-    line = f"echo marked > marker && exec {' '.join(SERVER)}"
+    line = f"echo marked > marker && exec {shlex.join(SERVER)}"
     task = _task(tmp_path, _shell(line))
     worktrees_before = git(task.repo, "worktree", "list")
 
@@ -516,8 +518,7 @@ def test_a_previews_database_is_made_and_dropped_on_the_preview_server(tmp_path,
 
 
 REVIEW_TASK_ID = "4b5c6d7e-8f90-4a1b-9c2d-3e4f5a6b7c8d"
-GATE_SERVER = [sys.executable, "-m", "http.server", "{port.gate}", "--bind", "127.0.0.1"]
-GATE = {"name": "gate", "argv": GATE_SERVER, "ready_url": "http://127.0.0.1:{port.gate}/"}
+GATE = {"name": "gate", "argv": file_server("{port.gate}"), "ready_url": "http://127.0.0.1:{port.gate}/"}
 
 
 def _reviewed_task(
@@ -540,7 +541,7 @@ def _review(command: str, task: FactoryTaskRef, monkeypatch, capsys) -> tuple[in
 
 
 def test_a_review_start_blocks_until_every_process_answers_and_prints_the_url_on_its_own_gate_last(tmp_path, monkeypatch, capsys):
-    slow_web = {**WEB, "argv": ["sh", "-c", f"sleep 0.3; exec {' '.join(SERVER)}"]}
+    slow_web = {**WEB, "argv": ["sh", "-c", f"sleep 0.3; exec {shlex.join(SERVER)}"]}
     task = _reviewed_task(tmp_path, {**SERVED, "processes": [slow_web]})
 
     exit_code, stdout, _ = _review("review-start", task, monkeypatch, capsys)

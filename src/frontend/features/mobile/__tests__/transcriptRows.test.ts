@@ -1,3 +1,5 @@
+// The phone's rows of a transcript, and the documents its workbench list shows of a folder of LaTeX files.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { ThreadItem } from "@/lib/client"
 import { transcriptRows } from "../thread/transcriptRows"

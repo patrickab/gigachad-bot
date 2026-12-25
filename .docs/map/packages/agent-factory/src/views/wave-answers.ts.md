@@ -15,13 +15,14 @@ Provides:
 
 Invariants:
 - Workspaces in the answer are those of the tree input, so answer and tree agree
-- A listed wave removed before its look is left out, and an ended wave whose kept record cannot be computed is reported as unknown; another error fails the call, also a wave of the embedded brainstorm removed before its look
+- A listed wave removed before its look is left out, and an ended wave whose kept record cannot be computed is reported as unknown; another error than an unreadable wave fails the call, also a wave of the embedded brainstorm removed before its look
 
 Facts:
 - A listing narrowed by id, plan or tag still reads the default wave scope, because what waits on a listed wave would be missed otherwise
 - Only a listing by origin without id or plan adds the session's ended waves outside the window
 - `brief` leaves the brainstorm's content out and names only its repository and store, so the brainstorm answer is not built
 - An orchestrator appears only for a wave with a plan and after its first turn
+- A wave this release cannot read is left out and named in the tree's unknown list; when it belongs to a plan of the session's brainstorm the answer holds no brainstorm, only its reference, because a plan judged without the wave could look finished
 
 ## Directory
 

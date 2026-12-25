@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - A tool server handle for launching one thread
-- Granting, binding and revoking tool access, and waking a thread
+- Granting, binding and revoking tool access, and waking a thread with one line
 - The location and shape of thread records and supervisor bindings
 
 Invariants:
@@ -26,6 +26,7 @@ Facts:
 - Every request starts the process when none listens, a revoke included
 - An unbound grant is lost when the process restarts; bound tokens survive
 - The handle cannot set status lines or raise notices: only tools inside the process can
+- The handle refuses a wake that carries more than a line: the control protocol, which older releases speak too, has no field for it
 - A start that fails or exceeds 30 seconds throws with the end of the server's log
 
 ## Directory

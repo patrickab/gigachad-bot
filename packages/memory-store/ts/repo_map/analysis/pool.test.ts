@@ -2,6 +2,9 @@
  * Tests of the parse worker pool (./pool.ts) through `analyseFiles` and `extractAll`: same answers as the calling
  * thread, the small-call rule, failures in workers, the setting and the workers' lifetime. Faults come from the
  * fixture worker entry ./fixtures/faulty-worker.ts; a spy on the host's `Worker` counts the workers started.
+ *
+ * Every worker is a real thread. The parity test and the one of files failing in a worker also parse in them; the others
+ * send files the fixture answers unparsed, since a worker spends over a second of CPU on compiling grammars.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -65,6 +68,11 @@ function typeScriptInputs(count: number): AnalysisInput[] {
   return Array.from({ length: count }, (_, index) => ({ path: `src/m${index}.ts`, content: `export const m${index}: number = ${index};\n` }));
 }
 
+/** `count` files the fixture worker answers without a parse. */
+function unparsedInputs(count: number): AnalysisInput[] {
+  return typeScriptInputs(count).map((input) => ({ ...input, path: `unparsed/${input.path}` }));
+}
+
 function contextOf(inputs: readonly AnalysisInput[], storeDirectory: string | null) {
   return { files: new Set(inputs.map((input) => input.path)), configs: new Map<string, string>(), storeDirectory };
 }
@@ -88,9 +96,9 @@ async function extractOnCallingThread(inputs: readonly AnalysisInput[]): Promise
   }
 }
 
-/** Inputs with the fault files placed among ordinary ones, so a worker holds others while a fault strikes. */
-function inputsWithFaults(...faultPaths: string[]): AnalysisInput[] {
-  const inputs = typeScriptInputs(ENOUGH_FILES_FOR_TWO_WORKERS);
+/** `ordinaryInputs` with the fault files placed among them, so a worker holds others while a fault strikes. */
+function inputsWithFaults(ordinaryInputs: AnalysisInput[], ...faultPaths: string[]): AnalysisInput[] {
+  const inputs = [...ordinaryInputs];
   faultPaths.forEach((path, index) => inputs.splice(10 + index * 7, 0, { path, content: `export const fault${index} = ${index};\n` }));
   return inputs;
 }
@@ -110,10 +118,10 @@ test("a call below the small-call rule and a call answered wholly from the cache
   expect(startedWorkerCount).toBe(0);
 
   const store = temporaryStore();
-  const inputs = typeScriptInputs(ENOUGH_FILES_FOR_TWO_WORKERS);
-  await analyseWith("2", inputs, store);
+  const requests = requestsOf(unparsedInputs(ENOUGH_FILES_FOR_TWO_WORKERS));
+  await extractAll(requests, openExtractionCache(store), FAULTY_WORKER_ENTRY);
   expect(startedWorkerCount).toBe(2);
-  await analyseWith("2", inputs, store);
+  await extractAll(requests, openExtractionCache(store), FAULTY_WORKER_ENTRY);
   expect(startedWorkerCount).toBe(2);
 });
 
@@ -136,7 +144,7 @@ test.each<[number, string | undefined, number, number]>([
 
 test("a file failing in a worker comes back failed and uncached, while every other file is extracted", async () => {
   const faultPaths = ["src/extraction-throws.ts", "src/worker-dies.ts"];
-  const inputs = inputsWithFaults(...faultPaths);
+  const inputs = inputsWithFaults(typeScriptInputs(ENOUGH_FILES_FOR_TWO_WORKERS), ...faultPaths);
   const store = temporaryStore();
   const cache = openExtractionCache(store);
 
@@ -150,7 +158,7 @@ test("a file failing in a worker comes back failed and uncached, while every oth
 });
 
 test("a grammar_unavailable in a worker rejects the call with that code", async () => {
-  const inputs = inputsWithFaults("src/grammar-missing.ts");
+  const inputs = inputsWithFaults(unparsedInputs(ENOUGH_FILES_FOR_TWO_WORKERS), "src/grammar-missing.ts");
   const call = extractAll(requestsOf(inputs), openExtractionCache(null), FAULTY_WORKER_ENTRY);
   await expect(call).rejects.toMatchObject({ code: "grammar_unavailable" });
 });
@@ -173,6 +181,7 @@ test.each(["-1", "two", "1.5", " 2"])("the setting %p rejects with invalid_setti
 });
 
 test("no worker a call started is alive once the call settles, resolved or rejected", () => {
+  const ordinaryInputs = unparsedInputs(ENOUGH_FILES_FOR_TWO_WORKERS);
   const settleThreeCalls = `
     import { openExtractionCache } from ${JSON.stringify(join(import.meta.dir, "cache.ts"))};
     import { unitFor } from ${JSON.stringify(join(import.meta.dir, "languages/index.ts"))};
@@ -180,9 +189,9 @@ test("no worker a call started is alive once the call settles, resolved or rejec
     const requestsOf = (inputs) => inputs.map((input) => ({ ...input, unit: unitFor(input.path) }));
     const entry = new URL(${JSON.stringify(FAULTY_WORKER_ENTRY.href)});
     const cache = openExtractionCache(null);
-    await extractAll(requestsOf(${JSON.stringify(typeScriptInputs(ENOUGH_FILES_FOR_TWO_WORKERS))}), cache, entry);
-    await extractAll(requestsOf(${JSON.stringify(inputsWithFaults("src/worker-dies.ts"))}), cache, entry);
-    await extractAll(requestsOf(${JSON.stringify(inputsWithFaults("src/grammar-missing.ts"))}), cache, entry).catch(() => {});
+    await extractAll(requestsOf(${JSON.stringify(ordinaryInputs)}), cache, entry);
+    await extractAll(requestsOf(${JSON.stringify(inputsWithFaults(ordinaryInputs, "src/worker-dies.ts"))}), cache, entry);
+    await extractAll(requestsOf(${JSON.stringify(inputsWithFaults(ordinaryInputs, "src/grammar-missing.ts"))}), cache, entry).catch(() => {});
   `;
   const child = Bun.spawnSync(["bun", "-e", settleThreeCalls], {
     env: { ...process.env, [WORKERS_SETTING]: "2" },
@@ -190,5 +199,5 @@ test("no worker a call started is alive once the call settles, resolved or rejec
   });
   expect(child.signalCode ?? null).toBeNull();
   expect(child.exitCode).toBe(0);
-  // The child takes ~4.5 s alone: bun's default 5 s per test would kill it on a loaded machine before its own limit.
+  // Bun's default 5 s per test could end the child on a loaded machine before its own limit.
 }, SUBPROCESS_TIMEOUT_MS + 5_000);

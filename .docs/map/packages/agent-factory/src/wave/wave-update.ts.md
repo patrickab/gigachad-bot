@@ -12,14 +12,18 @@ Provides:
 - A pending task's title, body, order, model and review setting can change, not its files or role; a started one only its body, and only while its wave is orchestrating or building and the task is not done, cancelled or merging
 - A changed goal sends a started wave back to its orchestrator before it is reviewed
 - A handover from one coder to another task: added to its text while pending, sent as a message once it started, told to the supervisor once it ended
+- A replaced text of a pending task keeps the handovers appended since the update was called; an earlier handover goes unless the new text holds it
 
 Invariants:
+- A handover is appended to the text read under the log's lock, never to one read before it: parallel handovers would erase each other
 - Every refusal of a started task's change comes before the message to its coder: a coder that was told must find the change stored
 - The spec for a launch is read and the launch recorded in one append under the log's lock, so no update slips in between
 - The order of waves can change only while none of the wave's tasks has started
 - A changed task order is refused when any two open tasks of the wave that share a file would have none
 
 Facts:
+- An update reads the wave's events before the lock, since reading a wave under its log's lock waits on that lock when the kept fold is stale; one that replaces a text starts over when the text changed in between
+- Handovers are recognised in the log by their opening words after the unchanged earlier text, so changing that wording changes what an update carries along
 - A task counts as started when it has a record even without its start event, since a runner may have died in between; a recorded launch counts only while a runner lives
 - The scheduler gets no spec when the tasks it waits for changed since it was judged startable; the next look judges it again
 - A task with a plain request and one with a structured body take different body fields; a field of the other kind is refused

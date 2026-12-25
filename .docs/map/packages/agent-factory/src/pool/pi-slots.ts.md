@@ -2,7 +2,7 @@
 
 Hands out the machine's limited set of agent work folders: who holds each, who waits, and which one to reuse or evict.
 
-A pi-slot is a reusable git worktree with dependencies installed, in which a coder works. This registry caps how many exist across all repositories, leases them first come, first served, and recovers folders whose holder died. The same mechanics serve the separate pool of bare folders for reading agents; only pi-slots can be pinned, which lets a workspace hold one without a living process.
+A pi-slot is a reusable git worktree with dependencies installed, in which a coder works. This registry caps how many exist across all repositories, leases them first come, first served, and recovers folders whose holder died or could not save its work. The same mechanics serve the separate pool of bare folders for reading agents; only pi-slots can be pinned, which lets a workspace hold one without a living process.
 
 Consumes:
 - The shared queue and pid locks of `pool.ts`
@@ -12,6 +12,7 @@ Consumes:
 
 Provides:
 - A lease on a folder at the wanted checkout, or nothing when the caller stopped waiting
+- A second way to give a lease up, for a holder that could not save its work: its apps are freed and the slot is left as a dead holder's, also above the cap
 - A pin that holds a slot for its owner until it is unpinned; it never queues and never goes above the cap
 - A lock-free look at slots, owners and waiters
 - The same lease and look for any pool described by its state directory, folder name prefix, cap and way to prepare a folder
@@ -35,7 +36,7 @@ Facts:
 - The cap is read at each use, so a changed machine file acts on the next call, and an invalid one fails every use of the pool
 - A child agent, whose parent waits for it while holding a slot, never queues: it takes a free slot, evicts one, or gets a new one above the cap
 - Releasing a slot removes it when the pool is above the cap and nobody waits
-- An owner still written in an unheld, unpinned slot means its holder died without releasing; a `pinned` mark without an owner is no pin and leaves the slot free
+- An owner still written in an unheld, unpinned slot means its holder died without releasing or gave it up with unsaved work; a `pinned` mark without an owner is no pin and leaves the slot free
 - A preparation that fails after the dead holder's work was saved removes the slot, so the next acquirer starts from a new folder
 - A pin can take a just-freed slot ahead of waiters
 - Freeing a slot also releases the apps its agent claimed; a failure there is only logged
@@ -61,7 +62,7 @@ Facts:
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
 - [`packages/agent-factory/src/central/fork.ts`](../central/fork.ts.md)
-- [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
+- [`packages/agent-factory/src/pi/agent-values.ts`](../pi/agent-values.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/reading-folders.ts`](reading-folders.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)

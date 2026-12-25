@@ -5,7 +5,7 @@
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test, type Mock } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -42,20 +42,26 @@ function gitIn(repo: string, ...args: string[]): string {
 let repo: string;
 let counter = 0;
 
-/** A fresh repo on `main`. Its base commit has a gate that needs `required.txt`, and a coder role prompt. */
+/** A repo on `main`. Its base commit has a gate that needs `required.txt`, and a coder role prompt. */
+const templateRepo = join(scratch, "template");
+beforeAll(() => {
+  mkdirSync(join(templateRepo, ".factory", "agents"), { recursive: true });
+  gitIn(templateRepo, "init", "--quiet", "--initial-branch", "main", "--template=");
+  gitIn(templateRepo, "config", "user.name", "Factory Test");
+  gitIn(templateRepo, "config", "user.email", "factory@test.invalid");
+  writeFileSync(join(templateRepo, "README.md"), "readme\n");
+  writeFileSync(join(templateRepo, "required.txt"), "required\n");
+  writeFileSync(join(templateRepo, "factory.yaml"), "gates:\n  - [test, -f, required.txt]\nprotected: [factory.yaml, \".factory/**\"]\n");
+  writeFileSync(join(templateRepo, ".factory", "agents", "coder.md"), "---\nname: coder\n---\nYou implement a task.\n");
+  gitIn(templateRepo, "add", "-A");
+  gitIn(templateRepo, "commit", "--quiet", "-m", "base");
+});
+
+/** Each test's own copy of the template. */
 beforeEach(() => {
   counter += 1;
   repo = join(scratch, `repo-${counter}`);
-  mkdirSync(join(repo, ".factory", "agents"), { recursive: true });
-  gitIn(repo, "init", "--quiet", "--initial-branch", "main");
-  gitIn(repo, "config", "user.name", "Factory Test");
-  gitIn(repo, "config", "user.email", "factory@test.invalid");
-  writeFileSync(join(repo, "README.md"), "readme\n");
-  writeFileSync(join(repo, "required.txt"), "required\n");
-  writeFileSync(join(repo, "factory.yaml"), "gates:\n  - [test, -f, required.txt]\nprotected: [factory.yaml, \".factory/**\"]\n");
-  writeFileSync(join(repo, ".factory", "agents", "coder.md"), "---\nname: coder\n---\nYou implement a task.\n");
-  gitIn(repo, "add", "-A");
-  gitIn(repo, "commit", "--quiet", "-m", "base");
+  cpSync(templateRepo, repo, { recursive: true });
 });
 
 /** A linked worktree of `repo` on a new branch `task`, off `base`: where a task runs. */

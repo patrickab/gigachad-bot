@@ -306,44 +306,49 @@ test(
   TURN_TIMEOUT_MS,
 );
 
-/** Resolves once the session's hook alone started the next service and reached it. */
-async function hookReachedService(engine: Engine, session: SessionId, stateDir: string): Promise<void> {
+/** Resolves once the hooks of the engine's sessions alone started the next service and reached it. */
+async function hooksReachedService(engine: Engine, session: SessionId, stateDir: string): Promise<void> {
   const { socket } = servicePaths(stateDir);
   while (!existsSync(socket)) await Bun.sleep(SOCKET_POLL_MS);
-  // Answered after the hook's own call, which was sent first on this connection.
+  // Answered after the hooks' own calls, which were sent first on this connection.
   await engine.getSession(session);
 }
 
-/** Stops the service again and again; once this resolves the hook follows its session on the last one. */
+/** Stops the service again and again; once this resolves the hooks follow their sessions on the last one. */
 async function loseServices(engine: Engine, session: SessionId, stateDir: string): Promise<void> {
   for (let loss = 0; loss < SERVICE_LOSSES; loss++) {
-    await hookReachedService(engine, session, stateDir);
+    await hooksReachedService(engine, session, stateDir);
     await stopService(stateDir);
   }
-  await hookReachedService(engine, session, stateDir);
+  await hooksReachedService(engine, session, stateDir);
 }
 
-test.each<["onRunEnd" | "beforeTool"]>([["onRunEnd"], ["beforeTool"]])(
-  "%s keeps following its session when its service is lost many times without an event in between",
-  async (hookName) => {
+test(
+  "onRunEnd and beforeTool each keep following their session when its service is lost many times without an event in between",
+  async () => {
     const directories = await newDirectories();
     const engine = await connect(directories);
     const calls = new Recording<string>();
-    const hooks: Record<typeof hookName, RunHooks> = {
+    // A session per hook: with `onRunEnd` alone a session has no gate, its write lands without anyone deciding it.
+    const hooksByName: Record<string, RunHooks> = {
       onRunEnd: { onRunEnd: () => (calls.add("onRunEnd"), { action: "done" }) },
       beforeTool: { beforeTool: { decide: () => (calls.add("beforeTool"), { allow: true }) } },
     };
-    const session = await newSession(engine, hooks[hookName]);
+    const sessionsByHook = new Map<string, SessionId>();
+    for (const [hookName, hooks] of Object.entries(hooksByName)) {
+      sessionsByHook.set(hookName, await newSession(engine, hooks));
+    }
 
-    await loseServices(engine, session, directories.stateDir);
-    const writtenFile = join(directories.stateDir, "written.txt");
-    const turn = await send(engine, session, writeFileToolCall(writtenFile, "text"));
+    await loseServices(engine, sessionsByHook.get("onRunEnd")!, directories.stateDir);
 
-    await calls.untilCount(1);
-    expect((await engine.awaitTurn(turn)).status).toBe("completed");
-    expect(calls.entries).toEqual([hookName]);
-    // With `onRunEnd` alone the session has no gate: its write lands without anyone deciding it.
-    expect(await readFile(writtenFile, "utf8")).toBe("text");
+    for (const [hookName, session] of sessionsByHook) {
+      const writtenFile = join(directories.stateDir, `${hookName}.txt`);
+      const turn = await send(engine, session, writeFileToolCall(writtenFile, "text"));
+      await calls.until((call) => call === hookName);
+      expect((await engine.awaitTurn(turn)).status).toBe("completed");
+      expect(await readFile(writtenFile, "utf8")).toBe("text");
+    }
+    expect(calls.entries).toEqual(["onRunEnd", "beforeTool"]);
   },
   TURN_TIMEOUT_MS,
 );
@@ -403,20 +408,22 @@ async function engineRefusingEvents(directories: Directories, failure: Error): P
   return engine;
 }
 
+/** For the failing registrations: a service that holds no other session. */
+const emptyDirectories = await newDirectories();
+
 test.each<[string, RunHooks]>([
   ["onRunEnd", { onRunEnd: () => ({ action: "done" }) }],
   ["onRunEnd with beforeTool", { onRunEnd: () => ({ action: "done" }), beforeTool: { decide: () => ({ allow: true }) } }],
 ])(
   "a createSession whose registration of %s fails rejects with that failure and leaves no session",
   async (_name, hooks) => {
-    const directories = await newDirectories();
     const failure = new EngineError("unavailable", "the event stream was refused");
-    const engine = await engineRefusingEvents(directories, failure);
+    const engine = await engineRefusingEvents(emptyDirectories, failure);
 
     await expect(newSession(engine, hooks)).rejects.toBe(failure);
 
     expect((await engine.list()).items).toEqual([]);
-    const storedGates = await readdir(join(directories.stateDir, "tool-gates")).catch(() => []);
+    const storedGates = await readdir(join(emptyDirectories.stateDir, "tool-gates")).catch(() => []);
     expect(storedGates).toEqual([]);
   },
   TURN_TIMEOUT_MS,

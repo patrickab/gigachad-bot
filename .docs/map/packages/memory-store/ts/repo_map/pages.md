@@ -25,7 +25,7 @@ A write names the version its writer read and is validated against the tree of a
 
 | Name                                    | Description |
 | --------------------------------------- | --- |
-| [`overviews.ts`](pages/overviews.ts.md) | Stores every version of each directory's overview in an append-only log per directory, and reads the latest. |
+| [`overviews.ts`](pages/overviews.ts.md) | Stores every version of each directory's overview in an append-only log per directory, and picks the one that fits. |
 | [`page.ts`](pages/page.ts.md)           | Reads a directory's page (overview, files with notes, subdirectories) and checks and stores new overviews. |
 | [`render.ts`](pages/render.ts.md)       | Turns a directory's overview into markdown; agents see it when their overview write names an outdated base. |
 | [`staleness.ts`](pages/staleness.ts.md) | The one rule that decides whether a directory's overview is out of date, and why. |

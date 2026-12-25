@@ -16,6 +16,7 @@ Provides:
 - Lookup of a wave by id, unique id prefix, or tag (the newest wave of that tag not cancelled)
 - A change marker per wave in the waves directory, rewritten after every append to an existing wave (its declaration writes none), for the notifier to watch
 - A checked poke for a wave's start, retry and added tasks: it fails, naming the release, when the new runner ends before it looked at the wave
+- A listing for views that leaves out a wave whose log this release cannot fold and names it with the reason; the plain listing and a read by id throw it
 
 Invariants:
 - The first log action is the wave's declaration, every later one a wave event
@@ -24,6 +25,7 @@ Invariants:
 - A function given to the append must not append to the same wave: it would wait on the lock it runs inside
 - A poke writes its marker before it tries the lock, so a runner about to end still finds it
 - A runner clears the poke marker when it looks at the wave; a checked poke counts a new runner gone with the marker still there as not started
+- Code that decides that a branch, folder or wave is free or gone uses the listing that throws on an unreadable wave, never the one for views
 
 State:
 - The wave's home (<plan store>/run/waves/<tag>/<id 8>, or <factory home>/homes/<tag>/<id 8>): log, kept fold, syncs, reviews, sessions
@@ -37,6 +39,7 @@ Facts:
 - The runner's output log <id>.log is not the wave's event log wave.jsonl
 - The plain poke does not wait for the new runner: one that dies at once goes unnoticed there
 - A checked poke returns at once when a live runner holds the wave: that runner may be in a long step before it clears the marker
+- A plan's waves are found through the links that lead to homes in its store, so an unreadable one is not missed; a removed wave's home has no link
 
 ## Directory
 
@@ -132,7 +135,7 @@ Facts:
 | [`pokeWave`](#interface-pokeWave) | function | ×12 | ×15 | Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a… | `packages/agent-factory/src/wave/wave-store.ts:95-97` |
 | [`noteToSupervisor`](#interface-noteToSupervisor) | function | ×9 | ×18 | A word to the supervisor, the reviewer's `notify_supervisor` when `by` is absent: one `note` event, which `notify.ts`… | `packages/agent-factory/src/wave/wave-store.ts:494-496` |
 | [`liveWaveRunners`](#interface-liveWaveRunners) | function | ×8 | ×8 | The wave's live runner: the holder of its lock (`lockRunner`), named by the wave id; as a list. | `packages/agent-factory/src/wave/wave-store.ts:139-142` |
-| [`appendWaveEvent`](#interface-appendWaveEvent) | function | ×6 | ×10 | Appends one event to an existing wave. Returns the event as written. | `packages/agent-factory/src/wave/wave-store.ts:235-238` |
+| [`appendWaveEvent`](#interface-appendWaveEvent) | function | ×6 | ×11 | Appends one event to an existing wave. Returns the event as written. | `packages/agent-factory/src/wave/wave-store.ts:235-238` |
 | [`stopWaveRunners`](#interface-stopWaveRunners) | function | ×5 | ×5 | Ends the wave's runners (SIGTERM: the runner cancels its commands and lets the lock go). | `packages/agent-factory/src/wave/wave-store.ts:145-147` |
 | [`waveDir`](#interface-waveDir) | function | ×5 | ×5 | The wave's entry in `wavesDir()`: a link to its home. | `packages/agent-factory/src/wave/wave-store.ts:58-60` |
 | [`storeDependencies`](#interface-storeDependencies) | function | ×4 | ×4 | The plan store's dependencies: those of its most recently declared wave that has any; [] when none has. | `packages/agent-factory/src/wave/wave-store.ts:339-343` |
@@ -248,7 +251,7 @@ The wave's live runner: the holder of its lock (`lockRunner`), named by the wave
 
 <a id="interface-appendWaveEvent"></a>
 
-**`appendWaveEvent`** · `packages/agent-factory/src/wave/wave-store.ts:235-238` · function · ×6 files · ×10 uses
+**`appendWaveEvent`** · `packages/agent-factory/src/wave/wave-store.ts:235-238` · function · ×6 files · ×11 uses
 
 ```ts
 export async function appendWaveEvent(id: string, event: NewWaveEvent): Promise<WaveEvent>

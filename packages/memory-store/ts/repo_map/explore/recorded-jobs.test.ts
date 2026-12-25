@@ -1,5 +1,6 @@
 /**
- * Tests of ./recorded-jobs.ts on a temporary store, with a fake `factory` command that plays scouts from a plan.
+ * Tests of ./recorded-jobs.ts on a temporary store, with a `factory` that plays scouts from a plan within the
+ * test's process.
  *
  * - The n-th `scouts.start` answers the plan's n-th scout as done and logs its concern
  * - `scouts.get` answers the reports of scouts an aborted run left open; any other one fails, so that scout may still run
@@ -7,10 +8,11 @@
  *   `storageFault` is thrown for any report
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MemoryStoreError } from "../../plugin-kit.ts";
 import { cleanUpTestWorld, createTemporaryDirectory } from "../module-map/test-support.ts";
+import { finishedScoutReply, playFactory, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import type { ScoutJob } from "../scouting/scout-rounds.ts";
 import type { ResolvedStore } from "../store.ts";
 import { collectOpenJobs, runRecordedJobs } from "./recorded-jobs.ts";
@@ -35,6 +37,9 @@ let store: ResolvedStore;
 /** The scouts whose report was accepted, in order. */
 let acceptedScouts: string[];
 let storageFault: Error | null;
+let scoutPlan: FakePlan;
+/** In start order. */
+let startedConcerns: string[];
 
 beforeEach(() => {
   world = createTemporaryDirectory();
@@ -42,15 +47,15 @@ beforeEach(() => {
   store = { store: "map", root, directory: join(root, "map") };
   acceptedScouts = [];
   storageFault = null;
-  writeFileSync(join(world, "factory"), fakeFactorySource());
-  chmodSync(join(world, "factory"), 0o755);
-  writePlan({});
+  scoutPlan = {};
+  startedConcerns = [];
+  playFactory(join(world, "factory"), startNextPlanned, answerOpenScout);
 });
 
 afterEach(cleanUpTestWorld);
 
 test("a usable report is accepted and its scout settled", async () => {
-  writePlan({ starts: [{ id: "scout-1", report: "f1,f2" }] });
+  scoutPlan = { starts: [{ id: "scout-1", report: "f1,f2" }] };
 
   const outcome = await runRecordedJobs(pass(), [scoutJob("f1", "f2")]);
 
@@ -62,11 +67,11 @@ test("a usable report is accepted and its scout settled", async () => {
 });
 
 test("an unusable report gets one retry that is told the reason", async () => {
-  writePlan({ starts: [{ id: "scout-1", report: UNUSABLE_REPORT }, { id: "scout-2", report: UNUSABLE_REPORT }] });
+  scoutPlan = { starts: [{ id: "scout-1", report: UNUSABLE_REPORT }, { id: "scout-2", report: UNUSABLE_REPORT }] };
 
   const outcome = await runRecordedJobs(pass(), [scoutJob("f1")]);
 
-  expect(startedConcerns()).toEqual(["f1", `f1 (f1: ${REFUSAL})`]);
+  expect(startedConcerns).toEqual(["f1", `f1 (f1: ${REFUSAL})`]);
   expect(outcome).toMatchObject({ done: [], missed: new Map([["f1", REFUSAL]]), stillRunning: [] });
   const { open, settled } = await readScoutLog(store, EXPLORATION);
   expect(open).toEqual([]);
@@ -80,27 +85,27 @@ const storageFaults: [string, () => Error][] = [
 
 test.each(storageFaults)("%s while a report is accepted costs no retry, and a later run collects the report", async (_name, fault) => {
   storageFault = fault();
-  writePlan({ starts: [{ id: "scout-1", report: "f1" }], openReports: { "scout-1": "f1" } });
+  scoutPlan = { starts: [{ id: "scout-1", report: "f1" }], openReports: { "scout-1": "f1" } };
 
   await expect(runRecordedJobs(pass(), [scoutJob("f1")])).rejects.toBe(storageFault);
-  expect(startedConcerns()).toEqual(["f1"]);
+  expect(startedConcerns).toEqual(["f1"]);
 
   storageFault = null;
   expect(await collectOpenJobs(pass(), ["judge"])).toMatchObject({ done: ["f1"], missed: new Map() });
 });
 
 test("the retry takes only the paths the first report missed", async () => {
-  writePlan({ starts: [{ id: "scout-1", report: "f1" }, { id: "scout-2", report: "f2" }] });
+  scoutPlan = { starts: [{ id: "scout-1", report: "f1" }, { id: "scout-2", report: "f2" }] };
 
   const outcome = await runRecordedJobs(pass(), [scoutJob("f1", "f2")]);
 
-  expect(startedConcerns()).toEqual(["f1,f2", "f2 (f2: not named)"]);
+  expect(startedConcerns).toEqual(["f1,f2", "f2 (f2: not named)"]);
   expect(outcome).toMatchObject({ done: ["f1", "f2"], missed: new Map() });
 });
 
 test("a scout an aborted run left open is collected without a start, only for its own exploration", async () => {
   await leaveScoutOpen(EXPLORATION);
-  writePlan({ openReports: { [OPEN_SCOUT]: "f1" } });
+  scoutPlan = { openReports: { [OPEN_SCOUT]: "f1" } };
 
   const outcomeElsewhere = await collectOpenJobs(pass(OTHER_EXPLORATION), ["judge"]);
   const outcomeOfOtherKind = await collectOpenJobs(pass(), ["workflow", "workflow-list"]);
@@ -108,7 +113,7 @@ test("a scout an aborted run left open is collected without a start, only for it
 
   expect(await collectOpenJobs(pass(), ["judge"])).toMatchObject({ done: ["f1"], missed: new Map(), stillRunning: [] });
   expect(acceptedScouts).toEqual([OPEN_SCOUT]);
-  expect(startedConcerns()).toEqual([]);
+  expect(startedConcerns).toEqual([]);
   expect(await readScoutLog(store, EXPLORATION)).toMatchObject({ open: [], settled: [{ scoutId: OPEN_SCOUT, failure: null }] });
 });
 
@@ -123,18 +128,18 @@ test("a collected scout that may still run stays open and its paths are named", 
 });
 
 test("a started scout that may still run gets no retry and stays open", async () => {
-  writePlan({ starts: [{ id: "scout-1", report: "", state: "running" }] });
+  scoutPlan = { starts: [{ id: "scout-1", report: "", state: "running" }] };
 
   const outcome = await runRecordedJobs(pass(), [scoutJob("f1")]);
 
   expect(outcome).toMatchObject({ done: [], stillRunning: ["f1"] });
-  expect(startedConcerns()).toHaveLength(1);
+  expect(startedConcerns).toHaveLength(1);
   expect(await readScoutLog(store, EXPLORATION)).toMatchObject({ open: [{ scoutId: "scout-1" }], settled: [] });
 });
 
 test("a start joined to a recorded scout is not recorded twice", async () => {
   await leaveScoutOpen(EXPLORATION);
-  writePlan({ starts: [{ id: OPEN_SCOUT, report: "f1" }] });
+  scoutPlan = { starts: [{ id: OPEN_SCOUT, report: "f1" }] };
 
   expect(await runRecordedJobs(pass(), [scoutJob("f1")])).toMatchObject({ done: ["f1"] });
 
@@ -144,7 +149,7 @@ test("a start joined to a recorded scout is not recorded twice", async () => {
 
 test("a start joined to a scout of another exploration leaves it open there", async () => {
   await leaveScoutOpen(OTHER_EXPLORATION);
-  writePlan({ starts: [{ id: OPEN_SCOUT, report: "f1" }] });
+  scoutPlan = { starts: [{ id: OPEN_SCOUT, report: "f1" }] };
 
   expect(await runRecordedJobs(pass(), [scoutJob("f1")])).toMatchObject({ done: ["f1"] });
 
@@ -190,38 +195,15 @@ const scoutJob = (...paths: string[]): ScoutJob => ({ paths, deliveryDirectory: 
 const leaveScoutOpen = (exploration: string): Promise<void> =>
   recordStartedScout(store, { scoutId: OPEN_SCOUT, exploration, job: judgeJob("f1") });
 
-function writePlan(plan: FakePlan): void {
-  writeFileSync(join(world, "plan.json"), JSON.stringify(plan));
+async function startNextPlanned({ params }: FactoryCall): Promise<FactoryReply> {
+  const scout = scoutPlan.starts?.[startedConcerns.length];
+  startedConcerns.push(params.concern);
+  if (scout === undefined) throw new Error("the plan has no further scout");
+  return finishedScoutReply(scout);
 }
 
-/** In start order. */
-function startedConcerns(): string[] {
-  const logPath = join(world, "started.jsonl");
-  if (!existsSync(logPath)) return [];
-  return readFileSync(logPath, "utf8").trim().split("\n").map((line) => JSON.parse(line) as string);
-}
-
-/** A bun script playing `factory scouts.start` and `scouts.get`; the path of the test world is baked in. */
-function fakeFactorySource(): string {
-  return `#!${process.execPath}
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-
-const world = ${JSON.stringify(world)};
-const plan = JSON.parse(readFileSync(join(world, "plan.json"), "utf8"));
-const params = JSON.parse(await Bun.stdin.text());
-const answer = ({ id, report, state = "done" }) =>
-  console.log(JSON.stringify({ result: { scout: { id, state, error: null, interrupted: false, usage: null, report } } }));
-
-if (process.argv[2] === "scouts.get") {
-  const report = plan.openReports?.[params.id];
-  if (report === undefined) process.exit(1);
-  answer({ id: params.id, report });
-} else {
-  const logPath = join(world, "started.jsonl");
-  const startedCount = existsSync(logPath) ? readFileSync(logPath, "utf8").trim().split("\\n").length : 0;
-  appendFileSync(logPath, JSON.stringify(params.concern) + "\\n");
-  answer(plan.starts[startedCount]);
-}
-`;
+async function answerOpenScout(scoutId: string): Promise<FactoryReply> {
+  const report = scoutPlan.openReports?.[scoutId];
+  if (report === undefined) throw new Error(`scout ${scoutId} is not known`);
+  return finishedScoutReply({ id: scoutId, report });
 }

@@ -21,18 +21,17 @@ import type {
   TurnId,
   TurnUsage,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import type { PiUsage } from "../../src/pi/sessionFile";
 import {
   codemodeToolCall,
   FAKE_PI_MODEL,
-  fakePiNativeCommand,
   fakePiPrompt,
   reply,
   type FakePiUsage,
 } from "../support/fakePi";
+import { connectQuietPi } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -80,7 +79,7 @@ beforeAll(async () => {
   stateDir = join(root, "state");
   workspace = join(root, "workspace");
   await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
 });
 
 afterAll(async () => {
@@ -123,7 +122,7 @@ test(
 
     await engine.close();
     await stopService(stateDir);
-    engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+    engine = await connectQuietPi({ agentDir, stateDir });
     const { items: storedItems } = await engine.transcript(session.id);
 
     expect(liveItems).toEqual(storedItems.filter((item) => item.turn === turn));

@@ -4,11 +4,9 @@
 // own, a refused engine command or unknown name, an extension command refused open_elsewhere while an orphaned
 // stand-in for a terminal Pi holds the session, the native item of a displayed custom message a command sends.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import {
   EngineError,
@@ -19,19 +17,15 @@ import {
   type ModelId,
   type SessionId,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import registerHarnessBridge, { INJECT_COMMAND, TURN_MARKER_COMMAND, TURN_REFUSED_COMMAND } from "../../src/pi/piExtension";
-import { busyUntilAborted, FAKE_PI_COMMANDS, FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply, streamedText } from "../support/fakePi";
+import { busyUntilAborted, FAKE_PI_COMMANDS, FAKE_PI_MODEL, fakePiPrompt, reply, streamedText } from "../support/fakePi";
+import { connectQuietPi, whileTerminalPiHolds } from "../support/quietService";
 
-const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const TURN_TIMEOUT_MS = 30_000;
-const PROCESS_POLL_INTERVAL_MS = 50;
-/** What the stand-in for a terminal Pi runs: nothing, until it is killed. */
-const STAND_IN_CODE = "setInterval(() => {}, 1000)";
 /** The test extension's command: it records its arguments as a `custom` entry of `RECORD_TYPE`. */
 const RECORD_COMMAND = "record-args";
 const RECORD_TYPE = "commands-test.ran";
@@ -83,7 +77,7 @@ beforeAll(async () => {
   const extension = join(root, "recordArgs.ts");
   await writeFile(extension, TEST_EXTENSION);
   agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [], extras: { extensions: [extension] } };
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
 });
 
 afterAll(async () => {
@@ -201,35 +195,6 @@ test.each<{ name: string; command: { name: string; args?: string } }>([
   TURN_TIMEOUT_MS,
 );
 
-/** Runs `action` while an orphaned stand-in for a terminal Pi holds the session file `file` by argv. */
-async function whileTerminalPiHolds(file: string, action: () => Promise<void>): Promise<void> {
-  const standInDirectory = await mkdtemp(join(root, "stand-in-"));
-  const piProgram = join(standInDirectory, "pi");
-  await symlink(process.execPath, piProgram);
-  // Started through a shell that exits at once: the stand-in is no descendant of this test or the service.
-  const { stdout } = await execFileAsync(
-    "sh",
-    ["-c", '"$@" </dev/null >/dev/null 2>&1 & echo $!', "sh", piProgram, "-e", STAND_IN_CODE, "--session", file],
-    { cwd: workspace },
-  );
-  const standInPid = Number(stdout.trim());
-  try {
-    await waitFor(async () => !(await isGone(standInPid)));
-    await action();
-  } finally {
-    process.kill(standInPid, "SIGKILL");
-  }
-  await waitFor(() => isGone(standInPid));
-}
-
-async function waitFor(condition: () => Promise<boolean>): Promise<void> {
-  while (!(await condition())) await Bun.sleep(PROCESS_POLL_INTERVAL_MS);
-}
-
-async function isGone(pid: number): Promise<boolean> {
-  return (await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "")) === "";
-}
-
 test(
   "an extension command on a session a terminal Pi holds rejects open_elsewhere and leaves its file",
   async () => {
@@ -237,7 +202,7 @@ test(
     const file = await sessionFileOf(session);
     const bytesBefore = await readFile(file);
 
-    await whileTerminalPiHolds(file, async () => {
+    await whileTerminalPiHolds({ file, workspace, stateDir }, async () => {
       const refusal = await rejectionOf(engine.runCommand(session, { name: RECORD_COMMAND, args: "while held" }));
       expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
     });

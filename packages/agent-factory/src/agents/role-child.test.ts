@@ -83,23 +83,14 @@ describe("role children in reading folders, with the host's fake pi", () => {
     HOST_TEST_TIMEOUT_MS,
   );
 
-  test(
-    "a session's next run gets its last folder back while another one is free too",
-    async () => {
-      const session = { dir: join(caseDir, "reviews"), id: "wave-session" };
-      const runSession = () =>
-        withRoleSlot(slotRequest(undefined, undefined, session), async (slot) => {
-          await runRoleChild("reviewer", roleLaunch(slot));
-          return slot.dir;
-        });
-      const otherReader = (await acquireReadingFolder({ repo, commit: head(), owner: { kind: "plan", id: "p1" }, stop: () => false }))!;
-      const lastFolder = await runSession();
-      await otherReader.release();
-      expect(lastFolder).not.toBe(otherReader.slot.dir);
-      expect(await runSession()).toBe(lastFolder);
-    },
-    HOST_TEST_TIMEOUT_MS,
-  );
+  test("a session's next run gets its last folder back while another one is free too", async () => {
+    // Without a preference both sessions would get the same one of the two free folders.
+    const requestOf = (id: string) => slotRequest(undefined, undefined, { dir: join(caseDir, "reviews"), id });
+    const lastFolders = await withRoleSlot(requestOf("session-a"), (a) => withRoleSlot(requestOf("session-b"), async (b) => [a.dir, b.dir]));
+    const nextFolders = [];
+    for (const id of ["session-a", "session-b"]) nextFolders.push(await withRoleSlot(requestOf(id), async (slot) => slot.dir));
+    expect(nextFolders).toEqual(lastFolders!);
+  });
 
   test("an app claimed from the session's folder serves the reading folder and is freed with it", async () => {
     const pool = 'echo "$0 $4" >> calls; echo "{\\"url\\": \\"http://127.0.0.1:1/\\"}"';
@@ -127,12 +118,9 @@ describe("role children in reading folders, with the host's fake pi", () => {
     expect((await lookReadingFolders()).slots.map((entry) => entry.owner)).toEqual([null]);
   });
 
-  test.each([
-    { name: "a branch moved during a run is no edit of the role child", edited: [] },
-    { name: "the put-back of an edited folder leaves a branch merged during the run at the merged commit", edited: ["edited.txt"] },
-  ])(
-    "$name",
-    async ({ edited }) => {
+  test(
+    "a branch merged during a run is no edit of the role child, and the put-back of its edited folder leaves the branch at the merged commit",
+    async () => {
       git(repo, "branch", "B");
       const gate = join(caseDir, "gate");
       process.env.FAKE_PI_GATE = gate;
@@ -141,44 +129,36 @@ describe("role children in reading folders, with the host's fake pi", () => {
         const running = runRoleChild("reviewer", roleLaunch(slot));
         await until(() => noted("rpc").some((command) => (command as { type: string }).type === "prompt"));
         git(repo, "update-ref", "refs/heads/B", merged);
-        for (const file of edited) writeFileSync(join(slot.dir, file), "edit");
+        writeFileSync(join(slot.dir, "edited.txt"), "edit");
         writeFileSync(gate, "");
         return await running;
       });
       expect(git(repo, "rev-parse", "B")).toBe(merged);
-      expect(run).toMatchObject({ end: { kind: "settled" }, edited });
+      expect(run).toMatchObject({ end: { kind: "settled" }, handoff: null, edited: ["edited.txt"] });
     },
     HOST_TEST_TIMEOUT_MS,
   );
 
   test(
-    "a resumed session keeps its system prompt file",
-    async () => {
-      const file = join(caseDir, "reviews", "system-prompt.md");
-      await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot)));
-      expect(readFileSync(file, "utf8")).toContain("Be strict.");
-      writeFileSync(file, "KEPT");
-      await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, { rolePrompt: "Be lenient." })));
-      expect(readFileSync(file, "utf8")).toBe("KEPT");
-    },
-    HOST_TEST_TIMEOUT_MS,
-  );
-
-  test(
-    "records each run's context: composed parts on a new session, the kept system prompt and the message on a resume",
+    "records each run's context: composed parts on a new session, the kept system prompt file and the message on a resume",
     async () => {
       const dir = join(caseDir, "reviews");
+      const systemPromptFile = join(dir, "system-prompt.md");
       const promptParts = [contextPart("instruction", "input", false, "## Do\n\nreview it"), contextPart("gates", "input", false, "all passed")];
       const composedPrompt = promptParts.map((part) => part.text).join("\n\n");
       await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", { ...roleLaunch(slot), prompt: composedPrompt, promptParts }));
-      await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", { ...roleLaunch(slot), prompt: "go on" }));
+      const systemPrompt = readFileSync(systemPromptFile, "utf8");
+      expect(systemPrompt).toContain("Be strict.");
+      writeFileSync(systemPromptFile, "KEPT");
+      await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, { prompt: "go on", rolePrompt: "Be lenient." })));
+      expect(readFileSync(systemPromptFile, "utf8")).toBe("KEPT");
       const [first, second] = await readAgentContexts({ dir, id: "wave-session" });
       const stable = (parts: typeof promptParts) => parts.filter((part) => part.stable);
       const volatile = (parts: typeof promptParts) => parts.filter((part) => !part.stable);
-      expect(stable(first.parts).map((part) => part.text).join("\n\n")).toBe(readFileSync(join(dir, "system-prompt.md"), "utf8"));
+      expect(stable(first.parts).map((part) => part.text).join("\n\n")).toBe(systemPrompt);
       expect(volatile(first.parts)).toEqual(promptParts);
       expect(first.cacheShare).toBe(5 / 106);
-      expect(stable(second.parts).map((part) => part.name)).toEqual(["system-prompt.md"]);
+      expect(stable(second.parts).map(({ name, text }) => ({ name, text }))).toEqual([{ name: "system-prompt.md", text: "KEPT" }]);
       expect(volatile(second.parts).map(({ name, text }) => ({ name, text }))).toEqual([{ name: "message", text: "go on" }]);
     },
     HOST_TEST_TIMEOUT_MS,

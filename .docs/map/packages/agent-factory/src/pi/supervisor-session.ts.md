@@ -5,13 +5,14 @@ What a Pi session without a task gets: factory notices, the waves widget, scouts
 A supervisor session is one in which a user and an agent direct the factory instead of working on a task. This module keeps it informed while work runs in the background: notices reach the agent, and a widget above the editor shows the running waves and agents. It ends when the session is given a task of its own.
 
 Consumes:
-- The notifier's looks, for notices and for the widget's data
+- The notifier's looks, for notices, the widget's data and errors
 - The session branch: the last assistant message's time and the cards still to be ruled on
 
 Provides:
 - The hooks the extension runs while the session holds no task, and the `/factory` verbs models, show and waves
 - The `/factory-defaults` command
 - The supervisor's `scout` tool and a `map_read` that starts hidden
+- Each distinct error message of the notifier shown to the user once per session start, on stderr without a UI
 
 Invariants:
 - A notice reaches the model only as its brief in a hidden message; the whole notice is a transcript entry Pi never sends to the model
@@ -19,9 +20,11 @@ Invariants:
 - Every look that delivers widget data replaces the widget's input object: the built tree and table are reused by the input's identity
 
 State:
-- In memory per session: the notifier, the widget's data, the tree and table built from it, its folding and size, and the spinner timer
+- In memory per session: the notifier, the errors shown, the widget's data, the tree and table built from it, its folding and size, and the spinner timer
 
 Facts:
+- The UI is read from Pi's context when the notifier starts: the context throws on access once the session is replaced
+- `shutdown` waits for the notifier's stop, which is bounded; `end` does not wait
 - The repository is resolved before the old notifier stops, so no wait lies between its stop and the new one's start
 - The brainstorm tools are registered at the end of the turn that opened the brainstorm, so the next model request has them
 - While a drawn line shows something working, a timer asks for a render every spinner frame (60 ms); the tree and agents table are built again only for a new look or a new second

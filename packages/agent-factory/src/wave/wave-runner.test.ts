@@ -1,7 +1,8 @@
 /**
  * The wave runner over real git repos in a temp dir: the wave's tasks are records whose sessions say `done`, their
- * work commits on the wave's central branch, and the reviewer is a fake `pi` on PATH (`--mode json`, an approving `submit_verdict`
- * call). `runWave` runs in this process; the poke tests start real detached runners.
+ * work commits on the wave's central branch. `runWave` and the approving reviewer run in this process
+ * (`in-process-agents-test-kit.ts`); the tests that call `isolated` start real detached runners, whose reviewer is the
+ * fake `pi` in a real host.
  */
 import { describe, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -18,7 +19,9 @@ import { BRANCH, caseDir, commit, declaration, expectLandedAsOne, getWave, holdi
 import type { WaveView } from "../answers.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
+import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
+useInProcessAgents();
 const runners = useInProcessRunners();
 const test = useWaveFixture();
 

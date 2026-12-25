@@ -36,8 +36,10 @@ def serve(port, body_of):
     while True:
         connection, _ = listener.accept()
         with connection:
-            path = connection.recv(65536).split()[1].decode()
-            body = body_of(path)
+            request = connection.recv(65536).split()
+            if not request:  # connected and left
+                continue
+            body = body_of(request[1].decode())
             status = "404 Not Found" if body is None else "200 OK"
             connection.sendall(f"HTTP/1.0 {status}\\r\\n\\r\\n".encode() + (body or b""))
 """
@@ -60,10 +62,15 @@ def _server(code: str, port: str) -> list[str]:
     return [sys.executable, "-S", "-c", code, port]
 
 
+def file_server(port: str) -> list[str]:
+    """The command of a server of the files in its working directory."""
+    return _server(FILES, port)
+
+
 SECTION: dict[str, Any] = {
     "processes": [
         {
-            "name": "web", "argv": _server(FILES, "{port.web}"), "ready_url": "http://127.0.0.1:{port.web}/page.txt",
+            "name": "web", "argv": file_server("{port.web}"), "ready_url": "http://127.0.0.1:{port.web}/page.txt",
             "keeps_running": True, "restart_on": [],
         },
         {

@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - A task run that returns once the task rests, its command was refused or the runner is stopped, with the inbox's messages sent meanwhile
-- The same `factory-*` entries in the session file that a Pi coder leaves, but for the request to report after much output (`factory-output-report`), which a thread is not sent
+- The same `factory-*` entries in the session file that a Pi coder leaves, but for the request to report after much output (`factory-output-report`), which a thread is not sent, and with each message taken as a `factory-message` entry, which on Pi is a user message of the session
 - The Pi-shaped events of each ended run for the runner, with its usage when the run completed and reported one
 
 Invariants:
@@ -19,6 +19,7 @@ Invariants:
 - A session keeps one thread for all its runs; a new one starts only when the engine no longer has the old one
 - The outbox is drained before a round's steps, so a coder's question makes the task wait instead of ending the round
 - The inbox offset is stored before its lines are sent, so no line goes out twice
+- Only texts that came in as messages are logged as `factory-message`: in the thread the factory's own deliveries are user items too, so the transcript cannot tell them apart
 
 State:
 - The session file holds the factory's entries, never the thread's transcript
@@ -35,6 +36,7 @@ Facts:
 - `coder.role.md` is loaded for a documenter too; the factory's system parts that the role file lacks go into the briefing
 - Model, thinking level and places are set at the thread's start only; later messages do not resolve places again
 - A message that arrives at a run's end becomes that run's continuation, unless the coder asked a question in that run: then it stays in memory. One during a run is steered into it
+- A message still waiting when a round's steps would rest or merge the task opens a message round instead, unless the round was cancelled
 
 ## Directory
 

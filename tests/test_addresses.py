@@ -33,8 +33,14 @@ def test_shell_and_python_give_the_same_address(section: str, entry: str):
     expected = address(section, entry)
 
     assert shell_address(section, entry).stdout == f"{expected.host}:{expected.port}\n"
-    assert shell_address(section, entry, "host").stdout == f"{expected.host}\n"
-    assert shell_address(section, entry, "port").stdout == f"{expected.port}\n"
+
+
+def test_shell_gives_the_host_or_the_port_alone():
+    # The one entry whose host is not the default loopback address.
+    expected = address("production", "postgres")
+
+    assert shell_address("production", "postgres", "host").stdout == f"{expected.host}\n"
+    assert shell_address("production", "postgres", "port").stdout == f"{expected.port}\n"
 
 
 @pytest.mark.parametrize(

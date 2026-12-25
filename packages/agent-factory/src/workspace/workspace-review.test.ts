@@ -1,4 +1,8 @@
-import { expect, test } from "bun:test";
+/**
+ * The review of a workspace, through the actions a client calls. What the reviewer answers, a failed one and a stopped
+ * runner run the fake `pi`; the tests of the review around it stand in for the reviewer's run (`useStandInReviewer`).
+ */
+import { expect, onTestFinished, spyOn, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { WorkspaceView } from "../answers.ts";
@@ -7,6 +11,7 @@ import { lockHeld } from "../base/lock.ts";
 import { stopJob } from "../base/job.ts";
 import { registerRepo } from "../base/settings.ts";
 import { caseDir, git, makeRepo, noted, until, useCoreFixture } from "../task/core-test-kit.ts";
+import * as reviewer from "../task/reviewer.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
 import { reviewJob } from "./workspace-review.ts";
 import { announceSession } from "./workspace-turns.ts";
@@ -18,6 +23,19 @@ useCoreFixture();
 const REVIEW_TEST_TIMEOUT_MS = 60_000;
 /** What the fake reviewer's one message costs. */
 const FAKE_REVIEW_COST = 0.5;
+
+/** Until the test ends, the reviewer approves without a `pi`, once `ended` resolves; answers its runs' inputs. */
+function useStandInReviewer(ended: Promise<void> = Promise.resolve()): reviewer.ReviewerLaunch[] {
+  const launches: reviewer.ReviewerLaunch[] = [];
+  const standIn = spyOn(reviewer, "runReviewer").mockImplementation(async (launch) => {
+    launches.push(launch);
+    await ended;
+    const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
+    return { status: "ok", findings: [], uiChecks: [], sessionId: launch.sessionId, sessionFile: null, agent: launch.agent, usage, wallMs: 0, edited: [] };
+  });
+  onTestFinished(() => standIn.mockRestore());
+  return launches;
+}
 
 /** A workspace with open work: a tracked file changed and a new file, neither committed. */
 async function workspaceWithOpenWork(): Promise<WorkspaceView> {
@@ -48,22 +66,22 @@ async function reviewEnded(workspace: WorkspaceView): Promise<WorkspaceView> {
   return callAction("workspaces.get", { id: workspace.id });
 }
 
-test.each([
-  ["reject", { state: "done", verdict: "changes", findings: ["x.txt:1 major: x is wrong", "x.txt minor: style"] }],
-  ["approve", { state: "done", verdict: "approve", findings: [] }],
-])(
-  "a review whose reviewer answers %s ends done with its findings as lines, the worktree unchanged and its cost counted",
-  async (verdict, review) => {
-    process.env.FAKE_VERDICT_wave = verdict;
+test(
+  "a review whose reviewer rejects, then one whose reviewer approves, ends done with its findings as lines, the worktree unchanged and its cost counted",
+  async () => {
+    process.env.FAKE_VERDICT_wave = "reject approve";
     const workspace = await workspaceWithOpenWork();
     const before = worktreeState(workspace.path!);
 
-    const view = await reviewed(workspace);
-
-    expect(view).toMatchObject({ state: "open", review });
-    expect(view.cost).toBeCloseTo(FAKE_REVIEW_COST);
-    expect(worktreeState(workspace.path!)).toBe(before);
+    const rejected = await reviewed(workspace);
+    expect(rejected).toMatchObject({ state: "open", review: { state: "done", verdict: "changes", findings: ["x.txt:1 major: x is wrong", "x.txt minor: style"] } });
+    expect(rejected.cost).toBeCloseTo(FAKE_REVIEW_COST);
     expect(noted<{ diff: string }>("reviewed")[0].diff).toContain("new.txt");
+
+    const approved = await reviewed(workspace);
+    expect(approved).toMatchObject({ state: "open", review: { state: "done", verdict: "approve", findings: [] } });
+    expect(approved.cost).toBeCloseTo(2 * FAKE_REVIEW_COST);
+    expect(worktreeState(workspace.path!)).toBe(before);
   },
   REVIEW_TEST_TIMEOUT_MS,
 );
@@ -71,13 +89,16 @@ test.each([
 test(
   "a target that moved during the review reaches the workspace once the review ended",
   async () => {
-    process.env.FAKE_VERDICT_wave = "approve";
+    const verdict = Promise.withResolvers<void>();
+    const reviews = useStandInReviewer(verdict.promise);
     const workspace = await workspaceWithOpenWork();
     await announceSession(await findWorkspace(workspace.id));
     await callAction("workspaces.review", { id: workspace.id });
+    await until(() => reviews.length > 0, REVIEW_TEST_TIMEOUT_MS);
     writeFileSync(join(workspace.repo, "moved.txt"), "moved\n");
     git(workspace.repo, "add", "moved.txt");
     git(workspace.repo, "commit", "--quiet", "-m", "move main");
+    verdict.resolve();
 
     await until(() => existsSync(join(workspace.path!, "moved.txt")), REVIEW_TEST_TIMEOUT_MS);
     expect((await findWorkspace(workspace.id)).state).toBe("open");
@@ -88,19 +109,19 @@ test(
 test(
   "an approved workspace is reviewed again only once its files or its target changed",
   async () => {
-    process.env.FAKE_VERDICT_wave = "approve";
+    const reviews = useStandInReviewer();
     const workspace = await workspaceWithOpenWork();
     await reviewed(workspace);
 
     const again = await callAction("workspaces.review", { id: workspace.id });
     expect(again).toMatchObject({ state: "open", review: { state: "done", verdict: "approve" } });
-    expect(noted("reviewed")).toHaveLength(1);
+    expect(reviews).toHaveLength(1);
 
     writeFileSync(join(workspace.path!, "new.txt"), "changed\n");
     await reviewed(workspace);
     git(workspace.repo, "commit", "--quiet", "--allow-empty", "-m", "move main");
     await reviewed(workspace);
-    expect(noted("reviewed")).toHaveLength(3);
+    expect(reviews).toHaveLength(3);
   },
   REVIEW_TEST_TIMEOUT_MS,
 );
@@ -114,6 +135,7 @@ test.each([
 ])(
   "a review with %s: the reviewer and the view, running and done, carry exactly the brief given",
   async (_name, brief, kept) => {
+    const reviews = useStandInReviewer();
     const workspace = await workspaceWithOpenWork();
 
     const started = await callAction("workspaces.review", { id: workspace.id, brief });
@@ -121,7 +143,7 @@ test.each([
 
     expect(started.review).toStrictEqual({ state: "running", ...kept });
     expect(ended.review).toStrictEqual({ state: "done", verdict: "approve", findings: [], ...kept });
-    expect(noted<{ prompt: string }>("reviewed")[0].prompt.includes(BRIEF)).toBe("brief" in kept);
+    expect(reviews[0]!.prompt.includes(BRIEF)).toBe("brief" in kept);
   },
   REVIEW_TEST_TIMEOUT_MS,
 );
@@ -165,14 +187,14 @@ test(
 test(
   "a review that ends while a sync left conflict markers keeps the state conflict, so no review starts on it",
   async () => {
-    const gate = join(caseDir, "review-gate");
-    process.env.FAKE_REVIEW_GATE = gate;
+    const verdict = Promise.withResolvers<void>();
+    const reviews = useStandInReviewer(verdict.promise);
     const workspace = await workspaceWithOpenWork();
     await callAction("workspaces.review", { id: workspace.id });
-    await until(() => noted<string>("reviewing").length > 0, REVIEW_TEST_TIMEOUT_MS);
+    await until(() => reviews.length > 0, REVIEW_TEST_TIMEOUT_MS);
     await updateWorkspace(workspace.id, (record) => ({ ...record, conflict: { files: ["new.txt"], target: record.target } }));
 
-    writeFileSync(gate, "");
+    verdict.resolve();
     await until(async () => (await findWorkspace(workspace.id)).state !== "reviewing", REVIEW_TEST_TIMEOUT_MS);
 
     expect((await findWorkspace(workspace.id)).state).toBe("conflict");
@@ -184,15 +206,15 @@ test(
 test(
   "a review of a workspace released meanwhile keeps it released and leaves no snapshot ref behind",
   async () => {
-    const gate = join(caseDir, "review-gate");
-    process.env.FAKE_REVIEW_GATE = gate;
+    const verdict = Promise.withResolvers<void>();
+    const reviews = useStandInReviewer(verdict.promise);
     const workspace = await workspaceWithOpenWork();
     await callAction("workspaces.review", { id: workspace.id });
-    await until(() => noted<string>("reviewing").length > 0, REVIEW_TEST_TIMEOUT_MS);
+    await until(() => reviews.length > 0, REVIEW_TEST_TIMEOUT_MS);
     expect(git(workspace.path!, "for-each-ref", "refs/factory/workspace-reviews")).not.toBe("");
 
     await callAction("workspaces.release", { id: workspace.id });
-    writeFileSync(gate, "");
+    verdict.resolve();
     await until(async () => !(await lockHeld(reviewJob.files(workspace.id).lock)), REVIEW_TEST_TIMEOUT_MS);
 
     expect(await findWorkspace(workspace.id)).toMatchObject({ state: "released", path: null });

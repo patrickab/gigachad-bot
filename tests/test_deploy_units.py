@@ -16,7 +16,7 @@ import socket
 import pytest
 
 from lib.addresses import address
-from tests.shell import REPOSITORY, bash_output, environment_with, fake_command, run_script
+from tests.shell import REPOSITORY, bash_output, environment_with, fake_address_reader, fake_command, run_script
 
 DEPLOY = REPOSITORY / "deploy"
 EXPLORER_DEPLOY = REPOSITORY / "packages/memory-store/ts/repo_map/deploy"
@@ -111,6 +111,7 @@ def test_backend_launcher_fails_unless_it_was_stopped(tmp_path: Path, backend: s
     # The launcher puts its own venv first on PATH
     binaries = checkout / ".venv/bin"
     binaries.mkdir(parents=True)
+    fake_address_reader(binaries)
     fake_command(binaries, "docker", "echo postgres\n")
     fake_command(binaries, "npm", "")
     fake_command(binaries, "curl", "")
