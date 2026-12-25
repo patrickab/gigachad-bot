@@ -14,6 +14,7 @@ Invariants:
 - A cursor resumes only the kind of event scope it came from (one session, or all)
 - The all-sessions event scope carries only session updates and deletions and the start and end of dialogs: a consumer of it hears of no item or turn event
 - Every dialog request is followed by exactly one dialog end, unless the engine's service ended in between
+- A session subscription without a cursor gets the session's still open dialogs after its live values, never an ended one; one with a cursor gets only the events after it, besides the live values
 - Every engine event about an item carries the whole item, not a delta
 - Live events (current activity, output of a running tool call) are in no replay; each replaces the value before it, and every value is `null` once the turn ended
 - `btw` (a side question) and `handoff` (the work as a value of a schema) add nothing to the conversation, and no tool runs for a `btw`
@@ -21,6 +22,9 @@ Invariants:
 - A session created with a `beforeTool` hook stays gated for life; `attachHooks` must give that hook exactly for such sessions
 - A file copied into the agent dir must not equal, contain or lie under a linked entry
 - After a read-only `moveSession`, no process started for the session can change the workspace until the next move; where that cannot be enforced the turn fails
+- `toolLimit` of a definition leaves a tool outside it neither declared to the model nor callable, from another tool's script too
+- Whether a session has `afterStep` is fixed at `createSession`, as for `beforeTool`
+- A `ToolDecision` allowance with `input` replaces the call's whole input
 
 Facts:
 - A session's summed usage counts only completed turns of the current conversation: turns removed by a rewind, the running turn and failed or interrupted turns are missing from it
@@ -39,6 +43,8 @@ Facts:
 - Ids are branded strings: one made from a plain string needs a cast
 - An unread injected context that a user's interrupt overtakes stays in the conversation only on harnesses with `idleContext`
 - A nested tool call can have `null` input and an empty output when the harness did not keep them
+- `modelRequests` and `resourceUsage` are declared here but the Pi engine does not build them: it refuses both as `unsupported`
+- A step held by `afterStep` has no time limit while a connection with the hook is there; when its connection ends and none attaches within a grace period, the turn ends `interrupted`
 
 ## Directory
 

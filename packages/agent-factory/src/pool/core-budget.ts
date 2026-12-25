@@ -33,8 +33,8 @@ import { factoryHome } from "../base/settings.ts";
 import { ifMissing, isBusy, writeAtomic } from "../base/util.ts";
 import { recordedSize } from "./core-sizes.ts";
 
-/** How long a waiter may be overtaken: from then on nothing younger starts where that would delay it. */
-export const OVERTAKING_LIMIT_MS = 10 * 60_000;
+const SUITE_OVERTAKING_LIMIT_MS = 60_000;
+const OVERTAKING_LIMIT_MS = 10 * 60_000;
 /** How often a waiting process looks again. */
 const POLL_MS = 1000;
 const LOCK_WAIT_MS = 60_000;
@@ -94,7 +94,7 @@ const bookableCores = ({ cores, reserved }: MachineBudget): number => Math.max(1
 /**
  * The waiting claims that may start now, each with the cores it gets.
  * - Checks, then merges, then agents, the oldest first within each; one that cannot start lets the next ones pass
- * - Nothing passes a claim that waited longer than `OVERTAKING_LIMIT_MS` where that would delay it, unless it is older
+ * - Nothing passes a claim that waited longer than its `overtakingLimitMs` where that would delay it, unless it is older
  */
 export function claimsToStart<Claim extends CoreClaim>(
   budget: MachineBudget,
@@ -104,7 +104,7 @@ export function claimsToStart<Claim extends CoreClaim>(
 ): Claim[] {
   const commandCores = bookableCores(budget);
   const queue = waiting.map((claim) => ({ ...claim, cores: Math.min(claim.cores, commandCores) })).sort(byTurn);
-  const overdue = queue.filter((claim) => nowMs - askedMs(claim) > OVERTAKING_LIMIT_MS);
+  const overdue = queue.filter((claim) => nowMs - askedMs(claim) > overtakingLimitMs(claim.use));
   const starting: Claim[] = [];
   for (const claim of queue) {
     const holding = [...held, ...starting];
@@ -116,6 +116,11 @@ export function claimsToStart<Claim extends CoreClaim>(
     if (!isDelaying) starting.push(claim);
   }
   return starting;
+}
+
+/** How long a claim may be overtaken. A suite's is short: it needs many cores free at once, which small commands keep taking. */
+export function overtakingLimitMs(use: CoreRequest["use"]): number {
+  return use === "suite" ? SUITE_OVERTAKING_LIMIT_MS : OVERTAKING_LIMIT_MS;
 }
 
 /** Whether `overdue` could start later than it can now if `claim` started before it. */

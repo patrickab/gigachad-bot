@@ -19,6 +19,7 @@ Invariants:
 - While a reply streams into a tab that is neither in front nor previewed, the chat keeps the messages it had; the reply's end and showing the tab bring the current ones
 - The tab's root stays unclipped, because a surface under the sidebar reaches left of it; the app's frame clips
 - The surface's parent is the main area and the main area's parent is the tab's root: `WorkspaceSurface.tsx` measures both to run a canvas under the sidebars
+- The overlay of a picked file stays mounted while the file is open, also in a hidden tab: unmounting the editor drops its unsaved text. Whatever it mounts gates its window and document listeners on the tab in front
 
 State:
 - The picked folder, the launch waiting for the Pi tab and the notice of a refused first message, in component state

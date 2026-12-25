@@ -47,7 +47,7 @@ A program connects through `index.ts`; the client starts the service if none run
 | [`shellDescriptionExtension.ts`](pi/shellDescriptionExtension.ts.md) | Pi extension of the Pi engine, loaded into every Pi process the service starts: Pi's `bash` tool with one more input,… |
 | [`structuredOutput.ts`](pi/structuredOutput.ts.md)                   | Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer. |
 | [`toolHookExtension.ts`](pi/toolHookExtension.ts.md)                 | Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook. |
-| [`transcriptItems.ts`](pi/transcriptItems.ts.md)                     | Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming. |
+| [`transcriptItems.ts`](pi/transcriptItems.ts.md)                     | Turns a Pi conversation into turns, transcript items and model requests, alike for stored files and live streaming. |
 
 ## Entry points
 

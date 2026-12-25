@@ -1,14 +1,15 @@
 # `src/frontend/features/mobile/sessions/SessionList.tsx`
 
-The phone's start list: agent sessions and chats together, newest first, with a search over their content.
+The phone's start list: agent sessions and chats together, newest first, with a search by content, title and folder.
 
 Consumes:
 - The live agent session rows and statuses shared with the desktop
 - The list of all chats, which the backend does not push
-- The server's content searches over threads and chats
+- The combined search over threads and chats
 
 Provides:
 - Links into the phone's thread and chat pages
+- Archived agent sessions show in search results only, where their row menu restores them
 
 State:
 - Chats, their load error and the search text, in component state

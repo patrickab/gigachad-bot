@@ -176,9 +176,9 @@ Every gate step, `factory slot` and `factory borrow` command books cores from on
 - **Uses**: `check` a step of `gates`; `suite` the other steps of a wave's or plan's landing and of a proof; `probe` those of a task's merge, and `factory slot` without `--use`; `measurement` runs with no other booked command beside it
 - **Limit**: the CPU quota of a systemd user scope, also for a command started with `XDG_RUNTIME_DIR` unset or empty (then `/run/user/<uid>` is tried). Without a reachable user manager, `systemd-run` or the kernel's CPU controller the command still books, waits and gets `FACTORY_TEST_JOBS`, but nothing stops it from using more cores; `factory slot` and `factory borrow` then say so on stderr when it ended, a gate step only in its `command` fact (`limited: false`)
 - `--use <use>` counts only as the first argument of `factory slot`; `--use=<use>` is not supported
-- **Order**: checks, then merges, then agents, the oldest first in each. A later one passes only on cores those ahead cannot use now, and not where it would delay an older one that waited over 10 minutes
+- **Order**: checks, then merges, then agents, the oldest first in each. A later one passes only on cores those ahead cannot use now, and not where it would delay an older one that waited over 1 minute (a suite) or 10 minutes (any other command)
 - **Grants**: every waiting process looks once a second and gives cores to all waiters that may start, not only to its own; no daemon. One that dies while granting is replaced by the next look, and what it granted counts as held
-- **Waiters of older releases** (a session keeps its release until it is reloaded) take no grants: they start themselves by their own rule and hold up nobody, so newer waiters may pass them, also after 10 minutes
+- **Waiters of older releases** (a session keeps its release until it is reloaded) take no grants: they start themselves by their own rule and hold up nobody, so newer waiters may pass them, also past that wait
 - **Browsers** book nothing and take no cores from commands: a CPU quota limits each to 2 cores, all together to 4
 
 ## Install

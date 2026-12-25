@@ -1,8 +1,8 @@
 # `src/frontend/features/mobile/sessions`
 
-The phone's start list: agent sessions and chats in one list, newest first, searchable by content.
+The phone's start list: agent sessions and chats in one list, newest first, searchable and with actions per row.
 
-Agent sessions and chats come from separate sources, and this directory merges them into one kind of row that links to the phone's thread or chat page. Agent sessions arrive live, as on the desktop; the backend does not push chats, so they are read when the list opens and again when the app returns to the foreground. A search asks the backend's thread search and chat search at once and fails as a whole if either fails.
+Agent sessions and chats come from separate sources, and this directory merges them into one kind of row that links to the phone's thread or chat page. Agent sessions arrive live, as on the desktop; the backend does not push chats, so they are read when the list opens and again when the app returns to the foreground. A search finds agent sessions by content, title and folder and chats through the chat search; archived sessions show only there. Above the list stand the decisions agents wait for, and each row's menu opens the session's actions.
 
 ## Where to change
 
@@ -19,7 +19,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 | ------------------------------------------------------ | --- |
 | [`OpenAsks.tsx`](sessions/OpenAsks.tsx.md)             | The decisions agents wait for (contract decision-asks-api), above the phone's sessions: each question opens a sheet… |
 | [`SessionActions.tsx`](sessions/SessionActions.tsx.md) | The actions on one session as the rows of a bottom sheet: pin, archive and delete an agent session (sessions list and… |
-| [`SessionList.tsx`](sessions/SessionList.tsx.md)       | The phone's start list: agent sessions and chats together, newest first, with a search over their content. |
+| [`SessionList.tsx`](sessions/SessionList.tsx.md)       | The phone's start list: agent sessions and chats together, newest first, with a search by content, title and folder. |
 | [`sessionEntries.ts`](sessions/sessionEntries.ts.md)   | Merges agent sessions, chats and search hits into the one list the phone shows. |
 
 ## Imports from
