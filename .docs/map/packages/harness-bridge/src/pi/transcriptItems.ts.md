@@ -77,23 +77,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TURN_MARKER_TYPE`](#interface-TURN_MARKER_TYPE) | constant | ×4 | ×4 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:83` |
-| [`readConversation`](#interface-readConversation) | function | ×4 | ×6 | The conversation of a session file's active branch, root first. | `packages/harness-bridge/src/pi/transcriptItems.ts:407-417` |
-| [`TURN_LEFT_WITHOUT_END`](#interface-TURN_LEFT_WITHOUT_END) | constant | ×3 | ×3 | The result of a turn without an end that no process runs any more. | `packages/harness-bridge/src/pi/transcriptItems.ts:95-99` |
-| [`Conversation`](#interface-Conversation) | class | ×2 | ×4 | A session's conversation fed message by message: its turns, items, context tokens and images. | `packages/harness-bridge/src/pi/transcriptItems.ts:131-404` |
-| [`addUsage`](#interface-addUsage) | function | ×2 | ×4 | Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it. | `packages/harness-bridge/src/pi/transcriptItems.ts:497-504` |
-| [`INJECTED_CONTEXT_TYPE`](#interface-INJECTED_CONTEXT_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:85` |
-| [`TURN_HANDLED_TYPE`](#interface-TURN_HANDLED_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:86` |
-| [`TURN_HANDLED_WITHOUT_RUN`](#interface-TURN_HANDLED_WITHOUT_RUN) | constant | ×1 | ×1 | The result of a turn whose message Pi handled without a run: nothing ran, so nothing was used. | `packages/harness-bridge/src/pi/transcriptItems.ts:89-92` |
-| [`contextTokensOf`](#interface-contextTokensOf) | function | ×1 | ×1 | The context size a message's usage stands for, as Pi computes it. | `packages/harness-bridge/src/pi/transcriptItems.ts:513-515` |
-| [`messageAt`](#interface-messageAt) | function | ×1 | ×2 | The `at` of a message's items: its own `timestamp` as ISO 8601. | `packages/harness-bridge/src/pi/transcriptItems.ts:420-422` |
-| [`transcriptPage`](#interface-transcriptPage) | function | ×1 | ×1 | One page of `items`; a `Cursor` is the decimal offset of the page's first item. | `packages/harness-bridge/src/pi/transcriptItems.ts:425-430` |
-| [`STEER_MARK_TYPE`](#interface-STEER_MARK_TYPE) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:84` |
-| [`Turn`](#interface-Turn) | type | ×0 | ×0 | `result`: `undefined` while the turn has no end in the conversation. | `packages/harness-bridge/src/pi/transcriptItems.ts:107` |
+| [`TURN_MARKER_TYPE`](#interface-TURN_MARKER_TYPE) | constant | ×4 | ×4 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:92` |
+| [`readConversation`](#interface-readConversation) | function | ×4 | ×6 | The conversation of a session file's active branch, root first. | `packages/harness-bridge/src/pi/transcriptItems.ts:465-475` |
+| [`TURN_LEFT_WITHOUT_END`](#interface-TURN_LEFT_WITHOUT_END) | constant | ×3 | ×3 | The result of a turn without an end that no process runs any more. | `packages/harness-bridge/src/pi/transcriptItems.ts:105-109` |
+| [`Conversation`](#interface-Conversation) | class | ×2 | ×4 | A session's conversation fed message by message: its turns, items, context tokens and images. | `packages/harness-bridge/src/pi/transcriptItems.ts:153-462` |
+| [`addUsage`](#interface-addUsage) | function | ×2 | ×4 | Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it. | `packages/harness-bridge/src/pi/transcriptItems.ts:587-594` |
+| [`INJECTED_CONTEXT_TYPE`](#interface-INJECTED_CONTEXT_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:94` |
+| [`STEP_STOP_TYPE`](#interface-STEP_STOP_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:96` |
+| [`TURN_HANDLED_TYPE`](#interface-TURN_HANDLED_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:95` |
+| [`TURN_HANDLED_WITHOUT_RUN`](#interface-TURN_HANDLED_WITHOUT_RUN) | constant | ×1 | ×1 | The result of a turn whose message Pi handled without a run: nothing ran, so nothing was used. | `packages/harness-bridge/src/pi/transcriptItems.ts:99-102` |
+| [`contextTokensOf`](#interface-contextTokensOf) | function | ×1 | ×1 | The context size a message's usage stands for, as Pi computes it. | `packages/harness-bridge/src/pi/transcriptItems.ts:603-605` |
+| [`messageAt`](#interface-messageAt) | function | ×1 | ×2 | The `at` of a message's items: its own `timestamp` as ISO 8601. | `packages/harness-bridge/src/pi/transcriptItems.ts:478-480` |
+| [`transcriptPage`](#interface-transcriptPage) | function | ×1 | ×1 | One page of `items`; a `Cursor` is the decimal offset of the page's first item. | `packages/harness-bridge/src/pi/transcriptItems.ts:483-488` |
+| [`STEER_MARK_TYPE`](#interface-STEER_MARK_TYPE) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:93` |
+| [`Turn`](#interface-Turn) | type | ×0 | ×0 | `result`: `undefined` while the turn has no end in the conversation. | `packages/harness-bridge/src/pi/transcriptItems.ts:127` |
 
 <a id="interface-TURN_MARKER_TYPE"></a>
 
-**`TURN_MARKER_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:83` · constant · ×4 files · ×4 uses
+**`TURN_MARKER_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:92` · constant · ×4 files · ×4 uses
 
 ```ts
 export const TURN_MARKER_TYPE
@@ -101,7 +102,7 @@ export const TURN_MARKER_TYPE
 
 <a id="interface-readConversation"></a>
 
-**`readConversation`** · `packages/harness-bridge/src/pi/transcriptItems.ts:407-417` · function · ×4 files · ×6 uses
+**`readConversation`** · `packages/harness-bridge/src/pi/transcriptItems.ts:465-475` · function · ×4 files · ×6 uses
 
 ```ts
 export function readConversation(session: SessionId, branch: readonly PiEntry[]): Conversation
@@ -111,7 +112,7 @@ The conversation of a session file's active branch, root first.
 
 <a id="interface-TURN_LEFT_WITHOUT_END"></a>
 
-**`TURN_LEFT_WITHOUT_END`** · `packages/harness-bridge/src/pi/transcriptItems.ts:95-99` · constant · ×3 files · ×3 uses
+**`TURN_LEFT_WITHOUT_END`** · `packages/harness-bridge/src/pi/transcriptItems.ts:105-109` · constant · ×3 files · ×3 uses
 
 ```ts
 export const TURN_LEFT_WITHOUT_END: TurnResult
@@ -121,7 +122,7 @@ The result of a turn without an end that no process runs any more.
 
 <a id="interface-Conversation"></a>
 
-**`Conversation`** · `packages/harness-bridge/src/pi/transcriptItems.ts:131-404` · class · ×2 files · ×4 uses
+**`Conversation`** · `packages/harness-bridge/src/pi/transcriptItems.ts:153-462` · class · ×2 files · ×4 uses
 
 ```ts
 export class Conversation
@@ -131,7 +132,7 @@ A session's conversation fed message by message: its turns, items, context token
 
 <a id="interface-addUsage"></a>
 
-**`addUsage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:497-504` · function · ×2 files · ×4 uses
+**`addUsage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:587-594` · function · ×2 files · ×4 uses
 
 ```ts
 export function addUsage(sum: TurnUsage, usage: PiUsage): void
@@ -141,15 +142,23 @@ Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as
 
 <a id="interface-INJECTED_CONTEXT_TYPE"></a>
 
-**`INJECTED_CONTEXT_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:85` · constant · ×1 files · ×1 uses
+**`INJECTED_CONTEXT_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:94` · constant · ×1 files · ×1 uses
 
 ```ts
 export const INJECTED_CONTEXT_TYPE
 ```
 
+<a id="interface-STEP_STOP_TYPE"></a>
+
+**`STEP_STOP_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:96` · constant · ×1 files · ×1 uses
+
+```ts
+export const STEP_STOP_TYPE
+```
+
 <a id="interface-TURN_HANDLED_TYPE"></a>
 
-**`TURN_HANDLED_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:86` · constant · ×1 files · ×1 uses
+**`TURN_HANDLED_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:95` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TURN_HANDLED_TYPE
@@ -157,7 +166,7 @@ export const TURN_HANDLED_TYPE
 
 <a id="interface-TURN_HANDLED_WITHOUT_RUN"></a>
 
-**`TURN_HANDLED_WITHOUT_RUN`** · `packages/harness-bridge/src/pi/transcriptItems.ts:89-92` · constant · ×1 files · ×1 uses
+**`TURN_HANDLED_WITHOUT_RUN`** · `packages/harness-bridge/src/pi/transcriptItems.ts:99-102` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TURN_HANDLED_WITHOUT_RUN: TurnResult
@@ -167,7 +176,7 @@ The result of a turn whose message Pi handled without a run: nothing ran, so not
 
 <a id="interface-contextTokensOf"></a>
 
-**`contextTokensOf`** · `packages/harness-bridge/src/pi/transcriptItems.ts:513-515` · function · ×1 files · ×1 uses
+**`contextTokensOf`** · `packages/harness-bridge/src/pi/transcriptItems.ts:603-605` · function · ×1 files · ×1 uses
 
 ```ts
 export function contextTokensOf(usage: PiUsage): number
@@ -177,7 +186,7 @@ The context size a message's usage stands for, as Pi computes it.
 
 <a id="interface-messageAt"></a>
 
-**`messageAt`** · `packages/harness-bridge/src/pi/transcriptItems.ts:420-422` · function · ×1 files · ×2 uses
+**`messageAt`** · `packages/harness-bridge/src/pi/transcriptItems.ts:478-480` · function · ×1 files · ×2 uses
 
 ```ts
 export function messageAt(message: PiMessage): string
@@ -187,7 +196,7 @@ The `at` of a message's items: its own `timestamp` as ISO 8601.
 
 <a id="interface-transcriptPage"></a>
 
-**`transcriptPage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:425-430` · function · ×1 files · ×1 uses
+**`transcriptPage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:483-488` · function · ×1 files · ×1 uses
 
 ```ts
 export function transcriptPage(
@@ -200,7 +209,7 @@ One page of `items`; a `Cursor` is the decimal offset of the page's first item.
 
 <a id="interface-STEER_MARK_TYPE"></a>
 
-**`STEER_MARK_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:84` · constant · ×0 files · ×0 uses
+**`STEER_MARK_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:93` · constant · ×0 files · ×0 uses
 
 ```ts
 export const STEER_MARK_TYPE
@@ -208,7 +217,7 @@ export const STEER_MARK_TYPE
 
 <a id="interface-Turn"></a>
 
-**`Turn`** · `packages/harness-bridge/src/pi/transcriptItems.ts:107` · type · ×0 files · ×0 uses
+**`Turn`** · `packages/harness-bridge/src/pi/transcriptItems.ts:127` · type · ×0 files · ×0 uses
 
 ```ts
 export type Turn

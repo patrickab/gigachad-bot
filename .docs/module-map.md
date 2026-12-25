@@ -179,14 +179,15 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── package.json                          Package manifest of the agent factory: its command, library entries, Pi extension, scripts and dependencies.
 │   │   ├── roles/                                Role files of the factory's agents: the prompt, the tools and the answer format each kind of agent works with.
 │   │   │   ├── architect.role.md                 Prompt, tools and answer format of the architect, the agent that defines the interfaces between a plan's parts.
-│   │   │   ├── coder.role.md                     Sets up the coding and documentation agents when they run as engine threads: their tools and a short opening prompt.
+│   │   │   ├── coder.role.md                     Sets up the coding and documentation agents when they run as engine threads: the tools they are given.
 │   │   │   ├── committer.role.md                 Prompt, tools and answer format of the agent that writes the commit message for a change someone else made.
 │   │   │   ├── orchestrator.role.md              Prompt, tools and answer format of the orchestrator, the agent that splits a wave's goal into tasks for coders.
 │   │   │   ├── read-only-shell.md                Shared prompt fragment telling agents that may only read how they are allowed to use their shell.
 │   │   │   ├── reviewer.role.md                  Prompt, tools and verdict format of the reviewer, the agent that judges a change before it may merge.
 │   │   │   └── scout.role.md                     Prompt, tools and report format of the scout, the read-only agent that explores code to answer one question.
-│   │   ├── scripts/                              Developer and one-time commands of the agent factory: sample answers, tool sizes, supervisor cost, moving old data.
+│   │   ├── scripts/                              Developer commands of the agent factory: sample answers, costs, comparing Pi with threads, moving old data.
 │   │   │   ├── answer-samples.ts                 Regenerates the published sample answers of the factory and the record of their shapes.
+│   │   │   ├── compare-ways.ts                   Runs the same small plan with agents as Pi processes and as engine threads, with real models, and compares the two from…
 │   │   │   ├── measure-looks.ts                  Measures what a supervisor costs with the factory at a given root: builds a store of the size of a real one, runs that…
 │   │   │   ├── migrate-task-starts.ts            One-time script that moves the start commands of old task records into files of their own.
 │   │   │   └── tool-sizes.ts                     Prints how much text each agent role's tool definitions take up, as a markdown report.
@@ -223,12 +224,14 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── map-use.ts                    Logs, per plan, how agents were given, read and wrote the repository map, and keeps the plan's map report.
 │   │   │   │   ├── metrics.ts                    Computes the costs, times and counts the factory shows about its agent runs, tasks, waves and plans.
 │   │   │   │   ├── prompts.ts                    Holds the factory's own prompt texts: the rules for each agent role and the scout's report format.
-│   │   │   │   ├── role-child.ts                 Runs the read-only agents (reviewer, orchestrator, architect, scout, committer) and returns how each run ended.
+│   │   │   │   ├── role-child.ts                 Runs the read-only agents (reviewer, orchestrator, architect, scout, committer) and decides how every agent runs.
 │   │   │   │   ├── scout-runner.ts               Background process that carries out one scout: waits its turn, runs the agent and saves its report.
 │   │   │   │   ├── scout-test-kit.ts             Test helper that fakes scouts, the factory's read-only exploring agents, without starting a real agent
 │   │   │   │   ├── scouts.ts                     Starts, tracks, cancels and reads scouts, the read-only agents that explore a repository and update its map.
 │   │   │   │   ├── session-figures.ts            Counts what an agent's session used and did: tokens, turns, tool calls, failures, and where its time and rounds went.
-│   │   │   │   ├── thread-transcript.ts          Presents an agent engine thread as if it were a Pi session, so all readers handle both the same way.
+│   │   │   │   ├── thread-agent.ts               What a factory agent run as an engine thread starts with (contract factory-thread-agents): what its Pi process gets, in…
+│   │   │   │   ├── thread-transcript.ts          Presents an agent engine thread as a Pi session, stored or while it runs, so readers handle both the same way.
+│   │   │   │   ├── tool-failures.ts              Tool calls that ended in an error, recorded by every agent's pi (`recordToolFailures`: `pi/factory-agent.ts` for the…
 │   │   │   │   ├── tool-server-runner.ts         Background process, one per machine, that serves the factory's tools to agent threads and to supervisor threads.
 │   │   │   │   ├── tool-server.ts                Client of the machine-wide tool server: starts it when needed and grants or revokes a thread's access to factory tools.
 │   │   │   │   └── wave-flow.ts                  Works out how well a wave used its time: coders running in parallel, the longest chain of dependent tasks, idle time.
@@ -260,6 +263,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── spawn.ts                      Starts and stops the factory's background processes so that they survive their caller, and limits its browsers' CPU use.
 │   │   │   │   ├── store-test-kit.ts             Test helper that fills and reads memory stores directly on disk.
 │   │   │   │   ├── store.ts                      The factory's access to memory stores, where plans, briefs and their facts are kept.
+│   │   │   │   ├── thread-record.ts              Where the record of an engine thread lies (contract factory-thread-agents): the path alone, for its writer…
 │   │   │   │   └── util.ts                       Small helpers shared by the whole factory: its error type, id lookup, text formatting and usage sums.
 │   │   │   ├── central/                          Defines the long-lived branch on which a plan, wave or chat collects its work, and the rules in which they differ.
 │   │   │   │   ├── central-test-kit.ts           Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three…
@@ -284,7 +288,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── defaults-command.ts           The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from
 │   │   │   │   ├── factory-agent.ts              The first Pi extension of every factory agent: turns one Pi process into whichever role is assigned to it
 │   │   │   │   ├── feedback-tool.ts              The tool with which factory agents report problems that cost them time or context
-│   │   │   │   ├── git-tool.ts                   A read-only git tool for agents that explore code, and the rule deciding which git commands only read
+│   │   │   │   ├── git-tool.ts                   A read-only git tool for agents that explore code and must not alter its history.
 │   │   │   │   ├── index.ts                      The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks
 │   │   │   │   ├── map-tools.ts                  The tools with which agents read and write the repository's map of directory overviews and file notes
 │   │   │   │   ├── notifier.ts                   Watches the factory's records and delivers news of tasks, waves and scouts to the session that started them
@@ -297,6 +301,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── task-detail-tui.ts            The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail
 │   │   │   │   ├── task-session.ts               Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge
 │   │   │   │   ├── test-preload.ts               Makes tests start faster by loading a few large libraries only when one of their functions is called
+│   │   │   │   ├── thread-shell.ts               The shell of a reading role's engine thread (contract factory-thread-agents): the extension its Pi loads ahead of the…
 │   │   │   │   ├── thread-supervisors.ts         Delivers factory notices to engine threads from outside their Pi process, as context added to the thread
 │   │   │   │   ├── tool.ts                       How agents' factory tool calls and the Pi modules run factory actions: each in a fresh CLI process, free of Pi
 │   │   │   │   └── workspace-session.ts          Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands
@@ -321,7 +326,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── sync-facts.ts                 Tells the shared branch sync what only plan and wave records know: open branches, landed commits, specifications served.
 │   │   │   │   └── work-graph.ts                 Builds the graph of a brainstorm's plans, waves and tasks: the state of each, what it waits for and its progress
 │   │   │   ├── pool/                             Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps.
-│   │   │   │   ├── agent-usage.ts                Measures how much CPU, memory and processes one agent run uses, and marks the agent as running meanwhile.
+│   │   │   │   ├── agent-usage.ts                Measures how much CPU, memory and processes one agent launch uses, and marks the agent as running meanwhile.
 │   │   │   │   ├── app-claims.ts                 Lets an agent claim, use and release a running copy of the app it works on, from the repository's app pool.
 │   │   │   │   ├── borrowed-folder.ts            Lends agents that only read a work folder with installed dependencies, for one command or one preview.
 │   │   │   │   ├── core-budget.ts                Shares the machine's processor cores among heavy commands: each waits its turn, then runs on the cores it booked.
@@ -345,8 +350,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── insights-summary.ts           The `summary` section of the `insights` answer: what stands out in the recent waves, said in words by fixed rules.
 │   │   │   │   ├── insights-task-times.ts        Computes where each task's time went (queue, model, tools, tests, review) and how much of its work was discarded.
 │   │   │   │   ├── insights.ts                   Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan.
-│   │   │   │   ├── plan-report.ts                Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary.
-│   │   │   │   └── tool-failures.ts              Records failed tool calls of the factory's Pi agents and the supervisor, and reads those logs back.
+│   │   │   │   └── plan-report.ts                Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary.
 │   │   │   ├── task/                             Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch.
 │   │   │   │   ├── commit-writer.ts              Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff.
 │   │   │   │   ├── commitmsg.ts                  Defines the rules for the factory's commit messages and changelog entries: format, limits, prompts, parsing, fallback.
@@ -482,15 +486,18 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── harnesses.ts                  Conformance tests for the engine's list of available harnesses, their models and capabilities.
 │   │   │   │   ├── index.ts                      The conformance test kit: registers every test suite an engine adapter must pass to count as compatible.
 │   │   │   │   ├── injectedContext.ts            Conformance tests for adding context to a session's agent that is not a user message.
+│   │   │   │   ├── modelRequests.ts              Conformance suite: model requests (`modelRequests`) on a harness with the capability; `capabilities.ts` checks the…
 │   │   │   │   ├── modelSwitch.ts                Conformance tests for changing a session's model and thinking level, also while a turn runs.
 │   │   │   │   ├── notices.ts                    Conformance tests that a warning, error or info notice from a harness shows as a notice in the transcript.
 │   │   │   │   ├── pendingMessages.ts            Conformance tests for messages waiting to be read: queued follow-ups and steers sent into a running turn.
 │   │   │   │   ├── removeTurn.ts                 Conformance tests for removing a turn, and every later one, from a session.
+│   │   │   │   ├── resourceUsage.ts              Conformance suite: resource usage (`resourceUsage`) on a harness with the capability; `capabilities.ts` checks the…
 │   │   │   │   ├── runHooks.ts                   Conformance tests for callbacks on a run: at its end, on token usage and before tool calls that can write.
 │   │   │   │   ├── sessionDeletion.ts            Conformance tests for deleting a session while a turn runs, and what must survive the deletion.
 │   │   │   │   ├── sessionListing.ts             Conformance tests for finding sessions: listing, paging, filtering, archiving, pinning and searching.
 │   │   │   │   ├── setAgent.ts                   Conformance tests for replacing the agent definition of an existing session.
 │   │   │   │   ├── statusItems.ts                Conformance tests for the status lines a harness sets, changes and clears in a session.
+│   │   │   │   ├── stepHooks.ts                  Conformance suite: the step hook (`RunHooks.afterStep`) on a harness with the capability `stepHooks`; `capabilities.ts`…
 │   │   │   │   ├── structuredOutput.ts           Conformance tests for turns that must answer with JSON matching a given schema.
 │   │   │   │   ├── subject.ts                    Defines what an engine adapter must supply to be conformance-tested, plus helpers all the suites share.
 │   │   │   │   ├── toolServer.ts                 Conformance tests that tools served by harness-bridge work end to end from inside an agent session.
@@ -514,8 +521,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── launch.ts                     Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources.
 │   │   │   │   ├── marks.ts                      Stores which Pi sessions are archived or pinned, in one file of the service's state dir.
 │   │   │   │   ├── piExtension.ts                Pi extension the service loads into its Pi processes to mark turns, inject context, rewind and ask side questions.
-│   │   │   │   ├── piProcess.ts                  Runs one Pi process and talks to it: sends JSON commands, matches responses, passes on events, shuts it down.
-│   │   │   │   ├── runHooks.ts                   Runs a program's callbacks on a Pi session: when a run ends, as usage grows, and before each tool call.
+│   │   │   │   ├── piProcess.ts                  Runs one Pi process: sends it JSON commands, passes on its events, measures its resource use and shuts it down.
+│   │   │   │   ├── runHooks.ts                   Runs a program's callbacks on a Pi session: at a run's end, as usage grows, before tool calls and between steps.
 │   │   │   │   ├── service/                      The background service that runs Pi agent sessions and serves them to applications over a local socket.
 │   │   │   │   │   ├── btw.ts                    Asks a Pi session's model a side question with the session's whole context, without adding to its conversation.
 │   │   │   │   │   ├── checkpoints.ts            Lists a session's checkpoints and cuts its conversation back to one, or to before a chosen turn.
@@ -530,8 +537,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── lifecycle.ts              Closes Pi processes that sit idle and cleans up after a crash of a Pi process or of the service.
 │   │   │   │   │   ├── liveProgress.ts           Tells clients what a running Pi session is doing right now and shows the output of tools still running.
 │   │   │   │   │   ├── liveSession.ts            Runs one session's Pi process: feeds it turns and turns its event stream into transcript events.
+│   │   │   │   │   ├── longPoll.ts               The wait of the service's long polls (`toolHooks.next`, `stepHooks.next`, `runUsage.next`): a poll waits until what it…
 │   │   │   │   │   ├── main.ts                   Starts the background service that runs Pi sessions, as a process of its own.
 │   │   │   │   │   ├── marks.ts                  Archives and pins sessions, or takes the mark off again.
+│   │   │   │   │   ├── modelRequests.ts          Operation group of `modelRequests` (capability `modelRequests`): a page of the requests of the session's conversation…
 │   │   │   │   │   ├── modelSwitch.ts            Changes a session's model and thinking level, also while a turn runs.
 │   │   │   │   │   ├── models.ts                 Knows which models Pi offers, with their context windows and thinking levels.
 │   │   │   │   │   ├── moveSession.ts            Moves an idle session to another working folder, writable or read-only.
@@ -540,6 +549,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── protocol.ts               Defines the messages the Pi service and its clients exchange over their socket.
 │   │   │   │   │   ├── recordedChange.ts         Makes a change that Pi records in the session file, such as a new model or name, through whoever may write the file.
 │   │   │   │   │   ├── rename.ts                 Operation group of a session's name: `rename` (capability `rename`).
+│   │   │   │   │   ├── resourceUsage.ts          Operation group of `resourceUsage` (capability `resourceUsage`): what a session's running Pi process and the processes…
 │   │   │   │   │   ├── runUsage.ts               Reports the tokens and cost of a running turn while it runs.
 │   │   │   │   │   ├── search.ts                 Finds the sessions whose conversation contains a text, newest first.
 │   │   │   │   │   ├── server.ts                 Serves the Pi service's clients over a local socket and gives session code its shared basics.
@@ -549,8 +559,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── sessions.ts               Holds the state of all Pi sessions: creates and lists them, runs their turns and owns their Pi processes.
 │   │   │   │   │   ├── setAgent.ts               Replaces a session's agent setup, such as its prompt and tools, for the Pi processes started from then on.
 │   │   │   │   │   ├── sourceFingerprint.ts      Computes a fingerprint of the Pi service's source files, by which a service running old code is recognised.
+│   │   │   │   │   ├── stepHooks.ts              Operation group of `RunHooks.afterStep` (capability `stepHooks`): which sessions have the hook, and the steps their Pi…
 │   │   │   │   │   ├── structuredOutput.ts       Declares that Pi sessions can answer a message in a requested output schema.
 │   │   │   │   │   ├── toolHooks.ts              Holds an agent's tool calls until a client allows or denies them.
+│   │   │   │   │   ├── toolLimit.ts              Operation group of `AgentDefinition.toolLimit` (capability `toolLimit`): the limit is part of the stored setup, which…
 │   │   │   │   │   ├── turnControl.ts            Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt.
 │   │   │   │   │   ├── usageMeters.ts            Answers the question for subscription usage meters: plain Pi has none.
 │   │   │   │   │   └── writerLock.ts             Makes those who write a session file under its lock take turns and refuses sessions open in another Pi.
@@ -792,7 +804,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── run-pi-engine.sh                              Starts the Pi engine: the long-lived service that holds the running coding-agent process of every thread.
 ├── run-preview-gate.sh                           Starts the shared preview gate, through which a browser reaches the app previews of factory tasks and sessions.
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
-├── scripts/                                      Maintenance commands for developers: set up or refill the development database, refresh copied factory types.
+├── scripts/                                      Maintenance and helper commands: the development database, machine settings and jobs, and the factory's copied types.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
 │   ├── machine-job.sh                            Runs a project's job in a `tmux` or `screen` session reserved by `src/lib/machines.py`, on another machine or on this…
 │   ├── machine-settings.sh                       Prints every setting of this machine, its effective value and where it comes from: one line `<entry> <value> <source>`…
@@ -1509,7 +1521,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── projects/                         A project's kanban board in a floating window, with cards in Backlog, Doing and Done.
 │   │   │   │   ├── LazyProjectDashboard.ts       Loads the project board only when it is first opened, to keep it out of the start page's bundle.
 │   │   │   │   └── ProjectDashboard.tsx          A project's kanban board in a floating window: add, move and delete cards in Backlog, Doing and Done.
-│   │   │   ├── settings/                         The app's settings: model and reasoning choice, model providers, system prompts, theme, server address, Pi packages.
+│   │   │   ├── settings/                         The app's settings: models, reasoning, providers, system prompts, theme, server address, Pi packages and machines.
 │   │   │   │   ├── LazySettings.ts               Loads the prompt editor, model settings and Pi package gallery on demand, outside the start page's bundle.
 │   │   │   │   ├── MachinesWindow.tsx            The gigachad network (`/api/machines`): the map of its machines, below it the settings of the selected one.
 │   │   │   │   ├── ModelDropdown.tsx             The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models.

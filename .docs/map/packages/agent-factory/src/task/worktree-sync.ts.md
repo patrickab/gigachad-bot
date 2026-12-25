@@ -47,23 +47,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SYNC_MESSAGE_TYPE`](#interface-SYNC_MESSAGE_TYPE) | constant | ×3 | ×3 | Custom type of the message that tells the coder of a sync of its worktree. | `packages/agent-factory/src/task/worktree-sync.ts:23` |
-| [`boundarySync`](#interface-boundarySync) | function | ×2 | ×2 | Merges the mainBranch's tip into the worktree `cwd` of a running coder's `task`; the text the coder must read of it,… | `packages/agent-factory/src/task/worktree-sync.ts:29-36` |
-| [`worktreeRefusal`](#interface-worktreeRefusal) | function | ×2 | ×2 | Why the call of `tool` writing `paths` must not run: one lies outside the worktree `cwd`; null when it may. | `packages/agent-factory/src/task/worktree-sync.ts:77-82` |
-
-<a id="interface-SYNC_MESSAGE_TYPE"></a>
-
-**`SYNC_MESSAGE_TYPE`** · `packages/agent-factory/src/task/worktree-sync.ts:23` · constant · ×3 files · ×3 uses
-
-```ts
-export const SYNC_MESSAGE_TYPE
-```
-
-Custom type of the message that tells the coder of a sync of its worktree.
+| [`boundarySync`](#interface-boundarySync) | function | ×2 | ×2 | Merges the mainBranch's tip into the worktree `cwd` of a running coder's `task`; the text the coder must read of it,… | `packages/agent-factory/src/task/worktree-sync.ts:32-39` |
+| [`syncDraft`](#interface-syncDraft) | constant | ×2 | ×3 | The message that carries `content`, what the coder must read of a sync. | `packages/agent-factory/src/task/worktree-sync.ts:26` |
+| [`worktreeRefusal`](#interface-worktreeRefusal) | function | ×2 | ×2 | Why the call of `tool` writing `paths` must not run: one lies outside the worktree `cwd`; null when it may. | `packages/agent-factory/src/task/worktree-sync.ts:80-85` |
+| [`SYNC_MESSAGE_TYPE`](#interface-SYNC_MESSAGE_TYPE) | constant | ×1 | ×1 | Custom type of the message that tells the coder of a sync of its worktree. | `packages/agent-factory/src/task/worktree-sync.ts:23` |
 
 <a id="interface-boundarySync"></a>
 
-**`boundarySync`** · `packages/agent-factory/src/task/worktree-sync.ts:29-36` · function · ×2 files · ×2 uses
+**`boundarySync`** · `packages/agent-factory/src/task/worktree-sync.ts:32-39` · function · ×2 files · ×2 uses
 
 ```ts
 export async function boundarySync(exec: Exec, cwd: string, task: Pick<Task, "branch" | "mainBranch" | "baseSha">, record: Pick<TaskRecord, "wave" | "repo" | "origin"> | undefined, syncRecords: SyncRecords): Promise<string | null>
@@ -72,12 +63,32 @@ export async function boundarySync(exec: Exec, cwd: string, task: Pick<Task, "br
 Merges the mainBranch's tip into the worktree `cwd` of a running coder's `task`; the text the coder must read of it,
 null when none. A failure is logged and leaves the coder's turn as it is.
 
+<a id="interface-syncDraft"></a>
+
+**`syncDraft`** · `packages/agent-factory/src/task/worktree-sync.ts:26` · constant · ×2 files · ×3 uses
+
+```ts
+export const syncDraft
+```
+
+The message that carries `content`, what the coder must read of a sync.
+
 <a id="interface-worktreeRefusal"></a>
 
-**`worktreeRefusal`** · `packages/agent-factory/src/task/worktree-sync.ts:77-82` · function · ×2 files · ×2 uses
+**`worktreeRefusal`** · `packages/agent-factory/src/task/worktree-sync.ts:80-85` · function · ×2 files · ×2 uses
 
 ```ts
 export function worktreeRefusal(tool: string, paths: readonly string[], cwd: string): string | null
 ```
 
 Why the call of `tool` writing `paths` must not run: one lies outside the worktree `cwd`; null when it may.
+
+<a id="interface-SYNC_MESSAGE_TYPE"></a>
+
+**`SYNC_MESSAGE_TYPE`** · `packages/agent-factory/src/task/worktree-sync.ts:23` · constant · ×1 files · ×1 uses
+
+```ts
+export const SYNC_MESSAGE_TYPE
+```
+
+Custom type of the message that tells the coder of a sync of its worktree.

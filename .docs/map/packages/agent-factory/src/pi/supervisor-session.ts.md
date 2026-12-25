@@ -45,6 +45,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/actions/action.ts`](../actions/action.ts.md)
+- [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
 - [`packages/agent-factory/src/base/models.ts`](../base/models.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -56,7 +57,6 @@ Facts:
 - [`packages/agent-factory/src/pi/notifier.ts`](notifier.ts.md)
 - [`packages/agent-factory/src/pi/scout-tool.ts`](scout-tool.ts.md)
 - [`packages/agent-factory/src/pi/task-detail-tui.ts`](task-detail-tui.ts.md)
-- [`packages/agent-factory/src/stats/tool-failures.ts`](../stats/tool-failures.ts.md)
 - [`packages/agent-factory/src/views/session-widget.ts`](../views/session-widget.ts.md)
 - [`packages/agent-factory/src/views/view-rows.ts`](../views/view-rows.ts.md)
 

@@ -32,6 +32,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/agents/map-use.ts`](../agents/map-use.ts.md)
+- [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](run-facts.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/pi/reviewer-tool.ts`](../pi/reviewer-tool.ts.md)
@@ -43,7 +44,6 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
-- [`packages/agent-factory/src/stats/tool-failures.ts`](../stats/tool-failures.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)

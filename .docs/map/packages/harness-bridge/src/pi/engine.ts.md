@@ -26,6 +26,8 @@ Facts:
 - Messages and side questions join their text parts with line breaks and pass images apart, so the order of text and images is lost
 - A message without text and images is refused here, before the service is asked
 - Closing the engine ends this connection's run hooks; the service and its sessions keep running
+- `createSession` and `setAgent` with a `toolLimit` call service methods of their own, so an older service rejects `outdated` instead of giving the agent every tool
+- A session with `afterStep` is created through a method of the step hook group, so an older, still busy service rejects `outdated` instead of creating it without the hook
 
 ## Directory
 
@@ -44,15 +46,19 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/images.ts`](service/images.ts.md)
 - [`packages/harness-bridge/src/pi/service/injectedContext.ts`](service/injectedContext.ts.md)
 - [`packages/harness-bridge/src/pi/service/marks.ts`](service/marks.ts.md)
+- [`packages/harness-bridge/src/pi/service/modelRequests.ts`](service/modelRequests.ts.md)
 - [`packages/harness-bridge/src/pi/service/modelSwitch.ts`](service/modelSwitch.ts.md)
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](service/moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/protocol.ts`](service/protocol.ts.md)
 - [`packages/harness-bridge/src/pi/service/rename.ts`](service/rename.ts.md)
+- [`packages/harness-bridge/src/pi/service/resourceUsage.ts`](service/resourceUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](service/search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionDeletion.ts`](service/sessionDeletion.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](service/sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/setAgent.ts`](service/setAgent.ts.md)
+- [`packages/harness-bridge/src/pi/service/stepHooks.ts`](service/stepHooks.ts.md)
+- [`packages/harness-bridge/src/pi/service/toolLimit.ts`](service/toolLimit.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](service/turnControl.ts.md)
 - [`packages/harness-bridge/src/pi/service/usageMeters.ts`](service/usageMeters.ts.md)
 
@@ -64,11 +70,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:86-276` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:92-292` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:86-276` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:92-292` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

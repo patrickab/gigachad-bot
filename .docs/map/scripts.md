@@ -1,8 +1,8 @@
 # `scripts`
 
-Maintenance commands for developers: set up or refill the development database, refresh copied factory types.
+Maintenance and helper commands: the development database, machine settings and jobs, and the factory's copied types.
 
-The database setup starts PostgreSQL in Docker; when no password is stored or set in the environment, it asks first and then creates one, but refuses if a development database already exists. `run.sh`, the development launcher, calls it when no development password is set. Refilling copies production's data into the development database, which it drops first without asking. The frontend keeps a committed copy of the types the agent factory answers with, so that a build does not depend on what is installed. No check compares that copy with the installed factory; an answer that no longer fits it shows up as a problem line in the running app. So it is refreshed here by hand after a factory release changes them.
+The database setup starts PostgreSQL in Docker; when no password is stored or set in the environment, it asks first and then creates one, but refuses if a development database already exists. `run.sh`, the development launcher, calls it when no development password is set. Refilling copies production's data into the development database, which it drops first without asking. The frontend keeps a committed copy of what the agent factory publishes, so that a build does not depend on what is installed. A sync script writes that copy from `packages/agent-factory` of the same checkout, and the check pipeline runs it with `--check` to fail on a stale copy.
 
 ## Parent
 

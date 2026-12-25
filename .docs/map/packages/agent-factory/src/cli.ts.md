@@ -43,6 +43,7 @@ Facts:
 - [`packages/agent-factory/src/actions/factory-tool.ts`](actions/factory-tool.ts.md)
 - [`packages/agent-factory/src/agents/agent-roles.ts`](agents/agent-roles.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](agents/scouts.ts.md)
+- [`packages/agent-factory/src/base/engine.ts`](base/engine.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](base/util.ts.md)
 - [`packages/agent-factory/src/core.ts`](core.ts.md)
 - [`packages/agent-factory/src/pi/agent-values.ts`](pi/agent-values.ts.md)

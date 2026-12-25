@@ -46,6 +46,7 @@ Facts:
 - [`packages/agent-factory/scripts/measure-looks.ts`](../../scripts/measure-looks.ts.md)
 - [`packages/agent-factory/scripts/migrate-task-starts.ts`](../../scripts/migrate-task-starts.ts.md)
 - [`packages/agent-factory/src/actions/actions-test-kit.ts`](../actions/actions-test-kit.ts.md)
+- [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](../agents/scout-runner.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
@@ -94,8 +95,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`withLock`](#interface-withLock) | re-export | ×19 | ×21 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`unlockFile`](#interface-unlockFile) | re-export | ×14 | ×21 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`withLock`](#interface-withLock) | re-export | ×20 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`unlockFile`](#interface-unlockFile) | re-export | ×14 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockHeld`](#interface-lockHeld) | re-export | ×12 | ×18 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockFile`](#interface-lockFile) | re-export | ×10 | ×10 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockRunner`](#interface-lockRunner) | function | ×5 | ×5 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:32-36` |
@@ -107,11 +108,11 @@ Facts:
 
 <a id="interface-withLock"></a>
 
-**`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×19 files · ×21 uses
+**`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×20 files · ×22 uses
 
 <a id="interface-unlockFile"></a>
 
-**`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×14 files · ×21 uses
+**`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×14 files · ×22 uses
 
 <a id="interface-lockHeld"></a>
 

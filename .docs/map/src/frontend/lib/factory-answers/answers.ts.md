@@ -5,22 +5,23 @@ Generated copy of the agent factory's answer types: the shape of the published f
 The agent factory (runs coding agents in the background, checks and merges their work) publishes the shapes of several of its answers in one dependency-free file. This copy lets the frontend type waves (groups of tasks merged together), plans, brainstorms, insights, workspaces and map views, and check a task title, without depending on the factory package.
 
 Consumes:
-- The agent-factory package's src/answers.ts, copied whole below line 1, which names where the copy comes from
+- packages/agent-factory/src/answers.ts of the same checkout, copied whole below a header line naming it
 
 Provides:
 - Types of the answers of waves.list, brainstorm.get, plans.get, insights, workspaces.get, workspaces.list, workspaces.sync and map.agentView
 - The names of the parts a waves.list call can ask for
-- The pattern a task or wave title must match, for a form to check before it starts a task
+- The pattern a task or wave title must match
 - The current version number of each versioned answer; the frontend's parser compares an answer's version with its own table instead, KNOWN_ANSWER_VERSIONS in lib/domain/factoryAnswers.ts
-- Some closed value lists (model tiers, roles, gate kinds, runtime parts and the like) as runtime constants beside their types; others, such as task states and wave stages, are types without a constant
+- Some closed value lists (model tiers, roles, gate kinds, runtime parts and the like) as runtime constants beside their types; task states and wave stages are types without a constant
 
 Invariants:
-- scripts/sync-factory-answers.sh overwrites the whole file from the promoted factory release: a line that is not in agent-factory's src/answers.ts of that release is lost
+- scripts/sync-factory-answers.sh overwrites the whole file: change the package's source, not this copy
 - Imports nothing, so a client type-checks it without Bun, node or Pi types
 - A break of brainstorm.get raises waves.list too, which nests it
 
 Facts:
-- The sync script reads a promoted release, so a change of the package in the same commit is copied from the package by hand; nothing checks that the copy is level
+- The `openapi` gate step fails while this copy differs from its source
+- An installed factory release can be older or newer than these types
 - An answer without a version counts as version 1
 - The workspaces.get answer carries no version field although it is listed as versioned; workspaces.list carries the version of workspaces.get
 - The map.agentView answer has no version entry

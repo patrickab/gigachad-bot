@@ -15,6 +15,8 @@ Provides:
 - A pause after each model answer with its tool calls, in which the service can hand over held steers; none after a failed or aborted answer
 - The model's answer to a side question, or its error, as JSON in the file the command names
 - The names of the engine's own commands, which are hidden from consumers
+- The step's tool calls in the steer dialog, for the step hook
+- A step-stop record and an aborted run when the service answers that dialog with `stop`
 
 Invariants:
 - The record type names must equal those in the transcript mapping; they are repeated because the file cannot import them
@@ -40,6 +42,7 @@ Facts:
 - Rewinding restores the active tools afterwards, since Pi's navigation brings back tools the session may no longer be granted
 - A context injected while Pi is idle between two runs of a turn starts a run instead of steering
 - A run started from an `agent_settled` handler gets its marker, but the service counts it to the turn before
+- A turn is ended by recording step-stop and aborting: Pi 1.11 lets a `turn_end` handler ask for more turns, not for an end
 
 ## Directory
 
@@ -52,32 +55,35 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/commands.ts`](service/commands.ts.md)
 - [`packages/harness-bridge/src/pi/service/injectedContext.ts`](service/injectedContext.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
+- [`packages/harness-bridge/src/pi/service/stepHooks.ts`](service/stepHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](service/turnControl.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`REWIND_RECORD_TYPE`](#interface-REWIND_RECORD_TYPE) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/piExtension.ts:73` |
-| [`BTW_COMMAND`](#interface-BTW_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;BTW_COMMAND> &lt;BtwCommandInput as JSON>` makes Pi answer a question outside the conversation. | `packages/harness-bridge/src/pi/piExtension.ts:75` |
-| [`BtwAnswer`](#interface-BtwAnswer) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/piExtension.ts:100` |
-| [`BtwCommandInput`](#interface-BtwCommandInput) | type | ×1 | ×1 | `answerFile`: where the `BtwAnswer` goes, as JSON; it exists once the command's prompt is answered. | `packages/harness-bridge/src/pi/piExtension.ts:99` |
-| [`ENGINE_COMMANDS`](#interface-ENGINE_COMMANDS) | constant | ×1 | ×1 | The commands this extension registers: the engine's own, never offered to a consumer. | `packages/harness-bridge/src/pi/piExtension.ts:79-86` |
-| [`INJECT_COMMAND`](#interface-INJECT_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;INJECT_COMMAND> &lt;InjectCommandInput as JSON>` makes Pi take an injected context. | `packages/harness-bridge/src/pi/piExtension.ts:69` |
-| [`InjectCommandInput`](#interface-InjectCommandInput) | type | ×1 | ×1 | `details`: the stored record's details, `{ turn, text, summary, outcome, source, react }`. | `packages/harness-bridge/src/pi/piExtension.ts:96` |
-| [`InjectDelivery`](#interface-InjectDelivery) | type | ×1 | ×2 | How the injected context reaches the agent. | `packages/harness-bridge/src/pi/piExtension.ts:94` |
-| [`REWIND_COMMAND`](#interface-REWIND_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;REWIND_COMMAND> &lt;RewindCommandInput as JSON>` makes Pi move its leaf and record the move. | `packages/harness-bridge/src/pi/piExtension.ts:72` |
-| [`RewindCommandInput`](#interface-RewindCommandInput) | type | ×1 | ×1 | `target`: the entry `navigateTree` goes to; `request`: names the rewind record, so the service finds its own. | `packages/harness-bridge/src/pi/piExtension.ts:89` |
-| [`STEER_OPENING_TITLE`](#interface-STEER_OPENING_TITLE) | constant | ×1 | ×1 | The title of the dialog that asks the service for the steers it holds; its answer says they are queued. | `packages/harness-bridge/src/pi/piExtension.ts:77` |
-| [`TURN_HANDLED_COMMAND`](#interface-TURN_HANDLED_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;TURN_HANDLED_COMMAND> &lt;key>` makes Pi append the turn-handled record of `key`. | `packages/harness-bridge/src/pi/piExtension.ts:63` |
-| [`TURN_MARKER_COMMAND`](#interface-TURN_MARKER_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;TURN_MARKER_COMMAND> &lt;key>` makes Pi append the turn marker of `key`. | `packages/harness-bridge/src/pi/piExtension.ts:60` |
-| [`TURN_REFUSED_COMMAND`](#interface-TURN_REFUSED_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;TURN_REFUSED_COMMAND>` tells the extension that the marked turn starts no run. | `packages/harness-bridge/src/pi/piExtension.ts:65` |
-| [`RewindRecordData`](#interface-RewindRecordData) | type | ×0 | ×0 | The `data` of a rewind record. | `packages/harness-bridge/src/pi/piExtension.ts:91` |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/harness-bridge/src/pi/piExtension.ts:132-216` |
+| [`REWIND_RECORD_TYPE`](#interface-REWIND_RECORD_TYPE) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/piExtension.ts:78` |
+| [`BTW_COMMAND`](#interface-BTW_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;BTW_COMMAND> &lt;BtwCommandInput as JSON>` makes Pi answer a question outside the conversation. | `packages/harness-bridge/src/pi/piExtension.ts:80` |
+| [`BtwAnswer`](#interface-BtwAnswer) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/piExtension.ts:107` |
+| [`BtwCommandInput`](#interface-BtwCommandInput) | type | ×1 | ×1 | `answerFile`: where the `BtwAnswer` goes, as JSON; it exists once the command's prompt is answered. | `packages/harness-bridge/src/pi/piExtension.ts:106` |
+| [`ENGINE_COMMANDS`](#interface-ENGINE_COMMANDS) | constant | ×1 | ×1 | The commands this extension registers: the engine's own, never offered to a consumer. | `packages/harness-bridge/src/pi/piExtension.ts:86-93` |
+| [`INJECT_COMMAND`](#interface-INJECT_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;INJECT_COMMAND> &lt;InjectCommandInput as JSON>` makes Pi take an injected context. | `packages/harness-bridge/src/pi/piExtension.ts:74` |
+| [`InjectCommandInput`](#interface-InjectCommandInput) | type | ×1 | ×1 | `details`: the stored record's details, `{ turn, text, summary, outcome, source, react }`. | `packages/harness-bridge/src/pi/piExtension.ts:103` |
+| [`InjectDelivery`](#interface-InjectDelivery) | type | ×1 | ×2 | How the injected context reaches the agent. | `packages/harness-bridge/src/pi/piExtension.ts:101` |
+| [`REWIND_COMMAND`](#interface-REWIND_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;REWIND_COMMAND> &lt;RewindCommandInput as JSON>` makes Pi move its leaf and record the move. | `packages/harness-bridge/src/pi/piExtension.ts:77` |
+| [`RewindCommandInput`](#interface-RewindCommandInput) | type | ×1 | ×1 | `target`: the entry `navigateTree` goes to; `request`: names the rewind record, so the service finds its own. | `packages/harness-bridge/src/pi/piExtension.ts:96` |
+| [`STEER_OPENING_TITLE`](#interface-STEER_OPENING_TITLE) | constant | ×1 | ×1 | The title of the dialog that asks the service for the steers it holds; its answer says they are queued. | `packages/harness-bridge/src/pi/piExtension.ts:82` |
+| [`STEP_STOP_ANSWER`](#interface-STEP_STOP_ANSWER) | constant | ×1 | ×1 | The answer to a steer opening that ends the turn there. | `packages/harness-bridge/src/pi/piExtension.ts:84` |
+| [`StepCall`](#interface-StepCall) | type | ×1 | ×1 | One tool call of a step, as `RunStep.calls` lists it. | `packages/harness-bridge/src/pi/piExtension.ts:115` |
+| [`TURN_HANDLED_COMMAND`](#interface-TURN_HANDLED_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;TURN_HANDLED_COMMAND> &lt;key>` makes Pi append the turn-handled record of `key`. | `packages/harness-bridge/src/pi/piExtension.ts:67` |
+| [`TURN_MARKER_COMMAND`](#interface-TURN_MARKER_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;TURN_MARKER_COMMAND> &lt;key>` makes Pi append the turn marker of `key`. | `packages/harness-bridge/src/pi/piExtension.ts:64` |
+| [`TURN_REFUSED_COMMAND`](#interface-TURN_REFUSED_COMMAND) | constant | ×1 | ×1 | The prompt `/&lt;TURN_REFUSED_COMMAND>` tells the extension that the marked turn starts no run. | `packages/harness-bridge/src/pi/piExtension.ts:69` |
+| [`RewindRecordData`](#interface-RewindRecordData) | type | ×0 | ×0 | The `data` of a rewind record. | `packages/harness-bridge/src/pi/piExtension.ts:98` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/harness-bridge/src/pi/piExtension.ts:145-234` |
 
 <a id="interface-REWIND_RECORD_TYPE"></a>
 
-**`REWIND_RECORD_TYPE`** · `packages/harness-bridge/src/pi/piExtension.ts:73` · constant · ×2 files · ×2 uses
+**`REWIND_RECORD_TYPE`** · `packages/harness-bridge/src/pi/piExtension.ts:78` · constant · ×2 files · ×2 uses
 
 ```ts
 export const REWIND_RECORD_TYPE
@@ -85,7 +91,7 @@ export const REWIND_RECORD_TYPE
 
 <a id="interface-BTW_COMMAND"></a>
 
-**`BTW_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:75` · constant · ×1 files · ×1 uses
+**`BTW_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:80` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BTW_COMMAND
@@ -95,7 +101,7 @@ The prompt `/<BTW_COMMAND> <BtwCommandInput as JSON>` makes Pi answer a question
 
 <a id="interface-BtwAnswer"></a>
 
-**`BtwAnswer`** · `packages/harness-bridge/src/pi/piExtension.ts:100` · type · ×1 files · ×2 uses
+**`BtwAnswer`** · `packages/harness-bridge/src/pi/piExtension.ts:107` · type · ×1 files · ×2 uses
 
 ```ts
 export type BtwAnswer
@@ -103,7 +109,7 @@ export type BtwAnswer
 
 <a id="interface-BtwCommandInput"></a>
 
-**`BtwCommandInput`** · `packages/harness-bridge/src/pi/piExtension.ts:99` · type · ×1 files · ×1 uses
+**`BtwCommandInput`** · `packages/harness-bridge/src/pi/piExtension.ts:106` · type · ×1 files · ×1 uses
 
 ```ts
 export type BtwCommandInput
@@ -113,7 +119,7 @@ export type BtwCommandInput
 
 <a id="interface-ENGINE_COMMANDS"></a>
 
-**`ENGINE_COMMANDS`** · `packages/harness-bridge/src/pi/piExtension.ts:79-86` · constant · ×1 files · ×1 uses
+**`ENGINE_COMMANDS`** · `packages/harness-bridge/src/pi/piExtension.ts:86-93` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ENGINE_COMMANDS: ReadonlySet<string>
@@ -123,7 +129,7 @@ The commands this extension registers: the engine's own, never offered to a cons
 
 <a id="interface-INJECT_COMMAND"></a>
 
-**`INJECT_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:69` · constant · ×1 files · ×1 uses
+**`INJECT_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:74` · constant · ×1 files · ×1 uses
 
 ```ts
 export const INJECT_COMMAND
@@ -133,7 +139,7 @@ The prompt `/<INJECT_COMMAND> <InjectCommandInput as JSON>` makes Pi take an inj
 
 <a id="interface-InjectCommandInput"></a>
 
-**`InjectCommandInput`** · `packages/harness-bridge/src/pi/piExtension.ts:96` · type · ×1 files · ×1 uses
+**`InjectCommandInput`** · `packages/harness-bridge/src/pi/piExtension.ts:103` · type · ×1 files · ×1 uses
 
 ```ts
 export type InjectCommandInput
@@ -143,7 +149,7 @@ export type InjectCommandInput
 
 <a id="interface-InjectDelivery"></a>
 
-**`InjectDelivery`** · `packages/harness-bridge/src/pi/piExtension.ts:94` · type · ×1 files · ×2 uses
+**`InjectDelivery`** · `packages/harness-bridge/src/pi/piExtension.ts:101` · type · ×1 files · ×2 uses
 
 ```ts
 export type InjectDelivery
@@ -153,7 +159,7 @@ How the injected context reaches the agent.
 
 <a id="interface-REWIND_COMMAND"></a>
 
-**`REWIND_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:72` · constant · ×1 files · ×1 uses
+**`REWIND_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:77` · constant · ×1 files · ×1 uses
 
 ```ts
 export const REWIND_COMMAND
@@ -163,7 +169,7 @@ The prompt `/<REWIND_COMMAND> <RewindCommandInput as JSON>` makes Pi move its le
 
 <a id="interface-RewindCommandInput"></a>
 
-**`RewindCommandInput`** · `packages/harness-bridge/src/pi/piExtension.ts:89` · type · ×1 files · ×1 uses
+**`RewindCommandInput`** · `packages/harness-bridge/src/pi/piExtension.ts:96` · type · ×1 files · ×1 uses
 
 ```ts
 export type RewindCommandInput
@@ -173,7 +179,7 @@ export type RewindCommandInput
 
 <a id="interface-STEER_OPENING_TITLE"></a>
 
-**`STEER_OPENING_TITLE`** · `packages/harness-bridge/src/pi/piExtension.ts:77` · constant · ×1 files · ×1 uses
+**`STEER_OPENING_TITLE`** · `packages/harness-bridge/src/pi/piExtension.ts:82` · constant · ×1 files · ×1 uses
 
 ```ts
 export const STEER_OPENING_TITLE
@@ -181,9 +187,29 @@ export const STEER_OPENING_TITLE
 
 The title of the dialog that asks the service for the steers it holds; its answer says they are queued.
 
+<a id="interface-STEP_STOP_ANSWER"></a>
+
+**`STEP_STOP_ANSWER`** · `packages/harness-bridge/src/pi/piExtension.ts:84` · constant · ×1 files · ×1 uses
+
+```ts
+export const STEP_STOP_ANSWER
+```
+
+The answer to a steer opening that ends the turn there.
+
+<a id="interface-StepCall"></a>
+
+**`StepCall`** · `packages/harness-bridge/src/pi/piExtension.ts:115` · type · ×1 files · ×1 uses
+
+```ts
+export type StepCall
+```
+
+One tool call of a step, as `RunStep.calls` lists it.
+
 <a id="interface-TURN_HANDLED_COMMAND"></a>
 
-**`TURN_HANDLED_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:63` · constant · ×1 files · ×1 uses
+**`TURN_HANDLED_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:67` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TURN_HANDLED_COMMAND
@@ -193,7 +219,7 @@ The prompt `/<TURN_HANDLED_COMMAND> <key>` makes Pi append the turn-handled reco
 
 <a id="interface-TURN_MARKER_COMMAND"></a>
 
-**`TURN_MARKER_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:60` · constant · ×1 files · ×1 uses
+**`TURN_MARKER_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:64` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TURN_MARKER_COMMAND
@@ -203,7 +229,7 @@ The prompt `/<TURN_MARKER_COMMAND> <key>` makes Pi append the turn marker of `ke
 
 <a id="interface-TURN_REFUSED_COMMAND"></a>
 
-**`TURN_REFUSED_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:65` · constant · ×1 files · ×1 uses
+**`TURN_REFUSED_COMMAND`** · `packages/harness-bridge/src/pi/piExtension.ts:69` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TURN_REFUSED_COMMAND
@@ -213,7 +239,7 @@ The prompt `/<TURN_REFUSED_COMMAND>` tells the extension that the marked turn st
 
 <a id="interface-RewindRecordData"></a>
 
-**`RewindRecordData`** · `packages/harness-bridge/src/pi/piExtension.ts:91` · type · ×0 files · ×0 uses
+**`RewindRecordData`** · `packages/harness-bridge/src/pi/piExtension.ts:98` · type · ×0 files · ×0 uses
 
 ```ts
 export type RewindRecordData
@@ -223,7 +249,7 @@ The `data` of a rewind record.
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/piExtension.ts:132-216` · function · ×0 files · ×0 uses
+**`default`** · `packages/harness-bridge/src/pi/piExtension.ts:145-234` · function · ×0 files · ×0 uses
 
 ```ts
 export default function registerHarnessBridge(pi: PiExtensionApi): void

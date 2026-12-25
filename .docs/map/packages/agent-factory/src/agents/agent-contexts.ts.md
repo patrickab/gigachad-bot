@@ -60,9 +60,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentSession`](#interface-AgentSession) | type | ×10 | ×24 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
+| [`AgentSession`](#interface-AgentSession) | type | ×11 | ×27 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`CHARS_PER_TOKEN`](#interface-CHARS_PER_TOKEN) | constant | ×5 | ×5 | Estimated characters per token: the factory's one token estimate, no tokenizer runs. | `packages/agent-factory/src/agents/agent-contexts.ts:13` |
-| [`ContextPartRecord`](#interface-ContextPartRecord) | type | ×4 | ×17 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
+| [`ContextPartRecord`](#interface-ContextPartRecord) | type | ×3 | ×15 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
 | [`contextPart`](#interface-contextPart) | function | ×3 | ×7 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
 | [`recordContext`](#interface-recordContext) | function | ×3 | ×5 | Appends `entry` to the session's context record; append only, since launcher and plugin write from different processes. | `packages/agent-factory/src/agents/agent-contexts.ts:39-42` |
 | [`AgentContext`](#interface-AgentContext) | type | ×1 | ×3 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:29` |
@@ -71,7 +71,7 @@ Facts:
 
 <a id="interface-AgentSession"></a>
 
-**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×10 files · ×24 uses
+**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×11 files · ×27 uses
 
 ```ts
 export type AgentSession
@@ -91,7 +91,7 @@ Estimated characters per token: the factory's one token estimate, no tokenizer r
 
 <a id="interface-ContextPartRecord"></a>
 
-**`ContextPartRecord`** · `packages/agent-factory/src/agents/agent-contexts.ts:16` · type · ×4 files · ×17 uses
+**`ContextPartRecord`** · `packages/agent-factory/src/agents/agent-contexts.ts:16` · type · ×3 files · ×15 uses
 
 ```ts
 export type ContextPartRecord

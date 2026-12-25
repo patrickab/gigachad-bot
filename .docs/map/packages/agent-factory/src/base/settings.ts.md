@@ -60,6 +60,8 @@ Facts:
 - [`packages/agent-factory/src/agents/context-launcher.ts`](../agents/context-launcher.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
+- [`packages/agent-factory/src/agents/thread-agent.ts`](../agents/thread-agent.ts.md)
+- [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
 - [`packages/agent-factory/src/base/config.ts`](config.ts.md)
 - [`packages/agent-factory/src/base/dependency-checkouts.ts`](dependency-checkouts.ts.md)
@@ -122,27 +124,26 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`factoryHome`](#interface-factoryHome) | function | ×37 | ×44 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/settings.ts:255-258` |
 | [`resolveSettings`](#interface-resolveSettings) | function | ×12 | ×14 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:375-386` |
+| [`currentFactoryRoot`](#interface-currentFactoryRoot) | function | ×8 | ×11 | The factory root of the current release, also when its folder is gone (the start then fails naming it); without a… | `packages/agent-factory/src/base/settings.ts:277-282` |
 | [`loadSettings`](#interface-loadSettings) | function | ×8 | ×8 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/settings.ts:367-369` |
+| [`ownFactoryRoot`](#interface-ownFactoryRoot) | constant | ×7 | ×11 | The factory root of the running code. | `packages/agent-factory/src/base/settings.ts:274` |
 | [`roleTier`](#interface-roleTier) | function | ×7 | ×7 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:390-396` |
-| [`currentFactoryRoot`](#interface-currentFactoryRoot) | function | ×6 | ×8 | The factory root of the current release, also when its folder is gone (the start then fails naming it); without a… | `packages/agent-factory/src/base/settings.ts:277-282` |
 | [`releasesDir`](#interface-releasesDir) | function | ×5 | ×19 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/settings.ts:261-263` |
 | [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/settings.ts:314-316` |
 | [`waveLockPath`](#interface-waveLockPath) | function | ×5 | ×11 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/settings.ts:309-311` |
+| [`agentConfig`](#interface-agentConfig) | function | ×4 | ×6 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:150-156` |
 | [`registeredRepos`](#interface-registeredRepos) | function | ×4 | ×7 | The registered repositories, sorted. | `packages/agent-factory/src/base/settings.ts:333-338` |
 | [`WAVE_TIERS`](#interface-WAVE_TIERS) | constant | ×3 | ×4 | The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks. | `packages/agent-factory/src/base/settings.ts:34` |
-| [`agentConfig`](#interface-agentConfig) | function | ×3 | ×5 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:150-156` |
-| [`ownFactoryRoot`](#interface-ownFactoryRoot) | constant | ×3 | ×7 | The factory root of the running code. | `packages/agent-factory/src/base/settings.ts:274` |
+| [`factoryExtensions`](#interface-factoryExtensions) | function | ×3 | ×3 | Pi's `-e` sources of every factory pi in load order: the factory entry, then the configured extensions, an `npm:` one… | `packages/agent-factory/src/base/settings.ts:237-239` |
 | [`registerRepo`](#interface-registerRepo) | function | ×3 | ×3 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/settings.ts:328-330` |
 | [`settingsSchema`](#interface-settingsSchema) | function | ×3 | ×3 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:82-84` |
 | [`wavesDir`](#interface-wavesDir) | function | ×3 | ×16 | What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. | `packages/agent-factory/src/base/settings.ts:304-306` |
-| [`agentConfigPath`](#interface-agentConfigPath) | function | ×2 | ×5 |  | `packages/agent-factory/src/base/settings.ts:145-147` |
-| [`factoryExtensions`](#interface-factoryExtensions) | function | ×2 | ×2 | Pi's `-e` sources of every factory pi in load order: the factory entry, then the configured extensions, an `npm:` one… | `packages/agent-factory/src/base/settings.ts:237-239` |
+| [`agentConfigPath`](#interface-agentConfigPath) | function | ×2 | ×4 |  | `packages/agent-factory/src/base/settings.ts:145-147` |
 | [`linkedCommit`](#interface-linkedCommit) | function | ×2 | ×6 | The commit the link `name` (`current`, `previous`) points at, null without one. | `packages/agent-factory/src/base/settings.ts:269-271` |
 | [`roleModel`](#interface-roleModel) | function | ×2 | ×3 | The model `role` runs on: the model of its `roleTier`. | `packages/agent-factory/src/base/settings.ts:399-401` |
 | [`taskCoderTier`](#interface-taskCoderTier) | function | ×2 | ×2 | DECISION GATE: Coder tier of a `tasks.start` task: factory, the supervisor's tier when its role's TASK_TIERS has it,… | `packages/agent-factory/src/base/settings.ts:410-415` |
 | [`taskFactoryRoot`](#interface-taskFactoryRoot) | function | ×2 | ×3 | The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's. | `packages/agent-factory/src/base/settings.ts:285-288` |
 | [`threadHarness`](#interface-threadHarness) | function | ×2 | ×2 | The harness a thread of an agent on `tier` runs on: the configured one, else pi-bare. | `packages/agent-factory/src/base/settings.ts:159-161` |
-| [`EngineConfig`](#interface-EngineConfig) | type | ×1 | ×1 | `connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's genai-host uses). | `packages/agent-factory/src/base/settings.ts:133` |
 | [`MODEL_ID_PATTERN`](#interface-MODEL_ID_PATTERN) | constant | ×1 | ×1 | A `provider/model` id, as a schema pattern; `models.ts` checks the models list with the same pattern. | `packages/agent-factory/src/base/settings.ts:40` |
 | [`ModelSettings`](#interface-ModelSettings) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/settings.ts:74` |
 | [`ResolvedSettings`](#interface-ResolvedSettings) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/settings.ts:75` |
@@ -156,6 +157,7 @@ Facts:
 | [`AgentConfig`](#interface-AgentConfig) | interface | ×0 | ×0 | - `extensions`: pi `-e` sources after the factory entry: "npm:&lt;package>", "builtin:&lt;name>" or a path | `packages/agent-factory/src/base/settings.ts:122-130` |
 | [`CommittedSettings`](#interface-CommittedSettings) | type | ×0 | ×0 | A repo's stored settings and where they come from; `source` null: no `factory.yaml` on a default branch. | `packages/agent-factory/src/base/settings.ts:343` |
 | [`DEFAULTS_PATH`](#interface-DEFAULTS_PATH) | constant | ×0 | ×0 |  | `packages/agent-factory/src/base/settings.ts:95` |
+| [`EngineConfig`](#interface-EngineConfig) | type | ×0 | ×0 | `connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's genai-host uses). | `packages/agent-factory/src/base/settings.ts:133` |
 | [`MAX_ROUNDS_LIMIT`](#interface-MAX_ROUNDS_LIMIT) | constant | ×0 | ×0 | DECISION GATE: Rounds limit: user settings `maxRounds` (default 2, at most MAX_ROUNDS_LIMIT) | `packages/agent-factory/src/base/settings.ts:32` |
 | [`SETTINGS`](#interface-SETTINGS) | constant | ×0 | ×0 | Every setting, once: its schema, its default (none: resolved elsewhere), the scopes that take it. | `packages/agent-factory/src/base/settings.ts:46-72` |
 | [`Scope`](#interface-Scope) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/settings.ts:38` |
@@ -182,6 +184,16 @@ export function resolveSettings(layers: readonly StoredSettings[]): ResolvedSett
 Each key: the last layer that sets it, else the table's default. `models` and `roles`
 merge per name over `defaults.yaml`.
 
+<a id="interface-currentFactoryRoot"></a>
+
+**`currentFactoryRoot`** · `packages/agent-factory/src/base/settings.ts:277-282` · function · ×8 files · ×11 uses
+
+```ts
+export async function currentFactoryRoot(): Promise<string>
+```
+
+The factory root of the current release, also when its folder is gone (the start then fails naming it); without a `current` link the running code's.
+
 <a id="interface-loadSettings"></a>
 
 **`loadSettings`** · `packages/agent-factory/src/base/settings.ts:367-369` · function · ×8 files · ×8 uses
@@ -192,6 +204,16 @@ export async function loadSettings(repo: string): Promise<StoredSettings>
 
 `committedSettings` without its source: what every reader of a repo's settings resolves over.
 
+<a id="interface-ownFactoryRoot"></a>
+
+**`ownFactoryRoot`** · `packages/agent-factory/src/base/settings.ts:274` · constant · ×7 files · ×11 uses
+
+```ts
+export const ownFactoryRoot: string
+```
+
+The factory root of the running code.
+
 <a id="interface-roleTier"></a>
 
 **`roleTier`** · `packages/agent-factory/src/base/settings.ts:390-396` · function · ×7 files · ×7 uses
@@ -201,16 +223,6 @@ export function roleTier(settings: ModelSettings, role: ModelRole, tier?: Tier):
 ```
 
 The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last.
-
-<a id="interface-currentFactoryRoot"></a>
-
-**`currentFactoryRoot`** · `packages/agent-factory/src/base/settings.ts:277-282` · function · ×6 files · ×8 uses
-
-```ts
-export async function currentFactoryRoot(): Promise<string>
-```
-
-The factory root of the current release, also when its folder is gone (the start then fails naming it); without a `current` link the running code's.
 
 <a id="interface-releasesDir"></a>
 
@@ -242,6 +254,16 @@ export function waveLockPath(id: string): string
 
 The wave runner's lock: whoever holds it is the wave's one runner.
 
+<a id="interface-agentConfig"></a>
+
+**`agentConfig`** · `packages/agent-factory/src/base/settings.ts:150-156` · function · ×4 files · ×6 uses
+
+```ts
+export function agentConfig(): AgentConfig
+```
+
+The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path.
+
 <a id="interface-registeredRepos"></a>
 
 **`registeredRepos`** · `packages/agent-factory/src/base/settings.ts:333-338` · function · ×4 files · ×7 uses
@@ -262,25 +284,15 @@ export const WAVE_TIERS: readonly Tier[]
 
 The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks.
 
-<a id="interface-agentConfig"></a>
+<a id="interface-factoryExtensions"></a>
 
-**`agentConfig`** · `packages/agent-factory/src/base/settings.ts:150-156` · function · ×3 files · ×5 uses
-
-```ts
-export function agentConfig(): AgentConfig
-```
-
-The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path.
-
-<a id="interface-ownFactoryRoot"></a>
-
-**`ownFactoryRoot`** · `packages/agent-factory/src/base/settings.ts:274` · constant · ×3 files · ×7 uses
+**`factoryExtensions`** · `packages/agent-factory/src/base/settings.ts:237-239` · function · ×3 files · ×3 uses
 
 ```ts
-export const ownFactoryRoot: string
+export function factoryExtensions(): string[]
 ```
 
-The factory root of the running code.
+Pi's `-e` sources of every factory pi in load order: the factory entry, then the configured extensions, an `npm:` one as its installed directory.
 
 <a id="interface-registerRepo"></a>
 
@@ -314,21 +326,11 @@ What runs of every wave: the links to the waves' homes, their runners' logs and 
 
 <a id="interface-agentConfigPath"></a>
 
-**`agentConfigPath`** · `packages/agent-factory/src/base/settings.ts:145-147` · function · ×2 files · ×5 uses
+**`agentConfigPath`** · `packages/agent-factory/src/base/settings.ts:145-147` · function · ×2 files · ×4 uses
 
 ```ts
 export function agentConfigPath(): string
 ```
-
-<a id="interface-factoryExtensions"></a>
-
-**`factoryExtensions`** · `packages/agent-factory/src/base/settings.ts:237-239` · function · ×2 files · ×2 uses
-
-```ts
-export function factoryExtensions(): string[]
-```
-
-Pi's `-e` sources of every factory pi in load order: the factory entry, then the configured extensions, an `npm:` one as its installed directory.
 
 <a id="interface-linkedCommit"></a>
 
@@ -379,16 +381,6 @@ export function threadHarness(tier: Tier): string
 ```
 
 The harness a thread of an agent on `tier` runs on: the configured one, else pi-bare.
-
-<a id="interface-EngineConfig"></a>
-
-**`EngineConfig`** · `packages/agent-factory/src/base/settings.ts:133` · type · ×1 files · ×1 uses
-
-```ts
-export type EngineConfig
-```
-
-`connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's genai-host uses).
 
 <a id="interface-MODEL_ID_PATTERN"></a>
 
@@ -521,6 +513,16 @@ A repo's stored settings and where they come from; `source` null: no `factory.ya
 ```ts
 export const DEFAULTS_PATH
 ```
+
+<a id="interface-EngineConfig"></a>
+
+**`EngineConfig`** · `packages/agent-factory/src/base/settings.ts:133` · type · ×0 files · ×0 uses
+
+```ts
+export type EngineConfig
+```
+
+`connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's genai-host uses).
 
 <a id="interface-MAX_ROUNDS_LIMIT"></a>
 
