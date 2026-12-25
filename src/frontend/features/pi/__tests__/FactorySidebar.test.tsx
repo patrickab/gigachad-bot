@@ -474,14 +474,14 @@ describe("FactorySidebar tabs", () => {
 
   beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} }))
 
-  it("shows Plans, Analytics and Docs, no Tree tab, each saying so when it has nothing to show", async () => {
+  it("shows Plans, Analytics and Docs, no Tree tab, Analytics also without waves of its own", async () => {
     renderPanel()
     expect(within(factoryTabs()).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Plans", "Analytics", "Docs"])
     expect(factoryTab("Plans")).toHaveAttribute("aria-selected", "true")
     expect(await screen.findByRole("group", { name: "Map idea" })).toBeInTheDocument()
 
     fireEvent.click(factoryTab("Analytics"))
-    expect(screen.getByRole("tabpanel", { name: "Analytics" })).toHaveTextContent("This session has no waves yet.")
+    expect(screen.getByRole("tabpanel", { name: "Analytics" })).toHaveTextContent("All waves")
   })
 
   it("opens Plans when the tab stored before settings moved to the server is the removed Tree", async () => {
@@ -498,6 +498,19 @@ describe("FactorySidebar tabs", () => {
 
     renderPanel()
     expect(factoryTab("Analytics")).toHaveAttribute("aria-selected", "true")
+  })
+
+  it("keeps the stored open tab's content when switching away from it first", () => {
+    renderPanel()
+    fireEvent.click(factoryTab("Analytics"))
+    cleanup()
+    renderPanel()
+    const content = screen.getByRole("tabpanel", { name: "Analytics" }).firstElementChild
+    expect(content).not.toBeNull()
+
+    fireEvent.click(factoryTab("Plans"))
+    fireEvent.click(factoryTab("Analytics"))
+    expect(screen.getByRole("tabpanel", { name: "Analytics" }).firstElementChild).toBe(content)
   })
 
   it("restores each tab's scroll position when switching away and back", async () => {

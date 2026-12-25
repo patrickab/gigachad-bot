@@ -575,13 +575,13 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
 - **Factory panel in a Pi tab** (`features/pi/FactorySidebar.tsx`): the Factory button in the file panel's
   own bar reveals its Factory tab (opening a brainstorm first when the session has none), with three tabs: Plans (the brainstorm, below), Analytics
-  (`WaveAnalytics.tsx`: `insights` over all waves or one of the session) and Docs (`FactoryDocs.tsx`: what an agent loads of the
+  (`WaveAnalytics.tsx`: `insights` over all waves, opening with its `summary` of what stands out, or one wave) and Docs (`FactoryDocs.tsx`: what an agent loads of the
   repository's map). It shows only under the agent window host (`agentWindow.ts`, provided by `WorkspaceSurface.tsx`); every agent
   click in it opens that agent's floating window (`features/factory/AgentWindow.tsx`) by handle, never the task view.
 - **Waves in a Pi tab** (`features/pi/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
   `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`useThreadWork.ts`)
   - The top bar counts the active agents and adds the factory's cost to the session's; the count opens a list of them, each leading to its window
-  - The waves decide what Analytics covers. No view of the frontend draws the `tree` or the agents table of `waves.list`: plans,
+  - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the `tree` or the agents table of `waves.list`: plans,
     their waves, tasks and agents come from `brainstorm.get` (the Plans tab), and a wave outside a plan shows on the board
   - Decisions taken for the owner stand at the end of the Plans tab (`DecidedForYou.tsx`)
 - **Brainstorm** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's

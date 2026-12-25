@@ -24,11 +24,15 @@ Invariants:
 
 State:
 - The conversation fed so far, in memory
+- The last displayed custom message before the first turn, held to open that turn with
 
 Facts:
 - The live path must record a model request itself once Pi stored the message, since only the entry holds when it ended
 - A request whose token counts are all zero has null usage and costs: that is Pi's placeholder until the provider reports
-- A custom message gives no item when it is hidden (`display` false), comes before the session's first turn, or is a fold, prune or injected-context record that does not resolve; inside a turn it still counts for the ids of later items
+- A custom message gives no item when it is hidden (`display` false) or is a fold, prune or injected-context record that does not resolve; inside a turn it still counts for the ids of later items
+- A conversation that starts without a user message (a terminal Pi's, opened by a skill) gets its first turn from the first assistant message, with the last displayed custom message before it, keyed by the earlier one's entry id
+- That opening needs the assistant message's entry id, which the service's live path does not pass for assistant messages
+- Any other message before the first turn gives no item
 - A `native` item names harness `pi`, not the session's harness id `pi-bare`: the web frontend's renderers match on `pi`
 - Of a tool result's `details` only a text `patch` (as the item's `diff`) and a `card` that is not null reach consumers; an extension's other display data is dropped
 - No `subagent` item is ever made here

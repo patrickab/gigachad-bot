@@ -15,7 +15,7 @@ import { AgentWindowContext } from "../agentWindow"
 import { WaveAnalytics } from "../WaveAnalytics"
 import { nextWaveSort, roleSumCellText, sortedWaveRows, waveCellText, waveColumns, type WaveColumn } from "../waveAnalytics"
 
-const SAMPLE_ALL = ANSWER_SAMPLES.insights
+const SAMPLE_ALL: Insights = { ...ANSWER_SAMPLES.insights, summary: undefined }
 const WAVE_ID = "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
 const SCOUT_OUTLIER = "scout:3f2a91c0-4"
 /** The sample narrowed to one wave the way the factory answers it: lanes instead of trend and specifications. */
@@ -26,6 +26,24 @@ const SAMPLE_WAVE: Insights = {
   lanes: [{ agent: "coder:record", role: "coder", name: "feat: record", startMs: 60_000, endMs: 660_000 }],
   trend: null,
   specifications: null,
+}
+const OTHER_WAVE = { wave: "other-wave", tag: "plan/other", figure: "$9.00" }
+/** The sample with something to say about the recent waves; `SAMPLE_ALL` without a summary is an older release's answer. */
+const SAMPLE_SUMMARY: Insights = {
+  ...SAMPLE_ALL,
+  summary: {
+    from: "2025-03-24T12:00:00.000Z", baselineFrom: "2025-02-24T12:00:00.000Z", recentTasks: 30, baselineTasks: 40, isTooSmall: false, isBaselineTooSmall: false,
+    findings: [
+      { key: "costPerTask", tone: "worse", title: "A merged task costs $3.00, 50% more than before", detail: "Before: $2.00.", waves: [OTHER_WAVE] },
+      { key: "taskTime", tone: "better", title: "A typical task takes 2.0 min, 50% less than before", detail: "Before: 4.0 min.", waves: [] },
+    ],
+    days: [
+      { day: "2025-03-29", tasks: 10, costPerTask: 2, taskMs: 60_000, sentBackShare: null },
+      { day: "2025-03-30", tasks: 20, costPerTask: 3.5, taskMs: 120_000, sentBackShare: 0.25 },
+    ],
+    costliest: [],
+  },
+  at: "2025-03-31T12:00:00.000Z",
 }
 const WAVES = [{ id: WAVE_ID, tag: "factory/w1" }]
 
@@ -43,30 +61,75 @@ function renderAnalytics(openAgentWindow: ((handle: string) => void) | null = nu
 }
 
 describe("WaveAnalytics", () => {
-  it("shows the headline and the trend for all waves, without a drill-down", async () => {
+  it("shows the charts at once for all waves of an answer without a summary, without a drill-down", async () => {
     renderAnalytics()
 
     const headline = await screen.findByRole("region", { name: "Headline" })
     expect(within(headline).getByLabelText("Cost").textContent).toBe("$12.50")
-    expect(screen.getByRole("region", { name: "Trend" })).toBeTruthy()
     expect(screen.queryByText(/^Agents of /)).toBeNull()
     expect(api.callFactory).toHaveBeenCalledWith("insights", {})
   })
 
-  it("asks for the chosen wave, shows its swimlanes, hides the trend and shows the collapsed drill-down", async () => {
+  it("asks for the chosen wave, shows its swimlanes, and shows the collapsed drill-down", async () => {
     renderAnalytics()
-    await screen.findByRole("region", { name: "Trend" })
+    await screen.findByRole("region", { name: "Specifications" })
 
     fireEvent.click(screen.getByRole("button", { name: "Scope" }))
     fireEvent.click(screen.getByRole("option", { name: "factory/w1" }))
 
     await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("insights", { wave: WAVE_ID }))
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Trend" })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Specifications" })).toBeNull())
     expect(screen.getByRole("figure", { name: "Swimlanes" })).toBeTruthy()
     expect(screen.queryByRole("region", { name: "Specifications" })).toBeNull()
     const drillDown = screen.getByText("Agents of factory/w1").closest("details")!
     expect(drillDown.open).toBe(false)
     expect(api.callFactory).not.toHaveBeenCalledWith("waves.table", expect.anything())
+  })
+
+  it("opens with the findings by tone and the daily trend, the charts only once Details is opened", async () => {
+    api.callFactory.mockResolvedValue(SAMPLE_SUMMARY)
+    renderAnalytics()
+
+    const worse = await screen.findByRole("region", { name: "Got worse" })
+    expect(within(worse).getByText("A merged task costs $3.00, 50% more than before")).toBeTruthy()
+    expect(within(screen.getByRole("region", { name: "Got better" })).getByText("Before: 4.0 min.")).toBeTruthy()
+    expect(screen.queryByRole("region", { name: "Worth knowing" })).toBeNull()
+    expect(screen.getByText("Last 7 days, 30 merged tasks, against the 28 days before, 40 merged tasks.")).toBeTruthy()
+    expect(within(screen.getByRole("region", { name: "Trend" })).getByText("$3.50")).toBeTruthy()
+    expect(screen.queryByRole("region", { name: "Headline" })).toBeNull()
+
+    fireEvent.click(screen.getByText("Details"))
+    expect(await screen.findByRole("region", { name: "Headline" })).toBeTruthy()
+  })
+
+  it("opens a named wave the session does not hold, and goes back to all waves", async () => {
+    api.callFactory.mockImplementation(async (_action, params) => (params.wave ? SAMPLE_WAVE : SAMPLE_SUMMARY))
+    renderAnalytics()
+
+    fireEvent.click(await screen.findByRole("button", { name: "plan/other" }))
+    await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("insights", { wave: "other-wave" }))
+    expect(await screen.findByText("Agents of plan/other")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to all waves" }))
+    expect(await screen.findByRole("region", { name: "Got worse" })).toBeTruthy()
+  })
+
+  it("says why there is no finding", async () => {
+    const quiet = { ...SAMPLE_SUMMARY.summary!, findings: [] }
+    api.callFactory.mockResolvedValue({ ...SAMPLE_SUMMARY, summary: quiet })
+    renderAnalytics()
+    expect(await screen.findByText("Nothing stands out.")).toBeTruthy()
+    cleanup()
+
+    api.callFactory.mockResolvedValue({ ...SAMPLE_SUMMARY, summary: { ...quiet, isTooSmall: true } })
+    renderAnalytics()
+    expect(await screen.findByText("Too few merged tasks in the last days to compare.")).toBeTruthy()
+    cleanup()
+
+    api.callFactory.mockResolvedValue({ ...SAMPLE_SUMMARY, summary: { ...quiet, isBaselineTooSmall: true } })
+    renderAnalytics()
+    expect(await screen.findByText("Too few merged tasks in the days before to say what got better or worse.")).toBeTruthy()
+    expect(screen.queryByText("Nothing stands out.")).toBeNull()
   })
 
   it("reads the wave's agents once the table is opened and shows a row per agent", async () => {

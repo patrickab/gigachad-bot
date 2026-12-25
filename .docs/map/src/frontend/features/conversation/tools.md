@@ -4,21 +4,20 @@ Shows the tool calls of chats and agent threads: status rows, input, output, dif
 
 A tool call is an action a model takes while answering, such as running a command or editing a file. The desktop chat and agent threads show these calls through the same rows; the chat first converts its own calls to the shape used by Pi, the agent engine.
 
-For each call the transcript asks the registry in `renderers.ts` whether a feature registered its own display for that tool, as codemode, factory and memory do. Otherwise the default row in `ToolCallRow.tsx` shows status and a preview, and expands to the input and the output; when a finished call did not fail and its result carries a diff, a side-by-side diff takes the place of the output. Diff text that cannot be parsed is shown as coloured raw lines. In agent threads consecutive reasoning and tool calls are folded behind a line with their counts, except the latest ones of a turn that is still running; calls of the `read` tool stay outside the fold.
+For each call the transcript asks the registry in `renderers.ts` whether a feature registered its own display for that tool, as codemode, factory and memory do. Otherwise the default row in `ToolCallRow.tsx` shows a preview and expands to the input and the output; when a finished call did not fail and its result carries a diff that can be parsed, a side-by-side diff takes the place of the output. The default row and the factory and memory rows all fill one frame, `ToolRowFrame.tsx`, which shows the call's state and opens and closes the details. In agent threads consecutive reasoning and tool calls are folded behind a line with their counts, except the latest ones of a turn that is still running; calls of the `read` tool stay outside the fold.
 
 ## Boundaries
 
 - A tool display registers itself when its file is imported: without that import the default row appears silently
-- Displays for a kind of output, such as HTML, have no effect in the app: no tool row asks their registry, only tests do
 - Tool arguments are untrusted model output and incomplete while streaming, so every reader must check types
-- Updated runs and nested calls must arrive as new objects, or the memoized row does not redraw
+- Updated runs and nested calls must arrive as new objects, or the memoized default row does not redraw
 
 ## Where to change
 
 - Give a tool its own display: `src/frontend/features/conversation/tools/CodemodeTool.tsx`, `src/frontend/features/conversation/tools/renderers.ts`
-- Change a tool's icon category, preview text or whether its row starts open: `src/frontend/features/conversation/tools/format.ts`
-- Support another diff format in tool results: `src/frontend/features/conversation/tools/DiffView.tsx`, `src/frontend/features/conversation/tools/patch.ts`
-- Make tool rows show HTML or another kind of output in its own form: `src/frontend/features/conversation/tools/ToolCallRow.tsx`, `src/frontend/features/conversation/tools/htmlOutput.tsx`, `src/frontend/features/conversation/tools/renderers.ts`
+- Change how every tool row looks or opens: state, header, details panel: `src/frontend/features/conversation/tools/ToolRowFrame.tsx`, `src/frontend/features/conversation/tools/tools.css`
+- Change a tool's icon category or preview text: `src/frontend/features/conversation/tools/format.ts`
+- Support another diff format in tool results: `src/frontend/features/conversation/tools/patch.ts`
 
 ## Parent
 

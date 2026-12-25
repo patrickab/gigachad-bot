@@ -80,8 +80,8 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`sessionFile`](agents/agent-runs.ts.md#interface-sessionFile) | function | ×12 | ×20 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:79-82` |
+| [`sumKnown`](agents/metrics.ts.md#interface-sumKnown) | function | ×10 | ×27 | The sum of the known values; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:62-65` |
 | [`AGENT_ROLE_ENV`](agents/agent-roles.ts.md#interface-AGENT_ROLE_ENV) | constant | ×9 | ×14 |  | `packages/agent-factory/src/agents/agent-roles.ts:285` |
-| [`sumKnown`](agents/metrics.ts.md#interface-sumKnown) | function | ×9 | ×23 | The sum of the known values; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:62-65` |
 | [`AgentSession`](agents/agent-contexts.ts.md#interface-AgentSession) | type | ×8 | ×14 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`AgentRole`](agents/agent-roles.ts.md#interface-AgentRole) | type | ×7 | ×13 |  | `packages/agent-factory/src/agents/agent-roles.ts:213` |
 | [`ScoutView`](agents/scouts.ts.md#interface-ScoutView) | interface | ×7 | ×21 | A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. | `packages/agent-factory/src/agents/scouts.ts:94-109` |
@@ -91,6 +91,7 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`AgentCaller`](agents/agent-runs.ts.md#interface-AgentCaller) | type | ×5 | ×8 | `id`: the task's, the wave's, the session's, the plan's store or the workspace's (null for a caller without one: the… | `packages/agent-factory/src/agents/agent-runs.ts:22` |
 | [`agentSessionEntries`](agents/thread-transcript.ts.md#interface-agentSessionEntries) | function | ×5 | ×7 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:97-109` |
 | [`composedPrompt`](agents/role-child.ts.md#interface-composedPrompt) | constant | ×5 | ×5 |  | `packages/agent-factory/src/agents/role-child.ts:236` |
+| [`known`](agents/metrics.ts.md#interface-known) | function | ×5 | ×17 |  | `packages/agent-factory/src/agents/metrics.ts:169-171` |
 | [`readAgentRecords`](agents/agent-runs.ts.md#interface-readAgentRecords) | function | ×5 | ×7 | The caller's records in file order; none without a log. | `packages/agent-factory/src/agents/agent-runs.ts:41-43` |
 | [`recordMapUse`](agents/map-use.ts.md#interface-recordMapUse) | function | ×5 | ×8 | Append `uses` to `plan`'s log, one append per role; nothing without a plan or its store folder. | `packages/agent-factory/src/agents/map-use.ts:50-59` |
 | [`withRoleSlot`](agents/role-child.ts.md#interface-withRoleSlot) | function | ×5 | ×5 | Runs `run` in a reading folder leased for it, released whatever `run` does; null when cancelled while queued. `run`… | `packages/agent-factory/src/agents/role-child.ts:186-201` |
@@ -99,7 +100,7 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`agentSessions`](agents/agent-runs.ts.md#interface-agentSessions) | function | ×4 | ×4 | The distinct sessions the records of `handle` name, in order of their first launch. | `packages/agent-factory/src/agents/agent-runs.ts:56-58` |
 | [`callUsage`](agents/metrics.ts.md#interface-callUsage) | function | ×4 | ×4 | The usage of the model call `entry` holds, null for any other entry. | `packages/agent-factory/src/agents/metrics.ts:31-33` |
 | [`deliveredUses`](agents/context-map.ts.md#interface-deliveredUses) | function | ×4 | ×4 | The `delivered` lines of a launch context's map, for `recordMapUse`. | `packages/agent-factory/src/agents/context-map.ts:46-48` |
-| [`known`](agents/metrics.ts.md#interface-known) | function | ×4 | ×13 |  | `packages/agent-factory/src/agents/metrics.ts:169-171` |
+| [`isProbe`](agents/session-figures.ts.md#interface-isProbe) | function | ×4 | ×4 | Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`), an… | `packages/agent-factory/src/agents/session-figures.ts:44-51` |
 | [`runRoleChild`](agents/role-child.ts.md#interface-runRoleChild) | function | ×4 | ×5 | A read-only role child in its reading folder's host. No time limit: only a cancel (an abort) ends it early. | `packages/agent-factory/src/agents/role-child.ts:209-218` |
 | [`runsUsage`](agents/metrics.ts.md#interface-runsUsage) | function | ×4 | ×5 | The known usages summed; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:73-75` |
 | [`unknownRuns`](agents/metrics.ts.md#interface-unknownRuns) | function | ×4 | ×4 | The runs whose usage is unknown, named. | `packages/agent-factory/src/agents/metrics.ts:83-85` |
@@ -110,7 +111,7 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`SCOUT_ID_ENV`](agents/scouts.ts.md#interface-SCOUT_ID_ENV) | constant | ×3 | ×6 | Set on a scout's runner and child: a scout starts no scout. | `packages/agent-factory/src/agents/scouts.ts:50` |
 | [`agentSessionIds`](agents/agent-runs.ts.md#interface-agentSessionIds) | function | ×3 | ×3 | The Pi session ids of the distinct sessions of `handle`, oldest first. | `packages/agent-factory/src/agents/agent-runs.ts:61-63` |
 | [`cancelScouts`](agents/scouts.ts.md#interface-cancelScouts) | function | ×3 | ×4 | Cancels every scout of `caller` that has not ended (a cancelled task or wave). | `packages/agent-factory/src/agents/scouts.ts:335-337` |
-| [`isProbe`](agents/session-figures.ts.md#interface-isProbe) | function | ×3 | ×3 | Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`), an… | `packages/agent-factory/src/agents/session-figures.ts:44-51` |
+| [`fiveNumbers`](agents/metrics.ts.md#interface-fiveNumbers) | function | ×3 | ×12 | Min, quartiles (`quantile`) and max of `values`; null for none. | `packages/agent-factory/src/agents/metrics.ts:174-178` |
 | [`readSupervisorBinding`](agents/tool-server.ts.md#interface-readSupervisorBinding) | function | ×3 | ×5 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:120-122` |
 | [`taskMap`](agents/context-map.ts.md#interface-taskMap) | function | ×3 | ×3 | The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories and… | `packages/agent-factory/src/agents/context-map.ts:99-103` |
 | [`CACHE_RETENTION`](agents/agent-roles.ts.md#interface-CACHE_RETENTION) | constant | ×2 | ×3 | The one cache retention of every agent's pi. | `packages/agent-factory/src/agents/agent-roles.ts:289` |
@@ -125,7 +126,6 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`askThread`](agents/thread-transcript.ts.md#interface-askThread) | function | ×2 | ×2 | The text the session's last thread answers `question` with, outside its conversation; null, logged, when it has no… | `packages/agent-factory/src/agents/thread-transcript.ts:117-130` |
 | [`dropDeliveryRecord`](agents/tool-server.ts.md#interface-dropDeliveryRecord) | function | ×2 | ×5 | Ends the delivery to the session outside its own process. | `packages/agent-factory/src/agents/tool-server.ts:148-150` |
 | [`factParts`](agents/context-launcher.ts.md#interface-factParts) | function | ×2 | ×2 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:126-128` |
-| [`fiveNumbers`](agents/metrics.ts.md#interface-fiveNumbers) | function | ×2 | ×9 | Min, quartiles (`quantile`) and max of `values`; null for none. | `packages/agent-factory/src/agents/metrics.ts:174-178` |
 | [`goalMap`](agents/context-map.ts.md#interface-goalMap) | function | ×2 | ×2 | The map of a goal: the index with files and the `full` views of the directories the goal names (`goalDirectories`). | `packages/agent-factory/src/agents/context-map.ts:185-192` |
 | [`readDeliveryRecord`](agents/tool-server.ts.md#interface-readDeliveryRecord) | function | ×2 | ×2 | The delivery record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:125-127` |
 | [`readThreadRecord`](agents/tool-server.ts.md#interface-readThreadRecord) | function | ×2 | ×2 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:115-117` |
@@ -235,19 +235,19 @@ export async function sessionFile(session: AgentSession): Promise<string | null>
 
 The session's file `<time>_<id>.jsonl` in its dir, null before it exists.
 
-**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:285` · constant · ×9 files · ×14 uses
-
-```ts
-export const AGENT_ROLE_ENV
-```
-
-**`sumKnown`** · `packages/agent-factory/src/agents/metrics.ts:62-65` · function · ×9 files · ×23 uses
+**`sumKnown`** · `packages/agent-factory/src/agents/metrics.ts:62-65` · function · ×10 files · ×27 uses
 
 ```ts
 export function sumKnown(values: readonly (number | null)[]): number | null
 ```
 
 The sum of the known values; null when none is known.
+
+**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:285` · constant · ×9 files · ×14 uses
+
+```ts
+export const AGENT_ROLE_ENV
+```
 
 **`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×8 files · ×14 uses
 
@@ -316,6 +316,12 @@ message entries. A file entry keeps its place before a thread message of the sam
 export const composedPrompt
 ```
 
+**`known`** · `packages/agent-factory/src/agents/metrics.ts:169-171` · function · ×5 files · ×17 uses
+
+```ts
+export function known(values: readonly (number | null)[]): number[]
+```
+
 **`readAgentRecords`** · `packages/agent-factory/src/agents/agent-runs.ts:41-43` · function · ×5 files · ×7 uses
 
 ```ts
@@ -381,11 +387,14 @@ export function deliveredUses(delivered: readonly DeliveredOverview[], role: Age
 
 The `delivered` lines of a launch context's map, for `recordMapUse`.
 
-**`known`** · `packages/agent-factory/src/agents/metrics.ts:169-171` · function · ×4 files · ×13 uses
+**`isProbe`** · `packages/agent-factory/src/agents/session-figures.ts:44-51` · function · ×4 files · ×4 uses
 
 ```ts
-export function known(values: readonly (number | null)[]): number[]
+export function isProbe(toolName: string, text: string): boolean
 ```
+
+Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`),
+an `ls`/`cat` of a missing path, or a read of a missing file. Its error text must hold the bash exit status line.
 
 **`runRoleChild`** · `packages/agent-factory/src/agents/role-child.ts:209-218` · function · ×4 files · ×5 uses
 
@@ -468,14 +477,13 @@ export async function cancelScouts(caller: AgentCaller): Promise<void>
 
 Cancels every scout of `caller` that has not ended (a cancelled task or wave).
 
-**`isProbe`** · `packages/agent-factory/src/agents/session-figures.ts:44-51` · function · ×3 files · ×3 uses
+**`fiveNumbers`** · `packages/agent-factory/src/agents/metrics.ts:174-178` · function · ×3 files · ×12 uses
 
 ```ts
-export function isProbe(toolName: string, text: string): boolean
+export function fiveNumbers(values: readonly number[]): FiveNumbers | null
 ```
 
-Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`),
-an `ls`/`cat` of a missing path, or a read of a missing file. Its error text must hold the bash exit status line.
+Min, quartiles (`quantile`) and max of `values`; null for none.
 
 **`readSupervisorBinding`** · `packages/agent-factory/src/agents/tool-server.ts:120-122` · function · ×3 files · ×5 uses
 
@@ -586,14 +594,6 @@ export function factParts(parts: readonly ContextPartRecord[]): PromptPartInput[
 ```
 
 Recorded context parts as run-fact parts, each in exactly one kind.
-
-**`fiveNumbers`** · `packages/agent-factory/src/agents/metrics.ts:174-178` · function · ×2 files · ×9 uses
-
-```ts
-export function fiveNumbers(values: readonly number[]): FiveNumbers | null
-```
-
-Min, quartiles (`quantile`) and max of `values`; null for none.
 
 **`goalMap`** · `packages/agent-factory/src/agents/context-map.ts:185-192` · function · ×2 files · ×2 uses
 

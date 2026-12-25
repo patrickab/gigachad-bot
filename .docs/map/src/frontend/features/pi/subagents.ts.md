@@ -49,6 +49,7 @@ Facts:
 - [`src/frontend/features/pi/InsightContext.tsx`](InsightContext.tsx.md)
 - [`src/frontend/features/pi/InsightRuntime.tsx`](InsightRuntime.tsx.md)
 - [`src/frontend/features/pi/InsightSpecifications.tsx`](InsightSpecifications.tsx.md)
+- [`src/frontend/features/pi/InsightSummary.tsx`](InsightSummary.tsx.md)
 - [`src/frontend/features/pi/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/PlanTree.tsx`](PlanTree.tsx.md)
@@ -64,8 +65,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatCost`](#interface-formatCost) | function | ×9 | ×18 |  | `src/frontend/features/pi/subagents.ts:259-261` |
-| [`formatDuration`](#interface-formatDuration) | function | ×9 | ×25 | Whole seconds below a minute, from there on as the tool rows write it. | `src/frontend/features/pi/subagents.ts:245-250` |
+| [`formatCost`](#interface-formatCost) | function | ×10 | ×18 |  | `src/frontend/features/pi/subagents.ts:259-261` |
+| [`formatDuration`](#interface-formatDuration) | function | ×10 | ×25 | Whole seconds below a minute, from there on as the tool rows write it. | `src/frontend/features/pi/subagents.ts:245-250` |
 | [`formatTokens`](#interface-formatTokens) | function | ×7 | ×12 |  | `src/frontend/features/pi/subagents.ts:252-257` |
 | [`SubagentRow`](#interface-SubagentRow) | interface | ×4 | ×15 |  | `src/frontend/features/pi/subagents.ts:26-43` |
 | [`InspectReply`](#interface-InspectReply) | interface | ×2 | ×9 | `/subagents-inspect-rpc` reply, the parts the roster shows. | `src/frontend/features/pi/subagents.ts:46-52` |
@@ -89,7 +90,7 @@ Facts:
 
 <a id="interface-formatCost"></a>
 
-**`formatCost`** · `src/frontend/features/pi/subagents.ts:259-261` · function · ×9 files · ×18 uses
+**`formatCost`** · `src/frontend/features/pi/subagents.ts:259-261` · function · ×10 files · ×18 uses
 
 ```ts
 export function formatCost(cost: MaybeKnown): string
@@ -97,7 +98,7 @@ export function formatCost(cost: MaybeKnown): string
 
 <a id="interface-formatDuration"></a>
 
-**`formatDuration`** · `src/frontend/features/pi/subagents.ts:245-250` · function · ×9 files · ×25 uses
+**`formatDuration`** · `src/frontend/features/pi/subagents.ts:245-250` · function · ×10 files · ×25 uses
 
 ```ts
 export function formatDuration(ms: MaybeKnown): string

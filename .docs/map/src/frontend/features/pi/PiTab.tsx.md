@@ -24,7 +24,6 @@ Invariants:
 State:
 - The first message of a thread just created, in the tab
 - The failed launch, so a resend starts on its model
-- The highest cost seen per subagent, so clearing the roster does not lower the total
 - The picked launch harness, in the per-user setting shared by all devices
 
 Facts:

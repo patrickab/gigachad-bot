@@ -40,6 +40,7 @@ Facts:
 - [`src/frontend/features/pi/InsightContext.tsx`](InsightContext.tsx.md)
 - [`src/frontend/features/pi/InsightRuntime.tsx`](InsightRuntime.tsx.md)
 - [`src/frontend/features/pi/InsightSpecifications.tsx`](InsightSpecifications.tsx.md)
+- [`src/frontend/features/pi/InsightSummary.tsx`](InsightSummary.tsx.md)
 - [`src/frontend/features/pi/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/pi/agentWindow.ts`](agentWindow.ts.md)
 - [`src/frontend/features/pi/subagents.ts`](subagents.ts.md)
@@ -57,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×1 |  | `src/frontend/features/pi/WaveAnalytics.tsx:85-103` |
+| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×1 |  | `src/frontend/features/pi/WaveAnalytics.tsx:87-117` |
 
 <a id="interface-WaveAnalytics"></a>
 
-**`WaveAnalytics`** · `src/frontend/features/pi/WaveAnalytics.tsx:85-103` · function · ×1 files · ×1 uses
+**`WaveAnalytics`** · `src/frontend/features/pi/WaveAnalytics.tsx:87-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode

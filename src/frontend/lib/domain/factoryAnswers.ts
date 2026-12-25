@@ -14,7 +14,7 @@
 
 import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type AgentRow,
-  type AgentType, type ArchitectView, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type FiveNumbers, type Insights,
+  type AgentType, type ArchitectView, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type FiveNumbers, type Insights, type InsightSummary,
   type MachineInsight, type MachineUsage, type Spread, type TaskTime, type UsageSum,
   type OrchestratorView, type PlanView, type WavesListPart, WAVES_LIST_FULL_PARTS, type WaveListRow, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
   type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveView, type WorkGraph,
@@ -571,6 +571,18 @@ const TASK_TIME: Spec<TaskTime> = {
   },
 }
 
+const SUMMARY_WAVES = { array: { fields: { ...WAVE_FIELDS, figure: "string" } } } as const
+const INSIGHT_SUMMARY: Spec<InsightSummary> = {
+  fields: {
+    from: "string", baselineFrom: "string", recentTasks: "number", baselineTasks: "number", isTooSmall: "boolean", isBaselineTooSmall: "boolean",
+    findings: { array: { fields: { key: "string", tone: "string", title: "string", detail: "string", waves: SUMMARY_WAVES } } },
+    days: {
+      array: { fields: { day: "string", tasks: "number", costPerTask: NULLABLE_NUMBER, taskMs: NULLABLE_NUMBER, sentBackShare: NULLABLE_NUMBER } },
+    },
+    costliest: SUMMARY_WAVES,
+  },
+}
+
 // `version` is required here: the insights type declares it, unlike the older answers' optional one.
 const INSIGHTS: Spec<Insights> = {
   fields: {
@@ -682,6 +694,7 @@ const INSIGHTS: Spec<Insights> = {
     },
     machine: { fields: { from: "string", to: "string", machines: { array: MACHINE_INSIGHT } } },
     taskTimes: { array: TASK_TIME },
+    summary: { optional: { nullable: INSIGHT_SUMMARY } },
     specifications: { nullable: { array: SPECIFICATION_OUTCOME } },
   },
 }

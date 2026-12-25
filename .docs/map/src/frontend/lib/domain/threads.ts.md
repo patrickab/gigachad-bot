@@ -6,7 +6,7 @@ An agent thread is a conversation with a coding agent run by a harness (an agent
 
 Consumes:
 - The generated API schema for route answers and bodies
-- harness-bridge's contract (`packages/harness-bridge/src/contract.ts`), of which the event and item types here are a hand-kept copy
+- harness-bridge's contract (`packages/harness-bridge/src/contract.ts`), imported for types only: event and item types are derived from it as JSON carries them
 
 Provides:
 - The socket protocol between browser and backend, including which list to read again after each change frame
@@ -15,10 +15,12 @@ Provides:
 - Safe readers for shell runs, widgets, previews, process ends and codemode scripts: content without the required fields gives null
 
 Invariants:
-- A change to harness-bridge's event or item types must be repeated here by hand: those routes declare loose JSON, so no type check notices
+- Differences between an engine type and its JSON form belong in the one `Wire` mapping, not in per-type copies
 - Nested calls are listed parent before child: the depth computation relies on that order
 
 Facts:
+- `Wire` passes `Json` through unmapped: mapping its recursion fails the type check as infinitely circular
+- The derived types state the current contract; an older running engine service can still omit a field, such as the `startedAt` of running calls
 - After a `resync` frame the cursor was refused as expired or invalid: read the items again and subscribe without a cursor
 - A `tool_notice` is shown live and never stored, so a reload loses it
 - A stored model choice on the retired Claude harness maps to Pi's `anthropic/<model>`, or to null when Pi does not list it
