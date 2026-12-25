@@ -52,12 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileView`](#interface-FileView) | interface | ×10 | ×16 |  | `packages/memory-store/ts/repo_map/notes/types.ts:78-81` |
 | [`FileInterface`](#interface-FileInterface) | interface | ×9 | ×31 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its… | `packages/memory-store/ts/repo_map/notes/types.ts:121-147` |
+| [`FileView`](#interface-FileView) | interface | ×9 | ×15 |  | `packages/memory-store/ts/repo_map/notes/types.ts:78-81` |
 | [`FileState`](#interface-FileState) | type | ×8 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:10` |
-| [`DirectoryView`](#interface-DirectoryView) | interface | ×7 | ×10 |  | `packages/memory-store/ts/repo_map/notes/types.ts:149-153` |
 | [`FileNote`](#interface-FileNote) | interface | ×7 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:27-45` |
 | [`ContentHash`](#interface-ContentHash) | type | ×6 | ×19 | sha256 hex of a file's bytes; opaque: pass back what a read gave. | `packages/memory-store/ts/repo_map/notes/types.ts:25` |
+| [`DirectoryView`](#interface-DirectoryView) | interface | ×6 | ×9 |  | `packages/memory-store/ts/repo_map/notes/types.ts:149-153` |
 | [`FileEntry`](#interface-FileEntry) | interface | ×6 | ×15 | A file of the map with its note, state and imports. | `packages/memory-store/ts/repo_map/notes/types.ts:64-76` |
 | [`FileStatus`](#interface-FileStatus) | type | ×6 | ×7 |  | `packages/memory-store/ts/repo_map/notes/types.ts:12-19` |
 | [`NoteRead`](#interface-NoteRead) | interface | ×6 | ×11 | One file read whole. | `packages/memory-store/ts/repo_map/notes/types.ts:84-87` |
@@ -72,14 +72,6 @@ Facts:
 | [`SnapshotDiagnostics`](#interface-SnapshotDiagnostics) | interface | ×2 | ×2 | What the reads of a snapshot could not parse cleanly. | `packages/memory-store/ts/repo_map/notes/types.ts:166-169` |
 | [`NoteVersion`](#interface-NoteVersion) | type | ×1 | ×0 | Opaque; compare for equality only. | `packages/memory-store/ts/repo_map/notes/types.ts:22` |
 
-<a id="interface-FileView"></a>
-
-**`FileView`** · `packages/memory-store/ts/repo_map/notes/types.ts:78-81` · interface · ×10 files · ×16 uses
-
-```ts
-export interface FileView extends FileEntry
-```
-
 <a id="interface-FileInterface"></a>
 
 **`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:121-147` · interface · ×9 files · ×31 uses
@@ -90,20 +82,20 @@ export interface FileInterface
 
 One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its importers.
 
+<a id="interface-FileView"></a>
+
+**`FileView`** · `packages/memory-store/ts/repo_map/notes/types.ts:78-81` · interface · ×9 files · ×15 uses
+
+```ts
+export interface FileView extends FileEntry
+```
+
 <a id="interface-FileState"></a>
 
 **`FileState`** · `packages/memory-store/ts/repo_map/notes/types.ts:10` · type · ×8 files · ×19 uses
 
 ```ts
 export type FileState
-```
-
-<a id="interface-DirectoryView"></a>
-
-**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:149-153` · interface · ×7 files · ×10 uses
-
-```ts
-export interface DirectoryView
 ```
 
 <a id="interface-FileNote"></a>
@@ -123,6 +115,14 @@ export type ContentHash
 ```
 
 sha256 hex of a file's bytes; opaque: pass back what a read gave.
+
+<a id="interface-DirectoryView"></a>
+
+**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:149-153` · interface · ×6 files · ×9 uses
+
+```ts
+export interface DirectoryView
+```
 
 <a id="interface-FileEntry"></a>
 

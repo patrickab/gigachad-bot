@@ -92,8 +92,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ThreadItem`](#interface-ThreadItem) | type | ×17 | ×96 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:313-336` |
 | [`ThreadSummary`](#interface-ThreadSummary) | type | ×17 | ×50 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:350` |
-| [`ThreadItem`](#interface-ThreadItem) | type | ×16 | ×95 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:313-336` |
 | [`ModelRef`](#interface-ModelRef) | type | ×10 | ×19 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:240` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:237` |
 | [`Harness`](#interface-Harness) | type | ×8 | ×10 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:63` |
@@ -187,6 +187,16 @@ Facts:
 | [`TurnUsage`](#interface-TurnUsage) | interface | ×0 | ×0 |  | `src/frontend/lib/domain/threads.ts:81-87` |
 | [`clampThinking`](#interface-clampThinking) | function | ×0 | ×0 | `level` if `levels` offers it, else medium, else the highest offered. Any level for a model without reasoning (Pi turns… | `src/frontend/lib/domain/threads.ts:409-412` |
 
+<a id="interface-ThreadItem"></a>
+
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:313-336` · type · ×17 files · ×96 uses
+
+```ts
+export type ThreadItem
+```
+
+The engine-neutral transcript item every agent view renders (contract thread-view).
+
 <a id="interface-ThreadSummary"></a>
 
 **`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:350` · type · ×17 files · ×50 uses
@@ -199,16 +209,6 @@ A thread as lists and headers show it; `role` is null or absent for a plain codi
 `harnessSessionId` is the harness's own id of the session (Pi's, Claude's), null or absent until the harness started it; the factory files a
 thread's work under it. `isSupervisor`: it started a factory wave.
 `imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
-
-<a id="interface-ThreadItem"></a>
-
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:313-336` · type · ×16 files · ×95 uses
-
-```ts
-export type ThreadItem
-```
-
-The engine-neutral transcript item every agent view renders (contract thread-view).
 
 <a id="interface-ModelRef"></a>
 

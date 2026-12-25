@@ -41,7 +41,7 @@ Facts:
 | [`NEWLINE`](#interface-NEWLINE) | constant | ×4 | ×6 | The byte ending each line of a JSONL file. | `packages/harness-bridge/src/pi/files.ts:16` |
 | [`readFileUnlessMissing`](#interface-readFileUnlessMissing) | function | ×4 | ×4 | The file's text; `undefined` when it does not exist. | `packages/harness-bridge/src/pi/files.ts:79-86` |
 | [`readBytes`](#interface-readBytes) | function | ×3 | ×4 | Bytes `[start, end)` of `path`; fewer when the file is shorter by now. | `packages/harness-bridge/src/pi/files.ts:47-56` |
-| [`readFileUnlessMissingSync`](#interface-readFileUnlessMissingSync) | function | ×3 | ×4 | As `readFileUnlessMissing`, synchronously. | `packages/harness-bridge/src/pi/files.ts:89-96` |
+| [`readFileUnlessMissingSync`](#interface-readFileUnlessMissingSync) | function | ×3 | ×3 | As `readFileUnlessMissing`, synchronously. | `packages/harness-bridge/src/pi/files.ts:89-96` |
 | [`FileStats`](#interface-FileStats) | type | ×2 | ×9 | What tells whether a file changed since it was read. | `packages/harness-bridge/src/pi/files.ts:19` |
 | [`fileStats`](#interface-fileStats) | function | ×2 | ×3 | The stats of the file at `path`; `null` when there is none. | `packages/harness-bridge/src/pi/files.ts:22-31` |
 | [`hasGrown`](#interface-hasGrown) | function | ×2 | ×2 | Whether the same file is larger now, as an append leaves it; a rewrite in place can too. | `packages/harness-bridge/src/pi/files.ts:42-44` |
@@ -89,7 +89,7 @@ Bytes `[start, end)` of `path`; fewer when the file is shorter by now.
 
 <a id="interface-readFileUnlessMissingSync"></a>
 
-**`readFileUnlessMissingSync`** · `packages/harness-bridge/src/pi/files.ts:89-96` · function · ×3 files · ×4 uses
+**`readFileUnlessMissingSync`** · `packages/harness-bridge/src/pi/files.ts:89-96` · function · ×3 files · ×3 uses
 
 ```ts
 export function readFileUnlessMissingSync(file: string): string | undefined

@@ -92,7 +92,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sessions`](#interface-Sessions) | class | ×14 | ×33 |  | `packages/harness-bridge/src/pi/service/sessions.ts:137-617` |
+| [`Sessions`](#interface-Sessions) | class | ×14 | ×32 |  | `packages/harness-bridge/src/pi/service/sessions.ts:137-617` |
 | [`CreateSessionInput`](#interface-CreateSessionInput) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/sessions.ts:103-112` |
 | [`ListOptions`](#interface-ListOptions) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/sessions.ts:114` |
 | [`RunningTurn`](#interface-RunningTurn) | type | ×2 | ×4 | A turn running in this service, from its `send` until it ended. | `packages/harness-bridge/src/pi/service/sessions.ts:117-123` |
@@ -102,7 +102,7 @@ Facts:
 
 <a id="interface-Sessions"></a>
 
-**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:137-617` · class · ×14 files · ×33 uses
+**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:137-617` · class · ×14 files · ×32 uses
 
 ```ts
 export class Sessions

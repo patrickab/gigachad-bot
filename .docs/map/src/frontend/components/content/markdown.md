@@ -74,7 +74,7 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | [`singleDollarEnd`](markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:50-59` |
 | [`sourceTables`](markdown/markdownTables.ts.md#interface-sourceTables) | function | ×1 | ×1 | The pipe tables of `source` in document order. Empty when it also holds raw HTML tables: rendered tables could then not… | `src/frontend/components/content/markdown/markdownTables.ts:42-65` |
 | [`useTableEditing`](markdown/TableCellEditor.tsx.md#interface-useTableEditing) | function | ×1 | ×1 | Table editing of one markdown root: its event handlers, and the open cell editor as `editor`. | `src/frontend/components/content/markdown/TableCellEditor.tsx:44-167` |
-| [`withTask`](markdown/sourceBlocks.ts.md#interface-withTask) | function | ×1 | ×1 | `source` with task `index` checked or unchecked, or null when it does not hold the `count` tasks shown. | `src/frontend/components/content/markdown/sourceBlocks.ts:69-74` |
+| [`withTask`](markdown/sourceBlocks.ts.md#interface-withTask) | function | ×1 | ×1 | `source` with task `index` checked or unchecked, or null when it does not hold the `count` tasks shown. | `src/frontend/components/content/markdown/sourceBlocks.ts:77-82` |
 
 **`Outline`** · `src/frontend/components/content/markdown/Outline.tsx:30-57` · function · ×2 files · ×2 uses
 
@@ -224,7 +224,7 @@ export function useTableEditing({ root, readSource, writeSource, onEditingChange
 
 Table editing of one markdown root: its event handlers, and the open cell editor as `editor`.
 
-**`withTask`** · `src/frontend/components/content/markdown/sourceBlocks.ts:69-74` · function · ×1 files · ×1 uses
+**`withTask`** · `src/frontend/components/content/markdown/sourceBlocks.ts:77-82` · function · ×1 files · ×1 uses
 
 ```ts
 export function withTask(source: string, index: number, count: number, checked: boolean): string | null

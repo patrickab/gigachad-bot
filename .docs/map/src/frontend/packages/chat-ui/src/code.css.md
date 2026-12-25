@@ -4,13 +4,13 @@ Styles of code blocks, mermaid diagrams and mind maps in chat and documents.
 
 Consumes:
 - The host's color, radius and font tokens, among them `--divider`, which its header list leaves out
-- Shiki's `.line` spans and its `--shiki-dark` and `--shiki-light` variables
+- Shiki's `.line` spans and its `--shiki-dark` variable
 
 Provides:
 - Line numbers drawn by a CSS counter, so they are never selected or copied
 
 Invariants:
-- The block's `data-theme` attribute chooses between `--shiki-dark` and `--shiki-light`, but both hold the same scheme variables, so the colors shown follow the host's theme class
+- No rule here depends on the theme: `--shiki-dark` holds the scheme's variables, which the host redefines for light
 - Block margins stay in the `utilities` layer with a single class, so the markdown styles' first- and last-child rules can still zero them
 
 Facts:

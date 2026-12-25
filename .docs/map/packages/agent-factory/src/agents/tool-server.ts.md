@@ -12,7 +12,7 @@ Provides:
 - A tool server handle for launching one thread
 - Granting, binding and revoking tool access, and waking a thread with one line
 - Replacement of a server of another release by a client of the current one
-- The location and shape of thread records and supervisor bindings; a thread record is also read by the shell of a reading thread (`src/pi/thread-shell.ts`), which holds the path's layout
+- The location and shape of thread records and supervisor bindings; a thread record is also read by the shell of a reading thread (`src/pi/thread-shell.ts`), with the path layout from `src/base/thread-record.ts`
 
 Invariants:
 - A grant is obtained from the process before the launch, because the library's issue step is synchronous; the handle issues exactly that grant, once

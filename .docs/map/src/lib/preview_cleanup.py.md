@@ -7,7 +7,7 @@ A preview runs a version of the app with its own processes, state directory and,
 Consumes:
 - The factory's `workspaces.list` and `tasks.list` (with `all: true`) answers, the only authority on which workspaces are open and which tasks exist
 - Preview state directories and the preview databases on the preview PostgreSQL server
-- Private helpers of `factory_preview`, among them its lock: changing them there affects this job
+- Private helpers of `factory_preview`, among them the per-preview lock: changing them there affects this job
 
 Provides:
 - Idle live previews stopped and unused previews dropped at start and every 10 minutes, app slot upkeep every minute
@@ -25,7 +25,7 @@ Facts:
 - `tasks.list` without `all: true` answers only unfinished and recently ended tasks, so older tasks would be taken for removed
 - A preview's start is read from its state directory's modification time: writing anything directly into that directory later would make it look younger
 - Age is checked after the factory answered, so a preview started again during the calls is kept; a directory gone by then counts as not overaged
-- Every worker of a backend that is not itself a preview runs the job; overlapping sweeps are harmless because workspaces never reopen and drops take a lock
+- Every worker of a backend that is not itself a preview runs the job; overlapping sweeps are harmless because workspaces never reopen and drops take the preview's lock
 - A preview started between the two locked steps of a drop (ending it by its state, then removing what no state named) is left alone, as only its state names the processes to end
 - One preview that cannot be dropped is logged and left for the next sweep
 - Leftover databases are dropped with `FORCE`, which disconnects their users

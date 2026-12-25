@@ -58,7 +58,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GitError`](#interface-GitError) | class | ×10 | ×19 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:46-47` |
+| [`GitError`](#interface-GitError) | class | ×9 | ×18 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:46-47` |
 | [`git_text`](#interface-git_text) | function | ×6 | ×18 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/git.py:50-63` |
 | [`main_checkout`](#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:75-87` |
 | [`run_git`](#interface-run_git) | function | ×4 | ×7 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment. | `src/lib/git.py:26-43` |
@@ -69,7 +69,7 @@ Facts:
 
 <a id="interface-GitError"></a>
 
-**`GitError`** · `src/lib/git.py:46-47` · class · ×10 files · ×19 uses
+**`GitError`** · `src/lib/git.py:46-47` · class · ×9 files · ×18 uses
 
 ```python
 class GitError(RuntimeError)

@@ -2,12 +2,13 @@
 
 Desktop screen of one factory task: session, brief, handoff, changes and preview, with its agent alongside
 
-Where a user follows and steers one background coding task: reads what the agent does, comments on its diff, retries or cancels it. It ties the separate readers of the task (list, last message, timeline, diff, session) together, so each reads again when the task moves. The phone has a screen of its own over the same readers.
+Where a user follows and steers one background coding task: reads what the agent does, comments on its diff, retries or cancels it. It ties the separate readers of the task (list, last message, timeline, diff, session) together. The phone has a screen of its own over the same readers.
 
 Consumes:
 - The task from its repository's shared task list; until that list holds it the pane shows a loading text and the agent panel is missing
 - The coder's last message from `tasks.get`, because a listed task does not carry it
 - The task's revision text from `states.ts`, whose change triggers the re-reads
+- The diff and the pending review comments from `useTaskReview`
 - Factory commands `tasks.retry` and `tasks.cancel`
 
 Provides:
@@ -17,8 +18,8 @@ Invariants:
 - Retry, Cancel and messaging follow only the actions the factory lists for the task, never the state
 - The screen must be keyed by task: the timeline reader keeps the id it was mounted with
 - The handoff and the brief's final message are the factory's `lastMessage`, not the last coder entry of the timeline, which can be a commit message the coder was asked for
-- The diff is read only while the Changes or Handoff pane is shown, the panes that present its files
-- The session is read and polled only while the Session pane is shown, and read once when that pane opens
+- The diff is read only while the Changes or Handoff pane is shown or review comments are pending
+- The session is read only while the Session pane is shown, and its error is shown only then
 
 State:
 - Chosen pane, open agent panel and the cancel question live in the component
@@ -26,7 +27,6 @@ State:
 Facts:
 - A screen restored before the task list was read has no session id yet; the session is read once the list holds the task
 - Timeline and last message are read whichever pane is shown
-- Review comments stored from an earlier mount and sent before Changes or Handoff was opened are marked outdated, as no diff has been read
 - The handoff pane exists only while no runner holds the task and the coder has said something; otherwise the session shows instead
 - The header has room for one error at a time, the command's first
 
@@ -53,7 +53,6 @@ Facts:
 - [`src/frontend/features/factory/taskBrief.ts`](taskBrief.ts.md)
 - [`src/frontend/features/factory/taskReview.ts`](taskReview.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](useFactoryTasks.ts.md)
-- [`src/frontend/features/factory/useTaskDiff.ts`](useTaskDiff.ts.md)
 - [`src/frontend/features/factory/useTaskSession.ts`](useTaskSession.ts.md)
 - [`src/frontend/features/factory/useTaskTimeline.ts`](useTaskTimeline.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
@@ -69,11 +68,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:63-159` |
+| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:63-162` |
 
 <a id="interface-TaskView"></a>
 
-**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:63-159` · function · ×1 files · ×1 uses
+**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:63-162` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskView({ repo, taskId, onBack }: {
@@ -86,7 +85,8 @@ export function TaskView({ repo, taskId, onBack }: {
 One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`), its timeline and a message box to its coder in the tab's file panel.
 
 - The task comes from its repo's task list (`useFactoryTasks` keeps it current), undefined until the list has it
-- The timeline is read on whenever the task moves and, while a runner holds it, on a poll; the diff whenever the
-  timeline grows
+- The timeline is read on whenever the task moves and, while a runner holds it, on a poll; the diff follows its
+  growth while the Changes or Handoff pane is shown or review comments are pending
+- The session is read only while the Session pane is shown
 - A command or message answers the task as the core has it then, the list is read again after it
 - Review comments on the diff go out as one message with "Send review", the round it opens arrives the same way

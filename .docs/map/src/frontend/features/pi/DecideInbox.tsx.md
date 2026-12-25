@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - Answering of brainstorm questions and structured asks; a plan approval only opens the plan's document, where Approve sits
+- The id of an answered structured ask to the caller, which drops it from the open asks
 - A `data-decision-id` attribute per row, which the panel uses to scroll to an item
 
 Invariants:

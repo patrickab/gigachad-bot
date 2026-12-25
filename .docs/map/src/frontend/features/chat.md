@@ -83,7 +83,7 @@ A message starts in the message box (`composer/`), which, unless an empty chat h
 | --- | --- | --- | --- | --- | --- |
 | [`piDraftKey`](chat/composer/useComposerDraft.ts.md#interface-piDraftKey) | function | ×6 | ×8 | The draft key of Pi session `sessionKey`, also its chips' key. | `src/frontend/features/chat/composer/useComposerDraft.ts:45-47` |
 | [`ChatReveal`](chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:38-43` |
-| [`ChatInputHandle`](chat/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×3 | ×5 |  | `src/frontend/features/chat/composer/ChatInput.tsx:79-90` |
+| [`ChatInputHandle`](chat/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×3 | ×5 |  | `src/frontend/features/chat/composer/ChatInput.tsx:83-94` |
 | [`ChatRevealHit`](chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×2 | ×2 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:28-32` |
 | [`ChatStore`](chat/chatStore.ts.md#interface-ChatStore) | interface | ×2 | ×2 |  | `src/frontend/features/chat/chatStore.ts:13-26` |
 | [`CompleteDraft`](chat/composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×2 | ×2 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/chat/composer/CompletionMenu.tsx:29` |
@@ -92,16 +92,16 @@ A message starts in the message box (`composer/`), which, unless an empty chat h
 | [`stageChip`](chat/composer/composerChips.ts.md#interface-stageChip) | function | ×2 | ×3 | Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id. | `src/frontend/features/chat/composer/composerChips.ts:79-83` |
 | [`useComposerDock`](chat/ComposerDock.tsx.md#interface-useComposerDock) | function | ×2 | ×2 | The layout of a conversation column's floating composer, shared by chats and Pi sessions. | `src/frontend/features/chat/ComposerDock.tsx:37-63` |
 | [`useComposerDraft`](chat/composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×2 | ×2 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/chat/composer/useComposerDraft.ts:81-93` |
-| [`AttachMenuItem`](chat/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:73-77` |
+| [`AttachMenuItem`](chat/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:77-81` |
 | [`AttachmentPreview`](chat/preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×1 | ×1 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:90-98` |
 | [`ChatContainer`](chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:137-346` |
 | [`ChatContainerProps`](chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:69-102` |
 | [`ChatContextUsage`](chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:23-42` |
-| [`ChatInput`](chat/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:92-343` |
+| [`ChatInput`](chat/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:96-350` |
 | [`ChatPicker`](chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:68-71` |
 | [`ComposerChip`](chat/composer/composerChips.ts.md#interface-ComposerChip) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/composerChips.ts:22-26` |
 | [`ComposerCompletion`](chat/composer/CompletionMenu.tsx.md#interface-ComposerCompletion) | interface | ×1 | ×3 | One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `insert`, caret at `from + caretOffset`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:21-26` |
-| [`DraftPicker`](chat/composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:115-120` |
+| [`DraftPicker`](chat/composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:116-121` |
 | [`EnabledToolsProvider`](chat/EnabledToolsContext.tsx.md#interface-EnabledToolsProvider) | function | ×1 | ×2 |  | `src/frontend/features/chat/EnabledToolsContext.tsx:70-111` |
 | [`MessageAttachments`](chat/messages/MessageAttachments.tsx.md#interface-MessageAttachments) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:90` |
 | [`appendComposerDraft`](chat/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/chat/composer/useComposerDraft.ts:56-59` |
@@ -143,7 +143,7 @@ export interface ChatReveal
 Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires it for the same index.
 With a `hit` it scrolls to the match and paints the query's matches until a reveal without one, or another chat.
 
-**`ChatInputHandle`** · `src/frontend/features/chat/composer/ChatInput.tsx:79-90` · interface · ×3 files · ×5 uses
+**`ChatInputHandle`** · `src/frontend/features/chat/composer/ChatInput.tsx:83-94` · interface · ×3 files · ×5 uses
 
 ```tsx
 export interface ChatInputHandle
@@ -218,7 +218,7 @@ The composer's unsent text, kept in `localStorage` under `draftKey` so it surviv
 - `draftKey` names the conversation (a chat's history file, a Pi session), null keeps the text in memory only
 - An empty draft removes its key
 
-**`AttachMenuItem`** · `src/frontend/features/chat/composer/ChatInput.tsx:73-77` · interface · ×1 files · ×1 uses
+**`AttachMenuItem`** · `src/frontend/features/chat/composer/ChatInput.tsx:77-81` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface AttachMenuItem
@@ -282,7 +282,7 @@ export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: stri
 
 A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected model's context window, tokens only when it is unknown. Hidden before the first turn. Styled like the model chip's label.
 
-**`ChatInput`** · `src/frontend/features/chat/composer/ChatInput.tsx:92-343` · constant · ×1 files · ×1 uses
+**`ChatInput`** · `src/frontend/features/chat/composer/ChatInput.tsx:96-350` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const ChatInput
@@ -315,7 +315,7 @@ export interface ComposerCompletion extends MenuItem
 
 One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `insert`, caret at `from + caretOffset`.
 
-**`DraftPicker`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:115-120` · interface · ×1 files · ×1 uses
+**`DraftPicker`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:116-121` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface DraftPicker

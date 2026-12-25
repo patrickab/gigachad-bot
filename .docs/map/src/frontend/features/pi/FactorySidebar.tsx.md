@@ -51,7 +51,6 @@ Facts:
 - [`src/frontend/components/ui/PillTabs.tsx`](../../components/ui/PillTabs.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../../components/ui/ViewSwitch.tsx.md)
-- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/BrainstormDocument.tsx`](BrainstormDocument.tsx.md)
@@ -72,10 +71,9 @@ Facts:
 - [`src/frontend/features/pi/useFastLaneTasks.ts`](useFastLaneTasks.ts.md)
 - [`src/frontend/features/pi/useSessionWaves.ts`](useSessionWaves.ts.md)
 - [`src/frontend/hooks/useFactoryRead.ts`](../../hooks/useFactoryRead.ts.md)
-- [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
+- [`src/frontend/hooks/useOpenAsks.ts`](../../hooks/useOpenAsks.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
-- [`src/frontend/lib/domain/decisions.ts`](../../lib/domain/decisions.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
@@ -90,14 +88,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Decide inbox and the brainstorm's groups of cards or plan graph, or the open document with the way… | `src/frontend/features/pi/FactorySidebar.tsx:371-596` |
-| [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/pi/FactorySidebar.tsx:95` |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×0 | ×0 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:186-257` |
-| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/pi/FactorySidebar.tsx:168-175` |
+| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Decide inbox and the brainstorm's groups of cards or plan graph, or the open document with the way… | `src/frontend/features/pi/FactorySidebar.tsx:346-571` |
+| [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/pi/FactorySidebar.tsx:91` |
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×0 | ×0 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:182-253` |
+| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/pi/FactorySidebar.tsx:164-171` |
 
 <a id="interface-FactoryBrainstorm"></a>
 
-**`FactoryBrainstorm`** · `src/frontend/features/pi/FactorySidebar.tsx:371-596` · function · ×0 files · ×0 uses
+**`FactoryBrainstorm`** · `src/frontend/features/pi/FactorySidebar.tsx:346-571` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwnerIds = null, view = "tree", isShown = true }: {
@@ -119,7 +117,7 @@ The read error, the Decide inbox and the brainstorm's groups of cards or plan gr
 
 <a id="interface-FactoryPanelContent"></a>
 
-**`FactoryPanelContent`** · `src/frontend/features/pi/FactorySidebar.tsx:95` · type · ×0 files · ×0 uses
+**`FactoryPanelContent`** · `src/frontend/features/pi/FactorySidebar.tsx:91` · type · ×0 files · ×0 uses
 
 ```tsx
 export type FactoryPanelContent
@@ -129,7 +127,7 @@ What the factory panel shows of the session's factory.
 
 <a id="interface-FactorySidebar"></a>
 
-**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:186-257` · function · ×0 files · ×0 uses
+**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:182-253` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, revealKey = null, error = null }: {
@@ -151,7 +149,7 @@ The session's factory as the first tab of the tab's file panel; a new non-null `
 
 <a id="interface-listedCards"></a>
 
-**`listedCards`** · `src/frontend/features/pi/FactorySidebar.tsx:168-175` · function · ×0 files · ×0 uses
+**`listedCards`** · `src/frontend/features/pi/FactorySidebar.tsx:164-171` · function · ×0 files · ×0 uses
 
 ```tsx
 export function listedCards({ section, fastLaneCards }: ListedSection): ListedCard[]

@@ -48,19 +48,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fileLead`](#interface-fileLead) | function | ×4 | ×4 | The line that names the file at `path` to a new session in `cwd`: relative to `cwd` when inside it, else absolute. | `src/frontend/lib/workbenchLead.ts:12-14` |
-| [`projectLead`](#interface-projectLead) | function | ×2 | ×2 | The line that names a LaTeX project to a new session in `cwd`: its folder (relative to `cwd` when inside it, else… | `src/frontend/lib/workbenchLead.ts:17-20` |
-| [`withLead`](#interface-withLead) | function | ×2 | ×2 | `text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay… | `src/frontend/lib/workbenchLead.ts:51-54` |
-| [`canvasLead`](#interface-canvasLead) | function | ×1 | ×1 | The line that names canvas `key` to a new session: its file name. The session sees the canvas through screenshots only. | `src/frontend/lib/workbenchLead.ts:23-25` |
-| [`hasFileMoved`](#interface-hasFileMoved) | function | ×1 | ×1 | Whether the file moved away from the shown thread since it was last told the file's path. | `src/frontend/lib/workbenchLead.ts:41-43` |
-| [`isLeadOwed`](#interface-isLeadOwed) | function | ×1 | ×1 | Whether the shown thread still has to be told its file: it holds no user message, or the file moved. | `src/frontend/lib/workbenchLead.ts:46-48` |
-| [`sendModeOf`](#interface-sendModeOf) | function | ×1 | ×1 | How a send is delivered: a new turn while idle, else steered into the running one or queued after it. | `src/frontend/lib/workbenchLead.ts:57-60` |
-| [`withoutFileLead`](#interface-withoutFileLead) | function | ×1 | ×1 | `text` without the `File:`, `Project:`, `Canvas:`, `Text:` or `Templates:` lines a lead put in front of a first… | `src/frontend/lib/workbenchLead.ts:28-30` |
-| [`workbenchLead`](#interface-workbenchLead) | function | ×1 | ×1 | The lead of `chat`: the `named` lines naming the file, then a ready PDF text's `Text:` line, then the LaTeX template… | `src/frontend/lib/workbenchLead.ts:33-38` |
+| [`fileLead`](#interface-fileLead) | function | ×4 | ×4 | The line that names the file at `path` to a new session in `cwd`: relative to `cwd` when inside it, else absolute. | `src/frontend/lib/workbenchLead.ts:13-15` |
+| [`projectLead`](#interface-projectLead) | function | ×2 | ×2 | The line that names a LaTeX project to a new session in `cwd`: its folder (relative to `cwd` when inside it, else… | `src/frontend/lib/workbenchLead.ts:18-21` |
+| [`withLead`](#interface-withLead) | function | ×2 | ×2 | `text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay… | `src/frontend/lib/workbenchLead.ts:57-60` |
+| [`canvasLead`](#interface-canvasLead) | function | ×1 | ×1 | The line that names canvas `key` to a new session: its file name. The session sees the canvas through screenshots only. | `src/frontend/lib/workbenchLead.ts:24-26` |
+| [`hasFileMoved`](#interface-hasFileMoved) | function | ×1 | ×1 | Whether the file moved away from the shown thread since it was last told the file's path. | `src/frontend/lib/workbenchLead.ts:42-44` |
+| [`holdsUserMessage`](#interface-holdsUserMessage) | function | ×1 | ×1 | Whether the transcript `items` hold a user message, so their thread already got the lead naming the file. | `src/frontend/lib/workbenchLead.ts:47-49` |
+| [`isLeadOwed`](#interface-isLeadOwed) | function | ×1 | ×1 | Whether the shown thread still has to be told its file: it holds no user message, or the file moved. | `src/frontend/lib/workbenchLead.ts:52-54` |
+| [`sendModeOf`](#interface-sendModeOf) | function | ×1 | ×1 | How a send is delivered: a new turn while idle, else steered into the running one or queued after it. | `src/frontend/lib/workbenchLead.ts:63-66` |
+| [`withoutFileLead`](#interface-withoutFileLead) | function | ×1 | ×1 | `text` without the `File:`, `Project:`, `Canvas:`, `Text:` or `Templates:` lines a lead put in front of a first… | `src/frontend/lib/workbenchLead.ts:29-31` |
+| [`workbenchLead`](#interface-workbenchLead) | function | ×1 | ×1 | The lead of `chat`: the `named` lines naming the file, then a ready PDF text's `Text:` line, then the LaTeX template… | `src/frontend/lib/workbenchLead.ts:34-39` |
 
 <a id="interface-fileLead"></a>
 
-**`fileLead`** · `src/frontend/lib/workbenchLead.ts:12-14` · function · ×4 files · ×4 uses
+**`fileLead`** · `src/frontend/lib/workbenchLead.ts:13-15` · function · ×4 files · ×4 uses
 
 ```ts
 export function fileLead(path: string, cwd: string): string
@@ -70,7 +71,7 @@ The line that names the file at `path` to a new session in `cwd`: relative to `c
 
 <a id="interface-projectLead"></a>
 
-**`projectLead`** · `src/frontend/lib/workbenchLead.ts:17-20` · function · ×2 files · ×2 uses
+**`projectLead`** · `src/frontend/lib/workbenchLead.ts:18-21` · function · ×2 files · ×2 uses
 
 ```ts
 export function projectLead(folder: string, root: string | null, cwd: string): string
@@ -80,7 +81,7 @@ The line that names a LaTeX project to a new session in `cwd`: its folder (relat
 
 <a id="interface-withLead"></a>
 
-**`withLead`** · `src/frontend/lib/workbenchLead.ts:51-54` · function · ×2 files · ×2 uses
+**`withLead`** · `src/frontend/lib/workbenchLead.ts:57-60` · function · ×2 files · ×2 uses
 
 ```ts
 export function withLead(text: string, lead: string | undefined): string
@@ -90,7 +91,7 @@ export function withLead(text: string, lead: string | undefined): string
 
 <a id="interface-canvasLead"></a>
 
-**`canvasLead`** · `src/frontend/lib/workbenchLead.ts:23-25` · function · ×1 files · ×1 uses
+**`canvasLead`** · `src/frontend/lib/workbenchLead.ts:24-26` · function · ×1 files · ×1 uses
 
 ```ts
 export function canvasLead(key: string): string
@@ -100,7 +101,7 @@ The line that names canvas `key` to a new session: its file name. The session se
 
 <a id="interface-hasFileMoved"></a>
 
-**`hasFileMoved`** · `src/frontend/lib/workbenchLead.ts:41-43` · function · ×1 files · ×1 uses
+**`hasFileMoved`** · `src/frontend/lib/workbenchLead.ts:42-44` · function · ×1 files · ×1 uses
 
 ```ts
 export function hasFileMoved(chat: OpenedWorkbenchChat): boolean
@@ -108,9 +109,19 @@ export function hasFileMoved(chat: OpenedWorkbenchChat): boolean
 
 Whether the file moved away from the shown thread since it was last told the file's path.
 
+<a id="interface-holdsUserMessage"></a>
+
+**`holdsUserMessage`** · `src/frontend/lib/workbenchLead.ts:47-49` · function · ×1 files · ×1 uses
+
+```ts
+export function holdsUserMessage(items: ThreadItem[]): boolean
+```
+
+Whether the transcript `items` hold a user message, so their thread already got the lead naming the file.
+
 <a id="interface-isLeadOwed"></a>
 
-**`isLeadOwed`** · `src/frontend/lib/workbenchLead.ts:46-48` · function · ×1 files · ×1 uses
+**`isLeadOwed`** · `src/frontend/lib/workbenchLead.ts:52-54` · function · ×1 files · ×1 uses
 
 ```ts
 export function isLeadOwed(chat: OpenedWorkbenchChat, hasUserMessage: boolean): boolean
@@ -120,7 +131,7 @@ Whether the shown thread still has to be told its file: it holds no user message
 
 <a id="interface-sendModeOf"></a>
 
-**`sendModeOf`** · `src/frontend/lib/workbenchLead.ts:57-60` · function · ×1 files · ×1 uses
+**`sendModeOf`** · `src/frontend/lib/workbenchLead.ts:63-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function sendModeOf(queueMode: "steer" | "followUp", isRunning: boolean): SendMode
@@ -130,7 +141,7 @@ How a send is delivered: a new turn while idle, else steered into the running on
 
 <a id="interface-withoutFileLead"></a>
 
-**`withoutFileLead`** · `src/frontend/lib/workbenchLead.ts:28-30` · function · ×1 files · ×1 uses
+**`withoutFileLead`** · `src/frontend/lib/workbenchLead.ts:29-31` · function · ×1 files · ×1 uses
 
 ```ts
 export function withoutFileLead(text: string): string
@@ -140,7 +151,7 @@ export function withoutFileLead(text: string): string
 
 <a id="interface-workbenchLead"></a>
 
-**`workbenchLead`** · `src/frontend/lib/workbenchLead.ts:33-38` · function · ×1 files · ×1 uses
+**`workbenchLead`** · `src/frontend/lib/workbenchLead.ts:34-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function workbenchLead(named: string, chat: OpenedWorkbenchChat): string

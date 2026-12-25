@@ -8,14 +8,15 @@ Consumes:
 - The owner's canvas routes and the share link's canvas routes, which take and answer the same schemas
 
 Provides:
-- A snapshot with its durable revision, from which the canvas stream resumes without a gap
+- A snapshot with its durable revision, from which the canvas feed resumes without a gap
 - An encoded endpoint path for a canvas key
 
 Invariants:
 - An endpoint is already encoded and is sent as is: running it through the client's path serializer would encode a key's slashes
 
 Facts:
-- Submitting edits answers only the revision; the edits' content arrives through the canvas stream
+- Submitting edits answers only the revision; the edits' content arrives through the canvas feed
+- The canvas feed decodes an owner's endpoint back to the key, so `canvasEndpoint`'s `/canvases/<encoded key>` shape is relied on
 - A PDF's annotation canvas is shared by every copy with the same bytes and is created on first use
 - Snapshots are cast to the domain type, the schema types canvas entities loosely
 
@@ -40,7 +41,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasEndpoint`](#interface-CanvasEndpoint) | type | ×5 | ×10 | API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. | `src/frontend/lib/client/api/canvases.ts:16` |
+| [`CanvasEndpoint`](#interface-CanvasEndpoint) | type | ×5 | ×11 | API path of one canvas's snapshot and `/mutations` routes: the owner's by key, or a share link's (with `/stream`). | `src/frontend/lib/client/api/canvases.ts:16` |
 | [`canvasEndpoint`](#interface-canvasEndpoint) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
 | [`loadCanvasSnapshot`](#interface-loadCanvasSnapshot) | function | ×2 | ×2 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/client/api/canvases.ts:29-32` |
 | [`openPdfAnnotations`](#interface-openPdfAnnotations) | function | ×1 | ×1 | Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. | `src/frontend/lib/client/api/canvases.ts:10-13` |
@@ -48,13 +49,13 @@ Facts:
 
 <a id="interface-CanvasEndpoint"></a>
 
-**`CanvasEndpoint`** · `src/frontend/lib/client/api/canvases.ts:16` · type · ×5 files · ×10 uses
+**`CanvasEndpoint`** · `src/frontend/lib/client/api/canvases.ts:16` · type · ×5 files · ×11 uses
 
 ```ts
 export type CanvasEndpoint
 ```
 
-API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's.
+API path of one canvas's snapshot and `/mutations` routes: the owner's by key, or a share link's (with `/stream`).
 
 <a id="interface-canvasEndpoint"></a>
 

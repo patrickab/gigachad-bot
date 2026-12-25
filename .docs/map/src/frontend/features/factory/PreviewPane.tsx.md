@@ -6,15 +6,17 @@ Lets the user try a task's result before it is merged. On request the backend se
 
 Consumes:
 - The backend's preview routes for a task: read, start, stop
+- The shared polling hook, which pauses reads while the page is hidden
 
 Invariants:
-- Polling runs only while the preview is starting; a ready preview is not checked again
+- Polling runs only while the preview is unread or starting; a ready preview is not checked again
 
 State:
 - The preview's last answer lives in the component; the running preview itself belongs to the backend and outlives the pane
 
 Facts:
-- A failed read during starting does not end the polling: it counts as a poll and the next one follows
+- The polling hook reads as soon as polling begins, so the pane skips that read after a start, whose answer is already fresh
+- A failed read during starting does not end the polling
 - A ready preview without a url is treated as failed
 
 ## Directory
@@ -26,6 +28,7 @@ Facts:
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/factory/styles.ts`](styles.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
+- [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -38,12 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewPane`](#interface-PreviewPane) | function | ×1 | ×1 | A task's preview, started on demand: the task's checkout served by the backend, shown in a frame. | `src/frontend/features/factory/PreviewPane.tsx:26-106` |
-| [`PREVIEW_POLL_MS`](#interface-PREVIEW_POLL_MS) | constant | ×0 | ×0 |  | `src/frontend/features/factory/PreviewPane.tsx:13` |
+| [`PreviewPane`](#interface-PreviewPane) | function | ×1 | ×1 | A task's preview, started on demand: the task's checkout served by the backend, shown in a frame. | `src/frontend/features/factory/PreviewPane.tsx:28-97` |
+| [`PREVIEW_POLL_MS`](#interface-PREVIEW_POLL_MS) | constant | ×0 | ×0 |  | `src/frontend/features/factory/PreviewPane.tsx:15` |
 
 <a id="interface-PreviewPane"></a>
 
-**`PreviewPane`** · `src/frontend/features/factory/PreviewPane.tsx:26-106` · function · ×1 files · ×1 uses
+**`PreviewPane`** · `src/frontend/features/factory/PreviewPane.tsx:28-97` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PreviewPane({ taskId }: { taskId: string })
@@ -57,7 +60,7 @@ A task's preview, started on demand: the task's checkout served by the backend, 
 
 <a id="interface-PREVIEW_POLL_MS"></a>
 
-**`PREVIEW_POLL_MS`** · `src/frontend/features/factory/PreviewPane.tsx:13` · constant · ×0 files · ×0 uses
+**`PREVIEW_POLL_MS`** · `src/frontend/features/factory/PreviewPane.tsx:15` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const PREVIEW_POLL_MS

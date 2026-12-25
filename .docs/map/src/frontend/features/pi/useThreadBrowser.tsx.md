@@ -2,7 +2,7 @@
 
 Shows the web browser an agent is using as a live panel tab that the user can watch and take control of.
 
-Agents can drive a browser through a tool. The thread's file panel gets an Agent tab when a browser call runs, or when the user opens it with the Browser button in the panel's bar after the thread called the tool; the tab streams the page's picture from the backend and sends the user's input back.
+Agents can drive a browser through a tool. The thread's file panel gets an Agent tab when a browser call runs, or when the user clicks its Browser tab, which is there once the thread called the tool; the Agent tab streams the page's picture from the backend and sends the user's input back.
 
 Consumes:
 - The thread's browser stream: frames, open pages, control status and connection state
@@ -10,7 +10,7 @@ Consumes:
 - Whether the file panel shows the tab and is not collapsed
 
 Provides:
-- One node for the thread view's side area, holding the panel's Browser button and the tab while open
+- One node for the thread view's side area, holding the panel's lasting Browser tab and the Agent tab while open
 - The connection, page list and input functions the browser panel draws from
 
 Invariants:
@@ -24,7 +24,7 @@ State:
 Facts:
 - Both visibility checks are needed: the measured size covers a hidden app tab, which the file panel knows nothing of, and `usePanelTabShown` covers a collapsed panel, which keeps its content's width
 - A tab closed by the user during a turn is not reopened by further browser calls of that turn
-- The tool is recognised by its name's ending, since harnesses prefix it differently (`mcp__gigachad__browser`, `gigachad.browser`)
+- Browser calls are recognised by `isBrowserTool` of `lib/domain/threads`, which the transcript's screenshot display uses too
 - Whether the agent is acting is read from the transcript, because the stream is closed while the tab is hidden
 - The transcript is read in a component of its own, so streamed text does not re-render the thread tab
 
@@ -49,13 +49,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrowserView`](#interface-BrowserView) | interface | ×1 | ×3 | What the browser panel shows and does. | `src/frontend/features/pi/useThreadBrowser.tsx:28-44` |
-| [`DeviceSize`](#interface-DeviceSize) | interface | ×1 | ×8 |  | `src/frontend/features/pi/useThreadBrowser.tsx:22-25` |
-| [`useThreadBrowser`](#interface-useThreadBrowser) | function | ×1 | ×1 | The thread's browser for the file panel: its tab while open and its button. | `src/frontend/features/pi/useThreadBrowser.tsx:165-171` |
+| [`BrowserView`](#interface-BrowserView) | interface | ×1 | ×3 | What the browser panel shows and does. | `src/frontend/features/pi/useThreadBrowser.tsx:29-45` |
+| [`DeviceSize`](#interface-DeviceSize) | interface | ×1 | ×8 |  | `src/frontend/features/pi/useThreadBrowser.tsx:23-26` |
+| [`useThreadBrowser`](#interface-useThreadBrowser) | function | ×1 | ×1 | The thread's browser for the file panel: its tab while open and its button. | `src/frontend/features/pi/useThreadBrowser.tsx:167-173` |
 
 <a id="interface-BrowserView"></a>
 
-**`BrowserView`** · `src/frontend/features/pi/useThreadBrowser.tsx:28-44` · interface · ×1 files · ×3 uses
+**`BrowserView`** · `src/frontend/features/pi/useThreadBrowser.tsx:29-45` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface BrowserView
@@ -65,7 +65,7 @@ What the browser panel shows and does.
 
 <a id="interface-DeviceSize"></a>
 
-**`DeviceSize`** · `src/frontend/features/pi/useThreadBrowser.tsx:22-25` · interface · ×1 files · ×8 uses
+**`DeviceSize`** · `src/frontend/features/pi/useThreadBrowser.tsx:23-26` · interface · ×1 files · ×8 uses
 
 ```tsx
 export interface DeviceSize
@@ -73,7 +73,7 @@ export interface DeviceSize
 
 <a id="interface-useThreadBrowser"></a>
 
-**`useThreadBrowser`** · `src/frontend/features/pi/useThreadBrowser.tsx:165-171` · function · ×1 files · ×1 uses
+**`useThreadBrowser`** · `src/frontend/features/pi/useThreadBrowser.tsx:167-173` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadBrowser(threadId: string): ReactNode

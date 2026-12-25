@@ -60,7 +60,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`sync_pdf`](#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/attachments.py:76-82` |
 | [`AttachResult`](#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:37-45` |
-| [`kind_of`](#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:64-73` |
+| [`kind_of`](#interface-kind_of) | function | ×2 | ×5 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:64-73` |
 | [`ChatUploads`](#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/attachments.py:125-244` |
 | [`attach_host_file`](#interface-attach_host_file) | function | ×1 | ×1 | A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text. | `src/lib/attachments.py:91-98` |
 | [`attach_library_pdf`](#interface-attach_library_pdf) | function | ×1 | ×1 | A library PDF key (`PDFs/&lt;name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError. | `src/lib/attachments.py:108-117` |
@@ -92,7 +92,7 @@ class AttachResult(BaseModel)
 
 <a id="interface-kind_of"></a>
 
-**`kind_of`** · `src/lib/attachments.py:64-73` · function · ×2 files · ×4 uses
+**`kind_of`** · `src/lib/attachments.py:64-73` · function · ×2 files · ×5 uses
 
 ```python
 def kind_of(name: str, mime: str = "") -> AttachmentKind

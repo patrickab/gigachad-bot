@@ -4,7 +4,7 @@ Reusable React hooks of the web frontend: loading, saving, following files, inpu
 
 Screens on desktop and phone need the same behaviour in many places: dropping answers that arrive too late, saving after a pause, reacting when an agent edits an open file, closing only the innermost overlay on Escape. Each hook solves one such problem once, so the feature views and shared components do not each repeat its pitfalls. Hooks that need backend data reach it through the frontend's data layer in `lib/client`, which also holds the data that several views share.
 
-Most hooks stand alone, and a few build on others. File following (`useFollowFiles.ts`) joins the disk watch with the backend's change feed and the changes this device announces itself, and tells the file editing hook (`useRootFileDocument.ts`) and the LaTeX build hook (`useLatexBuild.ts`) what changed. The editing hook then shows the new text unless there are unsaved edits, and runs its saves and the reads of followed changes one at a time, so an older save never lands after a newer one; a reload the editor itself asks for runs outside that order. The build hook starts a new build, or queues one follow-up while a build runs. Beyond the calling component, state lives in the page-wide stack of Escape layers and in browser storage.
+Most hooks stand alone, and a few build on others. File following (`useFollowFiles.ts`) joins the disk watch with the backend's change feed and the changes this device announces itself, and tells the file editing hook (`useRootFileDocument.ts`) and the LaTeX build hook (`useLatexBuild.ts`) what changed. The editing hook then shows the new text unless there are unsaved edits, and runs its saves and the reads of followed changes one at a time, so an older save never lands after a newer one; a reload the editor itself asks for runs outside that order. The build hook starts a new build, or queues one follow-up while a build runs. The open questions of agents (`useOpenAsks.ts`) are one shared read for every view of them. Beyond the calling component, state lives in the page-wide stack of Escape layers, in browser storage and, for those questions, in a store of their own module.
 
 ## Boundaries
 
@@ -47,6 +47,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useLoaded.ts`](hooks/useLoaded.ts.md)                     | React hook that loads the value belonging to a key and never shows the value of an earlier key |
 | [`useModeLabel.ts`](hooks/useModeLabel.ts.md)               | React hook with which an embedded view announces its current mode label to its host |
 | [`useNowMs.ts`](hooks/useNowMs.ts.md)                       | React hook that returns the current time and renews it at an interval so shown ages stay right |
+| [`useOpenAsks.ts`](hooks/useOpenAsks.ts.md)                 | The open decision asks (contract decision-asks-api), one shared read for every view of them: the factory panel's inbox… |
 | [`useOutsidePress.ts`](hooks/useOutsidePress.ts.md)         | React hook that calls back when the user presses outside an element, for closing menus and popovers |
 | [`usePolling.ts`](hooks/usePolling.ts.md)                   | React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible |
 | [`useRequiredContext.ts`](hooks/useRequiredContext.ts.md)   | React hook that reads a context and throws a clear message when its provider is missing |
@@ -126,7 +127,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×33 | ×53 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×23 | ×27 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×19 | ×21 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
-| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×15 | ×15 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
+| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×16 | ×16 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×15 | ×17 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×12 | ×23 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
@@ -135,7 +136,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×11 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×8 | ×9 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
-| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×6 | ×8 | The answer of the factory's `action` with `params` (null reads nothing), kept current while the reader is visible: page… | `src/frontend/hooks/useFactoryRead.ts:26-43` |
+| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×6 | ×8 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:25-42` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×5 | ×5 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:17-35` |
 | [`useModeLabel`](hooks/useModeLabel.ts.md#interface-useModeLabel) | function | ×5 | ×5 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
@@ -160,7 +161,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:16-19` |
 | [`lastLineBounds`](hooks/useSelectionAction.ts.md#interface-lastLineBounds) | function | ×2 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:7-9` |
 | [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes. | `src/frontend/hooks/useLatexBuild.ts:47-74` |
-| [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×2 | ×2 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
+| [`useOpenAsks`](hooks/useOpenAsks.ts.md#interface-useOpenAsks) | function | ×2 | ×2 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:61-71` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
 | [`useUndoRedoKeys`](hooks/useUndoRedoKeys.ts.md#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target… | `src/frontend/hooks/useUndoRedoKeys.ts:9-28` |
 | [`LatexBuildState`](hooks/useLatexBuild.ts.md#interface-LatexBuildState) | interface | ×1 | ×2 |  | `src/frontend/hooks/useLatexBuild.ts:20-27` |
@@ -170,6 +171,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useDebouncedCall`](hooks/useDebouncedSave.ts.md#interface-useDebouncedCall) | function | ×1 | ×1 | Run the latest scheduled action once `delayMs` passed without another `schedule`, for sources that change outside React… | `src/frontend/hooks/useDebouncedSave.ts:12-37` |
 | [`useDebouncedSave`](hooks/useDebouncedSave.ts.md#interface-useDebouncedSave) | function | ×1 | ×1 | Autosave `value` once it has been quiet for `delayMs`, and once more on unmount. | `src/frontend/hooks/useDebouncedSave.ts:45-62` |
 | [`useIsBackendDown`](hooks/useConnectionState.ts.md#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down, not just one stream. | `src/frontend/hooks/useConnectionState.ts:21-46` |
+| [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×1 | ×1 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`useSmoothText`](hooks/useSmoothText.ts.md#interface-useSmoothText) | function | ×1 | ×1 | `text` growing steadily while it streams in, instead of jumping with every update; whole as soon as it has caught up. | `src/frontend/hooks/useSmoothText.ts:18-32` |
 | [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-257` |
 
@@ -213,7 +215,7 @@ export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Prom
 
 Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function `fallback` builds the message from the call's arguments.
 
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×15 files · ×15 uses
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×16 files · ×16 uses
 
 ```ts
 export function useNowMs(intervalMs = 60_000, active = true): number
@@ -295,18 +297,17 @@ export function useRequiredContext<T>(context: Context<T | null>, message: strin
 
 Value of `context`, throwing `message` when used outside its provider.
 
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:26-43` · function · ×6 files · ×8 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-42` · function · ×6 files · ×8 uses
 
 ```ts
 export function useFactoryRead<A extends FactoryReadAction>(
-  action: A,
-  params: Record<string, unknown> | null,
-  { isShown = true, restMs = 0 }: FactoryReadOptions = {},
+  declared: FactoryViewRead<A> | null,
+  { isShown = true }: FactoryReadOptions = {},
 ): { answer: FactoryReadAnswers[A] | undefined; error: string | null; refresh: () => Promise<void> }
 ```
 
-The answer of the factory's `action` with `params` (null reads nothing), kept current while the reader is visible: page
-visible, app tab in front, `isShown`.
+The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app
+tab in front, `isShown`.
 
 - A failed read keeps the last `answer` and sets `error`, the next good one clears it
 - `refresh` settles once a read begun after the call ended, and never rejects
@@ -554,13 +555,16 @@ Build the project's `root` `.tex` on demand, and again whenever a file in its `f
 - Another `root` starts clean: the old PDF is gone and an answer of an old build is dropped
 - A change of any file in the `folder` (an open buffer, a `.bib`, an image, an edit of the agent, a shell or another device) triggers a build, build output does not
 
-**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×2 files · ×2 uses
+**`useOpenAsks`** · `src/frontend/hooks/useOpenAsks.ts:61-71` · function · ×2 files · ×2 uses
 
 ```ts
-export function usePageVisible(): boolean
+export function useOpenAsks({ isShown = true }: { isShown?: boolean } = {}): {
+  asks: readonly Ask[]
+  markAnswered: (askId: string) => void
+}
 ```
 
-Whether the page is visible: not in a background browser tab or a minimized window.
+The open asks, oldest first; call `markAnswered` once an answer was stored.
 
 **`useResourceState`** · `src/frontend/hooks/useResource.ts:39-43` · function · ×2 files · ×2 uses
 
@@ -646,6 +650,14 @@ Whether the backend itself is down, not just one stream.
 
 The aggregate state is the worst of all streams, so a single failing one only triggers the check: the backend counts
 as down when it also leaves a request unanswered. Nothing is polled while every stream is up.
+
+**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×1 files · ×1 uses
+
+```ts
+export function usePageVisible(): boolean
+```
+
+Whether the page is visible: not in a background browser tab or a minimized window.
 
 **`useSmoothText`** · `src/frontend/hooks/useSmoothText.ts:18-32` · function · ×1 files · ×1 uses
 

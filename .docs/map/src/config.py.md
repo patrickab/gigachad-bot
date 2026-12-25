@@ -64,7 +64,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×7 | ×9 | Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call. | `src/config.py:28-30` |
-| [`state_dir`](#interface-state_dir) | function | ×7 | ×9 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:23-25` |
+| [`state_dir`](#interface-state_dir) | function | ×7 | ×10 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:23-25` |
 | [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 | The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call. | `src/config.py:33-35` |
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×6 |  | `src/config.py:20` |
 | [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:71` |
@@ -96,7 +96,7 @@ Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every cal
 
 <a id="interface-state_dir"></a>
 
-**`state_dir`** · `src/config.py:23-25` · function · ×7 files · ×9 uses
+**`state_dir`** · `src/config.py:23-25` · function · ×7 files · ×10 uses
 
 ```python
 def state_dir() -> Path

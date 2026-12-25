@@ -5,29 +5,31 @@ Keeps one canvas in sync with the server, so several clients can edit it at the 
 It loads a snapshot, then sends local edits as small per-entity changes and applies the server's ordered stream of accepted changes. Local edits show at once as an overlay on the server's state. Every editor of a stored, nested file-backed or shared canvas gets its document from here; the phone's read-only viewer loads its own.
 
 Consumes:
-- The canvas API: a snapshot with its revision, a submit call and a gapless stream of accepted batches
+- The canvas API: a snapshot with its revision, a submit call and a stream of accepted batches that can ask for a resync
 - The browser's online state, to tell offline from error and to reload a failed snapshot
 
 Provides:
 - The current document, a replace function, a sync status and a manual retry
-- Edits not yet sent when the canvas closes or changes are still sent in order, behind a submit that is in flight; network errors and 408, 429 or 5xx answers are retried up to the attempt limit
+- Edits not yet sent when the canvas closes are still sent in order; network errors and 408, 429 or 5xx answers are retried up to the attempt limit
+- On a resync, a reload of the snapshot with unsent edits kept on top
 
 Invariants:
-- After the loaded snapshot, the stream is the only source of server content; a submit response only names the revision that holds the batch
-- A stream batch is rendered synchronously (flushSync): an edit diffed against the older rendered document would delete or revert what the batch changed
-- While the canvas is open, sent changes stay as an overlay until the stream delivers their revision, otherwise they would flicker away; a closed session has no stream, so there the submit response clears them
+- After a loaded snapshot, the stream is the only source of server content until the next reload; a submit response only names the revision that holds the batch
+- Remote content is rendered synchronously (flushSync): an edit diffed against the older rendered document would delete or revert it
+- An in-flight batch acknowledged at or below a reloaded snapshot's revision is cleared, since the stream will not repeat it
 - Only one submit is in flight at a time, per session
+- `closeStream` is set exactly while a stream follows: retry and the online signal reload the snapshot when it is not
+- The send retry and the snapshot reload use separate timers, so an edit cannot cancel a pending reload
 - The endpoint must compare equal between renders: a different one starts a new session and blanks the document
-- Late callbacks of an earlier session must not publish: they are told apart by comparing the session or its endpoint
+- Late callbacks of an earlier session must not publish
 
 State:
-- One session object per endpoint in a ref: server document, revision, pending and in-flight changes, retry count; a closed session lives on only in its running submit or retry timer
+- One session object per endpoint in a ref: server document, revision, pending and in-flight changes, retry count
 
 Facts:
-- Edits queued at closing are lost when the page itself goes away, when the retries run out (about eight seconds of failures) or when the server refuses the batch; nobody is told
+- Edits queued at closing are lost when the page goes away, when the retries run out or when the server refuses the batch; nobody is told
 - The viewport is kept locally and never sent
-- Resending is safe because the server recognises mutation ids
-- Only network errors and 408, 429 or 5xx answers are retried, at most five times with backoff; in an open canvas other API errors keep the edits pending until the next edit, a manual retry or the stream's return from offline
+- Resending is safe while the server's log holds the mutation id (30 days)
 - Pending changes are compacted to the latest per entity, and an upsert carries the whole entity
 - An edit made before the snapshot has loaded is ignored
 
@@ -49,12 +51,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCollaborativeCanvas`](#interface-useCollaborativeCanvas) | function | ×2 | ×2 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:78-235` |
-| [`CollaborativeCanvas`](#interface-CollaborativeCanvas) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:23-29` |
+| [`useCollaborativeCanvas`](#interface-useCollaborativeCanvas) | function | ×2 | ×2 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:82-250` |
+| [`CollaborativeCanvas`](#interface-CollaborativeCanvas) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:24-30` |
 
 <a id="interface-useCollaborativeCanvas"></a>
 
-**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:78-235` · function · ×2 files · ×2 uses
+**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:82-250` · function · ×2 files · ×2 uses
 
 ```ts
 export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeCanvas
@@ -65,7 +67,7 @@ the revision holding a batch; the gapless stream is the single source of content
 
 <a id="interface-CollaborativeCanvas"></a>
 
-**`CollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:23-29` · interface · ×0 files · ×0 uses
+**`CollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:24-30` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CollaborativeCanvas

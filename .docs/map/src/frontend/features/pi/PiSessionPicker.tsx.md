@@ -19,11 +19,12 @@ Provides:
 Invariants:
 - Archived sessions show only at the Archive stop of the project filter; picking one there restores it first
 - Previews are read only for the highlighted row and its neighbours once the highlight rests, and a read is aborted when its row leaves that set
+- The preview cache holds more entries than one highlight reads (the row and its neighbours), else its reads would evict each other
 - Delete acts only on its second press on the same row; any other key disarms it, except Tab and Shift+Tab, which switch the project filter
 - A row is hidden only while its own archive, restore or delete request runs; afterwards the shared list alone decides where it shows
 
 State:
-- Read previews with their row version, in a module-level map that outlives the panel and is never emptied
+- Read previews with their row version, in a module-level map that outlives the panel and holds the most recently used ones up to a fixed number; a dropped preview is read again
 - Keys of the rows with a running archive, restore or delete, the armed row, the query and the last action error, per mounted picker
 
 Facts:
@@ -67,11 +68,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:157-281` |
+| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:171-295` |
 
 <a id="interface-PiSessionPicker"></a>
 
-**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:157-281` · function · ×1 files · ×1 uses
+**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:171-295` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void })

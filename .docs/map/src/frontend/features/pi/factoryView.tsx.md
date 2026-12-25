@@ -8,11 +8,13 @@ Consumes:
 - The checked factory card and the event's text
 - The transcript's context: how to open a file, how to scroll to a notice, and which notices it holds
 - The factory call `waves.message`, which delivers an answer to a wave's orchestrator
+- The shared factory reads, to read the shown wave lists again after an answer
 
 Provides:
 - The rendering of one factory event for notices and tool results
 - The per-tab switch between cards and agent text
 - A subscribable set of notice keys, so an event re-renders only when its own answered notice comes or goes
+- A sent answer updates the shown wave lists at once, without the rest after a factory notice
 
 Invariants:
 - The context value provided by the transcript must stay stable: every factory event of the tab reads it
@@ -53,17 +55,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryEvent`](#interface-FactoryEvent) | function | ×2 | ×2 | One factory event: its card, or the agent's text; a switch on its row flips it, a decision links to what it answers. | `src/frontend/features/pi/factoryView.tsx:108-137` |
-| [`FactoryView`](#interface-FactoryView) | interface | ×1 | ×1 |  | `src/frontend/features/pi/factoryView.tsx:23-32` |
-| [`FactoryViewProvider`](#interface-FactoryViewProvider) | constant | ×1 | ×2 | Provided by the transcript: keep its value stable, every factory event of the tab reads it. | `src/frontend/features/pi/factoryView.tsx:62` |
-| [`createNoticeKeys`](#interface-createNoticeKeys) | function | ×1 | ×1 |  | `src/frontend/features/pi/factoryView.tsx:41-55` |
-| [`useTabAgentText`](#interface-useTabAgentText) | function | ×1 | ×1 | The tab's switch: Alt+V toggles it while `active`, from anywhere in the tab but a terminal. | `src/frontend/features/pi/factoryView.tsx:84-97` |
-| [`FACTORY_VIEW_STORAGE_KEY`](#interface-FACTORY_VIEW_STORAGE_KEY) | constant | ×0 | ×0 | sessionStorage key prefix of a tab's switch, the tab id follows. | `src/frontend/features/pi/factoryView.tsx:21` |
-| [`NoticeKeys`](#interface-NoticeKeys) | interface | ×0 | ×0 | The keys of a transcript's notices, kept in one object so its events re-render only when theirs comes or goes. | `src/frontend/features/pi/factoryView.tsx:35-39` |
+| [`FactoryEvent`](#interface-FactoryEvent) | function | ×2 | ×2 | One factory event: its card, or the agent's text; a switch on its row flips it, a decision links to what it answers. | `src/frontend/features/pi/factoryView.tsx:109-138` |
+| [`FactoryView`](#interface-FactoryView) | interface | ×1 | ×1 |  | `src/frontend/features/pi/factoryView.tsx:24-33` |
+| [`FactoryViewProvider`](#interface-FactoryViewProvider) | constant | ×1 | ×2 | Provided by the transcript: keep its value stable, every factory event of the tab reads it. | `src/frontend/features/pi/factoryView.tsx:63` |
+| [`createNoticeKeys`](#interface-createNoticeKeys) | function | ×1 | ×1 |  | `src/frontend/features/pi/factoryView.tsx:42-56` |
+| [`useTabAgentText`](#interface-useTabAgentText) | function | ×1 | ×1 | The tab's switch: Alt+V toggles it while `active`, from anywhere in the tab but a terminal. | `src/frontend/features/pi/factoryView.tsx:85-98` |
+| [`FACTORY_VIEW_STORAGE_KEY`](#interface-FACTORY_VIEW_STORAGE_KEY) | constant | ×0 | ×0 | sessionStorage key prefix of a tab's switch, the tab id follows. | `src/frontend/features/pi/factoryView.tsx:22` |
+| [`NoticeKeys`](#interface-NoticeKeys) | interface | ×0 | ×0 | The keys of a transcript's notices, kept in one object so its events re-render only when theirs comes or goes. | `src/frontend/features/pi/factoryView.tsx:36-40` |
 
 <a id="interface-FactoryEvent"></a>
 
-**`FactoryEvent`** · `src/frontend/features/pi/factoryView.tsx:108-137` · function · ×2 files · ×2 uses
+**`FactoryEvent`** · `src/frontend/features/pi/factoryView.tsx:109-138` · function · ×2 files · ×2 uses
 
 ```tsx
 export function FactoryEvent({ card, text, noticeKey }: FactoryEventProps)
@@ -73,7 +75,7 @@ One factory event: its card, or the agent's text; a switch on its row flips it, 
 
 <a id="interface-FactoryView"></a>
 
-**`FactoryView`** · `src/frontend/features/pi/factoryView.tsx:23-32` · interface · ×1 files · ×1 uses
+**`FactoryView`** · `src/frontend/features/pi/factoryView.tsx:24-33` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface FactoryView
@@ -81,7 +83,7 @@ export interface FactoryView
 
 <a id="interface-FactoryViewProvider"></a>
 
-**`FactoryViewProvider`** · `src/frontend/features/pi/factoryView.tsx:62` · constant · ×1 files · ×2 uses
+**`FactoryViewProvider`** · `src/frontend/features/pi/factoryView.tsx:63` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const FactoryViewProvider
@@ -91,7 +93,7 @@ Provided by the transcript: keep its value stable, every factory event of the ta
 
 <a id="interface-createNoticeKeys"></a>
 
-**`createNoticeKeys`** · `src/frontend/features/pi/factoryView.tsx:41-55` · function · ×1 files · ×1 uses
+**`createNoticeKeys`** · `src/frontend/features/pi/factoryView.tsx:42-56` · function · ×1 files · ×1 uses
 
 ```tsx
 export function createNoticeKeys(): NoticeKeys
@@ -99,7 +101,7 @@ export function createNoticeKeys(): NoticeKeys
 
 <a id="interface-useTabAgentText"></a>
 
-**`useTabAgentText`** · `src/frontend/features/pi/factoryView.tsx:84-97` · function · ×1 files · ×1 uses
+**`useTabAgentText`** · `src/frontend/features/pi/factoryView.tsx:85-98` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useTabAgentText(tabId: string | null, active: boolean): boolean
@@ -109,7 +111,7 @@ The tab's switch: Alt+V toggles it while `active`, from anywhere in the tab but 
 
 <a id="interface-FACTORY_VIEW_STORAGE_KEY"></a>
 
-**`FACTORY_VIEW_STORAGE_KEY`** · `src/frontend/features/pi/factoryView.tsx:21` · constant · ×0 files · ×0 uses
+**`FACTORY_VIEW_STORAGE_KEY`** · `src/frontend/features/pi/factoryView.tsx:22` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const FACTORY_VIEW_STORAGE_KEY
@@ -119,7 +121,7 @@ sessionStorage key prefix of a tab's switch, the tab id follows.
 
 <a id="interface-NoticeKeys"></a>
 
-**`NoticeKeys`** · `src/frontend/features/pi/factoryView.tsx:35-39` · interface · ×0 files · ×0 uses
+**`NoticeKeys`** · `src/frontend/features/pi/factoryView.tsx:36-40` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface NoticeKeys
