@@ -5,7 +5,7 @@
 //   deeper content (texts, decisions, points, feedback, the chain) lives in the document only (contract brainstorm-document)
 // - A card's title opens its document, a specification branch's title in the tree its plan's document on that specification's tab, an idea's plan
 //   reference the plan's document (`onOpenDocument`); nothing opens in place
-// - Every record row edits in place: texts with a reason (InlineText), rename (a plan's specifications follow), delete at once,
+// - Every record row edits in place: texts with a reason (InlineText), rename (the core moves a plan's specifications), delete at once,
 //   without a confirm; the accent dot is only the model's `needsYou`
 // - Every open question line, wherever drawn (a document, the Decide inbox), has its Answer field (contract brainstorm-owner-actions):
 //   Enter records the answer as one `add` of a decision from the question and its `ideaIds`; Shift+Enter a newline, Esc clears,
@@ -94,20 +94,6 @@ function saveText(entry: RecordEntry, field: PropertyKey, isLines: boolean, type
   return edit(entry, { [field]: isLines ? lines : typed } as AnyChanges, actions, reason)
 }
 
-/** Renames the item; a plan's specifications belong to it by name and follow its rename. */
-function rename(entry: RecordEntry, actions: OverviewActions, title: string, reason: string): Promise<boolean> {
-  const { brainstorm, run } = actions
-  return run(async () => {
-    await brainstorm.edit(entry.record, entry.item, { [EDITABLE_FIELDS[entry.record].title]: title } as AnyChanges, reason)
-    if (entry.record !== "plan") return
-    const oldName = entry.item.plan_name
-    const specifications = brainstorm.brainstorm?.logs.specification.items.filter((spec) => spec.plan_name === oldName) ?? []
-    for (const specification of specifications) {
-      await brainstorm.edit("specification", specification, { plan_name: title }, reason)
-    }
-  })
-}
-
 export function Dot({ dot, className }: { dot: OverviewDot; className?: string }) {
   return (
     <span role="img" aria-label={DOT_LABEL[dot]} className={cn("flex shrink-0 items-center", className)}>
@@ -128,7 +114,7 @@ export function RecordRow({ entry, actions, extraButtons, className, children }:
   if (isRenaming) {
     return (
       <InlineText startEditing withReason label="Rename" value={titleOf(entry)} className="block"
-        onSave={(typed, reason) => rename(entry, actions, typed, reason)} onDone={() => setIsRenaming(false)} />
+        onSave={(typed, reason) => saveText(entry, EDITABLE_FIELDS[entry.record].title, false, typed, reason, actions)} onDone={() => setIsRenaming(false)} />
     )
   }
   const purge = () => void actions.run(() => actions.brainstorm.purge(entry.record, entry.item.id))

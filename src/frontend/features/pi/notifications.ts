@@ -7,7 +7,7 @@
  *   The list carries no abort flag, so an interrupted run notifies "Finished" like any other
  * - In-page only (Notification API), no Web Push. Permission is asked on the first event that would notify
  * - Nothing for the thread the frontmost tab shows while the page is visible; that thread is marked read instead
- * - Tag `<threadId>:<type>`: a repeat replaces the previous notification. Clicking one focuses the window and opens the thread,
+ * - Tag `<threadId>:<type>`: a repeat replaces the previous notification (in the browser). Clicking one focuses the window and opens the thread,
  *   in its tab or a new one
  */
 import { markThreadRead, observeSessionThreads, type ThreadStatus, type ThreadSummary } from "@/lib/client"
@@ -67,6 +67,11 @@ async function allowed(): Promise<boolean> {
   return Notification.permission === "granted"
 }
 
+/** Close `notification` where possible: the desktop app's shim (tauri-plugin-notification) returns ones without `close`. */
+function dismiss(notification: Notification) {
+  notification.close?.()
+}
+
 /** Notify about the runs of the user's threads; returns the stop. */
 export function startPiNotifications(tabs: PiNotificationTabs): () => void {
   const shown = new Map<string, Notification>()
@@ -75,13 +80,14 @@ export function startPiNotifications(tabs: PiNotificationTabs): () => void {
   const show = async ({ thread, type }: ThreadRunEvent) => {
     if (!(await allowed()) || inView(tabs, thread.threadId)) return
     const tag = `${thread.threadId}:${type}`
-    shown.get(tag)?.close()
+    const previous = shown.get(tag)
+    if (previous) dismiss(previous)
     const notification = new Notification(tabs.titleOf(thread.threadId) ?? (thread.title || "Pi"), { body: BODIES[type], tag })
     shown.set(tag, notification)
     notification.onclick = () => {
       window.focus()
       tabs.open(thread)
-      notification.close()
+      dismiss(notification)
     }
     notification.onclose = () => {
       if (shown.get(tag) === notification) shown.delete(tag)
@@ -109,6 +115,6 @@ export function startPiNotifications(tabs: PiNotificationTabs): () => void {
   return () => {
     stopObserving()
     document.removeEventListener("visibilitychange", readInView)
-    for (const notification of shown.values()) notification.close()
+    for (const notification of shown.values()) dismiss(notification)
   }
 }

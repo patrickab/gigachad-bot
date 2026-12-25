@@ -2,6 +2,8 @@
 // - Consumes `fetchUserSettings`/`updateUserSettings`; provides `useUserSetting`, `setUserSetting`, `loadUserSettings`
 // - The server keeps only what the user changed; the defaults live here, in `USER_SETTING_DEFAULTS`
 // - A copy is cached in the browser ("user-settings") so the layout's startup script applies theme and glass before the first paint
+// - A page follows changes made elsewhere: another tab's cache by its `storage` event (adopted without writing it back),
+//   another device's by loading when the page becomes visible. A value whose store is unanswered is never replaced
 // - Settings that belong to one device (widths, open folders) live in `deviceSettings.ts`, not here
 "use client"
 
@@ -62,6 +64,8 @@ let state: State | null = null
 let legacyImport: UserSettingsData | null = null
 /** Names changed while a load is in flight: the load must not overwrite them. */
 const changedDuringLoad = new Set<keyof UserSettingsData>()
+/** One entry per store the server has not answered yet. */
+const unansweredStores: (keyof UserSettingsData)[] = []
 let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
@@ -69,7 +73,7 @@ const SERVER_STATE: State = { stored: {}, ready: false }
 
 function current(): State {
   if (state) return state
-  const cached = readCache()
+  const cached = parseCache(readStorage(USER_SETTINGS_CACHE_KEY))
   if (cached) {
     state = { stored: cached, ready: true }
   } else {
@@ -79,19 +83,19 @@ function current(): State {
   return state
 }
 
-function readCache(): UserSettingsData | null {
-  try {
-    const parsed: unknown = JSON.parse(readStorage(USER_SETTINGS_CACHE_KEY) ?? "null")
-    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed as UserSettingsData : null
-  } catch {
-    return null
-  }
+function parseCache(raw: string | null): UserSettingsData | null {
+  const parsed = parseJson(raw)
+  return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed as UserSettingsData : null
 }
 
 function commit(next: State) {
+  writeStorage(USER_SETTINGS_CACHE_KEY, JSON.stringify(next.stored))
+  show(next)
+}
+
+function show(next: State) {
   const previous = state
   state = next
-  writeStorage(USER_SETTINGS_CACHE_KEY, JSON.stringify(next.stored))
   applyToDocument(previous?.stored, next.stored)
   listeners.forEach((listener) => listener())
 }
@@ -108,20 +112,26 @@ function applyToDocument(previous: UserSettingsData | undefined, next: UserSetti
   if (!previous || effective(previous, "glass") !== effective(next, "glass")) root.classList.toggle("glass", effective(next, "glass"))
 }
 
+/** `incoming`, except that the named settings keep the value held here. */
+function keepingHeld(incoming: UserSettingsData, names: Iterable<keyof UserSettingsData>): UserSettingsData {
+  const held = current().stored
+  return { ...incoming, ...Object.fromEntries([...names].map((name) => [name, held[name]])) }
+}
+
 /** Reads the user's settings from the server, once per call; the first call also uploads settings kept by older versions in this browser. */
 export function loadUserSettings(): Promise<void> {
   current()
   loading ??= (async () => {
     changedDuringLoad.clear()
+    // The server may answer this load from before it applies these
+    unansweredStores.forEach((name) => changedDuringLoad.add(name))
     try {
       let server = await fetchUserSettings()
       const imported = legacyImport && unsetIn(server, legacyImport)
       if (imported) server = await updateUserSettings(imported)
       if (legacyImport) removeLegacySettings()
       legacyImport = null
-      const local = current().stored
-      const kept = Object.fromEntries([...changedDuringLoad].map((name) => [name, local[name]]))
-      commit({ stored: { ...server, ...kept }, ready: true })
+      commit({ stored: keepingHeld(server, changedDuringLoad), ready: true })
     } finally {
       loading = null
     }
@@ -134,8 +144,10 @@ export function setUserSetting<K extends UserSettingName>(name: K, value: UserSe
   const { stored, ready } = current()
   if (loading) changedDuringLoad.add(name)
   commit({ stored: { ...stored, [name]: value }, ready })
+  unansweredStores.push(name)
   Promise.resolve()
     .then(() => updateUserSettings({ [name]: value }))
+    .finally(() => { unansweredStores.splice(unansweredStores.indexOf(name), 1) })
     .catch(() => {
       // A load in flight must not keep the value that was not stored, unless a newer change replaced it
       if (current().stored[name] === value) changedDuringLoad.delete(name)
@@ -154,10 +166,31 @@ export function resetUserSettings() {
   legacyImport = null
   loading = null
   changedDuringLoad.clear()
+  unansweredStores.length = 0
+}
+
+function adoptOtherTabsCache(event: StorageEvent) {
+  if (event.key !== USER_SETTINGS_CACHE_KEY) return
+  const cached = parseCache(event.newValue)
+  if (!cached) return
+  if (loading) {
+    // The load in flight may answer from before the other tab's change
+    const held = current().stored
+    const changed = (Object.keys(cached) as (keyof UserSettingsData)[]).filter((name) => JSON.stringify(cached[name]) !== JSON.stringify(held[name]))
+    changed.forEach((name) => changedDuringLoad.add(name))
+  }
+  show({ stored: keepingHeld(cached, unansweredStores), ready: true })
+}
+
+function loadWhenVisible() {
+  if (document.visibilityState === "visible") void loadUserSettings().catch(() => {})
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener)
+  // Adding the same function again is a no-op, so these never stack up
+  window.addEventListener("storage", adoptOtherTabsCache)
+  document.addEventListener("visibilitychange", loadWhenVisible)
   return () => { listeners.delete(listener) }
 }
 

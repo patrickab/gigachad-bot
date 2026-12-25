@@ -55,7 +55,7 @@ function plainAndHtmlClipboard(text: string) {
 interface ComposerUpdate { disabled: boolean; insertion: PiInsertion | null; dialog?: ExtensionDialog }
 
 function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn(), statusLines = {} as Record<string, string> } = {}) {
-  const onSubmit = vi.fn<(submit: PiSubmit) => void>()
+  const onSubmit = vi.fn<(submit: PiSubmit) => void | Promise<boolean>>()
   const element = (props: ComposerUpdate) => (
     <PiComposer
       sessionKey={SESSION}
@@ -136,6 +136,38 @@ describe("PiComposer", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "bash", command: "make test", excludeFromContext: false } })))
     send("explain the failure")
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "explain the failure\n\nchip body" } })))
+  })
+
+  it.each([
+    { outcome: "refused", settle: () => Promise.resolve(false) },
+    { outcome: "rejected", settle: () => Promise.reject(new Error("backend down")) },
+  ])("keeps a staged chip once when a ! command is $outcome", async ({ settle }) => {
+    const { onSubmit, textbox, send } = renderComposer()
+    onSubmit.mockImplementationOnce(settle)
+    act(() => {
+      stageChip(`pi:${SESSION}`, { label: "selection", text: "chip body" })
+    })
+    send("!make test")
+    await waitFor(() => expect(draftText(textbox)).toBe("!make test"))
+    expect(screen.getAllByRole("button", { name: "Edit selection" })).toHaveLength(1)
+    send("explain the failure")
+    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "explain the failure\n\nchip body" } })))
+  })
+
+  it("sends the staged chip with a prompt while a ! command still runs, and does not stage it again when that command is refused", async () => {
+    const command = Promise.withResolvers<boolean>()
+    const { onSubmit, textbox, send } = renderComposer()
+    onSubmit.mockReturnValueOnce(command.promise)
+    act(() => {
+      stageChip(`pi:${SESSION}`, { label: "selection", text: "chip body" })
+    })
+    send("!make test")
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
+    send("explain the failure")
+    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "explain the failure\n\nchip body" } })))
+    await act(async () => command.resolve(false))
+    expect(draftText(textbox)).toBe("!make test")
+    expect(screen.queryByRole("button", { name: "Edit selection" })).toBeNull()
   })
 
   it("completes @ with the files of a chat's folder", async () => {

@@ -91,7 +91,7 @@ const typeAndEnter = (label: string, text: string) => {
 }
 
 describe("FactoryBrainstorm edits", () => {
-  it("renames, edits a text with a reason, deletes, approves and renames a plan with its specification", async () => {
+  it("renames, edits a text with a reason, deletes, approves and renames a plan with one plan edit", async () => {
     render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
     await screen.findByText("Old")
 
@@ -120,11 +120,9 @@ describe("FactoryBrainstorm edits", () => {
 
     fireEvent.click(card("p1").getAllByRole("button", { name: "Rename" })[0])
     typeAndEnter("Rename", "q")
-    await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining(
-      { record: "specification", op: "edit", id: "s1", data: { plan_name: "q" } },
-    )))
-    expect(sentCalls()).toContainEqual(expect.objectContaining({ record: "plan", op: "edit", id: "p1", data: { plan_name: "q" } }))
+    await waitFor(() => expect(sentCalls()).toContainEqual(expect.objectContaining({ record: "plan", op: "edit", id: "p1", data: { plan_name: "q" } })))
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull())
+    expect(sentCalls()).not.toContainEqual(expect.objectContaining({ record: "specification", data: { plan_name: "q" } }))
 
     fireEvent.click(card("Old").getAllByRole("button", { name: "Delete" })[0])
     await waitFor(() => expect(sentCalls()).toContainEqual({ repo: REF.repo, record: "idea", op: "purge", id: "i1" }))

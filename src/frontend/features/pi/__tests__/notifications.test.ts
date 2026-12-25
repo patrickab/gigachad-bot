@@ -118,6 +118,20 @@ describe("startPiNotifications", () => {
     expect(shown().map(({ tag, closed }) => [tag, closed])).toEqual([["t1:settled", true], ["t1:settled", false]])
   })
 
+  it("keeps notifying and stops cleanly where a notification cannot be closed", async () => {
+    class UnclosableNotification extends FakeNotification {
+      constructor(title: string, options: NotificationOptions) {
+        super(title, options)
+        Object.defineProperty(this, "close", { value: undefined })
+      }
+    }
+    vi.stubGlobal("Notification", UnclosableNotification)
+    await run("t1")
+    await run("t1")
+    expect(shown().map(({ tag }) => tag)).toEqual(["t1:settled", "t1:settled"])
+    expect(stop).not.toThrow()
+  })
+
   it("skips the thread in view and marks it read, but notifies once the page is hidden", async () => {
     active = "t1"
     await run("t1")

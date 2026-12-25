@@ -1,6 +1,7 @@
 // The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands, steering and follow-ups, dialogs,
 // pasted videos). Its draft and chips live under `piDraftKey(sessionKey)`, which deleting the session forgets.
 // - Images are never dropped: a send that cannot carry them (`!`, `/compact`, a dialog's answer) is refused with a notice
+// - `ChatInput` counts a `!` command as sent whatever its outcome, else its restore would stage the unused chips a second time
 // - A message that left another composer and failed comes back as an insertion (`returnedMessage`)
 "use client"
 
@@ -9,14 +10,14 @@ import { Loader2, X } from "lucide-react"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { ChatInput, type ChatInputHandle } from "@/features/chat/composer/ChatInput"
 import type { DraftPicker } from "@/features/chat/composer/CompletionMenu"
-import { stageChip, useComposerChips } from "@/features/chat/composer/composerChips"
-import { piDraftKey } from "@/features/chat/composer/useComposerDraft"
+import { stageChip, useComposerChips, type ComposerChip } from "@/features/chat/composer/composerChips"
+import { piDraftKey, useComposerDraft } from "@/features/chat/composer/useComposerDraft"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope, type TakenBackMessage } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
 import { describeError } from "@/lib/utils"
-import { composerAction, type ComposerAction } from "./composerInput"
+import { composerAction, draftOf, type ComposerAction } from "./composerInput"
 import { useSkillCommands } from "./useSkillCommands"
 import type { ExtensionDialog, ImageContent, PiCommand } from "./types"
 
@@ -197,6 +198,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   // A launcher's key holds its repo's path, and the backend refuses slashes in an upload's conversation
   const uploadFolder = draftKey.replaceAll("/", "-")
   const chips = useComposerChips(draftKey)
+  const [, setDraft] = useComposerDraft(draftKey)
   const files = useScopeFiles(fileScope)
   const { complete, commandNames } = useSkillCommands(commands, files)
   const picker = useMemo(() => dialogPicker(dialog, onAnswerDialog), [dialog, onAnswerDialog])
@@ -227,6 +229,17 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
     if (textDialog?.method === "editor" && textDialog.prefill) inputRef.current?.updateText(() => textDialog.prefill ?? "")
   }, [textDialog, inputRef])
 
+  /** Send a `!` command: the `staged` chips stay for the next message, `draft` and `attachments` come back when it fails. */
+  const sendShellCommand = async (submit: PiSubmit, staged: readonly ComposerChip[], draft: string, attachments: Attachment[]) => {
+    // `ChatInput` clears its chips and draft right after this send
+    await Promise.resolve()
+    staged.forEach((chip) => stageChip(draftKey, chip))
+    const isSent = await Promise.resolve(onSubmit(submit)).catch(() => false)
+    if (isSent !== false) return
+    setDraft((current) => (current ? `${draft}\n\n${current}` : draft))
+    attachments.forEach((attachment) => inputRef.current?.addAttachment(attachment))
+  }
+
   const handleSend = async (typed: string, attachments: Attachment[]): Promise<boolean | void> => {
     const mentions = attachments.filter(({ url }) => url.startsWith(PASTED_VIDEO_SCHEME)).map(({ url }) => `@${url.slice(PASTED_VIDEO_SCHEME.length)}`)
     const text = [typed, ...mentions].filter(Boolean).join(" ")
@@ -241,11 +254,14 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
       return onAnswerDialog(textDialog.id, { value: text })
     }
     const staged = chips.chips
-    const action = composerAction(text, staged.map((chip) => chip.text))
+    const chipTexts = staged.map((chip) => chip.text)
+    const action = composerAction(text, chipTexts)
     if (action.kind !== "prompt" && imageAttachments.length > 0) return refuseImages(action.kind === "compact" ? "/compact" : "A shell command")
-    // `ChatInput` clears the chips right after this send: a command did not use them, so they wait for the next message
-    if (action.kind === "bash" && staged.length > 0) queueMicrotask(() => staged.forEach((chip) => stageChip(draftKey, chip)))
     setRefusal(null)
+    if (action.kind === "bash") {
+      void sendShellCommand({ action, images: [], mode }, staged, draftOf(typed, chipTexts), attachments)
+      return true
+    }
     let images: AttachedImage[]
     try {
       images = await Promise.all(imageAttachments.map(imageOf))

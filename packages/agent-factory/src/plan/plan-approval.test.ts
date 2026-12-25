@@ -138,6 +138,31 @@ test("a specification moved off its cancelled wave lets the ones building on it 
 
 const USER_CONTEXT = { origin: "user-session" };
 
+test("renaming an approved plan that waits moves its specifications with it; a started plan keeps its name", async () => {
+  const { repo, brainstorm } = await plannedRepo("renamed");
+  const firstId = await approvedPlan(brainstorm, "first");
+  const secondId = await approvedPlan(brainstorm, "second", [firstId]);
+  await brainstorm.logs.specification.add({ plan_name: "second", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
+  await startApprovedPlan(repo, "first", {});
+  const rename = async (id: string, planName: string) => {
+    const { seq } = (await brainstorm.logs.plan.get(id))!;
+    return performUserCall(brainstorm, "plan", { op: "edit", id, based_on_seq: seq, data: { plan_name: planName } }, USER_CONTEXT);
+  };
+  const specificationNames = async () => (await brainstorm.logs.specification.state()).map((specification) => specification.plan_name);
+
+  expect(await rename(secondId, "later")).toMatchObject({ item: { plan_name: "later" }, started: null });
+  expect(await specificationNames()).toEqual(["first", "later", "later"]);
+
+  const namesake = await brainstorm.logs.plan.add({ plan_name: "first", approved: "no" }, "user");
+  await rename(namesake.id, "spare");
+  expect(await specificationNames()).toEqual(["first", "later", "later"]);
+
+  const started = await brainstorm.logs.plan.get(firstId);
+  await expect(rename(firstId, "other")).rejects.toMatchObject({ code: "refused" });
+  expect(await brainstorm.logs.plan.get(firstId)).toEqual(started);
+  expect(await specificationNames()).toEqual(["first", "later", "later"]);
+}, 30_000);
+
 test("a running or stuck plan is not deleted; a landed, a cancelled and a never started one is", async () => {
   const { repo, brainstorm } = await plannedRepo("deleted");
   const purge = (id: string) => performUserCall(brainstorm, "plan", { op: "purge", id }, USER_CONTEXT);
