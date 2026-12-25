@@ -144,6 +144,15 @@ def pytest_files(python_step: str) -> set[str]:
     return set(re.findall(r"tests/\S+\.py", python_step))
 
 
+def every_package() -> list[str]:
+    return sorted(str(path.parent.relative_to(REPOSITORY)) for path in REPOSITORY.glob("packages/*/package.json"))
+
+
+def type_checked_packages(output: str) -> list[str]:
+    """The package of every type check in *output*, repeated ones included."""
+    return sorted(re.findall(r"^-- (packages/\S+)\nbun run types$", output, re.M))
+
+
 def test_a_changed_module_runs_the_tests_that_import_it_or_read_the_sources(selected_steps) -> None:
     selected = pytest_files(selected_steps("src/lib/git_diff.py", "--affected")["python"])
 
@@ -173,9 +182,38 @@ def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_
 
     assert "openapi:generate" in steps["openapi"]
     assert "tsc" in steps["types"]
-    assert steps["packages"].count("bun run types") == len(list((REPOSITORY / "packages").glob("*/package.json")))
+    assert type_checked_packages(steps["types"]) == every_package()
+    assert type_checked_packages(steps["packages"]) == []
     assert "lint" not in steps
     assert not re.search(r"bun run gates", steps["packages"])
+
+
+def test_the_gate_after_a_coders_turn_checks_the_types_of_a_changed_package(selected_steps) -> None:
+    steps = selected_steps("packages/agent-factory/src/base/config.ts", "--changed", "lint", "types")
+
+    assert type_checked_packages(steps["types"]) == ["packages/agent-factory"]
+    assert "checked: genai-host pi-extensions packages/agent-factory" in steps["types"].splitlines()
+
+
+@pytest.mark.parametrize(
+    "arguments", [[], ["packages"], ["types", "packages/memory-store:types"]], ids=["full", "packages alone", "named twice"]
+)
+def test_a_run_checks_the_types_of_each_package_once(repository_copy, arguments) -> None:
+    output = run_gates(repository_copy, "--dry-run", *arguments)
+
+    assert type_checked_packages(output) == every_package()
+
+
+def test_a_pass_that_left_the_types_to_the_types_step_does_not_count_without_it(repository_copy, sample_package) -> None:
+    (sample_package / "package.json").write_text('{"scripts": {\n"types": "exit 1"\n}}')
+    target = "packages/sample:types"
+
+    with_types_step = gates_result(repository_copy, "--changed", "--reuse", "types", target)
+    alone = gates_result(repository_copy, "--reuse", target)
+
+    assert "== packages: passed" in with_types_step.stdout
+    assert "-- failed: packages/sample:types" in with_types_step.stdout
+    assert alone.returncode == 1
 
 
 def test_the_full_run_leaves_the_factory_scenarios_to_its_release(repository_copy) -> None:

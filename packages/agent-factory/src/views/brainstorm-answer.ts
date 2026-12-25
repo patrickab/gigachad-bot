@@ -20,7 +20,7 @@ import { servedSpecifications } from "./plan-answer.ts";
 import { planLook } from "../plan/plan-views.ts";
 import { taskLastFacts, taskLook, taskSpan, type TaskView } from "../task/task-views.ts";
 import { listTasks } from "../task/tasks.ts";
-import { listWaves } from "../wave/wave-store.ts";
+import { listReadableWaves } from "../wave/wave-store.ts";
 import { lookWave, taskWave } from "../wave/wave-views.ts";
 import { workGraph, type OtherWave, type WorkWaveInput } from "../plan/work-graph.ts";
 import { taskAgents } from "./tree-input.ts";
@@ -60,14 +60,14 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
   const wavesOfStore = await planStoreWaves(look);
   const planWaveFiles = [...storesOf].flatMap(([planName, stores]) => stores.flatMap((store) => wavesOfStore.get(store)!.map((file) => ({ planName, file }))));
   const waveFiles = planWaveFiles.sort((a, b) => a.file.declaration.createdAt.localeCompare(b.file.declaration.createdAt));
-  const openWaves = await listWaves();
+  const { waves: openWaves } = await listReadableWaves();
   const waveLooks = await Promise.all(waveFiles.map(async ({ planName, file }) => {
     const { view, agents: waveRuns, taskLooks, lastFacts, began, ended } = await lookWave(file.declaration.id, openWaves);
     // A run of the wave hangs under its task, else under the wave.
     const waveAgents: GraphAgentInput[] = waveRuns.map((run) => ({ run, lastFact: lastFacts.get(run.id) ?? null, parentId: run.task ?? view.id }));
     // Not started, or started with its record gone: no launch is known.
     const taskEntries = view.tasks.map((task) => ({ task, started: taskLooks.get(task.key)?.view }));
-    const specifications = servedSpecifications(file.declaration.specifications, specificationsOf(planName));
+    const specifications = servedSpecifications(file.fold.specifications, specificationsOf(planName));
     const span = began === null ? null : { start: began, end: ended };
     const wave = { id: view.id, tag: view.tag, title: view.title, planName, stage: view.stage, specifications, span };
     const work: WorkWaveInput = { ...view, isStarted: began !== null, tasks: taskEntries.map(({ task, started }) => ({ ...task, failure: started?.failure ?? null })) };

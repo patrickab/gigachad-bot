@@ -152,7 +152,9 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   if ((await runCommand(["git", "check-ref-format", "--branch", branch], { cwd: repo })).exitCode !== 0) {
     throw new FactoryError("invalid", `waves.start: ${branch} (target and tag) is no valid branch name`);
   }
-  const after = resolveAfter(params.after, await listWaves({ repo }), { id: "", tag, target }, "waves.start");
+  // Every wave, however long ago it ended: a plan may go on days after its last wave merged.
+  const waves = params.after === undefined ? [] : await listWaves({ repo, scope: "all" });
+  const after = resolveAfter(params.after, waves, { id: "", tag, target }, "waves.start");
   checkFileOverlaps(specs);
   // The tip proven below holds what landed on the plan's target meanwhile; a wave with after starts on its waves' merges.
   if (plan !== null && after.length === 0) await planSteps.syncCentralBranch(plan);

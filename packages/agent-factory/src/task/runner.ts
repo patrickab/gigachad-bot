@@ -5,7 +5,9 @@
  *   after appending its agent record (`agent-runs.ts`)
  * - Closes the run once it is idle, no inbox line is unsent and the task rests after it left its rest (a command or
  *   message starts at rest). A `/` command or message the factory plugin did not handle is refused
- * - Commits the task's work on its branch (`commitRestingWork`) before it releases the lease
+ * - Commits the task's work on its branch (`commitRestingWork`) before it releases the lease; when that fails, the slot
+ *   keeps the task as its holder and its next lease tries again (`releaseWithUnsavedWork`). Work in a checkout off the
+ *   task's branch or in the middle of a rebase or merge is not saved then either: that lease logs it and resets the folder
  * - Inbox lines go to Pi as follow-ups; how far it was sent is stored before the send, so no line goes out twice. A line
  *   that came after the run closed is the sender's to deliver (`messageTask`)
  * - Inbox and session reads: `session-inbox.ts`
@@ -44,15 +46,17 @@ const DIALOG_METHODS = new Set(["select", "confirm", "input", "editor"]);
 const CHECK_INTERVAL_MS = 2000;
 const INBOX_POLL_MS = 250;
 
-/** Commits the task's work in `worktree` on its branch, whatever state its pi left it in; a failure is only logged. */
-async function commitTaskWork(worktree: string, sessionDir: string, sessionId: string): Promise<void> {
+/** Commits the task's work in `worktree` on its branch, whatever state its pi left it in; false when that failed, which is logged. */
+async function commitTaskWork(worktree: string, sessionDir: string, sessionId: string): Promise<boolean> {
   try {
     const task = rebuild(await sessionEntries(await sessionFile({ dir: sessionDir, id: sessionId }), "factory-task"))?.task;
-    if (task === undefined) return;
+    if (task === undefined) return true;
     const reason = await commitRestingWork(runCommand, worktree, task);
     if (reason !== null) console.error(`runner: the task's work stays uncommitted: ${reason}`);
+    return reason === null;
   } catch (error) {
     console.error(`runner: committing the task's work: ${errorText(error)}`);
+    return false;
   }
 }
 
@@ -80,7 +84,7 @@ async function contractNotes(sessionId: string): Promise<string | null> {
 
 /**
  * Runs the message to the task's rest in a pi-slot, sending the lines of `inboxPath` meanwhile, and resolves with the
- * runner's exit code. The slot's lease is released only after the task's work is committed on its branch.
+ * runner's exit code. The slot is freed only once the task's work is committed on its branch.
  */
 export async function runTaskCommand(taskId: string, sessionDir: string, sessionId: string, inboxPath: string, role: TaskRole, command: string): Promise<number> {
   const record = await readTask(taskId);
@@ -107,8 +111,8 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
     try {
       return await runInSlot(lease.slot, { askedAt, gotAt: new Date().toISOString() });
     } finally {
-      await commitTaskWork(lease.slot.dir, sessionDir, sessionId);
-      await lease.release();
+      const isWorkCommitted = await commitTaskWork(lease.slot.dir, sessionDir, sessionId);
+      await (isWorkCommitted ? lease.release() : lease.releaseWithUnsavedWork());
     }
   } finally {
     process.off("SIGTERM", stop);

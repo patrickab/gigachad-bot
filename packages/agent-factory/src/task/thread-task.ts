@@ -16,7 +16,9 @@
  *   item goes there
  * - What a message does by the task's state is `routeMessage`'s (`ops.ts`); this host refuses with an `OpResult`.
  *   A message for the coder is delivered at once: a new run, steered into the active run, or, inside a run end, the
- *   `continue` of that run end. A message a run end drops (the task rests) stays in the log only
+ *   `continue` of that run end. One that waits when a round's steps end gets a round of its own (`hasPendingMessages`).
+ *   Feedback a run end drops (the task rests) stays in the log only.
+ *   Each message taken is logged as `factory-message`, which tells it from the factory's own deliveries (`followUpMessages`)
  * - At a run end: the tool outbox is drained (notes recorded; an ask makes the task wait and ends the run), then the
  *   round's steps and, for a passed round, its merge run before the hook answers
  * - Guards, as on Pi: `beforeTool` refuses a write outside the worktree (`worktreeRefusal`; a write it cannot name,
@@ -216,7 +218,7 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
     abort: () => void interrupt(),
     // The model goes with the thread's start: a model the harness lacks fails it.
     setModel: async () => true,
-    hasPendingMessages: () => false,
+    hasPendingMessages: () => outgoing.length > 0,
     sessionId: () => session.id,
     contextSession: () => session,
     wave: input.wave,
@@ -427,6 +429,7 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
       // The message and the conflict both reach the coder in this run.
       if (opening.conflict !== undefined) deps.sendMessage(conflictMessage(atRest.round, opening.conflict), { triggerTurn: true });
     }
+    record(deps, "factory-message", { text });
     deliver(text);
     return { ok: true };
   }

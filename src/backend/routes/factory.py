@@ -5,7 +5,8 @@
 - Provides `POST /api/factory/call {action, params, origin?}` (the core's result as it is; `origin`, the calling Pi
   session, becomes the CLI run's `PI_SESSION_ID`, never a param) and `GET /api/factory/actions` (`{actions}`)
 - Provides `GET /api/factory/tasks/{task_id}/diff`: the task's `TaskDiff` computed here from the repo's refs
-  (`lib.factory_task_code`), not the core's worktree diff; code gone or no target yet 409, a git failure 500
+  (`lib.factory_task_code`), uncommitted work included; an unmerged task's base is the core's (`tasks.diff`). Code gone
+  or no target yet 409, a git failure 500
 - `tasks.start` without a `tag` gets the requesting login as its tag: the core would fall back to the host's system
   user, which every login shares. Characters the core refuses in a tag segment become `-` (`login_tag`)
 - `tasks.remove` of a `done` task with a `merged` commit: a dry run first refuses with 409 `refused` when
@@ -42,7 +43,7 @@ from backend.identity import RequestIdentity, get_request_identity, host_access_
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib import factory_cli, factory_images, factory_preview, factory_revert
 from lib.factory_changes import FactoryChanges
-from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, task_diff
+from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, require_diffable, task_diff
 from lib.git import GitError
 
 router = APIRouter(prefix="/api/factory", tags=["factory"], dependencies=[host_access_only("the factory")])
@@ -229,9 +230,17 @@ async def factory_task_ref(task_id: str) -> FactoryTaskRef:
     return FactoryTaskRef(id=task["id"], repo=task["repo"], branch=task["branch"], target=target, merged=merged)
 
 
+async def _factory_base(task: FactoryTaskRef) -> str | None:
+    """The commit the core diffs the task against, None from a factory release that does not name it yet."""
+    core_diff = await factory_result(factory_cli.factory_call("tasks.diff", {"id": task.id}))
+    return core_diff.get("base")
+
+
 @router.get("/tasks/{task_id}/diff")
 async def get_task_diff(task_id: TaskId) -> TaskDiff:
-    """The task's code against where it branched off its target."""
+    """The task's own code: a merged task's commit, else its branch or worktree against the core's base."""
     task = await factory_task_ref(task_id)
     with http_errors((TaskCodeUnavailable, 409, None), (GitError, 500, None)):
-        return await asyncio.to_thread(task_diff, task)
+        await asyncio.to_thread(require_diffable, task)
+        base = None if task.merged else await _factory_base(task)
+        return await asyncio.to_thread(task_diff, task, base)

@@ -1,11 +1,11 @@
 /** The log, index and file tests of the wave store (`wave-store.ts`), over a temp factory home and store root. */
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appendWaveEvent, appendWaveEvents, createWave, findWave, listWaves, readWave, RECENT_WAVES_MS, type WaveFilter, waveDir, wavePath } from "./wave-store.ts";
+import { appendWaveEvent, appendWaveEvents, createWave, findWave, listReadableWaves, listWaves, readWave, RECENT_WAVES_MS, type WaveFilter, waveDir, wavePath } from "./wave-store.ts";
 import { declaration, spec, uuid } from "./wave-test-kit.ts";
 import { restoreEnv } from "../task/core-test-kit.ts";
 
@@ -120,6 +120,24 @@ for (let i = 0; i < ${appendsPerProcess}; i++) await appendWaveEvents(${JSON.str
     const before = await readWave(ONE);
     rmSync(join(waveDir(ONE), "wave.fold"));
     expect(await readWave(ONE)).toEqual(before);
+  });
+
+  test("a wave with an event kind of a newer release fails by id and in every strict listing with its reason; a view's listing names it", async () => {
+    const plan = "repo-dir/plan-a";
+    mkdirSync(join(scratch, "stores", plan, "run"), { recursive: true });
+    const [readable, unreadable] = ["41", "52"].map((head) => `${head}000000-0000-4000-8000-000000000000`);
+    for (const id of [readable, unreadable]) await createWave(declaration(id, { repo: "/r1", tag: `t/${id.slice(0, 2)}`, plan }));
+    const lastAction = JSON.parse(readFileSync(wavePath(unreadable), "utf8").trimEnd().split("\n").at(-1)!);
+    appendFileSync(wavePath(unreadable), `${JSON.stringify({ ...lastAction, seq: lastAction.seq + 1, data: { kind: "from_a_newer_release" } })}\n`);
+
+    const reason = expect.stringContaining("from_a_newer_release");
+    await expect(readWave(unreadable)).rejects.toMatchObject({ message: reason });
+    const filters: WaveFilter[] = [{ repo: "/r1", scope: "all" }, { repo: "/r1", scope: "open" }, {}, { plan }];
+    for (const filter of filters) {
+      await expect(listWaves(filter)).rejects.toMatchObject({ message: reason });
+      const { waves, unreadable: named } = await listReadableWaves(filter);
+      expect([filter, waves.map((wave) => wave.declaration.id), named]).toEqual([filter, [readable], [{ kind: "wave", id: unreadable, why: reason }]]);
+    }
   });
 
 });

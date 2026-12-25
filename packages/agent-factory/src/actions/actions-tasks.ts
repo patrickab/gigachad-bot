@@ -8,11 +8,13 @@
  * - `tasks.start` and `tasks.retry` do their work in the release the task's runner starts from (`startInRelease`, contract
  *   release-starts); a retry's message goes from here, since the other release's CLI would send it as the supervisor's
  * - A session file is parsed again only when it changed (`sessionSummary`)
+ * - `tasks.wait`'s text names a refused landing of a watched workspace; its `attention` does not, as that would end a
+ *   wait whose tasks still run
  */
 import { arr, bool, int, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { action, ID, namespace, primaryOf, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
 import { TASK_ROLES, THINKING_LEVELS, TIERS } from "../answers.ts";
-import { decision, proofCard, taskCard, taskState, waveCard, waveState } from "../views/cards.ts";
+import { decision, proofCard, taskCard, taskState, waveCard, waveState, workspaceCard } from "../views/cards.ts";
 import { card } from "../base/card.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
@@ -41,7 +43,7 @@ import { FactoryError, nonEmpty, plural, short } from "../base/util.ts";
 import { findWave } from "../wave/wave-store.ts";
 import { updateTask } from "../wave/wave-update.ts";
 import { listedTasks, taskView } from "../wave/wave-views.ts";
-import { waitForTasks, watchedIds, watchedNothing, watchedTag, watchedWave, type WatchedWorkspaces } from "../wave/wave-wait.ts";
+import { isWorkspaceRunning, waitForTasks, watchedIds, watchedNothing, watchedTag, watchedWave, type WatchedWorkspaces } from "../wave/wave-wait.ts";
 import { findWorkspace, workspaceView } from "../workspace/workspaces.ts";
 import { resumeWorkspaceJob } from "../workspace/workspace-land.ts";
 
@@ -109,7 +111,7 @@ export const TASKS = namespace({
     }),
     "tasks.diff": action({
       summary: "Diff a task's branch against where it branched off its target",
-      help: ["- Answers {diff: the patch, files: {path, added, removed}[]}", "- Refused when the task has not started yet or its branch does not exist"].join("\n"),
+      help: ["- Answers {base: the commit the diff starts at, diff: the patch, files: {path, added, removed}[]}", "- A task stacked on unmerged predecessors is compared with its stack commit: their changes are not in its diff", "- Refused when the task has not started yet or its branch does not exist"].join("\n"),
       params: { id: ID },
       mutates: false,
       run: async (params) => taskDiff(await findTask(params.id)),
@@ -277,24 +279,28 @@ export const TASKS = namespace({
         const watched = ids !== undefined ? await watchedIds(ids) : wave !== undefined ? watchedWave((await findWave(wave)).declaration.id) : tag !== undefined ? watchedTag(tag) : watchedNothing;
         return waitForTasks(watched, timeoutMs, signal, workspaces);
       },
-      // One row per watched subject, then the cards of those that need attention: the agent reads them in full.
+      // One row per watched subject, then the cards of those that need attention and of the resting workspaces: the agent reads them in full.
       view: (result, params) => {
         const wanted = new Set(result.attention);
         const proofs = result.proofs ?? [];
+        const workspaces = result.workspaces ?? [];
+        const restingWorkspaces = workspaces.filter((workspace) => !isWorkspaceRunning(workspace));
+        const refusedLandings = restingWorkspaces.filter((workspace) => workspace.lastLand?.ok === false).length;
         const shownWaves = new Set(result.waves.map((wave) => wave.id));
         const rows = [
-          ...(result.workspaces ?? []).map((workspace) => ({ label: `workspace ${short(workspace.id)}`, text: `${workspace.state}  ${workspace.title}` })),
+          ...workspaces.map((workspace) => ({ label: `workspace ${short(workspace.id)}`, text: `${workspace.state}  ${workspace.title}` })),
           ...result.waves.map((wave) => ({ label: `wave ${short(wave.id)}`, text: `${waveState(wave)}  ${wave.counts.done}/${wave.counts.total}  ${wave.tag}` })),
           ...result.tasks.filter((task) => task.wave === null || !shownWaves.has(task.wave)).map((task) => ({ label: `task ${short(task.id)}`, text: `${taskState(task)}  ${task.title}` })),
           ...proofs.map((proof) => ({ label: `proof ${short(proof.id)}`, text: `${proof.interrupted ? "interrupted" : proof.state}  ${proof.branch}` })),
         ];
         const timeout = params.timeoutMs ?? WAIT_TIMEOUT_MS.default;
-        const title = result.timedOut ? `the wait timed out after ${Math.round(timeout / 1000)} s` : wanted.size > 0 ? `${wanted.size} need${wanted.size === 1 ? "s" : ""} a ruling` : rows.length === 0 ? "nothing to wait for" : "everything rests";
+        const title = result.timedOut ? `the wait timed out after ${Math.round(timeout / 1000)} s` : wanted.size > 0 ? `${wanted.size} need${wanted.size === 1 ? "s" : ""} a ruling` : refusedLandings > 0 ? `${plural(refusedLandings, "landing")} refused` : rows.length === 0 ? "nothing to wait for" : "everything rests";
         return [
-          card("action", wanted.size > 0 ? "attention" : "quiet", title, { rows }),
+          card("action", wanted.size > 0 || refusedLandings > 0 ? "attention" : "quiet", title, { rows }),
           ...result.waves.filter((wave) => wanted.has(wave.id)).map((wave) => waveCard(wave, `wave ${wave.tag}`, "attention")),
           ...result.tasks.filter((task) => wanted.has(task.id)).map((task) => taskCard(task, `task ${short(task.id)}`, "attention")),
           ...proofs.filter((proof) => wanted.has(proof.id)).map((proof) => proofCard(proof, `the gates of ${proof.branch}`, "attention")),
+          ...restingWorkspaces.map((workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)}`)),
         ];
       },
     }),

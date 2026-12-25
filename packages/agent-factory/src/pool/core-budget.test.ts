@@ -2,8 +2,10 @@
  * The machine's core budget: who may start as a table over the pure decision, the bookings in a factory home of each
  * test's own. The test of the enforced limit is skipped without a systemd user manager.
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CoreBooking } from "../answers.ts";
@@ -163,6 +165,7 @@ describe("the bookings of a factory home", () => {
   });
 
   afterEach(() => {
+    setSystemTime();
     for (const name of ["PI_CODING_AGENT_DIR", "GIGACHAD_MACHINE_FILE", "FACTORY_SLOT_HELD", "FACTORY_TEST_JOBS", "PI_SESSION_ID"]) {
       if (savedEnv[name] === undefined) delete process.env[name];
       else process.env[name] = savedEnv[name];
@@ -194,8 +197,11 @@ describe("the bookings of a factory home", () => {
   }
 
   /** A process of its own that runs `script`, with the module's exports in scope. */
-  const startScript = (script: string) =>
-    Bun.spawn(["bun", "-e", `import * as budget from ${JSON.stringify(join(import.meta.dir, "core-budget.ts"))};\n${script}`], { cwd: agentDir, stdout: "pipe", stderr: "inherit" });
+  const startScript = (script: string, env: Record<string, string> = {}) =>
+    Bun.spawn(["bun", "-e", `import * as budget from ${JSON.stringify(join(import.meta.dir, "core-budget.ts"))};\n${script}`], {
+      ...{ cwd: agentDir, stdout: "pipe", stderr: "inherit" },
+      env: { ...process.env, ...env },
+    });
 
   const budgetDir = () => join(agentDir, "factory", "core-budget");
   const bookingIds = () => readdirSync(join(budgetDir(), "bookings")).map((name) => name.replace(".json", ""));
@@ -251,6 +257,50 @@ describe("the bookings of a factory home", () => {
         await granter.exited;
       },
     };
+  }
+
+  /**
+   * A process whose own `runBooked` may start every waiter and stands still under the budget lock, after it has read the
+   * bookings and before it writes a grant; `resume` lets it grant and ends it.
+   * It stands still at its machine file, a named pipe that it reads for its size, at its look and again under the lock.
+   */
+  async function startPausedGranter() {
+    const pipe = join(agentDir, "granter-machine.yaml");
+    const largeMachine = "cores: 64\nreserved: 0\n";
+    const answerNextRead = async () => {
+      const reader = await open(pipe, "w");
+      await reader.writeFile(largeMachine);
+      await reader.close();
+    };
+    execFileSync("mkfifo", [pipe]);
+    const bookingsBefore = bookingIds().length;
+    const granter = startScript(`await budget.runBooked(["true"], ${JSON.stringify(REQUEST)}, { cwd: "." });`, { GIGACHAD_MACHINE_FILE: pipe });
+    await answerNextRead();
+    await until(() => bookingIds().length > bookingsBefore);
+    await answerNextRead();
+    await until(() => existsSync(join(budgetDir(), "budget.lock")));
+    // Opens only once the granter reads the pipe under the lock.
+    const pausedRead = await open(pipe, "w");
+    return {
+      resume: async () => {
+        writeFileSync(`${pipe}.regular`, largeMachine);
+        renameSync(`${pipe}.regular`, pipe);
+        await pausedRead.writeFile(largeMachine);
+        await pausedRead.close();
+        expect(await granter.exited).toBe(0);
+      },
+    };
+  }
+
+  /** Lets the clock run past every wait for the budget lock until `wait` has ended, either way. */
+  async function outlastLockWait(wait: Promise<unknown>): Promise<void> {
+    let hasEnded = false;
+    const markEnded = () => (hasEnded = true);
+    wait.then(markEnded, markEnded);
+    while (!hasEnded) {
+      setSystemTime(Date.now() + 2 * 60_000);
+      await Bun.sleep(20);
+    }
   }
 
   const waitedMs = ({ askedAt, gotAt }: CoreBooking) => Date.parse(gotAt) - Date.parse(askedAt);
@@ -324,6 +374,52 @@ describe("the bookings of a factory home", () => {
     await granter.end();
     expect((await waiter).killed).toBe(true);
     expect(bookingIds()).toEqual([holderId!]);
+    await holder.release();
+  });
+
+  test("a wait stopped while the budget lock stays busy ends as killed, and a late granter does not bring its booking back", async () => {
+    const holder = await holdProbe();
+    const [holderId] = bookingIds();
+    let isStopped = false;
+    const waiter = bookProbe(["true"], { stop: () => isStopped });
+    await until(() => isWaitingForCores([process.pid]));
+    const granter = await startPausedGranter();
+    isStopped = true;
+    await outlastLockWait(waiter);
+    expect((await waiter).killed).toBe(true);
+    await granter.resume();
+    expect(bookingIds()).toEqual([holderId!]);
+    await holder.release();
+  });
+
+  test("a wait that fails while the budget lock stays busy keeps its own error and leaves no booking behind", async () => {
+    const holder = await holdProbe();
+    const [holderId] = bookingIds();
+    const waiter = bookProbe(["true"]);
+    await until(() => isWaitingForCores([process.pid]));
+    const granter = await startGranter(bookingIds().find((id) => id !== holderId)!);
+    setMachine("suites: 1.5\n");
+    await outlastLockWait(waiter);
+    await expect(waiter).rejects.toMatchObject({ name: "MachineFileError" });
+    expect(bookingIds()).toEqual([holderId!]);
+    await granter.crash();
+    await holder.release();
+  });
+
+  test("a granted waiter runs while the budget lock is busy, though another waiter may start", async () => {
+    const holder = await holdProbe();
+    const [holderId] = bookingIds();
+    const waiter = bookProbe(["true"]);
+    await until(() => isWaitingForCores([process.pid]));
+    const granter = await startGranter(bookingIds().find((id) => id !== holderId)!);
+    const other = await startOtherProcess();
+    other.wait("may start", 1, new Date().toISOString(), { takesGrants: true });
+    await granter.grant();
+    setMachine("cores: 64\nreserved: 0\n");
+    const ended = await Promise.race([waiter, Bun.sleep(4000)]);
+    await granter.end();
+    expect(ended).toMatchObject({ exitCode: 0 });
+    await other.end();
     await holder.release();
   });
 

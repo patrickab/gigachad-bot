@@ -1,5 +1,5 @@
 /** A declared wave adjusted (`wave-update.ts`): `tasks.update` and `waves.update`, over `core-test-kit.ts`. */
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
@@ -9,7 +9,7 @@ import { approvedPlanStore, caseDir, expectError, fakeRecord, makeRepo, prompts,
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { FactoryErrorCode } from "../base/util.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
-import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
+import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave, RECENT_WAVES_MS } from "./wave-store.ts";
 import type { WaveDeclaration, WaveReason, WaveStage, WaveView } from "../answers.ts";
 
 useCoreFixture();
@@ -255,6 +255,39 @@ describe("handOver", () => {
       expect(after.tests).toEqual(tests);
     });
   }
+
+  const requestOf = async (id: string, key: string) => {
+    const task = (await readWave(id)).fold.tasks.find((each) => each.key === key);
+    return task !== undefined && "request" in task ? task.request : undefined;
+  };
+
+  test("two handovers sent together to one pending task are both in its body", async () => {
+    const { id, ids } = await writtenWave(7, [spec("a"), spec("b"), spec("to")], ["a", "b"]);
+    await Promise.all(["a", "b"].map((from) => handOver(id, ids.get(from) as string, "to", `FROM-${from}`)));
+    const request = await requestOf(id, "to");
+    for (const part of ["do to", "FROM-a", "FROM-b"]) expect(request).toContain(part);
+  });
+
+  test("handovers sent together with updates that replace the text are in the text of the last one", async () => {
+    const { id, ids } = await writtenWave(8, [spec("a"), spec("b"), spec("to")], ["a", "b"]);
+    await Promise.all([
+      update({ id: ids.get("to"), request: "NEW-1" }),
+      handOver(id, ids.get("a") as string, "to", "FROM-a"),
+      update({ wave: id, key: "to", request: "NEW-2" }),
+      handOver(id, ids.get("b") as string, "to", "FROM-b"),
+    ]);
+    const request = await requestOf(id, "to");
+    expect(request).toMatch(/^NEW-[12]\n\n/);
+    for (const part of ["FROM-a", "FROM-b"]) expect(request?.split(part)).toHaveLength(2);
+  });
+
+  test("a later update replaces the text with the handovers its caller could read", async () => {
+    const { id, ids } = await writtenWave(9, [spec("a"), spec("to")], ["a"]);
+    await handOver(id, ids.get("a") as string, "to", "FROM-a");
+    await Bun.sleep(2);
+    await update({ wave: id, key: "to", request: "NEW" });
+    expect(await requestOf(id, "to")).toBe("NEW");
+  });
 });
 
 describe("waves.update with a goal", () => {
@@ -406,6 +439,21 @@ describe("waves.update with after", () => {
     for (const after of [["nope"], [target.tag], [cancelled.tag]]) await expectError(updateWave({ id: target.id, after }), "invalid");
     const waiting = await wave({ tasks: [spec("y")], after: [target.id] });
     await expectError(updateWave({ id: target.id, after: [waiting.tag] }), "invalid");
+  });
+
+  test("a wave that merged two days ago is accepted in after", async () => {
+    const wave = sharedRepo();
+    setSystemTime(new Date(Date.now() - 2 * RECENT_WAVES_MS));
+    let merged: { id: string; tag: string };
+    try {
+      merged = await wave({ tasks: [spec("m")] });
+      await appendWaveEvent(merged.id, { kind: "stage", stage: "merged", reason: null });
+    } finally {
+      setSystemTime();
+    }
+    const { id } = await wave({ tasks: [spec("a")] });
+    const result = await held(id, () => updateWave({ id, after: [merged.tag] }));
+    expect(result.wave.after).toEqual([merged.id]);
   });
 
   test("a goal with after leaves the wave queued", async () => {

@@ -9,11 +9,12 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readlinkSync, rmSy
 import { basename, dirname, join } from "node:path";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
+import { actionView } from "./factory-tool.ts";
 import { ACTIONS } from "./namespaces.ts";
 import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { summarize, type TaskView, type TimelineEntry } from "../task/task-views.ts";
-import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, runnerEnded, runnerHolding, setMachine, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, registeredRepo, runnerEnded, runnerHolding, setMachine, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { taskInboxPath } from "../task/launch.ts";
 import { takeInboxLine, writeInboxOffset } from "../task/session-inbox.ts";
 import { listTasks, lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -23,6 +24,7 @@ import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
 import { startableKeys } from "../wave/wave-tasks.ts";
+import { updateWorkspace, type WorkspaceRecord } from "../workspace/workspaces.ts";
 import type { AgentLaunch, State, WaveView } from "../answers.ts";
 import { factoryHome } from "../base/settings.ts";
 import { SNAPSHOT_VERSION, type StartPayload, type TaskAgents } from "../task/state.ts";
@@ -270,7 +272,8 @@ describe("task actions", () => {
     const repo = makeRepo();
     const record = await writeRestingTask(repo);
     commitOnBranch(repo, record.branch, "a.txt", "a\nmore\n");
-    const diff = (await callAction("tasks.diff", { id: record.id })) as { diff: string; files: object[] };
+    const diff = (await callAction("tasks.diff", { id: record.id })) as { base: string; diff: string; files: object[] };
+    expect(diff.base).toBe(git(repo, "rev-parse", "main"));
     expect(diff.files).toEqual([
       { path: "a.txt", added: 1, removed: 0 },
     ]);
@@ -664,5 +667,33 @@ describe("tasks.wait", () => {
     await waitTask(ID_1, "w", "running");
     const result = await wait({ ids: [ID_1] });
     expect([result.attention, result.timedOut, result.tasks[0].interrupted]).toEqual([[ID_1], false, true]);
+  });
+
+  /** The answer and the agent's text of a wait for a workspace whose landing or review left `outcome`. */
+  async function waitForWorkspace(outcome: Partial<WorkspaceRecord>): Promise<{ attention: string[]; text: string }> {
+    const { id } = await callAction("workspaces.open", { repo: await registeredRepo(), title: "add b" });
+    await updateWorkspace(id, (record) => ({ ...record, ...outcome }));
+    const params = { workspaces: [id] };
+    const result = await callAction("tasks.wait", params);
+    return { attention: result.attention, text: actionView("tasks.wait", params, result).text };
+  }
+
+  test("the text after a refused landing names the refusal and its reason, not that everything rests", async () => {
+    const { attention, text } = await waitForWorkspace({ lastLand: { ok: false, reason: "gates", detail: "the gate bun test failed" } });
+    expect(text).toContain("refused (gates): the gate bun test failed");
+    expect(text).not.toContain("everything rests");
+    expect(attention).toEqual([]);
+  });
+
+  test("the text after a landing that went through reads as resting", async () => {
+    const { text } = await waitForWorkspace({ state: "landed", lastLand: { ok: true, commit: "abcdef1234567890" } });
+    expect(text).toContain("everything rests");
+    expect(text).not.toContain("refused");
+  });
+
+  test("the text after a review shows its verdict and findings", async () => {
+    const { text } = await waitForWorkspace({ review: { state: "done", verdict: "changes", findings: ["b.txt lacks its header"] } });
+    expect(text).toContain("changes, 1 finding");
+    expect(text).toContain("b.txt lacks its header");
   });
 });

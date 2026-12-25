@@ -15,6 +15,7 @@ import { lockHeld } from "../base/lock.ts";
 import { agentConfigPath, factoryHome } from "../base/settings.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { caseDir, fakePiEngine, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { endedLandHooksOf } from "../task/land-hook.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
 import { landJob, recordLandIntent } from "./workspace-land.ts";
 import { reviewJob } from "./workspace-review.ts";
@@ -101,6 +102,25 @@ test(
     expect(git(repo, "show", "feature:b.txt")).toBe("b");
     expect(git(repo, "rev-parse", "main")).toBe(mainTip);
     expect(hasHookRun()).toBe(false);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "a failed hooks.after_land is among the ended hooks of the workspace's thread",
+  async () => {
+    const thread = "asking-thread";
+    const repo = await registeredRepo();
+    commitOnMain(repo, "factory.yaml", 'hooks:\n  after_land: [["sh", "-c", "exit 3"]]\n');
+    const workspace = await openAgreed(repo);
+    await callAction("workspaces.changelog", { id: workspace.id, thread });
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+
+    const { lastLand } = await land(workspace);
+    if (!lastLand?.ok) throw new Error(`the landing was refused: ${lastLand?.detail}`);
+    await until(async () => (await endedLandHooksOf(thread)).length > 0);
+
+    expect(await endedLandHooksOf(thread)).toMatchObject([{ commit: lastLand.commit, exitCode: 3 }]);
   },
   TEST_TIMEOUT_MS,
 );

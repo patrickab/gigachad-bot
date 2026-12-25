@@ -10,7 +10,7 @@ import { lockFile } from "../base/lock.ts";
 import { git } from "../task/core-test-kit.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
 import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
-import { appendArchitectEvent, architectJob } from "./architect.ts";
+import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import { lookBrainstorm, openBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { planStandings, planStoreWaves } from "./plan-standing.ts";
 import { appendPlanEvent } from "./plan-state.ts";
@@ -104,6 +104,13 @@ class World {
     const started = await this.startedPlan(planName);
     await this.wave(started.store, "merged");
     await appendPlanEvent(started.store, { kind: "landing_failed", reason: "the gate is red" });
+    return started;
+  }
+
+  /** A started plan without waves whose architect was cut off in `count` turns in a row. */
+  async cutOffArchitectPlan(planName: string, count: number): Promise<{ id: string; store: string }> {
+    const started = await this.startedPlan(planName);
+    for (let turn = 1; turn <= count; turn++) await appendArchitectEvent(started.store, { kind: "turn", id: `turn-${turn}`, origin: null });
     return started;
   }
 
@@ -248,6 +255,29 @@ const CASES: Case[] = [
     async arrange(world) {
       const { id, store } = await world.failedArchitectPlan("p");
       await appendArchitectEvent(store, { kind: "turn", id: "turn-2", origin: null });
+      return id;
+    },
+  },
+  {
+    name: "a store without waves whose architect was cut off, but may be started again",
+    state: "running",
+    isStarted: true,
+    arrange: async (world) => (await world.cutOffArchitectPlan("p", MAX_CUT_OFF_TURNS - 1)).id,
+  },
+  {
+    name: "a store without waves whose architect was cut off as often as allowed",
+    state: "stuck",
+    why: ["its architect was cut off"],
+    isStarted: true,
+    arrange: async (world) => (await world.cutOffArchitectPlan("p", MAX_CUT_OFF_TURNS)).id,
+  },
+  {
+    name: "a store without waves in the last turn its architect is allowed",
+    state: "running",
+    isStarted: true,
+    async arrange(world) {
+      const { id, store } = await world.cutOffArchitectPlan("p", MAX_CUT_OFF_TURNS);
+      await lockFile(architectJob.files(store).lock, "the architect is busy"); // this process stands in for the runner
       return id;
     },
   },

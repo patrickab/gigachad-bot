@@ -2,24 +2,24 @@
  * The answers of `waves.get` (`waveDetail`) and `waves.list` (`listWaveAnswer`): wave looks (`wave-views.ts`) joined
  * with their plans' feedback, the orchestrators' views, the tree and agents table (`treeInput`, `view-rows.ts`) and
  * the session's brainstorm (`brainstormAnswer`); its workspaces are the tree input's, so answer and tree agree.
- * - A wave removed while a listing reads is left out
+ * - A wave removed while a listing reads is left out, one this release cannot read too: the tree's `unknown` names it
  */
-import { ANSWER_VERSIONS, type OrchestratorView, type WavesListAnswer, type WaveView } from "../answers.ts";
+import { ANSWER_VERSIONS, type BrainstormAnswer, type BrainstormLook, type OrchestratorView, type Unknown, type WavesListAnswer, type WaveView } from "../answers.ts";
 import { waveFeedback } from "../plan/feedback.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { FactoryError } from "../base/util.ts";
 import { waveFinal } from "../wave/wave-record.ts";
-import { findWave, listWaves, readWave } from "../wave/wave-store.ts";
+import { findWave, listReadableWaves, readWave, UnreadableWave } from "../wave/wave-store.ts";
 import { lookWave, sessionPart, type WaveLook } from "../wave/wave-views.ts";
 import { isWavesAddCall, turnsTime, type WaveOrchestrator } from "../wave/orchestrator-session.ts";
-import { agentTable, factoryTree, LISTED_WINDOW } from "./view-rows.ts";
-import { treeInput } from "./tree-input.ts";
+import { agentTable, factoryTree, LISTED_WINDOW, type TreeInput } from "./view-rows.ts";
+import { namedOnce, treeInput } from "./tree-input.ts";
 import { brainstormAnswer } from "./brainstorm-answer.ts";
 
 /** `waves.get`'s answer: the wave's view with its contracts, feedback, task reviews and each task's request and files, its agents and what their numbers could not know. */
 export async function waveDetail(id: string) {
   const file = await findWave(id);
-  const { view, agents, unknown } = await lookWave(file.declaration.id);
+  const { view, agents, unknown } = await lookWave(file.declaration.id, (await listReadableWaves()).waves);
   const { fold } = await readWave(view.id);
   const tasks = view.tasks.map((task) => {
     const folded = fold.tasks.find((candidate) => candidate.key === task.key)!;
@@ -47,22 +47,34 @@ export async function listWaveAnswer(listing: WaveListing): Promise<WavesListAns
   const { repo, tag, origin, plan } = listing;
   const openScope = listing.open === true ? "open" : "recent";
   const scope = listing.all === true ? "all" : openScope;
-  const chosen = listing.id === undefined ? await listWaves({ repo, tag, plan, scope }) : [await findWave(listing.id)];
+  const { waves: chosen, unreadable } = listing.id === undefined ? await listReadableWaves({ repo, tag, plan, scope }) : { waves: [await findWave(listing.id)], unreadable: [] };
   const files = chosen.filter((file) => (origin === undefined || file.declaration.origin === origin) && (listing.open !== true || !waveFinal(file.fold.stage)));
   // Every open wave, for the waves after each listed one (`removalBlockers`, `afterLook`): a targeted or tag-narrowed answer misses them.
   const isNarrowed = listing.id !== undefined || plan !== undefined || tag !== undefined;
-  const all = isNarrowed ? await listWaves() : chosen;
+  const all = isNarrowed ? (await listReadableWaves()).waves : chosen;
   // A wave removed since the listing is left out.
   const looks = await Promise.all(files.map((file) => lookWave(file.declaration.id, all).catch((error: unknown) => (error instanceof FactoryError && error.code === "not_found" ? null : Promise.reject(error)))));
   const found = looks.filter((look) => look !== null);
   // A session's tree holds every wave it ever declared: those outside the listing from their folds.
   const isSessionTotal = origin !== undefined && listing.id === undefined && plan === undefined;
   const ended = isSessionTotal ? { shownIds: new Set(files.map((file) => file.declaration.id)), filter: { repo, tag } } : undefined;
-  const input = await treeInput(found, { origin, repo, ended, window: listing.all === true ? { kind: "all" } : LISTED_WINDOW });
+  const input = await treeInput(found, { origin, repo, ended, unreadable, window: listing.all === true ? { kind: "all" } : LISTED_WINDOW });
   const now = new Date().toISOString();
   const brainstormRef = input.brainstorm === null ? null : { repo: input.brainstorm.repo, store: input.brainstorm.store };
-  const brainstorm = listing.brief === true ? null : input.brainstorm;
-  return { version: ANSWER_VERSIONS["waves.list"], waves: found.map((look) => look.view), orchestrators: orchestratorViews(found), plans: [...input.plans], tree: factoryTree({ ...input, brainstorm }, now), agents: agentTable(input, now), brainstormRef, brainstorm: brainstorm === null ? null : await brainstormAnswer(brainstorm), workspaces: [...input.workspaces] };
+  const isBrainstormAsked = listing.brief !== true && input.brainstorm !== null;
+  const { brainstorm, unknown } = isBrainstormAsked ? await readableBrainstorm(input.brainstorm!) : { brainstorm: null, unknown: [] };
+  const shown: TreeInput = { ...input, brainstorm: brainstorm === null ? null : input.brainstorm, unknown: namedOnce([...input.unknown, ...unknown]) };
+  return { version: ANSWER_VERSIONS["waves.list"], waves: found.map((look) => look.view), orchestrators: orchestratorViews(found), plans: [...input.plans], tree: factoryTree(shown, now), agents: agentTable(input, now), brainstormRef, brainstorm, workspaces: [...input.workspaces] };
+}
+
+/** The brainstorm's answer; null, the wave in `unknown`, when a wave of its plans cannot be read: a plan judged without it could look finished. */
+async function readableBrainstorm(look: BrainstormLook): Promise<{ brainstorm: BrainstormAnswer | null; unknown: Unknown[] }> {
+  try {
+    return { brainstorm: await brainstormAnswer(look), unknown: [] };
+  } catch (error) {
+    if (error instanceof UnreadableWave) return { brainstorm: null, unknown: [error.unknown] };
+    throw error;
+  }
 }
 
 /** The orchestrators of the waves `looks`, those before their first turn or without a plan left out. */

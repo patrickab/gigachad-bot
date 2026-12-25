@@ -4,6 +4,7 @@
  * - `coldResumes` is the rule over one session's entries in Pi's shapes (`agentSessionEntries`: a Pi session's file or
  *   a thread's transcript); `recordColdResumes` scans every session the agent
  *   records of a plan's callers name (its own, its waves', their started tasks'), each with its record's role
+ * - An engine thread's entry holds the usage of a whole turn, not of one request, so it is never judged
  * - An orchestrator resume's cause is the turn recorded by its wave's launch the request falls under (`orchestratorTurnAt`)
  * - An item's `key` is `<sessionId>/<entry>`: a resume is added once, however often the scan runs
  */
@@ -38,9 +39,14 @@ type Entry = Record<string, unknown>;
 type Message = Record<string, unknown>;
 
 const message = (entry: Entry): Message | null => (entry.type === "message" && isRecord(entry.message) ? entry.message : null);
-/** A cache touch is a model call (`metrics.ts`); only a message's can resume cold, a `usage` entry only warms. */
+/** Whether the usage sums a whole turn of an engine thread (`thread-transcript.ts`): its cost has a total but no split by kind, which Pi always gives. */
+const isTurnSum = (call: Message): boolean => {
+  const cost = isRecord(call.usage) ? call.usage.cost : undefined;
+  return isRecord(cost) && Object.keys(cost).join() === "total";
+};
+/** A cache touch is a model call (`metrics.ts`); only a single request's message can resume cold, a `usage` entry only warms. */
 const isCacheTouch = (entry: Entry) => modelCall(entry) !== null;
-const isRequest = (entry: Entry) => isCacheTouch(entry) && message(entry) !== null;
+const isRequest = (entry: Entry) => isCacheTouch(entry) && message(entry) !== null && !isTurnSum(touchOf(entry));
 const touchOf = (entry: Entry): Message => modelCall(entry)!;
 const modelOf = (entry: Entry) => `${String(touchOf(entry).provider)}/${String(touchOf(entry).model)}`;
 const usageOf = (entry: Entry): Usage => callUsage(entry)!;

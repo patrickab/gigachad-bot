@@ -12,7 +12,8 @@
  *   `landFinishedPlan` (`plan-stage.ts`)
  * - A specification without any wave does not make a plan stuck: its wave is declared once another repository's
  *   architect or landing is through. A store without waves whose latest architect turn failed does: only the
- *   plan's next approval run (`startApprovedPlan`) begins a new one
+ *   plan's next approval run (`startApprovedPlan`) begins a new one. So does one whose architect was cut off
+ *   `MAX_CUT_OFF_TURNS` times in a row; before that the due plans' sweep (`plan-due.ts`) starts it again
  * - An architect is at work while its runner lives, and from being asked for until its first turn begins; a failed turn
  *   or one whose runner died is not
  * - Links form no loop (`plan-links.ts` refuses one), which the walk along them relies on
@@ -26,7 +27,7 @@ import { readJob } from "../base/job.ts";
 import { FactoryError } from "../base/util.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { architectJob, readArchitectLog } from "./architect.ts";
+import { architectJob, cutOffTurns, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import type { Brainstorm } from "./brainstorm.ts";
 import type { PlanStatus } from "./brainstorm-graph.ts";
 import { planLinksOf, type PlanLink } from "./plan-links.ts";
@@ -92,7 +93,7 @@ export async function planStatusOf(brainstorm: Brainstorm, plan: PlanParts, wave
 }
 
 /** The failed landing no later wave end made obsolete; undefined when there is none. */
-function standingLandingFailure(states: readonly (PlanState | null)[], waves: WaveFile[]): PlanState["landingFailure"] | undefined {
+export function standingLandingFailure(states: readonly (PlanState | null)[], waves: WaveFile[]): PlanState["landingFailure"] | undefined {
   const lastEndedAt = lastEndedWave(waves)?.fold.spent.since ?? "";
   return states.map((state) => state?.landingFailure ?? null).find((failure) => failure !== null && failure.at >= lastEndedAt);
 }
@@ -105,10 +106,13 @@ function unmergedSpecifications(waves: WaveFile[], specificationIds: readonly st
   return specificationIds.filter((id) => idsWithWave.has(id) && !mergedIds.has(id));
 }
 
-/** The error of the store's latest architect turn; null when it did not fail or a new turn has begun. */
-async function architectFailure(store: string): Promise<string | null> {
-  const latestEvent = (await readArchitectLog(store)).at(-1);
-  return latestEvent?.kind === "end" && latestEvent.state === "failed" ? latestEvent.error : null;
+/** Why the store's architect does not go on by itself: its latest turn failed, or too many in a row were cut off; else null. */
+async function architectObstacle(store: string): Promise<string | null> {
+  const job = await readJob(architectJob, store);
+  const cutOffCount = cutOffTurns(job);
+  if (cutOffCount >= MAX_CUT_OFF_TURNS) return `its architect was cut off ${cutOffCount} times in a row, its process died before the turn ended; plans.start with this plan starts another turn`;
+  const latestEvent = job.record.at(-1);
+  return latestEvent?.kind === "end" && latestEvent.state === "failed" ? `its architect failed: ${latestEvent.error}` : null;
 }
 
 /** Whether the store's architect has a living runner, or `isAskedFor` and has not begun its first turn. */
@@ -140,9 +144,8 @@ async function landingObstacle(brainstorm: Brainstorm, plan: PlanParts, isArchit
   const unmergedIds = unmergedSpecifications(waves, plan.specifications.map((item) => item.id));
   if (unmergedIds.length > 0) return `no wave of it is open, but ${unmergedIds.join(", ")} has no merged wave`;
   const storesWithoutWaves = storesToLand.filter((store) => wavesOfStore.get(store)!.length === 0);
-  const architectErrors = await Promise.all(storesWithoutWaves.map(architectFailure));
-  const architectError = architectErrors.find((error) => error !== null);
-  return architectError === undefined ? null : `its architect failed: ${architectError}`;
+  const architectObstacles = await Promise.all(storesWithoutWaves.map(architectObstacle));
+  return architectObstacles.find((obstacle) => obstacle !== null) ?? null;
 }
 
 /** Why the start of the approved plan `planName` is refused; null when it may start. */

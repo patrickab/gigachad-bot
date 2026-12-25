@@ -4,6 +4,7 @@
  * its ended waves as kept folds, the plans with their map reports and identities, the open workspaces. `noticeInputs`: what the notifier
  * judges for a session, its tree's input included.
  * - A final wave without a kept record is computed from its session files (`keptOf`); one that cannot be is `unknown`
+ * - A wave this release cannot read (`UnreadableWave`) is left out with its tasks and named in `unknown`
  * - `noticeInputs` hands on the task records and waves it read; a looked wave's tasks are its look's, not read again
  * - The input goes to the plugin as JSON on every look: it holds the fields `view-rows.ts` types and no more (`treeWave`, `treeFold`)
  * - Rows come from `wave-views.ts`'s builders (`coderRow`, `scoutAgentRow`) only
@@ -20,7 +21,7 @@ import { readScouts, taskLook, type TaskView, type TaskWave } from "../task/task
 import { listTasks, tagInGroup, type TaskRecord } from "../task/tasks.ts";
 import { errorText, oneLine } from "../base/util.ts";
 import { waveFinal, type EndedFold, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
-import { listWaves, planNameOf, readWaveFolds } from "../wave/wave-store.ts";
+import { listReadableWaves, planNameOf, readWaveFolds, UnreadableWave } from "../wave/wave-store.ts";
 import { byStarted, coderRow, lookWave, scoutAgentRow, taskWave, type RunPlace, type WaveLook } from "../wave/wave-views.ts";
 import { keptOf } from "../wave/wave-kept.ts";
 import { listWorkspaces, workspaceView } from "../workspace/workspaces.ts";
@@ -50,11 +51,11 @@ export async function taskAgents(record: TaskRecord): Promise<AgentRow[]> {
  * `ended` too, its final waves outside `ended.shownIds` narrowed by `ended.filter` join as their kept folds
  * (`sessionEndedFolds`). `settled`: the waves the caller adds from looks of its own (the notifier's final, delivered
  * ones): their plans join. `repo`, a primary checkout: its open workspaces join, every open one without it.
- * `records`: every task record, read already.
+ * `unreadable`: the waves the listing left out, named in `unknown`. `records`: every task record, read already.
  */
 export async function treeInput(
   looks: WaveLook[],
-  { origin, repo, ended: endedScope, window, settled = [], records }: { origin?: string; repo?: string; ended?: { shownIds: ReadonlySet<string>; filter: { repo?: string; tag?: string } }; window: TreeInput["window"]; settled?: readonly { plan: string | null }[]; records?: readonly TaskRecord[] },
+  { origin, repo, ended: endedScope, window, settled = [], unreadable = [], records }: { origin?: string; repo?: string; ended?: { shownIds: ReadonlySet<string>; filter: { repo?: string; tag?: string } }; window: TreeInput["window"]; settled?: readonly { plan: string | null }[]; unreadable?: readonly Unknown[]; records?: readonly TaskRecord[] },
 ): Promise<TreeInput> {
   const listed = looks.map((look) => look.view);
   const others = origin === undefined ? [] : await sessionAgents(origin, records);
@@ -65,7 +66,12 @@ export async function treeInput(
   const maps = await mapReports(planned);
   const identities = await planIdentities(planned.flatMap((item) => (item.plan === null ? [] : [item.plan])));
   const workspaces = await Promise.all((await listWorkspaces({ repo })).map(workspaceView));
-  return { waves: looks.map(treeWave), ended: ended.map(treeFold), unknown, plans, maps, planIdentities: identities, others, brainstorm, workspaces, window, at: new Date().toISOString() };
+  return { waves: looks.map(treeWave), ended: ended.map(treeFold), unknown: namedOnce([...unreadable, ...unknown]), plans, maps, planIdentities: identities, others, brainstorm, workspaces, window, at: new Date().toISOString() };
+}
+
+/** `items` with each wave or agent named once: a listing and the session's folds both name an unreadable wave. */
+export function namedOnce(items: readonly Unknown[]): Unknown[] {
+  return [...new Map(items.map((item) => [item.id, item])).values()];
 }
 
 function treeWave({ view, agents, runs, unknown, began, ended }: WaveLook): TreeWave {
@@ -98,7 +104,7 @@ function reportsTo(declaration: WaveDeclaration, origin: string, repo: string | 
  * tree's input as `waves.list {origin}` builds it (`treeInput`). Its own work is what it started and declared, and the
  * origin-less plan waves of `repo` with their tasks (`reportsTo`). Only those records are read; the ids in `skip` not
  * even those (the notifier's finished, delivered ones).
- * - `tasks`, `waves`: the views of its tasks and the looks of its waves in `listWaves()`'s default scope, a wave with
+ * - `tasks`, `waves`: the views of its tasks and the looks of its waves in `listReadableWaves()`'s default scope, a wave with
  *   whether it builds stuck and its log
  * - `tree`: those looks; a final wave out of the scope comes as its kept fold. `settled`: the waves in `skip.waves` still
  *   in the scope, whose looks the caller keeps and adds to the tree
@@ -110,7 +116,7 @@ export async function noticeInputs(
   repo: string | null = null,
 ): Promise<{ tasks: TaskView[]; waves: WaveLook[]; tree: TreeInput; settled: string[]; peers: { tasks: TaskView[]; waves: WaveFile[] } }> {
   const allRecords = await listTasks();
-  const all = await listWaves();
+  const { waves: all, unreadable } = await listReadableWaves();
   const ownFiles = all.filter((file) => reportsTo(file.declaration, origin, repo)).map((file) => file.declaration);
   const ownWaveIds = new Set(ownFiles.map((declaration) => declaration.id));
   const isOwnRecord = (record: TaskRecord) => record.origin === origin || (record.origin === null && record.wave !== null && ownWaveIds.has(record.wave));
@@ -121,31 +127,36 @@ export async function noticeInputs(
   const isSettled = (file: WaveFile) => skip.waves?.has(file.declaration.id) === true;
   const waves = await Promise.all(files.filter((file) => !isSettled(file)).map((file) => lookWave(file.declaration.id, all)));
   const viewOf = taskViewReader(waves, all);
-  const tasks = await Promise.all(records.map(viewOf));
-  const peers = { tasks: await Promise.all(peerRecords.map(viewOf)), waves: all.filter((file) => !ownWaveIds.has(file.declaration.id) && repos.has(file.declaration.repo)) };
+  const viewsOf = async (chosen: readonly TaskRecord[]) => (await Promise.all(chosen.map(viewOf))).filter((view) => view !== null);
+  const tasks = await viewsOf(records);
+  const peers = { tasks: await viewsOf(peerRecords), waves: all.filter((file) => !ownWaveIds.has(file.declaration.id) && repos.has(file.declaration.repo)) };
   const settled = files.filter(isSettled).map((file) => file.declaration);
   const shownIds = new Set(files.map((file) => file.declaration.id));
-  const tree = await treeInput(waves, { origin, repo: repo ?? undefined, ended: { shownIds, filter: {} }, window: LISTED_WINDOW, settled, records: allRecords });
+  const tree = await treeInput(waves, { origin, repo: repo ?? undefined, ended: { shownIds, filter: {} }, window: LISTED_WINDOW, settled, unreadable, records: allRecords });
   return { tasks, waves, tree, settled: settled.map((declaration) => declaration.id), peers };
 }
 
-/** Reads a task's view: from its wave's look among `looks`, else over its wave of `files` or, outside them, one read per wave. */
-function taskViewReader(looks: readonly WaveLook[], files: readonly WaveFile[]): (record: TaskRecord) => Promise<TaskView> {
+/** Reads a task's view: from its wave's look among `looks`, else over its wave of `files` or, outside them, one read per wave; null for a task whose wave cannot be read. */
+function taskViewReader(looks: readonly WaveLook[], files: readonly WaveFile[]): (record: TaskRecord) => Promise<TaskView | null> {
   const lookedViews = new Map(looks.flatMap((look) => [...look.taskLooks.values()].map(({ view }) => [view.id, view] as const)));
   const folds = new Map(files.map(({ declaration, fold }) => [declaration.id, fold]));
-  const waves = new Map<string | null, Promise<TaskWave>>();
+  const readTaskWave = (record: TaskRecord): Promise<TaskWave | UnreadableWave> =>
+    taskWave(record, record.wave === null ? undefined : folds.get(record.wave)).catch((error: unknown) => (error instanceof UnreadableWave ? error : Promise.reject(error)));
+  const waves = new Map<string | null, Promise<TaskWave | UnreadableWave>>();
   return async (record) => {
     const looked = lookedViews.get(record.id);
     if (looked !== undefined) return looked;
-    const wave = waves.get(record.wave) ?? taskWave(record, record.wave === null ? undefined : folds.get(record.wave));
-    waves.set(record.wave, wave);
-    return (await taskLook(record, await wave)).view;
+    const reading = waves.get(record.wave) ?? readTaskWave(record);
+    waves.set(record.wave, reading);
+    const wave = await reading;
+    return wave instanceof UnreadableWave ? null : (await taskLook(record, wave)).view;
   };
 }
 
 /**
  * The folds of the final waves the Pi session `origin` declared, narrowed by `filter`, but those in `shownIds`, each
- * with its kept record: one without is computed from its session files (`keptOf`), and when that fails it is in `unknown`.
+ * with its kept record: one without is computed from its session files (`keptOf`), and when that fails it is in `unknown`, as is every
+ * wave that cannot be read: whose it is is not known.
  */
 async function sessionEndedFolds(origin: string, shownIds: ReadonlySet<string>, filter: { repo?: string; tag?: string }): Promise<{ ended: EndedFold[]; unknown: Unknown[] }> {
   const isChosen = (fold: WaveFold) =>
@@ -155,10 +166,11 @@ async function sessionEndedFolds(origin: string, shownIds: ReadonlySet<string>, 
     (filter.repo === undefined || fold.repo === filter.repo) &&
     (filter.tag === undefined || tagInGroup(fold.tag, filter.tag));
   const ended: EndedFold[] = [];
-  const unknown: Unknown[] = [];
-  for (const fold of (await readWaveFolds()).filter(isChosen)) {
+  const { folds, unreadable } = await readWaveFolds();
+  const unknown: Unknown[] = [...unreadable];
+  for (const fold of folds.filter(isChosen)) {
     try {
-      ended.push({ ...fold, kept: fold.kept ?? (await keptOf(await lookWave(fold.id))) });
+      ended.push({ ...fold, kept: fold.kept ?? (await keptOf(await lookWave(fold.id, (await listReadableWaves()).waves))) });
     } catch (error) {
       unknown.push({ kind: "wave", id: fold.id, why: `its kept record could not be computed: ${oneLine(errorText(error))}` });
     }

@@ -74,6 +74,18 @@ test("a started plan's links and approval are history: after and approved no are
   expect((await logs.plan.edit(started.id, { priority: 2 }, "user", started.seq)).priority).toBe(2);
 });
 
+test("a started plan's rename is refused, an unstarted one's is not; the unchanged name is no rename", async () => {
+  const { logs } = await openBrainstorm(newRepo());
+  const added = await logs.plan.add({ plan_name: "first", approved: "yes" }, "user");
+  const renamed = await logs.plan.edit(added.id, { plan_name: "second" }, "user", added.seq);
+  expect(renamed.plan_name).toBe("second");
+
+  const started = await logs.plan.edit(added.id, { factory_plans: ["repo/second"] }, "factory", renamed.seq);
+  await expect(logs.plan.edit(added.id, { plan_name: "third" }, "user", started.seq)).rejects.toMatchObject({ code: "refused" });
+  expect(await logs.plan.get(added.id)).toEqual(started);
+  expect((await logs.plan.edit(added.id, { plan_name: "second", priority: 2 }, "user", started.seq)).priority).toBe(2);
+});
+
 test("two edits at once that would close a loop together leave no loop", async () => {
   const repo = newRepo();
   const { logs } = await openBrainstorm(repo, "session-a");

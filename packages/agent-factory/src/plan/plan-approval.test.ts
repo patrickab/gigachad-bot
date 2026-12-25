@@ -4,6 +4,7 @@
  * its upstream, again after a refused push, and both are named in the dependent's goal; a later wave of that store gets the
  * store's dependencies.
  * Its start: behind the plans it waits for, once whatever calls race, and completed after it was cut off.
+ * What a started plan refuses: its deletion while it is built, and moving a specification that has a wave.
  * Uses the wave fixture (`wave-test-kit.ts`) for a home with a faked `pi`.
  */
 import { afterEach, beforeEach, expect, mock, spyOn } from "bun:test";
@@ -19,7 +20,7 @@ import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, waveLogPath } from "../wave/wave-store.ts";
 import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { openBrainstorm, type Brainstorm } from "./brainstorm.ts";
-import { startApprovedPlan } from "./plan-approval.ts";
+import { performUserCall, startApprovedPlan } from "./plan-approval.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
 import { createPlanStore, specificationMarkdown, WAVE_PLAN_STEPS } from "./plan-store.ts";
 
@@ -86,6 +87,75 @@ test("two starts at once make one set of waves", async () => {
   const starts = await Promise.all([startApprovedPlan(repo, "p", {}), startApprovedPlan(repo, "p", {})]);
   expect(starts.flatMap((start) => start.declared)).toEqual(["p/specification-1"]);
   expect(await waveTags(repo)).toEqual(["p/specification-1"]);
+}, 30_000);
+
+test("a specification an existing wave was given by waves.update gets no wave of its own, and that wave keeps its goal", async () => {
+  const { repo, brainstorm } = await plannedRepo("given");
+  await approvedPlan(brainstorm, "p");
+  await startApprovedPlan(repo, "p", {});
+  const [wave] = await listWaves({ repo });
+  const { id: given } = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
+  await callAction("waves.update", { id: wave.declaration.id, specifications: [...wave.fold.specifications!, given] });
+
+  expect(await startApprovedPlan(repo, "p", {})).toEqual({ declared: [], updated: [], waiting: [], waitsFor: null });
+  const waves = await listWaves({ repo });
+  expect(waves.map(({ fold }) => fold.goal)).toEqual([wave.fold.goal]);
+}, 30_000);
+
+test("a specification moved off its cancelled wave lets the ones building on it start behind the wave that serves it now", async () => {
+  const { repo, brainstorm } = await plannedRepo("rehomed");
+  await approvedPlan(brainstorm, "p");
+  const { id: moved } = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
+  await startApprovedPlan(repo, "p", {});
+  const [serving, own] = await listWaves({ repo });
+  await appendWaveEvent(own.declaration.id, { kind: "stage", stage: "cancelled", reason: null });
+  await callAction("waves.update", { id: serving.declaration.id, specifications: [...serving.fold.specifications!, moved] });
+  const from = serving.fold.specifications!.concat(moved);
+  await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: c", today: [], requirements: ["REQ c"], constraints: [], from }, "user");
+
+  expect((await startApprovedPlan(repo, "p", {})).declared).toEqual(["p/specification-3"]);
+  expect((await listWaves({ repo })).at(-1)!.fold.after).toEqual([serving.declaration.id]);
+}, 30_000);
+
+const USER_CONTEXT = { origin: "user-session" };
+
+test("a running or stuck plan is not deleted; a landed, a cancelled and a never started one is", async () => {
+  const { repo, brainstorm } = await plannedRepo("deleted");
+  const purge = (id: string) => performUserCall(brainstorm, "plan", { op: "purge", id }, USER_CONTEXT);
+  const planIds = async () => (await brainstorm.logs.plan.state()).map((plan) => plan.id);
+  const landing = await approvedPlan(brainstorm, "landing");
+  const cancelled = await approvedPlan(brainstorm, "cancelled");
+  const unstarted = await approvedPlan(brainstorm, "unstarted", [landing]);
+  for (const planName of ["landing", "cancelled"]) await startApprovedPlan(repo, planName, {});
+  const store = `${basename(repo)}/landing`;
+
+  await expect(purge(landing)).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("running") });
+  const [wave] = await listWaves({ plan: store });
+  await appendWaveEvent(wave.declaration.id, { kind: "stage", stage: "merged", reason: null });
+  await appendPlanEvent(store, { kind: "landing_failed", reason: "its checks failed" });
+  await expect(purge(landing)).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("stuck") });
+  expect(await planIds()).toEqual([landing, cancelled, unstarted]);
+
+  await appendPlanEvent(store, { kind: "landed", target: "main", commit: git(repo, "rev-parse", "main") });
+  const [cancelledWave] = await listWaves({ plan: `${basename(repo)}/cancelled` });
+  await appendWaveEvent(cancelledWave.declaration.id, { kind: "stage", stage: "cancelled", reason: null });
+  for (const id of [unstarted, landing, cancelled]) await purge(id);
+  expect(await planIds()).toEqual([]);
+}, 30_000);
+
+test("a specification with a wave keeps its plan name and takes other edits; one without a wave moves", async () => {
+  const { repo, brainstorm } = await plannedRepo("kept");
+  await approvedPlan(brainstorm, "p");
+  await startApprovedPlan(repo, "p", {});
+  const [served] = await brainstorm.logs.specification.state();
+  const edit = (id: string, seq: number, data: Record<string, unknown>) => performUserCall(brainstorm, "specification", { op: "edit", id, based_on_seq: seq, data }, USER_CONTEXT);
+
+  await expect(edit(served.id, served.seq, { plan_name: "other" })).rejects.toMatchObject({ code: "refused" });
+  expect(await brainstorm.logs.specification.get(served.id)).toEqual(served);
+  expect((await edit(served.id, served.seq, { plan_name: "p", title: "feat: retitled" })).item!.title).toBe("feat: retitled");
+
+  const waveless = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
+  expect((await edit(waveless.id, waveless.seq, { plan_name: "other" })).item!.plan_name).toBe("other");
 }, 30_000);
 
 /** What a start of the plan `p` left when it was cut off after its record was marked as started. */

@@ -3,7 +3,8 @@ import { describe, expect } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { caseDir, caseTests, commitSettings, fakeRecord, getWave, makeRepo, runnerHolding, setMachine, taskId, TASK_AGENTS, TASK_ENTRY, until, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
+import { agentConfigPath } from "../base/settings.ts";
+import { caseDir, caseTests, commitSettings, fakePiEngine, fakeRecord, getWave, hangingThread, makeRepo, runnerHolding, setMachine, stateEntry, taskId, TASK_AGENTS, TASK_ENTRY, until, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
 import { orchestratorHome } from "./orchestrator.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { sessionAgents } from "../views/tree-input.ts";
@@ -216,4 +217,41 @@ describe("waves", () => {
     expect(await shownWhileWaiting(waveLockPath(id), id)).toEqual({ task: none, wave: waiting });
     expect(await shownWaits()).toEqual({ task: none, wave: none });
   });
+
+  test(
+    "a wave whose thread reviewer hangs is silent since that thread's last entry, in a task's review and in the final one",
+    async () => {
+      const id = waveId(7, 8);
+      const record = { ...fakeRecord(taskId(1), makeRepo()), wave: id };
+      const pi = fakePiEngine(caseDir);
+      const runnerEnd = join(caseDir, "runner-end");
+      await createWave({ id, repo: record.repo, tag: "plan/w8", plan: null, title: "feat: w", request: "r", branch: "main-plan-w8", target: "main", base: "abc", origin: null, createdAt: record.createdAt, overrides: {} });
+      await writeTask(record);
+      await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "r", after: [], id: record.id, review: true }] });
+      await appendWaveEvent(id, { kind: "task", key: "t", taskId: record.id, sessionId: record.sessionId });
+      await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
+      writeSession(record, [TASK_ENTRY, stateEntry("reviewing")]);
+      const launchHangingReviewer = async (sessionId: string) => {
+        const session = { dir: waveReviewsDir(id), id: sessionId };
+        await seedAgentRecord(`reviewer:${id}`, "reviewer", { kind: "wave", id }, session);
+        return hangingThread(session);
+      };
+      const runner = await runnerHolding(waveLockPath(id), id, { ...process.env, FAKE_RUNNER_END: runnerEnd });
+      try {
+        writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: true }));
+        const taskReviewLast = await launchHangingReviewer("task-review");
+        expect((await getWave(id)).silentSince).toBe(taskReviewLast);
+
+        await appendWaveEvent(id, { kind: "stage", stage: "reviewing", reason: null });
+        expect((await getWave(id)).silentSince).toBeNull();
+        const finalReviewLast = await launchHangingReviewer("final-review");
+        expect((await getWave(id)).silentSince).toBe(finalReviewLast);
+      } finally {
+        writeFileSync(runnerEnd, "");
+        await runner.exited;
+        await pi.stop();
+      }
+    },
+    60_000,
+  );
 });

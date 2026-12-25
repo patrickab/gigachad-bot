@@ -83,7 +83,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("session_shutdown", async () => {
     await workspace.rest();
     if (kind === "task") task.shutdown();
-    else supervisor.shutdown();
+    else await supervisor.shutdown();
   });
   pi.on("turn_end", async (event, ctx) => {
     if (kind === "task") return task.turnEnd(event, ctx);

@@ -22,6 +22,7 @@ import type { State, WaveView } from "../answers.ts";
 import { relayReason } from "./wave-build.ts";
 import { lookWave } from "./wave-views.ts";
 import { pendingNotices } from "../notify/notify.ts";
+import * as planStage from "../plan/plan-stage.ts";
 import type { UntoldItems } from "./orchestrator.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
@@ -43,6 +44,17 @@ describe("the wave runner", () => {
     await waveRepo(undefined, "cancelled");
     await runWave(WAVE());
     expect([(await getWave()).stage, (await getWave()).reviews]).toEqual(["cancelled", []]);
+  });
+
+  test("all tasks cancelled: the ended wave is looked at once more as final, for the plan stage", async () => {
+    await waveRepo(undefined, "cancelled");
+    const landFinishedPlan = spyOn(planStage, "landFinishedPlan");
+    try {
+      await runWave(WAVE());
+      expect(landFinishedPlan.mock.calls.map(([fold]) => fold.stage)).toEqual(["cancelled"]);
+    } finally {
+      landFinishedPlan.mockRestore();
+    }
   });
 
   test("all tasks of a plan's wave cancelled: its session gets the notice of its end", async () => {

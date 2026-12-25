@@ -32,7 +32,7 @@ export type WaitAnswer = { tasks: TaskView[]; waves: WaveView[]; proofs?: ProofV
 /** What a wait of workspaces alone watches. */
 export const watchedNothing: Watched = async () => ({ records: [], waves: [] });
 
-const isWorkspaceRunning = (view: WorkspaceView): boolean => view.state === "landing" || view.state === "reviewing";
+export const isWorkspaceRunning = (view: WorkspaceView): boolean => view.state === "landing" || view.state === "reviewing";
 
 /**
  * Polls the watched tasks and waves until all rest, one needs attention, the deadline passes or nothing is watched.

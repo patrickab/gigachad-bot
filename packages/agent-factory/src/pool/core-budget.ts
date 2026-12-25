@@ -223,13 +223,21 @@ async function grantCores(): Promise<void> {
   });
 }
 
+async function readHeldBooking(id: string): Promise<HeldBooking | null> {
+  const booking = JSON.parse(await readFile(bookingPath(id), "utf8")) as Booking;
+  return isHeld(booking) ? booking : null;
+}
+
 /** Waits until the cores of `own` are held; null when `stop()` ended the wait. The caller removes the booking. */
 async function waitForCores(own: Booking, stop: () => boolean): Promise<HeldBooking | null> {
   await writeBooking(own);
   while (!stop()) {
+    // Before granting to others, which can wait for the lock while the cores already held stand idle.
+    const heldBefore = await readHeldBooking(own.id);
+    if (heldBefore !== null) return heldBefore;
     await grantCores();
-    const booking = JSON.parse(await readFile(bookingPath(own.id), "utf8")) as Booking;
-    if (isHeld(booking)) return booking;
+    const heldNow = await readHeldBooking(own.id);
+    if (heldNow !== null) return heldNow;
     await Bun.sleep(POLL_MS);
   }
   return null;

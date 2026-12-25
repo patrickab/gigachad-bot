@@ -3,12 +3,13 @@
  * process (`runHere`); what only a process of its own shows (a real signal, its exit code, the detached start) starts one.
  */
 import { describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseDir, fakeRecord, git, ID_1, ID_2, makeRepo, noted, stateOf, TASK_AGENTS, until, useCoreFixture } from "./core-test-kit.ts";
 import { readAgentContexts } from "../agents/agent-contexts.ts";
 import { sendCommand } from "./launch.ts";
-import { lookPiSlots } from "../pool/pi-slots.ts";
+import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
+import { saveDeadTaskWork } from "./merge.ts";
 import { runTaskCommand, taskLaunch } from "./runner.ts";
 import { lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "./tasks.ts";
 
@@ -98,6 +99,27 @@ describe("runner", () => {
     appendFileSync(c.inbox, `${JSON.stringify({ text: "use spaces" })}\n`);
     expect(await runHere(c, script, "go on")).toBe(0);
     expect(noted("coder")).toEqual(["use tabs", "use spaces"]);
+  }, 20_000);
+
+  test("work an index.lock kept from being committed is on the branch after the next lease of its folder", async () => {
+    const c = await task();
+    restingIn(c, "blocked");
+    const run = runHere(c, ["answer:started", "run", "running", "fix", "followup", "blocked", "settle"], "go on");
+    await until(() => noted("state").includes("running"));
+    const { dir } = (await lookPiSlots()).slots[0]!.slot;
+    await until(() => existsSync(join(dir, "fix.txt")));
+    const indexLock = join(git(dir, "rev-parse", "--absolute-git-dir"), "index.lock");
+    writeFileSync(indexLock, "");
+    appendFileSync(c.inbox, `${JSON.stringify({ text: "finish" })}\n`);
+    expect(await run).toBe(0);
+    expect(await isEverySlotFree()).toBe(true);
+
+    rmSync(indexLock);
+    const next = (await acquireSlot({ repo: c.repo, checkout: { commit: "main" }, owner: { kind: "wave", id: "w1" }, prefer: dir, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;
+
+    expect(next.slot.dir).toBe(dir);
+    expect(git(c.repo, "show", `refs/heads/${c.branch}:fix.txt`)).toBe("fixed in round 1");
+    await next.release();
   }, 20_000);
 
   // SIGTERM reaches a real process; SIGINT only its handler here, in this process.

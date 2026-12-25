@@ -52,8 +52,8 @@ async function servedSpecifications(cwd: string, from: string, to: string): Prom
   const commits = new Set((await git(runCommand, cwd, ["rev-list", `${from}..${to}`])).split("\n"));
   const merged = (await listWaves()).filter((wave) => commits.has(wave.fold.merge?.to ?? ""));
   const lines: string[] = [];
-  for (const { declaration } of merged) {
-    const ids = declaration.specifications ?? [];
+  for (const { declaration, fold } of merged) {
+    const ids = fold.specifications ?? [];
     if (declaration.plan === null || ids.length === 0) continue;
     const plan = await readPlanState(declaration.plan);
     const brainstorm = plan === null ? null : findBrainstorm(plan.brainstormRepo);

@@ -9,6 +9,7 @@ import { writeTask } from "../task/tasks.ts";
 import { readToolFailures } from "../stats/tool-failures.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { AGENT_ROLE_ENV, visibleTools } from "../agents/agent-roles.ts";
+import { SCOUT_MAP_STORE_ENV, SCOUT_PLAN_ENV } from "../agents/scouts.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import factoryAgent from "./factory-agent.ts";
 
@@ -79,15 +80,16 @@ test("without a role the extension loads, and a run or a tool call throws", asyn
 });
 
 const STORE = "plan-store";
+const MAP_STORE = "map-store";
 const ERROR = "unknown action";
 
-/** A memory-store root holding the plan store and a factory home, both under a temp dir; returns the undo. */
+/** A memory-store root holding the plan store and a map store, and a factory home, all under a temp dir; returns the undo. */
 function useStores(): () => void {
   const saved = { root: process.env.MEMORY_STORE_ROOT, agent: process.env.PI_CODING_AGENT_DIR };
   const dir = mkdtempSync(join(tmpdir(), "factory-tool-failures-"));
   process.env.MEMORY_STORE_ROOT = join(dir, "memory");
   process.env.PI_CODING_AGENT_DIR = join(dir, "agent");
-  mkdirSync(join(dir, "memory", STORE), { recursive: true });
+  for (const store of [STORE, MAP_STORE]) mkdirSync(join(dir, "memory", store), { recursive: true });
   return () => {
     for (const [key, value] of [["MEMORY_STORE_ROOT", saved.root], ["PI_CODING_AGENT_DIR", saved.agent]] as const) {
       if (value === undefined) delete process.env[key];
@@ -103,6 +105,7 @@ const errorResult = { content: [{ type: "text", text: ERROR }] };
 const attributions: { role: string; values: Record<string, string>; sessionId: string }[] = [
   { role: "orchestrator", values: { [ORCHESTRATOR_PLAN_ENV]: STORE }, sessionId: "orchestrator-session" },
   { role: "coder", values: {}, sessionId: "coder-session" },
+  { role: "scout", values: { [SCOUT_PLAN_ENV]: STORE, [SCOUT_MAP_STORE_ENV]: MAP_STORE }, sessionId: "scout-session" },
 ];
 
 for (const { role, values, sessionId } of attributions) {
@@ -135,6 +138,7 @@ for (const { role, values, sessionId } of attributions) {
 
     const failures = await readToolFailures(STORE);
     expect(failures.map(({ at: _at, ...failure }) => failure)).toEqual([{ role, agent: sessionId, tool: "factory", action: "waves.get", error: ERROR }]);
+    expect(await readToolFailures(MAP_STORE)).toEqual([]);
   });
 }
 

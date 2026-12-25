@@ -15,6 +15,8 @@
  *   `saveDeadHolderWork` (a task's: `saveDeadTaskWork` of `task/merge.ts`), so every acquirer of a pi-slot passes it
  * - A save that fails keeps the folder, its work and its dead holder in `slot.json` and fails the acquire, naming the
  *   folder; the next lease of the slot saves again. A preparation that fails after the save removes the slot
+ * - A holder that could not save its own work gives the lease up with `releaseWithUnsavedWork`: the slot is then a dead
+ *   holder's, also above the cap
  * - A new slot's state is written before its folder, so the folders never pass the cap; folders are prepared and removed
  *   only by `pi-slots-folder.ts`, preparation runs outside `pool.lock` while the lease is held
  * - A pin (`pinSlot`) holds a slot for its owner without a living process: `pinned` in `slot.json`, its lease lock
@@ -53,9 +55,14 @@ export interface SlotLease {
   slot: PiSlot;
   owner: SlotOwner;
   release(): Promise<void>;
+  /**
+   * Gives the lease up as a dead holder leaves it: `owner` stays named, so the next lease runs its `saveDeadHolderWork`
+   * before it resets the folder. What that cannot save (a task's checkout off its branch or in a rebase or merge) is lost.
+   */
+  releaseWithUnsavedWork(): Promise<void>;
 }
 
-/** Saves what `deadHolder`, which died holding `slot` without `release`, left in its folder; throws to keep the folder. */
+/** Saves what `deadHolder`, which gave up `slot` without `release`, left in its folder; throws to keep the folder. */
 export type SaveDeadHolderWork = (slot: PiSlot, deadHolder: SlotOwner) => Promise<void>;
 
 export interface PiSlotsLook {
@@ -131,7 +138,7 @@ async function readStates(folders: FolderPool): Promise<SlotState[]> {
   return states.filter((text) => text !== null).map((text) => JSON.parse(text) as SlotState);
 }
 
-/** A slot this process just leased, with the owner whose holder died without `release` (null: it was free). */
+/** A slot this process just leased, with the owner that gave it up without `release` (null: it was free). */
 interface Leased {
   state: SlotState;
   deadHolder: SlotOwner | null;
@@ -272,7 +279,7 @@ async function lockPid(path: string): Promise<number> {
   return Number((await readFile(path, "utf8")).split(" ")[0]);
 }
 
-/** Gives the leased slot back to `deadHolder`, whose work is still in its folder, so that the next lease saves it. */
+/** Gives the leased slot up in the name of `deadHolder`, whose work is still in its folder, so that the next lease saves it. */
 async function returnToDeadHolder(folders: FolderPool, state: SlotState, deadHolder: SlotOwner | null): Promise<void> {
   // Under `pool.lock`: a chooser reads the states before it takes a lease.
   await queueOf(folders).withLock(async () => {
@@ -304,12 +311,20 @@ async function prepareLeased(
     throw error;
   }
   let isReleased = false;
-  const release = async (): Promise<void> => {
+  const releaseOnce = (giveUp: () => Promise<void>) => async (): Promise<void> => {
     if (isReleased) return;
     isReleased = true;
-    await freeSlot(folders, state);
+    await giveUp();
   };
-  return { slot: piSlot(folders, state), owner, release };
+  return {
+    slot: piSlot(folders, state),
+    owner,
+    release: releaseOnce(() => freeSlot(folders, state)),
+    releaseWithUnsavedWork: releaseOnce(async () => {
+      await freeApps(state);
+      await returnToDeadHolder(folders, state, owner);
+    }),
+  };
 }
 
 /** Frees the apps claimed from the slot's folder. What stays claimed after a failure, the app pool takes back by itself. */

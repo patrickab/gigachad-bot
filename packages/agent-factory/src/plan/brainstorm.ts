@@ -6,7 +6,7 @@
  * `from` is the only link of origin: every `from` id is checked to name a live record when written; a question is answered
  * while a live decision's `from` names it (`brainstorm-graph.ts` derives it), so nothing is kept in step by hand.
  * A plan's `after` names the plans it waits for (contract plan-links, checked by `plan-links.ts`), not where it comes from.
- * `withPlanRecordsLock` keeps a plan's start apart from writes of plan links and approvals; such a write takes it itself,
+ * `withPlanRecordsLock` keeps a plan's start apart from writes of plan links, approvals and names; such a write takes it itself,
  * so its holder must make none, only writes of other fields (the approval's `factory_plans`).
  * `sessions` names the factory sessions a record belongs to, set on add: the writing session's own, else the union of
  * its `from` records'; absent on records older than the field until a session's edit adopts them. No role's schema shows
@@ -113,12 +113,16 @@ const decisionRecord = formattedRecord("decision", {
   },
 });
 
-/** Refuses wrong links, and new links or a withdrawn approval of a plan that has started. */
+/** Refuses wrong links, and new links, a withdrawn approval or a new name of a plan that has started: its stores and waves are found by its name. */
 function validatePlanWrite({ id, changes, items }: Pick<RecordWrite, "id" | "changes" | "items">): void {
   const after = changes.after as string[] | undefined;
-  const startedStores = (items.find((plan) => plan.id === id)?.factory_plans as string[] | undefined) ?? [];
+  const current = items.find((plan) => plan.id === id);
+  const startedStores = (current?.factory_plans as string[] | undefined) ?? [];
+  const isStarted = startedStores.length > 0;
   const isHistoryChange = after !== undefined || changes.approved === "no";
-  if (startedStores.length > 0 && isHistoryChange) throw new FactoryError("refused", `${id} has started: its links and its approval can no longer change`);
+  if (isStarted && isHistoryChange) throw new FactoryError("refused", `${id} has started: its links and its approval can no longer change`);
+  const isRename = changes.plan_name !== undefined && changes.plan_name !== current?.plan_name;
+  if (isStarted && isRename) throw new FactoryError("refused", `${id} has started: its name ${current?.plan_name} can no longer change, its stores and waves are found by it`);
   if (after !== undefined) requirePlanLinks(id, after, items);
 }
 
@@ -249,7 +253,7 @@ class LinkedLog<F extends Fields> extends Log<F> {
   }
 }
 
-/** The log of the plan records: a write of links or of an approval waits for a plan's start, and a start for it. */
+/** The log of the plan records: a write of links, an approval or a name waits for a plan's start, and a start for it. */
 class PlanLog extends LinkedLog<typeof planRecord.fields> {
   constructor(
     file: string,
@@ -266,7 +270,7 @@ class PlanLog extends LinkedLog<typeof planRecord.fields> {
 
   override edit(...write: Parameters<LinkedLog<typeof planRecord.fields>["edit"]>) {
     const [, changes] = write;
-    const setsStartCondition = "after" in changes || "approved" in changes;
+    const setsStartCondition = "after" in changes || "approved" in changes || "plan_name" in changes;
     return setsStartCondition ? withPlanRecordsLock(this.repo, () => super.edit(...write)) : super.edit(...write);
   }
 }
@@ -306,7 +310,7 @@ export function brainstormStore(repo: string): string {
 
 const runDirectory = (repo: string): string => join(memoryStoreRoot(), brainstormStore(repo), "run");
 
-/** Runs `run` while no other process starts a plan of `repo`'s brainstorm or writes a plan's links or approval; not reentrant. */
+/** Runs `run` while no other process starts a plan of `repo`'s brainstorm or writes a plan's links, approval or name; not reentrant. */
 export function withPlanRecordsLock<T>(repo: string, run: () => Promise<T>): Promise<T> {
   return withLock(join(runDirectory(repo), "plan-records.lock"), `the plans of ${brainstormStore(repo)} are being changed or started`, Infinity, run);
 }

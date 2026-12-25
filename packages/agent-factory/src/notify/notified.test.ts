@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { claimNotices, readDelivered } from "./notified.ts";
+import { claimNotices, claimSendings, readDelivered, releaseSendings } from "./notified.ts";
 import { restoreEnv } from "../task/core-test-kit.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-notified-test-"));
@@ -19,6 +19,29 @@ beforeEach(() => {
 });
 
 const notice = (key: string) => ({ key, origin: "session-1", text: `factory: ${key}` });
+
+describe("releaseSendings", () => {
+  const countsByKey = async () => Object.fromEntries([...(await readDelivered())].map(([key, sending]) => [key, sending.count]));
+
+  test("frees the key and its covered keys, and leaves other notices counted", async () => {
+    const group = { ...notice("a"), covers: ["b", "c"] };
+    const [other, grouped] = await claimSendings([notice("other"), group]);
+    expect([other.sendings.length, grouped.sendings.length]).toEqual([1, 3]);
+    await releaseSendings(grouped.sendings);
+    expect(await countsByKey()).toEqual({ other: 1 });
+    expect(await claimNotices([group])).toEqual([group]);
+  });
+
+  test("leaves the key's other sendings, also when released twice", async () => {
+    await claimNotices([notice("a")]);
+    const [reminder] = await claimSendings([{ ...notice("a"), sent: 1 }]);
+    await releaseSendings(reminder.sendings);
+    // Another session makes the reminder that was given back; a repeated release does not touch it.
+    await claimNotices([{ ...notice("a"), sent: 1 }]);
+    await releaseSendings(reminder.sendings);
+    expect(await countsByKey()).toEqual({ a: 2 });
+  });
+});
 
 describe("claimNotices", () => {
   test("claims a notice once and remembers it in notified.jsonl", async () => {

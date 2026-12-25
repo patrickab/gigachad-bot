@@ -128,8 +128,11 @@ the states and rules are in `packages/agent-factory/README.md`, "Plans that wait
 - **Behind a cancelled or failed plan** nothing starts; the waiting plans read `stuck` and the owner is told once.
 - **History**: links and approval can change until the plan starts, never after.
 - **Missed starts** (a crash, a restart at the wrong moment) are caught up by the backend's sweep ("Parts", Backend).
-- **Interrupted landings** (the process died after the target moved) are finished by the same sweep: recorded, pushed,
-  `after_land` started, reported.
+- **Interrupted landings** are finished by the same sweep: one that died after the target moved is recorded, pushed,
+  `after_land` started, reported; one that died before (waiting for its proof or the checkout) lands. A landing that failed
+  is not repeated.
+- **An architect cut off by a dead process** is started again by the same sweep; after three turns in a row cut off the plan
+  reads `stuck`.
 
 ## Checks (the CI)
 
@@ -449,7 +452,11 @@ turn there. No session has to poll.
 | a plan waits behind a cancelled or stuck plan, or the start of a plan that is due is refused | why, once |
 | a wave merged | the commit range and what the review left open |
 
-- Delivered exactly once per event, also across restarts (`<agent dir>/factory/notified.jsonl`).
+- Delivered at most once per event, also across restarts (`<agent dir>/factory/notified.jsonl`): claimed before it is sent; a claim
+  whose delivery fails is given back and comes at a later look. Two cases lose notices:
+  - A process that dies during a look loses that look's notices
+  - A session that ends after a retry of interrupted work, before its "retried once" was delivered, loses that notice: giving
+    the claim back would retry the work a second time
 - Work declared outside a Pi session (the CLI, the board) has no origin: watch the board, or block on
   `factory tasks.wait '{"wave": "<id>"}'`.
 - In a Pi tab a notice with a card (`details.card`, version 1; `details.key` names it) shows the card; one without

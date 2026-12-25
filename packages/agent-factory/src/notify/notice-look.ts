@@ -1,14 +1,17 @@
 /**
  * The notifier's look (`lookNotices`, `notices.pending`): what is due to a Pi session claimed and answered with what
  * the plugin draws and watches.
- * - Every answered notice was claimed here (`claimNotices`, one compare-and-append): a key reaches one session once,
+ * - Every answered notice was claimed here (`claimSendings`, one compare-and-append): a key reaches one session once,
  *   across sessions, processes and restarts
+ * - Each comes with the ids of its `sendings` (a folded line's: of all notices it stands for), by which the plugin gives
+ *   back what it could not deliver (`notices.release`)
  * - A look that claims interrupted work answers those retries only: the plugin retries each and looks again
  * - What only the plugin process knows comes in the request: the records it skips (final and delivered)
  * - Informing wave and task notices older than `lastTurnAt` come folded, one line per plan, before the others
  * - Each wave carries when its last notice was sent (`noticedAt`, from `notified.jsonl`): its next shows what changed since
  * - Blocks of one cause are grouped among the notices not delivered yet (`groupBlockedTasks`); a held group comes in a
  *   later look
+ * - A plan with a wave this release cannot read counts as not landed: its failed landing is told, the look goes on
  */
 import { basename, join } from "node:path";
 import { callerKey } from "../agents/agent-runs.ts";
@@ -16,7 +19,7 @@ import { notice as buildNotice } from "../views/cards.ts";
 import { card } from "../base/card.ts";
 import { proofsDir, proofsOf } from "../central/central.ts";
 import { endedLandHooksOf, landHooksDir } from "../task/land-hook.ts";
-import { claimNotices, readDelivered, type Sending } from "./notified.ts";
+import { claimSendings, readDelivered, type Claimed, type Sending } from "./notified.ts";
 import { foldedNotices, groupBlockedTasks, isFoldable, openWork, peerNotices, pendingNotices, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
 import { architectNoticePlans } from "../plan/plan-views.ts";
@@ -28,11 +31,14 @@ import { tasksDir } from "../task/tasks.ts";
 import { short } from "../base/util.ts";
 import type { TreeInput } from "../views/view-rows.ts";
 import { waveFinal } from "../wave/wave-record.ts";
-import { wavesDir } from "../wave/wave-store.ts";
+import { UnreadableWave, wavesDir } from "../wave/wave-store.ts";
 import { noticeInputs } from "../views/tree-input.ts";
 
+/** A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. */
+export type ClaimedNotice = Notice & { sendings: string[] };
+
 /** Interrupted work a look claimed a retry for; `notice` is sent once the retry is made. */
-type Retry = { action: "waves.retry" | "tasks.retry"; id: string; notice: Notice };
+type Retry = { action: "waves.retry" | "tasks.retry"; id: string; notice: ClaimedNotice };
 
 /** What a session's look reads from the plugin process. */
 export type LookRequest = {
@@ -51,7 +57,7 @@ export type LookRequest = {
  */
 type NoticeLook = {
   retries: Retry[];
-  notices: Notice[];
+  notices: ClaimedNotice[];
   tree: TreeInput;
   tasks: { id: string; sessionId: string; sessionPath: string | null; isFinal: boolean }[];
   settled: { waves: string[]; peers: string[] };
@@ -61,11 +67,21 @@ type NoticeLook = {
 
 const isTaskFinal = (task: TaskView) => task.state !== null && isFinal(task.state);
 
-/** The stores of the plans whose waves hold a failed-landing note and that landed since. */
+/** `isPlanLanded`, false while a wave of the plan is unreadable: one such wave must not cost the session its other notices. */
+async function isKnownLanded(store: string): Promise<boolean> {
+  try {
+    return await isPlanLanded(store);
+  } catch (error) {
+    if (error instanceof UnreadableWave) return false;
+    throw error;
+  }
+}
+
+/** The stores of the plans whose waves hold a failed-landing note and that are known to have landed since. */
 async function landedPlansOf(waves: readonly NoticeWave[]): Promise<string[]> {
   const failed = waves.filter(({ events }) => events.some((event) => event.kind === "note" && (event as { by?: string }).by === "plan_failed"));
   const stores = [...new Set(failed.flatMap(({ view }) => (view.plan === null ? [] : [view.plan])))];
-  const landed = await Promise.all(stores.map((store) => isPlanLanded(store)));
+  const landed = await Promise.all(stores.map((store) => isKnownLanded(store)));
   return stores.filter((_store, index) => landed[index]);
 }
 
@@ -93,7 +109,16 @@ async function claimRetries(origin: string, tasks: readonly TaskView[], waves: r
     const title = `${name} was interrupted; retried once`;
     return { key: `retry:${id}`, retry: { action: retryAction, id, notice: buildNotice(`retry:${id}`, origin, title, () => card("action", "quiet", title)) } };
   });
-  return (await claimNotices(drafts)).map((draft) => draft.retry);
+  return (await claimSendings(drafts)).map(({ notice: { retry }, sendings }) => ({ ...retry, notice: { ...retry.notice, sendings } }));
+}
+
+/** The folded lines of the `claimed` notices, each with the sendings of all notices it stands for. */
+function foldedClaims(origin: string, claimed: readonly Claimed<Notice>[]): ClaimedNotice[] {
+  const byPlan = Map.groupBy(claimed, ({ notice }) => notice.plan ?? null);
+  return [...byPlan.values()].flatMap((claims) => {
+    const lines = foldedNotices(origin, claims.map(({ notice }) => notice));
+    return lines.map((line) => ({ ...line, sendings: claims.flatMap(({ sendings }) => sendings) }));
+  });
 }
 
 /** The origin's scouts not skipped; `reported` those whose report was delivered already. */
@@ -141,10 +166,10 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   // First: a look's last message starts its turn, a peer note never does.
   const all = [...peerNotices(origin, open, waves, peers), ...pendingNotices(tasks, noticedWaves, looked, origin, namespaceNotices)];
   const undelivered = all.filter((notice) => !delivered.has(notice.key));
-  const claimed = await claimNotices(groupBlockedTasks(undelivered, tasks, Date.now()));
+  const claimed = await claimSendings(groupBlockedTasks(undelivered, tasks, Date.now()));
   // Only this session's claims are folded: a racing session's are its own to deliver.
-  const folded = claimed.filter((notice) => isFoldable(notice, request.lastTurnAt));
-  const complete = claimed.filter((notice) => !folded.includes(notice));
+  const folded = claimed.filter(({ notice }) => isFoldable(notice, request.lastTurnAt));
+  const complete = claimed.filter((claim) => !folded.includes(claim)).map(({ notice, sendings }) => ({ ...notice, sendings }));
   const keys = new Set(all.map((notice) => notice.key));
   // Claimed here or by a racing session: delivered either way.
   const newlyReported = scouts.open.filter((scout) => keys.has(scoutNoticeKey(scout.view.id))).map((scout) => scout.view.id);
@@ -152,7 +177,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
 
   return {
     retries: [],
-    notices: [...foldedNotices(origin, folded), ...complete],
+    notices: [...foldedClaims(origin, folded), ...complete],
     tree,
     tasks: taskFiles,
     settled: { waves: [...finalWaves, ...settled], peers: peers.tasks.filter(isTaskFinal).map((task) => task.id) },

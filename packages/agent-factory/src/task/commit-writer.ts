@@ -14,7 +14,7 @@ import type { TaskDiff } from "../base/git.ts";
 import { roleTier, type ModelSettings } from "../base/settings.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
 import { compose } from "../agents/context-launcher.ts";
-import { composedPrompt, rateLimitError, runRoleChild, type RoleRun } from "../agents/role-child.ts";
+import { composedPrompt, runRoleChild, type RoleRun } from "../agents/role-child.ts";
 import { isAssistantEnd, type PiEvent } from "../pool/pi-slot-host.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import type { AgentLaunch, Usage } from "../answers.ts";
@@ -71,7 +71,7 @@ export async function writeCommitMessage(input: CommitWriterLaunch): Promise<Com
     cancelled: input.cancelled,
   });
   if (run === null) return { message: null, agent, usage: NO_USAGE };
-  const isCleanEnd = run.end.kind === "settled" && !input.cancelled() && run.edited.length === 0 && rateLimitError(run.events) === null;
+  const isCleanEnd = run.end.kind === "settled" && !input.cancelled() && run.edited.length === 0;
   return { message: isCleanEnd ? commitAnswerMessage(answerText(run), input.fallbackTitle) : null, agent, usage: runUsage(run) };
 }
 

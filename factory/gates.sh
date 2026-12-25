@@ -48,7 +48,7 @@
 # - --changed: the change is the diff from the merge base with the target branch (the repo's default branch, origin's
 #   HEAD, else local `main`, else `master`) to the working tree, untracked files included. Paths map to steps
 #   (`set_reached_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
-#   change reaches: `types` the TypeScript projects it touches, `lint` eslint on the changed frontend files (all of them
+#   change reaches: `types` the TypeScript projects and packages it touches, `lint` eslint on the changed frontend files (all of them
 #   when eslint's config or the packages changed), vitest the tests the changed files import (`vitest --changed`,
 #   all when a package or config file changed)
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
@@ -94,9 +94,10 @@
 #   schema, without database or network, and fails when the committed file differs. A backend change reaches it through
 #   the every-step rule; of src/frontend/ only the generated file and the packages (the generator's version) do
 # - The root package.json is a bun workspace of genai-host and packages/*: one bun.lock and one node_modules at the root.
-#   packages/<name>/ are libraries with their own package.json, README, types and tests. The `packages` step runs
-#   `bun run types` and the tests in each package (with --changed: each one a change reaches), agent-factory's without
-#   src/scenarios/, its release's check; a package change also reaches genai-host's steps, which import them
+#   packages/<name>/ are libraries with their own package.json, README, types and tests. The `types` step runs
+#   `bun run types` and the `packages` step the tests in each package (with --changed: each one a change reaches),
+#   agent-factory's without src/scenarios/, its release's check. A run without the `types` step checks the types in the
+#   `packages` step (`run_package_script`). A package change also reaches genai-host's steps, which import them
 # - pi-extensions/ has no packages and no tests of its own: types cover it with genai-host's node_modules
 #   (pi-extensions/tsconfig.json). The factory plugin is not here: it is a Pi user extension, tested in its own repo
 set -euo pipefail
@@ -341,6 +342,7 @@ base=""
 frontend_all=1
 # What `types` checks and `lint` hands eslint: everything, unless --changed narrows it below.
 type_projects=(frontend genai-host pi-extensions)
+type_package_dirs=(packages/*/)
 eslint_files=(.)
 if [[ $changed_mode -eq 1 ]]; then
     base="$(change_base)"
@@ -361,6 +363,7 @@ if [[ $changed_mode -eq 1 ]]; then
         # vitest follows imports, not packages or config: a change to those runs every frontend test.
         grep -qE '^src/frontend/([^/]+\.(json|ts|mjs|js)|packages/)' <<<"$paths" || frontend_all=0
         mapfile -t package_dirs < <(reached_package_dirs <<<"$paths")
+        type_package_dirs=("${package_dirs[@]}")
         # A path of no known part (a step's "every step" rule) keeps every project and every file.
         if ! has_path_of_no_part "$paths"; then
             if ! grep -qE '^src/.*\.py$' <<<"$paths"; then
@@ -737,7 +740,7 @@ step_lint() {
 }
 
 step_types() {
-    local status=0 project
+    local status=0 project dir typed_packages=()
     for project in "${type_projects[@]}"; do
         case "$project" in
             frontend) need_node_modules src/frontend || return
@@ -748,8 +751,25 @@ step_types() {
                 (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
         esac
     done
-    printf 'checked: %s\n' "${type_projects[*]:-nothing}"
+    for dir in "${type_package_dirs[@]%/}"; do
+        [[ ! -f $dir/package.json ]] || typed_packages+=("$dir")
+    done
+    if [[ ${#typed_packages[@]} -gt 0 ]]; then
+        need_node_modules . || return
+        check_packages run_package_types "${typed_packages[@]}" || status=1
+    fi
+    local checked=("${type_projects[@]}" "${typed_packages[@]}")
+    printf 'checked: %s\n' "${checked[*]:-nothing}"
     return "$status"
+}
+
+# Whether this run's types step checks package folder $1.
+is_checked_by_types_step() {
+    [[ " ${steps[*]} " == *" types "* && " ${type_package_dirs[*]} " == *" $1/ "* ]]
+}
+
+run_package_types() {
+    run_in_folder "$1:types" run bun run types
 }
 
 # Whether this run covers every test of step $1.
@@ -856,12 +876,17 @@ step_genai_host() {
     test_package genai-host "${genai_host_files[@]}"
 }
 
-# Runs $1, `packages/NAME:SCRIPT`, in the package's folder.
+# Runs $1, `packages/NAME:SCRIPT`, in the package's folder, but no type check that the types step does.
 run_package_script() {
     local target="$1"
     case "$target" in
         *:test) run_package_suite "${target%:test}" ;;
-        *:types) run_in_folder "$target" run bun run types ;;
+        *:types)
+            if is_checked_by_types_step "${target%:types}"; then
+                printf '%s: left to the types step\n' "$target"
+            else
+                run_package_types "${target%:types}"
+            fi ;;
         *) run_in_folder "$target" run bun run "${target##*:}" ;;
     esac
 }
@@ -959,7 +984,7 @@ files_on_disk() {
     done <<<"$files"
 }
 
-# The types and every test of package folder $1.
+# The types, unless left to the types step, and every test of package folder $1.
 check_package() {
     local status=0
     run_package_script "$1:types" || status=1
@@ -967,7 +992,8 @@ check_package() {
     return "$status"
 }
 
-# With --affected: the types of package folder $1 and its affected tests, every test when it is in `package_dirs`.
+# With --affected: the types of package folder $1, unless left to the types step, and its affected tests, every test when
+# it is in `package_dirs`.
 check_affected_package() {
     local dir="$1" status=0 tests
     if [[ " ${package_dirs[*]} " == *" $dir/ "* ]]; then
@@ -1013,7 +1039,8 @@ named_package_checks() {
     return "$status"
 }
 
-# Each package's types and tests (packages come from the root install), or only the targets the arguments name.
+# Each package's tests, and its types unless the types step checks them, or only the targets the arguments name. The
+# packages come from the root install.
 step_packages() {
     need_node_modules . || return
     if [[ $affected_mode -eq 1 ]]; then
@@ -1086,11 +1113,14 @@ step_scope() {
     is_narrowed "$1" && printf 'affected tests only\n'
     case "$1" in
         lint) printf '%s\n' "${eslint_files[@]}" "$(lint_base)" ;;
-        types) printf '%s\n' "${type_projects[@]}" ;;
+        types) printf '%s\n' "${type_projects[@]}" "${type_package_dirs[@]}" ;;
         python) printf '%s\n' "${python_tests[@]}" ;;
         frontend) printf '%s\n' "${frontend_files[@]}"; [[ $frontend_all -eq 1 ]] || printf 'since %s\n' "$base" ;;
         genai-host) printf '%s\n' "${genai_host_files[@]}" ;;
-        packages) printf '%s\n' "${package_dirs[@]}" "${package_targets[@]}" "${package_tests[@]}" ;;
+        packages)
+            printf '%s\n' "${package_dirs[@]}" "${package_targets[@]}" "${package_tests[@]}"
+            # Such a pass proves no types: it never counts for a run without the types step.
+            [[ " ${steps[*]} " != *" types "* ]] || printf 'types left to the types step: %s\n' "${type_package_dirs[*]}" ;;
         c4) printf '%s\n' "${c4_files[@]}" ;;
     esac
 }
@@ -1137,7 +1167,7 @@ summary() {
     case "$1" in
         python) pattern='^(FAILED|ERROR) |^[0-9]+ (failed|passed|error)' ;;
         frontend) pattern='^ FAIL |AssertionError|^(Type|Reference|Syntax)?Error:|^Expected|^Received|Tests +[0-9]' ;;
-        types) pattern='error TS[0-9]+' ;;
+        types) pattern='error TS[0-9]+|^-- failed: ' ;;
         lint) pattern='^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
         genai-host|packages) pattern='^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
         openapi) pattern='^Traceback|Error|not up-to-date|openapi\.ts is not' ;;
@@ -1396,7 +1426,7 @@ selection_file="$TMPDIR/selection" exit_codes_file="$TMPDIR/exit-codes"
 # that run's exit codes the environment is broken: the message of `factory slot`, which exits 127 then, stays the last line.
 run_booked_steps() {
     local status=0
-    declare -p steps base affected_mode named_tests reuse step_keys logs type_projects eslint_files narrowed_steps \
+    declare -p steps base affected_mode named_tests reuse step_keys logs type_projects type_package_dirs eslint_files narrowed_steps \
         python_tests frontend_files frontend_all genai_host_files c4_files package_dirs package_targets package_tests >"$selection_file"
     # In the background: a signal ends `wait` at once, a foreground command would hold it back.
     "${with_machine_file[@]}" factory slot --use "$(booking_use)" -- bash factory/gates.sh --booked-steps &

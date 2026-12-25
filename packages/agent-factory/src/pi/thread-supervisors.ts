@@ -1,30 +1,33 @@
 /**
  * Delivery of factory notices to thread supervisors (contract supervisor-delivery, Notice delivery): one notifier
  * (`notifier.ts`) per supervisor binding file, started when the file appears and stopped when it goes.
- * - The notices a look delivers (claimed by `notices.pending`, so exactly once) become ONE wake line of at most
- *   `MAX_WAKE_LINE_CHARS`: their briefs flattened; a cut line says how many notices it holds and where they are
- * - A look sends its notices synchronously one after another: they are collected and woken once in a microtask
- * - A failed wake goes to `onError` and is not retried: the notices are claimed, as on Pi
+ * - The notices a look delivers (claimed by `notices.pending`, so by one look) become ONE wake: the agent gets their
+ *   briefs whole, the transcript shows one line of at most `MAX_WAKE_LINE_CHARS`. It asks for a turn only when the
+ *   notifier starts one with any of them
+ * - A look sends its notices synchronously one after another: they are collected and delivered once in a microtask
+ * - `send` answers the wake's promise: a refused wake rejects it for each of its notices, so the notifier reports the
+ *   error once, gives their claims back and a later look wakes with them again
  * - A binding file rewritten in place (the digest's `seen`) keeps its notifier
  * Works with the tool server process, which owns the binding files (`agents/tool-server.ts`) and the wake.
  */
 import { mkdirSync, watch } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { basename } from "node:path";
+import type { WakeContext } from "harness-bridge/tools";
 import { readSupervisorBinding, supervisorBindingsDir } from "../agents/tool-server.ts";
 import { primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import { startNotifier, type Notifier } from "./notifier.ts";
+import { startNotifier, type Notifier, type NotifierOptions } from "./notifier.ts";
 
 const MAX_WAKE_LINE_CHARS = 500;
 const BINDING_SUFFIX = ".json";
 
 export interface ThreadSupervisorsOptions {
-  wake(session: string, line: string): Promise<void>;
+  wake(session: string, context: WakeContext): Promise<void>;
   onError(error: unknown): void;
 }
 
-/** The briefs as one line of at most `MAX_WAKE_LINE_CHARS`. */
+/** The briefs for the transcript: one line of at most `MAX_WAKE_LINE_CHARS`. */
 function wakeLine(briefs: readonly string[]): string {
   const line = briefs.map((brief) => brief.replace(/\s+/g, " ").trim()).join(" | ");
   if (line.length <= MAX_WAKE_LINE_CHARS) return line;
@@ -41,7 +44,27 @@ async function repositoryOf(workspace: string): Promise<string | undefined> {
   }
 }
 
-export function startThreadSupervisors(options: ThreadSupervisorsOptions): { stop(): void } {
+/**
+ * A notifier's `send` that hands the notices of one look to `deliver` together; `startsTurn` when one of them does.
+ * Each of them gets the promise of that one delivery.
+ */
+function collected(deliver: (briefs: readonly string[], startsTurn: boolean) => Promise<void>): NotifierOptions["send"] {
+  let look: { briefs: string[]; startsTurn: boolean; delivered: Promise<void> } | undefined;
+  const flush = () => {
+    const { briefs, startsTurn } = look!;
+    look = undefined;
+    return deliver(briefs, startsTurn);
+  };
+  return (brief, _notice, startsTurn) => {
+    look ??= { briefs: [], startsTurn: false, delivered: Promise.resolve().then(flush) };
+    look.briefs.push(brief);
+    look.startsTurn ||= startsTurn;
+    return look.delivered;
+  };
+}
+
+/** `stop` resolves when every notifier's `stop` has: their running looks deliver or give back what they claimed, in bounded time. */
+export function startThreadSupervisors(options: ThreadSupervisorsOptions): { stop(): Promise<void> } {
   const { wake, onError } = options;
   const directory = supervisorBindingsDir();
   const notifiers = new Map<string, Notifier>();
@@ -53,20 +76,8 @@ export function startThreadSupervisors(options: ThreadSupervisorsOptions): { sto
     if (binding === null || stopped) return;
     const repo = await repositoryOf(binding.workspace);
     if (stopped) return;
-    let briefs: string[] = [];
-    const flush = () => {
-      const line = wakeLine(briefs);
-      briefs = [];
-      // A look in flight when the binding went: its notices are claimed, but nothing reaches a revoked session.
-      if (notifiers.get(session) !== notifier) return;
-      wake(session, line).catch(onError);
-    };
-    const send = (brief: string) => {
-      if (briefs.length === 0) queueMicrotask(flush);
-      briefs.push(brief);
-    };
-    const notifier = startNotifier({ origin: session, repo, send, isTaskSession: () => false, onError, lastTurnAt: null });
-    notifiers.set(session, notifier);
+    const send = collected((briefs, startsTurn) => wake(session, { text: briefs.join("\n\n"), summary: wakeLine(briefs), react: startsTurn }));
+    notifiers.set(session, startNotifier({ origin: session, repo, send, isTaskSession: () => false, onError, lastTurnAt: null }));
   };
 
   /** Starts a notifier for every binding without one and stops those whose file is gone. */
@@ -76,7 +87,9 @@ export function startThreadSupervisors(options: ThreadSupervisorsOptions): { sto
     const sessions = new Set(names.filter((name) => name.endsWith(BINDING_SUFFIX)).map((name) => basename(name, BINDING_SUFFIX)));
     for (const [session, notifier] of notifiers) {
       if (sessions.has(session)) continue;
-      notifier.stop();
+      // Waited for: a binding that comes back starts a notifier that finds the claims given back.
+      await notifier.stop();
+      // Deleted only now: a `stop` of all meanwhile waits for this notifier too.
       notifiers.delete(session);
     }
     for (const session of sessions) if (!notifiers.has(session)) await startFor(session);
@@ -93,11 +106,12 @@ export function startThreadSupervisors(options: ThreadSupervisorsOptions): { sto
   schedule();
 
   return {
-    stop() {
+    async stop() {
       stopped = true;
       watcher.close();
-      for (const notifier of notifiers.values()) notifier.stop();
+      const running = [...notifiers.values()];
       notifiers.clear();
+      await Promise.all(running.map((notifier) => notifier.stop()));
     },
   };
 }

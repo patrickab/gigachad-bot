@@ -7,6 +7,7 @@
  * - The spinner redraws the widget every `SPINNER_FRAME_MS`: a frame only draws, its rows are built once a second per look
  * - A notice reaches the model as its brief only (a hidden message); the whole notice is a custom entry, which Pi
  *   shows and never sends to the model: a report costs no context
+ * - Each distinct error of the notifier is shown to the user once per session start: a failing look repeats every minute
  */
 import type { BeforeAgentStartEvent, BeforeAgentStartEventResult, ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, type TuiMouseEvent } from "@earendil-works/pi-tui";
@@ -59,6 +60,21 @@ function lastAssistantTimestamp(entries: Iterable<{ type: string; timestamp: str
   return timestamp;
 }
 
+/** Shows each distinct error of the session's looks once, on stderr without a UI. */
+function lookErrorReporter(ctx: ExtensionContext): (error: unknown) => void {
+  // Read now: Pi's context throws on every access once the session is replaced, which is one of the errors to show.
+  const { hasUI, ui } = ctx;
+  const shown = new Set<string>();
+  return (error) => {
+    const message = errorText(error);
+    if (shown.has(message)) return;
+    shown.add(message);
+    const text = `factory: notices may be late: ${message}`;
+    if (hasUI) ui.notify(text, "error");
+    else console.error(text);
+  };
+}
+
 /** The supervisor session's part of the extension: `pi/index.ts` runs its hooks while the session holds no task. */
 export interface SupervisorSession {
   /** `/factory` with one of `SUPERVISOR_VERBS`; `rest` is what follows the verb. */
@@ -68,7 +84,8 @@ export interface SupervisorSession {
   beforeAgentStart(event: BeforeAgentStartEvent, ctx: ExtensionContext): Promise<BeforeAgentStartEventResult | undefined>;
   /** The session got a task: no more notices, no widget. */
   end(): void;
-  shutdown(): void;
+  /** Resolves when the notifier's `stop` has: Pi waits, so a running look can give back the notices it claimed. */
+  shutdown(): Promise<void>;
 }
 
 /** The supervisor session of `pi`; `scouts` is the extension's scout tracker. */
@@ -176,7 +193,7 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
   };
 
   const end = () => {
-    notifier?.stop();
+    void notifier?.stop();
     notifier = undefined;
     hideWidget();
     widget.ctx = undefined;
@@ -215,6 +232,7 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
           pi.sendMessage({ customType: NOTICE_TYPE, content: text, display: false, details: { key: notice.key, card: notice.card } }, { triggerTurn: startsTurn });
         },
         skipScout: (id) => scouts.waiting.has(id),
+        onError: lookErrorReporter(ctx),
         // A session that gets its task stops this notifier (`end`).
         isTaskSession: () => false,
         onWaves: (input) => {
@@ -238,11 +256,12 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
       return message && { message };
     },
 
-    shutdown() {
-      notifier?.stop();
+    async shutdown() {
+      const stopped = notifier?.stop();
       notifier = undefined;
       clearInterval(widget.spin);
       widget.ctx = undefined;
+      await stopped;
     },
   };
 }

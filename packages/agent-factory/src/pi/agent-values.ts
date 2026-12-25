@@ -13,7 +13,7 @@ import { REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSH
 import type { SlotOwner } from "../pool/pi-slots.ts";
 import { AGENT_ROLE_ENV, ROLES } from "../agents/agent-roles.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
-import { SCOUT_COMMIT_ENV, SCOUT_DIR_ENV, SCOUT_ID_ENV, SCOUT_MAP_STORE_ENV } from "../agents/scouts.ts";
+import { SCOUT_COMMIT_ENV, SCOUT_DIR_ENV, SCOUT_ID_ENV, SCOUT_MAP_STORE_ENV, SCOUT_PLAN_ENV } from "../agents/scouts.ts";
 import { TASK_WAVE_ENV } from "../task/launch.ts";
 import { FactoryError } from "../base/util.ts";
 
@@ -50,6 +50,7 @@ export const AGENT_VALUE_NAMES: readonly string[] = [
   SCOUT_DIR_ENV,
   SCOUT_MAP_STORE_ENV,
   SCOUT_COMMIT_ENV,
+  SCOUT_PLAN_ENV,
 ];
 
 interface AssignmentFile {

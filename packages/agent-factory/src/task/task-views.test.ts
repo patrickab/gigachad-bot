@@ -1,13 +1,21 @@
 /**
  * A session's summary (`task-views.ts`): the handoff of the coder's report (`summarize`, contract coder-handoffs), and
- * when a new process answers it from its stored copy (`sessionSummary`).
+ * when a new process answers it from its stored copy (`sessionSummary`); since when a thread coder is silent (`taskLook`).
  */
 import { afterAll, expect, test } from "bun:test";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { summarize } from "./task-views.ts";
+import type { SessionId } from "harness-bridge";
+import { recordSessionThread, sessionFile, sessionThread } from "../agents/agent-runs.ts";
+import { connectEngine } from "../base/engine.ts";
+import { agentConfigPath } from "../base/settings.ts";
+import { caseDir, fakePiEngine, fakeRecord, hangingThread, ID_1, ID_2, runnerHolding, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
+import { summarize, taskLook } from "./task-views.ts";
 import { COMMIT_ASK_TYPE } from "./state.ts";
+import { taskLockPath, writeTask } from "./tasks.ts";
+
+useCoreFixture();
 
 const assistant = (text: string) => ({ type: "message", timestamp: "t", message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } });
 const handoffOf = (...texts: string[]) => summarize(texts.map(assistant)).handoff;
@@ -47,6 +55,22 @@ test("the answer to the commit message ask is not the report", () => {
     assistant("feat: add x\n\nHandoff: COMMIT"),
   ];
   expect(summarize(entries).handoff).toBe("REPORT");
+});
+
+test("a thread's activity is what it did or started on, not what the factory wrote into its log or its running turn", () => {
+  const threadMessage = (turn: string, role: string, timestamp: string) => ({ type: "message", turn, timestamp, message: { role, content: [] } });
+  const factoryEntry = (customType: string, data: object, timestamp: string) => ({ type: "custom", customType, data, timestamp });
+  const hung = [threadMessage("turn-1", "user", "t1"), threadMessage("turn-1", "assistant", "t2"), threadMessage("turn-1", "toolResult", "t3")];
+  const cases: [string, object[], string | null][] = [
+    ["its last tool result", hung, "t3"],
+    ["a logged message", [...hung, factoryEntry("factory-message", { text: "still there?" }, "t4")], "t3"],
+    ["messages steered into its turn", [...hung, threadMessage("turn-1", "user", "t4"), threadMessage("turn-1", "user", "t5")], "t3"],
+    ["a message that opens its next turn", [...hung, threadMessage("turn-2", "user", "t4")], "t4"],
+    ["a run that starts", [...hung, factoryEntry("factory-state", { state: "running", round: 2, reason: "message" }, "t4")], "t4"],
+    ["a run that rests", [...hung, factoryEntry("factory-state", { state: "blocked", round: 1, reason: "gates" }, "t4")], "t3"],
+    ["nothing yet", [], null],
+  ];
+  for (const [name, entries, expected] of cases) expect([name, summarize(entries as Record<string, unknown>[]).threadActivityAt]).toEqual([name, expected]);
 });
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-task-views-"));
@@ -110,3 +134,45 @@ test("a stored summary is not answered once the session's file grew", () => {
   appendFileSync(path, line("added"));
   expect(lastMessageInNewProcess(session)).toBe("added");
 });
+
+const ENGINE_TEST_TIMEOUT_MS = 60_000;
+
+// One test for both: the engine's connection is kept per process.
+test(
+  "a thread coder is silent since its thread's last entry, else its run's start, whatever the factory writes or sends it since",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    const runnerEnd = join(caseDir, "runner-end");
+    const runners: Bun.Subprocess[] = [];
+    /** A running task with a live runner whose log of old entries was last written at `logWrittenAt`. */
+    const runningTask = async (id: string, logWrittenAt: Date) => {
+      const record = fakeRecord(id, caseDir);
+      await writeTask(record);
+      const log = writeSession(record, [TASK_ENTRY, stateEntry("running")]);
+      utimesSync(log, logWrittenAt, logWrittenAt);
+      runners.push(await runnerHolding(taskLockPath(id), record.sessionId, { ...process.env, FAKE_RUNNER_END: runnerEnd }));
+      return { record, session: { dir: record.sessionDir, id: record.sessionId } };
+    };
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: true }));
+      const working = await runningTask(ID_1, new Date(Date.now() - HOUR_MS));
+      const lastThreadEntryAt = await hangingThread(working.session);
+      expect((await taskLook(working.record, null)).view.silentSince).toBe(lastThreadEntryAt);
+
+      const nudge = { type: "custom", customType: "factory-message", timestamp: new Date().toISOString(), data: { text: "still there?" } };
+      appendFileSync((await sessionFile(working.session))!, `${JSON.stringify(nudge)}\n`);
+      const engine = (await connectEngine(() => {}))!;
+      await engine.send((await sessionThread(working.session))!, { message: [{ type: "text", text: "still there?" }], delivery: "steer" });
+      expect((await taskLook(working.record, null)).view.silentSince).toBe(lastThreadEntryAt);
+
+      const withoutThreadEntries = await runningTask(ID_2, new Date());
+      await recordSessionThread(withoutThreadEntries.session, "unknown-thread" as SessionId);
+      expect((await taskLook(withoutThreadEntries.record, null)).view.silentSince).toBe(stateEntry("running").timestamp);
+    } finally {
+      writeFileSync(runnerEnd, "");
+      await Promise.all(runners.map((runner) => runner.exited));
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);

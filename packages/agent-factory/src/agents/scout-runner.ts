@@ -31,6 +31,7 @@ import {
   SCOUT_DIR_ENV,
   SCOUT_ID_ENV,
   SCOUT_MAP_STORE_ENV,
+  SCOUT_PLAN_ENV,
   writtenLog,
   type ScoutDeclaration,
 } from "./scouts.ts";
@@ -119,6 +120,13 @@ async function main(dir: string): Promise<void> {
   const snapshot = await git(runCommand, declaration.repo, ["rev-parse", scoutSnapshotRef(declaration.id)]);
   const output = new ScoutOutput();
   const facts = { wave: await callerWave(declaration), plan: declaration.plan };
+  const values: Record<string, string> = {
+    [SCOUT_ID_ENV]: declaration.id,
+    [SCOUT_DIR_ENV]: dir,
+    [SCOUT_MAP_STORE_ENV]: declaration.mapStore,
+    [SCOUT_COMMIT_ENV]: declaration.commit,
+  };
+  if (declaration.plan !== null) values[SCOUT_PLAN_ENV] = declaration.plan;
   const run = await withRoleSlot(
     { repo: declaration.repo, commit: snapshot, owner: { kind: "scout", id: declaration.id }, child: declaration.caller.kind !== "session", cancelled: () => isStopping },
     async (slot) => {
@@ -138,7 +146,7 @@ async function main(dir: string): Promise<void> {
         prompt: brief.text,
         promptParts: brief.parts,
         facts,
-        values: { [SCOUT_DIR_ENV]: dir, [SCOUT_MAP_STORE_ENV]: declaration.mapStore, [SCOUT_COMMIT_ENV]: declaration.commit, [SCOUT_ID_ENV]: declaration.id },
+        values,
         log: (text) => console.error(text),
         cancelled: () => isStopping,
         onEvent: async (event) => output.event(event),

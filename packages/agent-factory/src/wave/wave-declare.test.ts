@@ -3,7 +3,7 @@
  * declaration records runs on stand-in runners (`stand-in-runners-test-kit.ts`) and starts the wave's tasks itself; one of
  * what the wave's runner does with it runs that runner in the test process.
  */
-import { describe, expect, spyOn } from "bun:test";
+import { describe, expect, setSystemTime, spyOn } from "bun:test";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { waveCard } from "../views/cards.ts";
@@ -15,7 +15,7 @@ import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
-import { liveWaveRunners, stopWaveRunners, wavePokePath, appendWaveEvent, listWaves, readWave } from "./wave-store.ts";
+import { liveWaveRunners, stopWaveRunners, wavePokePath, appendWaveEvent, listWaves, readWave, RECENT_WAVES_MS } from "./wave-store.ts";
 import type { State, WaveView } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
 import { readPromptText, readRunFacts } from "../base/run-facts.ts";
@@ -254,6 +254,20 @@ describe("waves", () => {
     expect(startPayload.request).toBe(task.request as string);
   });
 
+  test("a wave declared two days after another merged can name it in after", async () => {
+    const repo = await standInRepo();
+    const merged = await startWave(repo, [spec("a")]);
+    await stopWaveRunners(merged.id);
+    setSystemTime(new Date(Date.now() - 2 * RECENT_WAVES_MS));
+    try {
+      await appendWaveEvent(merged.id, { kind: "stage", stage: "merged", reason: null });
+    } finally {
+      setSystemTime();
+    }
+    for (const [tag, name] of [["factory/by-id", merged.id], ["factory/by-tag", merged.tag]]) {
+      expect((await startWave(repo, [spec("b")], { tag, after: [name] })).after).toEqual([merged.id]);
+    }
+  });
 
   test("waves.start that fails midway (its runner does not start) leaves no branch and no record behind", async () => {
     const repo = await standInRepo();

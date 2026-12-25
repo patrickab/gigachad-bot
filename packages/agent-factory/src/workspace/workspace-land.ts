@@ -6,7 +6,7 @@
  * - The repository's `gates` run on the uncommitted worktree first, so what they repair lands with the change; what they
  *   cannot repair refuses nothing. The empty and marker checks run before them and again on the tree they leave
  * - The merge is `landCentral` under the rules of a chat's central branch (`central/central.ts`), then `followLanding`: the
- *   push and `hooks.after_land`
+ *   push and `hooks.after_land`, their end a notice to the session of the record's `thread`; without one nobody is told
  * - `skipsGates` lands at once: no gate runs and the merge takes no turn in the merge queue. The conflict and marker checks,
  *   the protected paths check, the push and `hooks.after_land` stay. The record keeps the choice, so a resumed job lands the same way
  * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
@@ -263,7 +263,7 @@ async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff:
 async function finishLanding(record: WorkspaceRecord, commit: string, config: FactoryConfig, env: RunnerEnv): Promise<void> {
   // A failure does not undo the landing: it is only logged.
   try {
-    const push = await followLanding(workspaceCentral(record), commit, { config, env });
+    const push = await followLanding(workspaceCentral(record), commit, { config, env, origin: record.thread ?? null });
     if (push !== null) console.error(push.line);
   } catch (error) {
     console.error(`workspace ${short(record.id)}: after its landing at ${commit}: ${errorText(error)}`);

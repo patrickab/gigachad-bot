@@ -170,7 +170,7 @@ const control = createServer(serveControl).listen(paths.socket);
 log(`tool server ${TOOL_SERVER_NAME} at ${agentsServer.url}, the supervisor's at ${supervisorServer.url}`);
 
 const threadSupervisors = startThreadSupervisors({
-  wake: (session, line) => supervisorServer.wake(session as SessionId, line),
+  wake: (session, context) => supervisorServer.wake(session as SessionId, context),
   onError: (error) => log(`thread supervisor delivery: ${errorText(error)}`),
 });
 
@@ -179,7 +179,8 @@ const stop = async (): Promise<void> => {
   if (isStopping) return;
   isStopping = true;
   control.close();
-  threadSupervisors.stop();
+  // First: a running look still wakes its thread through the supervisor's server.
+  await threadSupervisors.stop();
   await Promise.all([agentsServer.close(), supervisorServer.close()]);
   await engine.close();
   await unlockFile(paths.lock);

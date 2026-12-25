@@ -54,7 +54,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | `running` | has started and is not finished |
 | `done` | has landed; a store left without waves and specifications is not waited for |
 | `cancelled` | ended without a result: all its waves were cancelled |
-| `stuck` | needs someone to act, e.g. after a failed landing or a refused start, with a repository still to land whose folder is gone, or behind a cancelled, stuck or deleted plan |
+| `stuck` | needs someone to act, e.g. after a failed landing, a refused start or an architect cut off three times in a row, with a repository still to land whose folder is gone, or behind a cancelled, stuck or deleted plan |
 
 - **Approving means "start when its turn comes"**: at once without open links, else when the last linked plan lands; no chat or supervisor has to be open
 - **Behind a cancelled or failed plan** nothing starts: the plans keep waiting as `stuck` and the owner is told once. They go on when the failed plan lands after all or their links are changed
@@ -148,7 +148,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 |---|---|
 | `hooks.after_create` | argv lists run in every new worktree (install packages) |
 | `hooks.after_merge` | run in the primary checkout after a lockfile-changing merge |
-| `hooks.after_land` | once per landing of a plan, a lone task, or a wave or workspace on the default branch, detached, in the primary checkout; env `FACTORY_REPO`, `FACTORY_BRANCH`, `FACTORY_COMMIT`, `FACTORY_PLAN` |
+| `hooks.after_land` | once per landing of a plan, a lone task, or a wave or workspace on the default branch, detached, in the primary checkout; env `FACTORY_REPO`, `FACTORY_BRANCH`, `FACTORY_COMMIT`, `FACTORY_PLAN`. Its end and a refused push are a notice to the declaring session, for a workspace the `thread` stored by `workspaces.changelog`; without one nobody is told |
 | `gates` | fast checks (types, lint): after every coder turn of a wave's task and every task's merge |
 | `task_gates` | extra commands at every task's merge, after `gates` |
 | `gates_at_task_merge` | `false`: a wave task's or workspace's merge runs `task_gates` only (default `true`) |
@@ -241,4 +241,4 @@ The **tool server** (one per machine, on demand) serves a run's token only its g
 - `grants.bind {grant, session, engineSession?}` binds it once (`<home>/supervisors/<session>.json`; engine calls: `engineSession`); a tool server restart loses unbound grants: issue anew
 - `grants.revoke {session}` drops the session's tokens and binding (`{grant}`: an unbound grant)
 - A second kit server (`supervisor-port`) serves `factory` and `brainstorm` as the Pi supervisor's; `brainstorm.open` comes first
-- Notices (`src/pi/thread-supervisors.ts`): one wake line of at most 500 characters
+- Notices (`src/pi/thread-supervisors.ts`): one injected context per look, briefs whole, its transcript line at most 500 characters; without a notice that needs an answer it starts no turn (needs the harness's `idleContext`)
