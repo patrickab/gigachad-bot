@@ -1743,7 +1743,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── next.config.mjs                       Build and dev-server configuration of the web frontend, exported as static files without a Node server.
 │   │   ├── package.json                          Package manifest of the web frontend: its dependencies and the dev, build, lint, test and API type commands.
 │   │   ├── packages/                             Holds the web frontend's libraries: the shared display of conversations with a model and the app's animated background.
-│   │   │   └── chat-ui/                          The frontend's shared library `@gigachad/chat-ui` for showing conversations: answer cards, code, diagrams, copying.
+│   │   │   └── chat-ui/                          The frontend's shared library `@gigachad/chat-ui` for showing conversations: answer cards, code, diagrams.
 │   │   │       ├── package.json                  Package manifest of the frontend's shared chat rendering library, `@gigachad/chat-ui`.
 │   │   │       └── src/                          Shared display library for conversations: code blocks, diagrams, answer cards, markdown styles, list typing and copying.
 │   │   │           ├── CodeBlock.tsx             Shows a block of code with syntax colors, line numbers, its language and a copy button.

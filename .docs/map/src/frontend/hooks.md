@@ -72,6 +72,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 - [`src/frontend/lib/`](lib.md)
 - [`src/frontend/lib/client/`](lib/client.md)
 - [`src/frontend/lib/domain/`](lib/domain.md)
+- [`src/frontend/lib/platform/`](lib/platform.md)
 
 ## Imported by
 
@@ -165,7 +166,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useOpenAsks`](hooks/useOpenAsks.ts.md#interface-useOpenAsks) | function | ×2 | ×2 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:61-71` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
 | [`useUndoRedoKeys`](hooks/useUndoRedoKeys.ts.md#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target… | `src/frontend/hooks/useUndoRedoKeys.ts:9-28` |
-| [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×2 | ×2 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:39-75` |
+| [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×2 | ×2 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:41-81` |
 | [`LatexBuildState`](hooks/useLatexBuild.ts.md#interface-LatexBuildState) | interface | ×1 | ×2 |  | `src/frontend/hooks/useLatexBuild.ts:20-27` |
 | [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:48-54` |
 | [`useBusyCount`](hooks/useBusyCount.ts.md#interface-useBusyCount) | function | ×1 | ×1 | Count of in-flight `track`ed tasks: `busy` while at least one runs, whether it resolves or throws. | `src/frontend/hooks/useBusyCount.ts:6-17` |
@@ -589,7 +590,7 @@ export function useUndoRedoKeys(
 
 Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target `isOwnTarget` accepts.
 
-**`useWheelGestures`** · `src/frontend/hooks/useWheelGestures.ts:39-75` · function · ×2 files · ×2 uses
+**`useWheelGestures`** · `src/frontend/hooks/useWheelGestures.ts:41-81` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWheelGestures(boxRef: RefObject<HTMLElement | null>, { isEnabled = true, ignoreTarget, onPan, onZoom }: {

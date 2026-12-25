@@ -9,6 +9,7 @@ The wheel of every surface that pans and zooms: diagrams and the drawing canvas.
 ## Imports
 
 - [`src/frontend/lib/domain/edgeRouting.ts`](../lib/domain/edgeRouting.ts.md)
+- [`src/frontend/lib/platform/desktop.ts`](../lib/platform/desktop.ts.md)
 
 ## Imported by
 
@@ -19,11 +20,11 @@ The wheel of every surface that pans and zooms: diagrams and the drawing canvas.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWheelGestures`](#interface-useWheelGestures) | function | ×2 | ×2 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:39-75` |
+| [`useWheelGestures`](#interface-useWheelGestures) | function | ×2 | ×2 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:41-81` |
 
 <a id="interface-useWheelGestures"></a>
 
-**`useWheelGestures`** · `src/frontend/hooks/useWheelGestures.ts:39-75` · function · ×2 files · ×2 uses
+**`useWheelGestures`** · `src/frontend/hooks/useWheelGestures.ts:41-81` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWheelGestures(boxRef: RefObject<HTMLElement | null>, { isEnabled = true, ignoreTarget, onPan, onZoom }: {

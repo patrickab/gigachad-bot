@@ -1,12 +1,12 @@
 # `src/frontend/packages/chat-ui`
 
-The frontend's shared library `@gigachad/chat-ui` for showing conversations: answer cards, code, diagrams, copying.
+The frontend's shared library `@gigachad/chat-ui` for showing conversations: answer cards, code, diagrams.
 
-Chats, agent threads, the editor and the factory views all show model output and take the look of its text, code blocks and diagrams from here, so that these are alike in them; the answer cards serve the desktop conversations, not the phone UI. The library displays and also handles input, such as copying, list typing in text fields and keyboard labels that activate controls; the view using it assembles the cards, passes in the color scheme and keeps which cards are open.
+Chats, agent threads, the editor and the factory views all show model output and take the look of its code blocks and diagrams from here, so that these are alike in them; the answer cards serve the desktop conversations, not the phone UI. The library displays and also handles input, such as list typing in text fields and keyboard labels that activate controls; the view using it assembles the cards, passes in the color scheme and keeps which cards are open.
 
 ## Boundaries
 
-- The package declares no dependencies: React, Shiki, mermaid, markmap and turndown must come from the surrounding frontend
+- The package declares no dependencies: React, Shiki, mermaid and markmap must come from the surrounding frontend
 
 ## Parent
 
@@ -62,9 +62,9 @@ Chats, agent threads, the editor and the factory views all show model output and
 | [`CopyAction`](chat-ui/src/Turn.tsx.md#interface-CopyAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`ForkAction`](chat-ui/src/Turn.tsx.md#interface-ForkAction) | function | ×1 | ×1 | Start a new session or branch from this point. | `src/frontend/packages/chat-ui/src/Turn.tsx:149-151` |
 | [`ForkAction`](chat-ui/src/Turn.tsx.md#interface-ForkAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
-| [`MarkmapDiagram`](chat-ui/src/MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | function | ×1 | ×1 | A markmap fence as a pannable, zoomable mind map in the host's color scheme, the source as a code block when it fails.… | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:54-177` |
+| [`MarkmapDiagram`](chat-ui/src/MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | function | ×1 | ×1 | A markmap fence as a pannable, zoomable mind map in the host's color scheme, the source as a code block when it fails.… | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:56-179` |
 | [`MarkmapDiagram`](chat-ui/src/MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
-| [`MarkmapViewport`](chat-ui/src/MarkmapDiagram.tsx.md#interface-MarkmapViewport) | interface | ×1 | ×1 | The map's viewport, for a host that moves its camera (e.g. keeps it centered while an embedding canvas zooms). The map… | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:44-51` |
+| [`MarkmapViewport`](chat-ui/src/MarkmapDiagram.tsx.md#interface-MarkmapViewport) | interface | ×1 | ×1 | The map's viewport, for a host that moves its camera (e.g. keeps it centered while an embedding canvas zooms). The map… | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:46-53` |
 | [`MarkmapViewport`](chat-ui/src/MarkmapDiagram.tsx.md#interface-MarkmapViewport) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`MermaidDiagram`](chat-ui/src/MermaidDiagram.tsx.md#interface-MermaidDiagram) | function | ×1 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails.… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:74-109` |
 | [`MermaidDiagram`](chat-ui/src/MermaidDiagram.tsx.md#interface-MermaidDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MermaidDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:4` |
@@ -230,7 +230,7 @@ Start a new session or branch from this point.
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](chat-ui/src/Turn.tsx.md#interface-ForkAction)
 
-**`MarkmapDiagram`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:54-177` · function · ×1 files · ×1 uses
+**`MarkmapDiagram`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:56-179` · function · ×1 files · ×1 uses
 
 ```tsx
 export function MarkmapDiagram({ code, theme, viewportRef }: { code: string; theme: ColorScheme; viewportRef?: Ref<MarkmapViewport> })
@@ -242,7 +242,7 @@ A markmap fence as a pannable, zoomable mind map in the host's color scheme, the
 
 Defined in [`src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`](chat-ui/src/MarkmapDiagram.tsx.md#interface-MarkmapDiagram)
 
-**`MarkmapViewport`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:44-51` · interface · ×1 files · ×1 uses
+**`MarkmapViewport`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:46-53` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface MarkmapViewport

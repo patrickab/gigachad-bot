@@ -71,7 +71,8 @@ Facts:
 - agent-factory's end-to-end scenarios run here only when named by file; the full, --changed and --affected runs and `packages/agent-factory:test` leave them out
 - Named tests print the last 200 lines of each step, not the full output the header comment promises
 - A refused machine file ends every run that selected a step with 75, also one without tests such as lint, unless FACTORY_TEST_JOBS is set
-- The c4 step is 75 without the C4 packages, while the python step runs on and its two architecture tests skip
+- Without the C4 packages the c4 step, and a types step that checks src/c4, are 75, while the python step runs on and its two architecture tests skip
+- src/c4 is type-checked with the root's TypeScript 7 against the service's own packages, not with its `check` script, which calls plain tsc
 - The c4 step records no test times: factory/suite_times.py does not know the suite
 - Skipped pytest and vitest tests are read from the JUnit report, because the runners' own output does not name them
 - A dry run's output must not hold the word "skipped" for a step that would run: tests/test_gates_selection.py takes it for a reused pass
