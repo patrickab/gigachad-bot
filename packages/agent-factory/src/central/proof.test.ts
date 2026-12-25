@@ -1,13 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { caseDir, git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { baseProof, proofsOfCommit, proofView, type ProofView } from "./gates-prove.ts";
+import { makeCentral } from "./central-test-kit.ts";
+import { proofsDir, proofsOfCommit, proofView, proveCentral, targetGate, type ProofView } from "./proof.ts";
 import { worktreePath } from "../base/git.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
 import type { WaveView } from "../answers.ts";
-import { readWave } from "./wave-store.ts";
+import { appendPlanEvent } from "../plan/plan-state.ts";
+import { landedCommits } from "../plan/sync-facts.ts";
+import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
 useInProcessRunners();
@@ -22,6 +26,13 @@ function repoWith(yaml: string): string {
   git(repo, "commit", "--quiet", "-am", "gates");
   return repo;
 }
+
+/** Records that the merge of the wave `id` produced `to`. */
+async function recordMerge(id: string, to: string): Promise<void> {
+  await appendWaveEvent(id, { at: new Date().toISOString(), kind: "merge", from: "base", to });
+}
+
+const proofCount = () => (existsSync(proofsDir()) ? readdirSync(proofsDir()).filter((name) => name.endsWith(".jsonl")).length : 0);
 
 type WaitAnswer = { proofs: ProofView[]; attention: string[]; timedOut: boolean };
 
@@ -113,8 +124,48 @@ test("waves.start on an unproven tip builds at once: a failing proof blocks it b
 test("callers that need the same commit proven at the same moment share one proof", async () => {
   const repo = repoWith('merge_gates:\n  - ["sleep", "1"]\n');
   const commit = git(repo, "rev-parse", "main");
-  const ids = await Promise.all([1, 2, 3].map(() => baseProof(repo, "main", commit, null, null, process.env)));
+  const ids = await Promise.all([1, 2, 3].map(() => proveCentral(repo, "main", commit, null, process.env)));
   expect(new Set(ids).size).toBe(1);
   expect(await proofsOfCommit(repo, commit)).toHaveLength(1);
   await until(async () => (await proofView(ids[0]!)).state === "passed");
+  expect(await proveCentral(repo, "main", commit, null, process.env)).toBe(ids[0]!);
 }, 30_000);
+
+const RED_GATES = 'merge_gates:\n  - [sh, -c, "exit 1"]\n';
+
+test("targetGate: a failing commit stays failing without a new proof, also when a wave's merge produced it", async () => {
+  const repo = repoWith(RED_GATES);
+  const commit = git(repo, "rev-parse", "main");
+  const started = await targetGate(repo, "main", commit, null, process.env, landedCommits);
+  if (started.state !== "pending") throw new Error(`expected a pending proof, got ${started.state}`);
+  await until(async () => (await proofView(started.proof)).state === "failing", 60_000);
+  const failing = { state: "failing", proof: started.proof, step: "sh -c exit 1" } as const;
+
+  expect(await targetGate(repo, "main", commit, null, process.env, landedCommits)).toEqual(failing);
+  await recordMerge((await makeCentral("wave", repo)).id, commit);
+  expect(await targetGate(repo, "main", commit, null, process.env, landedCommits)).toEqual(failing);
+  expect(proofCount()).toBe(1);
+});
+
+test("targetGate: a plan's landed commit is green without a proof", async () => {
+  const repo = repoWith(RED_GATES);
+  const commit = git(repo, "rev-parse", "main");
+  const plan = await makeCentral("plan", repo);
+  await appendPlanEvent(plan.id, { kind: "landed", target: "main", commit });
+  const planWave = "50000000-0000-4000-8000-000000000001";
+  await createWave(declaration(planWave, { repo, plan: plan.id }));
+  await recordMerge(planWave, "a-commit-of-the-central-branch");
+
+  expect(await targetGate(repo, "main", commit, null, process.env, landedCommits)).toEqual({ state: "green" });
+  expect(proofCount()).toBe(0);
+});
+
+test("a wave's merge commit is green without a proof", async () => {
+  const repo = repoWith(RED_GATES);
+  const commit = git(repo, "rev-parse", "main");
+  await recordMerge((await makeCentral("wave", repo)).id, commit);
+
+  expect(await targetGate(repo, "main", commit, null, process.env, landedCommits)).toEqual({ state: "green" });
+  expect(await proveCentral(repo, "main", commit, null, process.env, landedCommits)).toBeNull();
+  expect(proofCount()).toBe(0);
+});

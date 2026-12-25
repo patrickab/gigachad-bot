@@ -2,14 +2,15 @@
 
 Decides how a factory task's state is worded, coloured and placed on the board
 
-One place that turns the factory's recorded state into what the factory tab's screens show, so board, task screen and timeline agree. The Pi tab's task cards word the state themselves.
+One place that turns the factory's recorded state into what the factory screens of desktop and phone show, so board, task screen and timeline agree. The Pi tab's task cards word the state themselves.
 
 Consumes:
-- The factory's task record: its state, whether it was interrupted and whether a runner holds it
+- The factory's task record: its state, round, usage, whether it was interrupted and whether a runner holds it
 
 Provides:
 - Shown states beyond the factory's own: starting (no state yet), interrupted, and unknown for a state this frontend does not know
 - The board columns and which states wait on the user or supervisor
+- A revision text that changes when a task's state, round, time, runner or output changes; the task screens and the agent window read a task's details again on it
 
 Invariants:
 - Every shown state belongs to exactly one board column, or its tasks vanish from the board or show twice
@@ -18,7 +19,7 @@ Invariants:
 Facts:
 - Which commands a task accepts is not decided here: that comes from the factory with the task
 - Old tasks can still store a state the factory has dropped, hence the unknown state in Working
-- On the board a task's dot pulses only while a runner holds the task, even in an active state
+- A task's dot pulses only while a runner holds the task, even in an active state
 
 ## Directory
 

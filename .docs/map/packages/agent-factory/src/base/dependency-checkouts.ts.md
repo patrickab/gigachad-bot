@@ -42,12 +42,12 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-stage.ts`](../plan/plan-stage.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
-- [`packages/agent-factory/src/wave/gates-prove.ts`](../wave/gates-prove.ts.md)
 
 ## Interfaces
 

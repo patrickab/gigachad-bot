@@ -61,6 +61,7 @@ Facts:
 - [`packages/agent-factory/src/base/run.ts`](base/run.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](base/util.ts.md)
+- [`packages/agent-factory/src/central/land.ts`](central/land.ts.md)
 - [`packages/agent-factory/src/core.ts`](core.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](notify/decisions.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](notify/notify.ts.md)
@@ -84,7 +85,6 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-state.ts`](plan/plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](plan/plan-store.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](plan/plan-views.ts.md)
-- [`packages/agent-factory/src/plan/target-sync.ts`](plan/target-sync.ts.md)
 - [`packages/agent-factory/src/plan/work-graph.ts`](plan/work-graph.ts.md)
 - [`packages/agent-factory/src/pool/agent-usage.ts`](pool/agent-usage.ts.md)
 - [`packages/agent-factory/src/pool/core-budget.ts`](pool/core-budget.ts.md)
@@ -165,9 +165,9 @@ Facts:
 | [`WaveStage`](#interface-WaveStage) | type | ×17 | ×39 |  | `packages/agent-factory/src/answers.ts:130` |
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×14 | ×25 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:36-42` |
 | [`Usage`](#interface-Usage) | type | ×14 | ×47 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:104` |
-| [`PlanState`](#interface-PlanState) | interface | ×12 | ×52 |  | `packages/agent-factory/src/answers.ts:276-292` |
 | [`TaskRole`](#interface-TaskRole) | type | ×12 | ×18 |  | `packages/agent-factory/src/answers.ts:91` |
 | [`AgentType`](#interface-AgentType) | type | ×11 | ×22 |  | `packages/agent-factory/src/answers.ts:406` |
+| [`PlanState`](#interface-PlanState) | interface | ×11 | ×48 |  | `packages/agent-factory/src/answers.ts:276-292` |
 | [`WaveDeclaration`](#interface-WaveDeclaration) | interface | ×11 | ×24 | Line 1 of a wave's file. `base`: the commit the wave branched from; `origin`: the declaring Pi session's id. `after`:… | `packages/agent-factory/src/answers.ts:148-176` |
 | [`TASK_ROLES`](#interface-TASK_ROLES) | constant | ×9 | ×14 | Which system prompt a task's agent starts with; absent: coder. | `packages/agent-factory/src/answers.ts:90` |
 | [`Tier`](#interface-Tier) | type | ×9 | ×28 |  | `packages/agent-factory/src/answers.ts:94` |
@@ -197,6 +197,7 @@ Facts:
 | [`BRAINSTORM_RECORDS`](#interface-BRAINSTORM_RECORDS) | constant | ×4 | ×10 |  | `packages/agent-factory/src/answers.ts:347` |
 | [`FINAL_SCOUT_STATES`](#interface-FINAL_SCOUT_STATES) | constant | ×4 | ×7 |  | `packages/agent-factory/src/answers.ts:120` |
 | [`MachineSample`](#interface-MachineSample) | type | ×4 | ×9 | The whole machine at one moment. `heavy`: the group of all measured commands; `agents`: everything else the factory… | `packages/agent-factory/src/answers.ts:709-719` |
+| [`MergeData`](#interface-MergeData) | interface | ×4 | ×5 |  | `packages/agent-factory/src/answers.ts:72-80` |
 | [`MinorFinding`](#interface-MinorFinding) | interface | ×4 | ×5 | A minor finding as stored (`TaskView.minors`, `WaveView.minors`): never starts a round, kept with its review's round. | `packages/agent-factory/src/answers.ts:64-71` |
 | [`OrchestratorView`](#interface-OrchestratorView) | interface | ×4 | ×4 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `packages/agent-factory/src/answers.ts:879-896` |
 | [`PlanAnswer`](#interface-PlanAnswer) | type | ×4 | ×7 | The answer of `plans.get`. `standing`: where the whole plan stands over all its repositories, as its node in… | `packages/agent-factory/src/answers.ts:343` |
@@ -214,7 +215,6 @@ Facts:
 | [`FiveNumbers`](#interface-FiveNumbers) | type | ×3 | ×3 | Five-number summary of `n` known values; quartiles interpolated linearly between closest ranks (numpy's default). | `packages/agent-factory/src/answers.ts:566` |
 | [`GraphNode`](#interface-GraphNode) | type | ×3 | ×19 | `state`: a wave's stage, a task's state, an agent's status; null for a brainstorm record. `cost` (dollars, unrounded)… | `packages/agent-factory/src/answers.ts:371` |
 | [`MachineInsight`](#interface-MachineInsight) | type | ×3 | ×5 |  | `packages/agent-factory/src/answers.ts:760-776` |
-| [`MergeData`](#interface-MergeData) | interface | ×3 | ×4 |  | `packages/agent-factory/src/answers.ts:72-80` |
 | [`ModelRole`](#interface-ModelRole) | type | ×3 | ×6 |  | `packages/agent-factory/src/answers.ts:96` |
 | [`NoteData`](#interface-NoteData) | interface | ×3 | ×6 | A coder's note (`factory_note`); `task`: the wave task a handover goes to. | `packages/agent-factory/src/answers.ts:82-88` |
 | [`PointsSummary`](#interface-PointsSummary) | interface | ×3 | ×5 | The counts of a merged wave's points (`points` event, `WaveFold.points`). | `packages/agent-factory/src/answers.ts:263-272` |
@@ -380,14 +380,6 @@ export type Usage
 
 Tokens and cost (dollars) of model calls; `input` is uncached input tokens.
 
-<a id="interface-PlanState"></a>
-
-**`PlanState`** · `packages/agent-factory/src/answers.ts:276-292` · interface · ×12 files · ×52 uses
-
-```ts
-export interface PlanState
-```
-
 <a id="interface-TaskRole"></a>
 
 **`TaskRole`** · `packages/agent-factory/src/answers.ts:91` · type · ×12 files · ×18 uses
@@ -402,6 +394,14 @@ export type TaskRole
 
 ```ts
 export type AgentType
+```
+
+<a id="interface-PlanState"></a>
+
+**`PlanState`** · `packages/agent-factory/src/answers.ts:276-292` · interface · ×11 files · ×48 uses
+
+```ts
+export interface PlanState
 ```
 
 <a id="interface-WaveDeclaration"></a>
@@ -678,6 +678,14 @@ export type MachineSample
 
 The whole machine at one moment. `heavy`: the group of all measured commands; `agents`: everything else the factory runs.
 
+<a id="interface-MergeData"></a>
+
+**`MergeData`** · `packages/agent-factory/src/answers.ts:72-80` · interface · ×4 files · ×5 uses
+
+```ts
+export interface MergeData
+```
+
 <a id="interface-MinorFinding"></a>
 
 **`MinorFinding`** · `packages/agent-factory/src/answers.ts:64-71` · interface · ×4 files · ×5 uses
@@ -848,14 +856,6 @@ reviewer's `title` is "".
 export type MachineInsight
 ```
 
-<a id="interface-MergeData"></a>
-
-**`MergeData`** · `packages/agent-factory/src/answers.ts:72-80` · interface · ×3 files · ×4 uses
-
-```ts
-export interface MergeData
-```
-
 <a id="interface-ModelRole"></a>
 
 **`ModelRole`** · `packages/agent-factory/src/answers.ts:96` · type · ×3 files · ×6 uses
@@ -975,7 +975,7 @@ export type WaveOverrides
 ```
 
 The settings `waves.start` got, stored with the wave. Its tasks start with `models` and `maxRounds` from them,
-`branch` = the wave's branch. A declaration recorded with `squash` keeps the key; nothing reads it.
+`branch` = the wave's central branch. A declaration recorded with `squash` keeps the key; nothing reads it.
 
 <a id="interface-WaveReview"></a>
 

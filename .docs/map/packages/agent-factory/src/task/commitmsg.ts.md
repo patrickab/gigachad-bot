@@ -42,6 +42,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-workspaces.ts`](../actions/actions-workspaces.ts.md)
+- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](commit-writer.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
@@ -60,7 +61,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CommitMessage`](#interface-CommitMessage) | interface | ×4 | ×7 |  | `packages/agent-factory/src/task/commitmsg.ts:28-34` |
+| [`CommitMessage`](#interface-CommitMessage) | interface | ×5 | ×8 |  | `packages/agent-factory/src/task/commitmsg.ts:28-34` |
 | [`requireConventionalTitle`](#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:41-43` |
 | [`commitMessageFallback`](#interface-commitMessageFallback) | function | ×3 | ×4 | The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer. | `packages/agent-factory/src/task/commitmsg.ts:46-48` |
 | [`isConventionalTitle`](#interface-isConventionalTitle) | function | ×3 | ×4 |  | `packages/agent-factory/src/task/commitmsg.ts:36-38` |
@@ -79,7 +80,7 @@ Facts:
 
 <a id="interface-CommitMessage"></a>
 
-**`CommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:28-34` · interface · ×4 files · ×7 uses
+**`CommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:28-34` · interface · ×5 files · ×8 uses
 
 ```ts
 export interface CommitMessage

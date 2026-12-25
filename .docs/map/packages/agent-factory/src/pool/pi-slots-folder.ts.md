@@ -50,11 +50,11 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
+- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](pi-slots.ts.md)
 - [`packages/agent-factory/src/pool/reading-folders.ts`](reading-folders.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
-- [`packages/agent-factory/src/wave/gates-prove.ts`](../wave/gates-prove.ts.md)
 - [`packages/agent-factory/src/wave/review-preview.ts`](../wave/review-preview.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-sync.ts`](../workspace/workspace-sync.ts.md)
@@ -63,7 +63,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SlotDependencies`](#interface-SlotDependencies) | type | ×7 | ×13 | The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). | `packages/agent-factory/src/pool/pi-slots-folder.ts:32` |
+| [`SlotDependencies`](#interface-SlotDependencies) | type | ×7 | ×12 | The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). | `packages/agent-factory/src/pool/pi-slots-folder.ts:32` |
 | [`refreshSlotPackages`](#interface-refreshSlotPackages) | function | ×3 | ×5 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:84-91` |
 | [`SlotCheckout`](#interface-SlotCheckout) | type | ×1 | ×3 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:30` |
 | [`prepareBareFolder`](#interface-prepareBareFolder) | function | ×1 | ×1 | `prepareSlotFolder` for a folder that is only read: the checkout and the dependency links, nothing installed. | `packages/agent-factory/src/pool/pi-slots-folder.ts:59-62` |
@@ -72,7 +72,7 @@ Facts:
 
 <a id="interface-SlotDependencies"></a>
 
-**`SlotDependencies`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:32` · type · ×7 files · ×13 uses
+**`SlotDependencies`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:32` · type · ×7 files · ×12 uses
 
 ```ts
 export type SlotDependencies

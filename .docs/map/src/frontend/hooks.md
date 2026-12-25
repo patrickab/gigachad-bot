@@ -124,7 +124,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×35 | ×37 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×35 | ×53 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×23 | ×27 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
-| [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×18 | ×19 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
+| [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×18 | ×20 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×15 | ×15 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×15 | ×17 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×13 | ×17 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
@@ -198,7 +198,7 @@ export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { 
 What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and for a null key.
  `error` is the failure of the current read, else null. A result for an earlier key or load is dropped. Pass a stable `load`.
 
-**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:7-31` · function · ×18 files · ×19 uses
+**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:7-31` · function · ×18 files · ×20 uses
 
 ```ts
 export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Promise<unknown>, fallback: string | ((...args: A) => string)): {

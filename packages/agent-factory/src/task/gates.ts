@@ -237,6 +237,11 @@ async function runSteps(list: readonly string[][], tree: GateTree, onStart: (at:
   return { steps, verdict: isFlaky ? "flaky" : "passed", failing: null };
 }
 
+/** Whether a gate step passed: exit 0, not killed. */
+export function gateStepPassed(step: GateStep): boolean {
+  return step.exitCode === 0 && !step.killed;
+}
+
 /** A command's result as a gate step (`flaky` null: it did not pass on a rerun). */
 export function gateStep(argv: string[], result: CommandResult, flaky: string[] | null = null): GateStep {
   const step: GateStep = { argv, exitCode: result.exitCode, killed: result.killed, durationMs: result.durationMs, outputTail: result.output.slice(-OUTPUT_TAIL_CHARS) };

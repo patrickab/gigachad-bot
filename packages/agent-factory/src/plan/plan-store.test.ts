@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openBrainstorm } from "./brainstorm.ts";
 import { approvedPlanStore, caseDir, expectError, git, makeRepo, startPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
-import { planSpecifications, syncPlanBranch } from "./plan-store.ts";
+import { planSpecifications, syncPlanCentral } from "./plan-store.ts";
 
 useCoreFixture();
 
@@ -30,7 +30,7 @@ describe("planSpecifications", () => {
   });
 });
 
-describe("syncPlanBranch", () => {
+describe("syncPlanCentral", () => {
   const commit = (cwd: string, file: string, text: string) => {
     writeFileSync(join(cwd, file), text);
     git(cwd, "add", file);
@@ -50,7 +50,7 @@ describe("syncPlanBranch", () => {
     const centralBefore = central === undefined ? git(repo, "rev-parse", plan.branch) : commit(plan.worktree, ...central);
     const targetTip = target === undefined ? git(repo, "rev-parse", plan.target) : commit(repo, ...target);
 
-    const synced = await syncPlanBranch(plan);
+    const synced = await syncPlanCentral(plan);
 
     const centralAfter = git(repo, "rev-parse", plan.branch);
     const expectedTip = { none: centralBefore, "fast-forward": targetTip, merge: centralAfter }[moves];

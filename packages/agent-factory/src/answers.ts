@@ -131,7 +131,7 @@ export type WaveStage = "queued" | "orchestrating" | "building" | "reviewing" | 
 export type WaveReason = "conflict" | "gates" | "dirty" | "infra" | "review_failed" | "rejected";
 /**
  * The settings `waves.start` got, stored with the wave. Its tasks start with `models` and `maxRounds` from them,
- * `branch` = the wave's branch. A declaration recorded with `squash` keeps the key; nothing reads it.
+ * `branch` = the wave's central branch. A declaration recorded with `squash` keeps the key; nothing reads it.
  */
 export type WaveOverrides = Pick<StoredSettings, "models" | "roles" | "maxRounds">;
 /** The thinking levels of a wave's orchestrator, lowest first. */
@@ -163,7 +163,7 @@ export interface WaveDeclaration {
   target: string;
   base: string;
   after?: string[];
-  /** The gate proof of `base` its tasks wait for (`gates-prove.ts` `baseProof`); a `proof` event replaces it in the fold, whose flaky names reach the reviewer. */
+  /** The gate proof of `base` its tasks wait for (`proveCentral` in `central/proof.ts`); a `proof` event replaces it in the fold, whose flaky names reach the reviewer. */
   proof?: string;
   /** The contracts (memory-store, the store is `plan`) its tasks work by (absent: none). */
   contracts?: string[];

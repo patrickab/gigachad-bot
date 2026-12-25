@@ -1,11 +1,11 @@
 /**
  * The fix tasks the factory adds itself: a wave's conflict tasks and the reviewer's `fix:` tasks. The fix of a plan's
- * landing stop lives with the landing (`plan-store.ts`), which names commits the way `commitSubjects` does here.
+ * landing stop lives with the landing (`plan-landing.ts`).
  * - A wave's conflict is computed from the merge base its review and merge use (`targetMergeBase`): a predecessor's
- *   changes in its stack commit are not the wave's, also once the target was merged into the branch
- * - A markers commit holds both sides of a conflict between markers; its fix task resolves them on a branch started there
+ *   changes in its stack commit are not the wave's, also once the target was merged into the central branch
+ * - A markers commit holds both sides of a conflict between markers; its fix task resolves them on a task branch started there
  */
-import { git, mergeTrees, targetMergeBase, taskBase } from "../base/git.ts";
+import { commitSubjects, git, mergeTrees, targetMergeBase, taskBase } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { Tier } from "../answers.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
@@ -13,12 +13,9 @@ import { FactoryError } from "../base/util.ts";
 import type { NewWaveEvent, WaveConflict, WaveFold, WaveTaskEntry } from "./wave-record.ts";
 import { validateTaskSpecs, waveTaskState, type TaskStates } from "./wave-tasks.ts";
 
-/** How many commit subjects of each side a conflict task's request names. */
-const SUBJECTS_SHOWN = 20;
-
 /**
  * The events that send a wave back to building when bringing its target in (`integrateTarget`) conflicted: a
- * `conflict` event (the branch's tip `head`, the target's tip `onto`, the conflicting files of their merge, else
+ * `conflict` event (the central branch's tip `head`, the target's tip `onto`, the conflicting files of their merge, else
  * `rebaseFiles`) and the task `conflict-<n>` that resolves it, its request naming the files and the subjects of both
  * sides' commits. Null once the wave had `CONFLICT_TASKS`: the conflict blocks it.
  */
@@ -32,7 +29,7 @@ export async function conflictTask(fold: WaveFold, phase: "review" | "merge", re
   const base = await taskBase(runCommand, repo, started, head);
   const merged = await mergeTrees(runCommand, repo, await targetMergeBase(runCommand, repo, started, head), onto, head);
   const files = merged.conflicts.length > 0 ? merged.conflicts : [...rebaseFiles];
-  const subjects = (tip: string) => commitSubjects(repo, base, tip, files);
+  const subjects = (tip: string) => commitSubjects(runCommand, repo, base, tip, files);
   let n = count + 1;
   while (fold.tasks.some((task) => task.key === `conflict-${n}`)) n++;
   const key = `conflict-${n}`;
@@ -48,7 +45,7 @@ export async function conflictTask(fold: WaveFold, phase: "review" | "merge", re
     else marked.push(`- ${file}`);
   }
   const request = [
-    `The wave's branch ${branch} conflicts with ${target}. Your worktree is on ${target}'s tip ${onto.slice(0, 12)} with the wave's whole change (${head.slice(0, 12)}) and its conflict markers committed on it as one commit.`,
+    `The wave's central branch ${branch} conflicts with ${target}. Your task worktree is on ${target}'s tip ${onto.slice(0, 12)} with the wave's whole change (${head.slice(0, 12)}) and its conflict markers committed on it as one commit.`,
     ...(marked.length === 0 ? [] : [`These files hold both versions between conflict markers (<<<<<<< ${onto.slice(0, 12)}… is ${target}, >>>>>>> ${head.slice(0, 12)}… is the wave):\n${marked.join("\n")}`]),
     ...(deleted.length === 0 ? [] : [`One side deleted these files, the other changed them (no markers): keep, delete or move what the change meant:\n${deleted.join("\n")}`]),
     `Commits of ${target} on them since the wave branched off:\n${await subjects(onto)}`,
@@ -60,7 +57,7 @@ export async function conflictTask(fold: WaveFold, phase: "review" | "merge", re
 }
 
 /**
- * Puts the wave's branch on the target's tip the conflict recorded (from the tip it recorded; there already: nothing),
+ * Puts the wave's central branch on the target's tip the conflict recorded (from the tip it recorded; there already: nothing),
  * so its conflict task's commit lands on it. Any other tip, or the branch checked out somewhere: `failed`.
  */
 export async function conflictBranch(fold: WaveFold, conflict: WaveConflict): Promise<void> {
@@ -73,8 +70,8 @@ export async function conflictBranch(fold: WaveFold, conflict: WaveConflict): Pr
 }
 
 /**
- * The latest conflict's task was cancelled or removed while the wave's branch sits on the target's tip `conflictBranch`
- * moved it to: the branch goes back to the tip the conflict recorded (`update-ref` from that tip only), so no review
+ * The latest conflict's task was cancelled or removed while the wave's central branch sits on the target's tip `conflictBranch`
+ * moved it to: the central branch goes back to the tip the conflict recorded (`update-ref` from that tip only), so no review
  * sees an empty diff and records `merged` without the wave's change. The detail of the block, or null when nothing
  * is to undo.
  */
@@ -103,14 +100,6 @@ export async function markersCommit(fold: WaveFold, conflict: WaveConflict): Pro
   const merged = await mergeTrees(runCommand, fold.repo, base, conflict.onto, conflict.head);
   const subject = `chore: ${fold.tag}'s change on ${fold.target} with its conflict markers`;
   return git(runCommand, fold.repo, ["commit-tree", merged.tree, "-p", conflict.onto, "-m", subject]);
-}
-
-/** The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_SHOWN`. */
-export async function commitSubjects(repo: string, base: string, tip: string, files: readonly string[]): Promise<string> {
-  const lines = (await git(runCommand, repo, ["log", "--no-merges", "--format=%s", `${base}..${tip}`, "--", ...files])).split("\n").filter(Boolean);
-  const shown = lines.slice(0, SUBJECTS_SHOWN).map((subject) => `- ${subject}`);
-  if (lines.length > SUBJECTS_SHOWN) shown.push(`- and ${lines.length - SUBJECTS_SHOWN} more`);
-  return shown.length === 0 ? "- (none on these files)" : shown.join("\n");
 }
 
 /** How many `fix:` tasks the factory adds from a wave's fit findings; past it the wave blocks, `rejected`. */

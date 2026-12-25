@@ -61,6 +61,7 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 - [`packages/agent-factory/src/`](../src.md)
 - [`packages/agent-factory/src/agents/`](agents.md)
 - [`packages/agent-factory/src/base/`](base.md)
+- [`packages/agent-factory/src/central/`](central.md)
 - [`packages/agent-factory/src/notify/`](notify.md)
 - [`packages/agent-factory/src/plan/`](plan.md)
 - [`packages/agent-factory/src/stats/`](stats.md)

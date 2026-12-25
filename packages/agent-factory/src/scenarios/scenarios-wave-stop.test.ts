@@ -4,7 +4,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { events, scenario, terminate, verdict, write, writesNamed, type Case } from "./scenario-kit.ts";
 import { lockHeld } from "../base/lock.ts";
-import { proofsDir } from "../wave/gates-prove.ts";
+import { proofsDir } from "../central/central.ts";
 import { liveWaveRunners, readWave, wavePokePath } from "../wave/wave-store.ts";
 
 {

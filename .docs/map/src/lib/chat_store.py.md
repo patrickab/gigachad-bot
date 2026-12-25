@@ -9,6 +9,7 @@ Consumes:
 - `project.json` of a project for its tabs; a folder counts as a project only when that file exists
 
 Provides:
+- A save that names the revision its caller read is refused with a storage conflict when the stored chat changed since
 - Tree operations whose writes and deletes commit in one transaction
 - Lists and tree metadata without reading chat bodies, except those whose stored metadata is missing or outdated
 - Case-insensitive text search, newest chats first, read in batches until enough matched
@@ -23,9 +24,9 @@ State:
 - An index from chat id to storage key, built on first use, kept per store instance and updated after each commit
 
 Facts:
-- A save that names the revision it was read at is refused when the stored chat has another one or is gone; every other write of a chat file is unchecked, the last writer wins
-- The `project.json` a delete rewrites is guarded too, and the delete is staged again on fresh state when it changed
-- A save under another chat's id is refused as a mismatch before the revision is compared
+- A save without a revision and the chat file writes of tree operations are not guarded: the last writer wins
+- The `project.json` a delete rewrites is guarded by its revision, and the delete is staged again on fresh state when it changed
+- A save under another chat's id is refused as a mismatch, before the revision is compared
 - Saving merges over the stored chat, so empty messages, titles or usage never clear what is there
 - A merge finds what both histories share by comparing role and text from the start, and appends only the child's messages after that
 - A merge is refused once the parent has pairs beyond the branch point

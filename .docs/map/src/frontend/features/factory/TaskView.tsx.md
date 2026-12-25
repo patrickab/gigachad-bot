@@ -1,16 +1,17 @@
 # `src/frontend/features/factory/TaskView.tsx`
 
-Screen of one factory task: session, brief, handoff, changes and preview, with its agent alongside
+Desktop screen of one factory task: session, brief, handoff, changes and preview, with its agent alongside
 
-Where a user follows and steers one background coding task: reads what the agent does, comments on its diff, retries or cancels it. It ties the separate readers of the task (list, last message, timeline, diff, session) together, so each reads again when the task moves.
+Where a user follows and steers one background coding task: reads what the agent does, comments on its diff, retries or cancels it. It ties the separate readers of the task (list, last message, timeline, diff, session) together, so each reads again when the task moves. The phone has a screen of its own over the same readers.
 
 Consumes:
 - The task from its repository's shared task list; until that list holds it the pane shows a loading text and the agent panel is missing
 - The coder's last message from `tasks.get`, because a listed task does not carry it
+- The task's revision text from `states.ts`, whose change triggers the re-reads
 - Factory commands `tasks.retry` and `tasks.cancel`
 
 Provides:
-- A revision text that changes when a task's state, round, runner or output grows, used to trigger re-reads here and in the agent window
+- The factory tab's view of one task, with its commands and the diff review sent to the coder
 
 Invariants:
 - Retry, Cancel and messaging follow only the actions the factory lists for the task, never the state

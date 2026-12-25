@@ -64,27 +64,27 @@ At start, `host.ts` launches one tool server with the tool modules listed in `in
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BROWSER_STREAM_PATH`](tools/browserStream.ts.md#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:23` |
-| [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `genai-host/src/tools/browserStream.ts:29-39` |
-| [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `genai-host/src/tools/browserStream.ts:42-56` |
+| [`BROWSER_STREAM_PATH`](tools/browserStream.ts.md#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:25` |
+| [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `genai-host/src/tools/browserStream.ts:31-44` |
+| [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `genai-host/src/tools/browserStream.ts:47-66` |
 | [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 |  | `genai-host/src/tools/plugins.ts:11` |
 | [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:38` |
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:63-70` |
-| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×4 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:109-112` |
+| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×4 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:119-123` |
 | [`canUseUserScope`](tools/childEnv.ts.md#interface-canUseUserScope) | function | ×1 | ×1 | Whether a command can get a systemd user scope: a preview's genai-host has no XDG_RUNTIME_DIR to reach the user manager. | `genai-host/src/tools/childEnv.ts:53-55` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:41-50` |
-| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:71-158` |
-| [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:92-223` |
+| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:72-163` |
+| [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:102-254` |
 | [`endTerminals`](tools/process.ts.md#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:106-108` |
-| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:72-144` |
+| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:72-145` |
 
-**`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:23` · constant · ×1 files · ×1 uses
+**`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:25` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BROWSER_STREAM_PATH
 ```
 
-**`BrowserStreamSessions`** · `genai-host/src/tools/browserStream.ts:29-39` · type · ×1 files · ×1 uses
+**`BrowserStreamSessions`** · `genai-host/src/tools/browserStream.ts:31-44` · type · ×1 files · ×1 uses
 
 ```ts
 export type BrowserStreamSessions
@@ -92,7 +92,7 @@ export type BrowserStreamSessions
 
 The part of contract session-browser's `BrowserSessions` the stream route uses.
 
-**`BrowserStreamSocketData`** · `genai-host/src/tools/browserStream.ts:42-56` · type · ×1 files · ×2 uses
+**`BrowserStreamSocketData`** · `genai-host/src/tools/browserStream.ts:47-66` · type · ×1 files · ×2 uses
 
 ```ts
 export type BrowserStreamSocketData
@@ -120,7 +120,7 @@ The bound-token state file `startToolHost` uses by default.
 export type ToolHost
 ```
 
-**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:109-112` · constant · ×1 files · ×4 uses
+**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:119-123` · constant · ×1 files · ×4 uses
 
 ```ts
 export const browserSessions: AgentBrowser
@@ -144,13 +144,13 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
 
 The allowlisted environment a child gets. Pi's own update check is off.
 
-**`createBackendClient`** · `genai-host/src/tools/backend.ts:71-158` · function · ×1 files · ×1 uses
+**`createBackendClient`** · `genai-host/src/tools/backend.ts:72-163` · function · ×1 files · ×1 uses
 
 ```ts
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient
 ```
 
-**`createBrowserStream`** · `genai-host/src/tools/browserStream.ts:92-223` · function · ×1 files · ×1 uses
+**`createBrowserStream`** · `genai-host/src/tools/browserStream.ts:102-254` · function · ×1 files · ×1 uses
 
 ```ts
 export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs = DEFAULT_QUIET_MS } = {}): BrowserStream
@@ -164,7 +164,7 @@ export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPa
 
 End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine.
 
-**`startToolHost`** · `genai-host/src/tools/host.ts:72-144` · function · ×1 files · ×1 uses
+**`startToolHost`** · `genai-host/src/tools/host.ts:72-145` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({

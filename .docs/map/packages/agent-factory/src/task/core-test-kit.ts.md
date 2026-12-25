@@ -64,6 +64,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/actions-test-kit.ts`](../actions/actions-test-kit.ts.md)
 - [`packages/agent-factory/src/agents/scout-test-kit.ts`](../agents/scout-test-kit.ts.md)
+- [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-test-kit.ts`](../wave/wave-test-kit.ts.md)
 
@@ -71,8 +72,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`git`](#interface-git) | function | ×3 | ×32 |  | `packages/agent-factory/src/task/core-test-kit.ts:558-560` |
 | [`TASK_ENTRY`](#interface-TASK_ENTRY) | constant | ×2 | ×3 |  | `packages/agent-factory/src/task/core-test-kit.ts:693` |
-| [`git`](#interface-git) | function | ×2 | ×21 |  | `packages/agent-factory/src/task/core-test-kit.ts:558-560` |
 | [`removeHome`](#interface-removeHome) | function | ×2 | ×2 | Stops every process whose command line holds `home` (a unique temporary directory), then removes it. | `packages/agent-factory/src/task/core-test-kit.ts:525-550` |
 | [`stopPiSlotHosts`](#interface-stopPiSlotHosts) | function | ×2 | ×2 | Stops the host of every pi-slot and reading folder of the test's home: a host keeps the environment of the case that… | `packages/agent-factory/src/task/core-test-kit.ts:491-500` |
 | [`until`](#interface-until) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/core-test-kit.ts:585-591` |
@@ -84,6 +85,7 @@ Facts:
 | [`restoreEnv`](#interface-restoreEnv) | function | ×1 | ×1 | Sets the environment back to `saved`: a variable set since is removed. | `packages/agent-factory/src/task/core-test-kit.ts:553-556` |
 | [`scratch`](#interface-scratch) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:410` |
 | [`setMachine`](#interface-setMachine) | function | ×1 | ×1 | Points this process and what it starts to a machine file in `dir` that holds `settings`, with `TEST_FOLDERS` pi-slots… | `packages/agent-factory/src/task/core-test-kit.ts:435-438` |
+| [`startPlanStore`](#interface-startPlanStore) | function | ×1 | ×1 | A plan store of `repo` (its own brainstorm) as the approval creates it, without its plan record. | `packages/agent-factory/src/task/core-test-kit.ts:741-743` |
 | [`stateEntry`](#interface-stateEntry) | constant | ×1 | ×2 | The state entry of a written session: `gates` is why the fake `pi` leaves a started task `blocked`. | `packages/agent-factory/src/task/core-test-kit.ts:635` |
 | [`writeFakePi`](#interface-writeFakePi) | function | ×1 | ×1 | Writes the fake `pi` into `bin` (put it first on PATH). | `packages/agent-factory/src/task/core-test-kit.ts:358-362` |
 | [`writeSession`](#interface-writeSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:695-700` |
@@ -115,7 +117,6 @@ Facts:
 | [`runnerEnded`](#interface-runnerEnded) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:613` |
 | [`runnerHolding`](#interface-runnerHolding) | function | ×0 | ×0 | Starts a runner stand-in with `id` among its arguments and hands it the `lock`, as a poke or `sendCommand` does:… | `packages/agent-factory/src/task/core-test-kit.ts:606-611` |
 | [`spec`](#interface-spec) | constant | ×0 | ×0 | A wave task as `waves.start` and `waves.add` take it. | `packages/agent-factory/src/task/core-test-kit.ts:707` |
-| [`startPlanStore`](#interface-startPlanStore) | function | ×0 | ×0 | A plan store of `repo` (its own brainstorm) as the approval creates it, without its plan record. | `packages/agent-factory/src/task/core-test-kit.ts:741-743` |
 | [`startTask`](#interface-startTask) | function | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:622-624` |
 | [`startWave`](#interface-startWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:718-721` |
 | [`stateOf`](#interface-stateOf) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:593` |
@@ -127,20 +128,20 @@ Facts:
 | [`waveId`](#interface-waveId) | constant | ×0 | ×0 | The running test's wave id of series `series` (1-9), number `n`; its task ids `taskId(n)`. | `packages/agent-factory/src/task/core-test-kit.ts:703` |
 | [`writeRestingTask`](#interface-writeRestingTask) | function | ×0 | ×0 | Writes a task as an ended runner left it, no process started: its branch at `main`, its session in `state` (`running`:… | `packages/agent-factory/src/task/core-test-kit.ts:641-651` |
 
+<a id="interface-git"></a>
+
+**`git`** · `packages/agent-factory/src/task/core-test-kit.ts:558-560` · function · ×3 files · ×32 uses
+
+```ts
+export function git(cwd: string, ...args: string[]): string
+```
+
 <a id="interface-TASK_ENTRY"></a>
 
 **`TASK_ENTRY`** · `packages/agent-factory/src/task/core-test-kit.ts:693` · constant · ×2 files · ×3 uses
 
 ```ts
 export const TASK_ENTRY
-```
-
-<a id="interface-git"></a>
-
-**`git`** · `packages/agent-factory/src/task/core-test-kit.ts:558-560` · function · ×2 files · ×21 uses
-
-```ts
-export function git(cwd: string, ...args: string[]): string
 ```
 
 <a id="interface-removeHome"></a>
@@ -246,6 +247,16 @@ export function setMachine(settings: Partial<MachineSettings>, dir = caseDir): v
 ```
 
 Points this process and what it starts to a machine file in `dir` that holds `settings`, with `TEST_FOLDERS` pi-slots unless they say otherwise.
+
+<a id="interface-startPlanStore"></a>
+
+**`startPlanStore`** · `packages/agent-factory/src/task/core-test-kit.ts:741-743` · function · ×1 files · ×1 uses
+
+```ts
+export async function startPlanStore(repo: string): Promise<PlanState>
+```
+
+A plan store of `repo` (its own brainstorm) as the approval creates it, without its plan record.
 
 <a id="interface-stateEntry"></a>
 
@@ -537,16 +548,6 @@ export const spec
 ```
 
 A wave task as `waves.start` and `waves.add` take it.
-
-<a id="interface-startPlanStore"></a>
-
-**`startPlanStore`** · `packages/agent-factory/src/task/core-test-kit.ts:741-743` · function · ×0 files · ×0 uses
-
-```ts
-export async function startPlanStore(repo: string): Promise<PlanState>
-```
-
-A plan store of `repo` (its own brainstorm) as the approval creates it, without its plan record.
 
 <a id="interface-startTask"></a>
 

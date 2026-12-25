@@ -1,0 +1,118 @@
+# `packages/agent-factory/src/central/fork.ts`
+
+Creates and removes central branches (contract central-branch): `forkCentral` and `cleanUpCentral`, for every kind.
+
+## Directory
+
+- [`packages/agent-factory/src/central/`](../central.md)
+
+## Imports
+
+- [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
+- [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/central/central.ts`](central.ts.md)
+- [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
+- [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
+- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/src/central/central-test-kit.ts`](central-test-kit.ts.md)
+- [`packages/agent-factory/src/central/central.ts`](central.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`cleanUpCentral`](#interface-cleanUpCentral) | function | ×5 | ×4 | Frees the central worktree and deletes the branch, unless the target lacks commits of it (`isBranchKept`). | `packages/agent-factory/src/central/fork.ts:123-140` |
+| [`forkCentral`](#interface-forkCentral) | function | ×4 | ×3 | Creates the branch at `base`, with its worktree, and runs `record` on it; answers what `record` does, else the branch. | `packages/agent-factory/src/central/fork.ts:57` |
+| [`removeLeftover`](#interface-removeLeftover) | function | ×3 | ×2 | Cleans up what a cut-off fork left under the name of a new central branch; `refused` when it holds work its target… | `packages/agent-factory/src/central/fork.ts:150-154` |
+| [`detachOrphanedBranch`](#interface-detachOrphanedBranch) | function | ×2 | ×1 | Detaches HEAD in the pi-slot folder that has `branch` checked out while no live process holds its lease (a wave runner… | `packages/agent-factory/src/central/fork.ts:212-226` |
+| [`isHeldByTarget`](#interface-isHeldByTarget) | function | ×2 | ×1 | Whether the target holds `commit` and every commit before it; a deleted target holds none. | `packages/agent-factory/src/central/fork.ts:157-159` |
+| [`CentralFork`](#interface-CentralFork) | interface | ×1 | ×1 | The central branch to create; whether it gets a worktree says `rules.checkout`. | `packages/agent-factory/src/central/fork.ts:27-33` |
+| [`CentralCleanUp`](#interface-CentralCleanUp) | interface | ×0 | ×0 |  | `packages/agent-factory/src/central/fork.ts:35-40` |
+| [`CleanUpOptions`](#interface-CleanUpOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/central/fork.ts:42-47` |
+
+<a id="interface-cleanUpCentral"></a>
+
+**`cleanUpCentral`** · `packages/agent-factory/src/central/fork.ts:123-140` · function · ×5 files · ×4 uses
+
+```ts
+export async function cleanUpCentral(central: CentralBranch, options: CleanUpOptions = {}): Promise<CentralCleanUp>
+```
+
+Frees the central worktree and deletes the branch, unless the target lacks commits of it (`isBranchKept`).
+- Idempotent: what is gone already is no failure
+- Uncommitted changes that git does not ignore are committed first, or `refused` with everything left as it was
+- A worktree outside the pool stays with a branch that is kept
+- Finds the worktree itself, so `central.worktree` may be null for what a cut-off fork left
+
+<a id="interface-forkCentral"></a>
+
+**`forkCentral`** · `packages/agent-factory/src/central/fork.ts:57` · function · ×4 files · ×3 uses
+
+```ts
+export async function forkCentral(fork: CentralFork): Promise<CentralBranch>
+```
+
+Creates the branch at `base`, with its worktree, and runs `record` on it; answers what `record` does, else the branch.
+- `refused` for a branch that exists, `not_found` for an unknown base, `busy` without a free pi-slot
+- A failure, also one of `record`, leaves neither branch nor worktree
+
+<a id="interface-removeLeftover"></a>
+
+**`removeLeftover`** · `packages/agent-factory/src/central/fork.ts:150-154` · function · ×3 files · ×2 uses
+
+```ts
+export async function removeLeftover(leftover: CentralBranch): Promise<void>
+```
+
+Cleans up what a cut-off fork left under the name of a new central branch; `refused` when it holds work its target lacks.
+
+<a id="interface-detachOrphanedBranch"></a>
+
+**`detachOrphanedBranch`** · `packages/agent-factory/src/central/fork.ts:212-226` · function · ×2 files · ×1 uses
+
+```ts
+export async function detachOrphanedBranch(repo: string, branch: string): Promise<void>
+```
+
+Detaches HEAD in the pi-slot folder that has `branch` checked out while no live process holds its lease (a wave
+runner died holding its review folder), so `git branch -D` may delete the branch.
+
+<a id="interface-isHeldByTarget"></a>
+
+**`isHeldByTarget`** · `packages/agent-factory/src/central/fork.ts:157-159` · function · ×2 files · ×1 uses
+
+```ts
+export async function isHeldByTarget({ repo, target }: Pick<CentralBranch, "repo" | "target">, commit: string): Promise<boolean>
+```
+
+Whether the target holds `commit` and every commit before it; a deleted target holds none.
+
+<a id="interface-CentralFork"></a>
+
+**`CentralFork`** · `packages/agent-factory/src/central/fork.ts:27-33` · interface · ×1 files · ×1 uses
+
+```ts
+export interface CentralFork extends Omit<CentralBranch, "worktree">
+```
+
+The central branch to create; whether it gets a worktree says `rules.checkout`.
+
+<a id="interface-CentralCleanUp"></a>
+
+**`CentralCleanUp`** · `packages/agent-factory/src/central/fork.ts:35-40` · interface · ×0 files · ×0 uses
+
+```ts
+export interface CentralCleanUp
+```
+
+<a id="interface-CleanUpOptions"></a>
+
+**`CleanUpOptions`** · `packages/agent-factory/src/central/fork.ts:42-47` · interface · ×0 files · ×0 uses
+
+```ts
+export interface CleanUpOptions
+```

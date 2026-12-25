@@ -3,7 +3,7 @@
  * wave's own directory (`orchestratorHome`), with the map of its goal (`goalMap`): the index with files ends its system
  * prompt, the full views of the directories the goal names go into the brief; resumed for every turn on that wave. The
  * wave's runner calls its turns one after another; the sessions of a plan's waves run side by side, each turn in a reading folder
- * of its own at the wave branch's tip as the turn starts (detached), released at the turn's end.
+ * of its own at the tip of the wave's central branch as the turn starts (detached), released at the turn's end.
  * - Launched like the reviewer (`withRoleSlot`, `runRoleChild`): its tools and read-only guard come from `pi/reviewer-tool.ts`,
  *   switched by `ORCHESTRATOR_PLAN_ENV`; a folder it changed is put back and its turn is void; its folder links the
  *   wave's cross-repository dependencies (`waveSlotDependencies`)
@@ -24,7 +24,7 @@
  *   text, so it decides knowing all of it: the supervisor's messages (`untoldMessages`), the changes of the contracts its
  *   wave lists (`untoldContractChanges`, never its own writes), the handoffs of its coders who finished
  *   (`untoldTaskHandoffs`, contract coder-handoffs: once the coder's report holds one, while its gates and review still
- *   run) and its branch's syncs (`untoldSyncMessages`, contract target-sync; a silent sync has none); a turn that ran to
+ *   run) and its central branch's syncs (`untoldSyncMessages`, contract target-sync; a silent sync has none); a turn that ran to
  *   its end records all of them told in one `told` event, one cut short or failed gives them again
  * - A coder's question in an orchestrated wave is a turn too (`answerQuestion`): the orchestrator answers it itself with
  *   `tasks.message` to the asking task, or passes it on with `ask_supervisor`; its reply text reaches nobody, and the
@@ -174,7 +174,7 @@ async function stackLines(fold: WaveFold): Promise<string[]> {
   const notMerged = earlierWaves.filter((earlier) => earlier.stage !== "merged");
   if (notMerged.length === 0) return [];
   const tags = notMerged.map((earlier) => earlier.tag).join(", ");
-  return [`Its branch starts on a stack commit holding the changes of the waves ${tags}, not merged yet: their code is in its files, not in its history (git log shows one stack commit, none of their commits).`];
+  return [`Its central branch starts on a stack commit holding the changes of the waves ${tags}, not merged yet: their code is in its files, not in its history (git log shows one stack commit, none of their commits).`];
 }
 
 /** The free pi-slots now. */
@@ -231,7 +231,7 @@ async function orchestratingBrief(fold: WaveFold & { plan: string }, folder: str
   const header = [
     `# Wave ${fold.tag}: ${fold.title}`,
     "",
-    `The code is in ${folder} (the wave's branch, read only). The memory store ${fold.plan} is the plan's (contracts, run/); the map is the repository's: its index with files is in your system prompt, the full views of the directories your goal names follow the goal, map_read reads any other directory or file.`,
+    `The code is in ${folder} (the wave's central branch, read only). The memory store ${fold.plan} is the plan's (contracts, run/); the map is the repository's: its index with files is in your system prompt, the full views of the directories your goal names follow the goal, map_read reads any other directory or file.`,
     ...(await waveContractLines(fold)),
     ...(await stackLines(fold)),
   ];
@@ -309,7 +309,7 @@ function sinceLastTurn({ messages, contractChanges, handoffs, syncMessages, isEm
     ...messages.map(({ at, text, question }) => ({ at, title: "Message of the supervisor", text: question === null ? text : `To your question "${question}": ${text}` })),
     ...contractChanges.map((event) => ({ at: event.at, title: "Contract change", text: contractNote(event.name, event.changes ?? []) })),
     ...handoffs.map(({ at, key, title, handoff }) => ({ at, title: `Handoff of ${key}: ${title}`, text: handoff })),
-    ...syncMessages.map(({ at, message }) => ({ at, title: "Sync of the wave branch", text: message })),
+    ...syncMessages.map(({ at, message }) => ({ at, title: "Sync of the wave's central branch", text: message })),
   ].toSorted((left, right) => Date.parse(left.at) - Date.parse(right.at));
   return [SINCE_HEADING, "", ...items.map(({ at, title, text }) => `### ${at.slice(11, 16)} UTC, ${title}\n\n${text}\n`), "## This turn", ""];
 }
@@ -378,7 +378,7 @@ async function orchestratorAgent(fold: WaveFold): Promise<AgentLaunch> {
 }
 
 /**
- * One turn of the wave's orchestrator in its session, in a reading folder at the wave branch's tip; `prompt` gets the session's
+ * One turn of the wave's orchestrator in its session, in a reading folder at the tip of the wave's central branch; `prompt` gets the session's
  * folder and the map of the goal at the wave's base; `questionTask`: the task whose coder's question it answers; `subject`:
  * what it works on, recorded in its `orchestrator_launch`; `handoff`: how it ends on a thread, absent: with the closing.
  * Null when cut short.
@@ -481,7 +481,7 @@ export async function ruleOn(fold: WaveFold & { plan: string }, task: { id: stri
 }
 
 /**
- * The orchestrator's turn on the messages, contract changes, coders' handoffs and branch syncs its building wave was not told:
+ * The orchestrator's turn on the messages, contract changes, coders' handoffs and central branch syncs its building wave was not told:
  * `reason` says what woke it (`relayReason`); it passes each change on to the coders it affects and acts on each handoff and sync. A closing it ends with is recorded as an
  * `orchestrated` event, so the report reads the closing after the plan changed. True: ran to its end (told recorded);
  * false: its pi failed; null: cut short.

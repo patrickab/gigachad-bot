@@ -1,7 +1,7 @@
 /**
  * The merge step of a passed task or wave: commit, bring the target in, merge gates, then the target's guarded move
  * (`moveBranch`: under the merge lock, the fast-forward where the target is checked out, else a compare-and-swap
- * `update-ref`). A plan's sync of its central branch (`plan-store.ts`) moves that branch the same way.
+ * `update-ref`). A sync of a central branch (`central/sync.ts`) moves that branch the same way.
  * - `integrateTarget` brings the target in, here and before a wave's review: a branch holding the target lands as it is;
  *   one with merge commits of its own gets a moved target merged in (`mergeCommit`, as the plan's sync), never rebased:
  *   a rebase drops the merges and their resolved conflicts return. Any other branch is rebased
@@ -23,7 +23,7 @@
  *   naming them (`checkoutCollides`): a plan's landing waits on it, other callers fail as on any refused move; a target
  *   that moved on each of the `MERGE_ATTEMPTS` is a `failed` result marked `movedEveryAttempt`
  * - Stale notes are checked after each rebase, before the merge gates (contract map-notes), unless `ignoreStaleNotes`
- *   (a workspace's landing); a throw of that check fails the merge
+ *   (a central branch's landing, `central/land.ts`); a throw of that check fails the merge
  * - No change whose added lines hold a merge's conflict markers lands (`conflict_markers`), whoever made the merge
  * - No git step leaves a checkout half merged: uncommitted changes that do not apply back after a move or a rebase
  *   reset the checkout to its commit before the step, the changes restored, no stash entry left; the step fails
@@ -32,10 +32,10 @@
  * - The factory's own commits run no commit hooks and are not signed (`--no-verify --no-gpg-sign`)
  * - Its gate runs are recorded for `recordAs`; a landed merge of a task (`recordAs.taskId` set) records one merge fact
  *   (contract run-facts) with the per-file lines of the one numstat its changed files come from
- * - A landing on the repository's target (`renderFailed` set: a plan's landing, a task outside a wave) gets the module
- *   map rendered into its commit (`renderInto`) after its merge gates passed, before the target fast-forwards; it
- *   adds only rendered pages, so no gate runs again. The merged branch follows its render only once that landed
- *   (`followRender`), a failed render lands without it.
+ * - A landing on the repository's target (`renderFailed` set: a plan's landing, a wave's or workspace's on the
+ *   default branch, a task outside a wave) gets the module map rendered into its commit (`renderInto`) after its merge
+ *   gates passed, before the target fast-forwards; it adds only rendered pages, so no gate runs again. The
+ *   merged branch follows its render only once that landed (`followRender`), a failed render lands without it.
  * - A landing given `changelog` gets it into its commit's `CHANGELOG.md` the same way where `factory.yaml` says `changelog: true`,
  *   and always into the repository's changelog log once it landed (a process that dies in between leaves it out of the log)
  *   With `keepCommits` the render is a child commit, so the pinned tip stays reachable; else it replaces the tip
@@ -134,13 +134,13 @@ export interface MergeInput {
   config: FactoryConfig;
   /** Called with the intent right before the merge's irreversible step, which waits for it. */
   intent: (data: MergeIntentData) => void | Promise<void>;
-  /** Land whatever the map's notes say: a workspace's outside agent has no map tools to refresh them. */
+  /** Land whatever the map's notes say (a central branch's landing, `central/land.ts` says why). */
   ignoreStaleNotes?: boolean;
   /** Called with what the merge does next. */
   status?: (text: string) => void;
   /** The merge commit's message. Default: the task title. */
   message?: CommitMessage;
-  /** Merge the branch's commits as they are: no commit, no squash, the worktree must be clean (a wave's branch). */
+  /** Merge the branch's commits as they are: no commit, no squash, the worktree must be clean (a wave's central branch). */
   asIs?: boolean;
   /** Merge a moved target in, never rebase: every commit of the branch stays reachable from the target (a plan's landing). */
   keepCommits?: boolean;
@@ -218,7 +218,7 @@ async function staleNotesOfChange(exec: Exec, root: string, onto: string, head: 
   return staleNotes(root, changed, { store: await repoStoreName(root), commit: head });
 }
 
-/** Commits the task's worktree (`commitWorktree`) and squashes its branch onto its base (`squashOntoBase`). */
+/** Commits the task worktree (`commitWorktree`) and squashes its branch onto its base (`squashOntoBase`). */
 export async function prepareTaskBranch(exec: Exec, root: string, task: MergedTask, protectedGlobs: string[], message = task.title): Promise<void> {
   await commitWorktree(exec, root, message, protectedGlobs);
   await squashOntoBase(exec, root, task, message);

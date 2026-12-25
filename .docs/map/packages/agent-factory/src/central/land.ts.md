@@ -1,0 +1,99 @@
+# `packages/agent-factory/src/central/land.ts`
+
+Lands a central branch on its target (contract central-branch) through `mergeTask` of `task/merge.ts`, and does what…
+
+## Directory
+
+- [`packages/agent-factory/src/central/`](../central.md)
+
+## Imports
+
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
+- [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
+- [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/central/central.ts`](central.ts.md)
+- [`packages/agent-factory/src/central/sync.ts`](sync.ts.md)
+- [`packages/agent-factory/src/task/commitmsg.ts`](../task/commitmsg.ts.md)
+- [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
+- [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
+- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
+- [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/src/central/central-test-kit.ts`](central-test-kit.ts.md)
+- [`packages/agent-factory/src/central/central.ts`](central.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`followLanding`](#interface-followLanding) | function | ×4 | ×3 | What follows the landing of `central` at `commit`, once the kind recorded it. Answers what the push did; null when… | `packages/agent-factory/src/central/land.ts:144-155` |
+| [`landCentral`](#interface-landCentral) | function | ×4 | ×3 | Lands `central` on its target. | `packages/agent-factory/src/central/land.ts:67-95` |
+| [`isPublished`](#interface-isPublished) | function | ×3 | ×2 | Whether a landing of the central branch is followed by the push and `hooks.after_land` (`rules.publishesOn`). | `packages/agent-factory/src/central/land.ts:158-160` |
+| [`CentralLanding`](#interface-CentralLanding) | interface | ×1 | ×1 | What a kind supplies for one landing. | `packages/agent-factory/src/central/land.ts:26-58` |
+| [`LandingFollowUp`](#interface-LandingFollowUp) | interface | ×0 | ×0 | Whom the landing belongs to, for `hooks.after_land` and the notice of its end. | `packages/agent-factory/src/central/land.ts:131-138` |
+| [`LandingOutcome`](#interface-LandingOutcome) | interface | ×0 | ×0 | How a landing ended: as a merge does (`MergeResult`), `merged` with the commit the target moved to. | `packages/agent-factory/src/central/land.ts:61-64` |
+
+<a id="interface-followLanding"></a>
+
+**`followLanding`** · `packages/agent-factory/src/central/land.ts:144-155` · function · ×4 files · ×3 uses
+
+```ts
+export async function followLanding(central: CentralBranch, commit: string, { config, env, plan = null, origin = null }: LandingFollowUp): Promise<PushOutcome | null>
+```
+
+What follows the landing of `central` at `commit`, once the kind recorded it. Answers what the push did; null when
+nothing was to be pushed. Throws when the hook does not start; the landing stands.
+
+<a id="interface-landCentral"></a>
+
+**`landCentral`** · `packages/agent-factory/src/central/land.ts:67-95` · function · ×4 files · ×3 uses
+
+```ts
+export async function landCentral(central: CentralBranch, landing: CentralLanding): Promise<LandingOutcome>
+```
+
+Lands `central` on its target.
+
+<a id="interface-isPublished"></a>
+
+**`isPublished`** · `packages/agent-factory/src/central/land.ts:158-160` · function · ×3 files · ×2 uses
+
+```ts
+export async function isPublished(central: CentralBranch): Promise<boolean>
+```
+
+Whether a landing of the central branch is followed by the push and `hooks.after_land` (`rules.publishesOn`).
+
+<a id="interface-CentralLanding"></a>
+
+**`CentralLanding`** · `packages/agent-factory/src/central/land.ts:26-58` · interface · ×1 files · ×1 uses
+
+```ts
+export interface CentralLanding
+```
+
+What a kind supplies for one landing.
+
+<a id="interface-LandingFollowUp"></a>
+
+**`LandingFollowUp`** · `packages/agent-factory/src/central/land.ts:131-138` · interface · ×0 files · ×0 uses
+
+```ts
+export interface LandingFollowUp
+```
+
+Whom the landing belongs to, for `hooks.after_land` and the notice of its end.
+
+<a id="interface-LandingOutcome"></a>
+
+**`LandingOutcome`** · `packages/agent-factory/src/central/land.ts:61-64` · interface · ×0 files · ×0 uses
+
+```ts
+export interface LandingOutcome
+```
+
+How a landing ended: as a merge does (`MergeResult`), `merged` with the commit the target moved to.

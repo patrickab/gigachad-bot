@@ -1,7 +1,7 @@
 /** `waves.retry` and the automatic retry (`wave-retry.ts`): which blocked waves run again. */
 import { expect } from "bun:test";
 import type { WaveReason, WaveStage } from "../answers.ts";
-import type { ProofState } from "./gates-prove.ts";
+import type { ProofState } from "../central/central.ts";
 import { callAction } from "../core.ts";
 import { expectError, git } from "../task/core-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";

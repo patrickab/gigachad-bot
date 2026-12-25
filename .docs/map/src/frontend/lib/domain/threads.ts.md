@@ -60,6 +60,7 @@ Facts:
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../../features/pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/composerInput.ts`](../../features/pi/composerInput.ts.md)
 - [`src/frontend/features/pi/piModels.ts`](../../features/pi/piModels.ts.md)
+- [`src/frontend/features/pi/useThreadPreview.tsx`](../../features/pi/useThreadPreview.tsx.md)
 - [`src/frontend/features/pi/useThreadTurnActions.ts`](../../features/pi/useThreadTurnActions.ts.md)
 - [`src/frontend/features/pi/useWorkspacePreview.ts`](../../features/pi/useWorkspacePreview.ts.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../../features/threads/SecretRequestCard.tsx.md)
@@ -94,7 +95,7 @@ Facts:
 | [`ThreadImage`](#interface-ThreadImage) | interface | ×6 | ×9 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:251-254` |
 | [`NestedToolCall`](#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:267-275` |
 | [`PendingMessage`](#interface-PendingMessage) | type | ×5 | ×7 | A message sent as `steer` or `queue` (a follow-up) that the harness has not read yet. | `src/frontend/lib/domain/threads.ts:167` |
-| [`ThreadId`](#interface-ThreadId) | type | ×5 | ×48 |  | `src/frontend/lib/domain/threads.ts:22` |
+| [`ThreadId`](#interface-ThreadId) | type | ×5 | ×50 |  | `src/frontend/lib/domain/threads.ts:22` |
 | [`UiPart`](#interface-UiPart) | type | ×5 | ×13 | Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). `toolCallId`… | `src/frontend/lib/domain/threads.ts:332` |
 | [`Checkpoint`](#interface-Checkpoint) | type | ×4 | ×8 | The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. | `src/frontend/lib/domain/threads.ts:190` |
 | [`OpenSecretRequest`](#interface-OpenSecretRequest) | type | ×4 | ×5 | A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the… | `src/frontend/lib/domain/threads.ts:392` |
@@ -102,7 +103,7 @@ Facts:
 | [`ThreadStatus`](#interface-ThreadStatus) | type | ×4 | ×8 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:248` |
 | [`ThreadUsage`](#interface-ThreadUsage) | type | ×4 | ×9 | The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none. | `src/frontend/lib/domain/threads.ts:193` |
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×4 | ×12 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:365` |
-| [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | type | ×4 | ×9 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:362` |
+| [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | type | ×4 | ×11 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:362` |
 | [`ToolStatusLine`](#interface-ToolStatusLine) | type | ×4 | ×7 | A tool server's status line set now on a thread (`GET /threads/{id}/tool-status`); a cleared line is absent. | `src/frontend/lib/domain/threads.ts:173` |
 | [`TurnId`](#interface-TurnId) | type | ×4 | ×11 |  | `src/frontend/lib/domain/threads.ts:23` |
 | [`modelRefFor`](#interface-modelRefFor) | function | ×4 | ×6 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:405-408` |
@@ -115,6 +116,7 @@ Facts:
 | [`ThreadCommand`](#interface-ThreadCommand) | type | ×3 | ×2 | Narrowed: the schema allows a null `description`, the command menu expects text. | `src/frontend/lib/domain/threads.ts:350` |
 | [`ThreadContextFold`](#interface-ThreadContextFold) | type | ×3 | ×2 | A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. | `src/frontend/lib/domain/threads.ts:286-297` |
 | [`ThreadSearchResult`](#interface-ThreadSearchResult) | type | ×3 | ×3 | Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. | `src/frontend/lib/domain/threads.ts:346` |
+| [`WorkspacePreview`](#interface-WorkspacePreview) | type | ×3 | ×5 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:368` |
 | [`Cursor`](#interface-Cursor) | type | ×2 | ×1 | Opaque resume point of an event stream: subscribing with it replays every event after it. | `src/frontend/lib/domain/threads.ts:27` |
 | [`DialogRequest`](#interface-DialogRequest) | type | ×2 | ×2 | `kind` input covers Pi's editor dialog too (`multiline`). | `src/frontend/lib/domain/threads.ts:199-209` |
 | [`ImageRef`](#interface-ImageRef) | interface | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:94-97` |
@@ -129,7 +131,6 @@ Facts:
 | [`TranscriptItem`](#interface-TranscriptItem) | type | ×2 | ×6 |  | `src/frontend/lib/domain/threads.ts:143-164` |
 | [`WIDGET_ERROR_UI_PART_TOOL`](#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:493` |
 | [`WIDGET_UI_PART_TOOL`](#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose UI-only parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:478` |
-| [`WorkspacePreview`](#interface-WorkspacePreview) | type | ×2 | ×4 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:368` |
 | [`codemodeScriptOf`](#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:575-578` |
 | [`filePreviewOf`](#interface-filePreviewOf) | function | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:487-491` |
 | [`firstNamedModel`](#interface-firstNamedModel) | function | ×2 | ×2 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:417-419` |
@@ -296,7 +297,7 @@ A message sent as `steer` or `queue` (a follow-up) that the harness has not read
 
 <a id="interface-ThreadId"></a>
 
-**`ThreadId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×5 files · ×48 uses
+**`ThreadId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×5 files · ×50 uses
 
 ```ts
 export type ThreadId
@@ -375,7 +376,7 @@ The factory workspace a thread works in: its branch, folder and state, the confl
 
 <a id="interface-ThreadWorkspaceState"></a>
 
-**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:362` · type · ×4 files · ×9 uses
+**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:362` · type · ×4 files · ×11 uses
 
 ```ts
 export type ThreadWorkspaceState
@@ -492,6 +493,16 @@ export type ThreadSearchResult
 ```
 
 Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one.
+
+<a id="interface-WorkspacePreview"></a>
+
+**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:368` · type · ×3 files · ×5 uses
+
+```ts
+export type WorkspacePreview
+```
+
+A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the whole window.
 
 <a id="interface-Cursor"></a>
 
@@ -618,16 +629,6 @@ export const WIDGET_UI_PART_TOOL
 ```
 
 The tool whose UI-only parts are widgets: HTML pages the agent shows the user.
-
-<a id="interface-WorkspacePreview"></a>
-
-**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:368` · type · ×2 files · ×4 uses
-
-```ts
-export type WorkspacePreview
-```
-
-A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the whole window.
 
 <a id="interface-codemodeScriptOf"></a>
 

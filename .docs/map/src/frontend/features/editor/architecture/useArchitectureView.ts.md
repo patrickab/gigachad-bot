@@ -16,6 +16,7 @@ Provides:
 Invariants:
 - Writes sent through this hook run one after another per project, across all its architecture windows on the page
 - The optimistic graph is cleared only when this window's queue is empty, so an earlier answer never wipes a later edit
+- The optimistic graph is drawn instead of the server's view and the drafts, so an edit without operations has to update it too while it is set, or a new draft stays invisible until the write ends
 - An edit is compared with the graph the user saw, so a frame's automatic growth itself is not saved as a change
 
 State:

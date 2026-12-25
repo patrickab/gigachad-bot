@@ -18,17 +18,18 @@ import { errorText, isRecord, outputTail } from "./util.ts";
 export interface FactoryConfig {
   /**
    * `after_create`: once, in a new task worktree (`launch.ts`). `after_land`: detached, in the main checkout once
-   * per fast-forward of a target: a plan's landing (`plans.finish`) and a lone task's merge (`land-hook.ts`).
+   * per fast-forward of a target: a plan's landing (`plans.finish`), a wave's or workspace's on the default branch and
+   * a lone task's merge (`land-hook.ts`).
    */
   hooks: { after_create: string[][]; after_merge: string[][]; after_land: string[][] };
   /**
-   * After every coder turn: cheap checks (lint, types). On a workspace's uncommitted worktree before it lands: what they
-   * repair there lands with the change, a failure refuses nothing.
+   * After every coder turn: cheap checks (lint, types). On a workspace's uncommitted central worktree before it
+   * lands: what they repair there lands with the change, a failure refuses nothing.
    */
   gates: string[][];
   /**
    * In the merge queue, on the branch rebased onto the target, before the fast-forward: the tests. `gates` when unset.
-   * A wave runs them once on its rebased branch after its review approved, a task outside a wave at its merge.
+   * A wave runs them once on its rebased central branch after its review approved, a task outside a wave at its merge.
    */
   merge_gates: string[][];
   /**
@@ -45,7 +46,7 @@ export interface FactoryConfig {
   /** Whether a landing on the target adds its entry to the committed `CHANGELOG.md` (`merge.ts`) and an agent turn may be spent on writing it; the changelog's log gets an entry either way. */
   changelog: boolean;
   /**
-   * Whether a wave's task merges into its wave's branch with `gates` + `task_gates`; `false`: `task_gates` only, since
+   * Whether a wave's task merges into the wave's central branch with `gates` + `task_gates`; `false`: `task_gates` only, since
    * its rounds ran `gates` and the wave runs `merge_gates` before it lands. A task outside a wave keeps both.
    * A workspace's landing is refused by `task_gates` only with `false`, by `gates` too with `true` or without `task_gates`.
    */

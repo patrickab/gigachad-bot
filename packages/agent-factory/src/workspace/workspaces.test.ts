@@ -204,6 +204,18 @@ test("a folder belongs to the workspace that still works in it, not to a landed 
   expect(await workspaceOfRoot(path)).toMatchObject({ state: "landed", path });
 });
 
+test("a folder belongs to the workspace its slot is pinned to, not to one still landing whose release was cut short after the unpin", async () => {
+  const repo = await registeredRepo();
+  const [first, second] = [await open(repo), await open(repo)];
+  // Each record is the stale one once and both are written in the same order: the order of the folder's files decides nothing.
+  for (const [stale, working] of [[first, second], [second, first]] as const) {
+    for (const { id } of [first, second]) {
+      await updateWorkspace(id, (record) => ({ ...record, path: working.path, state: id === stale.id ? "landing" : "open" }));
+    }
+    expect((await workspaceOfRoot(working.path!))?.id).toBe(working.id);
+  }
+});
+
 test("releasing a landed workspace whose folder another one took since commits nothing of the other's work", async () => {
   const repo = await registeredRepo();
   const landed = await open(repo);

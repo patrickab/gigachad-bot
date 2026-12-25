@@ -5,7 +5,7 @@
  * - Each step throws the task's `refusal` (`task-views.ts`) for its action before it acts
  * - `cancelTask` stops a live runner first: two Pi processes never share a session; a wave's pending task is dropped
  *   in its wave's log instead (`cancelPendingWaveTask`)
- * - A task outside a wave never targets an open wave's branch (invariant 13, `startLoneTask`)
+ * - A task outside a wave never targets an open wave's central branch (invariant 13, `startLoneTask`)
  * - `messageTask` is the checked step; `launch.ts`' `messageTask` (imported as `deliverMessage`) only delivers
  * - A message of a sender opens with its sender line; a supervisor's message to a task of an orchestrated wave is also
  *   a `message` event of the wave, so its orchestrator is told it. The factory's own deliveries carry no sender
@@ -153,10 +153,10 @@ export async function cancelTask(record: TaskRecord, env: RunnerEnv | undefined)
 }
 
 /**
- * Refuses a task outside a wave whose target is the branch of a wave not merged or cancelled (invariant 13): the wave
+ * Refuses a task outside a wave whose target is the central branch of a wave not merged or cancelled (invariant 13): the wave
  * would neither wait for it nor watch it, and its gates and reviewer would see a change none of its tasks made.
  */
-export async function requireNoOpenWaveBranch(repo: string, target: string): Promise<void> {
+export async function requireNoOpenWaveCentral(repo: string, target: string): Promise<void> {
   for (const file of await listWaves({ repo, scope: "open" })) {
     const { stage, id, branch } = file.fold;
     if (branch !== target) continue;
@@ -288,8 +288,8 @@ export async function startLoneTask({
   // DECISION GATE: Task coder model: factory, from the resolved settings' coder tiers; the supervisor's per-call tier and thinking level
   await requireModels({ coder: resolved.models[taskCoderTier(resolved, role ?? "coder", tier)] });
   const target = givenTarget ?? (await checkedOutBranch(runCommand, cwd));
-  await requireNoOpenWaveBranch(repo, target);
+  await requireNoOpenWaveCentral(repo, target);
   // Again once the branch exists: a wave declared on the branch meanwhile (a racing `waves.start`) wins.
-  const beforeRecord = (branch: string) => requireNoOpenWaveBranch(repo, branch);
+  const beforeRecord = (branch: string) => requireNoOpenWaveCentral(repo, branch);
   return taskView(await launchTask({ ...input, target, beforeRecord }));
 }

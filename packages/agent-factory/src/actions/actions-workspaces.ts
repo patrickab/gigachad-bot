@@ -10,7 +10,7 @@
 import { bool, opt, str } from "@earendil-works/pi-schema";
 import { ANSWER_VERSIONS, type WorkspacesListAnswer } from "../answers.ts";
 import { short } from "../base/util.ts";
-import { pokeDependents } from "../task/target-moved.ts";
+import { targetMoved } from "../central/central.ts";
 import { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS } from "../task/commitmsg.ts";
 import { workspaceCard, workspaceSyncCard, workspacesCard } from "../views/cards.ts";
 import { resumeWorkspaceJob, startLand } from "../workspace/workspace-land.ts";
@@ -21,7 +21,7 @@ import {
   listWorkspaces,
   openWorkspace,
   releaseWorkspace,
-  renameWorkspaceBranch,
+  renameCentralBranch,
   storeChangelog,
   storeCommitMessage,
   updateWorkspace,
@@ -102,7 +102,7 @@ export const WORKSPACES = namespace({
       view: (answer) => workspacesCard(answer),
     }),
     "workspaces.sync": action({
-      summary: "Merge the target's green commits into the workspace's worktree",
+      summary: "Merge the target's green commits into the workspace's central worktree",
       help: [
         "- Call it at the agent's turn boundary, never while its tool runs. A session with the factory's Pi extension is also synced without it: at its steps, and at rest once the target moved",
         "- A merge, never a rebase; uncommitted work kept; a file both sides changed holds conflict markers, listed in `conflict` (state conflict)",
@@ -125,7 +125,7 @@ export const WORKSPACES = namespace({
       mutates: true,
       run: async (params, { cwd, env }) => {
         const repo = await primaryOf(params.repo, cwd);
-        await pokeDependents(repo, params.target, env);
+        await targetMoved(repo, params.target, env);
         return { repo, target: params.target };
       },
     }),
@@ -159,7 +159,7 @@ export const WORKSPACES = namespace({
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} ${workspace.state === "reviewing" ? "under review" : "is still approved"}`),
     }),
     "workspaces.rename": action({
-      summary: "Rename the workspace's branch so it says what the work is about",
+      summary: "Rename the workspace's central branch so it says what the work is about",
       help: [
         "- `branch`: the new name, a valid branch name that does not exist yet; the worktree follows the rename",
         "- Answers the WorkspaceView with the new `branch`; the same name answers unchanged",
@@ -167,7 +167,7 @@ export const WORKSPACES = namespace({
       ].join("\n"),
       params: { id: WORKSPACE_ID, branch: str({ description: "The new branch name" }) },
       mutates: true,
-      run: async (params) => workspaceView(await renameWorkspaceBranch((await touchWorkspace(params.id)).id, params.branch.trim())),
+      run: async (params) => workspaceView(await renameCentralBranch((await touchWorkspace(params.id)).id, params.branch.trim())),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} renamed to ${workspace.branch}`),
     }),
     "workspaces.changelog": action({

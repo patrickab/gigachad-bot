@@ -5,9 +5,15 @@ The small coloured dot showing whether something is idle, working, waiting on th
 Provides:
 - One set of status meanings and colours for the places that use it; the plan tree's marks and the brainstorm's needs-you dot draw their own
 - A hollow variant that draws only the ring in the same colour
+- A large variant that marks a supervisor
+- An optional sign inside a dot, for places where colour alone must not tell the state
+
+Invariants:
+- The caller's `className` comes last in the merged classes, so that a size in it wins over the default and the large one
 
 Facts:
 - Hidden from screen readers: the state must also be given as text beside it
+- At its default size a sign inside is too small to read: give a larger size with it
 
 ## Directory
 

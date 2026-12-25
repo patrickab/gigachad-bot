@@ -9,7 +9,7 @@ import type { ExtensionContext, TurnEndEvent } from "@earendil-works/pi-coding-a
 import { callAction } from "../actions/namespaces.ts";
 import { registerRepo } from "../base/settings.ts";
 import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { syncDependents } from "../workspace/sync-dependents.ts";
+import { syncMovedTarget } from "../workspace/target-moved-runner.ts";
 import { landWorkspace } from "../workspace/workspace-land.ts";
 import { findWorkspace, isTurnRunning, updateWorkspace } from "../workspace/workspaces.ts";
 import { createWorkspaceSession } from "./workspace-session.ts";
@@ -40,14 +40,14 @@ test("a running turn keeps outside syncs away, syncs at its step, and lets them 
   await session.agentStart(ctx);
 
   commitTo(repo, "b.txt", "b\n");
-  await syncDependents(repo, "main", process.env);
+  await syncMovedTarget(repo, "main");
   expect(existsSync(join(path, "b.txt"))).toBe(false);
   expect(await session.turnEnd(stepEnd, ctx)).toBeUndefined();
   expect(existsSync(join(path, "b.txt"))).toBe(true);
 
   await session.rest();
   commitTo(repo, "c.txt", "c\n");
-  await syncDependents(repo, "main", process.env);
+  await syncMovedTarget(repo, "main");
   expect(existsSync(join(path, "c.txt"))).toBe(true);
 });
 

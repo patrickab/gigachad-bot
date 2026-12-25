@@ -14,6 +14,7 @@ Provides:
 - A node's direct links both ways, also to plans not shown
 - The plans a plan may still link to without closing a loop, and the link lines the factory accepts
 - Words and a tone for each state
+- What a card says of its node in finished words: state or phase, the most pressing issue or what runs or is waited for, progress and figures
 - The facts of each node: its agents, the roles at work and the issues on it or below it, its running parts, time, cost and progress
 - The number of shown plans per group: need the owner, blocked, running, waiting; each plan once
 
@@ -24,6 +25,7 @@ Invariants:
 - An ended node has no issues and hides those below it from its holders
 
 Facts:
+- With facts a node stuck only behind another reads as waiting, on its card and in the plan counts alike; without them the state alone decides, as it does for the bare words of a state
 - Finished and cancelled plans are hidden by default, except those a shown plan still to start links to directly
 - The count of ended plans is the same whether they are shown or hidden
 - A connection is drawn only when both of its cards are visible, and counts as moving while its source runs
@@ -32,7 +34,8 @@ Facts:
 - A link's reason is collapsed to one line, since each link is one line `<id>: <reason>`
 - The graph lists a plan's architect at the plan's waves; it is counted and listed at the plan
 - An agent without its role in the graph is in the agent count but not among the agents or roles
-- With facts a plan stuck only behind another plan counts as waiting; without them the state alone decides
+- A running plan's progress is a percentage of its tasks, since its specifications count only once whole waves are done
+- An ended node without a known end shows no run time
 
 ## Directory
 

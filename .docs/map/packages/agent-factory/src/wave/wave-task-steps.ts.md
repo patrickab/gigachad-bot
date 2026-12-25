@@ -88,7 +88,7 @@ Facts:
 | [`QueuedMessage`](#interface-QueuedMessage) | interface | ×0 | ×0 | What `tasks.message` answers for a wave's pending task: its message is queued until the task starts. | `packages/agent-factory/src/wave/wave-task-steps.ts:215-219` |
 | [`pokeWaveOf`](#interface-pokeWaveOf) | function | ×0 | ×0 | After a task of a wave runs again (`tasks.retry`, `tasks.message`): a runner that rested sees it run, so a stuck wave… | `packages/agent-factory/src/wave/wave-task-steps.ts:176-178` |
 | [`requireAction`](#interface-requireAction) | function | ×0 | ×0 | Throws the task's refusal of `action`. | `packages/agent-factory/src/wave/wave-task-steps.ts:113-116` |
-| [`requireNoOpenWaveBranch`](#interface-requireNoOpenWaveBranch) | function | ×0 | ×0 | Refuses a task outside a wave whose target is the branch of a wave not merged or cancelled (invariant 13): the wave… | `packages/agent-factory/src/wave/wave-task-steps.ts:159-169` |
+| [`requireNoOpenWaveCentral`](#interface-requireNoOpenWaveCentral) | function | ×0 | ×0 | Refuses a task outside a wave whose target is the central branch of a wave not merged or cancelled (invariant 13): the… | `packages/agent-factory/src/wave/wave-task-steps.ts:159-169` |
 
 <a id="interface-findTask"></a>
 
@@ -322,13 +322,13 @@ export async function requireAction(record: TaskRecord, view: TaskView, action: 
 
 Throws the task's refusal of `action`.
 
-<a id="interface-requireNoOpenWaveBranch"></a>
+<a id="interface-requireNoOpenWaveCentral"></a>
 
-**`requireNoOpenWaveBranch`** · `packages/agent-factory/src/wave/wave-task-steps.ts:159-169` · function · ×0 files · ×0 uses
+**`requireNoOpenWaveCentral`** · `packages/agent-factory/src/wave/wave-task-steps.ts:159-169` · function · ×0 files · ×0 uses
 
 ```ts
-export async function requireNoOpenWaveBranch(repo: string, target: string): Promise<void>
+export async function requireNoOpenWaveCentral(repo: string, target: string): Promise<void>
 ```
 
-Refuses a task outside a wave whose target is the branch of a wave not merged or cancelled (invariant 13): the wave
+Refuses a task outside a wave whose target is the central branch of a wave not merged or cancelled (invariant 13): the wave
 would neither wait for it nor watch it, and its gates and reviewer would see a change none of its tasks made.

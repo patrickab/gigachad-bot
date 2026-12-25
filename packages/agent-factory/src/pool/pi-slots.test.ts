@@ -6,7 +6,7 @@ import { procStart } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { releaseApps, serveApp } from "./app-claims.ts";
 import { acquireSlot, lookPiSlots, pinnedSlot, pinSlot, unpinSlot, type PiSlot, type SlotLease, type SlotOwner } from "./pi-slots.ts";
-import { detachOrphanedBranch } from "../wave/wave-cancel.ts";
+import { detachOrphanedBranch } from "../central/central.ts";
 import { writeTask } from "../task/tasks.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 

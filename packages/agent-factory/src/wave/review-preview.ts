@@ -1,7 +1,7 @@
 /**
  * The running preview around a wave's final review, its one UI check (contracts review-preview, review-ui-checks,
  * review-scheduling): when the wave's change against its target touches a `review_preview.user_visible` path, `start`
- * runs before the review and `stop` after it, both in a prepared folder borrowed at the wave branch's reviewed commit
+ * runs before the review and `stop` after it, both in a prepared folder borrowed at the central branch's reviewed commit
  * for as long as the preview runs (`pool/borrowed-folder.ts`), never in the reviewer's own folder, which is bare; the
  * reviewer gets the browser values only while the preview is ready. Task reviews run none, and a review without a due UI check
  * borrows nothing.
@@ -151,7 +151,7 @@ export function previewInstruction(preview: PreviewState | null, uiChecks: reado
     return [`The wave's change is user-visible but its preview did not come up, so the browser tool is refused and its UI checks are recorded as not checked: ${oneLine(preview.reason)}`];
   }
   const checks = uiChecks.length === 0 ? ["No task of the wave names a ui test: check the change's user-visible behaviour."] : ["The wave's UI checks (in ui_checks under these names):", ...uiChecks.map((check) => `- ${check}`)];
-  return [`The wave's change is user-visible and the preview of the wave branch runs at ${preview.url}: run each UI check of the wave and exercise its user-visible behaviour there with the browser tool, and list each check in ui_checks.`, ...checks];
+  return [`The wave's change is user-visible and the preview of the wave's central branch runs at ${preview.url}: run each UI check of the wave and exercise its user-visible behaviour there with the browser tool, and list each check in ui_checks.`, ...checks];
 }
 
 /**

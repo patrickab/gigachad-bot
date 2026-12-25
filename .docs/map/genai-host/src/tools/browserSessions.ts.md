@@ -40,6 +40,7 @@ Facts:
 
 ## Imports
 
+- [`genai-host/src/machineScarcity.ts`](../machineScarcity.ts.md)
 - [`genai-host/src/tools/childEnv.ts`](childEnv.ts.md)
 - [`genai-host/src/tools/process.ts`](process.ts.md)
 
@@ -52,21 +53,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browserSessions`](#interface-browserSessions) | constant | ×2 | ×5 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:109-112` |
-| [`AgentBrowser`](#interface-AgentBrowser) | type | ×1 | ×3 | What the `browser` tool needs beyond the contract's seam. | `genai-host/src/tools/browserSessions.ts:66-74` |
-| [`BrowserCommandOutput`](#interface-BrowserCommandOutput) | type | ×1 | ×1 |  | `genai-host/src/tools/browserSessions.ts:60` |
-| [`parseJsonResponse`](#interface-parseJsonResponse) | function | ×1 | ×2 | The `data` of agent-browser's `--json` answer; throws with its `error` when it failed. | `genai-host/src/tools/browserSessions.ts:339-349` |
-| [`BrowserCommandRunner`](#interface-BrowserCommandRunner) | type | ×0 | ×0 | Runs agent-browser with `args` (everything after the binary name). | `genai-host/src/tools/browserSessions.ts:63` |
-| [`BrowserControl`](#interface-BrowserControl) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:26-33` |
-| [`BrowserSessions`](#interface-BrowserSessions) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:35-58` |
-| [`BrowserSessionsOptions`](#interface-BrowserSessionsOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:76-84` |
-| [`createBrowserSessions`](#interface-createBrowserSessions) | function | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:138-334` |
-| [`gpuSettings`](#interface-gpuSettings) | function | ×0 | ×0 | agent-browser's settings that let Chrome draw on the GPU; none where this user can open no render device. | `genai-host/src/tools/browserSessions.ts:115-127` |
-| [`scopedAgentBrowserRunner`](#interface-scopedAgentBrowserRunner) | function | ×0 | ×0 | Runs `binary` in its own scope of the browser slice where available, with the child allowlist plus agent-browser's… | `genai-host/src/tools/browserSessions.ts:130-136` |
+| [`browserSessions`](#interface-browserSessions) | constant | ×2 | ×5 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:119-123` |
+| [`AgentBrowser`](#interface-AgentBrowser) | type | ×1 | ×3 | What the `browser` tool needs beyond the contract's seam. | `genai-host/src/tools/browserSessions.ts:71-79` |
+| [`BrowserCommandOutput`](#interface-BrowserCommandOutput) | type | ×1 | ×1 |  | `genai-host/src/tools/browserSessions.ts:65` |
+| [`parseJsonResponse`](#interface-parseJsonResponse) | function | ×1 | ×2 | The `data` of agent-browser's `--json` answer; throws with its `error` when it failed. | `genai-host/src/tools/browserSessions.ts:375-385` |
+| [`BrowserCommandRunner`](#interface-BrowserCommandRunner) | type | ×0 | ×0 | Runs agent-browser with `args` (everything after the binary name). | `genai-host/src/tools/browserSessions.ts:68` |
+| [`BrowserControl`](#interface-BrowserControl) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:29-36` |
+| [`BrowserSessions`](#interface-BrowserSessions) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:38-63` |
+| [`BrowserSessionsOptions`](#interface-BrowserSessionsOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:81-93` |
+| [`createBrowserSessions`](#interface-createBrowserSessions) | function | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:149-370` |
+| [`gpuSettings`](#interface-gpuSettings) | function | ×0 | ×0 | agent-browser's settings that let Chrome draw on the GPU; none where this user can open no render device. | `genai-host/src/tools/browserSessions.ts:126-138` |
+| [`scopedAgentBrowserRunner`](#interface-scopedAgentBrowserRunner) | function | ×0 | ×0 | Runs `binary` in its own scope of the browser slice where available, with the child allowlist plus agent-browser's… | `genai-host/src/tools/browserSessions.ts:141-147` |
 
 <a id="interface-browserSessions"></a>
 
-**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:109-112` · constant · ×2 files · ×5 uses
+**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:119-123` · constant · ×2 files · ×5 uses
 
 ```ts
 export const browserSessions: AgentBrowser
@@ -76,7 +77,7 @@ Production instance, lazy: starts nothing until first used.
 
 <a id="interface-AgentBrowser"></a>
 
-**`AgentBrowser`** · `genai-host/src/tools/browserSessions.ts:66-74` · type · ×1 files · ×3 uses
+**`AgentBrowser`** · `genai-host/src/tools/browserSessions.ts:71-79` · type · ×1 files · ×3 uses
 
 ```ts
 export type AgentBrowser
@@ -86,7 +87,7 @@ What the `browser` tool needs beyond the contract's seam.
 
 <a id="interface-BrowserCommandOutput"></a>
 
-**`BrowserCommandOutput`** · `genai-host/src/tools/browserSessions.ts:60` · type · ×1 files · ×1 uses
+**`BrowserCommandOutput`** · `genai-host/src/tools/browserSessions.ts:65` · type · ×1 files · ×1 uses
 
 ```ts
 export type BrowserCommandOutput
@@ -94,7 +95,7 @@ export type BrowserCommandOutput
 
 <a id="interface-parseJsonResponse"></a>
 
-**`parseJsonResponse`** · `genai-host/src/tools/browserSessions.ts:339-349` · function · ×1 files · ×2 uses
+**`parseJsonResponse`** · `genai-host/src/tools/browserSessions.ts:375-385` · function · ×1 files · ×2 uses
 
 ```ts
 export function parseJsonResponse(output: BrowserCommandOutput, args: string[]): JsonResponseData
@@ -104,7 +105,7 @@ The `data` of agent-browser's `--json` answer; throws with its `error` when it f
 
 <a id="interface-BrowserCommandRunner"></a>
 
-**`BrowserCommandRunner`** · `genai-host/src/tools/browserSessions.ts:63` · type · ×0 files · ×0 uses
+**`BrowserCommandRunner`** · `genai-host/src/tools/browserSessions.ts:68` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserCommandRunner
@@ -114,7 +115,7 @@ Runs agent-browser with `args` (everything after the binary name).
 
 <a id="interface-BrowserControl"></a>
 
-**`BrowserControl`** · `genai-host/src/tools/browserSessions.ts:26-33` · type · ×0 files · ×0 uses
+**`BrowserControl`** · `genai-host/src/tools/browserSessions.ts:29-36` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserControl
@@ -122,7 +123,7 @@ export type BrowserControl
 
 <a id="interface-BrowserSessions"></a>
 
-**`BrowserSessions`** · `genai-host/src/tools/browserSessions.ts:35-58` · type · ×0 files · ×0 uses
+**`BrowserSessions`** · `genai-host/src/tools/browserSessions.ts:38-63` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserSessions
@@ -130,7 +131,7 @@ export type BrowserSessions
 
 <a id="interface-BrowserSessionsOptions"></a>
 
-**`BrowserSessionsOptions`** · `genai-host/src/tools/browserSessions.ts:76-84` · type · ×0 files · ×0 uses
+**`BrowserSessionsOptions`** · `genai-host/src/tools/browserSessions.ts:81-93` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserSessionsOptions
@@ -138,7 +139,7 @@ export type BrowserSessionsOptions
 
 <a id="interface-createBrowserSessions"></a>
 
-**`createBrowserSessions`** · `genai-host/src/tools/browserSessions.ts:138-334` · function · ×0 files · ×0 uses
+**`createBrowserSessions`** · `genai-host/src/tools/browserSessions.ts:149-370` · function · ×0 files · ×0 uses
 
 ```ts
 export function createBrowserSessions(options: BrowserSessionsOptions): AgentBrowser
@@ -146,7 +147,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
 
 <a id="interface-gpuSettings"></a>
 
-**`gpuSettings`** · `genai-host/src/tools/browserSessions.ts:115-127` · function · ×0 files · ×0 uses
+**`gpuSettings`** · `genai-host/src/tools/browserSessions.ts:126-138` · function · ×0 files · ×0 uses
 
 ```ts
 export function gpuSettings(deviceDirectory = GPU_DEVICE_DIRECTORY): Record<string, string>
@@ -156,7 +157,7 @@ agent-browser's settings that let Chrome draw on the GPU; none where this user c
 
 <a id="interface-scopedAgentBrowserRunner"></a>
 
-**`scopedAgentBrowserRunner`** · `genai-host/src/tools/browserSessions.ts:130-136` · function · ×0 files · ×0 uses
+**`scopedAgentBrowserRunner`** · `genai-host/src/tools/browserSessions.ts:141-147` · function · ×0 files · ×0 uses
 
 ```ts
 export function scopedAgentBrowserRunner(binary: string): BrowserCommandRunner

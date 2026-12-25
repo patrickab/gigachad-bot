@@ -19,7 +19,7 @@ This machine's settings for Python code: the values of `packages/machine-setting
 | [`MachineFileError`](#interface-MachineFileError) | class | ×3 | ×3 | The machine file is refused; the message names the file and, if one is at fault, the entry. | `src/lib/machine_settings.py:19-20` |
 | [`MachineSettingsUnavailable`](#interface-MachineSettingsUnavailable) | class | ×3 | ×3 | The reader itself failed, e.g. without `bun` on PATH: nothing is known about the machine file. | `src/lib/machine_settings.py:23-24` |
 | [`machine_settings`](#interface-machine_settings) | function | ×3 | ×3 | Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails. | `src/lib/machine_settings.py:45-54` |
-| [`MachineSettings`](#interface-MachineSettings) | class | ×1 | ×2 | The effective value of every entry; `packages/machine-settings/README.md` says what each means. | `src/lib/machine_settings.py:28-42` |
+| [`MachineSettings`](#interface-MachineSettings) | class | ×1 | ×3 | The effective value of every entry; `packages/machine-settings/README.md` says what each means. | `src/lib/machine_settings.py:28-42` |
 | [`READER`](#interface-READER) | constant | ×0 | ×0 |  | `src/lib/machine_settings.py:15` |
 | [`REFUSED_EXIT_CODE`](#interface-REFUSED_EXIT_CODE) | constant | ×0 | ×0 |  | `src/lib/machine_settings.py:16` |
 
@@ -55,7 +55,7 @@ Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavai
 
 <a id="interface-MachineSettings"></a>
 
-**`MachineSettings`** · `src/lib/machine_settings.py:28-42` · class · ×1 files · ×2 uses
+**`MachineSettings`** · `src/lib/machine_settings.py:28-42` · class · ×1 files · ×3 uses
 
 ```python
 class MachineSettings

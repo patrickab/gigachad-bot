@@ -28,11 +28,11 @@ The full-screen view of what a phone session shows (`shown.tsx`): a widget, a fi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ShownView`](#interface-ShownView) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ShownView.tsx:90-94` |
+| [`ShownView`](#interface-ShownView) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ShownView.tsx:93-97` |
 
 <a id="interface-ShownView"></a>
 
-**`ShownView`** · `src/frontend/features/mobile/thread/ShownView.tsx:90-94` · function · ×1 files · ×1 uses
+**`ShownView`** · `src/frontend/features/mobile/thread/ShownView.tsx:93-97` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShownView({ shown, ...props }: ShownProps & { shown: Shown })

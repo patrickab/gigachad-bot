@@ -23,15 +23,15 @@ import { proofGate } from "./wave-proof-gate.ts";
 
 /**
  * The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through
- * `launchTask` with the wave's branch as target; a stacked task on a `stackCommit` of its stack's reviewed changes
- * (skipped this step when they conflict), the others on the branch's tip; its tag, plan and id, and records a `task` event for each. Only the wave's runner calls
+ * `launchTask` with the wave's central branch as target; a stacked task on a `stackCommit` of its stack's reviewed changes
+ * (skipped this step when they conflict), the others on the central branch's tip; its tag, plan and id, and records a `task` event for each. Only the wave's runner calls
  * it, holding the runner's lock: no task starts twice. A pending task that has a record already (a runner
  * died between the launch and its `task` event) has it adopted instead of a second launch.
  * Nothing starts unless the wave is `building`. The launches run together; resolves with the started keys, or, once all
  * ended, throws (`refused` or `failed`) naming every key whose launch failed, the others recorded.
  * `signal` (the runner stops): every launch in flight is undone (`launchTask`), and it resolves with the keys started.
- * A conflict task (`conflictTask`) starts on the wave's branch moved to the target's tip it
- * recorded, its branch on a commit of the wave's change merged onto that tip with the markers left (`markersCommit`),
+ * A conflict task (`conflictTask`) starts on the wave's central branch moved to the target's tip it
+ * recorded, its task branch on a commit of the wave's change merged onto that tip with the markers left (`markersCommit`),
  * its change taken against that tip.
  */
 export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: AbortSignal): Promise<string[]> {
@@ -43,7 +43,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
   const { models, roles, maxRounds } = declaration.overrides;
   const overrides: StoredSettings = { models, roles, maxRounds };
   const orphans = await tasksWithIds(fold.tasks.filter((task) => !task.started).map((task) => task.id));
-  // Prepared one after another (a conflict task's branch move must not race a worktree branching off it), then launched together.
+  // Prepared one after another (a conflict task's move of the central branch must not race a task worktree branching off it), then launched together.
   const launches: { key: string; launch: () => Promise<TaskRecord> }[] = [];
   const failures: { key: string; error: unknown }[] = [];
   for (const key of startableKeys(fold, states, rounds)) {
@@ -59,7 +59,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
     // Launched with its spec as the log holds it now (`tasks.update` may have changed it since the fold above).
     const spec = await launchSpec(id, key, found.after);
     if (spec === null) continue;
-    // A conflict task: the wave's branch on the target's tip, its worktree the wave's change merged onto it.
+    // A conflict task: the wave's central branch on the target's tip, its task worktree the wave's change merged onto it.
     const conflict = fold.conflicts.find((candidate) => candidate.key === key);
     const stack = stackOf(fold, key, states);
     let base: string | undefined;

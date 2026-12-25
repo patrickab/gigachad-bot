@@ -17,6 +17,7 @@ Invariants:
 - Order and columns follow from ids and connections, never from sizes, so opening a card moves its siblings but does not reorder them
 
 Facts:
+- The height of a closed card is just enough for the text lines of the card drawing at normal size: a smaller one cuts them
 - A connection to an absent card or between cards of different parents is ignored
 - A connection that skips a column reserves a card-high lane there, so its line does not run behind a card; connections of one source share their lanes
 - Crossings are reduced by a heuristic with a fixed number of rounds, not eliminated

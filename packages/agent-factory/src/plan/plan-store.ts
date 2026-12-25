@@ -2,25 +2,23 @@
  * A plan's store: its memory store with its central branch and worktree, its specifications and its sync with its
  * target. Its identity lives in the store's plan log and fold (`plan-state.ts`); nothing lives in the factory home.
  * Its landing is `plan-landing.ts`, the approval of its specifications `plan-approval.ts`.
- * - `syncPlanBranch` is the one home of bringing the plan's target into its central branch: `waves.start`, `waves.retry`
+ * - `syncPlanCentral` is the one home of bringing the plan's target into its central branch: `waves.start`, `waves.retry`
  *   and `plans.finish` run it before they prove or retry anything on the central branch
  * - The approval claims a store in the plan record before `createPlanStore` makes it (`requireStartable` in
  *   `plan-startable.ts` first refuses a foreign store or branch): what lies there without a plan log is then the rest of
  *   a creation that was cut off, and is replaced
- * - `syncCentral` is the one merge of a source into a branch forked from it, also a wave branch (`target-sync.ts`)
  */
 import { basename } from "node:path";
 import type { Item } from "memory-store";
 import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
-import { checkedOutBranch, git, isAncestor, mergeCommit, primaryCheckout, removeWorktree } from "../base/git.ts";
-import { runCommand, type CommandResult } from "../base/run.ts";
+import { checkedOutBranch, primaryCheckout } from "../base/git.ts";
+import { runCommand } from "../base/run.ts";
 import { create } from "../base/store.ts";
-import { FactoryError, outputTail } from "../base/util.ts";
+import { FactoryError } from "../base/util.ts";
 import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.ts";
-import { createWorktree, localBranchExists, requireTarget } from "../task/launch.ts";
-import { CHECKOUT_RESET_EXIT, MERGE_ATTEMPTS, moveBranch, TARGET_MOVED_EXIT } from "../task/merge.ts";
-import { passed } from "../task/state.ts";
+import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch, type CentralSync } from "../central/central.ts";
+import { requireTarget } from "../task/launch.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";
 import type { WavePlanSteps } from "../wave/wave-declare.ts";
@@ -131,18 +129,10 @@ export async function requireSpecifications(action: string, plan: string, ids: r
   if (unknown.length > 0) throw new FactoryError("invalid", `${action}: no specification ${unknown.join(", ")} in the plan ${plan} (its specifications: ${known.join(", ") || "none"})`);
 }
 
-/** Removes `branch` and its worktree, the rest of a creation that was cut off; refused when it holds commits `base` lacks. */
-export async function removeLeftoverBranch(repo: string, branch: string, base: string): Promise<void> {
-  if (!(await localBranchExists(repo, branch))) return;
-  if (!(await isAncestor(runCommand, repo, branch, base))) throw new FactoryError("refused", `${repo} has a branch ${branch} already, with commits ${base} lacks`);
-  const worktree = await git(runCommand, repo, ["for-each-ref", "--format=%(worktreepath)", `refs/heads/${branch}`]);
-  if (worktree !== "") await removeWorktree(runCommand, repo, worktree);
-  await git(runCommand, repo, ["branch", "-D", branch]);
-}
-
 /**
  * The plan store `<basename(repo)>/<planName>` with its central branch `planName` off the branch checked out in `repo`, its
- * worktree and plan log. Replaces what a creation that was cut off left; the caller holds the claim on the store.
+ * worktree and plan log. Replaces what a creation that was cut off left, `refused` when work
+ * lies in it; the caller holds the claim on the store.
  */
 export async function createPlanStore(repo: string, planName: string, brainstormRepo: string, origin: string | undefined): Promise<PlanState> {
   if (planName === "map") throw new FactoryError("invalid", "the plan name map is the repository's map; choose another name");
@@ -152,65 +142,28 @@ export async function createPlanStore(repo: string, planName: string, brainstorm
   if ((await readPlanState(plan)) !== null) throw new FactoryError("refused", `the store ${plan} exists already; choose another name`);
   const target = await checkedOutBranch(runCommand, repo);
   await requireTarget(repo, target);
-  await removeLeftoverBranch(repo, branch, target);
-  const worktree = await createWorktree(runCommand, repo, branch, target);
-  try {
+  const central = { kind: "plan", id: plan, repo, branch, target, rules: RULES.plan } as const;
+  await removeLeftover({ ...central, worktree: null });
+  return forkCentral({ ...central, base: target }, async ({ worktree }) => {
     await create(plan, ["run"]);
-    // A declared event always folds to a state.
-    const declared = { kind: "declared", repo, planName, branch, worktree, target, brainstormRepo, origin: origin ?? null } as const;
-    return (await appendPlanEvent(plan, declared)) as PlanState;
-  } catch (error) {
-    // Leave no branch behind: a retry would be refused because it exists.
-    await removeWorktree(runCommand, repo, worktree).catch(() => undefined);
-    await runCommand(["git", "branch", "-D", branch], { cwd: repo });
-    throw error;
-  }
+    // A plan's fork always has a worktree, a declared event always folds to a state.
+    const declared = { kind: "declared", repo, planName, branch, worktree: worktree!, target, brainstormRepo, origin: origin ?? null } as const;
+    return (await appendPlanEvent(plan, declared))!;
+  });
 }
 
-/** The central tip after a sync, unchanged when `conflicts` (the paths the target's merge conflicts on) is not empty. */
-type PlanSync = { tip: string; conflicts: string[] };
-
-/** A branch and its source (`target`): a plan's central branch, or a wave's branch on its central or the repository target. */
-export type ForkedBranch = Pick<PlanState, "repo" | "branch" | "target">;
+/** The plan's central branch as the shared code of `central/` takes it. */
+export const planCentral = ({ plan, repo, branch, target, worktree }: PlanState): CentralBranch => ({ kind: "plan", id: plan, repo, branch, target, worktree, rules: RULES.plan });
 
 /**
- * Brings `plan.target`'s tip into the central branch: nothing when central holds it already, a fast-forward when central
- * has no commits of its own, else one merge commit (first parent central, second the target) built without a worktree.
- * - The branch moves through the merge step's guarded move (`moveBranch`): the plan's worktree follows it
- * - A central branch that moved meanwhile (a wave merged into it) is read again, `MERGE_ATTEMPTS` times at most
- * - The plan worktree's uncommitted changes that do not apply on the synced tip fail it; the worktree was reset
+ * Brings `plan.target`'s tip into the central branch (`syncCentral`), proven or not: what works on that tip proves it.
+ * The central worktree's uncommitted changes that do not apply on the synced tip fail it; the worktree was reset.
  */
-export async function syncPlanBranch(plan: PlanState): Promise<PlanSync> {
-  const { tip, conflicts, resetMove } = await syncCentral(plan);
-  if (resetMove !== null) throw syncMoveError(plan, resetMove);
+export async function syncPlanCentral(plan: PlanState): Promise<Pick<CentralSync, "tip" | "conflicts">> {
+  const central = planCentral(plan);
+  const { tip, conflicts, refusedMove } = await syncCentral(central);
+  if (refusedMove !== undefined) throw syncMoveError(central, refusedMove.output);
   return { tip, conflicts };
-}
-
-export function syncMoveError({ branch, target }: ForkedBranch, moved: CommandResult): FactoryError {
-  return new FactoryError("failed", `moving ${branch} to ${target} merged into it failed: ${outputTail(moved.output)}`);
-}
-
-/**
- * `syncPlanBranch` of any branch and its source that answers the move `CHECKOUT_RESET_EXIT` ended (`resetMove`, branch
- * unchanged) instead of failing. `sourceCommit` is merged instead of the source's tip (a gated commit of it).
- */
-export async function syncCentral(forked: ForkedBranch, sourceCommit?: string): Promise<PlanSync & { resetMove: CommandResult | null }> {
-  const { repo, branch, target } = forked;
-  for (let attempt = 1; ; attempt++) {
-    const [central, targetTip] = await Promise.all([tipOf(forked, branch), sourceCommit ?? tipOf(forked, target)]);
-    if (await isAncestor(runCommand, repo, targetTip, central)) return { tip: central, conflicts: [], resetMove: null };
-    let synced = targetTip;
-    if (!(await isAncestor(runCommand, repo, central, targetTip))) {
-      const merge = await mergeCommit(runCommand, repo, central, targetTip, `Merge ${target} into ${branch}`);
-      if (merge.commit === null) return { tip: central, conflicts: merge.conflicts, resetMove: null };
-      synced = merge.commit;
-    }
-    const moved = await moveBranch({ exec: runCommand, cleanup: runCommand, cwd: repo, branch, commit: synced, before: central, name: synced });
-    if (moved.exitCode === TARGET_MOVED_EXIT && attempt < MERGE_ATTEMPTS) continue;
-    if (moved.exitCode === CHECKOUT_RESET_EXIT) return { tip: central, conflicts: [], resetMove: moved };
-    if (!passed(moved)) throw syncMoveError(forked, moved);
-    return { tip: synced, conflicts: [], resetMove: null };
-  }
 }
 
 /** Why a sync's conflict stops its caller, and the merge that resolves it. */
@@ -220,11 +173,11 @@ export function syncConflictText(plan: PlanState, conflicts: readonly string[]):
 
 /**
  * How an agent merges the plan's target into its central branch itself: in a temporary worktree, since a landing or
- * sync that runs meanwhile resets the plan's worktree and loses edits made there.
+ * sync that runs meanwhile resets the plan's central worktree and loses edits made there.
  */
 export function manualTargetMergeText({ repo, branch, target, worktree }: PlanState): string {
   return [
-    `merge ${target} into ${branch} in a temporary worktree, never by editing in the plan's worktree ${worktree}:`,
+    `merge ${target} into ${branch} in a temporary worktree, never by editing in the plan's central worktree ${worktree}:`,
     `\`git -C ${repo} worktree add --detach <temporary folder> ${branch}\`,`,
     `there \`git merge ${target}\`, resolve the conflicts and commit,`,
     `then \`git -C ${worktree} merge --ff-only <the merge commit>\``,
@@ -239,7 +192,7 @@ export const WAVE_PLAN_STEPS: WavePlanSteps = {
   readPlan: readPlanState,
   // The tip a wave's proof runs on holds what landed on the plan's target meanwhile.
   syncCentralBranch: async (plan) => {
-    const { conflicts } = await syncPlanBranch(plan);
+    const { conflicts } = await syncPlanCentral(plan);
     if (conflicts.length > 0) throw new FactoryError("refused", `waves.start: ${syncConflictText(plan, conflicts)}, then start the wave again`);
   },
 };
@@ -247,8 +200,8 @@ export const WAVE_PLAN_STEPS: WavePlanSteps = {
 /** The tip of a wave's target a `waves.retry` works from: a plan's central branch synced first, `conflict` when that sync conflicts. */
 export async function waveRetryBase(declaration: WaveDeclaration): Promise<{ commit: string; conflict: string | null }> {
   const plan = declaration.plan === null ? null : await readPlanState(declaration.plan);
-  if (plan === null) return { commit: await git(runCommand, declaration.repo, ["rev-parse", "--verify", `refs/heads/${declaration.target}^{commit}`]), conflict: null };
-  const { tip, conflicts } = await syncPlanBranch(plan);
+  if (plan === null) return { commit: await tipOf(declaration.repo, declaration.target), conflict: null };
+  const { tip, conflicts } = await syncPlanCentral(plan);
   return { commit: tip, conflict: conflicts.length === 0 ? null : syncConflictText(plan, conflicts) };
 }
 
@@ -276,9 +229,4 @@ export async function isPlanLanded(store: string): Promise<boolean> {
   const plan = await readPlanState(store);
   if (plan?.landed == null) return false;
   return isLandedWith(plan, await wavesOfPlan(plan));
-}
-
-/** The commit `branch` of the plan's repository points at. */
-export function tipOf({ repo }: Pick<PlanState, "repo">, branch: string): Promise<string> {
-  return git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${branch}^{commit}`]);
 }

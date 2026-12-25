@@ -57,11 +57,11 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`afterLook`](#interface-afterLook) | function | ×3 | ×3 | One walk over the waves `fold` names, in `after` order. `waiting`: those that keep a wave not started from starting… | `packages/agent-factory/src/wave/wave-queue.ts:38-65` |
 | [`resolveAfter`](#interface-resolveAfter) | function | ×2 | ×2 | The ids of the waves `after` names among `waves` (the repository's) on `wave.target`: an id or a unique prefix of one,… | `packages/agent-factory/src/wave/wave-queue.ts:152-181` |
-| [`cutWaveBranch`](#interface-cutWaveBranch) | function | ×1 | ×1 | Moves the wave's still empty branch (at its base, or on the target) to the target's tip, or to a stack commit of the… | `packages/agent-factory/src/wave/wave-queue.ts:106-117` |
+| [`cutCentralBranch`](#interface-cutCentralBranch) | function | ×1 | ×1 | Moves the wave's still empty central branch (at its base, or on the target) to the target's tip, or to a stack commit… | `packages/agent-factory/src/wave/wave-queue.ts:106-117` |
 | [`pokeQueuedAfter`](#interface-pokeQueuedAfter) | function | ×1 | ×1 | Pokes every wave not final that names the wave `id`: a queued one whose last named wave this was starts. A poke that… | `packages/agent-factory/src/wave/wave-queue.ts:138-144` |
 | [`queueStalled`](#interface-queueStalled) | function | ×1 | ×1 | A queued wave that can start and that nothing starts: every wave it names is merged, and neither its runner nor one of… | `packages/agent-factory/src/wave/wave-queue.ts:24-29` |
 | [`recordNeverStart`](#interface-recordNeverStart) | function | ×1 | ×1 | Records why the queued wave can never start (one `stage` event, still `queued`, once). True when it never can. | `packages/agent-factory/src/wave/wave-queue.ts:68-73` |
-| [`startQueuedWave`](#interface-startQueuedWave) | function | ×1 | ×1 | The wave's runner on a queued wave: when every wave it names has its tasks merged it starts (its branch moved to the… | `packages/agent-factory/src/wave/wave-queue.ts:82-99` |
+| [`startQueuedWave`](#interface-startQueuedWave) | function | ×1 | ×1 | The wave's runner on a queued wave: when every wave it names has its tasks merged it starts (its central branch moved… | `packages/agent-factory/src/wave/wave-queue.ts:82-99` |
 
 <a id="interface-afterLook"></a>
 
@@ -90,17 +90,17 @@ one, or a tag (the newest wave carrying it that is not cancelled). `wave`: the w
 being declared). The wave itself, a wave waiting for it (a cycle), a name no wave of the target carries, a
 cancelled wave: `invalid`, the text starting with `action`.
 
-<a id="interface-cutWaveBranch"></a>
+<a id="interface-cutCentralBranch"></a>
 
-**`cutWaveBranch`** · `packages/agent-factory/src/wave/wave-queue.ts:106-117` · function · ×1 files · ×1 uses
+**`cutCentralBranch`** · `packages/agent-factory/src/wave/wave-queue.ts:106-117` · function · ×1 files · ×1 uses
 
 ```ts
-export async function cutWaveBranch(fold: WaveFold, stackedOn: readonly string[]): Promise<string | null>
+export async function cutCentralBranch(fold: WaveFold, stackedOn: readonly string[]): Promise<string | null>
 ```
 
-Moves the wave's still empty branch (at its base, or on the target) to the target's tip, or to a stack commit of
+Moves the wave's still empty central branch (at its base, or on the target) to the target's tip, or to a stack commit of
 the changes of the waves `stackedOn` on it; resolves with that commit, null when the stack cannot be built yet.
-Throws when the branch holds commits of its own or the move fails.
+Throws when the central branch holds commits of its own or the move fails.
 
 <a id="interface-pokeQueuedAfter"></a>
 
@@ -143,8 +143,8 @@ Records why the queued wave can never start (one `stage` event, still `queued`, 
 export async function startQueuedWave(id: string): Promise<boolean>
 ```
 
-The wave's runner on a queued wave: when every wave it names has its tasks merged it starts (its branch moved to the
+The wave's runner on a queued wave: when every wave it names has its tasks merged it starts (its central branch moved to the
 target's tip, or to a stack commit of the changes of the waves not merged yet, then a `start` event with that commit
-as `base`), else it rests, recording why when it never can. Its branch holding commits of its own, or the move
-failing: `blocked`. A stack that cannot be built (a conflict, a stacked branch gone) rests until the next poke.
+as `base`), else it rests, recording why when it never can. Its central branch holding commits of its own, or the move
+failing: `blocked`. A stack that cannot be built (a conflict, a stacked wave's central branch gone) rests until the next poke.
 Resolves with whether the wave moved on (look again).

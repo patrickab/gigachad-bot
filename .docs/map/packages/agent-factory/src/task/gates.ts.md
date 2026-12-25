@@ -48,6 +48,8 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
+- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/merge-batch.ts`](merge-batch.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
@@ -56,7 +58,6 @@ Facts:
 - [`packages/agent-factory/src/task/task-views.ts`](task-views.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/views/task-detail.ts`](../views/task-detail.ts.md)
-- [`packages/agent-factory/src/wave/gates-prove.ts`](../wave/gates-prove.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-review.ts`](../wave/wave-review.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
@@ -66,14 +67,15 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`runGates`](#interface-runGates) | function | ×5 | ×6 | Runs the gates of `list` on `tree` up to the first failing one; a run with a step leaves its gate fact. | `packages/agent-factory/src/task/gates.ts:208-218` |
-| [`GateStep`](#interface-GateStep) | interface | ×4 | ×10 |  | `packages/agent-factory/src/task/gates.ts:31-43` |
+| [`GateStep`](#interface-GateStep) | interface | ×4 | ×9 |  | `packages/agent-factory/src/task/gates.ts:31-43` |
+| [`GateRecord`](#interface-GateRecord) | type | ×3 | ×4 | Whose gate run it is, as its gate fact names it (contract run-facts). With `merges` (a batch) `kind` stays that of the… | `packages/agent-factory/src/task/gates.ts:85` |
 | [`TestSelection`](#interface-TestSelection) | type | ×3 | ×3 | What a step said it ran: `selected` of `total` test files, or every test for `all`, the reason. | `packages/agent-factory/src/task/gates.ts:46` |
 | [`selectionText`](#interface-selectionText) | function | ×3 | ×3 | A selection for reading: `12/103` or `all: &lt;reason>`. | `packages/agent-factory/src/task/gates.ts:70-72` |
-| [`GateRecord`](#interface-GateRecord) | type | ×2 | ×3 | Whose gate run it is, as its gate fact names it (contract run-facts). With `merges` (a batch) `kind` stays that of the… | `packages/agent-factory/src/task/gates.ts:85` |
 | [`GateRun`](#interface-GateRun) | interface | ×2 | ×6 |  | `packages/agent-factory/src/task/gates.ts:74-79` |
 | [`GateTree`](#interface-GateTree) | interface | ×2 | ×2 |  | `packages/agent-factory/src/task/gates.ts:87-103` |
 | [`failingTests`](#interface-failingTests) | function | ×2 | ×2 | The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:140-151` |
-| [`gateStep`](#interface-gateStep) | function | ×1 | ×1 | A command's result as a gate step (`flaky` null: it did not pass on a rerun). | `packages/agent-factory/src/task/gates.ts:241-245` |
+| [`gateStepPassed`](#interface-gateStepPassed) | function | ×2 | ×4 | Whether a gate step passed: exit 0, not killed. | `packages/agent-factory/src/task/gates.ts:241-243` |
+| [`gateStep`](#interface-gateStep) | function | ×1 | ×1 | A command's result as a gate step (`flaky` null: it did not pass on a rerun). | `packages/agent-factory/src/task/gates.ts:246-250` |
 | [`innerReruns`](#interface-innerReruns) | function | ×1 | ×1 | What the output's last line, its trailer (`rerunsTrailer`), says the step reran: `flaky` (passed then), `failing`… | `packages/agent-factory/src/task/gates.ts:117-131` |
 | [`GateVerdict`](#interface-GateVerdict) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/gates.ts:29` |
 | [`RERUNS_MARK`](#interface-RERUNS_MARK) | constant | ×0 | ×0 | The trailer `gate-reruns: {"flaky": [...], "reran": [...]}`: names the step reran itself, passing then (`flaky`) or… | `packages/agent-factory/src/task/gates.ts:106` |
@@ -93,11 +95,22 @@ Runs the gates of `list` on `tree` up to the first failing one; a run with a ste
 
 <a id="interface-GateStep"></a>
 
-**`GateStep`** · `packages/agent-factory/src/task/gates.ts:31-43` · interface · ×4 files · ×10 uses
+**`GateStep`** · `packages/agent-factory/src/task/gates.ts:31-43` · interface · ×4 files · ×9 uses
 
 ```ts
 export interface GateStep
 ```
+
+<a id="interface-GateRecord"></a>
+
+**`GateRecord`** · `packages/agent-factory/src/task/gates.ts:85` · type · ×3 files · ×4 uses
+
+```ts
+export type GateRecord
+```
+
+Whose gate run it is, as its gate fact names it (contract run-facts). With `merges` (a batch) `kind` stays that of
+the merge running it, which decides the cores it books; the fact says `merge_batch`.
 
 <a id="interface-TestSelection"></a>
 
@@ -118,17 +131,6 @@ export function selectionText(selection: TestSelection): string
 ```
 
 A selection for reading: `12/103` or `all: <reason>`.
-
-<a id="interface-GateRecord"></a>
-
-**`GateRecord`** · `packages/agent-factory/src/task/gates.ts:85` · type · ×2 files · ×3 uses
-
-```ts
-export type GateRecord
-```
-
-Whose gate run it is, as its gate fact names it (contract run-facts). With `merges` (a batch) `kind` stays that of
-the merge running it, which decides the cores it books; the fact says `merge_batch`.
 
 <a id="interface-GateRun"></a>
 
@@ -156,9 +158,19 @@ export function failingTests(output: string): string[]
 
 The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats.
 
+<a id="interface-gateStepPassed"></a>
+
+**`gateStepPassed`** · `packages/agent-factory/src/task/gates.ts:241-243` · function · ×2 files · ×4 uses
+
+```ts
+export function gateStepPassed(step: GateStep): boolean
+```
+
+Whether a gate step passed: exit 0, not killed.
+
 <a id="interface-gateStep"></a>
 
-**`gateStep`** · `packages/agent-factory/src/task/gates.ts:241-245` · function · ×1 files · ×1 uses
+**`gateStep`** · `packages/agent-factory/src/task/gates.ts:246-250` · function · ×1 files · ×1 uses
 
 ```ts
 export function gateStep(argv: string[], result: CommandResult, flaky: string[] | null = null): GateStep

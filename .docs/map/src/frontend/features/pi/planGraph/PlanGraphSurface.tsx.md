@@ -2,7 +2,7 @@
 
 The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on.
 
-Joins the steps that make the picture: the model decides which cards are visible, the layout places them, and the shared diagram parts route the connections and draw canvas, cards and lines. It keeps which cards are open and whether ended plans show, so a new answer of the factory changes neither.
+Joins the steps that make the picture: the model decides which cards are visible and what they say, the layout places them, and the shared diagram parts route the connections and draw canvas, cards and lines. It keeps which cards are open and whether ended plans show, so a new answer of the factory changes neither.
 
 Consumes:
 - The factory's work graph, the plans to show and the selected card's id
@@ -24,12 +24,15 @@ State:
 - The open cards and the ended switch, in memory per mounted surface; the camera belongs to the shared surface
 
 Facts:
+- A newly selected id whose card is hidden opens the cards that hold it, and turns the ended switch on for a folded ended plan; one in a plan outside `shownPlanIds` opens nothing
+- Only a change of the selection does this: a new answer, or the selection the surface mounts with, opens nothing
 - Selecting or focusing brings only an area of a closed card's size into view: an open card's whole frame can be larger than the box
 - Lit are only the cards that a lit connection joins; frames and contents of the chain stay normal, all else is dimmed
 - Selecting changes the emphasis of nearly every card, so it renders nearly all of them; it is the most expensive action of a large graph
 - Times are words in the card's data, so a clock tick renders only the cards whose words change
 - Switching ended plans holds the selected card in place; without one on the surface the graph is framed again
 - A selected id without a visible card highlights and dims nothing
+- In a toolbar narrower than 20rem the counts show sign and number only, the word stays for screen readers
 
 ## Directory
 

@@ -2,24 +2,29 @@
 
 The scrolling transcript of an agent thread on the phone, kept smooth for thousands of items.
 
+It shows a live thread, and also a transcript that is only read, such as a factory agent's session.
+
 Consumes:
 - The live transcript of the thread: finished items, the one being streamed and the run status
+- The grouping of items into rows, which joins consecutive tool calls and thoughts into one
 
 Provides:
-- At the bottom: follows new content and shows only the newest 200 items
-- Scrolled up: the first shown item is held, so arriving items neither remove nor move what is being read
-- Showing earlier items keeps the reader's place; the earlier pages are dropped once the reader is back at the bottom
+- At the bottom: follows new content and shows the newest 200 items, plus earlier ones the reader asked for there
+- Scrolled up: the first shown item is held, so arriving items neither remove nor move what is being read, and a button leads to the latest
+- Showing earlier items keeps the reader's place; the earlier pages are dropped when the reader returns to the bottom from further up
 
 Invariants:
-- Streamed text re-renders only the streaming row; this relies on rows being memoised per item
+- The hold is released only on a return to the bottom, not on any scroll event there: grouped steps can make a page shorter than the screen, and "Show earlier" would undo itself
 
 State:
-- Index of the first shown item while the reader is scrolled up, in component state; null while following the bottom
+- Index of the first shown item once the reader scrolled up or asked for earlier ones, in component state; null while the newest page is followed
 
 Facts:
+- The page size counts items, not rows, so 200 items can be a few rows
 - The held position is an index, not an item id: it is capped at the newest page's start, as removed turns can shorten the transcript
 - Off-screen rows skip layout and paint through CSS instead of a virtualization library
 - The scroll height before earlier items are added must be recorded first, else the view jumps
+- Rows get their real height only once drawn and the keyboard shrinks the view, so a resize observer keeps a following reader at the bottom
 
 ## Directory
 

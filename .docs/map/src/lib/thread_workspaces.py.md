@@ -114,7 +114,7 @@ Facts:
 | [`ReviewLimitReached`](#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/thread_workspaces.py:218-224` |
 | [`SessionBusy`](#interface-SessionBusy) | class | ×1 | ×1 | The session moves or its running turn is in the way: the same works in a moment. | `src/lib/thread_workspaces.py:183-184` |
 | [`SessionsAtWork`](#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/thread_workspaces.py:210-215` |
-| [`ThreadWorkspace`](#interface-ThreadWorkspace) | class | ×1 | ×2 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:376-396` |
+| [`ThreadWorkspace`](#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:376-396` |
 | [`WakeColumn`](#interface-WakeColumn) | constant | ×1 | ×1 |  | `src/lib/thread_workspaces.py:157` |
 | [`WorkspaceConflict`](#interface-WorkspaceConflict) | class | ×1 | ×1 | The files that conflict with the workspace's target branch. | `src/lib/thread_workspaces.py:251-255` |
 | [`WorkspaceLanding`](#interface-WorkspaceLanding) | class | ×1 | ×1 | The outcome of the workspace's last landing: `reason` and `detail` say why one failed, `detail` of a successful one… | `src/lib/thread_workspaces.py:265-277` |
@@ -173,7 +173,7 @@ Facts:
 | [`merge_now`](#interface-merge_now) | function | ×0 | ×0 | Land without review and gates once the agent's running turn completed and every bound session is idle. | `src/lib/thread_workspaces.py:1032-1040` |
 | [`move_follow_up`](#interface-move_follow_up) | function | ×0 | ×0 | Move the thread's follow-up on; only the one caller that gets True goes on. | `src/lib/thread_workspaces.py:1388-1406` |
 | [`move_wake`](#interface-move_wake) | function | ×0 | ×0 | `move_follow_up` for a wake of the agent, stored in *column*. | `src/lib/thread_workspaces.py:1409-1413` |
-| [`open_workspace`](#interface-open_workspace) | function | ×0 | ×0 | Open a workspace for a new thread in *cwd*, select its preview and write its context file. | `src/lib/thread_workspaces.py:483-512` |
+| [`open_workspace`](#interface-open_workspace) | function | ×0 | ×0 | Open a workspace for a new thread in *cwd*, prepare its preview (it runs nothing yet) and write its context file. | `src/lib/thread_workspaces.py:483-512` |
 | [`park`](#interface-park) | function | ×0 | ×0 | Release a workspace nobody uses and tell its threads; the next message in one goes on with it (`place_for_turn`). | `src/lib/thread_workspaces.py:1254-1258` |
 | [`pause_merge`](#interface-pause_merge) | function | ×0 | ×0 | Keep a scheduled merge from starting while a user's message is sent; whether a merge is to follow by itself. | `src/lib/thread_workspaces.py:1051-1061` |
 | [`pending_follow_ups`](#interface-pending_follow_ups) | function | ×0 | ×0 | Every pending follow-up by the thread that clicked. | `src/lib/thread_workspaces.py:1267-1271` |
@@ -383,7 +383,7 @@ Sessions work in the worktree that was to be released; the message names them.
 
 <a id="interface-ThreadWorkspace"></a>
 
-**`ThreadWorkspace`** · `src/lib/thread_workspaces.py:376-396` · class · ×1 files · ×2 uses
+**`ThreadWorkspace`** · `src/lib/thread_workspaces.py:376-396` · class · ×1 files · ×3 uses
 
 ```python
 class ThreadWorkspace(BaseModel)
@@ -979,7 +979,7 @@ async def open_workspace(
 ) -> OpenedWorkspace | None
 ```
 
-Open a workspace for a new thread in *cwd*, select its preview and write its context file.
+Open a workspace for a new thread in *cwd*, prepare its preview (it runs nothing yet) and write its context file.
 
 It forks from and lands on the branch *target*, the repository's default branch without one. With *released_id* it goes
 on with that released workspace, on its branch.

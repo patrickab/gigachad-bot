@@ -83,9 +83,11 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/central/fork.ts`](../central/fork.ts.md)
+- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
+- [`packages/agent-factory/src/central/sync.ts`](../central/sync.ts.md)
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
-- [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)
 - [`packages/agent-factory/src/task/pipeline.ts`](pipeline.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](runner.ts.md)
@@ -93,31 +95,30 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-process.ts`](../wave/wave-process.ts.md)
 - [`packages/agent-factory/src/wave/wave-review.ts`](../wave/wave-review.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
-- [`packages/agent-factory/src/workspace/workspaces.ts`](../workspace/workspaces.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`saveDeadTaskWork`](#interface-saveDeadTaskWork) | function | ×5 | ×5 | Commits a dead task holder's work on its branch (contract task-branch) before the pool resets or removes its folder. A… | `packages/agent-factory/src/task/merge.ts:246-261` |
-| [`mergeTask`](#interface-mergeTask) | function | ×4 | ×4 |  | `packages/agent-factory/src/task/merge.ts:811-818` |
+| [`MergeResult`](#interface-MergeResult) | type | ×3 | ×3 | How a merge ended. `merged`: the main branch is at the task's commit (`merge.ok`). `failed`: nothing was merged, the… | `packages/agent-factory/src/task/merge.ts:201-208` |
 | [`FailedGateRun`](#interface-FailedGateRun) | type | ×2 | ×2 | The gate run of a failed merge gate: its `failing` step is set. | `packages/agent-factory/src/task/merge.ts:188` |
-| [`MergeResult`](#interface-MergeResult) | type | ×2 | ×2 | How a merge ended. `merged`: the main branch is at the task's commit (`merge.ok`). `failed`: nothing was merged, the… | `packages/agent-factory/src/task/merge.ts:201-208` |
-| [`MergedTask`](#interface-MergedTask) | type | ×2 | ×2 | A task as `mergeTask` takes it, also a wave or a plan landing: its agents play no part in a merge. | `packages/agent-factory/src/task/merge.ts:88` |
+| [`MergeOutcome`](#interface-MergeOutcome) | interface | ×2 | ×2 |  | `packages/agent-factory/src/task/merge.ts:210-213` |
+| [`SquashLanding`](#interface-SquashLanding) | interface | ×2 | ×2 |  | `packages/agent-factory/src/task/merge.ts:180-185` |
+| [`mergeTask`](#interface-mergeTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/merge.ts:811-818` |
 | [`moveBranch`](#interface-moveBranch) | function | ×2 | ×2 | Moves `branch` to `commit` under the merge lock (`MOVE_TARGET_SCRIPT`); exit `TARGET_MOVED_EXIT` when the branch moved… | `packages/agent-factory/src/task/merge.ts:805-809` |
 | [`CHECKOUT_RESET_EXIT`](#interface-CHECKOUT_RESET_EXIT) | constant | ×1 | ×1 | Exit code of `move-target.sh` when the checkout's uncommitted changes did not apply back: it was reset, nothing moved. | `packages/agent-factory/src/task/merge.ts:107` |
+| [`ChangelogEntry`](#interface-ChangelogEntry) | type | ×1 | ×1 | A changelog entry of a landing; `commit`: the one it names (a plan's wave), absent: the landing commit. | `packages/agent-factory/src/task/merge.ts:178` |
 | [`MERGE_ATTEMPTS`](#interface-MERGE_ATTEMPTS) | constant | ×1 | ×1 | How often a merge brings the main branch in and runs its gates, again when that or the merged branch moved meanwhile. | `packages/agent-factory/src/task/merge.ts:109` |
-| [`MergeOutcome`](#interface-MergeOutcome) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/merge.ts:210-213` |
+| [`MergeInput`](#interface-MergeInput) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/merge.ts:125-175` |
 | [`MergeRecord`](#interface-MergeRecord) | type | ×1 | ×2 | Whose merge it is: its gate runs' record, and the task's id for its merge fact (null: no merge fact, a wave or plan… | `packages/agent-factory/src/task/merge.ts:123` |
-| [`SquashLanding`](#interface-SquashLanding) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/merge.ts:180-185` |
+| [`MergedTask`](#interface-MergedTask) | type | ×1 | ×1 | A task as `mergeTask` takes it, also a wave or a plan landing: its agents play no part in a merge. | `packages/agent-factory/src/task/merge.ts:88` |
 | [`TARGET_MOVED_EXIT`](#interface-TARGET_MOVED_EXIT) | constant | ×1 | ×1 | Exit code of `move-target.sh` when the branch moved past the base of the commit it was to move to: read again and retry. | `packages/agent-factory/src/task/merge.ts:105` |
 | [`commitRestingWork`](#interface-commitRestingWork) | function | ×1 | ×1 | Commits a stopped task's work in `root` on its branch, but its protected paths. Null when committed or nothing to… | `packages/agent-factory/src/task/merge.ts:231-240` |
 | [`integrateTarget`](#interface-integrateTarget) | function | ×1 | ×1 | Brings the target into the branch of `root`; the conflicting files, else null. | `packages/agent-factory/src/task/merge.ts:301-319` |
-| [`prepareTaskBranch`](#interface-prepareTaskBranch) | function | ×1 | ×1 | Commits the task's worktree (`commitWorktree`) and squashes its branch onto its base (`squashOntoBase`). | `packages/agent-factory/src/task/merge.ts:222-225` |
+| [`prepareTaskBranch`](#interface-prepareTaskBranch) | function | ×1 | ×1 | Commits the task worktree (`commitWorktree`) and squashes its branch onto its base (`squashOntoBase`). | `packages/agent-factory/src/task/merge.ts:222-225` |
 | [`rebaseWorktree`](#interface-rebaseWorktree) | function | ×1 | ×1 | Rebases the branch of `root` onto `mainBranch`. A conflicting rebase is aborted with `cleanup` and its conflicting… | `packages/agent-factory/src/task/merge.ts:268-290` |
 | [`squashSubjects`](#interface-squashSubjects) | function | ×1 | ×1 | The subjects a squash lists: `onto..head` oldest first, without merges and stack commits (a conflict task's replaced… | `packages/agent-factory/src/task/merge.ts:406-409` |
-| [`ChangelogEntry`](#interface-ChangelogEntry) | type | ×0 | ×0 | A changelog entry of a landing; `commit`: the one it names (a plan's wave), absent: the landing commit. | `packages/agent-factory/src/task/merge.ts:178` |
-| [`MergeInput`](#interface-MergeInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/merge.ts:125-175` |
 | [`squashCommit`](#interface-squashCommit) | function | ×0 | ×0 | The commit a squash lands for the gated `head` on `onto` (`MergeInput.squash`): `ref` set to `head`, then one commit of… | `packages/agent-factory/src/task/merge.ts:416-430` |
 
 <a id="interface-saveDeadTaskWork"></a>
@@ -131,27 +132,9 @@ export async function saveDeadTaskWork(slot: PiSlot, deadHolder: SlotOwner): Pro
 Commits a dead task holder's work on its branch (contract task-branch) before the pool resets or removes its folder.
 A missing task, session or entry, or a checkout not ready, is logged and the changes stay uncommitted.
 
-<a id="interface-mergeTask"></a>
-
-**`mergeTask`** · `packages/agent-factory/src/task/merge.ts:811-818` · function · ×4 files · ×4 uses
-
-```ts
-export async function mergeTask(input: MergeInput): Promise<MergeOutcome>
-```
-
-<a id="interface-FailedGateRun"></a>
-
-**`FailedGateRun`** · `packages/agent-factory/src/task/merge.ts:188` · type · ×2 files · ×2 uses
-
-```ts
-export type FailedGateRun
-```
-
-The gate run of a failed merge gate: its `failing` step is set.
-
 <a id="interface-MergeResult"></a>
 
-**`MergeResult`** · `packages/agent-factory/src/task/merge.ts:201-208` · type · ×2 files · ×2 uses
+**`MergeResult`** · `packages/agent-factory/src/task/merge.ts:201-208` · type · ×3 files · ×3 uses
 
 ```ts
 export type MergeResult
@@ -167,15 +150,39 @@ uncommitted changes names their files (`checkoutCollides`); that checkout is as 
 attempt is marked `movedEveryAttempt`. `conflict_markers`: the
 change's added lines hold a merge's conflict markers in `files`.
 
-<a id="interface-MergedTask"></a>
+<a id="interface-FailedGateRun"></a>
 
-**`MergedTask`** · `packages/agent-factory/src/task/merge.ts:88` · type · ×2 files · ×2 uses
+**`FailedGateRun`** · `packages/agent-factory/src/task/merge.ts:188` · type · ×2 files · ×2 uses
 
 ```ts
-export type MergedTask
+export type FailedGateRun
 ```
 
-A task as `mergeTask` takes it, also a wave or a plan landing: its agents play no part in a merge.
+The gate run of a failed merge gate: its `failing` step is set.
+
+<a id="interface-MergeOutcome"></a>
+
+**`MergeOutcome`** · `packages/agent-factory/src/task/merge.ts:210-213` · interface · ×2 files · ×2 uses
+
+```ts
+export interface MergeOutcome
+```
+
+<a id="interface-SquashLanding"></a>
+
+**`SquashLanding`** · `packages/agent-factory/src/task/merge.ts:180-185` · interface · ×2 files · ×2 uses
+
+```ts
+export interface SquashLanding
+```
+
+<a id="interface-mergeTask"></a>
+
+**`mergeTask`** · `packages/agent-factory/src/task/merge.ts:811-818` · function · ×2 files · ×2 uses
+
+```ts
+export async function mergeTask(input: MergeInput): Promise<MergeOutcome>
+```
 
 <a id="interface-moveBranch"></a>
 
@@ -199,6 +206,16 @@ export const CHECKOUT_RESET_EXIT
 
 Exit code of `move-target.sh` when the checkout's uncommitted changes did not apply back: it was reset, nothing moved.
 
+<a id="interface-ChangelogEntry"></a>
+
+**`ChangelogEntry`** · `packages/agent-factory/src/task/merge.ts:178` · type · ×1 files · ×1 uses
+
+```ts
+export type ChangelogEntry
+```
+
+A changelog entry of a landing; `commit`: the one it names (a plan's wave), absent: the landing commit.
+
 <a id="interface-MERGE_ATTEMPTS"></a>
 
 **`MERGE_ATTEMPTS`** · `packages/agent-factory/src/task/merge.ts:109` · constant · ×1 files · ×1 uses
@@ -209,12 +226,12 @@ export const MERGE_ATTEMPTS
 
 How often a merge brings the main branch in and runs its gates, again when that or the merged branch moved meanwhile.
 
-<a id="interface-MergeOutcome"></a>
+<a id="interface-MergeInput"></a>
 
-**`MergeOutcome`** · `packages/agent-factory/src/task/merge.ts:210-213` · interface · ×1 files · ×1 uses
+**`MergeInput`** · `packages/agent-factory/src/task/merge.ts:125-175` · interface · ×1 files · ×2 uses
 
 ```ts
-export interface MergeOutcome
+export interface MergeInput
 ```
 
 <a id="interface-MergeRecord"></a>
@@ -227,13 +244,15 @@ export type MergeRecord
 
 Whose merge it is: its gate runs' record, and the task's id for its merge fact (null: no merge fact, a wave or plan landing).
 
-<a id="interface-SquashLanding"></a>
+<a id="interface-MergedTask"></a>
 
-**`SquashLanding`** · `packages/agent-factory/src/task/merge.ts:180-185` · interface · ×1 files · ×1 uses
+**`MergedTask`** · `packages/agent-factory/src/task/merge.ts:88` · type · ×1 files · ×1 uses
 
 ```ts
-export interface SquashLanding
+export type MergedTask
 ```
+
+A task as `mergeTask` takes it, also a wave or a plan landing: its agents play no part in a merge.
 
 <a id="interface-TARGET_MOVED_EXIT"></a>
 
@@ -280,7 +299,7 @@ Brings the target into the branch of `root`; the conflicting files, else null.
 export async function prepareTaskBranch(exec: Exec, root: string, task: MergedTask, protectedGlobs: string[], message = task.title): Promise<void>
 ```
 
-Commits the task's worktree (`commitWorktree`) and squashes its branch onto its base (`squashOntoBase`).
+Commits the task worktree (`commitWorktree`) and squashes its branch onto its base (`squashOntoBase`).
 
 <a id="interface-rebaseWorktree"></a>
 
@@ -303,24 +322,6 @@ export async function squashSubjects(exec: Exec, root: string, onto: string, hea
 ```
 
 The subjects a squash lists: `onto..head` oldest first, without merges and stack commits (a conflict task's replaced head sits on one).
-
-<a id="interface-ChangelogEntry"></a>
-
-**`ChangelogEntry`** · `packages/agent-factory/src/task/merge.ts:178` · type · ×0 files · ×0 uses
-
-```ts
-export type ChangelogEntry
-```
-
-A changelog entry of a landing; `commit`: the one it names (a plan's wave), absent: the landing commit.
-
-<a id="interface-MergeInput"></a>
-
-**`MergeInput`** · `packages/agent-factory/src/task/merge.ts:125-175` · interface · ×0 files · ×0 uses
-
-```ts
-export interface MergeInput
-```
 
 <a id="interface-squashCommit"></a>
 

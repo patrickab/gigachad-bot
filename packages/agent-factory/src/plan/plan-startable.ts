@@ -3,7 +3,7 @@
  * (`approvedSpecifications`) and every refusal of it (`requireStartable`), all checked before anything is created.
  * Read by the start itself (`plan-approval.ts`) and by a plan's standing (`plan-standing.ts`), so both judge alike.
  * - A repository is checked only while the plan's `factory_plans` does not name its store: what lies in a named one
- *   is the plan's own, also the branch a cut-off start left, which `createPlanStore` replaces
+ *   is the plan's own, also the central branch a cut-off start left, which `createPlanStore` replaces
  */
 import { basename } from "node:path";
 import type { Item } from "memory-store";
@@ -75,7 +75,7 @@ function buildsOnCycle(specifications: ApprovedSpecification[]): string[] | null
 export const storeOf = (repo: string, planName: string) => `${basename(repo)}/${planName}`;
 
 /** Throws unless the central branch `planName` may be created in `repo`, off the branch checked out there. */
-async function requirePlanBranchFree(repo: string, planName: string): Promise<void> {
+async function requireCentralBranchFree(repo: string, planName: string): Promise<void> {
   if (await localBranchExists(repo, planName)) throw new FactoryError("refused", `${repo} has a branch ${planName} already`);
   await requireTarget(repo, await checkedOutBranch(runCommand, repo));
 }
@@ -100,6 +100,6 @@ export async function requireStartable(planName: string, approved: ApprovedPlan)
     const store = storeOf(repo, planName);
     if (factoryPlans.includes(store)) continue;
     if ((await ls(store)) !== null) throw refused(`needs the store ${store}, which exists and is no store of this plan`);
-    await requirePlanBranchFree(repo, planName);
+    await requireCentralBranchFree(repo, planName);
   }
 }

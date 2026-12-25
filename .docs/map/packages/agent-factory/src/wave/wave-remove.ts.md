@@ -30,12 +30,12 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
-- [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/task-steps.ts`](../task/task-steps.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
-- [`packages/agent-factory/src/wave/wave-cancel.ts`](wave-cancel.ts.md)
+- [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](wave-task-steps.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](wave-views.ts.md)
@@ -48,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`removeWaveWithTasks`](#interface-removeWaveWithTasks) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-remove.ts:25-82` |
+| [`removeWaveWithTasks`](#interface-removeWaveWithTasks) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-remove.ts:26-76` |
 
 <a id="interface-removeWaveWithTasks"></a>
 
-**`removeWaveWithTasks`** · `packages/agent-factory/src/wave/wave-remove.ts:25-82` · function · ×1 files · ×1 uses
+**`removeWaveWithTasks`** · `packages/agent-factory/src/wave/wave-remove.ts:26-76` · function · ×1 files · ×1 uses
 
 ```ts
 export async function removeWaveWithTasks(waveId: string, force: boolean): Promise<{ removed: string }>

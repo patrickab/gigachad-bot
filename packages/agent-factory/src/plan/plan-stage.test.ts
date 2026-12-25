@@ -192,7 +192,7 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     return { appStore, baseStore, appWave: appWave.declaration.id };
   }
 
-  /** Commits a change in the store's plan worktree and marks the store's only wave merged; answers the wave's id. */
+  /** Commits a change in the central worktree of the store's plan and marks the store's only wave merged; answers the wave's id. */
   async function mergeSpecificationWave(repo: string, store: string): Promise<string> {
     commit((await readPlanState(store))!.worktree, `${basename(repo)}.txt`, "merged\n", "feat: merged");
     const [wave] = await listWaves({ repo });

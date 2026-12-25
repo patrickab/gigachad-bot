@@ -1,26 +1,29 @@
 # `src/frontend/features/pi/planGraph/PlanGraphCard.tsx`
 
-Draws one card of the plan graph: a plan, wave or task with its title, state and progress.
+Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures.
 
-Plans, waves and tasks share one look. A closed card is a box; an open one becomes the header of a frame around its contents. The frame itself, with selection and emphasis, is the one every diagram of the app uses.
+Plans, waves and tasks share one look. A closed card is a box; an open one becomes the header of a frame around its contents. Zoomed out it shows less in larger type, so that the whole graph reads as a map of the work.
 
 Consumes:
 - All it shows from its node's `data`, and what its buttons do through a context the surface provides
-- The fixed card sizes of the layout and the state words and tones of the graph's model
+- The fixed card sizes of the layout; words and tones from the graph's model
+- The level of detail of the surrounding shared diagram surface
 
 Provides:
 - A React Flow node with one button to select the card and, when it has contents, one to open or close it
 
 Invariants:
-- It renders again only for a new `data` object: anything new it shows has to come in there
-- The size comes from the layout, never from the content: the title is cut to the lines that fit
+- It renders again only for a new `data` object or another level of detail: anything new it shows has to come in through `data`
+- The size comes from the layout, never from the content: every text is cut to the lines that fit
 - Only the two buttons take the pointer, so a press on an open frame's body reaches the surface and clears the selection
 
 Facts:
 - The header is passed as content and not through the shared card's `header`: that would remount the open button on opening, which then loses the focus
 - The invisible connection handles are needed: React Flow draws no edge without them
+- The line on what goes on gets a second line through a container query on the height a one-line title leaves free, so its box must keep a definite height
+- An issue below the card takes the border and a sign of its own; the state keeps its place
+- At the smallest level of detail the open control is left out, as it would be a target of a few pixels
 - A card reports being reached only for a visible keyboard focus, not for a mouse press
-- The open control sits at the left edge, the spot that stays in place when the card grows into a frame
 
 ## Directory
 
