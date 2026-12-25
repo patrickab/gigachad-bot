@@ -9,6 +9,7 @@ Consumes:
 - A change function that settles after the re-read and rejects with the factory's refusal
 - An opener for a node's existing details, or null when it has none
 - The owner's open decisions by node, and a function that renders the rows to answer them
+- The attribute `data-plan-graph-card` of a card and its select button, to find the card that gets the focus
 
 Provides:
 - A graph view that fills its parent's box, with a hint when no plan is to be shown
@@ -23,6 +24,7 @@ State:
 - Per plan: whether a change runs, the last refusal and the new link typed so far, in component state
 
 Facts:
+- Closing the panel while it has the focus focuses the card shown last, not the one pressed first: a focused card is brought into view, so the first one would move the camera off the card just read
 - A refusal stays with its plan until the next change of that plan starts
 - Before a change the focus moves from the pressed button to the details: the button gets disabled and would take the focus, and Escape with it, out of the panel
 

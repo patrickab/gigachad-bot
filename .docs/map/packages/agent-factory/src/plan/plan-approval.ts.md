@@ -28,7 +28,7 @@ Invariants:
 
 State:
 - The claim on a plan's stores in its record's `factory_plans`
-- Push outcomes per commit in the plan store's `run/pushes/`, so a commit of a plan's central branch is pushed only once
+- Push outcomes per commit in the plan store's `run/pushes/`, so a commit of a plan's central branch is pushed only once; a refused push is not kept, so the next goal render of a wave that still takes a goal pushes again
 - The approval lock in `<factory home>/locks/`
 
 Facts:

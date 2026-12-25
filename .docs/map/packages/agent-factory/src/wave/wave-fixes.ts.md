@@ -7,22 +7,28 @@ When a wave (a group of coding tasks sharing one branch) conflicts with its targ
 Consumes:
 - The wave's branch and target tips in git, and their merge computed without a worktree
 - The wave's log fold: earlier conflicts, fix count and existing task keys
+- The protected paths in the target tip's factory.yaml
 
 Provides:
 - The events that add a conflict task or a reviewer fix task, or nothing once the wave's limit is used up
 - The branch move for a conflict task and its undo
 - The starting commit of a conflict task: the wave's change on the target's tip with conflict markers left in
+- The refusal of a conflict task, naming the files, when the wave's change touches a file the target protects
 
 Invariants:
 - A branch is moved only from the exact tip the conflict recorded: the move for the task fails on any other tip but the target tip it moves to, the undo leaves any other tip as it is
 - A branch checked out in a worktree is never moved
 - After a cancelled conflict task the branch must return to the wave's own commits: otherwise a review sees an empty diff and records a merge without the change
+- The starting commit never holds factory.yaml with markers: in conflict it is the target's version whole, so the wave's side cannot loosen the task's gates
 
 Facts:
 - The conflict and the starting commit must be computed from the merge base the review and merge use: that commit sits on the target alone, so a predecessor's leftovers in it would land as the wave's own change
 - A file one side deleted carries no conflict markers, so the task's request lists those files separately
 - Reviewer fix tasks are capped at 3 per wave and run on the small model tier unless one is given; the conflict cap lives with the task states
 - wave-cancel.ts matches the words "checked out" in the undo's text to detect a failure
+- No marker shows a conflict in factory.yaml, so the task's request names the commits where the wave's and the merge base's versions are read
+- A protection only the wave itself adds does not stop its conflict task: the target's rules count
+- Rendered map files the globs do not match are no reason to refuse a conflict task
 
 ## Directory
 

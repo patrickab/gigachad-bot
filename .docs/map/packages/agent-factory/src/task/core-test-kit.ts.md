@@ -15,19 +15,24 @@ Provides:
 - A machine file per test with 64 pi-slots unless the test sets others, so a test runs the same on every machine
 - A log of what the fake agents received and did, readable by kind from the test
 - Ready-made repositories, tasks, waves, plan stores and session files
+- A repository per test copied from one built once per file, for any setup a caller gives
 - Ids with a random part per run, so concurrent test runs do not match each other's runners unless they draw the same 16 bits; the wave and task id helpers differ per test only inside a `caseTests` body, the fixed ids are shared by a file's tests
 - Releases in the case's own factory home with a copy of the package's code, so a test sees which release a runner started from
 
 Invariants:
 - The fixture is set up once at the top of a test file; the helpers are called only inside its tests
 - Wave runners are stopped before task runners, else they would start tasks during the teardown
+- The setup of a copied repository leaves no linked worktree and no absolute path behind: the copy lies elsewhere
 
 State:
-- Module variables hold the running file's scratch dir, case dir and PATH
+- Module variables hold the running file's scratch dir, case dir, PATH and the folders of the repositories it copies
 - The fake agents' log lies in the case dir and is named by `FAKE_PI_LOG`
 - The test's machine file is named by `GIGACHAD_MACHINE_FILE` in the process environment
 
 Facts:
+- Two repositories a file makes the same way share their first commit's id
+- A copied repository's index is refreshed once: it holds the inodes of the original's files, and a git command that trusts it would take every file for changed
+- The fake scout loads the factory's real tools only when its plan writes to the map, since loading them starts several command line processes
 - Setting the machine again in the same dir replaces the whole file: earlier settings are not kept
 - Reading folders are still set by the environment variable `FACTORY_READING_FOLDERS`, not by the machine file
 - The fake `pi` is program text inside a template literal: backslashes, backticks and `${` in it must be escaped

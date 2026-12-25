@@ -7,16 +7,18 @@ The supervisor's and orchestrator's calls of these actions end here. A task of a
 Consumes:
 - The refusal rules of task-views.ts: the checked message, retry, cancel and remove of a started task ask them before they act
 - The task lock, held by a task's live runner until it exits
+- The order rule of wave-tasks.ts for the tasks that waited for a cancelled pending one
 
 Provides:
 - One lookup for all callers: a task by id or unique prefix (a pending task by the first match, not checked for others), or by wave plus the task's key or id
 - A task outside a wave is refused when its target is the branch of an open wave
 - A supervisor's message to a task of an orchestrated wave is also recorded in the wave, so its orchestrator learns of it
+- The rule that a done task of a merged wave has landed whatever its branch holds, for removing one task or the whole wave
 
 Invariants:
 - Cancelling stops the live runner before it takes the lock: two Pi processes must never share a session
 - For retry and remove the state check runs once without the task lock, so a refusal names the state and not the lock, and again under it
-- Dropping a pending task also removes it from the tasks waiting for it, in the same append, else they would never start
+- Dropping a pending task hands what it waited for to the tasks waiting for it, in the same append: else they would be stranded, or lose their order with a task sharing a file
 
 Facts:
 - There are two functions called messageTask: the one here checks and tells the wave, the one in task/launch.ts delivers without looking at the wave's stage

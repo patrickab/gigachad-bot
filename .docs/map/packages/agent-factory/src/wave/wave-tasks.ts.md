@@ -2,7 +2,7 @@
 
 Decides which tasks of a wave may start, are stuck or are finished, and validates task specs added to a wave.
 
-Tasks of a wave can wait for each other; the rules for that order live here as pure functions, so the scheduler, the views and the wave declaration judge alike.
+Tasks of a wave can wait for each other; the rules for that order live here as pure functions, so the scheduler, the views, the wave declaration and later changes judge alike.
 
 Consumes:
 - The wave's folded state and its tasks' states, handed in by the caller
@@ -11,6 +11,8 @@ Provides:
 - A pending task may start once every task it waits for, directly or through others, is done or has passed (its own review, or its round when it has none); those that passed need not be merged yet
 - Validated specs with unique keys, no waiting cycle, conventional titles and a fresh task id each
 - A refusal of tasks whose declared files overlap without one waiting for the other; a task without a files list is not checked
+- The one rule of which tasks are open (neither done nor cancelled), which the callers of the overlap check filter by
+- The order left to a task when a pending one it waits for is cancelled: what that one waited for, looking through cancelled tasks
 
 Invariants:
 - Reads nothing from disk
@@ -20,9 +22,10 @@ Invariants:
 
 Facts:
 - Validating specs does not check file overlaps: the caller must run that check over the wave's open tasks and the added ones
-- The file overlap check assumes an acyclic graph and would not end on a cycle; validating specs checks the graph first, but not the order waves.add then gives the tasks that waited for a replaced one
+- The file overlap check would not end on a cycle: check the graph as it will stand first
+- The file overlap check sees no order that runs only through a task left out of its list, such as a cancelled one
 - For the overlap check only a path ending in / covers what lies below it
-- The scheduling walks tolerate a cycle, which a hand-edited log can hold, or a waves.add whose replacing task waits for one that waited for the replaced task
+- The scheduling walks tolerate a cycle, which a hand-edited log can hold
 - A started task without a known state counts as running; a key no task has counts as cancelled when judging what can never start
 
 ## Directory

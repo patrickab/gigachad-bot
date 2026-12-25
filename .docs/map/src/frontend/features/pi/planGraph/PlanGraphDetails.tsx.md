@@ -8,6 +8,7 @@ Consumes:
 - The node's `actions`, which alone decide what is offered
 - The facts, links, link candidates, blockers and state words of the graph's model
 - A function that runs a change and tells whether it was accepted, and where the plan's changes stand
+- The rows that answer the owner's decisions, rendered by the caller
 - The window host for agents; without one the agents are not listed
 
 Provides:
@@ -26,6 +27,8 @@ State:
 - Which long lists are shown whole, in component state, lost with the selection
 
 Facts:
+- The answer field of a decision blurs itself on Escape and stops the event; the panel takes the focus a frame later, else the next Escape would not reach it
+- The decision rows are made for a denser list: their buttons and fields get the size of a press target from here
 - A stuck node that only waits behind others reads as waiting and links to the blocked nodes at the start of that chain, not to those between; without facts it reads as blocked
 - A link to a deleted plan is missing from the work graph and so has no row; sending the shown links again drops it, which a stuck plan with editable links offers as a button
 - A decision that is the plan's approval gets no row: the panel's Approve button answers it

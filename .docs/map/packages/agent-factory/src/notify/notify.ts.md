@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - All notices the current state gives, delivered or not; the caller filters out what was sent
+- The key of the note that passed a coder's present question on, for the decision that answers it
 - Notes on other sessions' work that concerns this one: a moved target branch, a broken environment, a changed contract
 - Grouping of tasks blocked by one cause and folding of outdated information into one line per plan
 
@@ -17,7 +18,7 @@ Invariants:
 - A key names one event, with exceptions: a wave stuck again on the same names keeps its key, so it is not told again, and `waves.message` to an interrupted wave that reviews or merges gives the same interruption a new key
 - Event-based keys hold the event's position in the wave's log, so logs must stay append-only
 - A wave's task has notices of its own only while the wave is in stage building; in an interrupted wave the interrupted tasks have none, the wave's notice names them
-- In an orchestrated wave a coder's question reaches the supervisor only as an orchestrator note in the wave's log
+- In an orchestrated wave a coder's question reaches the supervisor only as an orchestrator note in the wave's log; a note older than the task's present question belongs to an earlier one
 - A block after its rounds or at the output limit, a rejection and failed suites of an orchestrated wave await its orchestrator's ruling turn; left standing after it, or after two earlier rulings, they go to the supervisor
 
 Facts:

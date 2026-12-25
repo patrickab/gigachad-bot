@@ -20,6 +20,7 @@ Invariants:
 - Uncommitted changes in a reused or removed folder are discarded: work worth keeping must be saved before
 - `.deps/` holds exactly the links of the current lease's dependencies after every prepare
 - An `index.lock` is never deleted, since its owner may be alive; preparing a reused folder waits for it a few seconds per git step, then fails with git's message
+- Preparing and refreshing look at the same package directories: those the packages record names and those where the main checkout has a `node_modules` now
 
 State:
 - `pi-slot.packages.json` in the worktree's git directory: per package directory the hash of the lockfile its `node_modules` matches; its presence marks a folder as a slot with installed packages
@@ -29,7 +30,7 @@ Facts:
 - Submodule files are copied only into a new folder; a reset leaves them as they are
 - The after-create hook runs after any clone, when a package directory was dropped, when a lockfile differs from the cloned install, and in a new folder where nothing was cloned
 - The hook must repair relative `link:` symlinks, which break when a snapshot was cloned from another directory depth
-- When the main checkout no longer has a `node_modules` in a package directory, the next refresh removes the slot's as well; preparing a reused slot leaves it in place
+- When the main checkout no longer has a `node_modules` in a package directory the record names, the next prepare or refresh removes the slot's as well, if agent-subvol is installed
 - Only the top of the worktree is refreshed: a directory inside it shares the git directory and is left as it is, without an error
 - A `node_modules` is searched only down to 4 levels below the main checkout, so a package directory more than 3 levels deep is not found
 

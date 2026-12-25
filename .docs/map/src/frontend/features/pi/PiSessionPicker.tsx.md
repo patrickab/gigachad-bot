@@ -6,6 +6,7 @@ It gives one keyboard-driven place over all agent threads, whatever project they
 
 Consumes:
 - The live list of session rows with their statuses, newest first
+- Archive, restore and delete that write their result into that list before they resolve
 - Whole transcripts for the previews: from the live state of a loaded open thread, else requested
 - The backend's search over thread contents
 - Host access: without it the panel never opens
@@ -13,7 +14,6 @@ Consumes:
 Provides:
 - The session picker panel, which hands the chosen thread to its owner as a tab item
 - A search focus for the picked hit, set before the thread opens
-- The result of an archive, restore or delete, written into the shared list of all sessions before its re-read answers
 
 Invariants:
 - Archived sessions show only at the Archive stop of the project filter; picking one there restores it first

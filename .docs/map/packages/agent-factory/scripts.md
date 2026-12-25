@@ -2,11 +2,11 @@
 
 Developer commands of the agent factory: regenerate its sample answers and measure the size of its agents' tools.
 
-Two of them produce sample answers of the factory, so that apps reading its JSON can test against real output and a changed answer is noticed. The third reports how much text each agent role's tool definitions take up.
+One regenerates the published sample answers of the factory, so that apps reading its JSON can test against real output and a changed answer is noticed. The other reports how much text each agent role's tool definitions take up.
 
 ## Boundaries
 
-- Scripts that work in a temporary home set the home variables before importing any factory module; `waves-list-sample.ts` also redirects the memory store, where plans lie, while `tool-sizes.ts` leaves it as it is
+- `tool-sizes.ts` works in a temporary home and sets the home variables before importing any factory module; it leaves the memory store's location as it is
 - A `.ts` script here named `migrate-`, `remove-`, `drop-` or `backfill-` is run once, automatically, when a release that adds it is promoted over an earlier one
 
 ## Where to change

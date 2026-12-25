@@ -16,6 +16,7 @@ Provides:
 Invariants:
 - The stage moves on only if the wave is still blocked when the change is written; a sync conflict records `blocked` at any stage but a final one
 - The automatic retry needs the tip's first passing proof to have ended after the block, so each tip gives at most one
+- A blocked wave whose conflict task was cancelled gets its branch back on its own commits before it goes on: otherwise the review finds the wave's change gone
 
 Facts:
 - A conflict while syncing the target blocks the wave and ends the retry; it is an answer, not an error
@@ -23,6 +24,7 @@ Facts:
 - An interrupted wave keeps its logged stage: its interrupted tasks are retried and the runner is woken
 - A wave its review rejected cannot be retried: it needs new tasks or a ruling
 - The automatic retry does not find out whose failure it was: a wave failing by its own fault blocks again and waits for the next tip
+- A branch checked out in a worktree cannot be put back: the wave stays blocked, `conflict`; a branch moved by hand since is left as it is
 
 ## Directory
 
