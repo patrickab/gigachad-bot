@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - Listing of top-level sessions, newest change first
-- A transcript of the active branch, oldest first, flagged incomplete when a line could not be parsed
+- A transcript of the active branch, oldest first, flagged incomplete when a line could not be parsed; each call answers its own copy
 - A tool result's `details.patch` as its `diff` and `details.card` as its `card`
 - A session's last name, model, thinking level and entry time
 - The time of a file's last entry alone, read from the end of the file
@@ -21,14 +21,23 @@ Invariants:
 - Session files are only ever opened for reading: a running agent may still be writing them
 - Unknown entry types and roles yield no item and never fail the read
 - The last entry time read from the end equals the one of the session facts: the last entry in file order with a timestamp, not the largest, the session header left out
+- The transcript cache takes the file's inode, size and mtime before reading, so an append during a read is parsed again next time
+- A remembered session file is answered only after its header still carries the session id
+
+State:
+- Per process: where up to 1024 sessions were found, keyed by session id and roots
+- Per process: pickled transcripts up to 64 MiB, keyed by path and session id, least recently used dropped first
 
 Facts:
+- A copy of a session appearing in an earlier root goes unnoticed while the remembered file still exists and matches
+- Misses are not remembered: an unknown session id walks every root on each lookup
+- A transcript whose pickle exceeds the cache limit is not kept and is parsed on every read
 - The transcript follows `parentId` back from the last entry, while session facts and image lookup cover every branch
 - The listing takes only files at `<root>/<cwd folder>/<file>` or shallower: deeper ones are subagent runs, and several can share one session id; the lookup by id finds deeper files too
 - A file lying flat in a root, or one with `importedFrom` in its header, belongs to an engine thread and is not a terminal session
 - The listing's change time is the file's modification time, not the time of its last entry
 - The listing opens every top-level file's header on each call and keeps no cache
-- Finding a session by id checks files named after it first, then reads every other header under the roots; each lookup walks the folders again
+- A search by id checks files named after it first, then reads every other header under the roots
 - A file whose first line is longer than 64 KB is not recognised as a session
 - Reading a header answers None for an unreadable file; reading the transcript, facts, images or last entry time raises instead
 - A tool result is put into its call's item; one whose call is not on the active branch is dropped

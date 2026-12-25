@@ -2,11 +2,10 @@
 
 Backend calls that prepare a file for the workbench editor and open the agent chat attached to it.
 
-The workbench shows a document beside an agent chat about it. Each file remembers its chats, so reopening the file resumes the active one, or starts a new one when that thread is gone.
+The workbench shows a document beside an agent chat about it. Each file remembers its chats, so reopening the file resumes the active one, or starts a new one without one.
 
 Consumes:
 - Backend routes under `/api/workbench`
-- A thread's items and imported history, to tell whether the user already wrote in it
 
 Provides:
 - A file's absolute disk path, ready to edit; a stored canvas answers its key instead
@@ -18,7 +17,7 @@ Invariants:
 Facts:
 - Preparing a stored document moves it to disk, except a PDF, whose library copy is answered, and a canvas, which stays stored; callers must continue with the returned path
 - A model applies only to a new thread, a resumed one keeps its own
-- Opening a chat reads the whole transcript, because the lead naming the file is sent only to a thread without a user message
+- Opening a chat reads no transcript; the caller takes it from the live thread
 - A PDF's text can still be pending when its chat opens
 - The wire keeps the word session for what are thread ids
 
