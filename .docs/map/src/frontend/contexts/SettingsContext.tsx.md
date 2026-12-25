@@ -55,6 +55,7 @@ Facts:
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/navigation/tabs.ts`](../features/navigation/tabs.ts.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../features/navigation/useCodeMounts.ts.md)
+- [`src/frontend/features/pi/HostPicker.tsx`](../features/pi/HostPicker.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../features/settings/SettingsMenu.tsx.md)
@@ -65,7 +66,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useHostAccess`](#interface-useHostAccess) | function | ×9 | ×8 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:78-80` |
+| [`useHostAccess`](#interface-useHostAccess) | function | ×10 | ×9 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:78-80` |
 | [`useNeovimSetting`](#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:73-75` |
 | [`TabConfig`](#interface-TabConfig) | interface | ×5 | ×8 |  | `src/frontend/contexts/SettingsContext.tsx:13-27` |
 | [`DEFAULT_TAB_CONFIG`](#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | Selected model starts blank and is seeded from the user's most recently used model (`last_model`) by… | `src/frontend/contexts/SettingsContext.tsx:31-45` |
@@ -76,7 +77,7 @@ Facts:
 
 <a id="interface-useHostAccess"></a>
 
-**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:78-80` · function · ×9 files · ×8 uses
+**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:78-80` · function · ×10 files · ×9 uses
 
 ```tsx
 export function useHostAccess(): boolean

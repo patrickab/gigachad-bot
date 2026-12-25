@@ -4,6 +4,7 @@
  * - How a kind lands is read from its rules (`landsAs`, `landingGates`, `rendersMap`, `publishesOn`); what only the kind
  *   knows (its commit message, its changelog entries, whom it records the gates for) comes with the call
  * - A conflict, a failing gate and a refused move are answered as values, the target unmoved
+ * - A published landing brings in what other hosts landed on the target (`refreshTarget`), so its gates see that too
  * - A kind records its landing between the two steps: the dependents may only hear of a commit that is recorded as landed
  * - Map notes are never checked here: a wave's tasks were at their own merges, a chat's agent has no map tools to
  *   refresh them
@@ -15,10 +16,11 @@ import { runCommand, type Exec } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import type { CommitMessage } from "../task/commitmsg.ts";
-import type { GateRecord } from "../task/gates.ts";
+import { blockingGates, type GateRecord } from "../task/gates.ts";
 import { pushLanded, startLandHook, type PushOutcome } from "../task/land-hook.ts";
 import { mergeTask, type ChangelogEntry, type MergeInput, type MergeOutcome, type MergeResult, type SquashLanding } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
+import { refreshTarget } from "../task/upstream.ts";
 import type { CentralBranch, LandingTargets } from "./central.ts";
 import { targetMoved } from "./sync.ts";
 
@@ -65,7 +67,7 @@ export interface LandingOutcome {
 
 /** Lands `central` on its target. */
 export async function landCentral(central: CentralBranch, landing: CentralLanding): Promise<LandingOutcome> {
-  const { branch, target, rules } = central;
+  const { repo, branch, target, rules } = central;
   const root = landing.root ?? central.worktree;
   if (root === null) throw new Error(`${branch} has no central worktree: its landing needs a folder`);
   const { base, config, recordAs, changelog, acceptanceTests, provenCommit, beforeMove, status, stop } = landing;
@@ -89,6 +91,7 @@ export async function landCentral(central: CentralBranch, landing: CentralLandin
     ...commitOptions(central, landing),
     ...gateOptions(central, landing),
     ...(isMapRendered ? { renderFailed } : {}),
+    ...((await isPublished(central)) ? { refreshTarget: refreshTarget(repo, target, config, status) } : {}),
   });
   // `merged` always carries the landed commit; `MergeData` types it for every outcome.
   return outcome as LandingOutcome;
@@ -121,12 +124,6 @@ function gateOptions({ branch, rules }: CentralBranch, { config, skipsGates = fa
   };
 }
 
-/** The gates of a lone task's merge: `task_gates` alone where the repository keeps `gates` out of it and has any. */
-function blockingGates(config: FactoryConfig): string[][] {
-  const isTaskGatesAlone = !config.gates_at_task_merge && config.task_gates.length > 0;
-  return isTaskGatesAlone ? config.task_gates : [...config.gates, ...config.task_gates];
-}
-
 /** Whom the landing belongs to, for `hooks.after_land` and the notice of its end. */
 export interface LandingFollowUp {
   config: FactoryConfig;
@@ -135,17 +132,20 @@ export interface LandingFollowUp {
   plan?: string | null;
   /** The declaring session, told of the hook's end and of a refused push. */
   origin?: string | null;
+  /** The landing ran no gates: neither does its merge with what another host landed meanwhile. */
+  skipsGates?: boolean;
 }
 
 /**
  * What follows the landing of `central` at `commit`, once the kind recorded it. Answers what the push did; null when
  * nothing was to be pushed. Throws when the hook does not start; the landing stands.
  */
-export async function followLanding(central: CentralBranch, commit: string, { config, env, plan = null, origin = null }: LandingFollowUp): Promise<PushOutcome | null> {
+export async function followLanding(central: CentralBranch, commit: string, { config, env, plan = null, origin = null, skipsGates = false }: LandingFollowUp): Promise<PushOutcome | null> {
   const { repo, branch, target, rules } = central;
   if (rules.landingGates === "merge-gates") await targetMoved(repo, target, env);
   if (!(await isPublished(central))) return null;
-  const push = await pushLanded(repo, target, commit, config);
+  const push = await pushLanded(repo, target, commit, config, skipsGates ? [] : undefined);
+  if (push?.isTargetMoved) await targetMoved(repo, target, env);
   try {
     await startLandHook({ repo, branch: target, commit, plan, origin, commands: config.hooks.after_land, pushError: push?.error ?? null }, env);
   } catch (error) {

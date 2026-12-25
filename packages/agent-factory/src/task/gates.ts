@@ -20,6 +20,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { git, removeUntracked, worktreeChangedPaths } from "../base/git.ts";
+import type { FactoryConfig } from "../base/config.ts";
 import { recordRunFact, type GateFact } from "../base/run-facts.ts";
 import type { CommandResult, Exec } from "../base/run.ts";
 import type { CoreBooking } from "../answers.ts";
@@ -219,6 +220,12 @@ export async function runGates(list: readonly string[][], tree: GateTree): Promi
   });
   if (run.steps.length > 0) await recordRunFact({ fact: "gate", ...gateFact(tree.recordAs, run, queuedAt, startedAt) });
   return run;
+}
+
+/** The gates of a lone task's merge: `task_gates` alone where the repository keeps `gates` out of it and has any. */
+export function blockingGates(config: FactoryConfig): string[][] {
+  const isTaskGatesAlone = !config.gates_at_task_merge && config.task_gates.length > 0;
+  return isTaskGatesAlone ? config.task_gates : [...config.gates, ...config.task_gates];
 }
 
 /** `runGates` without its fact; `onStart` is told each time a step got its cores and each time its command starts. */

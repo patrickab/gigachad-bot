@@ -22,7 +22,6 @@
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
-import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PassageComments, passageMessage } from "@/components/content/PassageComments"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useMarkTabActivity, useTabShown } from "@/contexts/TabContext"
@@ -31,8 +30,6 @@ import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { piDraftKey, useComposerDraft } from "@/features/chat/composer/useComposerDraft"
 import { stageChip } from "@/features/chat/composer/composerChips"
 import { commentLabel, readAnswerPassage } from "@/features/conversation/answerPassage"
-import { ConversationColumn } from "@/features/conversation/ConversationColumn"
-import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
   type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type ModelRef,
@@ -186,8 +183,6 @@ const selectStatusLines = (state: LiveThreadState) => state.thread.statusLines
 const selectLiveNotices = (state: LiveThreadState) => state.notices
 const selectIsEmpty = ({ isLoaded, thread: { transcript } }: LiveThreadState) =>
   isLoaded && transcript.items.length === 0 && transcript.streaming === null
-const selectHasPrompt = (state: LiveThreadState) => state.thread.transcript.items.some((item) => item.kind === "user")
-const selectNothing = () => false
 
 /** The transcript: the only part of the view that follows a streamed delta. While the thread runs in a tab that is not shown, it keeps the transcript it had. */
 function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omit<ComponentProps<typeof ThreadTranscript>, "transcript">) {
@@ -196,25 +191,6 @@ function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omi
   const heldTranscript = useMemo(() => isPaused ? selectTranscript(liveThread(threadId).store.get()) : null, [threadId, isPaused])
   const transcript = useThreadSelector(threadId, (state) => heldTranscript ?? selectTranscript(state))
   return <ThreadTranscript transcript={transcript} {...props} />
-}
-
-const PENDING_TURNS = [{ key: "pending-prompt", label: "", live: true }]
-const noPreview = () => null
-
-/** A prompt sent before its thread holds it (a chat's launch), shown as the transcript's own first turn card. */
-export function PendingPrompt({ text, fileLinks, paddingBottom }: { text: string; fileLinks: FileLinks; paddingBottom?: number }) {
-  return (
-    <ConversationColumn
-      turns={PENDING_TURNS}
-      renderPreview={noPreview}
-      paddingBottom={paddingBottom}
-      renderBody={() => (
-        <TurnQuestion text={text} live>
-          <LaTeXMarkdown content={text} fileLinks={fileLinks} />
-        </TurnQuestion>
-      )}
-    />
-  )
 }
 
 export interface ThreadViewProps {
@@ -236,9 +212,6 @@ export interface ThreadViewProps {
   /** Submitted once the thread is read (a new thread's first message) and reported through `onFirstSubmitted`; a failed one goes into the composer. */
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
-  /** A launched prompt, shown as a card until the transcript holds a prompt or the first message failed; `onPromptSettled` tells the owner. */
-  pendingPrompt?: string | null
-  onPromptSettled?: () => void
   /** Runs a `!` (`context` true: the next message's context) or `!!` command; absent, shell commands are refused. */
   onShell?: (command: string, context: boolean) => Promise<void>
   /** Takes a `/btw` side question and its images instead of the thread; rejects when it was not delivered. */
@@ -264,7 +237,7 @@ export interface ThreadViewProps {
  */
 export function ThreadView({
   threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead, onLeadSent,
-  firstSubmit = null, onFirstSubmitted, pendingPrompt = null, onPromptSettled, onShell, onSideQuestion, followUps, turnActions, search,
+  firstSubmit = null, onFirstSubmitted, onShell, onSideQuestion, followUps, turnActions, search,
   contextBreakdown, composerRoster, aside,
 }: ThreadViewProps) {
   const openFile = useOpenFile()
@@ -280,7 +253,6 @@ export function ThreadView({
   const statusLines = useThreadSelector(threadId, selectStatusLines)
   const liveNotices = useThreadSelector(threadId, selectLiveNotices)
   const isEmpty = useThreadSelector(threadId, selectIsEmpty)
-  const hasPrompt = useThreadSelector(threadId, pendingPrompt ? selectHasPrompt : selectNothing)
   const actions = useThreadActions(threadId)
   const harnesses = useHarnesses()
   const secrets = useThreadSecrets(threadId)
@@ -297,7 +269,7 @@ export function ThreadView({
     if (wasRunning.current && !isRunning) markActivity()
     wasRunning.current = isRunning
   }, [isRunning, markActivity])
-  const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit && !pendingPrompt)
+  const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit)
   const { mountColumn } = dock
 
   const showError = useCallback((reason: unknown) => setNotice({ id: String(Date.now()), text: describeError(reason), tone: "error" }), [])
@@ -310,10 +282,6 @@ export function ThreadView({
     harnessChoice: harnessChoice && fixedHarness(harnessChoice),
     column,
   }
-
-  useEffect(() => {
-    if (hasPrompt) onPromptSettled?.()
-  }, [hasPrompt, onPromptSettled])
 
   // The lead already sent: one the owner has not cleared yet never leads a second prompt
   const sentLead = useRef<string | null>(null)
@@ -418,7 +386,6 @@ export function ThreadView({
     onFirstSubmitted?.()
     if (await submission) return
     setReturned(returnedMessage(first.action, first.images.map(({ attachment }) => attachment)))
-    onPromptSettled?.()
   })
   const isFirstSent = useRef(false)
   useEffect(() => {
@@ -469,7 +436,6 @@ export function ThreadView({
     <div className="flex min-h-0 min-w-0 flex-1">
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {renderHeader?.(header)}
-        {pendingPrompt && !hasPrompt && <PendingPrompt text={pendingPrompt} fileLinks={fileLinks} paddingBottom={dock.paddingBottom} />}
         <LiveThreadTranscript
           threadId={threadId}
           fileLinks={fileLinks}

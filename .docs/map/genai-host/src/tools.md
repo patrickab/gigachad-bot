@@ -44,6 +44,7 @@ At start, `host.ts` launches one tool server with the tool modules listed in `in
 | [`plugins.ts`](tools/plugins.ts.md)                 | The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use. |
 | [`preview.ts`](tools/preview.ts.md)                 | The agent tool that opens a file of the thread's working directory in the user's file panel. |
 | [`process.ts`](tools/process.ts.md)                 | The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends. |
+| [`runners.ts`](tools/runners.ts.md)                 | The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of gigachad's MCP tool server: a place for… |
 | [`secrets.ts`](tools/secrets.ts.md)                 | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |
 | [`web.ts`](tools/web.ts.md)                         | The agent tools for searching the web and reading a web page as Markdown. |
 | [`widget.ts`](tools/widget.ts.md)                   | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |
@@ -73,10 +74,10 @@ At start, `host.ts` launches one tool server with the tool modules listed in `in
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×4 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:119-123` |
 | [`canUseUserScope`](tools/childEnv.ts.md#interface-canUseUserScope) | function | ×1 | ×1 | Whether a command can get a systemd user scope: a preview's genai-host has no XDG_RUNTIME_DIR to reach the user manager. | `genai-host/src/tools/childEnv.ts:53-55` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:41-50` |
-| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:72-163` |
+| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:73-167` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:102-254` |
 | [`endTerminals`](tools/process.ts.md#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:106-108` |
-| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:72-145` |
+| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:72-146` |
 
 **`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:25` · constant · ×1 files · ×1 uses
 
@@ -144,7 +145,7 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
 
 The allowlisted environment a child gets. Pi's own update check is off.
 
-**`createBackendClient`** · `genai-host/src/tools/backend.ts:72-163` · function · ×1 files · ×1 uses
+**`createBackendClient`** · `genai-host/src/tools/backend.ts:73-167` · function · ×1 files · ×1 uses
 
 ```ts
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient
@@ -164,7 +165,7 @@ export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPa
 
 End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine.
 
-**`startToolHost`** · `genai-host/src/tools/host.ts:72-145` · function · ×1 files · ×1 uses
+**`startToolHost`** · `genai-host/src/tools/host.ts:72-146` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({

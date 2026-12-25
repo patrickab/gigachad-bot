@@ -1,5 +1,5 @@
 // The sidebar's settings popover: system prompt, Deep Research tuning, web search guidance, display switches, the
-// desktop app's server address, and the host-access actions (Pi packages, redeploy).
+// desktop app's server address, and the host-access actions (Pi packages, machines, redeploy).
 // - The domain filter and system instructions are read by the web search tool alone (`_web_search` in src/lib/tools.py)
 // - Rows that depend on the backend (host access, Neovim, Pi resume) show only once `SettingsContext` knows them
 // - The server-address and dev-mode rows show only in the desktop app (`@/lib/platform`, `ServerAddress.tsx`)
@@ -7,7 +7,7 @@
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Blend, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Globe, Pencil, Telescope, SquareTerminal, Package, Rocket, type LucideIcon } from "lucide-react"
+import { Blend, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Globe, Pencil, Telescope, SquareTerminal, Package, Network, Rocket, type LucideIcon } from "lucide-react"
 import { ParamSlider } from "./ParamSlider"
 import { DesktopModeSetting, ServerAddressSetting } from "./ServerAddress"
 import { StyledSelect } from "@/components/ui/StyledSelect"
@@ -32,6 +32,8 @@ interface SettingsMenuProps {
   onEditPrompts: () => void
   /** Opens the Pi package gallery; its row only shows with host access. */
   onOpenPackages: () => void
+  /** Opens the list of machines; its row only shows with host access. */
+  onOpenMachines: () => void
   /** Populates the research model-tier selects; the chat model picker owns
    *  its own copy and stays in the topbar. */
   models: ModelsResponse | null
@@ -77,6 +79,7 @@ export function SettingsMenu({
   onConfigChange,
   onEditPrompts,
   onOpenPackages,
+  onOpenMachines,
   models,
   researchEnabled,
   searchEnabled,
@@ -272,6 +275,14 @@ export function SettingsMenu({
                 >
                   <Package className="h-3.5 w-3.5" />
                   Pi packages
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { onOpenMachines(); close() }}
+                  className={cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted")}
+                >
+                  <Network className="h-3.5 w-3.5" />
+                  gigachad network
                 </button>
                 <button
                   type="button"

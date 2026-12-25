@@ -6,7 +6,7 @@ import { SettingsMenu } from "@/features/settings/SettingsMenu"
 
 function openMenu(tools: { researchEnabled: boolean; searchEnabled: boolean }) {
   render(
-    <SettingsMenu prompts={{}} config={DEFAULT_TAB_CONFIG} onConfigChange={vi.fn()} onEditPrompts={vi.fn()} onOpenPackages={vi.fn()} models={null} {...tools} />,
+    <SettingsMenu prompts={{}} config={DEFAULT_TAB_CONFIG} onConfigChange={vi.fn()} onEditPrompts={vi.fn()} onOpenPackages={vi.fn()} onOpenMachines={vi.fn()} models={null} {...tools} />,
   )
   fireEvent.click(screen.getByRole("button", { name: "Settings" }))
 }

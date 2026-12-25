@@ -53,6 +53,7 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 
 - [`src/frontend/features/editor/architecture/`](../features/editor/architecture.md)
 - [`src/frontend/features/pi/planGraph/`](../features/pi/planGraph.md)
+- [`src/frontend/features/settings/`](../features/settings.md)
 
 ## Interfaces
 
@@ -67,6 +68,8 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 | [`nestCards`](diagram/nestedNodes.ts.md#interface-nestCards) | function | ×2 | ×2 | React Flow nodes for the cards, parents before their children; `contentOf` gives what placement does not decide, such… | `src/frontend/components/diagram/nestedNodes.ts:33-50` |
 | [`DiagramDetail`](diagram/useDiagramDetail.ts.md#interface-DiagramDetail) | type | ×1 | ×1 | - `full`: text at its normal size is readable | `src/frontend/components/diagram/useDiagramDetail.ts:10` |
 | [`FALLBACK_SIZE`](diagram/nestedNodes.ts.md#interface-FALLBACK_SIZE) | constant | ×1 | ×1 | The size of a card React Flow has not measured yet, and of a card's first render. | `src/frontend/components/diagram/nestedNodes.ts:9` |
+| [`MAX_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:20` |
+| [`MIN_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×1 | ×1 | The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:19` |
 | [`reconcile`](diagram/nestedNodes.ts.md#interface-reconcile) | function | ×1 | ×2 | Rebuild flow items from the graph, carrying over only what React Flow owns. A blind replace clears selection and drops… | `src/frontend/components/diagram/nestedNodes.ts:77-88` |
 | [`useConnectionRoutes`](diagram/useConnectionRoutes.ts.md#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:224-248` |
 | [`useFrameRoutes`](diagram/useConnectionRoutes.ts.md#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:325-358` |
@@ -141,6 +144,20 @@ export const FALLBACK_SIZE
 ```
 
 The size of a card React Flow has not measured yet, and of a card's first render.
+
+**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:20` · constant · ×1 files · ×1 uses
+
+```ts
+export const MAX_ZOOM
+```
+
+**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:19` · constant · ×1 files · ×1 uses
+
+```ts
+export const MIN_ZOOM
+```
+
+The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`.
 
 **`reconcile`** · `src/frontend/components/diagram/nestedNodes.ts:77-88` · function · ×1 files · ×2 uses
 

@@ -40,6 +40,7 @@ Facts:
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../../features/editor/ShellTerminal.tsx.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/notebook/NotebookDocument.tsx`](../../features/notebook/NotebookDocument.tsx.md)
+- [`src/frontend/features/pi/HostPicker.tsx`](../../features/pi/HostPicker.tsx.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](../../features/settings/ServerAddress.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../../features/settings/SettingsMenu.tsx.md)
 - [`src/frontend/lib/clientSetup.ts`](../clientSetup.ts.md)
@@ -50,7 +51,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](#interface-platform) | constant | ×9 | ×16 |  | `src/frontend/lib/platform/index.ts:40` |
+| [`platform`](#interface-platform) | constant | ×10 | ×18 |  | `src/frontend/lib/platform/index.ts:40` |
 | [`Platform`](#interface-Platform) | interface | ×2 | ×2 |  | `src/frontend/lib/platform/index.ts:15-33` |
 | [`DesktopMode`](desktop.ts.md#interface-DesktopMode) | re-export | ×0 | ×0 | from src/frontend/lib/platform/desktop.ts | `src/frontend/lib/platform/index.ts:9` |
 | [`PlatformFeature`](#interface-PlatformFeature) | type | ×0 | ×0 | Features that need a desktop-class client; the backend's own checks (host access, Neovim installed) still apply on top. | `src/frontend/lib/platform/index.ts:13` |
@@ -58,7 +59,7 @@ Facts:
 
 <a id="interface-platform"></a>
 
-**`platform`** · `src/frontend/lib/platform/index.ts:40` · constant · ×9 files · ×16 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:40` · constant · ×10 files · ×18 uses
 
 ```ts
 export const platform: Platform

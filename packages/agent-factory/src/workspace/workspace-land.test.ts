@@ -4,7 +4,8 @@
  * written by hand.
  */
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { connectPi } from "harness-bridge/pi";
 import type { HarnessId, ModelId } from "harness-bridge";
@@ -455,6 +456,33 @@ test(
     const failed = await land(workspace);
 
     expect(failed).toMatchObject({ state: "conflict", conflict, lastLand: { ok: false, reason: "failed" } });
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "another host's landing during the gates is taken in and the gates run again on top of it",
+  async () => {
+    const repo = await registeredRepo();
+    const elsewhere = mkdtempSync(join(tmpdir(), "factory-other-host-"));
+    const [remote, other, runs] = ["remote.git", "other", "gate-runs"].map((name) => join(elsewhere, name));
+    // The first run is the repairing one, before the commit. The other host lands during the second, the landing's own gates.
+    const gate = `if [ -e theirs.txt ]; then echo with >> ${runs}; else echo without >> ${runs}; fi; [ $(wc -l < ${runs}) -ne 2 ] || git -C ${other} push -q origin main`;
+    commitOnMain(repo, "factory.yaml", `push: true\ngates: [["sh", "-c", ${JSON.stringify(gate)}]]\nmerge_gates: []\n`);
+    git(repo, "clone", "-q", "--bare", ".", remote);
+    git(repo, "remote", "add", "origin", remote);
+    git(repo, "fetch", "-q", "origin");
+    git(repo, "branch", "-q", "--set-upstream-to=origin/main", "main");
+    git(repo, "clone", "-q", remote, other);
+    commitOnMain(other, "theirs.txt", "theirs\n");
+    const workspace = await openAgreed(repo);
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+
+    expect(await land(workspace)).toMatchObject({ state: "landed", lastLand: { ok: true } });
+
+    expect(readFileSync(runs, "utf8")).toBe("without\nwithout\nwith\n");
+    expect(git(repo, "show", "main:theirs.txt")).toBe("theirs");
+    expect(git(repo, "show", "main:b.txt")).toBe("b");
   },
   TEST_TIMEOUT_MS,
 );

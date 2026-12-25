@@ -53,7 +53,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`TabStripContext`](#interface-TabStripContext) | constant | ×2 | ×3 |  | `src/frontend/features/navigation/tabs.ts:205` |
 | [`TabStripValue`](#interface-TabStripValue) | interface | ×2 | ×2 | Tab state and actions shared by the top bar's tab picker. | `src/frontend/features/navigation/tabs.ts:188-204` |
-| [`nextTab`](#interface-nextTab) | function | ×2 | ×6 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:13-15` |
+| [`nextTab`](#interface-nextTab) | function | ×2 | ×7 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:13-15` |
 | [`tabShowingItem`](#interface-tabShowingItem) | function | ×2 | ×2 | The tab already showing file, plugin or Pi thread `item`, the active one first: opening it again switches there instead… | `src/frontend/features/navigation/tabs.ts:94-101` |
 | [`TabPeek`](#interface-TabPeek) | interface | ×1 | ×1 | The tab the tab picker previews and the box in its card the tab is scaled into. | `src/frontend/features/navigation/tabs.ts:182-185` |
 | [`filesOfTabs`](#interface-filesOfTabs) | function | ×1 | ×1 | The paths of the files `tabs` hold: a tab holds its file item's file whether or not its editor is open, until the tab… | `src/frontend/features/navigation/tabs.ts:128-134` |
@@ -90,7 +90,7 @@ Tab state and actions shared by the top bar's tab picker.
 
 <a id="interface-nextTab"></a>
 
-**`nextTab`** · `src/frontend/features/navigation/tabs.ts:13-15` · function · ×2 files · ×6 uses
+**`nextTab`** · `src/frontend/features/navigation/tabs.ts:13-15` · function · ×2 files · ×7 uses
 
 ```ts
 export function nextTab(config?: Partial<TabConfig>): Tab

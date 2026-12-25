@@ -76,6 +76,7 @@ Facts:
 - [`src/frontend/features/navigation/useWorktrees.tsx`](../features/navigation/useWorktrees.tsx.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](../features/navigation/workspaceTree.ts.md)
 - [`src/frontend/features/notebook/NotebookEditor.tsx`](../features/notebook/NotebookEditor.tsx.md)
+- [`src/frontend/features/pi/HostPicker.tsx`](../features/pi/HostPicker.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
@@ -102,7 +103,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseName`](#interface-baseName) | function | ×45 | ×68 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
+| [`baseName`](#interface-baseName) | function | ×46 | ×69 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`isInside`](#interface-isInside) | function | ×14 | ×27 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
 | [`dirName`](#interface-dirName) | function | ×13 | ×20 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
 | [`kindOf`](#interface-kindOf) | function | ×11 | ×15 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
@@ -120,7 +121,7 @@ Facts:
 
 <a id="interface-baseName"></a>
 
-**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×45 files · ×68 uses
+**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×46 files · ×69 uses
 
 ```ts
 export function baseName(path: string): string

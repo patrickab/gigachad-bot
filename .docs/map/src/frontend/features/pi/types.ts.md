@@ -45,7 +45,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CustomMessage`](#interface-CustomMessage) | interface | ×5 | ×8 | `details` is the sending extension's own data for its renderer, never sent to the model. | `src/frontend/features/pi/types.ts:13` |
-| [`PiCommand`](#interface-PiCommand) | interface | ×5 | ×16 | `get_commands` row: extension command, prompt template or skill (`skill:&lt;name>`). | `src/frontend/features/pi/types.ts:16` |
+| [`PiCommand`](#interface-PiCommand) | interface | ×5 | ×15 | `get_commands` row: extension command, prompt template or skill (`skill:&lt;name>`). | `src/frontend/features/pi/types.ts:16` |
 | [`ExtensionDialog`](#interface-ExtensionDialog) | type | ×2 | ×3 | An `extension_ui_request` dialog that blocks pi until answered (`select`, `confirm`, `input`, `editor`). | `src/frontend/features/pi/types.ts:21-25` |
 | [`PiModel`](#interface-PiModel) | interface | ×2 | ×7 |  | `src/frontend/features/pi/types.ts:18` |
 | [`ToolRun`](../conversation/tools/types.ts.md#interface-ToolRun) | re-export | ×2 | ×4 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:10` |
@@ -65,7 +65,7 @@ export interface CustomMessage
 
 <a id="interface-PiCommand"></a>
 
-**`PiCommand`** · `src/frontend/features/pi/types.ts:16` · interface · ×5 files · ×16 uses
+**`PiCommand`** · `src/frontend/features/pi/types.ts:16` · interface · ×5 files · ×15 uses
 
 ```ts
 export interface PiCommand

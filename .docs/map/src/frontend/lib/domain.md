@@ -111,15 +111,15 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×24 | ×92 |  | `src/frontend/lib/domain/types.ts:19-36` |
+| [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×24 | ×94 |  | `src/frontend/lib/domain/types.ts:19-36` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×18 | ×64 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×17 | ×60 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:11` |
+| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×17 | ×51 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:342` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×50 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×16 | ×91 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:305-328` |
-| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×15 | ×48 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:342` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | interface | ×12 | ×36 | A task as `tasks.list` answers it (the core's `ListedTask`); `tasks.get` answers a `FactoryTaskDetail`. | `src/frontend/lib/domain/factory.ts:145-182` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×12 | ×78 |  | `src/frontend/lib/domain/types.ts:168-175` |
-| [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×10 | ×20 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:240` |
+| [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×10 | ×19 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:240` |
 | [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×23 |  | `src/frontend/lib/domain/types.ts:188` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×9 | ×29 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12` |
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×9 | ×17 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:21` |
@@ -409,7 +409,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`stretchedRoute`](domain/edgeRouting.ts.md#interface-stretchedRoute) | function | ×1 | ×1 | A right-angled route whose cards moved: its ends stay attached and its segments right-angled, cards in the way are… | `src/frontend/lib/domain/edgeRouting.ts:121-144` |
 | [`zoomCamera`](domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`Attachment`** · `src/frontend/lib/domain/types.ts:19-36` · interface · ×24 files · ×92 uses
+**`Attachment`** · `src/frontend/lib/domain/types.ts:19-36` · interface · ×24 files · ×94 uses
 
 ```ts
 export interface Attachment
@@ -425,6 +425,17 @@ export interface Point
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Point)
 
+**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:342` · type · ×17 files · ×51 uses
+
+```ts
+export type ThreadSummary
+```
+
+A thread as lists and headers show it; `role` is null or absent for a plain coding thread.
+`harnessSessionId` is the harness's own id of the session (Pi's, Claude's), null or absent until the harness started it; the factory files a
+thread's work under it. `isSupervisor`: it started a factory wave.
+`imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
+
 **`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:78-85` · interface · ×16 files · ×50 uses
 
 ```ts
@@ -438,17 +449,6 @@ export type ThreadItem
 ```
 
 The engine-neutral transcript item every agent view renders (contract thread-view).
-
-**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:342` · type · ×15 files · ×48 uses
-
-```ts
-export type ThreadSummary
-```
-
-A thread as lists and headers show it; `role` is null or absent for a plain coding thread.
-`harnessSessionId` is the harness's own id of the session (Pi's, Claude's), null or absent until the harness started it; the factory files a
-thread's work under it. `isSupervisor`: it started a factory wave.
-`imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
 
 **`FactoryTask`** · `src/frontend/lib/domain/factory.ts:145-182` · interface · ×12 files · ×36 uses
 
@@ -464,7 +464,7 @@ A task as `tasks.list` answers it (the core's `ListedTask`); `tasks.get` answers
 export type Message
 ```
 
-**`ModelRef`** · `src/frontend/lib/domain/threads.ts:240` · type · ×10 files · ×20 uses
+**`ModelRef`** · `src/frontend/lib/domain/threads.ts:240` · type · ×10 files · ×19 uses
 
 ```ts
 export type ModelRef

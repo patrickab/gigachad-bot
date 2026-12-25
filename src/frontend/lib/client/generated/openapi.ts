@@ -1310,11 +1310,90 @@ export interface paths {
         put?: never;
         /**
          * Post Redeploy
-         * @description Start `redeploy.sh` as a transient user unit, it restarts this backend so it cannot be our child.
-         *
-         *     The fixed unit name refuses a second run while one is active (409).
+         * @description Deploy everything on this host; its other hosts are told by the run.
          */
         post: operations["post_redeploy_api_deploy_redeploy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deploy/catch-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Catch Up
+         * @description Take in what another host of the network landed; that host's `redeploy.sh` calls this.
+         */
+        post: operations["post_catch_up_api_deploy_catch_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Machines */
+        get: operations["get_machines_api_machines_get"];
+        /**
+         * Put Machines
+         * @description Replace the whole list.
+         */
+        put: operations["put_machines_api_machines_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Machine Statuses
+         * @description Ask every machine now, which takes seconds when one does not answer.
+         */
+        get: operations["get_machine_statuses_api_machines_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Hosts
+         * @description The hosts the composer offers, each asked now whether gigachad answers there.
+         */
+        get: operations["get_hosts_api_machines_hosts_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3466,6 +3545,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/internal/tools/runners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Runner */
+        post: operations["post_runner_api_internal_tools_runners_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/factory/call": {
         parameters: {
             query?: never;
@@ -4640,6 +4736,21 @@ export interface components {
             /** Checkpointid */
             checkpointId: string;
         };
+        /** Gpu */
+        Gpu: {
+            /** Index */
+            index: number;
+            /** Name */
+            name: string;
+            /** Memory Total Mb */
+            memory_total_mb: number;
+            /** Memory Free Mb */
+            memory_free_mb: number;
+            /** Busy Share */
+            busy_share: number;
+            /** Reserved */
+            reserved: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -4692,6 +4803,20 @@ export interface components {
         HiddenItems: {
             /** Tools */
             tools?: string[] | null;
+        };
+        /**
+         * HostChoice
+         * @description A host the composer lists. `origin` is where its gigachad answers, None while it does not.
+         */
+        HostChoice: {
+            /** Name */
+            name: string;
+            /** Address */
+            address: string | null;
+            /** Is Current */
+            is_current: boolean;
+            /** Origin */
+            origin: string | null;
         };
         /** ImportedFrom */
         ImportedFrom: {
@@ -4864,6 +4989,78 @@ export interface components {
              * @default []
              */
             moved: string[];
+        };
+        /**
+         * Machine
+         * @description One machine; `ssh` is what follows `ssh` on the command line, None for the machine gigachad runs on.
+         */
+        Machine: {
+            /** Name */
+            name: string;
+            /** Ssh */
+            ssh?: string | null;
+            /** Address */
+            address?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "host" | "workhorse";
+            /** Tasks */
+            tasks: ("ci" | "cpu" | "gpu")[];
+            /**
+             * Preference
+             * @default normal
+             * @enum {string}
+             */
+            preference: "prefer" | "normal" | "less" | "manual";
+        };
+        /**
+         * MachineStatus
+         * @description What a machine reported just now; `problem` says why it cannot take work, the rest is then unknown or partial.
+         */
+        MachineStatus: {
+            /** Id */
+            id: string;
+            /** Problem */
+            problem?: string | null;
+            /**
+             * Cores
+             * @default 0
+             */
+            cores: number;
+            /**
+             * Reserved Cores
+             * @default 0
+             */
+            reserved_cores: number;
+            /**
+             * Free Cores
+             * @default 0
+             */
+            free_cores: number;
+            /**
+             * Memory Total Mb
+             * @default 0
+             */
+            memory_total_mb: number;
+            /**
+             * Memory Free Mb
+             * @default 0
+             */
+            memory_free_mb: number;
+            /**
+             * Gpus
+             * @default []
+             */
+            gpus: components["schemas"]["Gpu"][];
+            /** Gpu Problem */
+            gpu_problem?: string | null;
+            /**
+             * Reservations
+             * @default 0
+             */
+            reservations: number;
         };
         /** McpServerCount */
         McpServerCount: {
@@ -5712,6 +5909,56 @@ export interface components {
         RootsEnabledResponse: {
             /** Enabled */
             enabled: boolean;
+        };
+        /**
+         * Runner
+         * @description A reserved place on a machine: the `screen` session to run the job in.
+         */
+        Runner: {
+            /** Machine */
+            machine: string;
+            /** Ssh */
+            ssh: string | null;
+            /** Session */
+            session: string;
+            /** Cores */
+            cores: number;
+            gpu: components["schemas"]["Gpu"] | null;
+            /**
+             * Idle Seconds
+             * @default 900
+             */
+            idle_seconds: number;
+        };
+        /**
+         * RunnerRequest
+         * @description What a task needs.
+         *
+         *     `machine` names one by its id, or by its name where only one has it. It is the only way to one with preference `manual`.
+         */
+        RunnerRequest: {
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "ci" | "cpu" | "gpu";
+            /**
+             * Cores
+             * @default 1
+             */
+            cores: number;
+            /**
+             * Memory Gb
+             * @default 0
+             */
+            memory_gb: number;
+            /**
+             * Vram Gb
+             * @default 0
+             */
+            vram_gb: number;
+            /** Machine */
+            machine?: string | null;
         };
         /** SaveTabRequest */
         SaveTabRequest: {
@@ -9428,6 +9675,175 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_catch_up_api_deploy_catch_up_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_machines_api_machines_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Machine"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_machines_api_machines_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Machine"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Machine"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_machine_statuses_api_machines_status_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStatus"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_hosts_api_machines_hosts_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostChoice"][];
                 };
             };
             /** @description Validation Error */
@@ -13807,6 +14223,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PluginCallResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_runner_api_internal_tools_runners_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunnerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Runner"];
                 };
             };
             /** @description Validation Error */

@@ -1,4 +1,4 @@
-// The project dropdown of an empty chat's composer: picks the folder the first message starts a Pi thread in, and lists each
+// The project dropdown of an empty chat's composer and the new-thread launcher's: picks the folder a Pi thread starts in, and lists each
 // folder's newest sessions (threads, `features/threads/threadSessions`) to open on hover.
 "use client"
 
@@ -36,7 +36,7 @@ function latestTime(directory: PiStartDirectory): number {
 }
 
 /**
- * Directories a chat's first message can start a Pi session in: every checkout under `~/git` and every file mount, the most recently used first, the rest by name.
+ * Directories a Pi session can start in: every checkout under `~/git` and every file mount, the most recently used first, the rest by name.
  *
  * - A checkout counts as used when a session ran in it, below it or in one of its worktrees, a mount when a session ran in it or below it
  */
@@ -59,7 +59,7 @@ export function piStartDirectories(repositories: readonly PiRepository[], mounts
 }
 
 /**
- * Dropdown that picks the directory a chat's first message starts a Pi session in, `None` keeps a plain chat.
+ * Dropdown that picks the directory a Pi session starts in, `None` is a plain chat.
  *
  * - Lists the checkouts under `~/git` (`/api/pi/repos`) and the file mounts, the most recently used first by their coding sessions, searched with a fuzzy finder
  * - A row shows how long ago its newest session ran, hovering it lists its newest sessions beside the list, a click on one opens its thread (importing a file first)

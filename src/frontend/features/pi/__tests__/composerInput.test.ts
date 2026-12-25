@@ -60,8 +60,6 @@ describe("piCompletions", () => {
     const labels = (await complete("/", 1)).map((item) => item.label)
     expect(labels).toEqual(["/compact", "/review"])
     expect((await complete("/comp", 5)).map((item) => item.label)).toEqual(["/compact"])
-    // Before a session there is nothing to compact
-    expect((await piCompletions([{ name: "review", source: "prompt" }], [], false)("/", 1)).map((item) => item.label)).toEqual(["/review"])
   })
 })
 

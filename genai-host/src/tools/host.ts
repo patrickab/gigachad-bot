@@ -114,6 +114,7 @@ export async function startToolHost({
       read: (session, widget) => backend.widget(session, widget),
     },
     plugins: { list: backend.pluginActions, call: backend.callPlugin },
+    requestRunner: backend.requestRunner,
     workspaces: {
       review: backend.reviewWorkspace,
       mergeNow: backend.mergeWorkspaceNow,

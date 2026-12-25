@@ -13,18 +13,20 @@ import { TabManager, type TabManagerHandle } from "@/features/navigation/TabMana
 import { nextTab, tabShowingItem } from "@/features/navigation/tabs"
 import { BranchProvider } from "@/features/navigation/BranchContext"
 import { EnabledToolsProvider } from "@/features/chat/EnabledToolsContext"
-import { forgetComposerDraft, newChatDraftKey } from "@/features/chat/composer/useComposerDraft"
+import { appendComposerDraft, forgetComposerDraft, newChatDraftKey, piDraftKey } from "@/features/chat/composer/useComposerDraft"
 import { MemoryViewerProvider } from "@/features/memory/MemoryViewerContext"
 import { ShellTerminals } from "@/features/editor/ShellTerminal"
 import { useSettings } from "@/contexts/SettingsContext"
 import { ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 import { useEventListener } from "@/hooks/useEventListener"
+import { newThreadSessionKey } from "@/features/pi/PiTab"
+import { takeHostHandoff } from "@/lib/hostHandoff"
 import { startPiNotifications } from "@/features/pi/notifications"
-import { piThreadOf, showingItem, threadItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
+import { newPiItem, piThreadOf, showingItem, threadItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { ContentAreaProvider } from "@/components/ui/ContentArea"
 import { useKernelShutdown } from "@/features/notebook/useKernelShutdown"
-import { markThreadRead, onFileMove, watchDocumentLists } from "@/lib/client"
+import { fetchPiRepositories, markThreadRead, onFileMove, watchDocumentLists } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { AmbientBackdrop } from "@/features/ambient/AmbientBackdrop"
 import { AppChrome } from "./AppChrome"
@@ -130,6 +132,18 @@ export function AppShell() {
   })
   // eslint-disable-next-line react-hooks/set-state-in-effect -- opening the linked item is a one-shot startup action that must follow the commit, once the tab manager's handle exists
   useEffect(() => openFromLink(), [])
+
+  // Another host's composer switched here: its draft goes on in the same project, or in a new chat where this host lacks it
+  const openHandoff = useEffectEvent(async () => {
+    const handoff = takeHostHandoff()
+    if (!handoff) return
+    const repositories = handoff.repo ? await fetchPiRepositories().catch(() => []) : []
+    const repository = repositories.find(({ name }) => name === handoff.repo)
+    const tab = nextTab(settings.tabDefaults)
+    appendComposerDraft(repository ? piDraftKey(newThreadSessionKey(repository.path)) : newChatDraftKey(tab.id), handoff.text)
+    tabManagerRef.current?.openTab(repository ? { ...tab, ...showingItem(newPiItem(repository.path, null)) } : tab)
+  })
+  useEffect(() => void openHandoff(), [])
 
   const handleHistoriesMoved = useCallback((moves: ReadonlyMap<string, string>) => {
     tabManagerRef.current?.relocateHistories(moves)

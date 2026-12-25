@@ -12,8 +12,8 @@
  * - The merge queue is a one-slot pool (`pool.ts`) per target branch under the git common dir: one merge at a time runs
  *   its gates, moves that target and runs its hooks; merges into different targets do not wait for each other
  * - With `merge_batch` above 1 the merge whose turn it is may test those behind it too (`merge-batch.ts`)
- * - Two locks (`flock`) for the whole repository: `factory-merge.lock` for a move alone, `factory-after-merge.lock` for
- *   an `after_merge` hook, so a long install holds up no move
+ * - Two locks for the whole repository: `factory-merge.lock` (`flock`) for a move alone, `factory-after-merge.pid` for
+ *   the `after_merge` hooks, so a long install holds up no move
  * - The commit that lands is the gated one, or its render or squash, never the merged branch's newest: that branch may
  *   be a target itself and move meanwhile. One that moved during its gates is gated again, in one of the same
  *   `MERGE_ATTEMPTS`; a commit that arrives after the last look stays on the branch
@@ -40,6 +40,7 @@
  *   and always into the repository's changelog log once it landed (a process that dies in between leaves it out of the log)
  *   With `keepCommits` the render is a child commit, so the pinned tip stays reachable; else it replaces the tip
  */
+import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -76,6 +77,7 @@ import { STACK_SUBJECT } from "./launch.ts";
 import { pool } from "../pool/pool.ts";
 import { withBorrowedFolder } from "../pool/borrowed-folder.ts";
 import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
+import { withLock } from "../base/lock.ts";
 import { runCommand, timedOut, type CommandResult, type Exec } from "../base/run.ts";
 import type { MergeData } from "../answers.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
@@ -97,8 +99,10 @@ const QUEUE_POLL_MS = 2_000;
 const MERGE_QUEUES_DIR = join("factory-merge-pool", "targets");
 /** Held in the git common dir while a branch moves. */
 const MERGE_LOCK = "factory-merge.lock";
-/** Held in the git common dir while an `after_merge` hook runs in the primary checkout. */
-const AFTER_MERGE_LOCK = "factory-after-merge.lock";
+/** Held in the git common dir while the `after_merge` hooks run in the primary checkout. */
+const AFTER_MERGE_LOCK = "factory-after-merge.pid";
+/** There from the start of `hooks.after_merge` until all of them passed: the primary checkout's packages may lag behind its lockfiles. */
+const AFTER_MERGE_OWED = "factory-after-merge.owed";
 /** A merge queue's one slot. */
 const MERGE_SLOT = 1;
 /** Exit code of `move-target.sh` when the branch moved past the base of the commit it was to move to: read again and retry. */
@@ -136,6 +140,8 @@ export interface MergeInput {
   intent: (data: MergeIntentData) => void | Promise<void>;
   /** Land whatever the map's notes say (a central branch's landing, `central/land.ts` says why). */
   ignoreStaleNotes?: boolean;
+  /** Brings in what other hosts landed on the target (`upstream.ts`), for a landing that is pushed. A failure is its own to report. */
+  refreshTarget?: () => Promise<void>;
   /** Called with what the merge does next. */
   status?: (text: string) => void;
   /** The merge commit's message. Default: the task title. */
@@ -622,6 +628,7 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
       const isLastAttempt = attempt === MERGE_ATTEMPTS;
       // One commit again, when others arrived on the branch.
       if (!asIs) await squashOntoBase(exec, root, task, text);
+      await input.refreshTarget?.();
       // The first attempt brings the target in only when it moved since that before the queue.
       if (attempt > 1 || (await targetMoved(exec, root, task))) {
         status(attempt === 1 ? `bring ${task.mainBranch} in` : `bring ${task.mainBranch} in again, a branch moved (attempt ${attempt})`);
@@ -686,6 +693,10 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
       // Gated too while attempts are left; after this look, or the last attempt, it stays on the branch.
       if (!isLastAttempt && (await branchMovedFrom(head))) continue;
 
+      // Another host's landing during the gates: this one is tested again on top of it. The last attempt fails at the move.
+      await input.refreshTarget?.();
+      if (!isLastAttempt && (await targetMoved(exec, root, task))) continue;
+
       status("fast-forward");
       await assertCheckoutReady(exec, root, task.branch);
       const target = await git(exec, primary, ["rev-parse", `refs/heads/${task.mainBranch}`]);
@@ -718,16 +729,9 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     // Hooks install into the primary only: another worktree, or a target checked out nowhere, gets none.
     if (moved !== "primary") return merged(commit, null, false);
     if (!changed.some((path) => LOCKFILES.includes(basename(path)))) return merged(commit, null, false);
-    for (const argv of config.hooks.after_merge) {
-      status(`after_merge ${argv.join(" ")}`);
-      // Under a lock, so two merges never install into the primary checkout at once; its wait counts in the hook's limit.
-      // `-o`: a process the hook leaves behind does not hold the lock.
-      const limit = hookTimeoutMs();
-      const hook = await exec(["flock", "-o", join(gitDir, AFTER_MERGE_LOCK), ...argv], { cwd: primary, timeoutMs: limit });
-      gates.push({ ...gateStep(argv, hook), round, phase: "after_merge" });
-      if (hook.timedOut) return merged(commit, `after_merge failed: ${timedOut(`hooks.after_merge ${argv.join(" ")}`, limit)}: ${tail(hook.output)}`, false);
-      if (!passed(hook)) return merged(commit, `after_merge failed: ${argv.join(" ")}: ${tail(hook.output)}`, false);
-    }
+    const { steps, failure } = await runAfterMerge(exec, { primary, gitDir }, config, status);
+    gates.push(...steps.map((step): GateData => ({ ...step, round, phase: "after_merge" })));
+    if (failure !== null) return merged(commit, failure, false);
     return merged(commit, null, true);
   };
 
@@ -773,6 +777,41 @@ interface LockedRun {
   cwd: string;
   status?: (text: string) => void;
 }
+
+/**
+ * Runs `hooks.after_merge` in the primary checkout, which stops at the first that fails (`failure`).
+ * One run at a time per repository, all its commands together: another run's success must not clear what this one still
+ * owes. What fails or is cut short stays owed (`isAfterMergeOwed`).
+ */
+export async function runAfterMerge(exec: Exec, { primary, gitDir }: { primary: string; gitDir: string }, config: FactoryConfig, status: (text: string) => void = () => undefined) {
+  const steps: ReturnType<typeof gateStep>[] = [];
+  const owed = join(gitDir, AFTER_MERGE_OWED);
+  const commands = config.hooks.after_merge;
+  if (commands.length === 0) return { steps, failure: null };
+  const run = async (): Promise<string | null> => {
+    // Again: the run waited for may have cleared it.
+    await writeFile(owed, "");
+    for (const argv of commands) {
+      status(`after_merge ${argv.join(" ")}`);
+      const limit = hookTimeoutMs();
+      const hook = await exec(argv, { cwd: primary, timeoutMs: limit });
+      steps.push(gateStep(argv, hook));
+      if (hook.timedOut) return `after_merge failed: ${timedOut(`hooks.after_merge ${argv.join(" ")}`, limit)}: ${outputTail(hook.output, ERROR_TAIL_CHARS)}`;
+      if (!passed(hook)) return `after_merge failed: ${argv.join(" ")}: ${outputTail(hook.output, ERROR_TAIL_CHARS)}`;
+    }
+    await rm(owed, { force: true });
+    return null;
+  };
+  await writeFile(owed, "");
+  try {
+    return { steps, failure: await withLock(join(gitDir, AFTER_MERGE_LOCK), "another after_merge runs", commands.length * hookTimeoutMs(), run) };
+  } catch (error) {
+    return { steps, failure: `after_merge failed: ${errorText(error)}` };
+  }
+}
+
+/** Whether an earlier `runAfterMerge` did not finish. */
+export const isAfterMergeOwed = (gitDir: string): boolean => existsSync(join(gitDir, AFTER_MERGE_OWED));
 
 interface BranchMove extends LockedRun {
   branch: string;

@@ -92,6 +92,11 @@ export function removeChip(conversationKey: string, id: string): void {
   setChips(conversationKey, chipsOf(conversationKey).filter((chip) => chip.id !== id))
 }
 
+/** The chips staged above the composer of `conversationKey`. */
+export function stagedChips(conversationKey: string): readonly ComposerChip[] {
+  return chipsOf(conversationKey)
+}
+
 /** Drop every chip of `conversationKey`, e.g. once they are sent. */
 export function clearChips(conversationKey: string): void {
   if (chipsOf(conversationKey).length > 0) setChips(conversationKey, NO_CHIPS)

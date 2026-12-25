@@ -3,7 +3,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { GitBranch, MonitorPlay, RefreshCw } from "lucide-react"
+import { GitBranch, Eye, RefreshCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { parseBranchDiff, type BranchDiffFile } from "@/features/editor/diff/branchPatch"
@@ -59,7 +59,7 @@ function WorkspaceCard({ threadId, workspace, onRefresh, onPreview }: { threadId
           <span className="block truncate text-sm text-ink">{workspace.branch}</span>
           <span className="flex items-center gap-1.5 text-xs text-ink-subtle"><StatusDot tone={status.tone} />{status.label} · into {workspace.target}</span>
         </span>
-        {onPreview && <button type="button" aria-label="Open the app preview" onClick={onPreview} className={ICON_BUTTON}><MonitorPlay className="h-5 w-5" aria-hidden="true" /></button>}
+        {onPreview && <button type="button" aria-label="Open the app preview" onClick={onPreview} className={ICON_BUTTON}><Eye className="h-5 w-5" aria-hidden="true" /></button>}
         <button type="button" aria-label="Reload the changes" onClick={onRefresh} className={ICON_BUTTON}><RefreshCw className="h-4 w-4" aria-hidden="true" /></button>
       </div>
       {workspace.conflict && <p className="px-1 pt-2 text-xs text-danger">Conflicts in {workspace.conflict.files.join(", ")}</p>}

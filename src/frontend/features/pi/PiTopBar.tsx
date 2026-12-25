@@ -13,6 +13,7 @@
 import { ArrowLeft, Check, Factory, LoaderCircle, Plus } from "lucide-react"
 import { useState, type ComponentProps, type ReactNode } from "react"
 import { createPortal } from "react-dom"
+import { TopBarPanelButton } from "@/components/ui/PanelToggleButton"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { compactTokens, contextTone } from "@/features/chat/ContextUsage"
 import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
@@ -293,16 +294,7 @@ export interface PiTopBarSlots {
   model: HTMLElement | null
   usage: HTMLElement | null
   brainstorm: HTMLElement | null
-}
-
-const TOP_BAR_BUTTON = "flex size-8.5 items-center justify-center rounded-full text-ink-muted hover:text-ink hover:bg-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong disabled:opacity-40 disabled:pointer-events-none"
-
-function FactoryButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" aria-label="Factory" onClick={onClick} className={TOP_BAR_BUTTON}>
-      <Factory aria-hidden className="h-4 w-4" />
-    </button>
-  )
+  panels: HTMLElement | null
 }
 
 /**
@@ -310,12 +302,14 @@ function FactoryButton({ onClick }: { onClick: () => void }) {
  *
  * They show the running session's or thread's (`header`), or before it runs `controls` and `harnessChoice`, what a new one starts on.
  */
-export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }: {
+export function PiTopBar({ slots, header, controls, harnessChoice, modelProps, panelButtons }: {
   slots: PiTopBarSlots
   header: PiTopBarHeader | null
   controls?: PiModelControls
   harnessChoice?: HarnessChoice
   modelProps: PiCatalogProps
+  /** Open the closed side panels: the agent's browser, the preview. */
+  panelButtons?: ReactNode
 }) {
   const shown = header?.controls ?? controls
   const shownHarnessChoice = header ? header.harnessChoice : harnessChoice
@@ -325,7 +319,8 @@ export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }:
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} harnessChoice={shownHarnessChoice} />}
     </>, slots.model)}
     {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} harnessSessionId={header.controls.harnessSessionId} activeAgents={header.activeAgents} />, slots.usage)}
-    {slots.brainstorm && header?.onOpenFactory && createPortal(<FactoryButton onClick={header.onOpenFactory} />, slots.brainstorm)}
+    {slots.brainstorm && header?.onOpenFactory && createPortal(<TopBarPanelButton icon={Factory} label="Factory" onClick={header.onOpenFactory} />, slots.brainstorm)}
+    {slots.panels && panelButtons && createPortal(panelButtons, slots.panels)}
   </>
 }
 

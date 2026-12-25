@@ -42,14 +42,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppChrome`](#interface-AppChrome) | function | ×1 | ×2 | What the app shows once around its tabs: the sidebar, the pickers, the prompt editor and the Pi package gallery, which… | `src/frontend/app/_components/AppChrome.tsx:26-47` |
+| [`AppChrome`](#interface-AppChrome) | function | ×1 | ×2 | What the app shows once around its tabs: the sidebar, the pickers, the prompt editor, the Pi package gallery and the… | `src/frontend/app/_components/AppChrome.tsx:26-50` |
 
 <a id="interface-AppChrome"></a>
 
-**`AppChrome`** · `src/frontend/app/_components/AppChrome.tsx:26-47` · function · ×1 files · ×2 uses
+**`AppChrome`** · `src/frontend/app/_components/AppChrome.tsx:26-50` · function · ×1 files · ×2 uses
 
 ```tsx
 export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewChat, onOpenItem, reveal, children }: AppChromeProps)
 ```
 
-What the app shows once around its tabs: the sidebar, the pickers, the prompt editor and the Pi package gallery, which stay open over every tab.
+What the app shows once around its tabs: the sidebar, the pickers, the prompt editor, the Pi package gallery and the machines, which stay open over every tab.

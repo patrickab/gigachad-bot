@@ -88,6 +88,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`latex_templates.py`](lib/latex_templates.py.md)               | Loads the LaTeX template sets that new documents and presentation slides are made from. |
 | [`llm_json.py`](lib/llm_json.py.md)                             | Pulls the JSON object out of a model's answer that wraps it in code fences or prose. |
 | [`machine_settings.py`](lib/machine_settings.py.md)             | This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader. |
+| [`machines.py`](lib/machines.py.md)                             | The machines whose compute this gigachad may use, and the choice of one for a task. |
 | [`mime.py`](lib/mime.py.md)                                     | Guesses the content type of a file from its name and lists which file endings count as images. |
 | [`mineru.py`](lib/mineru.py.md)                                 | Converts a PDF into Markdown with its images by running the MinerU extraction tool. |
 | [`model_provider_store.py`](lib/model_provider_store.py.md)     | Stores the user's editable list of model providers, the default models and the order of the model selector's tabs. |
@@ -214,6 +215,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`FollowUpPending`](lib/thread_workspaces.py.md#interface-FollowUpPending) | class | ×2 | ×3 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/thread_workspaces.py:244-248` |
 | [`KernelRef`](lib/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/jupyter.py:149-151` |
 | [`KernelSpecList`](lib/jupyter.py.md#interface-KernelSpecList) | class | ×2 | ×4 |  | `src/lib/jupyter.py:144-146` |
+| [`MachinesFileInvalid`](lib/machines.py.md#interface-MachinesFileInvalid) | class | ×2 | ×4 | The machines file does not parse. | `src/lib/machines.py:85-86` |
 | [`NOTE`](lib/storage_namespace.py.md#interface-NOTE) | constant | ×2 | ×2 |  | `src/lib/storage_namespace.py:17` |
 | [`NoThreadWorkspace`](lib/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×5 | The thread works in no workspace. | `src/lib/thread_workspaces.py:168-169` |
 | [`NoticeLevel`](lib/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/thread_tool_status.py:37` |
@@ -266,6 +268,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`FactoryPluginMissing`](lib/factory_cli.py.md#interface-FactoryPluginMissing) | class | ×1 | ×1 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_cli.py:66-67` |
 | [`FileWatcher`](lib/file_watch.py.md#interface-FileWatcher) | class | ×1 | ×2 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/file_watch.py:56-158` |
 | [`GRAPH`](lib/storage_namespace.py.md#interface-GRAPH) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:19` |
+| [`HostChoice`](lib/machines.py.md#interface-HostChoice) | class | ×1 | ×1 | A host the composer lists. `origin` is where its gigachad answers, None while it does not. | `src/lib/machines.py:159-165` |
 | [`ImportedThread`](lib/thread_imports.py.md#interface-ImportedThread) | class | ×1 | ×3 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/thread_imports.py:42-61` |
 | [`InvalidCanvasMutation`](lib/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/canvas_store.py:48-49` |
 | [`InvalidCanvasSnapshot`](lib/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/canvas_store.py:44-45` |
@@ -276,14 +279,17 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`Link`](lib/workbench/links.py.md#interface-Link) | class | ×1 | ×3 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/workbench/links.py:40-62` |
 | [`MAX_REQUEST_TIMEOUT_SECONDS`](lib/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:42` |
 | [`MINERU`](lib/storage_namespace.py.md#interface-MINERU) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:25` |
+| [`Machine`](lib/machines.py.md#interface-Machine) | class | ×1 | ×3 | One machine; `ssh` is what follows `ssh` on the command line, None for the machine gigachad runs on. | `src/lib/machines.py:97-118` |
 | [`MachineFileError`](lib/machine_settings.py.md#interface-MachineFileError) | class | ×1 | ×1 | The machine file is refused; the message names the file and, if one is at fault, the entry. | `src/lib/machine_settings.py:19-20` |
 | [`MachineSettingsUnavailable`](lib/machine_settings.py.md#interface-MachineSettingsUnavailable) | class | ×1 | ×1 | The reader itself failed, e.g. without `bun` on PATH: nothing is known about the machine file. | `src/lib/machine_settings.py:23-24` |
+| [`MachineStatus`](lib/machines.py.md#interface-MachineStatus) | class | ×1 | ×1 | What a machine reported just now; `problem` says why it cannot take work, the rest is then unknown or partial. | `src/lib/machines.py:130-143` |
 | [`MutationKind`](lib/canvas_store.py.md#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:25` |
 | [`NeovimSession`](lib/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×5 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:195-534` |
 | [`NewAsk`](lib/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:105-129` |
 | [`NewDecided`](lib/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:167-177` |
 | [`NoHeldMerge`](lib/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/thread_workspaces.py:234-241` |
 | [`NoMergePending`](lib/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/thread_workspaces.py:227-231` |
+| [`NoRunner`](lib/machines.py.md#interface-NoRunner) | class | ×1 | ×1 | No machine can take the task; the message says why for each. | `src/lib/machines.py:89-90` |
 | [`NotReading`](lib/thread_workspaces.py.md#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/thread_workspaces.py:187-193` |
 | [`OpenedWorkspace`](lib/thread_workspaces.py.md#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace opened for a thread about to start, with the context file that tells its agent so. | `src/lib/thread_workspaces.py:433-443` |
 | [`OutcomeState`](lib/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:50` |
@@ -308,6 +314,8 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`RemotePluginHost`](lib/plugin_service.py.md#interface-RemotePluginHost) | class | ×1 | ×1 | `PluginHost` in the plugin service. Lives on the event loop. | `src/lib/plugin_service.py:37-93` |
 | [`ReviewLimitReached`](lib/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/thread_workspaces.py:218-224` |
 | [`RoleName`](lib/thread_configs.py.md#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:30` |
+| [`Runner`](lib/machines.py.md#interface-Runner) | class | ×1 | ×1 | A reserved place on a machine: the `screen` session to run the job in. | `src/lib/machines.py:168-176` |
+| [`RunnerRequest`](lib/machines.py.md#interface-RunnerRequest) | class | ×1 | ×1 | What a task needs. | `src/lib/machines.py:146-156` |
 | [`SYS_OCR_TEXT_EXTRACTION`](lib/prompts/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/prompts/non_user_prompts.py:57-77` |
 | [`SandboxRunner`](lib/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×1 | ×2 |  | `src/lib/agent_sandbox_adapter.py:15-18` |
 | [`SandboxRuntimeState`](lib/sandbox_service.py.md#interface-SandboxRuntimeState) | class | ×1 | ×1 | Per-slot locks and the asset lock of this process. | `src/lib/sandbox_service.py:106-112` |
@@ -368,6 +376,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`read_text`](lib/data_store.py.md#interface-read_text) | function | ×1 | ×1 |  | `src/lib/data_store.py:104-106` |
 | [`read_text_or_none`](lib/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:56-61` |
 | [`render_theme_css`](lib/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS overriding the fallback scheme, or None when there is no usable palette file. | `src/lib/os_theme.py:16-28` |
+| [`request_runner`](lib/machines.py.md#interface-request_runner) | function | ×1 | ×1 | Reserve a place on the best machine for *request*. Raises `NoRunner`. | `src/lib/machines.py:241-275` |
 | [`require_diffable`](lib/factory_task_code.py.md#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_task_code.py:113-122` |
 | [`require_project`](lib/architecture_service.py.md#interface-require_project) | function | ×1 | ×3 | Raise ``ArchitectureNotFound`` unless *slug* is one of the user's projects. | `src/lib/architecture_service.py:43-48` |
 | [`reset_cancel`](lib/mineru.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/mineru.py:66-67` |
@@ -719,6 +728,14 @@ class KernelRef(BaseModel)
 ```python
 class KernelSpecList(BaseModel)
 ```
+
+**`MachinesFileInvalid`** · `src/lib/machines.py:85-86` · class · ×2 files · ×4 uses
+
+```python
+class MachinesFileInvalid(Exception)
+```
+
+The machines file does not parse.
 
 **`NOTE`** · `src/lib/storage_namespace.py:17` · constant · ×2 files · ×2 uses
 
@@ -1130,6 +1147,14 @@ pool, which sync routes depend on. A watch ends within a polling step of its set
 GRAPH
 ```
 
+**`HostChoice`** · `src/lib/machines.py:159-165` · class · ×1 files · ×1 uses
+
+```python
+class HostChoice(BaseModel)
+```
+
+A host the composer lists. `origin` is where its gigachad answers, None while it does not.
+
 **`ImportedThread`** · `src/lib/thread_imports.py:42-61` · class · ×1 files · ×3 uses
 
 ```python
@@ -1204,6 +1229,14 @@ MAX_REQUEST_TIMEOUT_SECONDS
 MINERU
 ```
 
+**`Machine`** · `src/lib/machines.py:97-118` · class · ×1 files · ×3 uses
+
+```python
+class Machine(BaseModel)
+```
+
+One machine; `ssh` is what follows `ssh` on the command line, None for the machine gigachad runs on.
+
 **`MachineFileError`** · `src/lib/machine_settings.py:19-20` · class · ×1 files · ×1 uses
 
 ```python
@@ -1219,6 +1252,14 @@ class MachineSettingsUnavailable(RuntimeError)
 ```
 
 The reader itself failed, e.g. without `bun` on PATH: nothing is known about the machine file.
+
+**`MachineStatus`** · `src/lib/machines.py:130-143` · class · ×1 files · ×1 uses
+
+```python
+class MachineStatus(BaseModel)
+```
+
+What a machine reported just now; `problem` says why it cannot take work, the rest is then unknown or partial.
 
 **`MutationKind`** · `src/lib/canvas_store.py:25` · constant · ×1 files · ×1 uses
 
@@ -1269,6 +1310,14 @@ class NoMergePending(Exception)
 ```
 
 No merge is to follow by itself, or it started already.
+
+**`NoRunner`** · `src/lib/machines.py:89-90` · class · ×1 files · ×1 uses
+
+```python
+class NoRunner(Exception)
+```
+
+No machine can take the task; the message says why for each.
 
 **`NotReading`** · `src/lib/thread_workspaces.py:187-193` · class · ×1 files · ×1 uses
 
@@ -1468,6 +1517,24 @@ The agent had its `MAX_REVIEWS` reviews since the user last had a say.
 ```python
 RoleName
 ```
+
+**`Runner`** · `src/lib/machines.py:168-176` · class · ×1 files · ×1 uses
+
+```python
+class Runner(BaseModel)
+```
+
+A reserved place on a machine: the `screen` session to run the job in.
+
+**`RunnerRequest`** · `src/lib/machines.py:146-156` · class · ×1 files · ×1 uses
+
+```python
+class RunnerRequest(BaseModel)
+```
+
+What a task needs.
+
+`machine` names one by its id, or by its name where only one has it. It is the only way to one with preference `manual`.
 
 **`SYS_OCR_TEXT_EXTRACTION`** · `src/lib/prompts/non_user_prompts.py:57-77` · constant · ×1 files · ×1 uses
 
@@ -1955,6 +2022,14 @@ def render_theme_css(path: Path = PALETTE_FILE) -> str | None
 ```
 
 CSS overriding the fallback scheme, or None when there is no usable palette file.
+
+**`request_runner`** · `src/lib/machines.py:241-275` · function · ×1 files · ×1 uses
+
+```python
+async def request_runner(request: RunnerRequest) -> Runner
+```
+
+Reserve a place on the best machine for *request*. Raises `NoRunner`.
 
 **`require_diffable`** · `src/lib/factory_task_code.py:113-122` · function · ×1 files · ×1 uses
 

@@ -36,6 +36,7 @@ Facts:
 - [`genai-host/src/tools/host.ts`](tools/host.ts.md)
 - [`genai-host/src/tools/plugins.ts`](tools/plugins.ts.md)
 - [`genai-host/src/tools/process.ts`](tools/process.ts.md)
+- [`genai-host/src/tools/runners.ts`](tools/runners.ts.md)
 - [`genai-host/src/tools/web.ts`](tools/web.ts.md)
 - [`genai-host/src/tools/widget.ts`](tools/widget.ts.md)
 
@@ -43,7 +44,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isRecord`](#interface-isRecord) | function | ×9 | ×30 | True for a plain JSON object (not null, not an array). | `genai-host/src/json.ts:23-25` |
+| [`isRecord`](#interface-isRecord) | function | ×10 | ×31 | True for a plain JSON object (not null, not an array). | `genai-host/src/json.ts:23-25` |
 | [`readIfPresent`](#interface-readIfPresent) | function | ×6 | ×14 | The file's text (or its bytes with `"bytes"`), undefined when it does not exist; any other failure throws. | `genai-host/src/json.ts:33` |
 | [`jsonFileRecord`](#interface-jsonFileRecord) | function | ×2 | ×2 | A value kept in the JSON file `path`, read on first use and written after each change; in memory without `path`. | `genai-host/src/json.ts:69-85` |
 | [`writeAtomically`](#interface-writeAtomically) | function | ×2 | ×5 | Write `content` to `path` whole (directory created, temporary file, then rename), with `mode` when given. | `genai-host/src/json.ts:45-50` |
@@ -53,7 +54,7 @@ Facts:
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `genai-host/src/json.ts:23-25` · function · ×9 files · ×30 uses
+**`isRecord`** · `genai-host/src/json.ts:23-25` · function · ×10 files · ×31 uses
 
 ```ts
 export function isRecord(value: unknown): value is Record<string, unknown>

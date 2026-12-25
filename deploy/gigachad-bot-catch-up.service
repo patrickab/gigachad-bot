@@ -1,0 +1,9 @@
+# Deploys what other hosts landed (redeploy.sh catch-up); started by its timer
+[Unit]
+Description=gigachad-bot catches up with the network
+
+[Service]
+Type=oneshot
+ExecStart=%h/git/gigachad-bot-prod/redeploy.sh catch-up
+# The deploy restarts other units, never this one
+TimeoutStartSec=30min

@@ -1,11 +1,13 @@
-# Private deployment: Vercel + Tailscale Serve
+# Private deployment: Tailscale Serve, optionally Vercel
 
 ## Deployment model
 
-- Prefer one private HTTPS origin serving the UI and `/api` (see [README](../README.md)). This runbook covers existing split-origin Vercel + private Tailscale deployments.
+- Every host serves its own UI and `/api` at one private HTTPS origin, `https://<name>.<tailnet>`, and owns its threads, files and database. Hosts share code through `origin/master`, no state.
+- Vercel can serve the same UI at a second origin (section 3).
 
 | Boundary | Contract |
 | --- | --- |
+| Host UI | `src/backend/ui.py` serves `ui/current` of the state folder, built by `redeploy.sh` |
 | Vercel | Serves the frontend's static export (`src/frontend/out/`), no Next server, not an API proxy |
 | Browser | Calls the private API directly. Requires Tailnet enrollment and ACL permission |
 | Backend | Binds loopback. Never Funnel, never a public fallback |
@@ -58,7 +60,7 @@ Follow the steps in order. Each says what is specific to a new machine and links
   - The one tailnet host name the backend and the preview gate answer to unlisted. When the file is refused or `bun` is missing, they start without it and log why
   - The host name the repo map's explorer accepts; `REPO_MAP_ALLOW_HOST` only overrides it
   - The origins from which the development frontend loads its assets
-- Not derived: `GIGACHAD_CORS_ORIGINS` (step 4).
+- `GIGACHAD_CORS_ORIGINS` (step 4) is not derived, except for production's own origin, which `run-backend.sh` adds.
 - Check the result, every setting with its value and source: `scripts/machine-settings.sh`, from a checkout (step 3). It needs `bun`.
 - After a change of `name` or `tailnet`, restart the units of step 5.
 - The other entries (cores, agent slots, app memory): [`packages/machine-settings/README.md`](../packages/machine-settings/README.md).
@@ -98,7 +100,7 @@ Follow the steps in order. Each says what is specific to a new machine and links
 
 | Units | Installed from | With |
 | --- | --- | --- |
-| `gigachad-bot`, `gigachad-bot-genai-host`, `gigachad-bot-pi-engine`, `gigachad-bot-preview-gate` | Production checkout | `deploy/install-systemd-service.sh` |
+| `gigachad-bot`, `gigachad-bot-genai-host`, `gigachad-bot-pi-engine`, `gigachad-bot-preview-gate`, `gigachad-bot-catch-up.timer` | Production checkout | `deploy/install-systemd-service.sh` |
 | `gigachad-bot-dev` (runs `run.sh`) | Main checkout | `deploy/install-systemd-service.sh --development` |
 | `repo-map-explorer` | Main checkout | A link to the unit file |
 
@@ -150,6 +152,8 @@ tailscale serve status
 ### 7. Verify
 
 - Production: [Verify the deployed path](#5-verify-the-deployed-path).
+- UI: `"$PROD/redeploy.sh"` builds it on the first run, then `https://<tailnet-hostname>/` opens the app.
+- Network: the host shows as reachable in the other hosts' settings, "gigachad network", and in the composer's host button.
 - Development: `https://<tailnet-hostname>:8447` opens the app and its chats load.
 - Explorer: `https://<tailnet-hostname>:8448` opens. A 403 means that `<name>.<tailnet>` of the machine file is not the host name in the URL.
 
@@ -325,6 +329,18 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
 - Role restriction: a sidecar `roles/<role>.secrets` lists the names that role may use, one per line; no sidecar means every allow-listed name. Terminal Pi (role `supervisor`) is never restricted.
 - Masking: `terminal` replaces every injected value in its logs, results, wake lines, exit reports and notices. It guards against accidental leakage only, not an agent that encodes a value on purpose or reads the allow-list file with its own shell.
 
+Machines agents may send jobs to (settings, "gigachad network"; tools `request_gpu_runner`, `request_cpu_runner`, `request_ci_runner`; `src/lib/machines.py`):
+
+- List: `~/.config/gigachad/machines.json` (`GIGACHAD_MACHINES_FILE` overrides), shared by development and production of one host; each host has its own.
+- The user's other Linux machines on the tailnet (`tailscale status`) are listed by themselves, without a task: none is contacted over SSH before one is allowed.
+- The composer's host dropdown lists the hosts and opens the one picked at `https://<tailnet address>/`. It can be picked while its `/healthz` answers there: that host needs its own gigachad behind Tailscale Serve on port 443. The draft's text goes along, in the address's fragment, and opens in the checkout of the same name.
+- A machine needs Linux, `screen` and `flock`, for GPU jobs `nvidia-smi`. Nothing is installed on it and no root is needed. The machine gigachad runs on needs `screen` too.
+- SSH runs as the service user without a prompt: `ssh -o BatchMode=yes <address> true` must succeed from the backend's environment. A key with a passphrase needs an agent the service reaches (`SSH_AUTH_SOCK`), an unknown host key one login by hand first.
+- Reservations are the `screen` sessions named `gigachad-*` on the machine: `screen -ls` lists them, `screen -S <name> -X quit` frees one with its job.
+- Jobs run through `scripts/machine-job.sh`, which the tools' answers name. A project keeps its data and environment in `~/gigachad-jobs/<project>/shared` on the machine, every job has its own `runs/<session>` beside it.
+  - Run folders are never deleted: remove old ones by hand when a disk fills up.
+- A machine that ends a user's processes at logout (`KillUserProcesses=yes`) also ends the reservation.
+
 `gigachad-bot-pi-engine.service` (the Pi engine, the only engine of development and production: harness-bridge's Pi service, holding the Pi processes of every thread genai-host's engine bridge drives):
 
 - How it starts: only as harness-bridge documents it (its README, "Pi engine"): `connectPi()` starts the service detached when none serves the state dir, with the caller's environment, and replaces an older idle one. The service lives in the cgroup of whoever called it, so the unit calls it first: `run-pi-engine.sh` installs the workspace when stale, exports the gateway variables (its Pi processes reach production genai-host's gateway) and runs genai-host's keeper `genai-host/src/engine/piService.ts`.
@@ -374,8 +390,14 @@ A moved supervisor thread gets no factory notices:
   - Refuses (exit 1) unless `<commit>` is an ancestor of `<branch>` in `<repo dir>`; pushes only `<commit>:refs/heads/<branch>` to `origin`.
   - Production follows `master`: another branch is pushed and the deploy skipped.
   - Range = what production runs (prod HEAD) .. `origin/master` after a fetch, so earlier pushed commits go out too.
-  - Areas of a gigachad range, first match per path: nothing, push alone (`src/frontend/`, `.docs/`, `tests/`, `factory/`, `factory.yaml`, top-level `*.md`) · genai-host (`genai-host/`) · backend (everything else). Factory kind: the factory update below.
-  - Any of backend/genai-host first updates the production clone (rebase, `uv sync`, `npm ci` on changed lockfiles).
+  - Areas of a gigachad range, first match per path: nothing, push alone (`.docs/`, `tests/`, `factory/`, `factory.yaml`, top-level `*.md`) · frontend (`src/frontend/`: builds the UI, a failed build keeps the former one) · genai-host (`genai-host/`) · backend (everything else). Factory kind: the factory update below.
+  - Any of backend/genai-host/frontend first updates the production clone (rebase, `uv sync`, `npm ci` on changed lockfiles).
+- The network: every host deploys itself, nothing is copied between hosts.
+  - A run that moved production tells the other hosts (`POST /api/deploy/catch-up`, Tailscale identity), each then runs `redeploy.sh catch-up`. A host that was off catches up by `gigachad-bot-catch-up.timer`.
+  - A catch-up merges `origin/master` into the main checkout's `master`, deploys the range and tells nobody. Local commits origin lacks are kept: `master` moves to the merge of both once the quick gates passed on it, else the catch-up fails and `master` stays.
+  - An area a run did not finish stays in `~/.local/state/gigachad-bot/deploy-owed`: every later run deploys it again, a catch-up also when nothing new landed.
+  - Landings are first come, first served: the later one merges the earlier one in, runs its gates on both together and pushes. A conflict or a failing gate refuses the push and needs a person.
+  - The caller's login needs [host access](#host-access) on every host.
 - Production never installs dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/c4/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. A commit whose lockfiles differ from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. genai-host still installs on start.
   - The `agent-venv` overlay holds no console scripts: the main venv's are added to it, shebang pointed at the overlay's python.
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
@@ -521,7 +543,7 @@ Once per production host, before service startup:
    curl --fail --show-error https://<tailnet-hostname>/api/config
    ```
 
-- Serve publishes the backend only (`/api`, `/healthz`); the UI is the static export Vercel serves (section 3).
+- Serve publishes the backend, which also serves the host's UI.
 - The other routes, development's among them: [Publish the Tailscale Serve routes](#6-publish-the-tailscale-serve-routes). Serve accepts any HTTPS port; only Funnel is limited to 443, 8443 and 10000.
 
 ### Host access
@@ -536,7 +558,7 @@ Once per production host, before service startup:
 1. Grant host access in Tailnet policy, not `$ENV`. Add to Access controls without removing existing rules:
 
    ```jsonc
-   "hosts": { "gigachad-backend": "<backend tailnet IP>" },
+   "hosts": { "gigachad-backend": "<backend tailnet IP>" }, // one entry and one `dst` per host
    "grants": [
      // ...existing grants...
      {

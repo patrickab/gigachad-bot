@@ -35,8 +35,7 @@ function CanvasTab() {
     chat={{} as never}
     chatColumn={null}
     chatBody={null}
-    launch={null}
-    onLaunched={() => {}}
+    launcher={{ carried: null, onCarriedTaken: () => {}, onFolder: () => {}, onOpenThread: () => {} }}
     launchHarness={null}
   />
 }
