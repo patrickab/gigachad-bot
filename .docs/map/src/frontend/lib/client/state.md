@@ -61,32 +61,35 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×17 | ×39 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
+| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×44 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×9 | ×10 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:84-91` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×13 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
-| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×6 | ×36 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:27-35` |
-| [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×5 | ×13 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:46-55` |
-| [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×5 | ×5 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:77-85` |
+| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×7 | ×37 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:27-35` |
+| [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×6 | ×6 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:77-85` |
+| [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×5 | ×14 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:46-55` |
+| [`projectsResource`](state/resources.ts.md#interface-projectsResource) | constant | ×5 | ×7 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:71` |
 | [`factoryRead`](state/factoryReads.ts.md#interface-factoryRead) | function | ×4 | ×4 | The shared read of `action` with `params`: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:140-147` |
+| [`modelsResource`](state/resources.ts.md#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:31` |
+| [`rootTreeResource`](state/resources.ts.md#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:91` |
+| [`threadWorkspaceResource`](state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | constant | ×4 | ×7 | The workspace and preview of each thread, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:18-21` |
 | [`announceFileChange`](state/fileEvents.ts.md#interface-announceFileChange) | function | ×3 | ×4 | Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk,… | `src/frontend/lib/client/state/fileEvents.ts:36-38` |
-| [`modelsResource`](state/resources.ts.md#interface-modelsResource) | constant | ×3 | ×4 |  | `src/frontend/lib/client/state/resources.ts:31` |
+| [`archiveSessionRow`](state/sessionRows.ts.md#interface-archiveSessionRow) | function | ×3 | ×4 |  | `src/frontend/lib/client/state/sessionRows.ts:275-279` |
+| [`deleteSessionRow`](state/sessionRows.ts.md#interface-deleteSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:281-285` |
+| [`markThreadRead`](state/sessionRows.ts.md#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:160-165` |
 | [`notesResource`](state/resources.ts.md#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:74` |
 | [`onFileMove`](state/fileEvents.ts.md#interface-onFileMove) | function | ×3 | ×3 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
-| [`projectsResource`](state/resources.ts.md#interface-projectsResource) | constant | ×3 | ×4 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:71` |
 | [`promptsResource`](state/resources.ts.md#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:37` |
 | [`refresh`](state/resource.ts.md#interface-refresh) | function | ×3 | ×3 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:210-214` |
-| [`threadWorkspaceResource`](state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | constant | ×3 | ×5 | The workspace and preview of each thread, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:18-21` |
 | [`watchDocumentLists`](state/resources.ts.md#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:176-236` |
 | [`IDLE_SESSION_STATUS`](state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS) | constant | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:57` |
 | [`announceFileRemoval`](state/fileEvents.ts.md#interface-announceFileRemoval) | function | ×2 | ×2 | Tell every `onFileRemoval` listener that this device deleted `path` (a file or a folder). Its own change events never… | `src/frontend/lib/client/state/fileEvents.ts:57-59` |
 | [`architectureResource`](state/resources.ts.md#interface-architectureResource) | constant | ×2 | ×6 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:100` |
-| [`archiveSessionRow`](state/sessionRows.ts.md#interface-archiveSessionRow) | function | ×2 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:275-279` |
-| [`deleteSessionRow`](state/sessionRows.ts.md#interface-deleteSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:281-285` |
+| [`createThread`](state/threadLists.ts.md#interface-createThread) | function | ×2 | ×2 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:14-18` |
 | [`fileRootsEnabledResource`](state/resources.ts.md#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:46` |
-| [`markThreadRead`](state/sessionRows.ts.md#interface-markThreadRead) | function | ×2 | ×2 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:160-165` |
+| [`harnessesResource`](state/threadLists.ts.md#interface-harnessesResource) | constant | ×2 | ×3 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:11` |
+| [`pinSessionRow`](state/sessionRows.ts.md#interface-pinSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:270-273` |
 | [`refreshProjectDocuments`](state/resources.ts.md#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:109-111` |
 | [`refreshRootTree`](state/resources.ts.md#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:128-130` |
-| [`rootTreeResource`](state/resources.ts.md#interface-rootTreeResource) | constant | ×2 | ×2 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:91` |
 | [`subscribeFactoryReads`](state/factoryReads.ts.md#interface-subscribeFactoryReads) | function | ×2 | ×3 | Run `listener` when the value or failure of any factory read changed. | `src/frontend/lib/client/state/factoryReads.ts:160-163` |
 | [`Dialog`](state/threadTypes.ts.md#interface-Dialog) | type | ×1 | ×1 | An open request for the user's answer: an extension dialog (select, confirm, input). | `src/frontend/lib/client/state/threadTypes.ts:15` |
 | [`FactoryReadAction`](state/factoryReads.ts.md#interface-FactoryReadAction) | type | ×1 | ×1 |  | `src/frontend/lib/client/state/factoryReads.ts:24` |
@@ -104,11 +107,9 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`backendConfigResource`](state/resources.ts.md#interface-backendConfigResource) | constant | ×1 | ×1 | The backend's config for this login: default models, host access, Neovim, the animated background. | `src/frontend/lib/client/state/resources.ts:29` |
 | [`cacheHitRateOf`](state/threadUsage.ts.md#interface-cacheHitRateOf) | function | ×1 | ×1 | Share of the prompt tokens served from cache, null while there are none. | `src/frontend/lib/client/state/threadUsage.ts:57-60` |
 | [`createResource`](state/resource.ts.md#interface-createResource) | function | ×1 | ×1 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:55-183` |
-| [`createThread`](state/threadLists.ts.md#interface-createThread) | function | ×1 | ×1 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:14-18` |
 | [`currentReadMarks`](state/sessionRows.ts.md#interface-currentReadMarks) | function | ×1 | ×2 | Per thread id the `updatedAt` the user last read; the same object until the marks change. | `src/frontend/lib/client/state/sessionRows.ts:137-140` |
 | [`forgetProjectDocuments`](state/resources.ts.md#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:122-125` |
 | [`forkListedThread`](state/threadLists.ts.md#interface-forkListedThread) | function | ×1 | ×1 | A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:21-25` |
-| [`harnessesResource`](state/threadLists.ts.md#interface-harnessesResource) | constant | ×1 | ×2 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:11` |
 | [`heldFactoryAnswers`](state/factoryReads.ts.md#interface-heldFactoryAnswers) | function | ×1 | ×1 | The held answers of `action`, whatever their params. | `src/frontend/lib/client/state/factoryReads.ts:155-157` |
 | [`historiesResource`](state/resources.ts.md#interface-historiesResource) | constant | ×1 | ×3 | Every chat history file and the branch metadata of each, read together. | `src/frontend/lib/client/state/resources.ts:103-106` |
 | [`loadThreadState`](state/transcript.ts.md#interface-loadThreadState) | function | ×1 | ×1 | The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's… | `src/frontend/lib/client/state/transcript.ts:73-82` |
@@ -118,7 +119,6 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`onFileRemoval`](state/fileEvents.ts.md#interface-onFileRemoval) | function | ×1 | ×1 | Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by… | `src/frontend/lib/client/state/fileEvents.ts:62-71` |
 | [`onResourcesReset`](state/resource.ts.md#interface-onResourcesReset) | function | ×1 | ×1 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:230-232` |
 | [`piCatalogResource`](state/resources.ts.md#interface-piCatalogResource) | constant | ×1 | ×1 | Models the Pi gateway serves, with each one's context window and thinking ladder. | `src/frontend/lib/client/state/resources.ts:34` |
-| [`pinSessionRow`](state/sessionRows.ts.md#interface-pinSessionRow) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:270-273` |
 | [`pluginsResource`](state/resources.ts.md#interface-pluginsResource) | constant | ×1 | ×2 | The plugins of every project that has one, by project slug; their folders change without an event. | `src/frontend/lib/client/state/resources.ts:43` |
 | [`providerUsageResource`](state/resources.ts.md#interface-providerUsageResource) | constant | ×1 | ×2 |  | `src/frontend/lib/client/state/resources.ts:63` |
 | [`readSessionTranscript`](state/sessionRows.ts.md#interface-readSessionTranscript) | function | ×1 | ×1 | The whole transcript of `row`'s thread, an imported one's history before it. | `src/frontend/lib/client/state/sessionRows.ts:292-302` |
@@ -141,7 +141,7 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`watchThreadWorkspace`](state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:75-89` |
 | [`worktreesResource`](state/resources.ts.md#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/client/state/resources.ts:94` |
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×17 files · ×39 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×18 files · ×44 uses
 
 ```ts
 export interface LiveThreadState
@@ -161,7 +161,7 @@ The thread's live state, shared by every view of it.
 export interface Transcript
 ```
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:27-35` · interface · ×6 files · ×36 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:27-35` · interface · ×7 files · ×37 uses
 
 ```ts
 export interface SessionRow
@@ -169,7 +169,15 @@ export interface SessionRow
 
 One row of a session list: a thread.
 
-**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:46-55` · interface · ×5 files · ×13 uses
+**`projectDocumentsResource`** · `src/frontend/lib/client/state/resources.ts:77-85` · constant · ×6 files · ×6 uses
+
+```ts
+export const projectDocumentsResource
+```
+
+The files each project lists, by project slug, none for a project that no longer exists.
+
+**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:46-55` · interface · ×5 files · ×14 uses
 
 ```ts
 export interface SessionStatus
@@ -177,13 +185,13 @@ export interface SessionStatus
 
 What a row's dot shows.
 
-**`projectDocumentsResource`** · `src/frontend/lib/client/state/resources.ts:77-85` · constant · ×5 files · ×5 uses
+**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:71` · constant · ×5 files · ×7 uses
 
 ```ts
-export const projectDocumentsResource
+export const projectsResource
 ```
 
-The files each project lists, by project slug, none for a project that no longer exists.
+The projects, kept current by `watchDocumentLists`.
 
 **`factoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:140-147` · function · ×4 files · ×4 uses
 
@@ -193,6 +201,28 @@ export function factoryRead<A extends FactoryReadAction>(action: A, params: Reco
 
 The shared read of `action` with `params`: equal action and params give the same one.
 
+**`modelsResource`** · `src/frontend/lib/client/state/resources.ts:31` · constant · ×4 files · ×5 uses
+
+```ts
+export const modelsResource
+```
+
+**`rootTreeResource`** · `src/frontend/lib/client/state/resources.ts:91` · constant · ×4 files · ×6 uses
+
+```ts
+export const rootTreeResource
+```
+
+The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines.
+
+**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:18-21` · constant · ×4 files · ×7 uses
+
+```ts
+export const threadWorkspaceResource
+```
+
+The workspace and preview of each thread, by its id.
+
 **`announceFileChange`** · `src/frontend/lib/client/state/fileEvents.ts:36-38` · function · ×3 files · ×4 uses
 
 ```ts
@@ -201,11 +231,25 @@ export function announceFileChange(path: string): void
 
 Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk, and this device announces its own changes through the backend (their change events never come back).
 
-**`modelsResource`** · `src/frontend/lib/client/state/resources.ts:31` · constant · ×3 files · ×4 uses
+**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:275-279` · function · ×3 files · ×4 uses
 
 ```ts
-export const modelsResource
+export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary>
 ```
+
+**`deleteSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:281-285` · function · ×3 files · ×3 uses
+
+```ts
+export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary>
+```
+
+**`markThreadRead`** · `src/frontend/lib/client/state/sessionRows.ts:160-165` · function · ×3 files · ×3 uses
+
+```ts
+export function markThreadRead(threadId: string): void
+```
+
+Clear the unread mark of `threadId`, e.g. while it is in view.
 
 **`notesResource`** · `src/frontend/lib/client/state/resources.ts:74` · constant · ×3 files · ×3 uses
 
@@ -223,14 +267,6 @@ export function onFileMove(listener: FileMoveListener): () => void
 
 Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event). Returns the unsubscribe.
 
-**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:71` · constant · ×3 files · ×4 uses
-
-```ts
-export const projectsResource
-```
-
-The projects, kept current by `watchDocumentLists`.
-
 **`promptsResource`** · `src/frontend/lib/client/state/resources.ts:37` · constant · ×3 files · ×3 uses
 
 ```ts
@@ -246,14 +282,6 @@ export async function refresh<T>(resource: Resource<T>): Promise<void>
 ```
 
 `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value.
-
-**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:18-21` · constant · ×3 files · ×5 uses
-
-```ts
-export const threadWorkspaceResource
-```
-
-The workspace and preview of each thread, by its id.
 
 **`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:176-236` · function · ×3 files · ×3 uses
 
@@ -296,17 +324,13 @@ export const architectureResource
 
 A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives.
 
-**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:275-279` · function · ×2 files · ×3 uses
+**`createThread`** · `src/frontend/lib/client/state/threadLists.ts:14-18` · function · ×2 files · ×2 uses
 
 ```ts
-export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary>
+export async function createThread(thread: NewThread): Promise<ThreadSummary>
 ```
 
-**`deleteSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:281-285` · function · ×2 files · ×2 uses
-
-```ts
-export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary>
-```
+Start a thread, registered to the current user.
 
 **`fileRootsEnabledResource`** · `src/frontend/lib/client/state/resources.ts:46` · constant · ×2 files · ×3 uses
 
@@ -316,13 +340,19 @@ export const fileRootsEnabledResource
 
 Whether any file root is mounted.
 
-**`markThreadRead`** · `src/frontend/lib/client/state/sessionRows.ts:160-165` · function · ×2 files · ×2 uses
+**`harnessesResource`** · `src/frontend/lib/client/state/threadLists.ts:11` · constant · ×2 files · ×3 uses
 
 ```ts
-export function markThreadRead(threadId: string): void
+export const harnessesResource
 ```
 
-Clear the unread mark of `threadId`, e.g. while it is in view.
+Every harness and its models: feeds the model picker, `capabilities` gate optional controls.
+
+**`pinSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:270-273` · function · ×2 files · ×2 uses
+
+```ts
+export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void>
+```
 
 **`refreshProjectDocuments`** · `src/frontend/lib/client/state/resources.ts:109-111` · function · ×2 files · ×11 uses
 
@@ -339,14 +369,6 @@ export async function refreshRootTree(): Promise<void>
 ```
 
 Read the file mount tree again, after this device mounted, unmounted or changed files on disk.
-
-**`rootTreeResource`** · `src/frontend/lib/client/state/resources.ts:91` · constant · ×2 files · ×2 uses
-
-```ts
-export const rootTreeResource
-```
-
-The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines.
 
 **`subscribeFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:160-163` · function · ×2 files · ×3 uses
 
@@ -481,14 +503,6 @@ export function createResource<T>(
 
 Share `read`'s result between every caller and subscriber.
 
-**`createThread`** · `src/frontend/lib/client/state/threadLists.ts:14-18` · function · ×1 files · ×1 uses
-
-```ts
-export async function createThread(thread: NewThread): Promise<ThreadSummary>
-```
-
-Start a thread, registered to the current user.
-
 **`currentReadMarks`** · `src/frontend/lib/client/state/sessionRows.ts:137-140` · function · ×1 files · ×2 uses
 
 ```ts
@@ -512,14 +526,6 @@ export async function forkListedThread(threadId: string, checkpointId: Checkpoin
 ```
 
 A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user.
-
-**`harnessesResource`** · `src/frontend/lib/client/state/threadLists.ts:11` · constant · ×1 files · ×2 uses
-
-```ts
-export const harnessesResource
-```
-
-Every harness and its models: feeds the model picker, `capabilities` gate optional controls.
 
 **`heldFactoryAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:155-157` · function · ×1 files · ×1 uses
 
@@ -594,12 +600,6 @@ export const piCatalogResource
 ```
 
 Models the Pi gateway serves, with each one's context window and thinking ladder.
-
-**`pinSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:270-273` · function · ×1 files · ×1 uses
-
-```ts
-export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void>
-```
 
 **`pluginsResource`** · `src/frontend/lib/client/state/resources.ts:43` · constant · ×1 files · ×2 uses
 

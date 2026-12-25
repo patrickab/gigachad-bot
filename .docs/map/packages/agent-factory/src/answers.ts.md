@@ -2,12 +2,13 @@
 
 Defines the data types of the factory's published answers: waves, plans, brainstorms, insights, workspaces, map views.
 
-Clients such as gigachad-bot read these answers and need their types without pulling in the factory's code. The factory's own modules import the same definitions from here, so both sides share one vocabulary for tasks, waves (groups of tasks landed together), plans, agents and their costs.
+Clients such as gigachad-bot read these answers and need their types without pulling in the factory's code. The factory's own modules import the same definitions from here, so both sides share one vocabulary for tasks, waves (groups of tasks landed together), plans, agents and their costs. It also holds the rule for task and wave titles, so a client can check a title before it sends it.
 
 Provides:
 - One type definition per published answer, shared by the factory's modules and outside clients
 - The version number of the versioned answers, by which a client recognises a break
 - The closed lists of states, roles, model tiers and event kinds, several as runtime constants
+- The one pattern of a conventional commit subject, which the factory requires of a task or wave title
 
 Invariants:
 - It imports nothing, so a client type-checks it without Bun, node or Pi types
@@ -16,12 +17,12 @@ Invariants:
 - In the insights answer an unknown cost or wall time is null, not 0; a role's token and call counts read 0 when its agents have no session figures
 
 Facts:
+- The title pattern sets no length limit
 - waves.list also nests the workspace view of workspaces.get, though the comment on the versions names only brainstorm.get as nested
 - The answer of workspaces.get carries no `version` field although it is versioned; workspaces.list carries that version
 - The answer of map.agentView has no version at all, although the header comment says each answer carries one
 - An answer without a version counts as version 1
-- A workspace's `releasesAt` is documented as always null and stays only because removing the path would raise the version, which older clients refuse
-- A workspace's `landed` state is not its last change when the repository has `merge_gates`: the full gates on the landed commit go on and may start a fix task
+- A workspace's `landed` state is not its last change when the repository has `merge_gates`: the full gates on the landed commit move on after it
 - A wave's parts of time can exceed its total because parallel tasks sum; the `parts` of a wave's runtime breakdown in insights instead count every instant once, while its gate and step sums can overlap
 - `Usage.input` is uncached input only; cache reads and writes are counted beside it
 

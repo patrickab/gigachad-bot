@@ -7,6 +7,7 @@
 //   opening to the process's output or the injected text; an ended process without a paired output part does not open
 // - A tool call's nested calls (contract codemode-calls) list inside its one row, below its output, indented by depth as on the desktop; a codemode call shows
 //   its script as its input
+// - A run of tool calls and thoughts is one row (`StepGroup`): how many, how many failed, and the step under way
 // - Touch targets are at least 44 px (`min-h-11`); every fold opens on tap, nothing waits on hover
 "use client"
 
@@ -16,10 +17,12 @@ import { ArrowDownToLine, ChevronRight, Loader2, TerminalSquare } from "lucide-r
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { Json, NestedToolCall, ThreadImage, ThreadItem } from "@/lib/client"
 import {
-  codemodeScriptOf, injectedContextLabel, nestedCallDepths, nestedCallState, piCustomText, SHELL_UI_PART_TOOL, shellRunOf, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, filePreviewOf, PREVIEW_UI_PART_TOOL, widgetErrorOf, widgetOf, type NestedCallState,
+  codemodeScriptOf, injectedContextLabel, nestedCallDepths, nestedCallState, SHELL_UI_PART_TOOL, shellRunOf, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, filePreviewOf, PREVIEW_UI_PART_TOOL, widgetErrorOf, widgetOf, type NestedCallState,
 } from "@/lib/domain/threads"
 import { cn, isRecord } from "@/lib/utils"
 import { threadHref } from "../routes"
+import { ShownCard } from "./shown"
+import { harnessText, type StepItem } from "./transcriptRows"
 
 /** Argument keys that name what a tool call works on, in order of preference, for its one-line preview. */
 const PREVIEW_KEYS = ["command", "path", "file_path", "filePath", "pattern", "query", "url", "description"]
@@ -181,13 +184,11 @@ export function ToolCallRow({ name, input, output, isError = false, isRunning = 
   )
 }
 
-type HarnessItem = Extract<ThreadItem, { kind: "harness" }>
 type UiPartItem = Extract<ThreadItem, { kind: "uiPart" }>
 
 /** A displayed Pi `custom/*` message as markdown; every other harness item stays out of the phone transcript. */
-function HarnessItemView({ item }: { item: HarnessItem }) {
-  const isDisplayed = item.type.startsWith("custom/") && isRecord(item.payload) && item.payload.display !== false
-  const text = isDisplayed && isRecord(item.payload) ? piCustomText(item.payload.content) : ""
+function HarnessItemView({ item }: { item: Extract<ThreadItem, { kind: "harness" }> }) {
+  const text = harnessText(item)
   if (!text) return null
   return <div className="text-sm text-ink-muted"><LaTeXMarkdown content={text} compact /></div>
 }
@@ -205,9 +206,9 @@ function UiPartView({ part }: { part: UiPartItem }) {
     )
   }
   const widget = part.tool === WIDGET_UI_PART_TOOL ? widgetOf(content) : null
-  if (widget) return <p className="text-xs text-ink-muted">Widget: {widget.title}</p>
+  if (widget) return <ShownCard kind="widget" id={widget.widget} title={widget.title} />
   const preview = part.tool === PREVIEW_UI_PART_TOOL ? filePreviewOf(content) : null
-  if (preview) return <p className="text-xs text-ink-muted">File: {preview.title}</p>
+  if (preview) return <ShownCard kind="file" id={preview.file} title={preview.title} />
   const widgetError = part.tool === WIDGET_ERROR_UI_PART_TOOL ? widgetErrorOf(content) : null
   if (widgetError) return <p className="text-xs text-ink-muted">Script error in {widgetError.title}: {widgetError.message}</p>
   const text = typeof content === "string" ? content : JSON.stringify(content, null, 2)
@@ -274,3 +275,35 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item, isStr
       return <InjectedContextView item={item} />
   }
 })
+
+function hasSameSteps(left: StepGroupProps, right: StepGroupProps): boolean {
+  return left.isLatest === right.isLatest && left.isThreadRunning === right.isThreadRunning
+    && left.steps.length === right.steps.length && left.steps.every((step, index) => step === right.steps[index])
+}
+
+interface StepGroupProps {
+  steps: readonly StepItem[]
+  isThreadRunning: boolean
+  /** The run still adds to these steps: the newest one is named. */
+  isLatest: boolean
+}
+
+/** Consecutive tool calls and thoughts as one row; a single one shows as itself. */
+export const StepGroup = memo(function StepGroup({ steps, isThreadRunning, isLatest }: StepGroupProps) {
+  const views = steps.map((step) => <TranscriptItemView key={step.itemId} item={step} isThreadRunning={isThreadRunning} />)
+  if (steps.length === 1) return views[0]
+  const calls = steps.filter((step) => step.kind === "toolCall")
+  const failedCount = calls.filter((call) => call.result?.isError).length
+  const newest = steps[steps.length - 1]
+  const toolNames = [...new Set(calls.map((call) => call.toolName))].join(", ")
+  const detail = !isLatest ? toolNames : newest.kind === "toolCall" ? `${newest.toolName} ${argumentPreview(newest.args)}` : "Thinking"
+  return (
+    <FoldRow
+      label={failedCount > 0 ? `${steps.length} steps, ${failedCount} failed` : `${steps.length} steps`}
+      detail={detail}
+      icon={isLatest ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-label="Running" /> : null}
+    >
+      <div className="-ml-4 flex flex-col">{views}</div>
+    </FoldRow>
+  )
+}, hasSameSteps)

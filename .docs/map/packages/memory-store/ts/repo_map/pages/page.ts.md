@@ -6,7 +6,7 @@ In this repository only tests read a whole page; agents and people see a directo
 
 Consumes:
 - The module tree and file headers of a commit, HEAD by default
-- The stored overviews of the directory and its children, and the latest file notes with their states at the same commit
+- The stored overviews of the directory and its children, and per file the note that matches its content at the same commit, else the newest, with its state
 
 Provides:
 - A directory's page and the result of writing or confirming its overview

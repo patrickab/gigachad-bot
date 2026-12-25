@@ -2,29 +2,35 @@
 
 Stores questions agents put to the owner and decisions they took for them, and delivers the owner's replies.
 
-An ask is a question with at least two options that an agent wants the owner to decide; a decided entry is something an agent decided on the owner's behalf, which the owner can overrule once. The decision routes call this module to create, list, answer and overrule them, and it passes a reply on to the asking factory task or wave (a wave is a group of tasks) when the asker names one. Decisions the factory itself keeps are merged into the list when a session is named.
+An ask is a question with at least two options that an agent wants the owner to decide; a decided entry is something an agent decided on the owner's behalf, which the owner can overrule once. The decision routes call this module to create, list, answer and overrule them. It passes a reply on to the factory task or wave (a group of tasks) that asked or decided, else to the agent thread of the named session. Decisions the factory itself keeps are merged into the list when a session is named.
 
 Consumes:
 - PostgreSQL tables decision_asks, decided_entries and decision_overrules; they are host-wide and have no user column
 - Factory actions tasks.message and waves.message deliver replies; decisions.list supplies the factory's own decisions of one session
+- The engine's list of sessions, to find the thread of a session, and its injected context, to give the agent the reply
+- `lib.thread_workspaces` places the thread's turn and words the note on a moved folder
+- The record of thread owners, to tell a thread of the app from a terminal session
 
 Provides:
 - Validation rules of an ask: one-line question, at least two uniquely labelled options, exactly one recommended, default must be an option label
-- A reply survives a failed delivery: it is stored first, then marked sent, pending or failed with the factory's message
+- A reply survives a failed delivery: it is stored first, then marked sent, pending or failed with the reason
 - Every recorded decision plus, for a named session, the factory's decisions, newest first
 
 Invariants:
 - An ask is answered at most once and an entry overruled at most once; the conditional UPDATE and the ON CONFLICT insert guard this against concurrent replies
 - Entry ids carry their origin as prefix: recorded: for stored entries, factory: for the factory's
 - The owner's own answers and corrections are passed on word for word, a chosen option as its label; no model call here rewrites them
+- A session is matched by harness session id first, then by thread id: the identity the factory panel passes as origin
 
 State:
 - Asks, recorded decisions and all overrules live in PostgreSQL; factory decisions stay in the factory and only their overrules are stored here
 
 Facts:
-- No agent tool in this repository creates an ask or records a decision here: the only entry is the HTTP route, and the MCP tools `ask_decision` and `record_decision` its header names do not exist
-- Delivery picks the task before the wave; an asker with only a session has no channel, so its reply stays pending
+- The engine also lists sessions started in a terminal, so a match counts only when the thread is registered to a user; else the reply stays pending
 - Nothing here retries a failed or pending delivery
+- A reply is stored as pending before its delivery, so one interrupted meanwhile also stays pending
+- A reply to a thread whose workspace ended opens a fresh worktree for it, as other work the backend gives an agent does; while the merge runs the agent reads the main checkout
+- No agent tool in this repository creates an ask or records a decision here: the only entry is the HTTP route, and the MCP tools `ask_decision` and `record_decision` its header names do not exist
 - Overruling a factory entry needs the decider's session, because the entry is looked up again through decisions.list
 - A factory entry's id is built from card.answers, else from its timestamp: changing that derivation detaches stored overrules
 - A failing decisions.list call fails the whole listing for a named session, recorded entries included

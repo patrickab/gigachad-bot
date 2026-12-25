@@ -1,4 +1,5 @@
-// The chat of a workbench document as a bottom sheet over its view (`/m/document`): the file's thread as the desktop's
+// The chat of a workbench document as a panel under its view (`/m/document`), so the document stays
+// in sight while the agent changes it: the file's thread as the desktop's
 // workbench chat picks it (`useDocumentChat`, `openWorkbenchChat`), shown in `ThreadConversation`.
 // - Nothing opens (no thread starts) before the sheet is first opened; afterwards it stays mounted while hidden, so
 //   the draft and the live thread survive closing it
@@ -6,8 +7,8 @@
 //   message or after the file moved, then marked sent (`onLeadSent`, which informs a moved thread)
 "use client"
 
-import { useRef } from "react"
-import { X } from "lucide-react"
+import { useRef, useState } from "react"
+import { ChevronDown, ChevronUp, X } from "lucide-react"
 import { useDocumentChat } from "@/hooks/useDocumentChat"
 import { withLead } from "@/lib/workbenchLead"
 import { cn } from "@/lib/utils"
@@ -28,6 +29,7 @@ interface DocumentChatSheetProps {
 
 export function DocumentChatSheet({ chatKey, namedLead, isOpen, hasOpened, onClose }: DocumentChatSheetProps) {
   const chat = useDocumentChat(chatKey, namedLead, undefined, hasOpened)
+  const [isTall, setTall] = useState(false)
   // Whether the prompt being sent carries the lead: a command does not, and then the lead stays owed
   const isLeadInPrompt = useRef(false)
 
@@ -42,14 +44,18 @@ export function DocumentChatSheet({ chatKey, namedLead, isOpen, hasOpened, onClo
 
   if (!hasOpened) return null
   return (
-    <div className={cn("fixed inset-0 z-40 flex flex-col justify-end", !isOpen && "hidden")}>
-      <div className="flex-1 bg-backdrop" onClick={onClose} aria-hidden="true" />
       <section
         aria-label="Chat"
-        className="flex h-[80dvh] flex-col rounded-t-2xl border-t border-divider bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] shadow-[var(--shadow-lg)]"
+        className={cn(
+          "flex shrink-0 flex-col rounded-t-3xl border-t border-divider bg-surface shadow-[var(--shadow-lg)] transition-[height] duration-200 motion-reduce:transition-none",
+          isTall ? "h-[88%]" : "h-[55%]", !isOpen && "hidden",
+        )}
       >
-        <header className="flex shrink-0 items-center border-b border-divider pl-4 pr-1">
-          <h2 className="min-w-0 flex-1 truncate text-sm font-medium">Chat</h2>
+        <header className="flex shrink-0 items-center pl-5 pr-1">
+          <h2 className="min-w-0 flex-1 truncate text-sm font-medium">Agent</h2>
+          <button type="button" aria-label={isTall ? "Shrink chat" : "Enlarge chat"} onClick={() => setTall((tall) => !tall)} className="flex h-11 w-11 items-center justify-center rounded-md text-ink-subtle active:bg-hover">
+            {isTall ? <ChevronDown className="h-5 w-5" aria-hidden="true" /> : <ChevronUp className="h-5 w-5" aria-hidden="true" />}
+          </button>
           <button type="button" aria-label="Close chat" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-md text-ink-subtle active:bg-hover">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -64,6 +70,5 @@ export function DocumentChatSheet({ chatKey, namedLead, isOpen, hasOpened, onClo
           )}
         </div>
       </section>
-    </div>
   )
 }

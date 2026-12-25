@@ -2,10 +2,11 @@
 
 Screen of one factory task: session, brief, handoff, changes and preview, with its agent alongside
 
-Where a user follows and steers one background coding task: reads what the agent does, comments on its diff, retries or cancels it. It ties the separate readers of the task (list, timeline, diff, session) together, so each reads again when the task moves.
+Where a user follows and steers one background coding task: reads what the agent does, comments on its diff, retries or cancels it. It ties the separate readers of the task (list, last message, timeline, diff, session) together, so each reads again when the task moves.
 
 Consumes:
 - The task from its repository's shared task list; until that list holds it the pane shows a loading text and the agent panel is missing
+- The coder's last message from `tasks.get`, because a listed task does not carry it
 - Factory commands `tasks.retry` and `tasks.cancel`
 
 Provides:
@@ -13,14 +14,15 @@ Provides:
 
 Invariants:
 - Retry, Cancel and messaging follow only the actions the factory lists for the task, never the state
-- The screen must be keyed by task: the timeline and session readers keep the id they were mounted with
+- The screen must be keyed by task: the timeline reader keeps the id it was mounted with
+- The handoff and the brief's final message are the factory's `lastMessage`, not the last coder entry of the timeline, which can be a commit message the coder was asked for
 
 State:
 - Chosen pane, open agent panel and the cancel question live in the component
 
 Facts:
-- The session reader keeps the session id of the first render: a screen mounted before the task list holds the task binds it to an empty id
-- Session, timeline and diff are read whichever pane is shown
+- A screen restored before the task list was read has no session id yet; the session is read once the list holds the task
+- Session, timeline, last message and diff are read whichever pane is shown
 - The diff is read on mount and again whenever the timeline gains entries, so opening a task with history reads it twice
 - The handoff pane exists only while no runner holds the task and the coder has said something; otherwise the session shows instead
 - The header has room for one error at a time, the command's first
@@ -58,19 +60,17 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/AgentWindow.tsx`](AgentWindow.tsx.md)
 - [`src/frontend/features/factory/FactorySurface.tsx`](FactorySurface.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:66-161` |
-| [`taskRevision`](#interface-taskRevision) | function | ×1 | ×2 | What moves when the task's session grows: its state, its runner and its usage. | `src/frontend/features/factory/TaskView.tsx:50-53` |
+| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:60-155` |
 
 <a id="interface-TaskView"></a>
 
-**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:66-161` · function · ×1 files · ×1 uses
+**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:60-155` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskView({ repo, taskId, onBack }: {
@@ -87,13 +87,3 @@ One task: its diff as the surface (or its preview, or its brief with what was sa
   timeline grows
 - A command or message answers the task as the core has it then, the list is read again after it
 - Review comments on the diff go out as one message with "Send review", the round it opens arrives the same way
-
-<a id="interface-taskRevision"></a>
-
-**`taskRevision`** · `src/frontend/features/factory/TaskView.tsx:50-53` · function · ×1 files · ×2 uses
-
-```tsx
-export function taskRevision(task: FactoryTask | undefined): string
-```
-
-What moves when the task's session grows: its state, its runner and its usage.

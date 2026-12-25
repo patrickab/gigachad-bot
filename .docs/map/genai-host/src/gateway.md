@@ -2,7 +2,7 @@
 
 Serves language models to the app through an OpenAI-style HTTP API: chat completions, model list and provider quota.
 
-Clients that speak the OpenAI chat API reach the models here, whichever provider or login stands behind them. The completions themselves are run by the completion-bridge package; this directory adds the HTTP side and the choice between the two agent harnesses, Pi and OMP, that can answer a call.
+Clients that speak the OpenAI chat API reach the models here, whichever provider or login stands behind them. The completions themselves are run by the completion-bridge package; this directory adds the HTTP side and hands that package the adapters of the two agent harnesses, Pi and OMP, between which the package chooses for each call.
 
 A request arrives at the routes in `index.ts`, which hand its body on to the one shared bridge from `completionBridge.ts`. That bridge sends Anthropic completions through OMP when it is set up and enabled and all others through Pi; the model list and the quota come from Pi only. The answer returns whole or as a stream: a failure before the first chunk keeps its HTTP status, a later one arrives inside the stream. In a review preview, an environment variable pins chat completions and agent threads to one model (`previewModel.ts`), and genai-host refuses to start when that model is not available.
 
@@ -13,7 +13,7 @@ A request arrives at the routes in `index.ts`, which hand its body on to the one
 
 ## Where to change
 
-- Send a provider's completions through another harness: `genai-host/src/gateway/completionBridge.ts`
+- Change which harness adapters completions can use (which provider goes to which is decided in `packages/completion-bridge/src/route.ts`): `genai-host/src/gateway/completionBridge.ts`
 - Change the HTTP routes, streaming or error answers for completions: `genai-host/src/gateway/index.ts`
 
 ## Parent

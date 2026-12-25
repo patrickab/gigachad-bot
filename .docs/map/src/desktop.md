@@ -2,9 +2,9 @@
 
 The Linux desktop app: a native window around the web frontend, with notifications and self-updates.
 
-Built with Tauri, a toolkit for native apps that show web pages, it ships the exported web frontend and leaves all behaviour to it.
+Built with Tauri, a toolkit for native apps that show web pages, it ships the exported web frontend and leaves the app's behaviour to it, apart from choosing what the window loads and checking for and installing updates.
 
-The build takes the frontend's static export, which must exist beforehand, and packs it as a `.deb` and an AppImage. At start the program in `src/` opens the window itself, because the first page depends on a stored choice: the bundled frontend, or the page of a server the owner entered. A page can call a native function only where it was granted: in `capabilities/` for the bundled page, at runtime for a server's page. Updates come from a rolling GitHub release and must be signed with the app's key.
+The build takes the frontend's static export, which must exist beforehand, and packs it as a `.deb` and an AppImage. At start the program in `src/` opens the window itself, because the first page depends on a stored choice: the bundled frontend, or the page of a server the owner entered. A page can call a native function only where it was granted: in `capabilities/` for the bundled page, at runtime for a server's page. Only the AppImage updates itself: its updates come from a rolling GitHub release and must be signed with the app's key.
 
 ## Where to change
 

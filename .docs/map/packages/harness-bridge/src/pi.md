@@ -8,7 +8,7 @@ A program connects through `index.ts`; the client starts the service if none run
 
 ## Boundaries
 
-- The two extension files Pi loads by path run in Pi's own process and import nothing from this package: `toolHookExtension.ts` imports nothing, `piExtension.ts` at runtime only Pi's own packages and Node's file module
+- The extension files Pi loads by path run in Pi's own process and import nothing from this package: `toolHookExtension.ts` imports nothing, `piExtension.ts` and `shellDescriptionExtension.ts` at runtime only Pi's own packages and Node modules
 - The session index never writes below Pi's sessions directory, and the state directory must not lie inside it
 
 ## Where to change

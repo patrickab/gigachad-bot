@@ -7,17 +7,23 @@ The app has no login of its own: Tailscale, the private network in front of it, 
 Consumes:
 - `Tailscale-User-Login` and `Tailscale-App-Capabilities`, injected by Tailscale Serve
 - `GIGACHAD_DEV_USER`, the login of local requests in development only
-- The check for requests of another site in `src/backend/websocket_origin.py`
+- The `Host` header, which decides whether a request counts as local
+- The `Sec-Fetch-Site` check and the loopback name test in `src/backend/websocket_origin.py`
 
 Provides:
 - The request's identity as a route dependency; no login answers 401
-- A dependency answering 403 to logins without host access and to requests of another site
+- A dependency answering 403 to logins without host access and to requests without `Origin` that another site sent
+- The one rule for a request's login, which the preview gate uses too
 
 Invariants:
 - The headers are trustworthy only because Serve strips client-sent copies and the backend listens on loopback only
 - Host access requires the capability `gigachad.local/cap/host` granted in the tailnet policy; the development login always has it
+- The development login is given only to a request without a Tailscale login whose `Host` names localhost, so a foreign name that resolves to loopback does not get it
 
 Facts:
+- An untrusted `Origin` is refused by the app's middleware, not by `host_access_only`
+- In development nothing strips a client-sent `Tailscale-User-Login` on loopback, and that login works on any host
+- The `Host` parameter is kept out of the API schema, else the generated frontend client changes
 - The device id is optional and only labels writes so a device can ignore its own changes; it never grants access
 - A malformed capabilities header counts as not granted
 - Most host sockets do not use the dependency: they check login and origin in their handler, so they can close with a code

@@ -83,6 +83,10 @@ change log + SSE                    |-- /v1 completion gateway
 - Tool rows render through registries: `features/conversation/tools/renderers.ts` for tool calls, `features/threads/renderers.ts` for extension items. Registration is a side effect of importing the registering module.
 - `features/pi` never imports `features/factory`; shapes both need live in `lib/domain/factory.ts`. Features never import harness-bridge types.
 - `/m` is the phone UI (`app/m`, `features/mobile`): its own screens on the same data layer. It does not use the thread renderer registry: a new item also needs a case in `features/mobile/thread/transcriptParts.tsx`.
+  - What a session shows (widget, file, app preview) opens above the chat as the `show` parameter of the thread's address: Back closes it and the chat keeps its place.
+  - Rules both UIs need (workspace states, factory states and actions) come from the desktop feature that owns them, never copied. Lint allows `features/mobile` to import only the features listed for it in `eslint.config.mjs`.
+  - What the user typed is kept on the device until sent or saved: composer drafts in `drafts.ts`, unsaved file edits in `files/SourceEditor`.
+  - `drafts.ts` also carries every send, outside the screens: a screen left during a send neither loses nor repeats the message. Never hold a draft or a sending state in a component.
 - A new kind of tab needs an entry in `ITEM_KINDS` (`features/navigation/itemKinds.ts`), one in `SURFACE_OF` (`contexts/TabContext.tsx`) and a case in `WorkspaceSurface`.
 
 ### Settings

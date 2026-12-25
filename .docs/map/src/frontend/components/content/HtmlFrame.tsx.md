@@ -33,6 +33,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/RootFileView.tsx`](../../features/editor/RootFileView.tsx.md)
+- [`src/frontend/features/mobile/thread/ShownView.tsx`](../../features/mobile/thread/ShownView.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../../features/pi/ThreadWidgets.tsx.md)
 - [`src/frontend/features/plugins/HtmlPage.tsx`](../../features/plugins/HtmlPage.tsx.md)
 
@@ -40,14 +41,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HtmlFrame`](#interface-HtmlFrame) | function | ×3 | ×3 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
+| [`HtmlFrame`](#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
 | [`HTML_FRAME_ERROR_MESSAGE`](#interface-HTML_FRAME_ERROR_MESSAGE) | constant | ×0 | ×0 |  | `src/frontend/components/content/HtmlFrame.tsx:20` |
 | [`HTML_FRAME_HEIGHT_MESSAGE`](#interface-HTML_FRAME_HEIGHT_MESSAGE) | constant | ×0 | ×0 |  | `src/frontend/components/content/HtmlFrame.tsx:19` |
 | [`withFramePreamble`](#interface-withFramePreamble) | function | ×0 | ×0 | Put the CSP, the height reporter and `script` ahead of the document's own markup, after its doctype (keeps standards… | `src/frontend/components/content/HtmlFrame.tsx:76-79` |
 
 <a id="interface-HtmlFrame"></a>
 
-**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:95-136` · function · ×3 files · ×3 uses
+**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:95-136` · function · ×4 files · ×4 uses
 
 ```tsx
 export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false, bridge, onScriptError }: HtmlFrameProps)

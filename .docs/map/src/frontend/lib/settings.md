@@ -2,14 +2,14 @@
 
 Defines the app's settings and stores them: per user on the server, or per browser on the device.
 
-Two registries list every setting with its default, so it is clear what is stored where and all views show the same value. Settings that should follow the user to every device, such as theme and default model, go to the server; those that fit only one browser, such as panel widths, stay in its localStorage.
+Two registries list the settings, so it is clear what is stored where and the views of a page that read a setting through them show the same value. The user registry gives each setting its default; the device registry holds only the storage key of a setting whose reader parses the value itself, and that reader has the default. Settings that should follow the user to every device, such as theme and default model, go to the server; those that fit only one browser, such as panel widths, stay in its localStorage.
 
-A changed user setting shows at once and is then saved; if saving fails, the server's value is loaded again and the change reverts without a message. User settings are also cached in the browser, where the page's startup script reads theme and glass look before the first paint. Device settings are kept in sync between components and between open tabs.
+A changed user setting shows at once and is then saved; if saving fails, the server's value is loaded again and the change reverts without a message, unless that load fails too or both the change and its failure fell into a load already running. User settings are also cached in the browser, where the page's startup script reads theme and glass look before the first paint. Device settings are kept in sync between components and between open tabs, except the desktop app's page zoom and the open groups of the factory's Plans tab, which are read once when the page or panel opens.
 
 ## Boundaries
 
-- The defaults of user settings live only here: the server stores and returns only what the user changed
-- Every localStorage key that holds a device setting is listed here, also one whose reader parses the value itself
+- The defaults of user settings live here and not on the server, which stores and returns only what the user changed; the startup script in `src/frontend/app/layout.tsx` repeats those of theme and glass look
+- A localStorage key that holds a device setting belongs here, also one whose reader parses the value itself; archived code directories, active worktrees and archived factory tasks are not listed and keep their keys in their features
 
 ## Where to change
 
@@ -47,6 +47,7 @@ A changed user setting shows at once and is then saved; if saving fails, the ser
 - [`src/frontend/features/factory/`](../features/factory.md)
 - [`src/frontend/features/mobile/`](../features/mobile.md)
 - [`src/frontend/features/mobile/chat/`](../features/mobile/chat.md)
+- [`src/frontend/features/mobile/new/`](../features/mobile/new.md)
 - [`src/frontend/features/navigation/`](../features/navigation.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
@@ -57,10 +58,10 @@ A changed user setting shows at once and is then saved; if saving fails, the ser
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DEVICE_SETTINGS`](settings/deviceSettings.ts.md#interface-DEVICE_SETTINGS) | constant | ×12 | ×19 |  | `src/frontend/lib/settings/deviceSettings.ts:64-96` |
-| [`useUserSetting`](settings/userSettings.ts.md#interface-useUserSetting) | function | ×10 | ×14 | One setting's value for the user and its setter; re-renders when it changes. | `src/frontend/lib/settings/userSettings.ts:165-168` |
+| [`useUserSetting`](settings/userSettings.ts.md#interface-useUserSetting) | function | ×11 | ×16 | One setting's value for the user and its setter; re-renders when it changes. | `src/frontend/lib/settings/userSettings.ts:165-168` |
 | [`useDeviceSetting`](settings/deviceSettings.ts.md#interface-useDeviceSetting) | function | ×7 | ×10 | One device setting's value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:109-113` |
+| [`rememberLastModel`](settings/userSettings.ts.md#interface-rememberLastModel) | function | ×4 | ×4 | Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing. | `src/frontend/lib/settings/userSettings.ts:147-149` |
 | [`setUserSetting`](settings/userSettings.ts.md#interface-setUserSetting) | function | ×4 | ×4 | Changes one setting for the user: shown at once, stored on the server; a failed store reloads the server's value. | `src/frontend/lib/settings/userSettings.ts:133-144` |
-| [`rememberLastModel`](settings/userSettings.ts.md#interface-rememberLastModel) | function | ×3 | ×3 | Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing. | `src/frontend/lib/settings/userSettings.ts:147-149` |
 | [`readDeviceSetting`](settings/deviceSettings.ts.md#interface-readDeviceSetting) | function | ×2 | ×2 | One device setting's value now, for event handlers that must not act on a rendered value that went stale. | `src/frontend/lib/settings/deviceSettings.ts:104-106` |
 | [`useUserSettingsReady`](settings/userSettings.ts.md#interface-useUserSettingsReady) | function | ×2 | ×2 | A value is known, from this browser's cache or the server; false only on a browser's first visit until the load answers. | `src/frontend/lib/settings/userSettings.ts:171-173` |
 | [`UserSettings`](settings/userSettings.ts.md#interface-UserSettings) | interface | ×1 | ×1 | Every per-user setting with the value it has for the user. | `src/frontend/lib/settings/userSettings.ts:15-32` |
@@ -72,7 +73,7 @@ A changed user setting shows at once and is then saved; if saving fails, the ser
 export const DEVICE_SETTINGS
 ```
 
-**`useUserSetting`** · `src/frontend/lib/settings/userSettings.ts:165-168` · function · ×10 files · ×14 uses
+**`useUserSetting`** · `src/frontend/lib/settings/userSettings.ts:165-168` · function · ×11 files · ×16 uses
 
 ```ts
 export function useUserSetting<K extends UserSettingName>(name: K): [UserSettings[K], (value: UserSettings[K]) => void]
@@ -88,6 +89,14 @@ export function useDeviceSetting<T>(setting: DeviceSetting<T>): [T, (value: T) =
 
 One device setting's value and its setter, in sync across components and tabs.
 
+**`rememberLastModel`** · `src/frontend/lib/settings/userSettings.ts:147-149` · function · ×4 files · ×4 uses
+
+```ts
+export function rememberLastModel(model: string)
+```
+
+Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing.
+
 **`setUserSetting`** · `src/frontend/lib/settings/userSettings.ts:133-144` · function · ×4 files · ×4 uses
 
 ```ts
@@ -95,14 +104,6 @@ export function setUserSetting<K extends UserSettingName>(name: K, value: UserSe
 ```
 
 Changes one setting for the user: shown at once, stored on the server; a failed store reloads the server's value.
-
-**`rememberLastModel`** · `src/frontend/lib/settings/userSettings.ts:147-149` · function · ×3 files · ×3 uses
-
-```ts
-export function rememberLastModel(model: string)
-```
-
-Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing.
 
 **`readDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:104-106` · function · ×2 files · ×2 uses
 

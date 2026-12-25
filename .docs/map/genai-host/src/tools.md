@@ -4,7 +4,7 @@ The tools gigachad gives its agents (browser, terminal, web search, secrets, mem
 
 Agent threads of every harness, and a Pi running in a terminal, get the app's own abilities from here over MCP, the protocol by which agents call external tools. The directory also serves the live picture of an agent's browser to the user, who can take over control.
 
-At start, `host.ts` launches one tool server with the tool modules listed in `index.ts`. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token. The tools are written against the dependencies declared in `deps.ts`; the host fulfils them through the engine connection it is given and through the backend client in `backend.ts`. Browsers and terminal processes outlive genai-host where systemd is available, and terminal records, browser logins and bound tokens lie on disk, so after a restart the agents keep their tools and still hear when a process ends. Messages between agents and secrets the user typed in are held in memory and are lost with it.
+At start, `host.ts` launches one tool server with the tool modules listed in `index.ts`. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token. The tools are written against the dependencies declared in `deps.ts`; the host fulfils them through the engine connection it is given and through the backend client in `backend.ts`. Browsers and terminal processes outlive genai-host where it can reach systemd's user manager, and terminal records, browser logins and bound tokens lie on disk, so after a restart the agents keep their tools and still hear when a process ends. Messages between agents and secrets the user typed in are held in memory and are lost with it.
 
 ## Boundaries
 

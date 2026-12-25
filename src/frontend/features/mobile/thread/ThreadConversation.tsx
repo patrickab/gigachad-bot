@@ -7,7 +7,7 @@
 //   reading the main checkout, by the live summary's `isReadOnly`; nothing for a session without a workspace
 // - Sends while idle start a turn; while running the user steers or queues a follow-up, both held by the engine and
 //   changeable until the agent reads them (`PendingMessages`); Stop interrupts and puts their texts back into the draft
-// - The draft holds no images: those of a message queued elsewhere are dropped on the way back, and the user is told
+// - Images of a message taken off the queue come back into the draft with its text
 // - `beforeSend` rewrites sent and held texts alike; `onSent` follows either, so a one-time lead is used once
 "use client"
 
@@ -21,7 +21,10 @@ import { PendingMessages } from "@/features/threads/PendingMessages"
 import { typedPrompt } from "@/features/threads/skillText"
 import { isEngineOutdated, useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import type { ConnectionState, LiveThreadState, ModelRef, TakenBackMessage } from "@/lib/client"
+import { filesOfMessage, isImageFile, outgoingImages } from "../composerFiles"
+import type { DraftMessage } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
+import { EmptyNote } from "../ui"
 import { ThreadModelPicker } from "./ThreadModelPicker"
 import { ThreadRequests } from "./ThreadRequests"
 import { TranscriptList } from "./TranscriptList"
@@ -41,12 +44,11 @@ const CONNECTION_LABEL: Record<Exclude<ConnectionState, "open">, string> = {
   offline: "Offline, retrying",
 }
 
-const IMAGES_DROPPED = "The message had images. The phone's composer cannot hold them, so attach them again on the desktop."
-
 const selectStatus = (state: LiveThreadState) => state.thread.transcript.status
 const selectModel = (state: LiveThreadState) => state.summary?.model ?? null
 const selectIsReadOnly = (state: LiveThreadState) => state.summary?.isReadOnly ?? null
 const selectIsLoaded = (state: LiveThreadState) => state.isLoaded
+const selectIsEmpty = ({ isLoaded, thread }: LiveThreadState) => isLoaded && thread.transcript.items.length === 0 && !thread.transcript.streaming
 const selectConnection = (state: LiveThreadState) => state.connection
 const selectError = (state: LiveThreadState) => state.error
 
@@ -78,6 +80,7 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
   const status = useThreadSelector(threadId, selectStatus)
   const model = useThreadSelector(threadId, selectModel)
   const isLoaded = useThreadSelector(threadId, selectIsLoaded)
+  const isEmpty = useThreadSelector(threadId, selectIsEmpty)
   const connection = useThreadSelector(threadId, selectConnection)
   const readError = useThreadSelector(threadId, selectError)
   const actions = useThreadActions(threadId)
@@ -85,31 +88,33 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
   const [actionError, setActionError] = useState<string | null>(null)
   const isRunning = status === "running"
 
-  const send = async (text: string, mode: ComposerSendMode) => {
+  const send = async (text: string, mode: ComposerSendMode, files: readonly File[]) => {
+    if (!files.every(isImageFile)) throw new Error("An agent takes images only")
+    const images = await outgoingImages(files)
     const outgoing = beforeSend ? beforeSend(text) : text
-    if (followUps.waiting !== null) followUps.hold(outgoing, [])
+    if (followUps.waiting !== null) followUps.hold(outgoing, images)
     else {
-      await actions.send(outgoing, [], mode).catch((reason: unknown) => {
+      await actions.send(outgoing, images, mode).catch((reason: unknown) => {
         if (!isEngineOutdated(reason)) throw reason
-        followUps.hold(outgoing, [])
+        followUps.hold(outgoing, images)
       })
     }
     onSent?.()
   }
 
-  /** The texts of messages taken off the queue, for the draft. */
-  const draftTexts = (messages: TakenBackMessage[]): string[] => {
-    if (messages.some(({ images }) => images.length > 0)) setActionError(IMAGES_DROPPED)
-    return messages.flatMap(({ text }) => typedPrompt(text) || [])
-  }
+  /** Messages taken off the queue, for the draft. */
+  const draftOf = (messages: TakenBackMessage[]): DraftMessage => ({
+    text: messages.flatMap(({ text }) => typedPrompt(text) || []).join("\n\n"),
+    files: messages.flatMap(filesOfMessage),
+  })
 
-  const interrupt = async () => {
+  const interrupt = async (): Promise<DraftMessage> => {
     setActionError(null)
-    if (!isRunning) return followUps.takeBack()
+    if (!isRunning) return { text: followUps.takeBack().join("\n\n"), files: [] }
     const { returned, error } = await actions.interrupt()
-    const texts = draftTexts(returned)
+    const { text, files } = draftOf(returned)
     if (error !== null) setActionError(describeError(error))
-    return [...texts, ...followUps.takeBack()]
+    return { text: [text, ...followUps.takeBack()].filter(Boolean).join("\n\n"), files }
   }
 
   const changeModel = (picked: ModelRef) => {
@@ -122,14 +127,17 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
       <ThreadConnection connection={connection} />
       <ErrorText className="px-3 py-1">{readError ?? actionError}</ErrorText>
       {!isLoaded && <p className="px-3 py-2 text-sm text-ink-faint">Loading…</p>}
+      {isEmpty && !isRunning && <EmptyNote>No messages yet</EmptyNote>}
       <TranscriptList threadId={threadId} />
       <ThreadRequests threadId={threadId} />
       <MobileComposer
         isRunning={isRunning}
         disabled={!isLoaded}
         canSendWhileRunning
+        accept="image/*"
+        draftKey={`thread:${threadId}`}
         above={(addToDraft) => (
-          <PendingMessages threadId={threadId} held={followUps.texts} onEdit={(message) => draftTexts([message]).forEach(addToDraft)} touch />
+          <PendingMessages threadId={threadId} held={followUps.texts} onEdit={(message) => addToDraft(draftOf([message]))} touch />
         )}
         waiting={followUps.waiting}
         isSendingQueued={followUps.isSending}

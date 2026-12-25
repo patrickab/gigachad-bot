@@ -69,28 +69,32 @@ Each call sends its request through the shared HTTP client and returns the answe
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactory`](api/factory.ts.md#interface-callFactory) | function | ×18 | ×29 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
+| [`callFactory`](api/factory.ts.md#interface-callFactory) | function | ×21 | ×34 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:59-62` |
-| [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×6 | ×6 |  | `src/frontend/lib/client/api/fileroots.ts:54-56` |
+| [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 |  | `src/frontend/lib/client/api/fileroots.ts:54-56` |
+| [`sendToThread`](api/threads.ts.md#interface-sendToThread) | function | ×6 | ×7 |  | `src/frontend/lib/client/api/threads.ts:123-125` |
 | [`ChatListing`](api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:87` |
 | [`CanvasEndpoint`](api/canvases.ts.md#interface-CanvasEndpoint) | type | ×4 | ×8 | API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. | `src/frontend/lib/client/api/canvases.ts:16` |
-| [`PiRepository`](api/pi.ts.md#interface-PiRepository) | type | ×4 | ×15 |  | `src/frontend/lib/client/api/pi.ts:8` |
+| [`PiRepository`](api/pi.ts.md#interface-PiRepository) | type | ×4 | ×16 |  | `src/frontend/lib/client/api/pi.ts:8` |
 | [`attachReference`](api/references.ts.md#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, re-read on every send. | `src/frontend/lib/client/api/references.ts:22-27` |
 | [`canvasEndpoint`](api/canvases.ts.md#interface-canvasEndpoint) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
 | [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | function | ×4 | ×4 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:80-84` |
+| [`listRootFiles`](api/fileroots.ts.md#interface-listRootFiles) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/chat.ts:50-54` |
 | [`mediaSource`](api/uploads.ts.md#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:60-63` |
-| [`sendToThread`](api/threads.ts.md#interface-sendToThread) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/threads.ts:123-125` |
+| [`uploadFile`](api/uploads.ts.md#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:81-88` |
 | [`archiveThread`](api/threads.ts.md#interface-archiveThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:148-150` |
 | [`prepareWorkbench`](api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:17-19` |
-| [`uploadFile`](api/uploads.ts.md#interface-uploadFile) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/uploads.ts:81-88` |
+| [`saveChat`](api/projects.ts.md#interface-saveChat) | function | ×3 | ×4 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise. | `src/frontend/lib/client/api/projects.ts:73-77` |
 | [`writeBinaryDocument`](api/documents.ts.md#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:72-75` |
 | [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×2 | ×2 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
 | [`OpenedWorkbenchChat`](api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×2 | ×6 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:56-65` |
 | [`PiFileScope`](api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/client/api/pi.ts:11` |
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | interface | ×2 | ×5 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
 | [`addFileRoot`](api/fileroots.ts.md#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:30-32` |
+| [`answerAsk`](api/decisions.ts.md#interface-answerAsk) | function | ×2 | ×2 | Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered. | `src/frontend/lib/client/api/decisions.ts:15-18` |
 | [`applyArchitectureOperations`](api/architecture.ts.md#interface-applyArchitectureOperations) | function | ×2 | ×3 | `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their… | `src/frontend/lib/client/api/architecture.ts:24-26` |
+| [`cascadeDelete`](api/chat.ts.md#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:80-84` |
 | [`createChatStream`](api/chat.ts.md#interface-createChatStream) | function | ×2 | ×2 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
 | [`createDocument`](api/documents.ts.md#interface-createDocument) | function | ×2 | ×2 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
 | [`deleteThread`](api/threads.ts.md#interface-deleteThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:152-154` |
@@ -99,19 +103,25 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fetchPiCatalog`](api/models.ts.md#interface-fetchPiCatalog) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:25-27` |
 | [`fetchPrompts`](api/models.ts.md#interface-fetchPrompts) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:33-36` |
 | [`fetchRootDiffFiles`](api/git.ts.md#interface-fetchRootDiffFiles) | function | ×2 | ×2 | Files of the git working tree at a mounted root that differ from HEAD. | `src/frontend/lib/client/api/git.ts:34-38` |
+| [`fetchThreadBranches`](api/threads.ts.md#interface-fetchThreadBranches) | function | ×2 | ×4 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:58-60` |
+| [`fetchThreadDefaults`](api/threads.ts.md#interface-fetchThreadDefaults) | function | ×2 | ×3 | The harness, model and thinking a new coding thread in `cwd` starts on when created without a model. | `src/frontend/lib/client/api/threads.ts:53-55` |
 | [`fetchThreadHistory`](api/threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`fetchThreadHistory`](api/threads.ts.md#interface-fetchThreadHistory) | function | ×2 | ×2 | An imported thread's history before the import, read from its original file (contract imported-threads). | `src/frontend/lib/client/api/threads.ts:117-121` |
 | [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`interruptThread`](api/threads.ts.md#interface-interruptThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:136-138` |
 | [`listAllChats`](api/chat.ts.md#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:96-99` |
+| [`listOpenAsks`](api/decisions.ts.md#interface-listOpenAsks) | function | ×2 | ×2 | The open asks, oldest first. | `src/frontend/lib/client/api/decisions.ts:9-12` |
 | [`loadCanvasSnapshot`](api/canvases.ts.md#interface-loadCanvasSnapshot) | function | ×2 | ×2 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/client/api/canvases.ts:29-32` |
 | [`loadTexProject`](api/latex.ts.md#interface-loadTexProject) | function | ×2 | ×2 | The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, when no root was found, the candidates. | `src/frontend/lib/client/api/latex.ts:14-16` |
+| [`parseFiles`](api/uploads.ts.md#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:95-99` |
 | [`pinThread`](api/threads.ts.md#interface-pinThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:144-146` |
 | [`readArchitecture`](api/architecture.ts.md#interface-readArchitecture) | function | ×2 | ×2 | The whole model: every view, with saved positions applied; empty for a project without an architecture. | `src/frontend/lib/client/api/architecture.ts:19-21` |
+| [`readThreadWorkspaceDiff`](api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:34-36` |
 | [`removeDocument`](api/documents.ts.md#interface-removeDocument) | function | ×2 | ×2 | Delete `path` from project `slug`; resolves with the keys and absolute paths that are gone (a mounted file only… | `src/frontend/lib/client/api/documents.ts:38-42` |
-| [`saveChat`](api/projects.ts.md#interface-saveChat) | function | ×2 | ×3 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise. | `src/frontend/lib/client/api/projects.ts:73-77` |
+| [`reportWidgetError`](api/threads.ts.md#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent, with the next message. | `src/frontend/lib/client/api/threads.ts:295-298` |
 | [`searchChats`](api/chat.ts.md#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:102-105` |
 | [`searchThreads`](api/threads.ts.md#interface-searchThreads) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:71-73` |
+| [`uploadFactoryImage`](api/factory.ts.md#interface-uploadFactoryImage) | function | ×2 | ×2 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:50-55` |
 | [`writeArchitectureSource`](api/architecture.ts.md#interface-writeArchitectureSource) | function | ×2 | ×2 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/client/api/architecture.ts:29-31` |
 | [`writeDocument`](api/documents.ts.md#interface-writeDocument) | function | ×2 | ×2 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:68-70` |
 | [`ChatSearchHit`](api/chat.ts.md#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:93` |
@@ -131,7 +141,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`addDocument`](api/documents.ts.md#interface-addDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:33-35` |
 | [`addProjectCard`](api/projects.ts.md#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:41-44` |
 | [`addRootFilesToProject`](api/documents.ts.md#interface-addRootFilesToProject) | function | ×1 | ×1 | Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders… | `src/frontend/lib/client/api/documents.ts:17-19` |
-| [`answerAsk`](api/decisions.ts.md#interface-answerAsk) | function | ×1 | ×1 | Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered. | `src/frontend/lib/client/api/decisions.ts:15-18` |
 | [`answerThreadDialog`](api/threads.ts.md#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:171-173` |
 | [`answerThreadSecret`](api/threads.ts.md#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference (resolved by the backend), else with the literal value; a refused answer… | `src/frontend/lib/client/api/threads.ts:271-275` |
 | [`archiveThread`](api/threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
@@ -139,7 +148,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`buildLatex`](api/latex.ts.md#interface-buildLatex) | function | ×1 | ×1 | Compile the `.tex` file at *path*. A TeX error resolves with `ok: false`, a missing TeX install rejects with ApiError… | `src/frontend/lib/client/api/latex.ts:9-11` |
 | [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:21` |
 | [`callPluginAction`](api/plugins.ts.md#interface-callPluginAction) | function | ×1 | ×1 | The JSON result of `action`; starts the plugin's server when it is not running. | `src/frontend/lib/client/api/plugins.ts:19-22` |
-| [`cascadeDelete`](api/chat.ts.md#interface-cascadeDelete) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:80-84` |
 | [`chooseTexRoot`](api/latex.ts.md#interface-chooseTexRoot) | function | ×1 | ×1 | Make *root* the root of the `.tex` at *path* by writing its `% !TEX root` line. Resolves to the project. | `src/frontend/lib/client/api/latex.ts:35-37` |
 | [`cloneFileRoot`](api/fileroots.ts.md#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/client/api/fileroots.ts:35-37` |
 | [`createArchitectureSource`](api/architecture.ts.md#interface-createArchitectureSource) | function | ×1 | ×1 | Adds a source file exactly as named, empty: for writing `.c4` by hand. | `src/frontend/lib/client/api/architecture.ts:34-37` |
@@ -186,14 +194,12 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fetchSkills`](api/threads.ts.md#interface-fetchSkills) | function | ×1 | ×1 | The user's skill library; it belongs to no thread. | `src/frontend/lib/client/api/threads.ts:163-165` |
 | [`fetchThread`](api/threads.ts.md#interface-fetchThread) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`fetchThread`](api/threads.ts.md#interface-fetchThread) | function | ×1 | ×2 |  | `src/frontend/lib/client/api/threads.ts:75-77` |
-| [`fetchThreadBranches`](api/threads.ts.md#interface-fetchThreadBranches) | function | ×1 | ×2 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:58-60` |
 | [`fetchThreadCheckpoints`](api/threads.ts.md#interface-fetchThreadCheckpoints) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`fetchThreadCheckpoints`](api/threads.ts.md#interface-fetchThreadCheckpoints) | function | ×1 | ×1 | The turns the thread can return to, one checkpoint per completed turn, oldest first. | `src/frontend/lib/client/api/threads.ts:176-178` |
 | [`fetchThreadCommands`](api/threads.ts.md#interface-fetchThreadCommands) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:156-160` |
 | [`fetchThreadContextBreakdown`](api/threads.ts.md#interface-fetchThreadContextBreakdown) | function | ×1 | ×1 | Where the thread's context tokens go; 409 when the harness cannot tell. | `src/frontend/lib/client/api/threads.ts:215-217` |
 | [`fetchThreadContextUsage`](api/threads.ts.md#interface-fetchThreadContextUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`fetchThreadContextUsage`](api/threads.ts.md#interface-fetchThreadContextUsage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:256-259` |
-| [`fetchThreadDefaults`](api/threads.ts.md#interface-fetchThreadDefaults) | function | ×1 | ×1 | The harness, model and thinking a new coding thread in `cwd` starts on when created without a model. | `src/frontend/lib/client/api/threads.ts:53-55` |
 | [`fetchThreadPending`](api/threads.ts.md#interface-fetchThreadPending) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`fetchThreadPending`](api/threads.ts.md#interface-fetchThreadPending) | function | ×1 | ×1 | The messages waiting for delivery, oldest first; 409 when the harness has neither steer nor queue. | `src/frontend/lib/client/api/threads.ts:199-201` |
 | [`fetchThreadSecrets`](api/threads.ts.md#interface-fetchThreadSecrets) | function | ×1 | ×1 | The thread's open secret requests, oldest first. | `src/frontend/lib/client/api/threads.ts:262-266` |
@@ -233,14 +239,12 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`listDecided`](api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/client/api/decisions.ts:21-25` |
 | [`listNotes`](api/documents.ts.md#interface-listNotes) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:29-31` |
 | [`listNotes`](api/documents.ts.md#interface-listNotes) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
-| [`listOpenAsks`](api/decisions.ts.md#interface-listOpenAsks) | function | ×1 | ×1 | The open asks, oldest first. | `src/frontend/lib/client/api/decisions.ts:9-12` |
 | [`listPlugins`](api/plugins.ts.md#interface-listPlugins) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/plugins.ts | `src/frontend/lib/client/api/index.ts:14` |
 | [`listPlugins`](api/plugins.ts.md#interface-listPlugins) | function | ×1 | ×1 | The plugins of every project that has one, by project slug. | `src/frontend/lib/client/api/plugins.ts:10-12` |
 | [`listProjectDocuments`](api/documents.ts.md#interface-listProjectDocuments) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:21-23` |
 | [`listProjectDocuments`](api/documents.ts.md#interface-listProjectDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`listProjects`](api/projects.ts.md#interface-listProjects) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/api/index.ts:13` |
 | [`listProjects`](api/projects.ts.md#interface-listProjects) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:12-15` |
-| [`listRootFiles`](api/fileroots.ts.md#interface-listRootFiles) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`loadLatexTemplates`](api/latex.ts.md#interface-loadLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX root at absolute *root*, `theme` null when it is not a presentation. | `src/frontend/lib/client/api/latex.ts:52-54` |
 | [`loadPluginPage`](api/plugins.ts.md#interface-loadPluginPage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:14-16` |
 | [`loadProject`](api/projects.ts.md#interface-loadProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:20-22` |
@@ -258,7 +262,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`openPdfAnnotations`](api/canvases.ts.md#interface-openPdfAnnotations) | function | ×1 | ×1 | Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. | `src/frontend/lib/client/api/canvases.ts:10-13` |
 | [`openWorkbenchChat`](api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:79-89` |
 | [`overruleDecided`](api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Stores the overrule, then delivers it to the decider. 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:28-30` |
-| [`parseFiles`](api/uploads.ts.md#interface-parseFiles) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/uploads.ts:95-99` |
 | [`pastePiVideo`](api/pi.ts.md#interface-pastePiVideo) | function | ×1 | ×1 | Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to its path relative to that folder (what follows `@`). | `src/frontend/lib/client/api/pi.ts:28-33` |
 | [`pinThread`](api/threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`postSideQuestion`](api/threads.ts.md#interface-postSideQuestion) | function | ×1 | ×1 | A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. | `src/frontend/lib/client/api/threads.ts:234-237` |
@@ -272,7 +275,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`readSharedResource`](api/shareLinks.ts.md#interface-readSharedResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:38-40` |
 | [`readThreadWorkspace`](api/threadWorkspace.ts.md#interface-readThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:18` |
 | [`readThreadWorkspace`](api/threadWorkspace.ts.md#interface-readThreadWorkspace) | function | ×1 | ×1 | The thread's workspace and its preview's status; never starts a preview. | `src/frontend/lib/client/api/threadWorkspace.ts:9-11` |
-| [`readThreadWorkspaceDiff`](api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | function | ×1 | ×1 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:34-36` |
 | [`readTopic`](api/memory.ts.md#interface-readTopic) | function | ×1 | ×1 | A topic with its facts. | `src/frontend/lib/client/api/memory.ts:30-32` |
 | [`releaseObjectUrl`](api/uploads.ts.md#interface-releaseObjectUrl) | function | ×1 | ×1 | Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`). | `src/frontend/lib/client/api/uploads.ts:35-40` |
 | [`removeFileRoot`](api/fileroots.ts.md#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:39-42` |
@@ -281,7 +283,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`renameDocument`](api/documents.ts.md#interface-renameDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:57-60` |
 | [`renameProject`](api/projects.ts.md#interface-renameProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:37-39` |
 | [`renameThreadWorkspace`](api/threadWorkspace.ts.md#interface-renameThreadWorkspace) | function | ×1 | ×1 | Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or… | `src/frontend/lib/client/api/threadWorkspace.ts:24-26` |
-| [`reportWidgetError`](api/threads.ts.md#interface-reportWidgetError) | function | ×1 | ×1 | Hand a script error of a shown widget to the thread's agent, with the next message. | `src/frontend/lib/client/api/threads.ts:295-298` |
 | [`reviewThreadWorkspace`](api/threadWorkspace.ts.md#interface-reviewThreadWorkspace) | function | ×1 | ×1 | Start the review of the thread's workspace. | `src/frontend/lib/client/api/threadWorkspace.ts:14-16` |
 | [`revokeShare`](api/shareLinks.ts.md#interface-revokeShare) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:33-36` |
 | [`runThreadCommand`](api/threads.ts.md#interface-runThreadCommand) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:167-169` |
@@ -311,10 +312,9 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`topicTree`](api/memory.ts.md#interface-topicTree) | function | ×1 | ×2 | The topics below `path` with all levels under them, the whole tree without it. | `src/frontend/lib/client/api/memory.ts:25-27` |
 | [`transcribeDictation`](api/system.ts.md#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:57-61` |
 | [`updateUserSettings`](api/system.ts.md#interface-updateUserSettings) | function | ×1 | ×2 | Change the named settings; `null` resets one to its default. Returns the stored settings. | `src/frontend/lib/client/api/system.ts:42-44` |
-| [`uploadFactoryImage`](api/factory.ts.md#interface-uploadFactoryImage) | function | ×1 | ×1 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:50-55` |
 | [`writeReference`](api/references.ts.md#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`). | `src/frontend/lib/client/api/references.ts:35-53` |
 
-**`callFactory`** · `src/frontend/lib/client/api/factory.ts:15-22` · function · ×18 files · ×29 uses
+**`callFactory`** · `src/frontend/lib/client/api/factory.ts:15-22` · function · ×21 files · ×34 uses
 
 ```ts
 export function callFactory<T>(
@@ -337,10 +337,16 @@ export async function loadFileViewerText(path: string): Promise<string>
 
 Read a file's text content (markdown / unknown-treated-as-text).
 
-**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:54-56` · function · ×6 files · ×6 uses
+**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:54-56` · function · ×7 files · ×7 uses
 
 ```ts
 export async function writeRootFile(path: string, content: string): Promise<void>
+```
+
+**`sendToThread`** · `src/frontend/lib/client/api/threads.ts:123-125` · function · ×6 files · ×7 uses
+
+```ts
+export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void>
 ```
 
 **`ChatListing`** · `src/frontend/lib/client/api/chat.ts:87` · type · ×5 files · ×16 uses
@@ -359,7 +365,7 @@ export type CanvasEndpoint
 
 API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's.
 
-**`PiRepository`** · `src/frontend/lib/client/api/pi.ts:8` · type · ×4 files · ×15 uses
+**`PiRepository`** · `src/frontend/lib/client/api/pi.ts:8` · type · ×4 files · ×16 uses
 
 ```ts
 export type PiRepository
@@ -390,6 +396,12 @@ export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal)
 
 The whole persisted transcript, oldest first.
 
+**`listRootFiles`** · `src/frontend/lib/client/api/fileroots.ts:10-12` · function · ×4 files · ×4 uses
+
+```ts
+export async function listRootFiles(signal?: AbortSignal): Promise<{ enabled: boolean; files: RootFile[] }>
+```
+
 **`loadChatHistory`** · `src/frontend/lib/client/api/chat.ts:50-54` · function · ×4 files · ×5 uses
 
 ```ts
@@ -404,10 +416,10 @@ export function mediaSource(url: string): string
 
 The source to show an attachment from: the uploaded file while this page has it, else `url`.
 
-**`sendToThread`** · `src/frontend/lib/client/api/threads.ts:123-125` · function · ×4 files · ×5 uses
+**`uploadFile`** · `src/frontend/lib/client/api/uploads.ts:81-88` · function · ×4 files · ×5 uses
 
 ```ts
-export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void>
+export async function uploadFile(chatId: string, file: File, slug: string | null = null, overwrite = false): Promise<Attachment>
 ```
 
 **`archiveThread`** · `src/frontend/lib/client/api/threads.ts:148-150` · function · ×3 files · ×3 uses
@@ -424,11 +436,13 @@ export function prepareWorkbench(path: string): Promise<PreparedWorkbench>
 
 Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back.
 
-**`uploadFile`** · `src/frontend/lib/client/api/uploads.ts:81-88` · function · ×3 files · ×4 uses
+**`saveChat`** · `src/frontend/lib/client/api/projects.ts:73-77` · function · ×3 files · ×4 uses
 
 ```ts
-export async function uploadFile(chatId: string, file: File, slug: string | null = null, overwrite = false): Promise<Attachment>
+export async function saveChat(historyFile: string, projectSlug: string | null, messages: Message[], opts: { chatId: string; title: string; usage?: Usage }): Promise<void>
 ```
+
+Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.
 
 **`writeBinaryDocument`** · `src/frontend/lib/client/api/documents.ts:72-75` · function · ×3 files · ×3 uses
 
@@ -468,6 +482,14 @@ export interface ThreadListFilter
 export async function addFileRoot(path: string): Promise<void>
 ```
 
+**`answerAsk`** · `src/frontend/lib/client/api/decisions.ts:15-18` · function · ×2 files · ×2 uses
+
+```ts
+export async function answerAsk(askId: string, choice: AskAnswerChoice): Promise<Ask>
+```
+
+Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered.
+
 **`applyArchitectureOperations`** · `src/frontend/lib/client/api/architecture.ts:24-26` · function · ×2 files · ×3 uses
 
 ```ts
@@ -475,6 +497,12 @@ export function applyArchitectureOperations(slug: string, ops: ArchitectureOpera
 ```
 
 `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their own file, e.g. creating a system.
+
+**`cascadeDelete`** · `src/frontend/lib/client/api/chat.ts:80-84` · function · ×2 files · ×2 uses
+
+```ts
+export async function cascadeDelete(filename: string): Promise<{ status: string; deleted: string[] }>
+```
 
 **`createChatStream`** · `src/frontend/lib/client/api/chat.ts:14-33` · function · ×2 files · ×2 uses
 
@@ -532,6 +560,22 @@ export async function fetchRootDiffFiles(root: string, counts = true): Promise<R
 
 Files of the git working tree at a mounted root that differ from HEAD.
 
+**`fetchThreadBranches`** · `src/frontend/lib/client/api/threads.ts:58-60` · function · ×2 files · ×4 uses
+
+```ts
+export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<ThreadBranches | null>
+```
+
+The branches a new thread in `cwd` can start from; null when it gets no workspace of its own.
+
+**`fetchThreadDefaults`** · `src/frontend/lib/client/api/threads.ts:53-55` · function · ×2 files · ×3 uses
+
+```ts
+export function fetchThreadDefaults(cwd: string, signal?: AbortSignal): Promise<ThreadDefaults>
+```
+
+The harness, model and thinking a new coding thread in `cwd` starts on when created without a model.
+
 **`fetchThreadHistory`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchThreadHistory)
@@ -562,6 +606,14 @@ export async function listAllChats(signal?: AbortSignal): Promise<ChatListing[]>
 
 Every chat of the login, newest first.
 
+**`listOpenAsks`** · `src/frontend/lib/client/api/decisions.ts:9-12` · function · ×2 files · ×2 uses
+
+```ts
+export async function listOpenAsks(): Promise<Ask[]>
+```
+
+The open asks, oldest first.
+
 **`loadCanvasSnapshot`** · `src/frontend/lib/client/api/canvases.ts:29-32` · function · ×2 files · ×2 uses
 
 ```ts
@@ -578,6 +630,12 @@ export function loadTexProject(path: string): Promise<TexProject>
 
 The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, when no root was found, the candidates.
 
+**`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:95-99` · function · ×2 files · ×2 uses
+
+```ts
+export async function parseFiles(chatId: string, filenames: string[], slug: string | null = null): Promise<ParsedAttachment[]>
+```
+
 **`pinThread`** · `src/frontend/lib/client/api/threads.ts:144-146` · function · ×2 files · ×2 uses
 
 ```ts
@@ -592,6 +650,14 @@ export function readArchitecture(slug: string): Promise<ArchitectureWorkspace>
 
 The whole model: every view, with saved positions applied; empty for a project without an architecture.
 
+**`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:34-36` · function · ×2 files · ×2 uses
+
+```ts
+export function readThreadWorkspaceDiff(threadId: ThreadId): Promise<FactoryTaskDiff>
+```
+
+The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory task's diff.
+
 **`removeDocument`** · `src/frontend/lib/client/api/documents.ts:38-42` · function · ×2 files · ×2 uses
 
 ```ts
@@ -600,13 +666,13 @@ export async function removeDocument(slug: string, path: string): Promise<string
 
 Delete `path` from project `slug`; resolves with the keys and absolute paths that are gone (a mounted file only unlinked stays out).
 
-**`saveChat`** · `src/frontend/lib/client/api/projects.ts:73-77` · function · ×2 files · ×3 uses
+**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:295-298` · function · ×2 files · ×2 uses
 
 ```ts
-export async function saveChat(historyFile: string, projectSlug: string | null, messages: Message[], opts: { chatId: string; title: string; usage?: Usage }): Promise<void>
+export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void>
 ```
 
-Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.
+Hand a script error of a shown widget to the thread's agent, with the next message.
 
 **`searchChats`** · `src/frontend/lib/client/api/chat.ts:102-105` · function · ×2 files · ×2 uses
 
@@ -621,6 +687,14 @@ Chats whose question or answer text holds `query` (case-insensitive), newest fir
 ```ts
 export function searchThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]>
 ```
+
+**`uploadFactoryImage`** · `src/frontend/lib/client/api/factory.ts:50-55` · function · ×2 files · ×2 uses
+
+```ts
+export async function uploadFactoryImage(image: File): Promise<string>
+```
+
+Store an image for a task's request or message on the host, resolves to its absolute path.
 
 **`writeArchitectureSource`** · `src/frontend/lib/client/api/architecture.ts:29-31` · function · ×2 files · ×2 uses
 
@@ -752,14 +826,6 @@ export async function addRootFilesToProject(slug: string, paths: string[]): Prom
 
 Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders expand to their valid files.
 
-**`answerAsk`** · `src/frontend/lib/client/api/decisions.ts:15-18` · function · ×1 files · ×1 uses
-
-```ts
-export async function answerAsk(askId: string, choice: AskAnswerChoice): Promise<Ask>
-```
-
-Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered.
-
 **`answerThreadDialog`** · `src/frontend/lib/client/api/threads.ts:171-173` · function · ×1 files · ×1 uses
 
 ```ts
@@ -805,12 +871,6 @@ export async function callPluginAction(slug: string, name: string, action: strin
 ```
 
 The JSON result of `action`; starts the plugin's server when it is not running.
-
-**`cascadeDelete`** · `src/frontend/lib/client/api/chat.ts:80-84` · function · ×1 files · ×1 uses
-
-```ts
-export async function cascadeDelete(filename: string): Promise<{ status: string; deleted: string[] }>
-```
 
 **`chooseTexRoot`** · `src/frontend/lib/client/api/latex.ts:35-37` · function · ×1 files · ×1 uses
 
@@ -1111,14 +1171,6 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interfac
 export function fetchThread(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary>
 ```
 
-**`fetchThreadBranches`** · `src/frontend/lib/client/api/threads.ts:58-60` · function · ×1 files · ×2 uses
-
-```ts
-export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<ThreadBranches | null>
-```
-
-The branches a new thread in `cwd` can start from; null when it gets no workspace of its own.
-
 **`fetchThreadCheckpoints`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchThreadCheckpoints)
@@ -1154,14 +1206,6 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interfac
 ```ts
 export async function fetchThreadContextUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ContextUsage>
 ```
-
-**`fetchThreadDefaults`** · `src/frontend/lib/client/api/threads.ts:53-55` · function · ×1 files · ×1 uses
-
-```ts
-export function fetchThreadDefaults(cwd: string, signal?: AbortSignal): Promise<ThreadDefaults>
-```
-
-The harness, model and thinking a new coding thread in `cwd` starts on when created without a model.
 
 **`fetchThreadPending`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
@@ -1422,14 +1466,6 @@ export async function listNotes(signal?: AbortSignal): Promise<ProjectDocument[]
 
 Defined in [`src/frontend/lib/client/api/documents.ts`](api/documents.ts.md#interface-listNotes)
 
-**`listOpenAsks`** · `src/frontend/lib/client/api/decisions.ts:9-12` · function · ×1 files · ×1 uses
-
-```ts
-export async function listOpenAsks(): Promise<Ask[]>
-```
-
-The open asks, oldest first.
-
 **`listPlugins`** · `src/frontend/lib/client/api/index.ts:14` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/plugins.ts`](api/plugins.ts.md#interface-listPlugins)
@@ -1460,12 +1496,6 @@ Defined in [`src/frontend/lib/client/api/projects.ts`](api/projects.ts.md#interf
 
 ```ts
 export async function listProjects(signal?: AbortSignal): Promise<ProjectListItem[]>
-```
-
-**`listRootFiles`** · `src/frontend/lib/client/api/fileroots.ts:10-12` · function · ×1 files · ×1 uses
-
-```ts
-export async function listRootFiles(signal?: AbortSignal): Promise<{ enabled: boolean; files: RootFile[] }>
 ```
 
 **`loadLatexTemplates`** · `src/frontend/lib/client/api/latex.ts:52-54` · function · ×1 files · ×1 uses
@@ -1591,12 +1621,6 @@ export async function overruleDecided(overrule: OverruleRequest): Promise<Decide
 
 Stores the overrule, then delivers it to the decider. 409 once overruled.
 
-**`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:95-99` · function · ×1 files · ×1 uses
-
-```ts
-export async function parseFiles(chatId: string, filenames: string[], slug: string | null = null): Promise<ParsedAttachment[]>
-```
-
 **`pastePiVideo`** · `src/frontend/lib/client/api/pi.ts:28-33` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1679,14 +1703,6 @@ export function readThreadWorkspace(threadId: ThreadId, signal?: AbortSignal): P
 
 The thread's workspace and its preview's status; never starts a preview.
 
-**`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:34-36` · function · ×1 files · ×1 uses
-
-```ts
-export function readThreadWorkspaceDiff(threadId: ThreadId): Promise<FactoryTaskDiff>
-```
-
-The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory task's diff.
-
 **`readTopic`** · `src/frontend/lib/client/api/memory.ts:30-32` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1745,14 +1761,6 @@ export function renameThreadWorkspace(threadId: ThreadId, branch: string): Promi
 ```
 
 Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or is reviewed.
-
-**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:295-298` · function · ×1 files · ×1 uses
-
-```ts
-export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void>
-```
-
-Hand a script error of a shown widget to the thread's agent, with the next message.
 
 **`reviewThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:14-16` · function · ×1 files · ×1 uses
 
@@ -1955,14 +1963,6 @@ export async function updateUserSettings(changes: UserSettingsData): Promise<Use
 ```
 
 Change the named settings; `null` resets one to its default. Returns the stored settings.
-
-**`uploadFactoryImage`** · `src/frontend/lib/client/api/factory.ts:50-55` · function · ×1 files · ×1 uses
-
-```ts
-export async function uploadFactoryImage(image: File): Promise<string>
-```
-
-Store an image for a task's request or message on the host, resolves to its absolute path.
 
 **`writeReference`** · `src/frontend/lib/client/api/references.ts:35-53` · function · ×1 files · ×1 uses
 

@@ -4,7 +4,7 @@ Reads, checks and stores the notes that describe each file of a repository, and 
 
 A file note is a short text telling a reader what one source file is for. Notes are kept outside the repository and tied to file contents instead of commits, so rewriting git history does not invalidate them. Every view of the map that shows files gets their notes, states and import links here, and the texts that teach agents to write notes and overviews live here too.
 
-A read takes the files of the module tree from disk or from a commit, analyses their imports, attaches the stored notes and lets the status rule mark each file as current, stale, to be checked or unexplored. A file without a note is current when it has a header comment, and a moved file that carries its old note is current without the rule. A reader of directory overviews alone gets a cheaper read that opens no note and analyses no source. A write takes one or many notes, each with the content hash its writer read, and checks them against one read of the working tree; a refused note stores nothing and blocks no other. A confirmation of several files is stored only when all of them pass. Each accepted write or confirmation appends one version to that file's own log under the store directory.
+A read takes the files of the module tree from disk or from a commit, analyses their imports, chooses for each file the newest stored note version written for its present content, else the newest of all, and lets the status rule mark each file as current, stale, to be checked or unexplored. So a note one worktree writes for changed code leaves the file's note in other checkouts as it is. A file without a note is current when it has a header comment, and a moved file that carries its old note is current without the rule. A reader of directory overviews alone gets a cheaper read that opens no note and analyses no source. A write takes one or many notes, each with the content hash its writer read, and checks them against one read of the working tree; a refused note stores nothing and blocks no other. A confirmation of several files takes the versions a read of that checkout shows and is stored only when all of them pass. Each accepted write or confirmation appends one version to that file's own log under the store directory.
 
 ## Boundaries
 
@@ -15,6 +15,7 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 
 - Add a new part to a file note: `packages/memory-store/ts/repo_map/notes/guidance.ts`, `packages/memory-store/ts/repo_map/notes/render.ts`, `packages/memory-store/ts/repo_map/notes/types.ts`, `packages/memory-store/ts/repo_map/notes/versions.ts`, `packages/memory-store/ts/repo_map/notes/write.ts`
 - Change the rules agents follow when writing notes or directory overviews: `packages/memory-store/ts/repo_map/notes/guidance.ts`
+- Change which stored version of a note a reader gets: `packages/memory-store/ts/repo_map/notes/versions.ts`
 - Change when a note counts as stale or to be checked: `packages/memory-store/ts/repo_map/notes/status.ts`
 - Change how notes follow moved files: `packages/memory-store/ts/repo_map/notes/read.ts`, `packages/memory-store/ts/repo_map/notes/write.ts`
 
@@ -33,7 +34,7 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 | [`snapshot.ts`](notes/snapshot.ts.md)     | Reads the whole map of a repository in one call, or only its directories with their overviews. |
 | [`status.ts`](notes/status.ts.md)         | Decides whether a file's own note is current, stale, to be checked or missing; a moved file's note skips this rule. |
 | [`types.ts`](notes/types.ts.md)           | The data shapes of file notes: states, notes, file views, interface rows, whole-map snapshots and write requests. |
-| [`versions.ts`](notes/versions.ts.md)     | Stores every version of each file's note in an append-only log per file, and reads them back. |
+| [`versions.ts`](notes/versions.ts.md)     | Stores every version of each file's note in an append-only log per file, and picks the one that fits a file's content. |
 | [`write.ts`](notes/write.ts.md)           | Checks and stores new file notes, one or many per call, and confirms existing ones against a file's present content. |
 
 ## Imports from

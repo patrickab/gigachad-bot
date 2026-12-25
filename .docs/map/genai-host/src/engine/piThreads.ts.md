@@ -16,18 +16,19 @@ Invariants:
 - Pi session ids are translated back to thread ids in summaries, search matches, events, transcripts and dialogs
 - A moved thread is never listed a second time under its Pi session id; only `harnessSessionId` keeps the Pi id
 - Lists are merged and paged here, newest first with ties by id, each thread once
+- A thread directory that holds a failure is not kept: the bridge does not reconnect after a failed call, so nothing else would read the store again
 
 State:
-- The thread directory read from the store on first use, kept until the bridge reconnects
+- The thread directory read from the store on first use, kept until the bridge reconnects once it was read whole
+- The last logged reason why the frozen threads could not be read, so the repeated reads log it once
 
 Facts:
 - Each list call reads Pi's whole matching listing before it cuts a page, so a list with a limit reads the whole listing once per page
 - A list without a limit answers every thread in one page
 - A frozen thread answers checkpoints, dialogs and pending messages with an empty list, but token and context usage are refused as unsupported
-- A change to the store shows only after a reconnect or restart
+- Once the directory was read whole, a change to the store shows only after a reconnect or restart
 - With the moved threads unreadable every call fails, because ids cannot be told apart; the next call tries again
-- With the frozen threads unreadable Pi's threads still work, but each call on one that was not moved costs an extra lookup
-- Unreadable frozen threads are not read again until the bridge reconnects; a call for an id Pi does not know fails `unavailable`, which makes the bridge do so
+- With the frozen threads unreadable Pi's threads still work, but each call reads the store again and one on a thread that was not moved costs an extra lookup
 - An event stream subscribes only once it is iterated, since the thread's route is looked up first
 - A frozen thread's event stream stays silent and open: an ended stream would mean the thread was deleted
 - A frozen transcript is read whole from the store for every page asked

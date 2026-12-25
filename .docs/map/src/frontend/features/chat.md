@@ -4,7 +4,7 @@ The chat with a language model: conversation view, message box, attachments, too
 
 Each tab of the app can hold one chat, with its own messages, enabled tools and history file. The message box and its placement are also used by agent sessions, so a change to them shows in both.
 
-A message starts in the message box (`composer/`), which, unless an empty chat has a folder picked to start an agent session in, hands text and attachments to `useChatTurns.ts`. That step re-reads active attachments that refer to an app document or a file on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace, while `ChatContainer.tsx` draws them as question and answer pairs. When an answer completes, `useChatPersistence.ts` saves the chat, provided it already had a history file when the message was sent; the diagrams and plots of a completed answer are stored as documents before that. A stopped or failed answer triggers no save. A failed save after an answer is not told to the user.
+A message starts in the message box (`composer/`), which, unless an empty chat has a folder picked to start an agent session in, hands text and attachments to `useChatTurns.ts`. That step re-reads active attachments that refer to an app document or a file on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace, while `ChatContainer.tsx` draws them as question and answer pairs. When an answer completes, its diagrams and plots are stored as documents, then `useChatPersistence.ts` saves the chat, provided it has a history file by then. A stopped or failed answer is saved too, unless another device continued the chat meanwhile. A failed save after an answer is told to the user.
 
 ## Boundaries
 
@@ -73,6 +73,7 @@ A message starts in the message box (`composer/`), which, unless an empty chat h
 ## Imported by
 
 - [`src/frontend/app/_components/`](../app/_components.md)
+- [`src/frontend/features/mobile/chat/`](mobile/chat.md)
 - [`src/frontend/features/pi/`](pi.md)
 
 ## Interfaces
@@ -100,10 +101,12 @@ A message starts in the message box (`composer/`), which, unless an empty chat h
 | [`DraftPicker`](chat/composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:115-120` |
 | [`EnabledToolsProvider`](chat/EnabledToolsContext.tsx.md#interface-EnabledToolsProvider) | function | ×1 | ×2 |  | `src/frontend/features/chat/EnabledToolsContext.tsx:60-101` |
 | [`MessageAttachments`](chat/messages/MessageAttachments.tsx.md#interface-MessageAttachments) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:90` |
+| [`buildAttachedSend`](chat/attachments.ts.md#interface-buildAttachedSend) | function | ×1 | ×1 | Pure attachment-intake transform: parses unparsed non-image attachments (via injected `parse`), merges results back,… | `src/frontend/features/chat/attachments.ts:189-216` |
 | [`chatUnsaved`](chat/useChatTurns.ts.md#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:63` |
 | [`compactTokens`](chat/ContextUsage.tsx.md#interface-compactTokens) | function | ×1 | ×2 |  | `src/frontend/features/chat/ContextUsage.tsx:12-14` |
 | [`contextTone`](chat/ContextUsage.tsx.md#interface-contextTone) | function | ×1 | ×1 | Context readout tone, by tokens not share: long contexts get slow, costly and forgetful whatever the window. Bold past… | `src/frontend/features/chat/ContextUsage.tsx:17-20` |
 | [`createChatStore`](chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:37-104` |
+| [`deactivateSentImages`](chat/attachments.ts.md#interface-deactivateSentImages) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:218-233` |
 | [`liveReferencePaths`](chat/attachments.ts.md#interface-liveReferencePaths) | function | ×1 | ×1 | Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its… | `src/frontend/features/chat/attachments.ts:137-139` |
 | [`normalizeMessageAttachments`](chat/attachments.ts.md#interface-normalizeMessageAttachments) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:70-73` |
 | [`stageChip`](chat/composer/composerChips.ts.md#interface-stageChip) | function | ×1 | ×2 | Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id. | `src/frontend/features/chat/composer/composerChips.ts:79-83` |
@@ -115,6 +118,7 @@ A message starts in the message box (`composer/`), which, unless an empty chat h
 | [`useEnabledTools`](chat/EnabledToolsContext.tsx.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's: a toggle stays in its chat. | `src/frontend/features/chat/EnabledToolsContext.tsx:35-43` |
 | [`useFilePicker`](chat/useFilePicker.ts.md#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, standalone opening in an empty chat, and staging on the composer… | `src/frontend/features/chat/useFilePicker.ts:21-71` |
 | [`useProjectDocuments`](chat/useProjectDocuments.ts.md#interface-useProjectDocuments) | function | ×1 | ×1 | Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut. | `src/frontend/features/chat/useProjectDocuments.ts:22-106` |
+| [`withAttachments`](chat/attachments.ts.md#interface-withAttachments) | function | ×1 | ×1 | Replace a message's attachments and rebuild the model-facing `hiddenContent` from them. | `src/frontend/features/chat/attachments.ts:89-91` |
 
 **`ChatReveal`** · `src/frontend/features/chat/ChatContainer.tsx:34-39` · interface · ×4 files · ×4 uses
 
@@ -315,6 +319,27 @@ export function EnabledToolsProvider({ children }: { children: ReactNode })
 export const MessageAttachments
 ```
 
+**`buildAttachedSend`** · `src/frontend/features/chat/attachments.ts:189-216` · function · ×1 files · ×1 uses
+
+```ts
+export async function buildAttachedSend(
+  opts: {
+    text: string
+    attachments: Attachment[] // already marked active
+    priorMessages: Message[]
+    chatId: string
+    slug: string | null
+    baseParams: Omit<ChatRequest, "chat_id" | "user_msg" | "img_paths" | "project_slug">
+  },
+  parse: ParseAttachments,
+): Promise<{ enriched: Attachment[]; request: ChatRequest }>
+```
+
+Pure attachment-intake transform: parses unparsed non-image attachments (via injected
+`parse`), merges results back, and assembles the ChatRequest with prior + new image
+paths. The optimistic placeholder and post-parse patch stay in the caller. Throws if
+`parse` throws, and the caller renders the failure.
+
 **`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:63` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -344,6 +369,12 @@ export function createChatStore(): ChatStore
 ```
 
 A chat's messages and usage, and the one assistant reply streaming into them at a time.
+
+**`deactivateSentImages`** · `src/frontend/features/chat/attachments.ts:218-233` · function · ×1 files · ×1 uses
+
+```ts
+export function deactivateSentImages(messages: Message[], sentPaths: string[]): Message[]
+```
 
 **`liveReferencePaths`** · `src/frontend/features/chat/attachments.ts:137-139` · function · ×1 files · ×1 uses
 
@@ -492,3 +523,11 @@ export function useProjectDocuments({
 ```
 
 Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut.
+
+**`withAttachments`** · `src/frontend/features/chat/attachments.ts:89-91` · function · ×1 files · ×1 uses
+
+```ts
+export function withAttachments(msg: Message, attachments: Attachment[]): Message
+```
+
+Replace a message's attachments and rebuild the model-facing `hiddenContent` from them.

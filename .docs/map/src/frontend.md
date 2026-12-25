@@ -4,17 +4,16 @@ The app's web frontend: the desktop workspace, the phone UI and shared-link page
 
 It is the part of the system the user sees and works in: chats, coding agents, editors and the screens of the agent factory (background coding tasks). A build produces plain files without a Node server, and both the browser deployment and the Linux desktop app show those same files; the user's data and live updates come from the Python backend.
 
-A page in `app/` gives an address its screen and first sets up access to the backend. It then mounts views from `features/`, which hold the actual behaviour and are put together from the shared `components/`, `hooks/` and `contexts/`. Screens read, change and follow backend data through the data layer in `lib/client`, which keeps shared copies so that all views agree; the script that loads the colour scheme before the first paint runs ahead of it. The TypeScript types of that data are generated from the backend's API schema, so a schema change there has to be regenerated here.
+A page in `app/` gives an address its screen; before the first request the page itself or, on the phone, the frame `features/mobile/MobileScreen.tsx` sets up access to the backend. It then mounts views from `features/`, which hold the actual behaviour and are put together from the shared `components/`, `hooks/` and `contexts/`. Screens read, change and follow backend data through the data layer in `lib/client`, which keeps shared copies so that all views agree; the notebook editor, Neovim and the terminal open their own connections at addresses from it, and the script that loads the colour scheme before the first paint runs ahead of it. Most TypeScript types of that data are generated from the backend's API schema, so a schema change there has to be regenerated here; the types of agent events in `lib/domain/threads.ts` are kept by hand, and those of most factory answers are copied by a script into `lib/factory-answers`.
 
 ## Boundaries
 
 - Features import each other only where `eslint.config.mjs` lists the pair; any other import between folders fails lint unless a policy there allows it
 - Shared folders never import from `features/`, and `packages/` imports the app's modules only in its tests
-- App code reaches the data layer `lib/client` only through its entry; the layer stays free of React and browser globals
+- App code reaches the data layer `lib/client` only through its entry, except that `lib/domain` imports the generated schema types; outside its tests the layer stays free of React and of page globals such as `window` and `localStorage`, though it uses `EventSource` and `WebSocket`
 - Only `lib/platform` and the inline theme script in `app/layout.tsx` may use Tauri, the desktop app's native interface, and only `features/notebook` the Jupyter libraries
 - No Next.js server features such as rewrites, route handlers or cookies: the static export refuses them, in development too
 - Panels loaded on demand are never imported statically outside tests and other on-demand code; `eslint.config.mjs` lists them
-- The build and the tests read the development backend's address from `deploy/addresses.json` outside this folder, so a hosted build must include it
 
 ## Where to change
 
@@ -34,12 +33,12 @@ A page in `app/` gives an address its screen and first sets up access to the bac
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
 | [`app/`](frontend/app.md)                              | The web frontend's pages by address: the main app, the phone UI, the presentation window and share links. |
-| [`components/`](frontend/components.md)                | Building blocks shared by all screens of the web app: general interface parts, content viewers and diagram groundwork. |
-| [`contexts/`](frontend/contexts.md)                    | State every part of the web frontend can ask for: projects, settings, the current tab and undoable deletions. |
+| [`components/`](frontend/components.md)                | Building blocks shared by all screens of the web app: general interface parts, content viewers and diagram parts. |
+| [`contexts/`](frontend/contexts.md)                    | State the parts of the desktop workspace share: projects, settings, the current tab and undoable deletions. |
 | [`features/`](frontend/features.md)                    | The web app's screens and tools, one directory per feature: chat, coding agents, editors, phone UI and more. |
 | [`hooks/`](frontend/hooks.md)                          | Reusable React hooks of the web frontend: loading, saving, following files, input handling and measuring for any screen |
 | [`lib/`](frontend/lib.md)                              | The web frontend's shared code below its screens: backend access, data types, settings, file and drawing helpers. |
-| [`packages/`](frontend/packages.md)                    | Holds the web frontend's internal library for showing conversations with a model in one consistent look. |
+| [`packages/`](frontend/packages.md)                    | Holds the web frontend's libraries: the shared display of conversations with a model and the app's animated background. |
 | [`public/`](frontend/public.md)                        | Static files served as they are: the app's icons and the manifest that installs the phone UI. |
 | [`.npmrc`](frontend/.npmrc.md)                         | npm install policy of the web frontend: no dependency install scripts, only releases at least 7 days old. |
 | [`AGENTS.md`](frontend/AGENTS.md.md)                   | Tells coding agents to read the installed Next.js version's own docs before writing frontend code. |

@@ -9,7 +9,8 @@ Provides:
 - A transcript renderer for that message, registered as a side effect of importing the file
 
 Invariants:
-- Malformed details or no valid range pass the message to the next renderer instead of throwing
+- The card names and lists only record kinds whose newest sequence number is above the last one seen
+- Malformed details or no advanced range pass the message to the next renderer instead of throwing
 - Rows follow the fixed record order of the domain list; record kinds outside it are ignored
 
 Facts:

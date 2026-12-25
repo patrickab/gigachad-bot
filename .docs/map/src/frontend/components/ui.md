@@ -110,7 +110,10 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 - [`src/frontend/features/mobile/`](../features/mobile.md)
 - [`src/frontend/features/mobile/canvas/`](../features/mobile/canvas.md)
 - [`src/frontend/features/mobile/chat/`](../features/mobile/chat.md)
+- [`src/frontend/features/mobile/factory/`](../features/mobile/factory.md)
 - [`src/frontend/features/mobile/files/`](../features/mobile/files.md)
+- [`src/frontend/features/mobile/new/`](../features/mobile/new.md)
+- [`src/frontend/features/mobile/review/`](../features/mobile/review.md)
 - [`src/frontend/features/mobile/sessions/`](../features/mobile/sessions.md)
 - [`src/frontend/features/mobile/thread/`](../features/mobile/thread.md)
 - [`src/frontend/features/mobile/workbench/`](../features/mobile/workbench.md)
@@ -129,14 +132,14 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×52 | ×160 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×21 | ×23 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×63 | ×204 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×28 | ×35 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
+| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×21 | ×26 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:26-28` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×16 | ×32 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
-| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×13 | ×16 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:26-28` |
 | [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×10 | ×11 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
+| [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×9 | ×16 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:23-69` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×8 | ×16 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
-| [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×8 | ×11 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 | [`Collapse`](ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
 | [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×28 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
@@ -171,6 +174,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`COMPOSER_ICON_BUTTON`](ui/Composer.tsx.md#interface-COMPOSER_ICON_BUTTON) | constant | ×2 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/Composer.tsx:12` |
 | [`Composer`](ui/Composer.tsx.md#interface-Composer) | function | ×2 | ×3 | Message card: growing draft editor over an action row with dictation and send/stop. | `src/frontend/components/ui/Composer.tsx:39-84` |
 | [`ComposerEditorHandle`](ui/ComposerEditor.tsx.md#interface-ComposerEditorHandle) | interface | ×2 | ×2 | What owners of the editor reach through its ref. | `src/frontend/components/ui/ComposerEditor.tsx:77-82` |
+| [`ComposerMicButton`](ui/Composer.tsx.md#interface-ComposerMicButton) | function | ×2 | ×2 | Dictation toggle that writes into `value`. | `src/frontend/components/ui/Composer.tsx:95-125` |
 | [`ConnectionStatus`](ui/ConnectionStatus.tsx.md#interface-ConnectionStatus) | function | ×2 | ×2 | The connection state as a small status line: dot and word, nothing while the backend is reachable. | `src/frontend/components/ui/ConnectionStatus.tsx:16-25` |
 | [`ElevationProvider`](ui/ElevatedContainer.tsx.md#interface-ElevationProvider) | function | ×2 | ×4 | Reset the nesting level for the outermost `ElevatedContainer`s below: to zero (--paper), or to `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
 | [`NO_TOP_BAR_FIT`](ui/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×2 | ×5 |  | `src/frontend/components/ui/TopBarFit.tsx:18` |
@@ -206,7 +210,6 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`COMPOSER_CARD_CLASS`](ui/Composer.tsx.md#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the… | `src/frontend/components/ui/Composer.tsx:19` |
 | [`CardMeta`](ui/ContainerCard.tsx.md#interface-CardMeta) | function | ×1 | ×1 | A container's meta line: its stage and spend on a quiet line under the title and the description toggle. | `src/frontend/components/ui/ContainerCard.tsx:9-25` |
 | [`ComposerEditor`](ui/ComposerEditor.tsx.md#interface-ComposerEditor) | constant | ×1 | ×1 | A growing markdown editor for a composer's draft, scrolling past `MAX_HEIGHT_PX`. | `src/frontend/components/ui/ComposerEditor.tsx:102-203` |
-| [`ComposerMicButton`](ui/Composer.tsx.md#interface-ComposerMicButton) | function | ×1 | ×1 | Dictation toggle that writes into `value`. | `src/frontend/components/ui/Composer.tsx:95-125` |
 | [`ComposerSendButton`](ui/Composer.tsx.md#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp`… | `src/frontend/components/ui/Composer.tsx:128-148` |
 | [`Container`](ui/ContainerCard.tsx.md#interface-Container) | function | ×1 | ×4 | A card-shaped container in a column. Top to bottom: the title row (a button that opens and closes the container: title… | `src/frontend/components/ui/ContainerCard.tsx:31-75` |
 | [`ContentAreaProvider`](ui/ContentArea.tsx.md#interface-ContentAreaProvider) | function | ×1 | ×2 | Collect content areas, the regions overlays and floating controls center on. | `src/frontend/components/ui/ContentArea.tsx:24-32` |
@@ -227,7 +230,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
 | [`useContentAreaRef`](ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×52 files · ×160 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×63 files · ×204 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -235,13 +238,21 @@ export function ErrorText({ children, className }: { children?: ReactNode; class
 
 Small alert paragraph for an error message, nothing when there is none.
 
-**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:22-26` · function · ×21 files · ×23 uses
+**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:22-26` · function · ×28 files · ×35 uses
 
 ```tsx
 export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
 ```
 
 Placeholder while a document loads.
+
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:26-28` · function · ×21 files · ×26 uses
+
+```tsx
+export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?: boolean })
+```
+
+Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring.
 
 **`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×16 files · ×32 uses
 
@@ -251,14 +262,6 @@ export function IconButton({ icon: Icon, label, onClick, disabled, danger, class
 
 Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state.
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:26-28` · function · ×13 files · ×16 uses
-
-```tsx
-export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?: boolean })
-```
-
-Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring.
-
 **`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×10 files · ×11 uses
 
 ```tsx
@@ -266,6 +269,12 @@ export function LoadFailure({ message, onRetry, size = "panel" }: { message: Rea
 ```
 
 Load error with a Retry button.
+
+**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:3` · type · ×9 files · ×12 uses
+
+```tsx
+export type StatusTone
+```
 
 **`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:23-69` · function · ×9 files · ×16 uses
 
@@ -285,12 +294,6 @@ Modal overlay with a panel centered over the content area. Backdrop click and Es
 
 - Takes focus on open unless a child already focused itself, so Escape and keys reach it
 - The panel fades and grows in, instantly under reduced motion
-
-**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:3` · type · ×8 files · ×11 uses
-
-```tsx
-export type StatusTone
-```
 
 **`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×6 files · ×12 uses
 
@@ -711,6 +714,20 @@ export interface ComposerEditorHandle
 
 What owners of the editor reach through its ref.
 
+**`ComposerMicButton`** · `src/frontend/components/ui/Composer.tsx:95-125` · function · ×2 files · ×2 uses
+
+```tsx
+export function ComposerMicButton({ value, onValueChange, disabled }: { value: string; onValueChange: (value: string) => void; disabled?: boolean })
+```
+
+Dictation toggle that writes into `value`.
+
+- Mic starts recording, the button turns into stop
+- While recording, a panel above the composer card streams the transcript, settled words normal and tentative ones faint; nothing enters `value` yet
+- `disabled` blocks starting only: a running recording can always be stopped
+- Stop transcribes the last segment and appends the whole transcript to `value`
+- The panel is positioned against the card, whose class is `relative`
+
 **`ConnectionStatus`** · `src/frontend/components/ui/ConnectionStatus.tsx:16-25` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -1015,20 +1032,6 @@ export const ComposerEditor
 ```
 
 A growing markdown editor for a composer's draft, scrolling past `MAX_HEIGHT_PX`.
-
-**`ComposerMicButton`** · `src/frontend/components/ui/Composer.tsx:95-125` · function · ×1 files · ×1 uses
-
-```tsx
-export function ComposerMicButton({ value, onValueChange, disabled }: { value: string; onValueChange: (value: string) => void; disabled?: boolean })
-```
-
-Dictation toggle that writes into `value`.
-
-- Mic starts recording, the button turns into stop
-- While recording, a panel above the composer card streams the transcript, settled words normal and tentative ones faint; nothing enters `value` yet
-- `disabled` blocks starting only: a running recording can always be stopped
-- Stop transcribes the last segment and appends the whole transcript to `value`
-- The panel is positioned against the card, whose class is `relative`
 
 **`ComposerSendButton`** · `src/frontend/components/ui/Composer.tsx:128-148` · function · ×1 files · ×1 uses
 

@@ -22,7 +22,7 @@ import { PreviewPane } from "./PreviewPane"
 import { taskBrief } from "./taskBrief"
 import { TaskHandoff, handoffOf } from "./TaskHandoff"
 import { TaskSession } from "./TaskSession"
-import { shownState, statusTone, taskStatusLine } from "./states"
+import { shownState, statusTone, taskRevision, taskStatusLine } from "./states"
 import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
 import { BranchDiff } from "@/features/editor/diff/BranchDiff"
 import { useTaskReview } from "./taskReview"
@@ -44,12 +44,6 @@ const PANES: readonly { value: TaskPane; label: string }[] = [
 /** The commands the header offers: those of the task `actions` the core accepts now. */
 function taskCommands(actions: readonly FactoryTaskAction[]): Record<FactoryTaskCommand, boolean> {
   return { retry: actions.includes("tasks.retry"), cancel: actions.includes("tasks.cancel") }
-}
-
-/** What moves when the task's session grows: its state, its runner and its usage. */
-export function taskRevision(task: FactoryTask | undefined): string {
-  if (!task) return ""
-  return `${task.state ?? ""}|${task.round ?? ""}|${task.at ?? ""}|${Number(task.running)}|${task.usage?.output ?? ""}`
 }
 
 const commandFailure = (command: FactoryTaskCommand) => `Could not ${command} the task`

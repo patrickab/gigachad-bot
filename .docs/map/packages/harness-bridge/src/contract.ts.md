@@ -26,7 +26,7 @@ Facts:
 - A session's summed usage counts only completed turns of the current conversation: turns removed by a rewind, the running turn and failed or interrupted turns are missing from it
 - The usage of `btw` and `handoff` is in no turn's or session's usage: a caller that does not count it loses it
 - `btw` and `handoff` resolve `failed` when the model gives no usable answer; they reject for an unknown session or invalid input
-- A tool result's `diff` is for people only and never part of what the agent read; other display data of a harness's tool (a card) has no field
+- A tool result's `diff` and `card` are for people only and never part of what the agent read; a `card` is opaque JSON whose shape only the tool and the consumer know
 - While the agent still writes a tool call, the item's `input` can lack fields or hold cut-off ones
 - A tool call's `name` is the harness's own, so an MCP tool's name carries the harness's prefix
 - The frontend keeps a hand-written copy of the event and item types, which no type check compares with this file

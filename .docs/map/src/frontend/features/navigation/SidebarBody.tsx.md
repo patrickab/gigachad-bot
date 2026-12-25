@@ -5,7 +5,7 @@ The open sidebar's content: one tree of projects, chats, files and code folders,
 It gathers the data and actions of projects, chats, documents and mounted code folders and hands them to the tree builder, which turns them into rows. Picking a row asks the app shell to show the item in a tab. The sidebar's frame mounts it on the first opening and turns its effects off while the panel is shut.
 
 Consumes:
-- The tab in front, for highlighting rows and for replacing a canvas that was moved away
+- The tab in front, for highlighting rows
 - Branch, project, undo-delete and memory viewer contexts
 - Host access, which gates the memory button, session inbox, plugins and adding file mounts
 
@@ -24,7 +24,7 @@ Facts:
 - Every hook's data is read in the one component, so any list that changes identity rebuilds and re-renders all rows
 - Plugins are polled every 10 seconds, because agents write them as folders on disk that no change event reports
 - Opening a stored file in the workbench moves it to disk, so a rename looks the file up by name when the row's path is gone
-- Moving the canvas on screen to another project shows a scratch canvas, one hidden behind the tab's chat is just dropped; deleting a canvas closes the tab showing it once the backend reports it removed
+- Moving or deleting a document changes no tab from here: tabs follow the announced move or removal
 
 ## Directory
 

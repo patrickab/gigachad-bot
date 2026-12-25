@@ -20,6 +20,7 @@ Facts:
 - The agent dir defaults to `PI_CODING_AGENT_DIR`, else `~/.pi/agent`; it must exist
 - The state dir defaults to `harness-bridge` inside the agent dir and decides which service is shared
 - The Pi command only takes effect when this client starts the service; a running service keeps the one it was started with
+- `replaceOutdatedSources` replaces an idle service started from other sources than this process, and nothing once this process's sources changed on disk; meant for one client per state dir that connects right at its start, and without effect beside `runningServiceOnly`
 
 ## Directory
 

@@ -1,5 +1,7 @@
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import time
 
 import pytest
 
@@ -18,6 +20,25 @@ def test_uploaded_images_are_numbered_img_nn_whatever_their_name() -> None:
     ]
 
     assert names == ["img-01.png", "img-02.png", "img-03.jpg"]
+
+
+def test_uploads_sent_together_each_get_a_name_of_their_own(monkeypatch) -> None:
+    assets = MemoryAssetStore()
+    write = assets.write
+
+    def slow_write(*args, **kwargs):
+        time.sleep(0.01)
+        return write(*args, **kwargs)
+
+    monkeypatch.setattr(assets, "write", slow_write)
+
+    def upload(content: bytes) -> str:
+        return ChatUploads(assets, "chat-1").store("photo.jpg", content, "image/jpeg", overwrite=False).name  # type: ignore[arg-type]
+
+    with ThreadPoolExecutor(3) as pool:
+        names = sorted(pool.map(upload, (b"a", b"b", b"c")))
+
+    assert names == ["img-01.jpg", "img-02.jpg", "img-03.jpg"]
 
 
 def test_overwritten_image_and_deduplicated_text_keep_their_names() -> None:

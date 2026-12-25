@@ -1,0 +1,103 @@
+# `src/frontend/features/mobile/drafts.ts`
+
+The phone composers' drafts, one per conversation: what is typed, the files attached and the message on its way.
+
+## Directory
+
+- [`src/frontend/features/mobile/`](../mobile.md)
+
+## Imports
+
+- [`src/frontend/lib/storage.ts`](../../lib/storage.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+
+## Imported by
+
+- [`src/frontend/features/mobile/MobileComposer.tsx`](MobileComposer.tsx.md)
+- [`src/frontend/features/mobile/chat/ChatConversation.tsx`](chat/ChatConversation.tsx.md)
+- [`src/frontend/features/mobile/chat/newChat.ts`](chat/newChat.ts.md)
+- [`src/frontend/features/mobile/new/NewSession.tsx`](new/NewSession.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](thread/ThreadConversation.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`DraftMessage`](#interface-DraftMessage) | interface | ×4 | ×6 |  | `src/frontend/features/mobile/drafts.ts:12-15` |
+| [`useDraft`](#interface-useDraft) | function | ×3 | ×3 |  | `src/frontend/features/mobile/drafts.ts:93-96` |
+| [`addToDraft`](#interface-addToDraft) | function | ×2 | ×3 | Join `added` to the draft, in front of it or after it. | `src/frontend/features/mobile/drafts.ts:48-53` |
+| [`submitDraft`](#interface-submitDraft) | function | ×2 | ×2 | Send the draft unless one is on its way. A rejection of `send` puts the message back in front, with the reason. | `src/frontend/features/mobile/drafts.ts:66-78` |
+| [`readDraft`](#interface-readDraft) | function | ×1 | ×2 |  | `src/frontend/features/mobile/drafts.ts:32-38` |
+| [`seedDraft`](#interface-seedDraft) | function | ×1 | ×1 | Put a link's `text` into the draft: after what the user typed there, in place of an earlier link's text left as it was. | `src/frontend/features/mobile/drafts.ts:58-63` |
+| [`updateDraft`](#interface-updateDraft) | function | ×1 | ×2 |  | `src/frontend/features/mobile/drafts.ts:40-45` |
+| [`Draft`](#interface-Draft) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/drafts.ts:17-22` |
+
+<a id="interface-DraftMessage"></a>
+
+**`DraftMessage`** · `src/frontend/features/mobile/drafts.ts:12-15` · interface · ×4 files · ×6 uses
+
+```ts
+export interface DraftMessage
+```
+
+<a id="interface-useDraft"></a>
+
+**`useDraft`** · `src/frontend/features/mobile/drafts.ts:93-96` · function · ×3 files · ×3 uses
+
+```ts
+export function useDraft(key: string): Draft
+```
+
+<a id="interface-addToDraft"></a>
+
+**`addToDraft`** · `src/frontend/features/mobile/drafts.ts:48-53` · function · ×2 files · ×3 uses
+
+```ts
+export function addToDraft(key: string, added: DraftMessage, place: "front" | "end")
+```
+
+Join `added` to the draft, in front of it or after it.
+
+<a id="interface-submitDraft"></a>
+
+**`submitDraft`** · `src/frontend/features/mobile/drafts.ts:66-78` · function · ×2 files · ×2 uses
+
+```ts
+export async function submitDraft(key: string, send: (message: DraftMessage) => Promise<void>)
+```
+
+Send the draft unless one is on its way. A rejection of `send` puts the message back in front, with the reason.
+
+<a id="interface-readDraft"></a>
+
+**`readDraft`** · `src/frontend/features/mobile/drafts.ts:32-38` · function · ×1 files · ×2 uses
+
+```ts
+export function readDraft(key: string): Draft
+```
+
+<a id="interface-seedDraft"></a>
+
+**`seedDraft`** · `src/frontend/features/mobile/drafts.ts:58-63` · function · ×1 files · ×1 uses
+
+```ts
+export function seedDraft(key: string, text: string)
+```
+
+Put a link's `text` into the draft: after what the user typed there, in place of an earlier link's text left as it was.
+
+<a id="interface-updateDraft"></a>
+
+**`updateDraft`** · `src/frontend/features/mobile/drafts.ts:40-45` · function · ×1 files · ×2 uses
+
+```ts
+export function updateDraft(key: string, change: Partial<Draft>)
+```
+
+<a id="interface-Draft"></a>
+
+**`Draft`** · `src/frontend/features/mobile/drafts.ts:17-22` · interface · ×0 files · ×0 uses
+
+```ts
+export interface Draft extends DraftMessage
+```

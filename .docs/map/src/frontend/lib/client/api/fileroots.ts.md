@@ -37,14 +37,14 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:59-62` |
-| [`writeRootFile`](#interface-writeRootFile) | function | ×6 | ×6 |  | `src/frontend/lib/client/api/fileroots.ts:54-56` |
+| [`writeRootFile`](#interface-writeRootFile) | function | ×7 | ×7 |  | `src/frontend/lib/client/api/fileroots.ts:54-56` |
+| [`listRootFiles`](#interface-listRootFiles) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`addFileRoot`](#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:30-32` |
 | [`browseDirectories`](#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:45-47` |
 | [`cloneFileRoot`](#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/client/api/fileroots.ts:35-37` |
 | [`fileRootPaths`](#interface-fileRootPaths) | function | ×1 | ×1 | The absolute paths of the mounts that exist, without listing their files. | `src/frontend/lib/client/api/fileroots.ts:20-23` |
 | [`fileRootTree`](#interface-fileRootTree) | function | ×1 | ×1 | Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. | `src/frontend/lib/client/api/fileroots.ts:26-28` |
 | [`fileRootsEnabled`](#interface-fileRootsEnabled) | function | ×1 | ×1 | Whether any file root is mounted, without listing its files. | `src/frontend/lib/client/api/fileroots.ts:15-17` |
-| [`listRootFiles`](#interface-listRootFiles) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`readFileRootRendered`](#interface-readFileRootRendered) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:49-52` |
 | [`removeFileRoot`](#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:39-42` |
 | [`attachRootFile`](#interface-attachRootFile) | function | ×0 | ×0 | Attach a FileRoots file as a live reference: no copy, content is read from the source. | `src/frontend/lib/client/api/fileroots.ts:65-77` |
@@ -61,10 +61,18 @@ Read a file's text content (markdown / unknown-treated-as-text).
 
 <a id="interface-writeRootFile"></a>
 
-**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:54-56` · function · ×6 files · ×6 uses
+**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:54-56` · function · ×7 files · ×7 uses
 
 ```ts
 export async function writeRootFile(path: string, content: string): Promise<void>
+```
+
+<a id="interface-listRootFiles"></a>
+
+**`listRootFiles`** · `src/frontend/lib/client/api/fileroots.ts:10-12` · function · ×4 files · ×4 uses
+
+```ts
+export async function listRootFiles(signal?: AbortSignal): Promise<{ enabled: boolean; files: RootFile[] }>
 ```
 
 <a id="interface-addFileRoot"></a>
@@ -124,14 +132,6 @@ export async function fileRootsEnabled(signal?: AbortSignal): Promise<{ enabled:
 ```
 
 Whether any file root is mounted, without listing its files.
-
-<a id="interface-listRootFiles"></a>
-
-**`listRootFiles`** · `src/frontend/lib/client/api/fileroots.ts:10-12` · function · ×1 files · ×1 uses
-
-```ts
-export async function listRootFiles(signal?: AbortSignal): Promise<{ enabled: boolean; files: RootFile[] }>
-```
 
 <a id="interface-readFileRootRendered"></a>
 

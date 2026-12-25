@@ -2,7 +2,7 @@
 
 Does what follows a landing on a target branch: pushes it upstream and runs the repository's after-landing commands.
 
-Once a plan, a lone task or a workspace has landed, the target is pushed, unless `push: false` is set or it has no upstream, and the commands of `hooks.after_land` run in a detached process, so they may outlive whoever landed; a workspace triggers this only on the repository's default branch. Merges into a wave's or plan's own branch trigger none of this. The session that declared a plan's or task's landing is told of the hook's end and of a refused push in one notice; a workspace's landing names no session, so nobody is told.
+Once a plan, a lone task, a wave or a workspace has landed, the target is pushed, unless `push: false` is set or it has no upstream, and the commands of `hooks.after_land` run in a detached process, so they may outlive whoever landed; a wave or workspace triggers this only on the repository's default branch. Merges into a wave's or plan's own branch trigger none of this. The session that declared a plan's, wave's or task's landing is told of the hook's end and of a refused push in one notice; a workspace's landing names no session, so nobody is told.
 
 Consumes:
 - The repository's factory config: `push` and the after-land commands

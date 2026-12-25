@@ -22,17 +22,19 @@ Invariants:
 - A method whose agent process needs the thread's current setup must be on the process-starting list too; one off it that starts a process, such as `rewind`, runs with the setup last applied
 - A thread started with a role takes harness, model and thinking from the resolved setup; naming them at top level is refused
 - Every engine call through the HTTP call route or from the tool server passes the own-threads guard, when one is set, before the refresh and the engine; the image route and the event sockets pass none
+- A failed call keeps the shared connection whatever its code: closing it would fail the other threads' calls and streams
 - Tool grants are issued before the thread is created and revoked when creating or binding fails
 - The event cursor travels in the first websocket frame, never in the URL
 - This process never starts or replaces the engine service: its turns would end with genai-host's next restart
 - The slow-call log never holds a call's arguments, which contain user text
 
 State:
-- The lazy engine connection, dropped after an `unavailable` error so the next use reconnects
+- The lazy engine connection all threads share, dropped when connecting failed or an event stream failed `unavailable`, so the next use reconnects
 
 Facts:
+- An event stream failing `unavailable` drops the connection because the engine's client reopens a lost socket for calls only; it drops only the connection that stream used, so a late failure leaves a newer one alone
+- A stream failing `unavailable` for a reason of its own, such as an id unknown to Pi while the frozen threads are unreadable, still closes the shared connection
 - The internal connection skips what the HTTP call route adds: role resolution, tool grants, the preview model pin, base64 image decoding, and on a deletion the token revocation and the notice
-- One call that fails `unavailable`, for whatever thread, closes the shared connection: every other open event socket then closes normally, without an error frame, unless the connection itself was lost, which sends each an `unavailable` frame
 - The result of a websocket send is not checked and no backpressure limit is set, so Bun's default holds: past 16 MB buffered for a socket, events are dropped without a sign
 - While no engine service runs, a call waits up to 8 seconds for the keeper to bring one up; the wait stays below the backend's 10 second request timeout
 - `awaitTurn` is left out of the slow-call log, since it waits for a turn's end by design

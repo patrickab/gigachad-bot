@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - The area directories and their one-way import order, from shared helpers up to the Pi extension and entry points
-- The rule for shared code of central branches: it knows no kind, and code outside src/central imports its operations from central.ts alone
+- The rule for shared code of central branches: it knows no kind, code outside src/central imports its operations from central.ts alone, and a rule all kinds share is tested in kinds.test.ts only
 - The procedure for a stored-format change: a one-time script that a release promotion runs once
 - The compatibility rule for published answers: additive changes only, a break raises that answer's version and regenerates the committed shapes
 - The interfaces through which one release (the factory's code as one landed commit) starts work in another, and the rule to change them additively

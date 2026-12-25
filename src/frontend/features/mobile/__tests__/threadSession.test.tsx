@@ -249,19 +249,18 @@ describe("the phone's thread session", () => {
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("/skill:review the diff"))
   })
 
-  it("says that the images of a waiting message do not fit into the draft", async () => {
+  it("puts the images of a waiting message back into the draft with its text", async () => {
     answerTakeBack = () => jsonResponse({ text: "Look at this", images: [{ mimeType: "image/png", data: "AQID" }] })
     await stopWithWaitingMessage("stopping-images")
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Look at this"))
-    expect(screen.getByText(/The message had images/)).toBeInTheDocument()
+    expect(within(screen.getByRole("list", { name: "Attached files" })).getAllByRole("listitem")).toHaveLength(1)
   })
 
   it("changes the thread's model from the harness catalog, keeping a thinking level the model offers", async () => {
     await openThread("model")
-    const picker = screen.getByRole("combobox", { name: "Model" })
-    await waitFor(() => expect(within(picker).getByRole("option", { name: "GPT" })).toBeInTheDocument())
-
-    fireEvent.change(picker, { target: { value: JSON.stringify(["pi-bare", "openai/gpt"]) } })
+    fireEvent.click(await screen.findByRole("button", { name: /^Model: / }))
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search models" }), { target: { value: "gp" } })
+    fireEvent.click(await screen.findByRole("button", { name: "GPT" }))
 
     await waitFor(() => expect(writes).toEqual([
       { method: "PUT", route: "/model", body: { model: { harness: "pi-bare", model: "openai/gpt", thinking: null } } },
@@ -277,7 +276,7 @@ describe("the phone's thread session", () => {
     droppedSocket.emit("resuming", { type: "turn.started", turn: "t2" })
     const [firstSeen, lastSeen] = [toolCall("event-1"), toolCall("event-2")]
     droppedSocket.deliver([firstSeen, lastSeen])
-    await screen.findByText("event-2")
+    await screen.findByRole("button", { name: /2 steps.*event-2/ })
 
     droppedSocket.drop()
     expect(await screen.findByRole("status", { name: "Thread connection" })).toHaveTextContent("Reconnecting")
@@ -288,8 +287,8 @@ describe("the phone's thread session", () => {
     await waitFor(() => expect(reopenedSocket.subscribes).toEqual([{ threadId: "resuming", cursor: lastSeen.cursor }]))
     reopenedSocket.deliver([lastSeen, ...missed])
 
-    await screen.findByText("event-4")
-    for (const name of ["event-1", "event-2", "event-3", "event-4"]) expect(screen.getAllByText(name)).toHaveLength(1)
+    fireEvent.click(await screen.findByRole("button", { name: /4 steps/, expanded: false }))
+    for (const name of ["event-1", "event-2", "event-3", "event-4"]) expect(screen.getAllByRole("button", { name: new RegExp(`^(Running )?${name}$`) })).toHaveLength(1)
     await waitFor(() => expect(screen.queryByRole("status", { name: "Thread connection" })).toBeNull())
   }, RECONNECT_WAIT_MS * 2)
 })

@@ -3,7 +3,7 @@
 Small bar above a thread's transcript for stepping through search hits and clearing the search
 
 Consumes:
-- The zero-based position of the shown hit and the hit count from the thread's search
+- The zero-based position of the shown hit, null when it is none of the counted ones, and the hit count from the thread's search
 
 Provides:
 - Position display with previous, next and clear actions, rendered as the header of the thread's search

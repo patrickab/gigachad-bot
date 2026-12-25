@@ -9,7 +9,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 ## Boundaries
 
 - Views and worktree syncs must not read the wave or plan areas themselves: their caller hands in the wave's state and the facts about the target branch
-- Syncing workspaces after a target moved runs as a separate process, because it needs code of higher areas this directory may not import, its entry process `runner.ts` excepted
+- A moved target is reported through `targetMoved` of `central/`, which starts a separate process: bringing the branches below it up to date needs code of higher areas this directory may not import, its entry process `runner.ts` excepted
 - Task steps that read or change the task's wave belong to the wave area, not here, except that `runner.ts` reads the task's wave and wakes it
 - The task state fold, the output limits and the commit message rules do no I/O
 - A task's session log is written by the process that hosts its coder; others read it and send messages through the inbox file while a runner lives, else as the message a new runner starts with, a thread coder's tools through the outbox file

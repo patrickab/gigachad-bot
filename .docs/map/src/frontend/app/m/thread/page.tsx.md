@@ -23,19 +23,18 @@ Facts:
 
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../../../features/mobile/MobileScreen.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](../../../features/mobile/routes.ts.md)
-- [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](../../../features/mobile/thread/ThreadConversation.tsx.md)
-- [`src/frontend/features/threads/useThread.ts`](../../../features/threads/useThread.ts.md)
-- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../../../features/mobile/thread/ThreadScreen.tsx.md)
+- [`src/frontend/features/mobile/ui.tsx`](../../../features/mobile/ui.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/thread/page.tsx:39-45` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/thread/page.tsx:18-20` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/m/thread/page.tsx:39-45` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/m/thread/page.tsx:18-20` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function MobileThreadPage()

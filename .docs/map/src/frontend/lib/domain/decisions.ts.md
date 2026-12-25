@@ -22,6 +22,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/mobile/sessions/OpenAsks.tsx`](../../features/mobile/sessions/OpenAsks.tsx.md)
 - [`src/frontend/features/pi/DecideInbox.tsx`](../../features/pi/DecideInbox.tsx.md)
 - [`src/frontend/features/pi/DecidedForYou.tsx`](../../features/pi/DecidedForYou.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](../../features/pi/FactorySidebar.tsx.md)
@@ -32,15 +33,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Ask`](#interface-Ask) | type | ×4 | ×10 | A structured ask; `answer` and `delivery` are null while it is open. | `src/frontend/lib/domain/decisions.ts:10` |
-| [`AskAnswerChoice`](#interface-AskAnswerChoice) | type | ×2 | ×3 | Exactly one: an option's index, or the owner's own non-empty text (the backend refuses anything else). | `src/frontend/lib/domain/decisions.ts:13` |
+| [`Ask`](#interface-Ask) | type | ×5 | ×13 | A structured ask; `answer` and `delivery` are null while it is open. | `src/frontend/lib/domain/decisions.ts:10` |
+| [`AskAnswerChoice`](#interface-AskAnswerChoice) | type | ×3 | ×4 | Exactly one: an option's index, or the owner's own non-empty text (the backend refuses anything else). | `src/frontend/lib/domain/decisions.ts:13` |
 | [`DecidedEntry`](#interface-DecidedEntry) | type | ×2 | ×8 | A decision taken without the owner; `id` is `recorded:&lt;uuid>` or `factory:&lt;key>`. | `src/frontend/lib/domain/decisions.ts:18` |
 | [`Overrule`](#interface-Overrule) | type | ×1 | ×2 |  | `src/frontend/lib/domain/decisions.ts:15` |
 | [`OverruleRequest`](#interface-OverruleRequest) | type | ×1 | ×1 | `decider` as the entry shows it: the store needs it for `factory:` ids it does not hold yet. | `src/frontend/lib/domain/decisions.ts:21` |
 
 <a id="interface-Ask"></a>
 
-**`Ask`** · `src/frontend/lib/domain/decisions.ts:10` · type · ×4 files · ×10 uses
+**`Ask`** · `src/frontend/lib/domain/decisions.ts:10` · type · ×5 files · ×13 uses
 
 ```ts
 export type Ask
@@ -50,7 +51,7 @@ A structured ask; `answer` and `delivery` are null while it is open.
 
 <a id="interface-AskAnswerChoice"></a>
 
-**`AskAnswerChoice`** · `src/frontend/lib/domain/decisions.ts:13` · type · ×2 files · ×3 uses
+**`AskAnswerChoice`** · `src/frontend/lib/domain/decisions.ts:13` · type · ×3 files · ×4 uses
 
 ```ts
 export type AskAnswerChoice

@@ -2,17 +2,23 @@
 
 Loads the images a user uploaded to a chat so they can be sent along with a prompt.
 
-A chat message names its uploads by file name only. This turns those names into image content, either for a direct model call or for the agent in the sandboxed workspace.
+A chat request names the images the model should see. This turns those names into image content, either for a direct model call or for the agent in the sandboxed workspace. Branched, merged and moved chats show uploads of other chats, so an image is named by its storage key; a bare file name, as older clients send it, means the open chat's own upload.
 
 Consumes:
-- The asset store of one user, where uploads lie under their chat
+- The asset store of one user, where uploads lie under the chat they were uploaded in
 
 Provides:
 - Image bytes for model calls, optionally scaled down to 2048 tokens
-- Named images for the sandbox agent
+- Images for the sandbox agent under distinct filenames
+- A key outside the chat uploads is never read
+
+Invariants:
+- The sandbox library refuses two images of one filename, so a repeated name such as `img-01.png` gets a number
 
 Facts:
 - Missing files and invalid names are skipped silently, so the result can be shorter than the list of names
+- An upload named twice is loaded once
+- A project key that is not stored is looked up by chat id and file name under the other projects, as a chat open during a project rename still names the old slug; when several uploads fit, none is taken
 - Only the sandbox variant checks that an asset is an uploaded image; the model variant takes every named upload with content
 
 ## Directory

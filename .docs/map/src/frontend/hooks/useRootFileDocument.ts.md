@@ -2,34 +2,35 @@
 
 React hook that loads, edits, saves and follows one backend-served file for an editor
 
-Editors share it so that a failed load does not end in a blank file being saved, and an older save does not land after a newer one. It keeps the edited value beside the last stored one, writes in order, and reloads when an agent, a shell or another device changes the file.
+Editors share it so that a failed load does not end in a blank file being saved, and an older save does not land after a newer one. It keeps the edited value beside the last stored one, writes in order, and shows the new text when an agent, a shell, another device or another view of this device changes the file.
 
 Consumes:
-- The data layer's file reads, sync change feed and disk file watch
+- The data layer's file reads, and the file following hook for changes of disk files and stored documents alike
 - A codec turning stored text into the edited value and back, and the caller's write function
 
 Provides:
 - The value and a load failure reason such as missing, forbidden or binary
 - Queued saves, including one that decides what to write only when its turn comes
-- Every followed disk change is offered to editors that merge it themselves, also while there are unsaved edits
+- A followed change whose text differs from the one last read or written is offered to editors that merge it themselves, also while there are unsaved edits
 
 Invariants:
-- Saves, followed disk reads and re-reads of a changed stored key run one at a time in a single chain, so a slow old write never lands after a newer one and an own write's echo is recognised; the caller's own `reload` runs outside it
+- Saves and the reads of followed changes run one at a time in a single chain, so a slow old write never lands after a newer one and an own write's echo is recognised; the caller's own `reload` runs outside it
 - A failure of the first load leaves the value null, except a 404 the caller allows to start blank, so no blank document overwrites a stored file
-- A value read from the store replaces the shown one only while there is no unsaved edit, checked after the read; that covers disk changes, stored keys and the read-back after a save
+- A value read from the store replaces the shown one only while there is no unsaved edit, checked after the read; that covers followed changes and the read-back after a save
 - A caller must not save while a load error is set: the value may be older than the file
 - A caller that edits is mounted once per path: an unsaved edit would otherwise count for the next file
 
 State:
-- The shown value and load error live in component state; the last edit, the last saved value and the last disk text live in refs
+- The shown value and load error live in component state; the last edit, the last saved value and the last stored text live in refs
 - The edit is in a ref, so a change arriving before the next render still sees it
 
 Facts:
 - The hook does not load by itself: the caller has to start the first load in an effect
 - The codec must be a module constant, as every callback depends on it
 - An edit is unsaved while it is not the identical value last saved, so an equal but newly created value counts as an edit; going back to the old text during a save counts too, once that save lands
-- Stored keys follow change events whose key may be only a suffix of the path; absolute paths follow the disk watch
-- A failed read of a followed change is ignored silently; a followed text the codec refuses sets the load error, except for editors that merge disk changes themselves
+- A failed read of a followed disk change is ignored, as a half-done write reports again; one of a stored document counts like a failed load unless there is an unsaved edit, because it is reported once
+- A failed load forgets the last stored text, so the next followed change is applied even with the same text and clears the error
+- A followed text the codec refuses sets the load error, except for editors that merge changes themselves
 - The save that Neovim triggers returns the text as stored, since a store may normalize it, and shows it unless an edit was made meanwhile
 
 ## Directory
@@ -49,21 +50,22 @@ Facts:
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](../features/editor/useWorkbenchEditor.ts.md)
+- [`src/frontend/features/mobile/files/SourceEditor.tsx`](../features/mobile/files/SourceEditor.tsx.md)
 - [`src/frontend/features/notebook/useNotebookFile.ts`](../features/notebook/useNotebookFile.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×4 | ×4 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:54-177` |
-| [`FileLoadFailure`](#interface-FileLoadFailure) | type | ×3 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:11` |
+| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:54-177` |
+| [`FileLoadFailure`](#interface-FileLoadFailure) | type | ×4 | ×5 |  | `src/frontend/hooks/useRootFileDocument.ts:11` |
+| [`TEXT_CODEC`](#interface-TEXT_CODEC) | constant | ×3 | ×3 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:20` |
 | [`DocumentCodec`](#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:14-17` |
-| [`TEXT_CODEC`](#interface-TEXT_CODEC) | constant | ×2 | ×2 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:20` |
 | [`loadFailureOf`](#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:37-43` |
 
 <a id="interface-useRootFileDocument"></a>
 
-**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:54-177` · function · ×4 files · ×4 uses
+**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:54-177` · function · ×5 files · ×5 uses
 
 ```ts
 export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>)
@@ -79,11 +81,21 @@ Load, edit and save one file the backend serves, as `codec` reads its text.
 
 <a id="interface-FileLoadFailure"></a>
 
-**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:11` · type · ×3 files · ×4 uses
+**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:11` · type · ×4 files · ×5 uses
 
 ```ts
 export type FileLoadFailure
 ```
+
+<a id="interface-TEXT_CODEC"></a>
+
+**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:20` · constant · ×3 files · ×3 uses
+
+```ts
+export const TEXT_CODEC: DocumentCodec<string>
+```
+
+Plain text documents edit the stored text itself.
 
 <a id="interface-DocumentCodec"></a>
 
@@ -94,16 +106,6 @@ export interface DocumentCodec<T>
 ```
 
 Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it.
-
-<a id="interface-TEXT_CODEC"></a>
-
-**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:20` · constant · ×2 files · ×2 uses
-
-```ts
-export const TEXT_CODEC: DocumentCodec<string>
-```
-
-Plain text documents edit the stored text itself.
 
 <a id="interface-loadFailureOf"></a>
 

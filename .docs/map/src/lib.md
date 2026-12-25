@@ -2,18 +2,18 @@
 
 The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
 
-The web routes call into these modules, which hold the rules, the stored state and the clients of other services. Most of the app's own data lies in PostgreSQL, while workbench documents and the folders a user mounted are real files on disk. genai-host, a companion service, runs model calls and agent threads (one thread is one agent conversation). The agent factory, which has coding agents build changes in the background, is driven through its command line tool, and its state files are watched for changes.
+The web routes call into these modules, which hold the rules, the stored state and the clients of other services. Most of the app's own data lies in PostgreSQL, while the workbench's LaTeX and Markdown documents and the folders a user mounted are real files on disk. genai-host, a companion service, runs model calls and agent threads (one thread is one agent conversation). The agent factory, which has coding agents build changes in the background, is driven through its command line tool, and its state files are watched for changes.
 
-Stores of documents, uploads and mounted folders are bound to one user and enter each change in that user's change log, from which other devices catch up; a write to a file on disk is logged only after it happened. Deleting a chat or project commits first, then `references.py` removes what nothing else uses.
+Stores of documents, uploads and mounted folders are bound to one user and enter each change in that user's change log, from which other devices catch up; a write to a file on disk that is reported through `disk_files.py` is logged only after it happened, while pasted videos and the architecture files of a linked repository are written without a log entry. Deleting a chat or project commits first, then `references.py` removes the uploads, library PDFs, PDF annotations and project documents nothing else uses; an upload stays while another stored chat shows it. A chat save that names the revision it was read at is refused when the stored chat changed since; one without it overwrites.
 
-A user's message to an agent passes `thread_sends.py`, which adds what the agent must know, and `engine.py` hands it to genai-host. `thread_workspaces.py` decides where that turn runs: in the thread's worktree (its own git checkout), or reading the repository's main checkout without changing it, as while a merge runs and after it landed. It also stores the steps still due after a review or merge was started, and the background job `workspace_follow_ups.py` carries them out: it passes review results to the agent, starts the merge once no session works in the worktree, and wakes the agent after a merge that followed a review unless a user's message came first. Each step with an effect is claimed in the database before it runs, so it is not repeated after a restart; when a worker died in such a step, the effect is not tried again.
+A user's message to an agent passes `thread_sends.py`, which adds what the agent must know, and `engine.py` hands it to genai-host. For a thread with a workspace, `thread_workspaces.py` decides where that turn runs: in the thread's worktree (its own git checkout), or reading the repository's main checkout without changing it, as while a merge runs and, unless the agent asked for a new worktree, after it landed. It also stores the steps still due after a review or merge was started, and the background job `workspace_follow_ups.py` carries them out: it passes review results to the agent, starts a merge that was approved or asked for once the turn it waits for completed and no session works in the worktree, and wakes the agent after a merge that an approved review led to by itself, unless a user's message came first. A step that starts a review or merge or gives the agent a text is claimed in the database before it runs, so it is not repeated after a restart; when a worker died in such a step, the effect is not tried again. Merging the target branch into the worktree and opening a fresh worktree can come before the claim and then run again.
 
 ## Boundaries
 
 - The backend app, its routes and the LaTeX template scripts import from here; modules here do not import the routes
-- `engine.py` and the stores of thread settings, secrets, status lines and tool output do not check who owns a thread: callers check it through `thread_owners.py`
+- `engine.py` and the stores of thread settings, secrets, status lines and tool output do not check who owns a thread: the routes a browser calls check it through `thread_owners.py`, the routes genai-host calls check its token instead
 - Factory actions go through `factory_cli.py`, which keeps backend-only environment variables from the runners it starts
-- `plugin_runner.py` runs in a project's own Python: standard library only, valid on Python 3.9
+- `plugin_runner.py` runs in a project's own Python when the project has a `.venv`, else in the backend's: standard library only, valid on Python 3.9
 
 ## Where to change
 
@@ -22,7 +22,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 - Change what an agent is told along with a user's message: `src/lib/thread_sends.py`, `src/lib/thread_workspaces.py`
 - Change what happens by itself after an agent's review or merge: `src/lib/thread_workspaces.py`, `src/lib/workspace_follow_ups.py`
 - Change how running previews of the app get their ports, processes and database: `src/lib/app_slots.py`, `src/lib/factory_preview.py`, `src/lib/workspace_preview.py`
-- Keep another credential file from being opened through the file views: `src/lib/host_access.py`
+- Keep another credential file outside the mounted folders from being opened through the file views: `src/lib/host_access.py`
 
 ## Parent
 
@@ -43,7 +43,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`async_utils.py`](lib/async_utils.py.md)                       | Helpers for async code: iterate a blocking source without blocking, and take a lock per key. |
 | [`atomic_write.py`](lib/atomic_write.py.md)                     | Replaces a file on disk in one step, so readers never see half-written content. |
 | [`attachment_materialize.py`](lib/attachment_materialize.py.md) | Keeps each user's shared PDF library: the PDFs, their extracted markdown and images, and the Nextcloud copy. |
-| [`attachments.py`](lib/attachments.py.md)                       | Handles files attached to chats: uploads, their parsed text, and files referenced from mounted folders. |
+| [`attachments.py`](lib/attachments.py.md)                       | Handles files attached to chats: uploads, their parsed text, and mounted files and project PDFs referenced in place. |
 | [`c4_service.py`](lib/c4_service.py.md)                         | Client for the local diagram service that parses, lays out and edits LikeC4 architecture files. |
 | [`canvas_store.py`](lib/canvas_store.py.md)                     | Saves edits to drawing canvases so that several devices can work on the same canvas at once. |
 | [`changes.py`](lib/changes.py.md)                               | Records what changed in each user's data, so that the user's other devices can catch up. |
@@ -197,11 +197,11 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`WorkspaceEnded`](lib/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/thread_workspaces.py:172-173` |
 | [`pdf_stem`](lib/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×3 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:74-76` |
 | [`stop_owned`](lib/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/process_owner.py:102-105` |
-| [`sync_pdf`](lib/attachments.py.md#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/attachments.py:76-82` |
+| [`sync_pdf`](lib/attachments.py.md#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/attachments.py:77-83` |
 | [`validate_key`](lib/data_store.py.md#interface-validate_key) | function | ×3 | ×4 | Normalize a logical key and reject paths outside the storage root. | `src/lib/data_store.py:136-153` |
 | [`ArchitectureNotFound`](lib/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/architecture_workspace.py:52-53` |
 | [`Asset`](lib/asset_store.py.md#interface-Asset) | class | ×2 | ×3 |  | `src/lib/asset_store.py:40-48` |
-| [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:37-45` |
+| [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:38-46` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:73-83` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:83-544` |
 | [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×49 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:81-84` |
@@ -233,7 +233,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`WorkspaceBusy`](lib/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×3 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/thread_workspaces.py:203-207` |
 | [`forwardable_headers`](lib/upstream.py.md#interface-forwardable_headers) | function | ×2 | ×2 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
 | [`is_neovim_installed`](lib/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load. | `src/lib/neovim_session.py:86-89` |
-| [`kind_of`](lib/attachments.py.md#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:64-73` |
+| [`kind_of`](lib/attachments.py.md#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:65-74` |
 | [`kind_of`](lib/workbench/__init__.py.md#interface-kind_of) | function | ×2 | ×2 | The workbench kind of *path* by its suffix, case-insensitive, None for a file the workbench does not edit. | `src/lib/workbench/__init__.py:31-33` |
 | [`project_states`](lib/project_store.py.md#interface-project_states) | function | ×2 | ×2 | `(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is. | `src/lib/project_store.py:55-60` |
 | [`reap_orphans`](lib/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/process_owner.py:108-110` |
@@ -251,7 +251,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`CanvasNotFound`](lib/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The authenticated user does not own the requested canvas snapshot. | `src/lib/canvas_store.py:40-41` |
 | [`Change`](lib/architecture_service.py.md#interface-Change) | class | ×1 | ×4 | Operations over the workspace sources, or over ``edit(sources)`` (hand edits, deletions). | `src/lib/architecture_service.py:26-37` |
 | [`ChatKind`](lib/workbench/prompts.py.md#interface-ChatKind) | constant | ×1 | ×2 |  | `src/lib/workbench/prompts.py:9` |
-| [`ChatUploads`](lib/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/attachments.py:119-246` |
+| [`ChatUploads`](lib/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/attachments.py:124-255` |
 | [`ClipboardError`](lib/neovim_session.py.md#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/neovim_session.py:121-122` |
 | [`DecidedEntry`](lib/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/decision_asks.py:191-198` |
 | [`DocumentScope`](lib/document_service.py.md#interface-DocumentScope) | class | ×1 | ×5 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/document_service.py:60-120` |
@@ -332,8 +332,8 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`aiter_in_thread`](lib/async_utils.py.md#interface-aiter_in_thread) | function | ×1 | ×1 | Iterate a blocking iterable, pulling each item in a worker thread. | `src/lib/async_utils.py:15-19` |
 | [`annotation_canvas`](lib/references.py.md#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:159-173` |
 | [`architecture_prefix`](lib/storage_namespace.py.md#interface-architecture_prefix) | function | ×1 | ×1 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage_namespace.py:90-92` |
-| [`attach_host_file`](lib/attachments.py.md#interface-attach_host_file) | function | ×1 | ×1 | A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text. | `src/lib/attachments.py:91-98` |
-| [`attach_library_pdf`](lib/attachments.py.md#interface-attach_library_pdf) | function | ×1 | ×1 | A library PDF key (`PDFs/&lt;name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError. | `src/lib/attachments.py:101-110` |
+| [`attach_host_file`](lib/attachments.py.md#interface-attach_host_file) | function | ×1 | ×1 | A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text. | `src/lib/attachments.py:92-99` |
+| [`attach_library_pdf`](lib/attachments.py.md#interface-attach_library_pdf) | function | ×1 | ×1 | A library PDF key (`PDFs/&lt;name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError. | `src/lib/attachments.py:102-111` |
 | [`build_tree`](lib/file_walk.py.md#interface-build_tree) | function | ×1 | ×1 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:163-175` |
 | [`cancel_parses`](lib/mineru.py.md#interface-cancel_parses) | function | ×1 | ×1 | Set the cancel flag and stop every running parse. | `src/lib/mineru.py:58-63` |
 | [`close_postgres_pool`](lib/postgres_pool.py.md#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/postgres_pool.py:29-34` |
@@ -357,7 +357,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`provider_usage`](lib/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/provider_usage.py:126-165` |
 | [`providers_for_ui`](lib/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:44-48` |
 | [`read_text`](lib/data_store.py.md#interface-read_text) | function | ×1 | ×1 |  | `src/lib/data_store.py:104-106` |
-| [`read_text_or_none`](lib/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:56-61` |
+| [`read_text_or_none`](lib/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:57-62` |
 | [`render_theme_css`](lib/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS overriding the fallback scheme, or None when there is no usable palette file. | `src/lib/os_theme.py:16-28` |
 | [`require_project`](lib/architecture_service.py.md#interface-require_project) | function | ×1 | ×3 | Raise ``ArchitectureNotFound`` unless *slug* is one of the user's projects. | `src/lib/architecture_service.py:40-45` |
 | [`reset_cancel`](lib/mineru.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/mineru.py:66-67` |
@@ -596,7 +596,7 @@ def stop_owned() -> list[int]
 
 SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids.
 
-**`sync_pdf`** · `src/lib/attachments.py:76-82` · function · ×3 files · ×4 uses
+**`sync_pdf`** · `src/lib/attachments.py:77-83` · function · ×3 files · ×4 uses
 
 ```python
 def sync_pdf(assets: AssetStore, name: str, content: bytes, on_markdown: OnMarkdown | None = None) -> str | None
@@ -628,7 +628,7 @@ The project has no architecture workspace yet.
 class Asset
 ```
 
-**`AttachResult`** · `src/lib/attachments.py:37-45` · class · ×2 files · ×6 uses
+**`AttachResult`** · `src/lib/attachments.py:38-46` · class · ×2 files · ×6 uses
 
 ```python
 class AttachResult(BaseModel)
@@ -875,7 +875,7 @@ def is_neovim_installed() -> bool
 
 `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load.
 
-**`kind_of`** · `src/lib/attachments.py:64-73` · function · ×2 files · ×4 uses
+**`kind_of`** · `src/lib/attachments.py:65-74` · function · ×2 files · ×4 uses
 
 ```python
 def kind_of(name: str, mime: str = "") -> AttachmentKind
@@ -1013,7 +1013,7 @@ only refuse errors they introduce.
 ChatKind
 ```
 
-**`ChatUploads`** · `src/lib/attachments.py:119-246` · class · ×1 files · ×3 uses
+**`ChatUploads`** · `src/lib/attachments.py:124-255` · class · ×1 files · ×3 uses
 
 ```python
 class ChatUploads
@@ -1655,7 +1655,7 @@ def architecture_prefix(slug: str) -> str
 
 One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts.
 
-**`attach_host_file`** · `src/lib/attachments.py:91-98` · function · ×1 files · ×1 uses
+**`attach_host_file`** · `src/lib/attachments.py:92-99` · function · ×1 files · ×1 uses
 
 ```python
 def attach_host_file(assets: AssetStore, file: Path) -> AttachResult
@@ -1663,7 +1663,7 @@ def attach_host_file(assets: AssetStore, file: Path) -> AttachResult
 
 A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text.
 
-**`attach_library_pdf`** · `src/lib/attachments.py:101-110` · function · ×1 files · ×1 uses
+**`attach_library_pdf`** · `src/lib/attachments.py:102-111` · function · ×1 files · ×1 uses
 
 ```python
 def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult
@@ -1869,7 +1869,7 @@ The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set.
 def read_text(store: DataStore, key: str) -> tuple[str, Revision]
 ```
 
-**`read_text_or_none`** · `src/lib/attachments.py:56-61` · function · ×1 files · ×1 uses
+**`read_text_or_none`** · `src/lib/attachments.py:57-62` · function · ×1 files · ×1 uses
 
 ```python
 def read_text_or_none(path: Path) -> str | None

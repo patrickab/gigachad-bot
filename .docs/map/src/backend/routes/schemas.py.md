@@ -14,6 +14,7 @@ Invariants:
 - The canvas document is version 1 only; its entities pass these models unchanged, after the canvas store upgraded older ones and filled in missing ids and text sizes
 
 Facts:
+- A chat save's `expected_revision` guards the save and is not part of the stored chat
 - A folder is listed as a file entry with mime `inode/directory` and its tree in `children`; describing one walks the disk
 - Canvas mutation fields are camelCase (`mutationId`) in Python too, as they are the wire names
 

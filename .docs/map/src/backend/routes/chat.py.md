@@ -6,7 +6,7 @@ This serves the chat that talks to a model directly, not the agent threads run b
 
 Consumes:
 - The conversation from the request: this route reads no history from the store.
-- Uploaded images of the chat or project, read from the user's asset store.
+- Uploaded images of any of the user's chats, named by storage key, or by bare file name for the open chat.
 - The user's default small and vision models, which the tool loop is given.
 
 Provides:

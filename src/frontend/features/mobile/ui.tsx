@@ -1,0 +1,178 @@
+// The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, section headings, segmented views and buttons.
+// - Every control is a touch target of at least 44 px (`min-h-11`)
+// - `BottomSheet` renders into `document.body`: a screen's scrolling body never clips it. Escape, the backdrop, the close
+//   button and a pull on its header close it; focus moves in on open and back on close
+"use client"
+
+import Link from "next/link"
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type PointerEvent } from "react"
+import { createPortal } from "react-dom"
+import { ChevronRight, X, type LucideIcon } from "lucide-react"
+import { useEscapeLayer } from "@/hooks/useEscapeLayer"
+import { cn } from "@/lib/utils"
+
+/** How far (px) a pull on the header must go to close the sheet. */
+const CLOSE_PULL_PX = 90
+
+export const PRIMARY_BUTTON = "flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-paper active:opacity-80 disabled:opacity-40"
+export const QUIET_BUTTON = "flex min-h-11 items-center justify-center gap-2 rounded-full border border-divider px-4 text-sm text-ink active:bg-hover disabled:opacity-40"
+export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-subtle active:bg-hover disabled:opacity-40"
+/** 16 px text: iOS zooms into smaller inputs on focus */
+export const FIELD = "w-full rounded-xl border border-divider bg-surface px-3.5 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:border-divider-strong"
+
+const subscribeToNothing = () => () => {}
+
+/**
+ * Renders `children` in the browser only. The phone's screens read this device's storage (drafts, last picks) and abilities
+ * (microphone) in their first render, which the prerendered page cannot know.
+ */
+export function BrowserOnly({ children }: { children: ReactNode }) {
+  const isBrowser = useSyncExternalStore(subscribeToNothing, () => true, () => false)
+  return isBrowser ? children : null
+}
+
+export function BottomSheet({ title, isOpen, onClose, children, footer }: {
+  title: string
+  isOpen: boolean
+  onClose: () => void
+  children: ReactNode
+  /** Stays below the scrolling content, e.g. the sheet's one action. */
+  footer?: ReactNode
+}) {
+  return isOpen ? <OpenSheet title={title} onClose={onClose} footer={footer}>{children}</OpenSheet> : null
+}
+
+function OpenSheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  const titleId = useId()
+  const sheetRef = useRef<HTMLElement>(null)
+  const pullStart = useRef<number | null>(null)
+  const [pull, setPull] = useState(0)
+  useEscapeLayer(onClose, true)
+  useEffect(() => {
+    const opener = document.activeElement
+    sheetRef.current?.focus()
+    return () => { if (opener instanceof HTMLElement) opener.focus({ preventScroll: true }) }
+  }, [])
+
+  const startPull = (event: PointerEvent) => {
+    if ((event.target as HTMLElement).closest("button")) return
+    pullStart.current = event.clientY
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const movePull = (event: PointerEvent) => {
+    if (pullStart.current !== null) setPull(Math.max(0, event.clientY - pullStart.current))
+  }
+  const endPull = () => {
+    pullStart.current = null
+    if (pull > CLOSE_PULL_PX) onClose()
+    else setPull(0)
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex flex-col justify-end">
+      <div className="absolute inset-0 bg-backdrop transition-opacity duration-150 starting:opacity-0 motion-reduce:transition-none" onClick={onClose} aria-hidden="true" />
+      <section
+        ref={sheetRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        style={pull > 0 ? { transform: `translateY(${pull}px)` } : undefined}
+        className="relative flex max-h-[85dvh] flex-col rounded-t-3xl border-t border-divider bg-surface text-ink shadow-[var(--shadow-lg)] outline-none transition-[translate] duration-200 ease-out starting:translate-y-full motion-reduce:transition-none"
+      >
+        <header onPointerDown={startPull} onPointerMove={movePull} onPointerUp={endPull} onPointerCancel={endPull} className="shrink-0 touch-none pt-2">
+          <div className="mx-auto h-1 w-9 rounded-full bg-divider-strong" aria-hidden="true" />
+          <div className="flex items-center pl-5 pr-2">
+            <h2 id={titleId} className="min-w-0 flex-1 truncate text-base font-medium">{title}</h2>
+            <button type="button" aria-label="Close" onClick={onClose} className={ICON_BUTTON}><X className="h-5 w-5" aria-hidden="true" /></button>
+          </div>
+        </header>
+        <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-2", !footer && "pb-[max(0.75rem,env(safe-area-inset-bottom))]")}>{children}</div>
+        {footer && <footer className="shrink-0 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</footer>}
+      </section>
+    </div>,
+    document.body,
+  )
+}
+
+/** One action or choice of a sheet. */
+export function SheetRow({ icon: Icon, label, detail, selected, danger = false, disabled, onClick, trailing }: {
+  icon?: LucideIcon
+  label: string
+  detail?: string
+  /** For a choice: whether it is the current one. */
+  selected?: boolean
+  danger?: boolean
+  disabled?: boolean
+  onClick: () => void
+  trailing?: ReactNode
+}) {
+  return (
+    <button type="button" aria-pressed={selected} disabled={disabled} onClick={onClick}
+      className={cn("flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left active:bg-hover disabled:opacity-40", selected && "bg-surface-elevated", danger ? "text-danger" : "text-ink")}>
+      {Icon && <Icon className={cn("h-5 w-5 shrink-0", !danger && "text-ink-subtle")} aria-hidden="true" />}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm">{label}</span>
+        {detail && <span className="block truncate text-xs text-ink-faint">{detail}</span>}
+      </span>
+      {trailing}
+    </button>
+  )
+}
+
+/** A list row leading to another screen. */
+export function LinkRow({ href, icon: Icon, label, detail, trailing }: {
+  href: string
+  icon?: LucideIcon
+  label: string
+  detail?: ReactNode
+  trailing?: ReactNode
+}) {
+  return (
+    <Link href={href} className="flex min-h-14 items-center gap-3 px-4 py-2 active:bg-hover">
+      {Icon && <Icon className="h-5 w-5 shrink-0 text-ink-subtle" aria-hidden="true" />}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm text-ink">{label}</span>
+        {detail && <span className="block truncate text-xs text-ink-faint">{detail}</span>}
+      </span>
+      {trailing ?? <ChevronRight className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />}
+    </Link>
+  )
+}
+
+export function SectionHeading({ children, count }: { children: string; count?: number }) {
+  return (
+    <h2 className="flex items-baseline gap-2 px-4 pb-1.5 pt-5 text-xs font-medium text-ink-subtle">
+      {children}
+      {count !== undefined && <span className="tabular-nums text-ink-faint">{count}</span>}
+    </h2>
+  )
+}
+
+export function EmptyNote({ children }: { children: ReactNode }) {
+  return <p className="px-6 py-10 text-center text-sm text-ink-faint">{children}</p>
+}
+
+/** Views or filters side by side; scrolls sideways when they do not fit. */
+export function Segments<T extends string>({ label, options, value, onChange, disabled = false, className }: {
+  label: string
+  options: readonly { value: T; label: string; count?: number }[]
+  value: T
+  onChange: (value: T) => void
+  disabled?: boolean
+  className?: string
+}) {
+  return (
+    <div role="group" aria-label={label} className={cn("flex shrink-0 gap-1 overflow-x-auto px-3 [scrollbar-width:none]", className)}>
+      {options.map((option) => (
+        <button key={option.value} type="button" aria-pressed={option.value === value} disabled={disabled} onClick={() => onChange(option.value)}
+          className="group flex min-h-11 shrink-0 items-center disabled:opacity-50">
+          <span className={cn("flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-colors", option.value === value ? "bg-surface-elevated font-medium text-ink" : "text-ink-subtle group-active:bg-hover")}>
+            {option.label}
+            {!!option.count && <span className="text-xs tabular-nums text-ink-faint">{option.count}</span>}
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+}

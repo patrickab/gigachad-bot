@@ -2,14 +2,14 @@
 
 Stores agents' memory as plain files; repository map, user memory, changelog and exploration findings build on it.
 
-Agents and commands share these files without a server, so the library itself has to keep concurrent writes apart and refuse unsafe paths. It has a general core and four plugins: the repository map, which describes what each file and directory of a repository is for; the user memory, which holds lasting facts about the user; the changelog, which records what each merge into a repository changed; and the exploration, in which agents record and judge the problems they find in a repository.
+Agents and commands share these files without a server, so the library itself has to keep concurrent writes apart and refuse unsafe paths. It has a general core and four plugins: the repository map, which describes what each file and directory of a repository is for; the user memory, which holds lasting facts about the user; the changelog, which records what each landing on a repository's default branch changed; and the exploration, in which agents record and judge the problems they find in a repository.
 
-In the core, `store/` keeps memories as files that are changed in place, while `log/` keeps histories that edits append to and from which the current state is replayed. Edits to both run under the file locks of `lock.ts`, which take over a lock left by a crashed process; reading a store takes no lock. The plugins reach the core through `plugin-kit.ts`: user memory, changelog and exploration keep their records in logs. The command in `cli/` works on the store and hands calls of `exploration` over to that plugin. `render/` prints path trees for the repository map and the user memory, and keeps a folder of generated pages in line with their source.
+In the core, `store/` keeps memories as files that are changed in place, while `log/` keeps histories that edits append to and from which the current state is replayed. Edits to both run under the file locks of `lock.ts`, which take over a lock left by a crashed process; reading a store takes no lock. The plugins reach the core through `plugin-kit.ts` and all four keep their records in logs. The command in `cli/` works on the store and hands calls of `exploration` over to that plugin. `render/` prints path trees for the repository map and the user memory, and keeps a folder of generated pages in line with their source.
 
 ## Boundaries
 
 - The plugins' source imports the core only through `plugin-kit.ts`; a test fails on a relative import around it, but does not check the plugins' own test files
-- The main entry exports nothing of the plugins; the repository map and the user memory have package entries of their own
+- The main entry exports nothing of the plugins; each of the four has a package entry of its own
 - File locks rely on Linux `/proc`, so they work on Linux only
 
 ## Where to change

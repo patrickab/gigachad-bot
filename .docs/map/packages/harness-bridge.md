@@ -2,15 +2,15 @@
 
 Package through which apps configure, run and follow coding agents without depending on one agent program.
 
-gigachad-bot and the agent factory both run their agents through it. Its interface says what an operation means, and an adapter per agent program (a harness, today Pi) decides how it is done, so callers do not depend on the program behind it.
+gigachad-bot runs its agent threads through it; the agent factory runs its agents through it only when the machine's settings turn that on and the engine can be reached, and otherwise on Pi processes of its own. Its interface says what an operation means, and an adapter per agent program (a harness, today Pi) decides how it is done, so callers do not depend on the program behind it.
 
-For a thread, the package merges global, role, project and per-thread settings into one agent setup. The Pi adapter then runs the session in a background service that outlives the calling program and starts the installed `pi` program as a child process. During the session the agent can call the app's own tools through the package's tool server. A reusable agent description (a role) runs as such a session and hands back its result.
+For a thread, the package merges global, role, project and per-thread settings into one agent setup. The Pi adapter then runs the session in a background service that starts the installed `pi` program as a child process and outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit. During the session the agent can call the app's own tools through the package's tool server. A reusable agent description (a role) runs as such a session and hands back its result.
 
 ## Boundaries
 
-- Consumers use this package's contract and no engine types; only to connect do they import `connectPi` from the Pi entry
+- Consumers use this package's contract and no engine types; only to connect do they import `connectPi` from the Pi entry, though agent-factory's test support also reaches the Pi client and the fake Pi by path
 - completion-bridge and harness-bridge never import each other
-- The engine runs the installed `pi` program, not Pi's SDK; Pi's npm packages serve only its Pi extension, and their version is left open
+- The engine runs the installed `pi` program, not Pi's SDK; Pi's npm packages serve its Pi extension and the service's reading of partly streamed tool arguments, and their version is left open
 
 ## Where to change
 

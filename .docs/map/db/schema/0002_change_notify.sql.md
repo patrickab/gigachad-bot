@@ -6,13 +6,13 @@ Consumes:
 - Inserts into the change log
 
 Provides:
-- A JSON message on the channel `gigachad_changes` for each committed change
+- The channel `gigachad_changes`, on which each committed change is announced as JSON
 
 Invariants:
 - The message carries metadata only: PostgreSQL limits it to 8 kB, so subscribers fetch the resource by its key
 
 Facts:
-- Later steps replace the function to add fields; the message in force is the one of 0015_change_operation.sql
+- Its function and trigger are replaced by 0039_change_commit_order.sql, which holds the message in force
 
 ## Directory
 

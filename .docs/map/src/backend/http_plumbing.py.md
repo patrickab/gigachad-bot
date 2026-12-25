@@ -1,6 +1,6 @@
 # `src/backend/http_plumbing.py`
 
-Shared HTTP helpers of the backend: error mapping, event streams, image decoding, caching and compression.
+Shared HTTP helpers of the backend: error mapping, event streams, image decoding, content policy, caching, compression.
 
 Routes use it to turn library errors into HTTP answers and to stream model output to the browser. Its middleware wraps the whole app, so that JSON and text answers are compressed and revalidated without each route doing it.
 
@@ -10,12 +10,15 @@ Consumes:
 Provides:
 - Completion and tool event streams that end with `done`, or with `error` when the turn failed; long-lived change streams send neither
 - Middleware that inflates gzip request bodies, gzips whole JSON and text answers from 1 KB for clients that accept it, and adds ETag and 304 to those that answer a GET
+- The one sandbox policy for user files served on the API origin, used by the file viewer, asset and share-link routes
 
 Invariants:
 - Streams, byte ranges and answers with their own ETag or encoding pass the middleware untouched
 - An inflated request body is limited to 512 MB, since a few KB of gzip could otherwise expand without limit
 
 Facts:
+- PDFs are exempt from the sandbox policy: browsers refuse to show them in a sandboxed document
+- The shared 304 answer carries no content policy: a route serving user files adds it itself
 - Completion and tool event streams send `X-Accel-Buffering: no` and `no-transform`: some proxies otherwise hold a small reply back until it is complete
 - A failure during a completion or tool stream arrives as an `error` event, because the status 200 is already sent
 - An event stream cut by a backend shutdown ends cleanly with neither `done` nor `error`: sse-starlette cancels it and closes the body, so a reader must take the missing `done` as a cut

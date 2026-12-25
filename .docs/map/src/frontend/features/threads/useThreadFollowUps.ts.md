@@ -27,7 +27,7 @@ Facts:
 - A message held on an idle, loaded thread is sent at once, unless an earlier one is still queued or was sent since the last turn ended
 - The arrival check compares message text, so another new user message containing the same text counts as arrived
 - A message whose send is in flight cannot be taken back
-- Taking back returns the texts only: images held with them are dropped
+- Taking back returns text and images of every held message; what a view cannot show it has to drop itself
 
 ## Directory
 
