@@ -40,7 +40,6 @@ Facts:
 - [`src/frontend/app/_components/AppChrome.tsx`](AppChrome.tsx.md)
 - [`src/frontend/app/_components/TabContent.tsx`](TabContent.tsx.md)
 - [`src/frontend/app/_components/deepLink.ts`](deepLink.ts.md)
-- [`src/frontend/components/ui/ContentArea.tsx`](../../components/ui/ContentArea.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/ambient/AmbientBackdrop.tsx`](../../features/ambient/AmbientBackdrop.tsx.md)
@@ -74,11 +73,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:42-209` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:41-208` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:42-209` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:41-208` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

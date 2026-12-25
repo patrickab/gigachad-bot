@@ -39,11 +39,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:90-98` |
+| [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:97-105` |
 | [`useAttachmentHoverCard`](preview/AttachmentHoverCard.tsx.md#interface-useAttachmentHoverCard) | function | ×3 | ×3 | Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short… | `src/frontend/features/conversation/preview/AttachmentHoverCard.tsx:108-154` |
 | [`AttachmentIcon`](preview/AttachmentView.tsx.md#interface-AttachmentIcon) | function | ×2 | ×2 | Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless… | `src/frontend/features/conversation/preview/AttachmentView.tsx:35-41` |
 
-**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:90-98` · function · ×3 files · ×3 uses
+**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:97-105` · function · ×3 files · ×3 uses
 
 ```tsx
 export function AttachmentPreview({ attachment, onClose, onContentChange }: {

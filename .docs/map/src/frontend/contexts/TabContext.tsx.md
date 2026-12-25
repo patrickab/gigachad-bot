@@ -59,6 +59,7 @@ Facts:
 - [`src/frontend/features/chat/useEnabledTools.ts`](../features/chat/useEnabledTools.ts.md)
 - [`src/frontend/features/chat/useFilePicker.ts`](../features/chat/useFilePicker.ts.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
+- [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../features/conversation/preview/AttachmentPreview.tsx.md)
 - [`src/frontend/features/conversation/useAttachmentLabel.ts`](../features/conversation/useAttachmentLabel.ts.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
@@ -103,7 +104,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabActive`](#interface-useTabActive) | function | ×22 | ×23 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:162-164` |
+| [`useTabActive`](#interface-useTabActive) | function | ×23 | ×24 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:162-164` |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×21 | ×34 |  | `src/frontend/contexts/TabContext.tsx:20-35` |
 | [`useTab`](#interface-useTab) | function | ×13 | ×14 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:155-159` |
 | [`threadItem`](#interface-threadItem) | function | ×6 | ×6 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:63-65` |
@@ -131,7 +132,7 @@ Facts:
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:162-164` · function · ×22 files · ×23 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:162-164` · function · ×23 files · ×24 uses
 
 ```tsx
 export function useTabActive(): boolean

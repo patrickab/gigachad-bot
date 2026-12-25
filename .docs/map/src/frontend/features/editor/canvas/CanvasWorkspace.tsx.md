@@ -58,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasWorkspace`](#interface-CanvasWorkspace) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasWorkspace.tsx:86-164` |
+| [`CanvasWorkspace`](#interface-CanvasWorkspace) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasWorkspace.tsx:87-169` |
 
 <a id="interface-CanvasWorkspace"></a>
 
-**`CanvasWorkspace`** · `src/frontend/features/editor/canvas/CanvasWorkspace.tsx:86-164` · function · ×0 files · ×0 uses
+**`CanvasWorkspace`** · `src/frontend/features/editor/canvas/CanvasWorkspace.tsx:87-169` · function · ×0 files · ×0 uses
 
 ```tsx
 export function CanvasWorkspace({ slug, onCreated, onModeLabel }: CanvasWorkspaceProps)

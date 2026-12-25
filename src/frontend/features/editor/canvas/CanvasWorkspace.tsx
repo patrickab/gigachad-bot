@@ -6,6 +6,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { PenLine } from "lucide-react"
 import { CanvasEditor } from "./CanvasEditor"
 import {
@@ -151,14 +152,18 @@ export function CanvasWorkspace({ slug, onCreated, onModeLabel }: CanvasWorkspac
     <div className="relative h-full">
       {/* The scratch canvas belongs to the open project (it is saved there too), so it offers that project's documents and architecture. */}
       <CanvasEditor doc={doc} onChange={setDrawing} slug={slug ?? undefined} />
-      <SaveAsModal
-        open={saveOpen}
-        onClose={() => setSaveOpen(false)}
-        onSave={(name) => { if (!saving) void saveAs(name) }}
-        error={saveError}
-        title="Save Canvas"
-        icon={PenLine}
-      />
+      {/* In the body: the canvas lies under the sidebar, which would cover the dialog. Out of its tab's element it closes with the tab by itself */}
+      {createPortal(
+        <SaveAsModal
+          open={saveOpen && isActive}
+          onClose={() => setSaveOpen(false)}
+          onSave={(name) => { if (!saving) void saveAs(name) }}
+          error={saveError}
+          title="Save Canvas"
+          icon={PenLine}
+        />,
+        document.body,
+      )}
     </div>
   )
 }
