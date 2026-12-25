@@ -38,7 +38,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`callFactory`](#interface-callFactory) | function | ×21 | ×35 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`uploadFactoryImage`](#interface-uploadFactoryImage) | function | ×2 | ×2 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:45-50` |
-| [`getFactoryPreview`](#interface-getFactoryPreview) | function | ×1 | ×2 | The task's preview, null when none was started. | `src/frontend/lib/client/api/factory.ts:32-34` |
+| [`getFactoryPreview`](#interface-getFactoryPreview) | function | ×1 | ×1 | The task's preview, null when none was started. | `src/frontend/lib/client/api/factory.ts:32-34` |
 | [`getFactoryTaskDiff`](#interface-getFactoryTaskDiff) | function | ×1 | ×1 | The backend's diff of the task's code against where it branched off its target. | `src/frontend/lib/client/api/factory.ts:27-29` |
 | [`startFactoryPreview`](#interface-startFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:36-38` |
 | [`stopFactoryPreview`](#interface-stopFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:40-42` |
@@ -72,7 +72,7 @@ Store an image for a task's request or message on the host, resolves to its abso
 
 <a id="interface-getFactoryPreview"></a>
 
-**`getFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:32-34` · function · ×1 files · ×2 uses
+**`getFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:32-34` · function · ×1 files · ×1 uses
 
 ```ts
 export function getFactoryPreview(id: string): Promise<FactoryPreview | null>

@@ -32,6 +32,7 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
 
 import { launchTask, useFactoryLaunches, useFactoryTask, useFactoryTasks } from "@/features/factory/useFactoryTasks"
 import { useFastLaneTasks } from "@/features/pi/useFastLaneTasks"
+import { FACTORY_VIEWS } from "@/lib/client"
 
 /** A factory change notice, or a reopened notice socket: both run every listener. */
 function notify() {
@@ -121,6 +122,7 @@ describe("useFactoryTasks", () => {
   })
 
   it("reads again on each factory change notice, observing the notices while mounted", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     const { unmount } = renderHook(() => useFactoryTasks(repo))
     await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(1))
     expect(changes.listeners.size).toBeGreaterThan(0)
@@ -129,6 +131,7 @@ describe("useFactoryTasks", () => {
     await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(2))
 
     act(() => notify())
+    await act(async () => { await vi.advanceTimersByTimeAsync(FACTORY_VIEWS.board.tasks(repo).restMs) })
     await waitFor(() => expect(core.listTasks).toHaveBeenCalledTimes(3))
 
     unmount()

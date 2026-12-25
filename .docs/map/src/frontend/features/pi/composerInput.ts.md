@@ -48,7 +48,8 @@ Facts:
 | [`commandNames`](#interface-commandNames) | function | ×1 | ×1 | The names a `/` command token is highlighted for: what `/` offers (builtins, Pi's commands, `skill:&lt;name>`), plus… | `src/frontend/features/pi/composerInput.ts:38-40` |
 | [`composerAction`](#interface-composerAction) | function | ×1 | ×1 | The action of a send of `sent` with `chipTexts` staged. | `src/frontend/features/pi/composerInput.ts:51-61` |
 | [`draftOf`](#interface-draftOf) | function | ×1 | ×1 | The typed draft of `sent` (what `ChatInput` sends: the draft, then each chip's text, blank-line separated). | `src/frontend/features/pi/composerInput.ts:43-48` |
-| [`piCompletions`](#interface-piCompletions) | function | ×1 | ×1 | The composer's suggestions: Pi's commands for a lone `/word`, else the repo's files after `@`. | `src/frontend/features/pi/composerInput.ts:96-101` |
+| [`isCommandQuery`](#interface-isCommandQuery) | function | ×1 | ×1 | Whether `text` is a `/word` still being typed, which `/` suggestions complete. | `src/frontend/features/pi/composerInput.ts:96-98` |
+| [`piCompletions`](#interface-piCompletions) | function | ×1 | ×1 | The composer's suggestions: Pi's commands for a lone `/word`, else the repo's files after `@`. | `src/frontend/features/pi/composerInput.ts:101-106` |
 | [`withSkills`](#interface-withSkills) | function | ×1 | ×1 | `commands` and the user's skill library as `skill:&lt;name>`; a skill the session itself offers stays the session's. | `src/frontend/features/pi/composerInput.ts:31-35` |
 | [`fileCompletions`](#interface-fileCompletions) | function | ×0 | ×0 | `@path` suggestions for the `@` word ending at `caret`, `files` (repo-relative paths) ranked by fuzzy path score (M7,… | `src/frontend/features/pi/composerInput.ts:83-93` |
 
@@ -96,9 +97,19 @@ export function draftOf(sent: string, chipTexts: readonly string[]): string
 
 The typed draft of `sent` (what `ChatInput` sends: the draft, then each chip's text, blank-line separated).
 
+<a id="interface-isCommandQuery"></a>
+
+**`isCommandQuery`** · `src/frontend/features/pi/composerInput.ts:96-98` · function · ×1 files · ×1 uses
+
+```ts
+export function isCommandQuery(text: string): boolean
+```
+
+Whether `text` is a `/word` still being typed, which `/` suggestions complete.
+
 <a id="interface-piCompletions"></a>
 
-**`piCompletions`** · `src/frontend/features/pi/composerInput.ts:96-101` · function · ×1 files · ×1 uses
+**`piCompletions`** · `src/frontend/features/pi/composerInput.ts:101-106` · function · ×1 files · ×1 uses
 
 ```ts
 export function piCompletions(commands: readonly PiCommand[], files: readonly string[]): CompleteDraft

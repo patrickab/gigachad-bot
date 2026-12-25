@@ -61,7 +61,7 @@ const GRAIN_TILES = 4
 /**
  * Per-pixel grain in the theme's ink, redrawn 24 times a second like the sea's: a white or black speck per pixel, as opaque as its grain is strong.
  * Plain alpha cannot add light, so it is lightened where the grain is positive and darkened where it is negative.
- * Reduced motion gets one still pattern.
+ * Reduced motion gets one still pattern. A window without focus keeps the last one until the focus is back.
  */
 function Grain() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -101,7 +101,11 @@ function Grain() {
     }
     resize()
     window.addEventListener("resize", resize)
-    const timer = still ? undefined : setInterval(draw, 1000 / GRAIN_FPS)
+    // A resize clears the canvas, so it draws without focus too
+    const drawWhileFocused = () => {
+      if (document.hasFocus()) draw()
+    }
+    const timer = still ? undefined : setInterval(drawWhileFocused, 1000 / GRAIN_FPS)
     return () => {
       window.removeEventListener("resize", resize)
       clearInterval(timer)

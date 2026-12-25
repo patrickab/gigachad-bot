@@ -1,4 +1,4 @@
-// When the agent's browser tab opens and closes (`useThreadBrowser.tsx`), over a faked thread and stream.
+// When the agent's browser tab opens and closes and when its stream runs (`useThreadBrowser.tsx`), over a faked thread and stream.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 
@@ -7,6 +7,7 @@ const fake = vi.hoisted(() => ({
   listeners: new Set<() => void>(),
   open: vi.fn(),
   start: vi.fn(),
+  openStreams: 0,
 }))
 
 vi.mock("@/features/threads/useThread", async () => {
@@ -20,14 +21,21 @@ vi.mock("@/features/threads/useThread", async () => {
 vi.mock("@/lib/client", () => ({ openThreadBrowser: fake.open }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
-import { FilePanelProvider, FilePanelSlot, FilePanelToggle } from "@/features/editor/FilePanel"
+import { Globe } from "lucide-react"
+import { FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel } from "@/features/editor/FilePanel"
 import { useThreadBrowser } from "../useThreadBrowser"
 
-function Harness() {
-  return useThreadBrowser("thread-1")
+function Harness({ hasOtherTab }: { hasOtherTab: boolean }) {
+  const browser = useThreadBrowser("thread-1")
+  return (
+    <>
+      {browser}
+      {hasOtherTab && <PinnedPanel id="other" label="Other" icon={Globe} order={9}>Other content</PinnedPanel>}
+    </>
+  )
 }
 
-const tab = () => <FilePanelProvider><Harness /><FilePanelToggle /><FilePanelSlot /></FilePanelProvider>
+const tab = ({ hasOtherTab = false } = {}) => <FilePanelProvider><Harness hasOtherTab={hasOtherTab} /><FilePanelToggle /><FilePanelSlot /></FilePanelProvider>
 
 /** The thread with one browser call: running, or answered; the turn runs as long as the call unless told otherwise. */
 function setBrowserCall(isRunning: boolean, isTurnRunning = isRunning) {
@@ -48,7 +56,11 @@ beforeEach(() => {
     observe() { this.report([{ contentRect: { width: 800, height: 600 } }]) }
     disconnect() {}
   })
-  fake.open.mockReturnValue({ sendInput: vi.fn(), setControl: vi.fn(), setViewport: vi.fn(), start: fake.start, close: vi.fn() })
+  fake.openStreams = 0
+  fake.open.mockImplementation(() => {
+    fake.openStreams += 1
+    return { sendInput: vi.fn(), setControl: vi.fn(), setViewport: vi.fn(), start: fake.start, close: () => { fake.openStreams -= 1 } }
+  })
 })
 
 afterEach(() => {
@@ -67,6 +79,22 @@ it("stays closed for an earlier browser call and opens, starting the browser, on
   fireEvent.click(screen.getByRole("tab", { name: "Browser" }))
   expect(panel()).toBeInTheDocument()
   expect(fake.start).toHaveBeenCalled()
+})
+
+it("streams only while the Browser tab is shown in an expanded panel", () => {
+  setBrowserCall(true)
+  render(tab({ hasOtherTab: true }))
+  expect(fake.openStreams).toBe(1)
+
+  fireEvent.click(screen.getByRole("button", { name: "Close file panel" }))
+  expect(fake.openStreams).toBe(0)
+  fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
+  expect(fake.openStreams).toBe(1)
+
+  fireEvent.click(screen.getByRole("tab", { name: "Other" }))
+  expect(fake.openStreams).toBe(0)
+  fireEvent.click(screen.getByRole("tab", { name: "Browser" }))
+  expect(fake.openStreams).toBe(1)
 })
 
 it("opens with a running browser call without starting a browser; closed by the user it waits for a later turn", () => {

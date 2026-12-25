@@ -22,7 +22,7 @@ Facts:
 - Key values starting with ! or $ are refused, and that refusal ends the query instead of moving to the next provider
 - Failure kinds are guessed from the status or wording in the error message, so rewording those messages changes the fallback
 - Each further slice downloads the page again, so a changing page can shift between slices
-- The 5 MB page limit is checked only after the whole download
+- A page declaring more than 5 MB in content-length is refused unread; otherwise the body is streamed and cancelled once past 5 MB, and the error then names the size read, not the page's full size
 - PDF, images, audio, video, zip and octet-stream answers are refused by their declared content type; any other type is read as text
 - Configuration is read on every call, so changes need no restart
 
@@ -43,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`webTools`](#interface-webTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/web.ts:588-617` |
+| [`webTools`](#interface-webTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/web.ts:610-639` |
 
 <a id="interface-webTools"></a>
 
-**`webTools`** · `genai-host/src/tools/web.ts:588-617` · constant · ×1 files · ×1 uses
+**`webTools`** · `genai-host/src/tools/web.ts:610-639` · constant · ×1 files · ×1 uses
 
 ```ts
 export const webTools: ToolFactory

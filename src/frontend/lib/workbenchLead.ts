@@ -1,10 +1,11 @@
 // The file lead of a workbench chat (contract workbench-chat): the lines that name a chat's file to its thread, when a
 // prompt owes them, and how they lead it. UI-free; the desktop workbench chat (`features/workbench`, `features/pi/ThreadView`)
 // and the phone's document chat (`features/mobile/workbench`) both build their first prompt from here.
-// - Whether a lead is owed comes from the thread's transcript (no user message yet) and the opened chat (the file moved
-//   away from the thread), never from a message count; a moved thread is marked informed (`markWorkbenchChatInformed`) once the lead went out
+// - A lead is owed while the thread's transcript (an imported history included) holds no user message, or the file moved
+//   away from the thread (the opened chat's link), never by a message count; a moved thread is marked informed
+//   (`markWorkbenchChatInformed`) once the lead went out
 // - A Pi command (`/name`) never carries the lead: the command must stay first
-import type { OpenedWorkbenchChat } from "@/lib/client"
+import type { OpenedWorkbenchChat, ThreadItem } from "@/lib/client"
 import type { SendMode } from "@/lib/domain/threads"
 import { baseName, relativeIn } from "@/lib/paths"
 
@@ -40,6 +41,11 @@ export function workbenchLead(named: string, chat: OpenedWorkbenchChat): string 
 /** Whether the file moved away from the shown thread since it was last told the file's path. */
 export function hasFileMoved(chat: OpenedWorkbenchChat): boolean {
   return chat.link.moved.includes(chat.thread.threadId)
+}
+
+/** Whether the transcript `items` hold a user message, so their thread already got the lead naming the file. */
+export function holdsUserMessage(items: ThreadItem[]): boolean {
+  return items.some((item) => item.kind === "user")
 }
 
 /** Whether the shown thread still has to be told its file: it holds no user message, or the file moved. */

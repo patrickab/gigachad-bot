@@ -44,7 +44,7 @@ change log + SSE                    |-- /v1 completion gateway
 - In development genai-host restarts itself only after a commit that touches `genai-host/`, `packages/` or `bun.lock`. Uncommitted edits need a restart by hand.
 - `openai` and GPT-Researcher are imported on first use: a module-level import moves their cost into startup.
 - Upstream failures escape the routes and are mapped once, in `UPSTREAM_ERRORS` (`routes/upstream.py`): unavailable 503, unexpected answer 502, a refusal keeps its status. A preview that cannot be set up (`PreviewError`) answers 503 there too. LikeC4 failures are mapped in `server.py`.
-- `TransferMiddleware` (`backend/http_plumbing.py`) adds weak `ETag`s and gzip to whole `200` JSON and text bodies. Streams, files, ranges and routes with their own validator pass through.
+- `TransferMiddleware` (`backend/http_plumbing.py`) adds weak `ETag`s and gzip to whole `200` JSON and text bodies. Streams, files, ranges and routes with their own strong validator pass through; a route's weak `ETag` is kept and its body still gzipped.
 
 ### Child processes
 
@@ -179,7 +179,9 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 ### Canvases
 
 - `canvas_mutations` is the ordered, idempotent log, `documents` holds the materialized snapshot. Both change in one transaction under the document's row lock (`lib/canvas_store.py`).
-- Clients send batches with mutation ids, so a retried batch applies once.
+- Clients send batches with mutation ids, so a retried batch applies once, as long as its log rows exist.
+- A batch removes its canvas's log rows older than 30 days, never the newest revision's or rows older than the retention itself. A client asking to follow from below a gap gets `resync` and loads the snapshot again.
+- Accepted batches reach a signed-in page over one `WS /api/canvases/ws` for all its canvases, since one SSE connection per canvas used up the browser's six per host. A share link's guest follows its one canvas by SSE, with its secret checked per update.
 - Canvas undo is local editing history and separate from the undo of a resource deletion.
 
 ### Renames and moves

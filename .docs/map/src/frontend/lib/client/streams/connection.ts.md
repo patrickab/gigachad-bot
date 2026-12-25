@@ -54,7 +54,7 @@ Facts:
 | [`ConnectionState`](#interface-ConnectionState) | type | ×7 | ×10 |  | `src/frontend/lib/client/streams/connection.ts:11` |
 | [`createReconnectingStream`](#interface-createReconnectingStream) | function | ×6 | ×6 | Build one stream client on the shared core; nothing connects before the first `subscribe`. | `src/frontend/lib/client/streams/connection.ts:98-277` |
 | [`StreamLink`](#interface-StreamLink) | interface | ×5 | ×5 | How a transport reports one connection to the core. | `src/frontend/lib/client/streams/connection.ts:20-31` |
-| [`StreamTransport`](#interface-StreamTransport) | interface | ×5 | ×5 |  | `src/frontend/lib/client/streams/connection.ts:33-35` |
+| [`StreamTransport`](#interface-StreamTransport) | interface | ×5 | ×7 |  | `src/frontend/lib/client/streams/connection.ts:33-35` |
 | [`ConnectionStateSource`](#interface-ConnectionStateSource) | interface | ×2 | ×2 | A connection state, readable now and subscribable. | `src/frontend/lib/client/streams/connection.ts:55-58` |
 | [`connectionState`](#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:73-77` |
 | [`subscribeConnectionState`](#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:80-85` |
@@ -95,7 +95,7 @@ How a transport reports one connection to the core.
 
 <a id="interface-StreamTransport"></a>
 
-**`StreamTransport`** · `src/frontend/lib/client/streams/connection.ts:33-35` · interface · ×5 files · ×5 uses
+**`StreamTransport`** · `src/frontend/lib/client/streams/connection.ts:33-35` · interface · ×5 files · ×7 uses
 
 ```ts
 export interface StreamTransport

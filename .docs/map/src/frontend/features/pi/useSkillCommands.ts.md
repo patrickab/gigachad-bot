@@ -35,22 +35,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSkillCommands`](#interface-useSkillCommands) | function | ×1 | ×1 | What `/` and `@` offer in a composer: `sessionCommands` with the skill library, and `files`. Without a library until it… | `src/frontend/features/pi/useSkillCommands.ts:20-26` |
-| [`ComposerCommands`](#interface-ComposerCommands) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useSkillCommands.ts:14-17` |
+| [`useSkillCommands`](#interface-useSkillCommands) | function | ×1 | ×1 | What `/` and `@` offer in a composer: `sessionCommands` with the skill library, and `files`. Without a library until it… | `src/frontend/features/pi/useSkillCommands.ts:24-34` |
+| [`ComposerCommands`](#interface-ComposerCommands) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useSkillCommands.ts:16-21` |
 
 <a id="interface-useSkillCommands"></a>
 
-**`useSkillCommands`** · `src/frontend/features/pi/useSkillCommands.ts:20-26` · function · ×1 files · ×1 uses
+**`useSkillCommands`** · `src/frontend/features/pi/useSkillCommands.ts:24-34` · function · ×1 files · ×1 uses
 
 ```ts
-export function useSkillCommands(sessionCommands: readonly PiCommand[], files: readonly string[]): ComposerCommands
+export function useSkillCommands(sessionCommands: readonly PiCommand[], files: readonly string[], areSessionCommandsLoading: boolean): ComposerCommands
 ```
 
 What `/` and `@` offer in a composer: `sessionCommands` with the skill library, and `files`. Without a library until it is read, or when that fails.
 
 <a id="interface-ComposerCommands"></a>
 
-**`ComposerCommands`** · `src/frontend/features/pi/useSkillCommands.ts:14-17` · interface · ×0 files · ×0 uses
+**`ComposerCommands`** · `src/frontend/features/pi/useSkillCommands.ts:16-21` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ComposerCommands

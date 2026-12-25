@@ -7,6 +7,11 @@
 //   (`isAllScopeEvent`: summaries, deletions, dialogs) of every session. One `{ sequence, event }` record per line, appended in sequence order
 // - `session.deleted` is the last event of its session: it is stored in `all.jsonl` only and removes the session's
 //   file, so nothing in the log is named after a deleted session; the session code appends nothing for it afterwards
+// - `removeIdleSessionLogs` (at the service's start) removes a session's file not written to for 7 days, but only one
+//   begun after `removable-after`, the sequence reserved when removal first ran: older files stay, as does `all.jsonl`.
+//   `removed-up-to` holds the highest sequence removed; a session cursor at or below it is `cursor_expired`
+// A resume reads its file from the end, in doubling blocks, until it holds a record at or before the cursor: it relies
+// on the records of a file being in sequence order.
 // Traps: a record torn by a crash is skipped on read, and the next append to its file starts on a fresh line. Replay
 // and the switch to live delivery happen in one synchronous step, so no event falls between them or comes twice.
 // Cursors are opaque JSON naming their scope kind (and session), so the other kind is refused `invalid_input`.
@@ -24,9 +29,11 @@ import {
   fstatSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   readSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -52,6 +59,13 @@ type DecodedCursor =
 type Subscriber = { scope: EventScope; deliver(event: EngineEvent): void };
 
 const SEQUENCE_BLOCK_SIZE = 1000;
+/** What a resume reads of a file's end first. */
+export const FIRST_TAIL_BLOCK_BYTES = 64 * 1024;
+const IDLE_LOG_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+/** Holds the start of a record's line up to the end of its sequence number. */
+const RECORD_HEAD_BYTES = 32;
+/** JSON holds no raw newline, so this matches only where a record's line starts, a torn one included. */
+const RECORD_SEQUENCE = /^\{"sequence":(\d+),/gm;
 /** The kinds the engine contract names for `events({ all: true })`. */
 const ALL_SCOPE_EVENT_TYPES: ReadonlySet<EngineEvent["type"]> = new Set([
   "session.updated",
@@ -69,6 +83,7 @@ export class EventLog {
   private readonly openDialogs = new Map<string, DialogRequestedEvent>();
   private lastSequence: number;
   private reservedSequence: number;
+  private removedSequence: number;
 
   private constructor(
     private readonly directory: string,
@@ -77,6 +92,7 @@ export class EventLog {
   ) {
     this.lastSequence = reservedSequence;
     this.reservedSequence = reservedSequence;
+    this.removedSequence = readSequence(join(directory, "removed-up-to"));
   }
 
   /** Opens the log in `directory`, creating it when absent. */
@@ -85,7 +101,24 @@ export class EventLog {
     const logIdFile = join(directory, "log-id");
     if (!existsSync(logIdFile)) writeFileSync(logIdFile, randomUUID(), { flag: "wx" });
     const logId = readFileSync(logIdFile, "utf8").trim();
-    return new EventLog(directory, logId, readReservedSequence(join(directory, "sequence")));
+    return new EventLog(directory, logId, readSequence(join(directory, "sequence")));
+  }
+
+  /** Removes the session files that are idle and were begun after removal first ran. */
+  removeIdleSessionLogs(): void {
+    const removableAfterFile = join(this.directory, "removable-after");
+    if (!existsSync(removableAfterFile)) writeSequence(removableAfterFile, this.reservedSequence);
+    const removableAfter = readSequence(removableAfterFile);
+    const sessions = join(this.directory, "sessions");
+    const idleFiles = readdirSync(sessions)
+      .map((name) => join(sessions, name))
+      .filter((file) => isIdle(file) && (firstSequenceOf(file) ?? 0) > removableAfter);
+    if (idleFiles.length === 0) return;
+
+    this.removedSequence = Math.max(this.removedSequence, ...idleFiles.map(lastSequenceOf));
+    // Written first: a crash in between must not leave a removed record resumable
+    writeSequence(join(this.directory, "removed-up-to"), this.removedSequence);
+    for (const file of idleFiles) this.removeFile(file);
   }
 
   /** Stores `event` and hands it to every subscriber of a scope it belongs to. */
@@ -135,10 +168,8 @@ export class EventLog {
     if (from !== undefined) {
       const after = this.sequenceToResume(scope, from);
       // A cursor of now is common, and reading a long session's file blocks the service
-      const records = after === this.lastSequence ? [] : this.readRecords(scope);
-      for (const record of records) {
-        if (record.sequence > after) deliver(this.withCursor(record, scope));
-      }
+      const records = after === this.lastSequence ? [] : this.readRecordsAfter(scope, after);
+      for (const record of records) deliver(this.withCursor(record, scope));
     }
     if ("session" in scope) {
       const live = this.liveEvents.get(scope.session)?.values() ?? [];
@@ -158,7 +189,7 @@ export class EventLog {
     this.lastSequence += 1;
     if (this.lastSequence > this.reservedSequence) {
       this.reservedSequence += SEQUENCE_BLOCK_SIZE;
-      writeReservedSequence(join(this.directory, "sequence"), this.reservedSequence);
+      writeSequence(join(this.directory, "sequence"), this.reservedSequence);
     }
     return this.lastSequence;
   }
@@ -173,19 +204,33 @@ export class EventLog {
       throw new EngineError("invalid_input", `Cursor ${from} resumes the events of session ${cursor.session}`);
     }
     const isFromThisLog = cursor.log === this.logId && cursor.sequence <= this.lastSequence;
-    if (!isFromThisLog) throw new EngineError("cursor_expired", `Cursor ${from} is no longer in the event log`);
+    // A cursor of now misses nothing, also when the newest record is a removed one
+    const isBeforeRemoval =
+      cursor.scope === "session" && cursor.sequence <= this.removedSequence && cursor.sequence < this.lastSequence;
+    if (!isFromThisLog || isBeforeRemoval) {
+      throw new EngineError("cursor_expired", `Cursor ${from} is no longer in the event log`);
+    }
     return cursor.sequence;
   }
 
-  private readRecords(scope: EventScope): EventRecord[] {
+  private readRecordsAfter(scope: EventScope, after: number): EventRecord[] {
     const file = "session" in scope ? this.sessionFile(scope.session) : this.allFile();
-    const content = readFileUnlessMissingSync(file);
-    if (content === undefined) return [];
-    const lines = content.split("\n");
-    return lines.flatMap((line) => {
-      const record = parseRecord(line);
-      return record === null ? [] : [record];
-    });
+    if (!existsSync(file)) return [];
+    const descriptor = openSync(file, "r");
+    try {
+      const size = fstatSync(descriptor).size;
+      for (let length = FIRST_TAIL_BLOCK_BYTES; ; length *= 2) {
+        const start = Math.max(0, size - length);
+        const block = Buffer.alloc(size - start);
+        readSync(descriptor, block, 0, block.length, start);
+        const lines = block.toString("utf8").split("\n");
+        // A block that starts inside the file may start inside a line
+        if (start > 0) lines.shift();
+        if (start === 0 || holdsRecordUpTo(lines, after)) return recordsAfter(lines, after);
+      }
+    } finally {
+      closeSync(descriptor);
+    }
   }
 
   private withCursor(record: EventRecord, scope: EventScope): EngineEvent {
@@ -272,6 +317,22 @@ function parseRecord(line: string): EventRecord | null {
   }
 }
 
+/** Whether the first whole record of `lines` is at or before `sequence`, so no later record is missing from them. */
+function holdsRecordUpTo(lines: string[], sequence: number): boolean {
+  for (const line of lines) {
+    const record = parseRecord(line);
+    if (record !== null) return record.sequence <= sequence;
+  }
+  return false;
+}
+
+function recordsAfter(lines: string[], sequence: number): EventRecord[] {
+  return lines.flatMap((line) => {
+    const record = parseRecord(line);
+    return record !== null && record.sequence > sequence ? [record] : [];
+  });
+}
+
 function endsInTornLine(file: string): boolean {
   if (!existsSync(file)) return false;
   const descriptor = openSync(file, "r");
@@ -286,17 +347,42 @@ function endsInTornLine(file: string): boolean {
   }
 }
 
-function readReservedSequence(file: string): number {
+function isIdle(file: string): boolean {
+  return Date.now() - statSync(file).mtimeMs > IDLE_LOG_LIFETIME_MS;
+}
+
+function sequencesIn(text: string): number[] {
+  return Array.from(text.matchAll(RECORD_SEQUENCE), (match) => Number(match[1]));
+}
+
+/** `undefined` when the file starts with no record. */
+function firstSequenceOf(file: string): number | undefined {
+  const descriptor = openSync(file, "r");
+  try {
+    const head = Buffer.alloc(RECORD_HEAD_BYTES);
+    const length = readSync(descriptor, head, 0, head.length, 0);
+    return sequencesIn(head.toString("utf8", 0, length))[0];
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
+function lastSequenceOf(file: string): number {
+  return sequencesIn(readFileSync(file, "utf8")).at(-1)!;
+}
+
+/** 0 when `file` is missing. */
+function readSequence(file: string): number {
   const content = readFileUnlessMissingSync(file);
   if (content === undefined) return 0;
-  const reserved = Number(content);
-  if (!Number.isInteger(reserved) || reserved < 0) {
-    throw new Error(`The event log's sequence file ${file} holds no sequence number`);
+  const sequence = Number(content);
+  if (!Number.isInteger(sequence) || sequence < 0) {
+    throw new Error(`The event log's file ${file} holds no sequence number`);
   }
-  return reserved;
+  return sequence;
 }
 
 /** Written by rename, so a crash never leaves a half-written number. */
-function writeReservedSequence(file: string, reserved: number): void {
-  writeFileByRenameSync(file, String(reserved));
+function writeSequence(file: string, sequence: number): void {
+  writeFileByRenameSync(file, String(sequence));
 }

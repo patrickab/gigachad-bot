@@ -2,10 +2,11 @@
 
 React hook through which a view reads a list of the agent factory and keeps it current while visible
 
-Several views show the same factory lists, and each read costs a call into the factory. The hook lets readers of the same action and parameters share one read, and pauses reading while nobody can see the result.
+Several views show the same factory lists, and each read costs a call into the factory. A view hands the hook the read declared for it; readers of the same action and parameters share one read, and reading pauses while nobody can see the result.
 
 Consumes:
 - The data layer's shared factory reads, which hold the answers and pace the reads
+- A view's declared read from the data layer's table of factory views, with its rest after a notice
 - The page's visibility and whether the app tab is in front
 
 Provides:
@@ -15,10 +16,10 @@ Invariants:
 - A reader counts as visible only when the page, its app tab and its own view all show
 
 Facts:
-- Null params read nothing
+- A null read reads nothing
 - A failed read keeps the last answer and sets the error; the next good read clears it
 - A notice missed while hidden is read once when the reader shows again
-- The params object may be new on every render: readers are matched by content
+- The declared read may be a new object on every render: readers are matched by action and parameters
 
 ## Directory
 
@@ -44,22 +45,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFactoryRead`](#interface-useFactoryRead) | function | ×6 | ×8 | The answer of the factory's `action` with `params` (null reads nothing), kept current while the reader is visible: page… | `src/frontend/hooks/useFactoryRead.ts:26-43` |
+| [`useFactoryRead`](#interface-useFactoryRead) | function | ×6 | ×8 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:25-42` |
 
 <a id="interface-useFactoryRead"></a>
 
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:26-43` · function · ×6 files · ×8 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-42` · function · ×6 files · ×8 uses
 
 ```ts
 export function useFactoryRead<A extends FactoryReadAction>(
-  action: A,
-  params: Record<string, unknown> | null,
-  { isShown = true, restMs = 0 }: FactoryReadOptions = {},
+  declared: FactoryViewRead<A> | null,
+  { isShown = true }: FactoryReadOptions = {},
 ): { answer: FactoryReadAnswers[A] | undefined; error: string | null; refresh: () => Promise<void> }
 ```
 
-The answer of the factory's `action` with `params` (null reads nothing), kept current while the reader is visible: page
-visible, app tab in front, `isShown`.
+The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app
+tab in front, `isShown`.
 
 - A failed read keeps the last `answer` and sets `error`, the next good one clears it
 - `refresh` settles once a read begun after the call ended, and never rejects

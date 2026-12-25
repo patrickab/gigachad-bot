@@ -409,6 +409,10 @@ class ProjectStore:
 
         self._mutate_files(slug, add)
 
+    def add_files(self, slug: str, paths: list[str]) -> None:
+        """Reference *paths* in one write; an already referenced one keeps its place and what is said about it."""
+        self._mutate_files(slug, lambda files: files | {path: files.get(path, ProjectFile()) for path in paths})
+
     def remove_file(self, slug: str, path: str) -> None:
         self._mutate_files(slug, lambda files: {f: file for f, file in files.items() if f != path})
 

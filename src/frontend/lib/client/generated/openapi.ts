@@ -1725,7 +1725,10 @@ export interface paths {
         };
         /**
          * List Worktrees
-         * @description Worktrees of the clone mounted at *root*, each with its uncommitted files and commits ahead/behind the base.
+         * @description Worktrees of the clone mounted at *root*.
+         *
+         *     Uncommitted files and commits ahead/behind the base are read only for the worktrees the sidebar shows:
+         *     the clone, the default branch's checkout, file mounts and *checkout*, the one the page has selected.
          */
         get: operations["list_worktrees_api_fileroots_worktrees_get"];
         put?: never;
@@ -1998,23 +2001,6 @@ export interface paths {
         put?: never;
         /** Submit Mutations */
         post: operations["submit_mutations_api_canvases__canvas_key__mutations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/canvases/{canvas_key}/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Stream Canvas */
-        get: operations["stream_canvas_api_canvases__canvas_key__stream_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7255,7 +7241,10 @@ export interface components {
             /** Branches */
             branches: string[];
         };
-        /** WorktreeEntry */
+        /**
+         * WorktreeEntry
+         * @description The counts are null for a worktree the sidebar does not show, whose status is not read.
+         */
         WorktreeEntry: {
             /** Path */
             path: string;
@@ -7264,11 +7253,11 @@ export interface components {
             /** Is Main */
             is_main: boolean;
             /** Changed Files */
-            changed_files: number;
+            changed_files?: number | null;
             /** Ahead */
-            ahead: number;
+            ahead?: number | null;
             /** Behind */
-            behind: number;
+            behind?: number | null;
         };
         /** WorktreeListResponse */
         WorktreeListResponse: {
@@ -10770,6 +10759,7 @@ export interface operations {
         parameters: {
             query: {
                 root: string;
+                checkout?: string | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -11528,43 +11518,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CanvasRevision"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    stream_canvas_api_canvases__canvas_key__stream_get: {
-        parameters: {
-            query?: {
-                sinceRevision?: number;
-            };
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                canvas_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

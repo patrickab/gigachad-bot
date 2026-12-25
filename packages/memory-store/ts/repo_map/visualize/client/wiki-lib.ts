@@ -1,6 +1,6 @@
 /**
  * The wiki panel's pure logic: the HTML of a node's page (contract explorer-api `NodePage`) and of the stand-in the
- * panel shows from the graph node while that page loads or after its load failed.
+ * panel shows from the graph node (kind, place, state, summary) while that page loads or after its load failed.
  *
  * - Text reaches the HTML by two paths only: a note's description and an overview's text through the
  *   `MarkdownRenderer` the caller passes (marked followed by DOMPurify in the page), every other string through
@@ -13,7 +13,7 @@
  */
 import type { DirectoryFull, FileInterface, FileState, FileStatus, FileView, NoteRead, Overview, StaleReason } from "../../index.ts";
 import { ROOT_ID, STATE_LABELS, escapeHtml, parentId } from "../client-lib.ts";
-import type { DirectoryNode, FileNode, MapNode, NodePage } from "../types.ts";
+import type { MapNode, NodePage } from "../types.ts";
 
 /** Markdown to HTML that is safe to insert: the page passes marked followed by DOMPurify.sanitize. */
 export type MarkdownRenderer = (markdown: string) => string;
@@ -45,24 +45,11 @@ export function pendingPageHtml(node: MapNode, pending: PagePending, context: Pa
     pending.kind === "loading"
       ? `<p class="page-pending">Loading the page…</p>`
       : `<p class="page-pending failed">The page could not be loaded: ${escapeHtml(pending.message)}</p>`;
-  return node.kind === "file" ? pendingFileHtml(node, pendingLine, context) : pendingDirectoryHtml(node, pendingLine, context);
-}
-
-function pendingFileHtml(node: FileNode, pendingLine: string, context: PageContext): string {
-  const { file } = node;
-  const base = parentDirectory(file.path);
-  return (
-    fileHeadHtml(file.path, file.status, file.carriedFrom, context) +
-    fileNoteHtml(file, context) +
-    pendingLine +
-    pathSection("Imports", file.imports, base, context) +
-    pathSection("Imported by", file.importedBy, base, context)
-  );
-}
-
-function pendingDirectoryHtml(node: DirectoryNode, pendingLine: string, context: PageContext): string {
-  const { path, overview } = node.directory;
-  return directoryHeadHtml(path, node.state, overview, context) + overviewHtml(overview, path, context) + pendingLine;
+  const isFile = node.kind === "file";
+  const head = titleHtml(isFile ? "File" : "Directory", node.id) + placeHtml(node.path, context) + stateLineHtml(node.state, "");
+  const base = isFile ? parentDirectory(node.path) : node.path;
+  const summary = node.summary === null ? "" : `<p class="page-lead">${inlineHtml(node.summary, base, context)}</p>`;
+  return head + summary + pendingLine;
 }
 
 function filePageHtml(path: string, read: NoteRead | undefined, interfaces: FileInterface[] | undefined, context: PageContext): string {
@@ -109,19 +96,22 @@ const DIRECTORY_STATE_REASONS: Readonly<Record<FileState, string>> = {
 
 function fileHeadHtml(path: string, status: FileStatus, carriedFrom: string | undefined, context: PageContext): string {
   const directory = parentDirectory(path);
-  const place = `<div class="page-place">In ${pathLinkHtml(directoryId(directory), context)}</div>`;
   const changedImports = status.state === "check" ? `<ul class="path-list">${status.changedImports.map((id) => pathRowHtml(id, directory, context)).join("")}</ul>` : "";
   const carried =
     carriedFrom === undefined ? "" : `<p class="page-pending">The note follows this file from ${escapeHtml(carriedFrom)}.</p>`;
   return (
-    titleHtml("File", path) + place + stateLineHtml(status.state, FILE_STATE_REASONS[status.state]) + changedImports + carried
+    titleHtml("File", path) + placeHtml(path, context) + stateLineHtml(status.state, FILE_STATE_REASONS[status.state]) + changedImports + carried
   );
 }
 
 function directoryHeadHtml(path: string, state: FileState, overview: Overview | null, context: PageContext): string {
-  const parent = path === "" ? "" : `<div class="page-place">In ${pathLinkHtml(directoryId(parentDirectory(path)), context)}</div>`;
   const staleReasons = overview === null || overview.stale.length === 0 ? "" : staleReasonsHtml(overview.stale, path, context);
-  return titleHtml("Directory", directoryId(path)) + parent + stateLineHtml(state, DIRECTORY_STATE_REASONS[state]) + staleReasons;
+  return titleHtml("Directory", directoryId(path)) + placeHtml(path, context) + stateLineHtml(state, DIRECTORY_STATE_REASONS[state]) + staleReasons;
+}
+
+/** The link to the directory holding `path`; nothing for the root. */
+function placeHtml(path: string, context: PageContext): string {
+  return path === "" ? "" : `<div class="page-place">In ${pathLinkHtml(directoryId(parentDirectory(path)), context)}</div>`;
 }
 
 function titleHtml(kind: string, id: string): string {

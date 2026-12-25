@@ -115,12 +115,12 @@ The shared frame in `MobileScreen.tsx` sets up the data layer for the phone as i
 | [`PhoneOffer`](mobile/PhoneOffer.tsx.md#interface-PhoneOffer) | function | ×1 | ×1 | Banner offering the phone UI on phone-sized screens, until dismissed. | `src/frontend/features/mobile/PhoneOffer.tsx:26-51` |
 | [`ProjectScreen`](mobile/files/FileBrowser.tsx.md#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:153-177` |
 | [`SessionsScreen`](mobile/sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:115-172` |
-| [`TaskScreen`](mobile/factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:38-105` |
+| [`TaskScreen`](mobile/factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:37-103` |
 | [`ThreadScreen`](mobile/thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:42-96` |
 | [`WaveScreen`](mobile/factory/WaveScreen.tsx.md#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:39-99` |
 | [`WorkbenchList`](mobile/workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its linked folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` |
 | [`canvasName`](mobile/canvas/CanvasList.tsx.md#interface-canvasName) | function | ×1 | ×1 | A canvas's name as listed: its display name without the `.canvas` extension. | `src/frontend/features/mobile/canvas/CanvasList.tsx:24-27` |
-| [`useCanvasDocument`](mobile/canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | Canvas `canvasKey` as stored now, null until loaded; mount it once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:24-62` |
+| [`useCanvasDocument`](mobile/canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | Canvas `canvasKey` as stored now, null until loaded; mount it once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:25-66` |
 | [`useChatSession`](mobile/chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:82-206` |
 
 **`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:51-94` · function · ×9 files · ×22 uses
@@ -308,7 +308,7 @@ export function SessionsScreen()
 
 Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and project.
 
-**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:38-105` · function · ×1 files · ×1 uses
+**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:37-103` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string })
@@ -342,7 +342,7 @@ export function canvasName(nameOrPath: string): string
 
 A canvas's name as listed: its display name without the `.canvas` extension.
 
-**`useCanvasDocument`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:24-62` · function · ×1 files · ×1 uses
+**`useCanvasDocument`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:25-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasDocument(canvasKey: string): CanvasLoad

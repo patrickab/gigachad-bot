@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - JSON answers validated against the adapter's model
 - Three failures for the routes to map: unreachable (503), unknown answer shape (502), refusal with the service's own status and message
+- Sending with the caller's request headers; a 304 is returned as an answer, not raised as a refusal
 - Header filtering for proxied messages, without connection-specific fields
 - Closing of all pooled connections at the app's shutdown
 
@@ -66,7 +67,7 @@ Facts:
 | [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×13 | ×27 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×11 | ×19 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`tls_context`](#interface-tls_context) | function | ×4 | ×4 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/upstream.py:42-44` |
-| [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/upstream.py:93-156` |
+| [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/upstream.py:93-159` |
 | [`error_message`](#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/upstream.py:52-60` |
 | [`forwardable_headers`](#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
 | [`unreachable`](#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/upstream.py:70-75` |
@@ -74,7 +75,7 @@ Facts:
 | [`TIMEOUT_SECONDS`](#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/upstream.py:21` |
 | [`upstream_url`](#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/upstream.py:47-49` |
 | [`HOP_BY_HOP_HEADERS`](#interface-HOP_BY_HOP_HEADERS) | constant | ×0 | ×0 |  | `src/lib/upstream.py:18-20` |
-| [`close_clients`](#interface-close_clients) | function | ×0 | ×0 | Close the pooled connections of every `UpstreamClient` (the app's shutdown). | `src/lib/upstream.py:159-164` |
+| [`close_clients`](#interface-close_clients) | function | ×0 | ×0 | Close the pooled connections of every `UpstreamClient` (the app's shutdown). | `src/lib/upstream.py:162-167` |
 
 <a id="interface-UpstreamUnavailable"></a>
 
@@ -118,7 +119,7 @@ The one TLS context of the process: building one per client reloads the CA bundl
 
 <a id="interface-UpstreamClient"></a>
 
-**`UpstreamClient`** · `src/lib/upstream.py:93-156` · class · ×3 files · ×3 uses
+**`UpstreamClient`** · `src/lib/upstream.py:93-159` · class · ×3 files · ×3 uses
 
 ```python
 class UpstreamClient
@@ -194,7 +195,7 @@ HOP_BY_HOP_HEADERS
 
 <a id="interface-close_clients"></a>
 
-**`close_clients`** · `src/lib/upstream.py:159-164` · function · ×0 files · ×0 uses
+**`close_clients`** · `src/lib/upstream.py:162-167` · function · ×0 files · ×0 uses
 
 ```python
 async def close_clients() -> None

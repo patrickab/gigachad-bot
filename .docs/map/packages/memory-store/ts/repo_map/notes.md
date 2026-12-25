@@ -63,12 +63,12 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileView`](notes/types.ts.md#interface-FileView) | interface | ×9 | ×13 |  | `packages/memory-store/ts/repo_map/notes/types.ts:78-81` |
 | [`FileState`](notes/types.ts.md#interface-FileState) | type | ×8 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:10` |
+| [`FileView`](notes/types.ts.md#interface-FileView) | interface | ×8 | ×12 |  | `packages/memory-store/ts/repo_map/notes/types.ts:78-81` |
 | [`readRepository`](notes/snapshot.ts.md#interface-readRepository) | function | ×8 | ×12 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` |
 | [`FileInterface`](notes/types.ts.md#interface-FileInterface) | interface | ×7 | ×25 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its… | `packages/memory-store/ts/repo_map/notes/types.ts:121-147` |
-| [`DirectoryView`](notes/types.ts.md#interface-DirectoryView) | interface | ×6 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:149-153` |
 | [`readDirectories`](notes/snapshot.ts.md#interface-readDirectories) | function | ×6 | ×10 | The directories of `readRepository` and every file's header comment, without reading notes or analysing source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` |
+| [`DirectoryView`](notes/types.ts.md#interface-DirectoryView) | interface | ×5 | ×7 |  | `packages/memory-store/ts/repo_map/notes/types.ts:149-153` |
 | [`InterfaceKind`](notes/types.ts.md#interface-InterfaceKind) | type | ×5 | ×5 | What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration. | `packages/memory-store/ts/repo_map/notes/types.ts:118` |
 | [`RepositorySnapshot`](notes/types.ts.md#interface-RepositorySnapshot) | interface | ×5 | ×18 |  | `packages/memory-store/ts/repo_map/notes/types.ts:155-163` |
 | [`FileEntry`](notes/types.ts.md#interface-FileEntry) | interface | ×4 | ×7 | A file of the map with its note, state and imports. | `packages/memory-store/ts/repo_map/notes/types.ts:64-76` |
@@ -105,16 +105,16 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 | [`readWriterInstructions`](notes/guidance.ts.md#interface-readWriterInstructions) | function | ×1 | ×0 | The repository's writer instructions, trimmed; null when it has none. | `packages/memory-store/ts/repo_map/notes/guidance.ts:90-107` |
 | [`writeNotes`](notes/write.ts.md#interface-writeNotes) | function | ×1 | ×0 | Store one new version per accepted note; answers one result per element of `write.notes`, in the given order. | `packages/memory-store/ts/repo_map/notes/write.ts:47-63` |
 
-**`FileView`** · `packages/memory-store/ts/repo_map/notes/types.ts:78-81` · interface · ×9 files · ×13 uses
-
-```ts
-export interface FileView extends FileEntry
-```
-
 **`FileState`** · `packages/memory-store/ts/repo_map/notes/types.ts:10` · type · ×8 files · ×19 uses
 
 ```ts
 export type FileState
+```
+
+**`FileView`** · `packages/memory-store/ts/repo_map/notes/types.ts:78-81` · interface · ×8 files · ×12 uses
+
+```ts
+export interface FileView extends FileEntry
 ```
 
 **`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` · function · ×8 files · ×12 uses
@@ -133,12 +133,6 @@ export interface FileInterface
 
 One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its importers.
 
-**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:149-153` · interface · ×6 files · ×8 uses
-
-```ts
-export interface DirectoryView
-```
-
 **`readDirectories`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` · function · ×6 files · ×10 uses
 
 ```ts
@@ -146,6 +140,12 @@ export async function readDirectories(repositoryDir: string, options: NotesReadO
 ```
 
 The directories of `readRepository` and every file's header comment, without reading notes or analysing source.
+
+**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:149-153` · interface · ×5 files · ×7 uses
+
+```ts
+export interface DirectoryView
+```
 
 **`InterfaceKind`** · `packages/memory-store/ts/repo_map/notes/types.ts:118` · type · ×5 files · ×5 uses
 

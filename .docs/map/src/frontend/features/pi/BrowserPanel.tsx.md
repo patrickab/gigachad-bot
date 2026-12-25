@@ -48,13 +48,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BROWSER_TAB_ID`](#interface-BROWSER_TAB_ID) | constant | ×1 | ×1 |  | `src/frontend/features/pi/BrowserPanel.tsx:210` |
+| [`BROWSER_TAB_ID`](#interface-BROWSER_TAB_ID) | constant | ×1 | ×2 |  | `src/frontend/features/pi/BrowserPanel.tsx:22` |
 | [`BrowserTab`](#interface-BrowserTab) | function | ×1 | ×1 | The browser as a tab of the file panel. | `src/frontend/features/pi/BrowserPanel.tsx:213-219` |
-| [`BrowserPanel`](#interface-BrowserPanel) | function | ×0 | ×0 | The thread's browser: status and control on top, the live page below, fitted to the panel. | `src/frontend/features/pi/BrowserPanel.tsx:183-208` |
+| [`BrowserPanel`](#interface-BrowserPanel) | function | ×0 | ×0 | The thread's browser: status and control on top, the live page below, fitted to the panel. | `src/frontend/features/pi/BrowserPanel.tsx:185-210` |
 
 <a id="interface-BROWSER_TAB_ID"></a>
 
-**`BROWSER_TAB_ID`** · `src/frontend/features/pi/BrowserPanel.tsx:210` · constant · ×1 files · ×1 uses
+**`BROWSER_TAB_ID`** · `src/frontend/features/pi/BrowserPanel.tsx:22` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const BROWSER_TAB_ID
@@ -72,7 +72,7 @@ The browser as a tab of the file panel.
 
 <a id="interface-BrowserPanel"></a>
 
-**`BrowserPanel`** · `src/frontend/features/pi/BrowserPanel.tsx:183-208` · function · ×0 files · ×0 uses
+**`BrowserPanel`** · `src/frontend/features/pi/BrowserPanel.tsx:185-210` · function · ×0 files · ×0 uses
 
 ```tsx
 export function BrowserPanel({ browser, onShownChange }: BrowserProps)

@@ -14,12 +14,15 @@ Provides:
 - The consumer's duties: complete a resolved place's Pi extras before the engine gets it, re-resolve a place only between turns, bind a tool grant before the first send, revoke tokens at a session's end, count the usage of `btw` and `handoff` itself
 - Who may start the Pi service: a consumer whose systemd unit ends its whole cgroup connects with `runningServiceOnly` and leaves the start to a long-lived process
 - That one Pi service serves a state dir until its shutdown is complete, and the limits of that: Linux only, one network namespace, a hanging shutdown blocks the state dir
+- When the service removes idle session event logs, after which an older session cursor is `cursor_expired`
 - What a read-only session needs on the machine (bubblewrap, GNU `env`, unprivileged user namespaces) and what its read-only mount does not cover
+- That `search` needs ripgrep (`rg`) on the service's PATH and rejects `unavailable` without it
 - When to use a side question (`btw`) instead of a message: only for output the agent need not remember
 - When `setAgent` closes an idle Pi process: only for a change beyond the copied agent dir files, which otherwise arrive with the next process start
 - The list of what the Pi engine cannot do or forgets when its service restarts
 - When a changed source replaces a running service (`replaceOutdatedSources`), why only one client per state dir may ask for it, and why that client has to be restarted after an update
 - What the Pi engine's step hook does: how long a held step waits, what ends it and how `stop` ends a turn
+- What `toolLimit`, model requests and resource usage do on the Pi engine, and when resource figures are null
 
 Facts:
 - Its claim that only the `tools` entry loads the MCP SDK is wrong: the Pi engine's structured output imports the SDK's JSON Schema validator at runtime

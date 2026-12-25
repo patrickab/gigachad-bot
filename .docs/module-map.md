@@ -96,6 +96,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0038_thread_workspace_worktree_request.sql  Database step that stores a read-only agent's pending request for a worktree of its own to make changes in.
 │       ├── 0039_change_commit_order.sql          Number a user's changes in the order they become visible, so a device that reads on from the last `seq` it saw misses…
 │       ├── 0040_removed_mounts.sql               Folders the user unmounted, which listing threads must not mount again; mounting one by hand deletes its row. Apart…
+│       ├── 0041_canvas_mutation_retention.sql    The canvas store removes old rows of its mutation log. Only rows logged from this step on may go: the rows that exist…
 │       ├── 0041_setting_changes.sql              When each synced setting last changed, for the exchange between the user's hosts (`lib/settings_sync.py`, the only…
 │       ├── 0042_usage_hosts.sql                  Usage of every host of the network: each host keeps a copy of the others' records (`lib/usage_sync.py`), so a request…
 │       └── 0043_login_changes.sql                When each synced Pi login of this machine last changed (`lib/login_sync.py`): the newest wins on every host. digest: of…
@@ -727,7 +728,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   │   │   └── views.ts                  Computes what the map shows for the repository index and for a directory or file at each detail level.
 │       │   │   └── visualize/                    The map viewer: a web page for browsing repository maps, served locally or saved as a copy that opens from disk.
 │       │   │       ├── assets.ts                 Loads the map viewer's page, bundled browser script, stylesheet, fonts and vendored libraries into memory.
-│       │   │       ├── client-lib.ts             Shared pure helpers of the map viewer's browser code: URL fragments, state colours, escaping, start page entries.
+│       │   │       ├── client-lib.ts             Shared pure helpers of the map viewer: URL fragments, state colours, escaping, start page summaries and entries.
 │       │   │       ├── client.ts                 Starts the map viewer in the browser: mounts its panels and runs the start page, top bar status and messages.
 │       │   │       ├── client/                   Browser code of the map explorer, the web page for browsing a repository's map as a picture, a file tree and pages.
 │       │   │       │   ├── app.ts                The map explorer page's central store: shown repository, selection, theme, URL navigation and live graph reload.
@@ -748,7 +749,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   │       │   ├── wiki.css              Styles the explorer's page panel: page head, sections, path lists, interface rows and rendered markdown.
 │       │   │       │   └── wiki.ts               The explorer's right panel: loads and shows the map's page of the selected file or directory.
 │       │   │       ├── export.ts                 Writes a static copy of the map viewer to a directory, so a map can be opened from disk without a server.
-│       │   │       ├── graph.ts                  Builds the map viewer's data: a repository's graph, the page of each file or directory, and the search index.
+│       │   │       ├── graph.ts                  Builds the map viewer's data: a repository's graph and summary, each file's or directory's page, and the search index.
 │       │   │       ├── page.ts                   The map viewer's HTML page, in a served and a static variant, with its content security policy.
 │       │   │       ├── server.ts                 The map viewer's local web server: serves the page, its assets and the map data of every known, available repository.
 │       │   │       ├── styles.css                The map viewer's base stylesheet: light and dark design tokens, page layout, top bar, start page and messages.
@@ -813,7 +814,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── __init__.py                       Empty package marker that makes the route modules importable as backend.routes.
 │   │   │   ├── architecture.py                   HTTP API to read and edit a project's software architecture diagrams, written in the LikeC4 language.
 │   │   │   ├── assets.py                         Serves the bytes of a user's stored binary files, such as images, by their storage path.
-│   │   │   ├── canvases.py                       HTTP and live-stream API for collaborative canvases: submit edits, read a snapshot, follow new edits.
+│   │   │   ├── canvases.py                       HTTP and WebSocket API for collaborative canvases: submit edits, read a snapshot, follow new edits.
 │   │   │   ├── chat.py                           Streams one reply of the app's plain model chat, with or without the built-in tools.
 │   │   │   ├── config.py                         Tells the browser its model defaults and allowed host features, and reads or changes the user's settings.
 │   │   │   ├── decisions.py                      HTTP API for questions agents ask the user and for decisions agents took on the user's behalf.
@@ -1252,7 +1253,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── states.ts                     Decides how a factory task's state is worded, coloured and placed on the board
 │   │   │   │   ├── styles.ts                     Shared styles for the fields and buttons of the factory screens, so controls keep one shape
 │   │   │   │   ├── taskBrief.ts                  Writes a factory task up as readable text: its request, final message and what was said to and by its coder
-│   │   │   │   ├── taskReview.ts                 Collects a user's review comments on a factory task's diff and sends them to its coder as one message
+│   │   │   │   ├── taskReview.ts                 Holds a factory task's diff and the user's review comments on it, and sends them to its coder as one message
 │   │   │   │   ├── usage.ts                      Formats token counts and spend of factory tasks and waves for display
 │   │   │   │   ├── useFactoryRepos.ts            Finds the factory's registered repository for a folder, registering the folder first when needed
 │   │   │   │   ├── useFactoryTasks.ts            Live lists of the factory's tasks and waves per repository, and of task starts still on their way
@@ -1571,6 +1572,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── useLoaded.ts                      React hook that loads the value belonging to a key and never shows the value of an earlier key
 │   │   │   ├── useModeLabel.ts                   React hook with which an embedded view announces its current mode label to its host
 │   │   │   ├── useNowMs.ts                       React hook that returns the current time and renews it at an interval so shown ages stay right
+│   │   │   ├── useOpenAsks.ts                    The open decision asks (contract decision-asks-api), one shared read for every view of them: the factory panel's inbox…
 │   │   │   ├── useOutsidePress.ts                React hook that calls back when the user presses outside an element, for closing menus and popovers
 │   │   │   ├── usePolling.ts                     React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible
 │   │   │   ├── useRequiredContext.ts             React hook that reads a context and throws a clear message when its provider is missing
@@ -1629,6 +1631,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── setup.ts                      Defines what the data layer needs from its platform (API address, storage, network signals) and holds the installed one.
 │   │   │   │   ├── state/                        Shared in-browser copies of backend data, such as projects, documents and agent threads, kept current for all views.
 │   │   │   │   │   ├── factoryReads.ts           Shares the agent factory's lists of tasks, waves, plans and releases between views and keeps them current.
+│   │   │   │   │   ├── factoryViews.ts           What each view reads of the factory (contract factory-read-client): per read the action, the params built from the…
 │   │   │   │   │   ├── fileEvents.ts             Tells editors and lists when a file moved, changed, was deleted or is no longer open, on this or another device.
 │   │   │   │   │   ├── liveThread.ts             Keeps one agent thread's transcript, status, notices and connection current for every view showing it.
 │   │   │   │   │   ├── resource.ts               The shared cache for a value read from the backend, so many views share one copy and one request.
@@ -1640,7 +1643,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── threadWorkspace.ts        Shares and polls the state of an agent thread's code workspace and preview while a view watches it.
 │   │   │   │   │   └── transcript.ts             Turns the agent engine's items and events into the transcript the thread views show.
 │   │   │   │   ├── streams/                      The frontend's live connections to the backend, which report changes and agent activity as they happen.
-│   │   │   │   │   ├── canvas.ts                 Streams the accepted edits of one canvas to its editor, without gaps after a reconnect.
+│   │   │   │   │   ├── canvas.ts                 Streams the accepted edits of canvases to their editors, without gaps after a reconnect.
 │   │   │   │   │   ├── changes.ts                Streams changes to the user's documents, assets and mounts, so open views follow other devices.
 │   │   │   │   │   ├── connection.ts             The shared reconnect logic of the frontend's live streams, and the app-wide connection state.
 │   │   │   │   │   ├── factoryChanges.ts         Tells factory views over one WebSocket when the factory's state changed, so they re-read instead of polling.
@@ -1864,7 +1867,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── usage_report.py                       Collects token usage and cost from all coding agents' session files and builds the usage dashboard's report.
 │       ├── usage_sync.py                         Token usage of the user's other hosts: each host copies the others' records, so the usage dashboard counts them all.
 │       ├── user_settings.py                      Stores each user's app settings (theme, editor, last model, enabled tools) so they follow the user to every device.
-│       ├── web_search.py                         Web search for chats: turns a request into a search query and fetches citable evidence from the Brave search API.
+│       ├── web_search.py                         Web search for chats: fetches citable evidence for a query from the Brave search API.
 │       ├── wiki_links.py                         Converts Obsidian-style wiki links and embeds in Markdown into standard links and images the app can open.
 │       ├── workbench/                            Backend rules of the workbench: where its documents live on disk and which agent chats belong to each file.
 │       │   ├── __init__.py                       Decides where workbench documents (LaTeX, Markdown) live on disk and moves them with their project.

@@ -149,6 +149,7 @@ describe("Opening a file's chat", () => {
     ["an empty thread", () => {}, "File: notes.md"],
     ["a thread with a user message", () => userMessageThreads.add("t1"), "none"],
     ["an imported thread whose history holds one", () => importedHistories.set("t1", [{ kind: "user", itemId: "history:1", text: "hi", images: [], contextLabels: [] }]), "none"],
+    ["an imported thread without one in its history", () => importedHistories.set("t1", []), "File: notes.md"],
   ])("leads the first prompt of %s accordingly", async (_case, arrange, expected) => {
     arrange()
     render(<Harness chatKey={MARKDOWN} lead={markdownLead} />)

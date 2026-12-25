@@ -23,7 +23,7 @@ import { isInside } from "@/lib/paths"
 // Reads call the client at load time, never at import, so tests mocking only part of the client can still import this module.
 
 /** For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. */
-const KEEP_EQUAL = { same: (current: unknown, next: unknown) => JSON.stringify(current) === JSON.stringify(next) }
+export const KEEP_EQUAL = { same: (current: unknown, next: unknown) => JSON.stringify(current) === JSON.stringify(next) }
 
 /** The backend's config for this login: default models, host access, Neovim, the animated background. */
 export const backendConfigResource = createResource((signal) => fetchBackendConfig(signal))
@@ -93,8 +93,14 @@ export const allDocumentsResource = createResource(() => listAllDocuments())
 /** The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. */
 export const rootTreeResource = resourceFamily(async (worktrees, signal) => (await fileRootTree(worktrees.split("\n").filter(Boolean), signal)).tree, KEEP_EQUAL)
 
-/** Worktrees of each mount, by mount path. */
-export const worktreesResource = resourceFamily((mount) => fetchWorktrees(mount), KEEP_EQUAL)
+/** The key of `worktreesResource`: a mount and the checkout selected for it, whose status is read too. */
+export const worktreesKey = (mount: string, checkout?: string): string => checkout ? `${mount}\n${checkout}` : mount
+
+/** Worktrees of each mount, by `worktreesKey`. */
+export const worktreesResource = resourceFamily((key) => {
+  const [mount, checkout] = key.split("\n")
+  return fetchWorktrees(mount, checkout)
+}, KEEP_EQUAL)
 
 /** The LaTeX template sets a new file can start from. */
 export const templateSetsResource = createResource(() => loadTemplateSets())

@@ -8,6 +8,7 @@
 // - The composer: a listed `/command` runs as a harness command, `/compact` as Pi's (Alt+Enter while running: after the turn).
 //   Images go as base64 (`OutgoingImage`). A command call has no place for them: with images a prompt or skill command is sent as
 //   a message, which Pi expands too, any other command is refused; both are decided on the read command list
+// - The command list is read at the first typed edit, not on showing the thread; a sent `/` text waits for it
 // - A first message (`firstSubmit`) that fails goes into this thread's composer, text and images
 // - Later parts plug into optional props, each absent until built: `onShell` (`!`/`!!`; absent: refused with a notice),
 //   `onSideQuestion` (/btw), `followUps` (held follow-ups), `turnActions` (fork, edit), `search`, `contextBreakdown`,
@@ -138,6 +139,46 @@ async function loadCommands(threadId: string): Promise<PiCommand[]> {
   return commands.map(piCommandOf)
 }
 
+interface CommandsRequest {
+  threadId: string
+  commands: Promise<PiCommand[]>
+  hasFailed: boolean
+}
+
+const commandsOf = (request: CommandsRequest) => request.commands
+
+/**
+ * The thread's slash commands, read only when asked for: reading them starts the thread's harness process.
+ *
+ * - `requestCommands` reads them once
+ * - `awaitCommands` answers that read, or reads again after it failed
+ */
+function useThreadCommands(threadId: string) {
+  const latestRequest = useRef<CommandsRequest | null>(null)
+  const [request, setRequest] = useState<CommandsRequest | null>(null)
+
+  const read = useCallback(() => {
+    const next: CommandsRequest = { threadId, commands: loadCommands(threadId), hasFailed: false }
+    next.commands.catch(() => { next.hasFailed = true })
+    latestRequest.current = next
+    setRequest(next)
+    return next.commands
+  }, [threadId])
+  const requestCommands = useCallback(() => {
+    if (latestRequest.current?.threadId !== threadId) void read()
+  }, [threadId, read])
+  const awaitCommands = useCallback(() => {
+    const latest = latestRequest.current
+    const isReusable = latest?.threadId === threadId && !latest.hasFailed
+    return isReusable ? latest.commands : read()
+  }, [threadId, read])
+
+  const currentRequest = request?.threadId === threadId ? request : null
+  const { value, error } = useLoaded(currentRequest, commandsOf)
+  const isLoading = currentRequest !== null && value === undefined && !error
+  return { commands: value ?? NO_COMMANDS, isLoading, requestCommands, awaitCommands }
+}
+
 /** `/name args` naming a listed command, as that command's call; null for any other text. */
 function commandCallOf(text: string, commands: PiCommand[]): { name: string; args: string; source: PiCommand["source"] } | null {
   const match = /^\/(\S+)\s*([\s\S]*)$/.exec(text.trim())
@@ -257,8 +298,7 @@ export function ThreadView({
   const actions = useThreadActions(threadId)
   const harnesses = useHarnesses()
   const secrets = useThreadSecrets(threadId)
-  // Undefined until read or when the read failed
-  const readCommands = useLoaded(threadId, loadCommands).value
+  const { commands, isLoading: areCommandsLoading, requestCommands, awaitCommands } = useThreadCommands(threadId)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [returned, setReturned] = useState<PiInsertion | null>(null)
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
@@ -337,9 +377,13 @@ export function ThreadView({
   /** Send `text` as the command or message it is; false when it was refused. */
   const sendPrompt = async (text: string, images: OutgoingImage[], mode: PiSubmit["mode"]): Promise<boolean> => {
     const hasImages = images.length > 0
-    const needsReadCommands = hasImages && text.startsWith("/")
-    const commands = readCommands ?? (needsReadCommands ? await loadCommands(threadId) : NO_COMMANDS)
-    const commandCall = commandCallOf(text, commands)
+    const isSlashText = text.trim().startsWith("/")
+    // Without images an unreadable list leaves the text a message; with them it could name an extension command, which takes none
+    const listed = !isSlashText ? NO_COMMANDS : await awaitCommands().catch((reason: unknown) => {
+      if (hasImages) throw reason
+      return NO_COMMANDS
+    })
+    const commandCall = commandCallOf(text, listed)
     if (commandCall && !hasImages) {
       await actions.command(commandCall.name, commandCall.args)
       return true
@@ -467,7 +511,9 @@ export function ThreadView({
             files={files ?? { cwd }}
             running={isRunning}
             disabled={!isLoaded}
-            commands={readCommands ?? NO_COMMANDS}
+            commands={commands}
+            areCommandsLoading={areCommandsLoading}
+            onType={requestCommands}
             dialog={composerDialog(dialog)}
             pending={<PendingMessages threadId={threadId} held={followUps?.texts} onEdit={(message) => editTakenBack([message])} />}
             notices={notices}

@@ -11,11 +11,12 @@ Consumes:
 Provides:
 - Completion and tool event streams that end with `done`, or with `error` when the turn failed; long-lived change streams send neither
 - A client that leaves a completion or tool stream ends the model call and the tool behind it
-- Middleware that inflates gzip request bodies, gzips whole JSON and text answers from 1 KB for clients that accept it, and adds ETag and 304 to those that answer a GET
+- Middleware that inflates gzip request bodies, gzips whole JSON and text answers from 1 KB for clients that accept it, and adds ETag and 304 to those that answer a GET; a route's own weak ETag is kept in place of the body's
 - The one sandbox policy for user files served on the API origin, used by the file viewer, asset and share-link routes
 
 Invariants:
-- Streams, byte ranges and answers with their own ETag or encoding pass the middleware untouched
+- Streams, byte ranges and answers with their own strong ETag or encoding pass the middleware untouched
+- A route's weak ETag must stand for the content in any encoding, since the middleware gzips that body
 - An inflated request body is limited to 512 MB, since a few KB of gzip could otherwise expand without limit
 
 Facts:
@@ -77,7 +78,7 @@ Facts:
 | [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:99-101` |
 | [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event. | `src/backend/http_plumbing.py:77-85` |
 | [`REVALIDATE`](#interface-REVALIDATE) | constant | ×1 | ×2 |  | `src/backend/http_plumbing.py:105` |
-| [`TransferMiddleware`](#interface-TransferMiddleware) | class | ×1 | ×1 | Inflate gzip request bodies, validate and gzip whole JSON/text responses. | `src/backend/http_plumbing.py:189-249` |
+| [`TransferMiddleware`](#interface-TransferMiddleware) | class | ×1 | ×1 | Inflate gzip request bodies, validate and gzip whole JSON/text responses. | `src/backend/http_plumbing.py:190-250` |
 | [`decode_image`](#interface-decode_image) | function | ×1 | ×1 | Decode a raw or `data:image/...;base64,` string to bytes. | `src/backend/http_plumbing.py:39-46` |
 | [`not_modified`](#interface-not_modified) | function | ×1 | ×2 | A 304 carrying *etag* and *cache_control* when `If-None-Match` lists *etag* (weak comparison), else None. | `src/backend/http_plumbing.py:123-127` |
 | [`sse_tool_event_stream`](#interface-sse_tool_event_stream) | function | ×1 | ×1 | Forward a tool-loop event stream. `token` data stays raw text, everything else is JSON. | `src/backend/http_plumbing.py:88-96` |
@@ -136,7 +137,7 @@ REVALIDATE
 
 <a id="interface-TransferMiddleware"></a>
 
-**`TransferMiddleware`** · `src/backend/http_plumbing.py:189-249` · class · ×1 files · ×1 uses
+**`TransferMiddleware`** · `src/backend/http_plumbing.py:190-250` · class · ×1 files · ×1 uses
 
 ```python
 class TransferMiddleware
@@ -145,9 +146,9 @@ class TransferMiddleware
 Inflate gzip request bodies, validate and gzip whole JSON/text responses.
 
 - ``Content-Encoding: gzip`` request bodies (large JSON the frontend sends, e.g. chat saves) reach routes inflated
-- GET: weak ETag of the body plus ``private, no-cache``, a matching ``If-None-Match`` gets 304 without the body
+- GET: the route's weak ETag, else one of the body, plus ``private, no-cache``, a matching ``If-None-Match`` gets 304 without it
 - Gzip when the client accepts it and the body has at least ``_GZIP_MIN_BYTES``
-- Streamed bodies (SSE, proxies, files), ranges and responses with their own ETag or encoding pass through
+- Streamed bodies (SSE, proxies, files), ranges and responses with their own strong ETag or encoding pass through
 
 <a id="interface-decode_image"></a>
 

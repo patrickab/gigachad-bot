@@ -14,6 +14,11 @@ describe("sourceBlocks", () => {
     const toggle = "<details>\n<summary>S</summary>\n\nbody\n\n- x\n\n</details>"
     expect(texts(`a\n\n${toggle}\n\nb`)).toEqual(["a", toggle, "b"])
   })
+  it("keeps the blocks of an unchanged source and parses a changed one", () => {
+    const kept = sourceBlocks("a\n\nb")
+    expect(sourceBlocks("a\n\nb")).toBe(kept)
+    expect(texts("a\n\nlonger")).toEqual(["a", "longer"])
+  })
   it("offers nothing where positions are not exact", () => {
     expect(sourceBlocks("a\n\n\\[x\\]")).toEqual([])
   })

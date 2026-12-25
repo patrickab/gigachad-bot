@@ -32,7 +32,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`__init__.py`](routes/__init__.py.md)                 | Empty package marker that makes the route modules importable as backend.routes. |
 | [`architecture.py`](routes/architecture.py.md)         | HTTP API to read and edit a project's software architecture diagrams, written in the LikeC4 language. |
 | [`assets.py`](routes/assets.py.md)                     | Serves the bytes of a user's stored binary files, such as images, by their storage path. |
-| [`canvases.py`](routes/canvases.py.md)                 | HTTP and live-stream API for collaborative canvases: submit edits, read a snapshot, follow new edits. |
+| [`canvases.py`](routes/canvases.py.md)                 | HTTP and WebSocket API for collaborative canvases: submit edits, read a snapshot, follow new edits. |
 | [`chat.py`](routes/chat.py.md)                         | Streams one reply of the app's plain model chat, with or without the built-in tools. |
 | [`config.py`](routes/config.py.md)                     | Tells the browser its model defaults and allowed host features, and reads or changes the user's settings. |
 | [`decisions.py`](routes/decisions.py.md)               | HTTP API for questions agents ask the user and for decisions agents took on the user's behalf. |

@@ -1,7 +1,9 @@
 // Tests of the cards Pi's custom messages show in a transcript: each reached through its registered renderer, then card by card.
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { renderHarnessItem, type HarnessItem } from "@/features/threads/renderers"
+import { useFactoryRead } from "@/hooks/useFactoryRead"
+import { FACTORY_VIEWS } from "@/lib/client"
 import "../BrainstormDiffNotice"
 import "../FactoryNotices"
 import { isSilentShellNotice } from "../ShellNotices"
@@ -190,6 +192,16 @@ describe("factory notices", () => {
       expect(await screen.findByText("answered: use the old route")).toBeTruthy()
       expect(callFactory).toHaveBeenCalledWith("waves.message", { id: "abcd1234", text: "use the old route" })
       expect(screen.queryByRole("textbox", { name: "Answer" })).toBeNull()
+    })
+
+    it("reads the shown waves again, without waiting for a notice", async () => {
+      callFactory.mockResolvedValue({ waveRows: [], activeAgents: [], cost: null, brainstormRef: null })
+      const waveReads = () => callFactory.mock.calls.filter(([action]) => action === "waves.list").length
+      const reader = renderHook(() => useFactoryRead(FACTORY_VIEWS.sessionWork.waves("session-1")))
+      await waitFor(() => expect(reader.result.current.answer).toBeDefined())
+      showCard(QUESTION_CARD)
+      answer("use the old route")
+      await waitFor(() => expect(waveReads()).toBe(2))
     })
 
     it("keeps the text and shows the error when sending fails", async () => {

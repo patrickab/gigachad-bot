@@ -185,15 +185,11 @@ if ! command -v node >/dev/null; then
     printf 'error: node is not on PATH (%s); the C4 service cannot start\n' "$PATH" >&2
     exit 1
 fi
-# Production runs npm ci on every start, so a restart never runs stale or drifted packages. Development reinstalls
-# only when package.json, the lock or .npmrc changed (install_deps.py), as npm ci rewrites node_modules each time.
-# --prefer-offline serves integrity-checked tarballs from the cache, so restarts rarely need the network.
+# Reinstalls only when package.json, the lock or .npmrc changed (install_deps.py), as npm ci rewrites node_modules each
+# time; production never repairs a lock. --prefer-offline serves integrity-checked tarballs from the cache, so an
+# install rarely needs the network.
 printf 'Installing C4 service dependencies\n'
-if [[ "$profile" == development ]]; then
-    python3 "$root_dir/src/backend/install_deps.py" npm "$root_dir/src/c4"
-else
-    npm ci --prefix "$root_dir/src/c4" --ignore-scripts --prefer-offline --no-audit --no-fund
-fi
+python3 "$root_dir/src/backend/install_deps.py" npm "$root_dir/src/c4"
 
 # The C4 service parses and edits LikeC4 sources for the architecture routes.
 # Loopback only, stateless, owned by this script's lifetime.

@@ -32,7 +32,7 @@ from lib.factory_preview import (
     DATABASE_CONNECT_TIMEOUT_SECONDS,
     REVIEW_KEY_PREFIX,
     _admin,
-    _locked,
+    _preview_lock,
     _readable_state,
     _state_root,
     _task_directory,
@@ -149,7 +149,7 @@ def _drop_preview(key: str, database: str) -> None:
     """Stop the preview under state key *key*, then remove its *database* and directory where no state named them."""
     with contextlib.suppress(ValueError):  # an undecodable or unparsable state names no process to end: removed below
         stop_preview(key)
-    with _locked():
+    with _preview_lock(key):
         was_started_again = _readable_state(key) is not None
         if was_started_again:  # by a start that waited for the lock: only its state knows the processes to end
             return

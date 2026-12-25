@@ -8,6 +8,8 @@
 // - UI-only parts render through their tool's renderer (`renderUiPart`); an unregistered one shows its content as text
 // - Importing this module registers the Pi item renderers (factory, btw, brainstorm diff, subagents, video),
 //   the `factory`, memory and `codemode` tool rows, the `shell` part of a `!`/`!!` run and the row of a `/files` open (`openFile.tsx`)
+// - A finished call's run is one object per item: thread items are replaced, never mutated, and a tool row's memo compares
+//   runs by identity
 // - A tool call's nested calls (a codemode script's calls) show inside its one row, never as items or in the activity counts
 // - Folded context (`FoldedContext.tsx`, `contextFolded` items of any harness): a closed fold hides its turns and stands in for
 //   them as one row before the next shown turn; a search revealing a hidden turn opens the folds over it
@@ -152,14 +154,20 @@ function toolCallOf(item: ToolCallItem): ToolCall {
   return item.nestedCalls ? { ...call, nestedCalls: item.nestedCalls } : call
 }
 
+const finishedRuns = new WeakMap<ToolCallItem, ToolRun>()
+
 function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefined {
   if (!item.result) {
     const output = item.liveOutput === undefined ? undefined : { content: [{ type: "text" as const, text: item.liveOutput }] }
     return isTurnRunning ? { result: output, isError: false, running: true, ...(item.startedAt !== undefined && { startedAt: item.startedAt }) } : undefined
   }
+  const knownRun = finishedRuns.get(item)
+  if (knownRun) return knownRun
   const { content, diff, card, durationMs, isError } = item.result
   const result = { content: [{ type: "text" as const, text: content }], details: { diff, card } }
-  return { result, isError, running: false, ...(durationMs !== undefined && { durationMs }) }
+  const run = { result, isError, running: false, ...(durationMs !== undefined && { durationMs }) }
+  finishedRuns.set(item, run)
+  return run
 }
 
 /** A background session that ended well stays out of the transcript, as in the Pi tab. */

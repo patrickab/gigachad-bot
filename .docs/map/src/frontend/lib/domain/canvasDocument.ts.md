@@ -85,7 +85,7 @@ Facts:
 | [`AttachmentPatch`](#interface-AttachmentPatch) | type | ×2 | ×3 | Fields a placed attachment window may change. | `src/frontend/lib/domain/canvasDocument.ts:65` |
 | [`CANVAS_ASPECT`](#interface-CANVAS_ASPECT) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:11` |
 | [`CANVAS_COLLECTIONS`](#interface-CANVAS_COLLECTIONS) | constant | ×2 | ×3 | The document's id-keyed entity arrays. Order is the order mutations are derived in. | `src/frontend/lib/domain/canvasDocument.ts:90` |
-| [`CanvasAcceptedBatch`](#interface-CanvasAcceptedBatch) | interface | ×2 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:119-123` |
+| [`CanvasAcceptedBatch`](#interface-CanvasAcceptedBatch) | interface | ×2 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:119-123` |
 | [`CanvasText`](#interface-CanvasText) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:67-76` |
 | [`applyCanvasMutations`](#interface-applyCanvasMutations) | function | ×2 | ×4 | Apply upserts and deletes in order to a copy of `document`, touching only affected collections. | `src/frontend/lib/domain/canvasDocument.ts:132-148` |
 | [`diffEntities`](#interface-diffEntities) | function | ×2 | ×2 | Per-entity delta between two id-keyed lists. Unchanged references and entities `same` calls equal are ignored. Upserts… | `src/frontend/lib/domain/canvasDocument.ts:277-294` |
@@ -234,7 +234,7 @@ The document's id-keyed entity arrays. Order is the order mutations are derived 
 
 <a id="interface-CanvasAcceptedBatch"></a>
 
-**`CanvasAcceptedBatch`** · `src/frontend/lib/domain/canvasDocument.ts:119-123` · interface · ×2 files · ×5 uses
+**`CanvasAcceptedBatch`** · `src/frontend/lib/domain/canvasDocument.ts:119-123` · interface · ×2 files · ×6 uses
 
 ```ts
 export interface CanvasAcceptedBatch

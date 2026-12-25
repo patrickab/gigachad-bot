@@ -24,9 +24,10 @@ Invariants:
 - A chat upload is deleted only when no stored chat, or on removing one attachment no other chat, shows it
 
 State:
-- Hashes of host files per instance, renewed when size or modification time changes
+- Hashes of host files in a process-wide memory of bounded size, keyed by path, modification time and size; failed reads are not remembered
 
 Facts:
+- A host file rewritten with the same size and modification time keeps its old hash until the process restarts or the entry is evicted
 - An upload is matched to the chats showing it by chat id and file name, not by project: attachment URLs keep the project slug and server of upload time
 - While any stored chat is unreadable no chat upload is deleted, and an attachment without an upload URL or `vaultPath` keeps every upload of its file name
 - Deleting one attachment ignores the one chat the upload belongs to, because that chat is saved without the attachment only later
@@ -77,18 +78,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`References`](#interface-References) | class | ×5 | ×8 | One user's references, and the release of derived data nothing uses any more. | `src/lib/references.py:291-513` |
-| [`Released`](#interface-Released) | class | ×5 | ×17 | What a delete let go of, cleaned up by `References.release` once the delete committed. | `src/lib/references.py:177-197` |
-| [`is_project_document`](#interface-is_project_document) | function | ×3 | ×4 |  | `src/lib/references.py:149-151` |
-| [`annotation_canvas`](#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:159-173` |
-| [`canvas_meta`](#interface-canvas_meta) | function | ×1 | ×1 | The meta stored beside a canvas: its references. | `src/lib/references.py:97-99` |
-| [`canvas_refs`](#interface-canvas_refs) | function | ×0 | ×0 | Paths the frames and attachments of a parsed canvas point at, nested inline canvases included. | `src/lib/references.py:78-94` |
+| [`References`](#interface-References) | class | ×5 | ×8 | One user's references, and the release of derived data nothing uses any more. | `src/lib/references.py:299-510` |
+| [`Released`](#interface-Released) | class | ×5 | ×17 | What a delete let go of, cleaned up by `References.release` once the delete committed. | `src/lib/references.py:185-205` |
+| [`is_project_document`](#interface-is_project_document) | function | ×3 | ×4 |  | `src/lib/references.py:157-159` |
+| [`annotation_canvas`](#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:167-181` |
+| [`canvas_meta`](#interface-canvas_meta) | function | ×1 | ×1 | The meta stored beside a canvas: its references. | `src/lib/references.py:105-107` |
+| [`canvas_refs`](#interface-canvas_refs) | function | ×0 | ×0 | Paths the frames and attachments of a parsed canvas point at, nested inline canvases included. | `src/lib/references.py:86-102` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/references.py:70` |
-| [`main`](#interface-main) | function | ×0 | ×0 | Print, per user, the derived data and uploads no stored item uses any more, with their sizes. | `src/lib/references.py:526-543` |
+| [`main`](#interface-main) | function | ×0 | ×0 | Print, per user, the derived data and uploads no stored item uses any more, with their sizes. | `src/lib/references.py:523-540` |
 
 <a id="interface-References"></a>
 
-**`References`** · `src/lib/references.py:291-513` · class · ×5 files · ×8 uses
+**`References`** · `src/lib/references.py:299-510` · class · ×5 files · ×8 uses
 
 ```python
 class References
@@ -98,7 +99,7 @@ One user's references, and the release of derived data nothing uses any more.
 
 <a id="interface-Released"></a>
 
-**`Released`** · `src/lib/references.py:177-197` · class · ×5 files · ×17 uses
+**`Released`** · `src/lib/references.py:185-205` · class · ×5 files · ×17 uses
 
 ```python
 class Released
@@ -114,7 +115,7 @@ What a delete let go of, cleaned up by `References.release` once the delete comm
 
 <a id="interface-is_project_document"></a>
 
-**`is_project_document`** · `src/lib/references.py:149-151` · function · ×3 files · ×4 uses
+**`is_project_document`** · `src/lib/references.py:157-159` · function · ×3 files · ×4 uses
 
 ```python
 def is_project_document(key: str) -> bool
@@ -122,7 +123,7 @@ def is_project_document(key: str) -> bool
 
 <a id="interface-annotation_canvas"></a>
 
-**`annotation_canvas`** · `src/lib/references.py:159-173` · function · ×1 files · ×1 uses
+**`annotation_canvas`** · `src/lib/references.py:167-181` · function · ×1 files · ×1 uses
 
 ```python
 def annotation_canvas(docs: DataStore, sha256: str, host: str | None = None) -> str
@@ -132,7 +133,7 @@ The annotation canvas key of the PDF with *sha256*, created empty on first use, 
 
 <a id="interface-canvas_meta"></a>
 
-**`canvas_meta`** · `src/lib/references.py:97-99` · function · ×1 files · ×1 uses
+**`canvas_meta`** · `src/lib/references.py:105-107` · function · ×1 files · ×1 uses
 
 ```python
 def canvas_meta(document: object) -> Meta
@@ -142,7 +143,7 @@ The meta stored beside a canvas: its references.
 
 <a id="interface-canvas_refs"></a>
 
-**`canvas_refs`** · `src/lib/references.py:78-94` · function · ×0 files · ×0 uses
+**`canvas_refs`** · `src/lib/references.py:86-102` · function · ×0 files · ×0 uses
 
 ```python
 def canvas_refs(document: object) -> list[str]
@@ -160,7 +161,7 @@ log
 
 <a id="interface-main"></a>
 
-**`main`** · `src/lib/references.py:526-543` · function · ×0 files · ×0 uses
+**`main`** · `src/lib/references.py:523-540` · function · ×0 files · ×0 uses
 
 ```python
 def main() -> None

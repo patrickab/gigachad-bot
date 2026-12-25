@@ -11,7 +11,7 @@
 // - A read superseded by a newer one (also after `origin` changed) is ignored
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useCallback, useRef, useState, type KeyboardEvent } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useTabActive } from "@/contexts/TabContext"
 import { useNowMs } from "@/hooks/useNowMs"
@@ -33,13 +33,13 @@ export function useDecidedForYou(origin: string | null, isShown: boolean): {
 } {
   const [entries, setEntries] = useState<readonly DecidedEntry[]>(NO_ENTRIES)
   const [readError, setReadError] = useState<string | null>(null)
-  const isMounted = useRef(true)
   const latestRead = useRef(0)
+  const isTabActive = useTabActive()
   const refresh = useCallback(() => {
     const read = ++latestRead.current
-    const isCurrent = () => isMounted.current && read === latestRead.current
+    const isCurrent = () => read === latestRead.current
     // Started inside a promise so even a synchronous failure counts as a failed read
-    Promise.resolve().then(() => listDecided(origin)).then(
+    return Promise.resolve().then(() => listDecided(origin)).then(
       (decided) => {
         if (!isCurrent()) return
         setEntries(decided)
@@ -48,12 +48,7 @@ export function useDecidedForYou(origin: string | null, isShown: boolean): {
       (failure) => isCurrent() && setReadError(describeError(failure)),
     )
   }, [origin])
-  useEffect(() => {
-    isMounted.current = true
-    return () => { isMounted.current = false }
-  }, [])
-  const isTabActive = useTabActive()
-  usePolling(refresh, { intervalMs: DECIDED_POLL_MS, active: isShown && isTabActive, restartKey: origin ?? "" })
+  usePolling(refresh, { intervalMs: DECIDED_POLL_MS, active: isTabActive && isShown, restartKey: origin ?? "" })
   return { entries, readError, refresh }
 }
 

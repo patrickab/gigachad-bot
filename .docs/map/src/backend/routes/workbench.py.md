@@ -62,7 +62,6 @@ Facts:
 - [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
 - [`src/lib/latex.py`](../../lib/latex.py.md)
 - [`src/lib/latex_templates.py`](../../lib/latex_templates.py.md)
-- [`src/lib/pi_session_files.py`](../../lib/pi_session_files.py.md)
 - [`src/lib/project_store.py`](../../lib/project_store.py.md)
 - [`src/lib/references.py`](../../lib/references.py.md)
 - [`src/lib/storage_namespace.py`](../../lib/storage_namespace.py.md)
@@ -94,9 +93,9 @@ Facts:
 | [`Promotion`](#interface-Promotion) | class | ×0 | ×0 | The LaTeX file `path` of project `slug` becomes a project folder. | `src/backend/routes/workbench.py:91-95` |
 | [`StoredImage`](#interface-StoredImage) | class | ×0 | ×0 | Where a pasted image went, its path relative to the folder it is stored under (the project folder for LaTeX) and the… | `src/backend/routes/workbench.py:102-109` |
 | [`ThreadNotice`](#interface-ThreadNotice) | class | ×0 | ×0 | The thread `thread_id` of the absolute file `path` was told where the file is now. | `src/backend/routes/workbench.py:120-124` |
-| [`get_chats`](#interface-get_chats) | function | ×0 | ×0 | The threads linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`) that the user… | `src/backend/routes/workbench.py:533-548` |
-| [`post_chat`](#interface-post_chat) | function | ×0 | ×0 | Open the chat of `path` and make its thread the file's active one (`ChatTarget`, `_chat`). | `src/backend/routes/workbench.py:485-529` |
-| [`post_chat_informed`](#interface-post_chat_informed) | function | ×0 | ×0 | The thread `thread_id` knows where the file `path` is now, so its messages stop naming it. | `src/backend/routes/workbench.py:552-554` |
+| [`get_chats`](#interface-get_chats) | function | ×0 | ×0 | The threads linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`) that the user… | `src/backend/routes/workbench.py:529-544` |
+| [`post_chat`](#interface-post_chat) | function | ×0 | ×0 | Open the chat of `path` and make its thread the file's active one (`ChatTarget`, `_chat`). | `src/backend/routes/workbench.py:481-525` |
+| [`post_chat_informed`](#interface-post_chat_informed) | function | ×0 | ×0 | The thread `thread_id` knows where the file `path` is now, so its messages stop naming it. | `src/backend/routes/workbench.py:548-550` |
 | [`post_create`](#interface-post_create) | function | ×0 | ×0 | Create the document `name` of project `slug` in its workbench folder and list it in the project's files. | `src/backend/routes/workbench.py:225-257` |
 | [`post_image`](#interface-post_image) | function | ×0 | ×0 | Store the PNG `file` pasted into the workbench file `path` as `imgs/img-&lt;YYYYMMDD-HHMMSS>.png` and say how to reference… | `src/backend/routes/workbench.py:285-320` |
 | [`post_prepare`](#interface-post_prepare) | function | ×0 | ×0 | The disk file to open for `path`: an absolute file resolved in place, a stored project document moved into its… | `src/backend/routes/workbench.py:177-221` |
@@ -239,7 +238,7 @@ The thread `thread_id` of the absolute file `path` was told where the file is no
 
 <a id="interface-get_chats"></a>
 
-**`get_chats`** · `src/backend/routes/workbench.py:533-548` · function · ×0 files · ×0 uses
+**`get_chats`** · `src/backend/routes/workbench.py:529-544` · function · ×0 files · ×0 uses
 
 ```python
 async def get_chats(
@@ -256,7 +255,7 @@ user owns and the engine still has, linked Pi sessions as their imported threads
 
 <a id="interface-post_chat"></a>
 
-**`post_chat`** · `src/backend/routes/workbench.py:485-529` · function · ×0 files · ×0 uses
+**`post_chat`** · `src/backend/routes/workbench.py:481-525` · function · ×0 files · ×0 uses
 
 ```python
 async def post_chat(
@@ -282,7 +281,7 @@ Open the chat of `path` and make its thread the file's active one (`ChatTarget`,
 
 <a id="interface-post_chat_informed"></a>
 
-**`post_chat_informed`** · `src/backend/routes/workbench.py:552-554` · function · ×0 files · ×0 uses
+**`post_chat_informed`** · `src/backend/routes/workbench.py:548-550` · function · ×0 files · ×0 uses
 
 ```python
 def post_chat_informed(body: ThreadNotice, docs: Annotated[DataStore, Depends(get_document_store)]) -> LinkedSession

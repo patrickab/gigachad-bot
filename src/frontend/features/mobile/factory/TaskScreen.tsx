@@ -9,11 +9,10 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { shownState, taskRevision, taskStatusLine, taskTone } from "@/features/factory/states"
+import { taskRevision, taskStatusLine, taskTone } from "@/features/factory/states"
 import { taskBrief } from "@/features/factory/taskBrief"
 import { useTaskReview } from "@/features/factory/taskReview"
 import { useFactoryTask, useFactoryTasks, useTaskLastMessage } from "@/features/factory/useFactoryTasks"
-import { useTaskDiff } from "@/features/factory/useTaskDiff"
 import { useTaskSession } from "@/features/factory/useTaskSession"
 import { useTaskTimeline } from "@/features/factory/useTaskTimeline"
 import { callFactory } from "@/lib/client"
@@ -41,9 +40,6 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   const revision = taskRevision(task)
   const isRunning = task?.running ?? false
   const timeline = useTaskTimeline(taskId, revision, isRunning)
-  const diff = useTaskDiff(taskId, timeline.entries.length, task !== undefined && task.state !== null)
-  const canMessage = task?.actions.includes("tasks.message") ?? false
-  const review = useTaskReview(taskId, task && shownState(task), canMessage, diff.files)
   const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, revision)
   const handoff = isRunning ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane | null>(null)
@@ -52,6 +48,8 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   const [error, setError] = useState<string | null>(null)
   // A finished task opens on its outcome, a running one on what its agent does
   const pane: TaskPane = chosen === null || (chosen === "handoff" && !handoff) ? (handoff ? "handoff" : "session") : chosen
+  const { diff, review } = useTaskReview(taskId, task, timeline.entries.length, pane === "changes", refresh)
+  const canMessage = task?.actions.includes("tasks.message") ?? false
 
   const closeMenu = () => { setMenuOpen(false); setConfirmsCancel(false) }
   const run = async (command: "retry" | "cancel") => {
@@ -87,7 +85,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
         {!task ? (isRead && lastMessageError ? <EmptyNote>This task is no longer listed</EmptyNote> : !shownError && <LoadingPlaceholder />)
           : pane === "session" ? <TaskSessionPane key={task.sessionId} sessionId={task.sessionId} revision={revision} isRunning={isRunning} />
           : <div className="min-h-0 flex-1 overflow-y-auto">
-            {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={canMessage} />
+            {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={review.canSend} />
               : <article className="px-4 pb-6 text-sm">{pane === "brief" ? <LaTeXMarkdown content={taskBrief(task, lastMessage, timeline.entries)} /> : handoff ? <LaTeXMarkdown content={handoff} /> : <EmptyNote>No handoff</EmptyNote>}</article>}
           </div>}
         {canMessage && pane !== "changes" && (

@@ -189,27 +189,19 @@ class FakeConfigs:
 
 
 class FakeImports:
-    """`ThreadImports` in memory, by session file; `configs` is the thread config store the routes get beside it."""
+    """`ThreadImports` in memory, by original session id; `configs` is the thread config store the routes get beside it."""
 
     def __init__(self) -> None:
-        self.records: dict[Path, ImportedThread] = {}
+        self.records: dict[str, ImportedThread] = {}
         self.configs = FakeConfigs()
 
-    def by_path(self, path: Path) -> ImportedThread | None:
-        return self.records.get(path)
+    def of_originals(self, session_ids) -> list[tuple[str, ImportedThread]]:
+        return [(session_id, self.records[session_id]) for session_id in session_ids if session_id in self.records]
 
 
 @pytest.fixture
 def imports():
     return FakeImports()
-
-
-@pytest.fixture
-def pi_sessions(monkeypatch):
-    """The Pi session file lookup: Pi session id -> session file."""
-    sessions: dict[str, Path] = {}
-    monkeypatch.setattr(pi_session_files, "find_session_file", lambda session_id, roots: sessions.get(session_id))
-    return sessions
 
 
 @pytest.fixture
@@ -235,7 +227,7 @@ def _overrides(root, vault, docs, assets, owners, imports, *, has_host_access=Tr
 
 
 @pytest.fixture
-def client(root, vault, docs, assets, documents, owners, imports, pi_sessions):
+def client(root, vault, docs, assets, documents, owners, imports):
     return route_client(workbench_route.router, overrides=_overrides(root, vault, docs, assets, owners, imports))
 
 
@@ -483,13 +475,28 @@ def test_a_thread_told_the_new_path_stops_owing_it(client, root, docs):
 # Pi sessions linked before chats were threads
 
 
-def test_a_linked_pi_session_with_a_recorded_import_opens_as_its_imported_thread(
-    client, fake, owners, imports, pi_sessions, root, docs, tmp_path
+def test_a_file_chat_lists_owned_and_imported_threads_without_searching_session_folders(
+    client, fake, owners, imports, root, docs, monkeypatch
 ):
     file = _markdown(root)
-    session_file = tmp_path / "sessions" / "old.jsonl"
-    pi_sessions["pi-old"] = session_file
-    imports.records[session_file] = ImportedThread("imported-old", "pi", session_file, True, None)
+    searched = []
+    monkeypatch.setattr(pi_session_files, "find_session_file", lambda session_id, roots: searched.append(session_id))
+    imports.records["pi-old"] = ImportedThread("imported-old", "pi", Path("/sessions/2026_pi-old.jsonl"), True, None)
+    for thread_id in ("mine", "imported-old"):
+        owners.register(thread_id)
+        fake.add(thread_id)
+    _seeded(docs, {str(file): {"active": "mine", "sessions": ["mine", "pi-old", "pi-unknown"]}})
+
+    listed = client.get("/api/workbench/chats", params={"path": str(file)}).json()
+
+    assert [thread["threadId"] for thread in listed["threads"]] == ["mine", "imported-old"]
+    assert listed["link"]["session_ids"] == ["mine", "imported-old", "pi-unknown"]
+    assert searched == []
+
+
+def test_a_linked_pi_session_with_a_recorded_import_opens_as_its_imported_thread(client, fake, owners, imports, root, docs):
+    file = _markdown(root)
+    imports.records["pi-old"] = ImportedThread("imported-old", "pi", Path("/sessions/2026_pi-old.jsonl"), True, None)
     owners.register("imported-old")
     fake.add("imported-old")
     _seeded(docs, {str(file): {"active": "pi-old", "sessions": ["pi-old"], "moved": ["pi-old"]}})
@@ -507,10 +514,9 @@ def test_a_linked_pi_session_with_a_recorded_import_opens_as_its_imported_thread
 
 
 def test_a_linked_pi_session_without_a_recorded_import_is_not_listed_and_replaced_when_active(
-    client, fake, owners, imports, pi_sessions, root, docs, tmp_path
+    client, fake, owners, root, docs
 ):
     file = _markdown(root)
-    pi_sessions["pi-unrecorded"] = tmp_path / "sessions" / "unrecorded.jsonl"
     _seeded(docs, {str(file): {"active": "pi-unrecorded", "sessions": ["pi-unrecorded"]}})
 
     listed = client.get("/api/workbench/chats", params={"path": str(file)}).json()

@@ -2,7 +2,7 @@
 
 The background service that runs Pi agent sessions and serves them to applications over a local socket.
 
-Pi is a coding agent whose running sessions each have a Pi process. This service owns those processes in a detached process of its own, so sessions keep running when the application that started them goes away, unless a stop of that application's systemd unit ends all the unit's processes, and a client that reconnects with the cursor of its last event gets the stored events it missed. The harness-bridge client for Pi launches it and calls its methods; a second service for the same state directory gives way to the one that owns it, until that one's shutdown is complete.
+Pi is a coding agent whose running sessions each have a Pi process. This service owns those processes in a detached process of its own, so sessions keep running when the application that started them goes away, unless a stop of that application's systemd unit ends all the unit's processes, and a client that reconnects with the cursor of its last event gets the stored events it missed, or `cursor_expired` when the cursor is from before a removal of idle session logs. The harness-bridge client for Pi launches it and calls its methods; a second service for the same state directory gives way to the one that owns it, until that one's shutdown is complete.
 
 The server holds the shared basics (an event log on disk, a writer lock per session), and each feature, such as forking, search or side questions, is an operation group that registers its methods there. A message that starts a turn goes through turn control, which holds what the agent has not read yet, to the shared session state, which takes the writer lock, gets a Pi process and sends the turn; a steer read during a running turn goes from turn control straight to the Pi process; the live session turns Pi's event stream into transcript events, which the event log stores and replays. Conversations are read from Pi's session files, or from the live session while a turn runs, and the event log keeps their items as events too; agent setups, archive and pin marks, tool gates and the list of running turns are files in the state directory, while pending messages, open dialogs and unread injected context are held in memory and lost on a restart. After a crash of the service, `lifecycle.ts` ends the turns recorded as running before any client is answered; a turn whose start never reached the session file gets no end event.
 
@@ -102,7 +102,7 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 | [`DIALOG_METHODS`](service/dialogs.ts.md#interface-DIALOG_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operations of the same name; inputs `{ id }` and `{ requestId, answer }`. | `packages/harness-bridge/src/pi/service/dialogs.ts:43-46` |
 | [`DecideInput`](service/toolHooks.ts.md#interface-DecideInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:64` |
 | [`DeleteSessionInput`](service/sessionDeletion.ts.md#interface-DeleteSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessionDeletion.ts:24` |
-| [`EventScope`](service/eventLog.ts.md#interface-EventScope) | type | ×1 | ×4 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:38` |
+| [`EventScope`](service/eventLog.ts.md#interface-EventScope) | type | ×1 | ×4 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:45` |
 | [`FORK_METHODS`](service/fork.ts.md#interface-FORK_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/fork.ts:30-32` |
 | [`ForkInput`](service/fork.ts.md#interface-ForkInput) | type | ×1 | ×1 | Without `checkpoint` the fork is of the whole session. | `packages/harness-bridge/src/pi/service/fork.ts:35` |
 | [`IMAGE_METHODS`](service/images.ts.md#interface-IMAGE_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id }` (the `ImageId`). | `packages/harness-bridge/src/pi/service/images.ts:14-16` |
@@ -127,10 +127,10 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 | [`RunUsagePoll`](service/runUsage.ts.md#interface-RunUsagePoll) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/runUsage.ts:41-46` |
 | [`RunUsageQuery`](service/runUsage.ts.md#interface-RunUsageQuery) | type | ×1 | ×1 | `after`: the version of the last answer the caller read; without it the call answers at once. | `packages/harness-bridge/src/pi/service/runUsage.ts:36` |
 | [`RunUsageReport`](service/runUsage.ts.md#interface-RunUsageReport) | type | ×1 | ×1 | The latest usage update of a session's turns. | `packages/harness-bridge/src/pi/service/runUsage.ts:39` |
-| [`SEARCH_METHODS`](service/search.ts.md#interface-SEARCH_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/search.ts:35-37` |
+| [`SEARCH_METHODS`](service/search.ts.md#interface-SEARCH_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/search.ts:39-41` |
 | [`SESSION_DELETION_METHODS`](service/sessionDeletion.ts.md#interface-SESSION_DELETION_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/sessionDeletion.ts:20-22` |
 | [`SET_AGENT_METHODS`](service/setAgent.ts.md#interface-SET_AGENT_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, agent }`. | `packages/harness-bridge/src/pi/service/setAgent.ts:24-26` |
-| [`SearchInput`](service/search.ts.md#interface-SearchInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/search.ts:39` |
+| [`SearchInput`](service/search.ts.md#interface-SearchInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/search.ts:43` |
 | [`SendInput`](service/turnControl.ts.md#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:78-84` |
 | [`ServiceFrame`](service/protocol.ts.md#interface-ServiceFrame) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/protocol.ts:76-79` |
 | [`ServiceInfo`](service/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×4 |  | `packages/harness-bridge/src/pi/service/protocol.ts:52-60` |
@@ -264,7 +264,7 @@ export type DecideInput
 export type DeleteSessionInput
 ```
 
-**`EventScope`** · `packages/harness-bridge/src/pi/service/eventLog.ts:38` · type · ×1 files · ×4 uses
+**`EventScope`** · `packages/harness-bridge/src/pi/service/eventLog.ts:45` · type · ×1 files · ×4 uses
 
 ```ts
 export type EventScope
@@ -445,7 +445,7 @@ export type RunUsageReport
 
 The latest usage update of a session's turns.
 
-**`SEARCH_METHODS`** · `packages/harness-bridge/src/pi/service/search.ts:35-37` · constant · ×1 files · ×1 uses
+**`SEARCH_METHODS`** · `packages/harness-bridge/src/pi/service/search.ts:39-41` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SEARCH_METHODS
@@ -469,7 +469,7 @@ export const SET_AGENT_METHODS
 
 The service method of the `Engine` operation of the same name; input `{ id, agent }`.
 
-**`SearchInput`** · `packages/harness-bridge/src/pi/service/search.ts:39` · type · ×1 files · ×1 uses
+**`SearchInput`** · `packages/harness-bridge/src/pi/service/search.ts:43` · type · ×1 files · ×1 uses
 
 ```ts
 export type SearchInput

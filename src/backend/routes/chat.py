@@ -88,7 +88,6 @@ async def chat(
                     chat_id=req.chat_id,
                     sandbox_service=sandbox_service,
                     prompt_images=prompt_images,
-                    small_model=model_defaults["small_model"],
                     history=tuple(req.messages),
                     user_msg=req.user_msg,
                     img=img,

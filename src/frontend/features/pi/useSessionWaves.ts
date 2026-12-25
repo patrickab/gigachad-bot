@@ -8,15 +8,12 @@
 // - The stored answers are a cache bounded in count and size: an unbounded one filled `localStorage` until drafts and other
 //   state could no longer be stored
 import { useCallback, useEffect, useMemo } from "react"
-import type { WavesListPart } from "agent-factory/answers"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
+import { FACTORY_VIEWS, SESSION_WAVE_PARTS } from "@/lib/client"
 import { readStorage, removeStorageUnder, writeStorage } from "@/lib/storage"
 import type { FactoryAgentRow, FactoryWaveListParts, FactoryWaveRow } from "@/lib/domain/factory"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
-
-/** The parts of `waves.list` a session's readers show. */
-const SESSION_PARTS = ["waveRows", "activeAgents", "cost", "brainstormRef"] as const satisfies readonly WavesListPart[]
 
 /** The factory's part of a session's panel. */
 export interface SessionFactory {
@@ -51,7 +48,7 @@ function storedWaveList(sessionId: string): FactoryWaveListParts | null {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(storeKey(sessionId)) ?? "null")
     if (stored === null) return null
-    const parsed = parseFactoryAnswer("waves.list", stored, SESSION_PARTS)
+    const parsed = parseFactoryAnswer("waves.list", stored, SESSION_WAVE_PARTS)
     if (parsed.ok) return parsed.answer
     console.error(`Stored ${parsed.problem}`, stored)
     localStorage.removeItem(storeKey(sessionId))
@@ -108,7 +105,7 @@ const NO_AGENTS: FactoryAgentRow[] = []
  * - A failed read, or one the parser rejects, keeps the last answer and is reported in `error`
  */
 export function useSessionWaves(sessionId: string | null): SessionFactory {
-  const { answer, error, refresh: readAgain } = useFactoryRead("waves.list", sessionId === null ? null : { origin: sessionId, parts: SESSION_PARTS })
+  const { answer, error, refresh: readAgain } = useFactoryRead(sessionId === null ? null : FACTORY_VIEWS.sessionWork.waves(sessionId))
   const refresh = useCallback(() => { void readAgain() }, [readAgain])
   useEffect(() => {
     if (sessionId !== null && answer !== undefined) storeWaveListOnce(sessionId, answer)

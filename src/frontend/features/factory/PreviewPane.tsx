@@ -1,10 +1,12 @@
 // A factory task's preview: started on demand, polled until ready and shown in a frame.
+// - Reads through `usePolling`, so no read happens while the page is hidden
 "use client"
 
-import { useEffect, useState } from "react"
+import { useRef, useState } from "react"
 import { ExternalLink, Square } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
+import { usePolling } from "@/hooks/usePolling"
 import { getFactoryPreview, startFactoryPreview, stopFactoryPreview } from "@/lib/client"
 import type { FactoryPreview } from "@/lib/domain/factory"
 import { errorMessage } from "@/lib/utils"
@@ -25,46 +27,35 @@ function Centered({ children }: { children: React.ReactNode }) {
  */
 export function PreviewPane({ taskId }: { taskId: string }) {
   const [preview, setPreview] = useState<FactoryPreview | null>()
-  const [polls, setPolls] = useState(0)
   const [readError, setReadError] = useState("")
-  const start = useAsyncAction(async () => setPreview(await startFactoryPreview(taskId)), "Could not start the preview")
+  // `usePolling` reads as soon as polling begins, which would only repeat what a start just answered
+  const isStartAnswerFresh = useRef(false)
+  const start = useAsyncAction(async () => {
+    const answer = await startFactoryPreview(taskId)
+    isStartAnswerFresh.current = true
+    setPreview(answer)
+  }, "Could not start the preview")
   const stop = useAsyncAction(async () => setPreview(await stopFactoryPreview(taskId)), "Could not stop the preview")
-  const starting = preview?.state === "starting"
+  const isUnreadOrStarting = preview === undefined || preview?.state === "starting"
 
-  useEffect(() => {
-    let cancelled = false
-    getFactoryPreview(taskId).then(
-      (answer) => cancelled || setPreview(answer),
+  usePolling((signal) => {
+    if (isStartAnswerFresh.current) {
+      isStartAnswerFresh.current = false
+      return
+    }
+    return getFactoryPreview(taskId).then(
+      (answer) => {
+        if (signal.aborted) return
+        setPreview(answer)
+        setReadError("")
+      },
       (cause: unknown) => {
-        if (cancelled) return
-        setPreview(null)
+        if (signal.aborted) return
+        setPreview((known) => known ?? null)
         setReadError(errorMessage(cause, "Could not read the preview"))
       },
     )
-    return () => {
-      cancelled = true
-    }
-  }, [taskId])
-
-  // Each answer, or a failed read, counts as a poll and schedules the next one while the preview still starts
-  useEffect(() => {
-    if (!starting) return
-    let cancelled = false
-    const timer = setTimeout(() => {
-      getFactoryPreview(taskId).then(
-        (answer) => {
-          if (cancelled) return
-          setPreview(answer)
-          setReadError("")
-        },
-        (cause: unknown) => cancelled || setReadError(errorMessage(cause, "Could not read the preview")),
-      ).finally(() => cancelled || setPolls((count) => count + 1))
-    }, PREVIEW_POLL_MS)
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [taskId, starting, polls])
+  }, { intervalMs: PREVIEW_POLL_MS, active: isUnreadOrStarting })
 
   const error = start.error || stop.error || readError
   const startButton = <button type="button" disabled={start.pending} onClick={() => void start.run()} className={PRIMARY_BUTTON_CLASS}>Start preview</button>

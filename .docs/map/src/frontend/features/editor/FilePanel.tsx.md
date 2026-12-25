@@ -82,8 +82,8 @@ Facts:
 | [`PinnedPanel`](#interface-PinnedPanel) | function | ×7 | ×16 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:402-433` |
 | [`PanelLauncher`](#interface-PanelLauncher) | function | ×4 | ×4 | Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open;… | `src/frontend/features/editor/FilePanel.tsx:436-442` |
 | [`useOpenFile`](#interface-useOpenFile) | function | ×3 | ×3 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:108-110` |
+| [`usePanelTabShown`](#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:118-121` |
 | [`LOAD_MESSAGES`](#interface-LOAD_MESSAGES) | constant | ×2 | ×4 |  | `src/frontend/features/editor/FilePanel.tsx:444-449` |
-| [`usePanelTabShown`](#interface-usePanelTabShown) | function | ×2 | ×2 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:118-121` |
 | [`FilePanelProvider`](#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:137-221` |
 | [`FilePanelSlot`](#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:231-276` |
 | [`FilePanelToggle`](#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle opening the collapsed or empty file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:279-283` |
@@ -152,6 +152,16 @@ export function useOpenFile(): (path: string, line?: number) => void
 
 Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
 
+<a id="interface-usePanelTabShown"></a>
+
+**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:118-121` · function · ×3 files · ×3 uses
+
+```tsx
+export function usePanelTabShown(id: string): boolean
+```
+
+Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content asks here before it loads.
+
 <a id="interface-LOAD_MESSAGES"></a>
 
 **`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:444-449` · constant · ×2 files · ×4 uses
@@ -159,16 +169,6 @@ Open an absolute file path in this tab's file panel, at 1-based `line` when give
 ```tsx
 export const LOAD_MESSAGES: Record<FileLoadFailure, string>
 ```
-
-<a id="interface-usePanelTabShown"></a>
-
-**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:118-121` · function · ×2 files · ×2 uses
-
-```tsx
-export function usePanelTabShown(id: string): boolean
-```
-
-Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content asks here before it loads.
 
 <a id="interface-FilePanelProvider"></a>
 

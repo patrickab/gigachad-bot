@@ -3,8 +3,8 @@
 // - The repository is the user's last pick on this device; without one that of the newest session
 // - A task of a wave shows inside its wave only; it surfaces here while it waits
 // - Finished work grows without end: `FINISHED_PAGE` entries at a time
-// - Reads the default window of `tasks.list`; the whole history only once more finished tasks are asked for than it holds.
-//   Until then the finished count and the supervisor sessions span the window only
+// - Reads the current tasks (`useFactoryTasks`); the whole history only once more finished tasks are asked for than they hold
+//   (`useOlderTasks`). The finished count and the supervisor sessions span the tasks read
 "use client"
 
 import Link from "next/link"
@@ -74,10 +74,11 @@ export function FactoryHome() {
 }
 
 function RepoFactory({ repo }: { repo: string }) {
-  const { tasks, waves, error, isRead } = useFactoryTasks(repo)
+  const { tasks: currentTasks, waves, error, isRead } = useFactoryTasks(repo)
   const [finishedShown, setFinishedShown] = useState(FINISHED_PAGE)
   const [isHistoryWanted, setHistoryWanted] = useState(false)
-  const { olderTasks, isLoading: isLoadingOlder, error: olderError } = useOlderTasks(repo, tasks, isHistoryWanted)
+  const { olderTasks, isLoading: isLoadingOlder, error: olderError, refresh: refreshOlder } = useOlderTasks(repo, currentTasks, isHistoryWanted)
+  const tasks = [...currentTasks, ...olderTasks]
 
   const needsYou = tasks.filter((task) => WAITING_STATES.includes(shownState(task)))
   const working = tasks.filter((task) => task.wave === null && !needsYou.includes(task) && !FINISHED_STATES.includes(shownState(task)))
@@ -85,22 +86,23 @@ function RepoFactory({ repo }: { repo: string }) {
   const workingWaves = waves.filter((wave) => !wave.attention && !isWaveFinal(wave))
   const finished = [
     ...waves.filter(isWaveFinal).map((wave) => ({ key: wave.id, at: wave.merge?.at ?? wave.reviews.at(-1)?.at ?? "", row: <WaveRow wave={wave} /> })),
-    ...[...tasks, ...olderTasks].filter((task) => task.wave === null && FINISHED_STATES.includes(shownState(task))).map((task) => ({ key: task.id, at: task.at ?? task.createdAt, row: <TaskRow task={task} /> })),
+    ...tasks.filter((task) => task.wave === null && FINISHED_STATES.includes(shownState(task))).map((task) => ({ key: task.id, at: task.at ?? task.createdAt, row: <TaskRow task={task} /> })),
   ].sort((left, right) => right.at.localeCompare(left.at))
 
   if (!isRead && !error) return <LoadingPlaceholder />
   const waitingCount = waitingWaves.length + needsYou.length
   const workingCount = workingWaves.length + working.length
   // Only the history read tells whether there is older finished work
-  const hasMoreFinished = finished.length > finishedShown || !isHistoryWanted || isLoadingOlder
+  const hasMoreFinished = finished.length > finishedShown || !isHistoryWanted || isLoadingOlder || olderError !== null
   const showMoreFinished = () => {
     const nextShown = finishedShown + FINISHED_PAGE
     setFinishedShown(nextShown)
     if (nextShown > finished.length) setHistoryWanted(true)
+    if (olderError !== null) void refreshOlder()
   }
   return (
     <div className="pb-6">
-      <ErrorText className="px-4 py-2">{error ?? olderError}</ErrorText>
+      <ErrorText className="px-4 py-2">{error}</ErrorText>
       {waitingCount > 0 && <>
         <SectionHeading count={waitingCount}>Waiting</SectionHeading>
         {waitingWaves.map((wave) => <WaveRow key={wave.id} wave={wave} />)}
@@ -120,6 +122,7 @@ function RepoFactory({ repo }: { repo: string }) {
       <Supervisors tasks={tasks} />
       {finished.length > 0 && <SectionHeading count={finished.length}>Finished</SectionHeading>}
       {finished.slice(0, finishedShown).map(({ key, row }) => <div key={key}>{row}</div>)}
+      <ErrorText className="px-4 py-2">{olderError}</ErrorText>
       {hasMoreFinished && (
         <button type="button" disabled={isLoadingOlder} onClick={showMoreFinished} className="min-h-11 w-full text-sm text-ink-subtle active:bg-hover">
           {isLoadingOlder ? "Loading…" : finished.length > 0 ? "Show more" : "Show finished tasks"}
@@ -133,7 +136,7 @@ function LinkButton({ href }: { href: string }) {
   return <Link href={href} className={QUIET_BUTTON}><Plus className="h-4 w-4" aria-hidden="true" />New task</Link>
 }
 
-/** The agent sessions that started `tasks`, newest first. */
+/** The agent sessions that started any of `tasks`, newest first. */
 function Supervisors({ tasks }: { tasks: FactoryTask[] }) {
   const { rows } = useSessionRows()
   const statuses = useSessionStatuses(rows)

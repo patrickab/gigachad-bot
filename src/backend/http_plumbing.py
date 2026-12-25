@@ -142,7 +142,8 @@ def _is_transfer_optimizable(status: int, headers: Headers) -> bool:
         status == 200
         and content_type.startswith(_TRANSFER_TYPES)
         and not content_type.startswith("text/event-stream")
-        and "etag" not in headers
+        # A route's weak ETag stands for any encoding of the body, a strong one names its exact bytes
+        and headers.get("etag", "W/").startswith("W/")
         and "content-encoding" not in headers
     )
 
@@ -190,9 +191,9 @@ class TransferMiddleware:
     """Inflate gzip request bodies, validate and gzip whole JSON/text responses.
 
     - ``Content-Encoding: gzip`` request bodies (large JSON the frontend sends, e.g. chat saves) reach routes inflated
-    - GET: weak ETag of the body plus ``private, no-cache``, a matching ``If-None-Match`` gets 304 without the body
+    - GET: the route's weak ETag, else one of the body, plus ``private, no-cache``, a matching ``If-None-Match`` gets 304 without it
     - Gzip when the client accepts it and the body has at least ``_GZIP_MIN_BYTES``
-    - Streamed bodies (SSE, proxies, files), ranges and responses with their own ETag or encoding pass through
+    - Streamed bodies (SSE, proxies, files), ranges and responses with their own strong ETag or encoding pass through
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -232,7 +233,7 @@ class TransferMiddleware:
         headers = MutableHeaders(raw=start["headers"])
         headers.add_vary_header("Accept-Encoding")
         if method == "GET":
-            etag = await _off_loop_if_large(_body_etag, body)
+            etag = headers.get("etag") or await _off_loop_if_large(_body_etag, body)
             headers["ETag"] = etag
             headers.setdefault("Cache-Control", REVALIDATE)
             if etag_matches(request_headers.get("if-none-match"), etag):

@@ -6,7 +6,8 @@
 // - Prune: one `context_pruned` item (id = the record's id), `callIds` from `details.toolCallRefs[].toolCallId`,
 //   summary = the message content. Its details hold no character counts, so `freedTokens` is estimated from the
 //   outputs of the pruned calls' `tool_result` items before it minus the summary; null when one of those results is
-//   not among them
+//   not among them. A call id with several results counts the latest one; results are searched from the end, as
+//   pruned calls lie shortly before their record
 // - Fold: one `context_folded` item per fold of `details.folds` (an older record is one fold itself); the first takes
 //   the record's id, the n-th (n > 0) `<id>#fold-<n>`. Pi names a fold's range by turn numbers (its user messages
 //   on the branch, 1-based) and the times its first and last user messages were received. Resolution counts the
@@ -188,7 +189,7 @@ function prunedFreedTokens(
 ): FreedTokens {
   let prunedCharacters = 0;
   for (const callId of callIds) {
-    const result = precedingItems.find((item) => item.type === "tool_result" && item.callId === callId);
+    const result = precedingItems.findLast((item) => item.type === "tool_result" && item.callId === callId);
     if (result?.type !== "tool_result") return { freedTokens: null };
     prunedCharacters += result.output.length;
   }

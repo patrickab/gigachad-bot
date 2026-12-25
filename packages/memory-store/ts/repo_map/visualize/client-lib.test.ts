@@ -15,8 +15,8 @@ import { baseGraph, directoryNode, fileNode, withNodes } from "./client/test-fix
 
 test("summarizeGraph counts file nodes per state and takes the overview line from the root directory node", () => {
   const graph = withNodes([
-    { ...directoryNode("", null), state: "stale", summary: "The root overview." },
-    { ...directoryNode("src", null), state: "current" },
+    { ...directoryNode(""), state: "stale", summary: "The root overview." },
+    { ...directoryNode("src"), state: "current" },
     fileNode("a.ts", { state: "stale" }),
     fileNode("b.ts", { state: "stale" }),
     fileNode("src/c.ts", { state: "unexplored" }),

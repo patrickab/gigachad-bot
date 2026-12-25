@@ -11,7 +11,7 @@ import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react
 import { usePolling } from "@/hooks/usePolling"
 import { ApiError, liveThread, markWorkbenchChatInformed, openWorkbenchChat, type LiveThreadState, type OpenedWorkbenchChat } from "@/lib/client"
 import type { ModelRef } from "@/lib/domain/threads"
-import { hasFileMoved, isLeadOwed, workbenchLead } from "@/lib/workbenchLead"
+import { hasFileMoved, holdsUserMessage, isLeadOwed, workbenchLead } from "@/lib/workbenchLead"
 import { errorMessage } from "@/lib/utils"
 
 /** Poll interval while the backend extracts a PDF chat's text. */
@@ -45,7 +45,7 @@ const subscribeToNothing = () => () => {}
 
 /** Whether the loaded transcript holds a user message, null while it is not loaded. */
 function hasLoadedUserMessage({ isLoaded, thread }: LiveThreadState): boolean | null {
-  return isLoaded ? thread.transcript.items.some((item) => item.kind === "user") : null
+  return isLoaded ? holdsUserMessage(thread.transcript.items) : null
 }
 
 /** Whether the thread of `chat` held a user message when first loaded after `chat` opened, null until then. */

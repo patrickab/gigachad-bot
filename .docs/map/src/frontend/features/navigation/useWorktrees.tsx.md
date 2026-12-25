@@ -5,25 +5,31 @@ Lets the user see, pick, create and remove the git worktrees of a mounted reposi
 A worktree is a second checkout of the same repository. Each mounted clone gets a "Worktrees" folder; picking an entry makes the mount show that checkout's files instead of the clone's.
 
 Consumes:
-- The shared worktree list per mount, with branches, default branch and change counts
+- The shared worktree list per mount and selected checkout, with branches, default branch and the change counts of the shown worktrees
 - Backend calls that create and remove worktrees and delete branches; status 409 means a confirmation is needed
 
 Provides:
-- The "Worktrees" folder row of a mount, or null when it is no clone or its list failed to load
-- The worktree paths shown instead of their clones, which select the file tree to request
+- The "Worktrees" folder row of a mount, or null when it is no clone or no list of it has loaded
+- All stored worktree selections, which key the file tree request
 
 Invariants:
 - Only one removal runs at a time: other rows offer no delete meanwhile
 - The clone's row offers no removal, and selecting it clears the stored choice
+- The selections for the tree request must not be filtered by `mounts`: the mounts are known only from the tree's answer, so the first request would name no worktree
 
 State:
 - The picked worktree per mount in stored JSON under `active_worktrees`
+- The last list shown per mount, in memory
 - The running removal with its open question, in memory
 
 Facts:
+- The list is keyed by mount and selected checkout, so picking another one reads it again; the previous list stays shown until the new one arrives, or for good while that read fails
+- Creating a worktree and opening the default branch read the new checkout's list before selecting it, since the shown list may not hold it
+- Ending a removal re-reads all mount trees and worktree lists
 - Removal asks in steps: force when there are uncommitted changes, then, for a worktree on a branch, whether to delete the branch, then force when it has unmerged commits
 - A stored worktree that no longer exists falls back to the clone in the folder, but its path is still in the paths for the tree request
-- Only the clone, the default branch's checkout, the shown one and separately mounted worktrees are listed, since agent worktrees would bury them
+- Selections of folders no longer mounted are sent with the tree request too
+- Only the clone, the default branch's checkout, the shown one and separately mounted worktrees are listed, since agent worktrees would bury them; the backend reads counts for that same set
 - When no listed worktree has the default branch checked out, an extra row asks the backend for that checkout and selects the path it returns
 
 ## Directory
@@ -50,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorktrees`](#interface-useWorktrees) | function | ×1 | ×1 | Worktrees of every clone mount: which one each mount shows, and its sidebar "Worktrees" folder. Every tab shares the… | `src/frontend/features/navigation/useWorktrees.tsx:65-191` |
+| [`useWorktrees`](#interface-useWorktrees) | function | ×1 | ×1 | Worktrees of every clone mount: which one each mount shows, and its sidebar "Worktrees" folder. Every tab shares the… | `src/frontend/features/navigation/useWorktrees.tsx:67-202` |
 
 <a id="interface-useWorktrees"></a>
 
-**`useWorktrees`** · `src/frontend/features/navigation/useWorktrees.tsx:65-191` · function · ×1 files · ×1 uses
+**`useWorktrees`** · `src/frontend/features/navigation/useWorktrees.tsx:67-202` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useWorktrees(mounts: string[])

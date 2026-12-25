@@ -1,3 +1,4 @@
+// Threads and opened workbench chats for the workbench chat tests.
 import type { OpenedWorkbenchChat, WorkbenchChatKind, WorkbenchPdfText } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
 

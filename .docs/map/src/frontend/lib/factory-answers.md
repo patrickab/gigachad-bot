@@ -44,10 +44,10 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`WorkGraph`](factory-answers/answers.ts.md#interface-WorkGraph) | type | ×10 | ×16 |  | `src/frontend/lib/factory-answers/answers.ts:412` |
 | [`WorkNode`](factory-answers/answers.ts.md#interface-WorkNode) | type | ×5 | ×56 |  | `src/frontend/lib/factory-answers/answers.ts:394-411` |
 | [`Tier`](factory-answers/answers.ts.md#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:97` |
-| [`WavesListPart`](factory-answers/answers.ts.md#interface-WavesListPart) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:923` |
 | [`AgentRow`](factory-answers/answers.ts.md#interface-AgentRow) | interface | ×3 | ×6 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:868-884` |
 | [`BrainstormRecordName`](factory-answers/answers.ts.md#interface-BrainstormRecordName) | type | ×3 | ×15 |  | `src/frontend/lib/factory-answers/answers.ts:355` |
 | [`MapAgentView`](factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×3 | ×6 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1094-1102` |
+| [`WavesListPart`](factory-answers/answers.ts.md#interface-WavesListPart) | type | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:923` |
 | [`AgentLaunch`](factory-answers/answers.ts.md#interface-AgentLaunch) | interface | ×2 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `src/frontend/lib/factory-answers/answers.ts:37-43` |
 | [`BrainstormAnswer`](factory-answers/answers.ts.md#interface-BrainstormAnswer) | type | ×2 | ×4 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `src/frontend/lib/factory-answers/answers.ts:908` |
 | [`BrainstormItem`](factory-answers/answers.ts.md#interface-BrainstormItem) | type | ×2 | ×2 | A brainstorm record's item as memory-store stores it: its record's fields beside these. | `src/frontend/lib/factory-answers/answers.ts:14` |
@@ -147,12 +147,6 @@ export type WorkNode
 export type Tier
 ```
 
-**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:923` · type · ×4 files · ×5 uses
-
-```ts
-export type WavesListPart
-```
-
 **`AgentRow`** · `src/frontend/lib/factory-answers/answers.ts:868-884` · interface · ×3 files · ×6 uses
 
 ```ts
@@ -174,6 +168,12 @@ export interface MapAgentView
 ```
 
 `note` only when the map cannot be read: then `parts` is empty.
+
+**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:923` · type · ×3 files · ×5 uses
+
+```ts
+export type WavesListPart
+```
 
 **`AgentLaunch`** · `src/frontend/lib/factory-answers/answers.ts:37-43` · interface · ×2 files · ×2 uses
 

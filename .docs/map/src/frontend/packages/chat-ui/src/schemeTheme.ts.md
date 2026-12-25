@@ -30,12 +30,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SCHEME_THEME`](#interface-SCHEME_THEME) | constant | ×1 | ×2 |  | `src/frontend/packages/chat-ui/src/schemeTheme.ts:5` |
+| [`SCHEME_THEME`](#interface-SCHEME_THEME) | constant | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/schemeTheme.ts:5` |
 | [`schemeTheme`](#interface-schemeTheme) | constant | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/schemeTheme.ts:20-33` |
 
 <a id="interface-SCHEME_THEME"></a>
 
-**`SCHEME_THEME`** · `src/frontend/packages/chat-ui/src/schemeTheme.ts:5` · constant · ×1 files · ×2 uses
+**`SCHEME_THEME`** · `src/frontend/packages/chat-ui/src/schemeTheme.ts:5` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCHEME_THEME

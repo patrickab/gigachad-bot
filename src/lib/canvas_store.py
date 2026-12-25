@@ -5,6 +5,10 @@ ordered, idempotent log of accepted batches. The document row lock serializes
 writers, and every accepted batch writes a ``changes`` row so the existing
 change broker wakes canvas streams, which then replay the durable log.
 
+A batch also removes its canvas's log rows older than `LOG_RETENTION`, never those of the newest revision or those
+logged before the retention existed (`is_prunable`). The log can therefore have gaps: `replay` answers None instead of
+a partial history. A mutation ID whose row was removed counts as new when it is sent again.
+
 A rename (`lib.project_rename`) rewrites snapshots itself and logs what it changed
 through `log_rewrite`, so open canvases receive the new paths.
 """
@@ -12,6 +16,7 @@ through `log_rewrite`, so open canvases receive the new paths.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 from itertools import groupby
 import json
 from typing import TYPE_CHECKING, Any, Literal
@@ -26,6 +31,8 @@ from lib.references import canvas_meta
 
 if TYPE_CHECKING:
     from psycopg import Connection
+
+LOG_RETENTION = timedelta(days=30)
 
 Entity = Literal["stroke", "frame", "attachment", "text"]
 MutationKind = Literal["upsert", "delete"]
@@ -208,24 +215,39 @@ def _next_revision(connection: Connection, user_id: UUID, key: str) -> int:
 def _log_mutations(
     connection: Connection, user_id: UUID, key: str, revision: int, mutations: list[CanvasMutation],
 ) -> list[CanvasMutation]:
-    """Append *mutations* to the log in one statement and return those appended.
+    """Append *mutations* to the log and return those whose ID was not logged yet, in order.
 
-    A mutation whose ID is logged already, or came earlier in *mutations*, is skipped and leaves its position unused.
+    An ID repeated within *mutations* is logged once, at its first position.
     """
-    rows = connection.execute(
+    inserted = connection.execute(
         """
         INSERT INTO canvas_mutations
             (mutation_id, user_id, canvas_key, revision, position, kind, entity, entity_id, value)
-        SELECT (mutation ->> 'mutationId')::uuid, %s, %s, %s, ordinality - 1,
-            mutation ->> 'kind', mutation ->> 'entity', mutation ->> 'id', mutation -> 'value'
-        FROM jsonb_array_elements(%s) WITH ORDINALITY AS batch(mutation, ordinality)
+        SELECT mutation_id, %s, %s, %s, ordinality - 1, kind, entity, entity_id, value
+        FROM unnest(%s::uuid[], %s::text[], %s::text[], %s::text[], %s::jsonb[])
+            WITH ORDINALITY AS batch (mutation_id, kind, entity, entity_id, value, ordinality)
         ORDER BY ordinality
         ON CONFLICT (mutation_id) DO NOTHING
         RETURNING position
         """,
-        (user_id, key, revision, Jsonb([mutation.event_data() for mutation in mutations])),
+        (
+            user_id, key, revision,
+            [mutation.mutation_id for mutation in mutations],
+            [mutation.kind for mutation in mutations],
+            [mutation.entity for mutation in mutations],
+            [mutation.entity_id for mutation in mutations],
+            [Jsonb(mutation.value) if mutation.value is not None else None for mutation in mutations],
+        ),
     ).fetchall()
-    return [mutations[position] for position in sorted(row[0] for row in rows)]
+    return [mutations[position] for position in sorted(position for position, in inserted)]
+
+
+def _prune_log(connection: Connection, user_id: UUID, key: str, newest_revision: int) -> None:
+    connection.execute(
+        "DELETE FROM canvas_mutations WHERE user_id = %s AND canvas_key = %s"
+        " AND is_prunable AND created_at < now() - %s AND revision < %s",
+        (user_id, key, LOG_RETENTION, newest_revision),
+    )
 
 
 def log_rewrite(connection: Connection, user_id: UUID, canvas_key: str, before: bytes, after: bytes) -> None:
@@ -246,8 +268,7 @@ def log_rewrite(connection: Connection, user_id: UUID, canvas_key: str, before: 
     ]
     if not changed:
         return
-    revision = _next_revision(connection, user_id, canvas_key)
-    _log_mutations(connection, user_id, canvas_key, revision, changed)
+    _log_mutations(connection, user_id, canvas_key, _next_revision(connection, user_id, canvas_key), changed)
 
 
 class CanvasMutationStore:
@@ -270,8 +291,8 @@ class CanvasMutationStore:
             raise CanvasNotFound("Canvas not found")
         return canonical_snapshot(bytes(row[0])), row[1]
 
-    def replay(self, canvas_key: str, since_revision: int) -> list[CanvasBatch]:
-        """Return one ordered durable batch per revision after ``since_revision``."""
+    def replay(self, canvas_key: str, since_revision: int) -> list[CanvasBatch] | None:
+        """Return one ordered batch per revision after ``since_revision``, None if the log no longer holds them all."""
         key = normalize_canvas_key(canvas_key)
         with self._scope.connection() as connection:
             if connection.execute(
@@ -287,10 +308,13 @@ class CanvasMutationStore:
                 """,
                 (self._scope.user_id, key, since_revision),
             ).fetchall()
-        return [
+        batches = [
             CanvasBatch(key, revision, tuple(CanvasMutation(*row[1:]) for row in group))
             for revision, group in groupby(rows, key=lambda row: row[0])
         ]
+        # Revisions are consecutive and the newest is never removed, so a removed one shows as a shortfall.
+        is_history_complete = not batches or batches[-1].revision - since_revision == len(batches)
+        return batches if is_history_complete else None
 
     def apply(self, canvas_key: str, mutations: list[CanvasMutation]) -> int:
         """Accept unseen mutations as one new revision and return the revision that holds them.
@@ -320,6 +344,7 @@ class CanvasMutationStore:
                     (user_id, key, user_id, key, [mutation.mutation_id for mutation in requested]),
                 ).fetchone()[0]
             _apply_mutations(document, accepted)
+            _prune_log(connection, user_id, key, revision)
             # The references stored beside the snapshot let delete cleanup find what canvases use without reading them.
             # Recorded `hosts` (host files an annotation canvas was opened with) are not derived from content, so they stay.
             version = connection.execute(

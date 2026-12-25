@@ -53,7 +53,6 @@ Facts:
 ## Imported by
 
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
-- [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/thread_imports.py`](thread_imports.py.md)
 - [`src/lib/usage_report.py`](usage_report.py.md)
 

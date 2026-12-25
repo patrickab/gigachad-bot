@@ -41,7 +41,6 @@ Facts:
 - [`src/frontend/hooks/useFactoryRead.ts`](../../hooks/useFactoryRead.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
-- [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -60,29 +59,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFactoryTasks`](#interface-useFactoryTasks) | function | ×6 | ×6 | Tasks of the repo at path `repo`, newest first (started here or from the CLI), and its waves. | `src/frontend/features/factory/useFactoryTasks.ts:40-54` |
-| [`useFactoryTask`](#interface-useFactoryTask) | function | ×3 | ×4 | The task `id` as the last read list has it, undefined until a view read one. | `src/frontend/features/factory/useFactoryTasks.ts:77-95` |
-| [`useTaskLastMessage`](#interface-useTaskLastMessage) | function | ×3 | ×3 | What the coder of task `id` said last, as the core's `tasks.get` answers it; null until read or while it has said… | `src/frontend/features/factory/useFactoryTasks.ts:130-148` |
-| [`useOlderTasks`](#interface-useOlderTasks) | function | ×2 | ×2 | The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the… | `src/frontend/features/factory/useFactoryTasks.ts:57-66` |
-| [`FactoryLaunch`](#interface-FactoryLaunch) | interface | ×1 | ×2 | A start the user sent whose task is not in the list yet: on its way, or refused with `error`. | `src/frontend/features/factory/useFactoryTasks.ts:151-156` |
-| [`dismissLaunch`](#interface-dismissLaunch) | function | ×1 | ×1 |  | `src/frontend/features/factory/useFactoryTasks.ts:212-214` |
-| [`launchTask`](#interface-launchTask) | function | ×1 | ×1 | Start a task without waiting for it: the start shows as a launch until the task is in its repo's list, or stays with… | `src/frontend/features/factory/useFactoryTasks.ts:196-201` |
-| [`retryLaunch`](#interface-retryLaunch) | function | ×1 | ×1 | Send the refused launch `id` of `repo` again. | `src/frontend/features/factory/useFactoryTasks.ts:204-210` |
-| [`startTask`](#interface-startTask) | function | ×1 | ×1 | Start a task and wait for the core to accept it; rejects with its refusal. The list holds the task afterwards, if it… | `src/frontend/features/factory/useFactoryTasks.ts:175-178` |
-| [`useFactoryLaunches`](#interface-useFactoryLaunches) | function | ×1 | ×1 | The launches of the repo at path `repo`, oldest first. | `src/frontend/features/factory/useFactoryTasks.ts:217-219` |
-| [`useTaskRepo`](#interface-useTaskRepo) | function | ×1 | ×1 | The repo of task `id` as the core's `tasks.get` answers it, or the core's refusal; both null while asked. | `src/frontend/features/factory/useFactoryTasks.ts:108-121` |
+| [`useFactoryTasks`](#interface-useFactoryTasks) | function | ×6 | ×6 | Tasks of the repo at path `repo`, newest first (started here or from the CLI), and its waves. | `src/frontend/features/factory/useFactoryTasks.ts:37-51` |
+| [`useFactoryTask`](#interface-useFactoryTask) | function | ×3 | ×4 | The task `id` as the last read list has it, undefined until a view read one. | `src/frontend/features/factory/useFactoryTasks.ts:74-92` |
+| [`useTaskLastMessage`](#interface-useTaskLastMessage) | function | ×3 | ×3 | What the coder of task `id` said last, as the core's `tasks.get` answers it; null until read or while it has said… | `src/frontend/features/factory/useFactoryTasks.ts:127-145` |
+| [`useOlderTasks`](#interface-useOlderTasks) | function | ×2 | ×2 | The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the… | `src/frontend/features/factory/useFactoryTasks.ts:54-63` |
+| [`FactoryLaunch`](#interface-FactoryLaunch) | interface | ×1 | ×2 | A start the user sent whose task is not in the list yet: on its way, or refused with `error`. | `src/frontend/features/factory/useFactoryTasks.ts:148-153` |
+| [`dismissLaunch`](#interface-dismissLaunch) | function | ×1 | ×1 |  | `src/frontend/features/factory/useFactoryTasks.ts:209-211` |
+| [`launchTask`](#interface-launchTask) | function | ×1 | ×1 | Start a task without waiting for it: the start shows as a launch until the task is in its repo's list, or stays with… | `src/frontend/features/factory/useFactoryTasks.ts:193-198` |
+| [`retryLaunch`](#interface-retryLaunch) | function | ×1 | ×1 | Send the refused launch `id` of `repo` again. | `src/frontend/features/factory/useFactoryTasks.ts:201-207` |
+| [`startTask`](#interface-startTask) | function | ×1 | ×1 | Start a task and wait for the core to accept it; rejects with its refusal. The list holds the task afterwards, if it… | `src/frontend/features/factory/useFactoryTasks.ts:172-175` |
+| [`useFactoryLaunches`](#interface-useFactoryLaunches) | function | ×1 | ×1 | The launches of the repo at path `repo`, oldest first. | `src/frontend/features/factory/useFactoryTasks.ts:214-216` |
+| [`useTaskRepo`](#interface-useTaskRepo) | function | ×1 | ×1 | The repo of task `id` as the core's `tasks.get` answers it, or the core's refusal; both null while asked. | `src/frontend/features/factory/useFactoryTasks.ts:105-118` |
 
 <a id="interface-useFactoryTasks"></a>
 
-**`useFactoryTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:40-54` · function · ×6 files · ×6 uses
+**`useFactoryTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:37-51` · function · ×6 files · ×6 uses
 
 ```ts
-export function useFactoryTasks(repo: string, { all = false }: { all?: boolean } = {}): { tasks: FactoryTask[]; waves: FactoryWave[]; error: string | null; isRead: boolean; refresh: () => Promise<void> }
+export function useFactoryTasks(repo: string): { tasks: FactoryTask[]; waves: FactoryWave[]; error: string | null; isRead: boolean; refresh: () => Promise<void> }
 ```
 
 Tasks of the repo at path `repo`, newest first (started here or from the CLI), and its waves.
 
-- The unfinished and the recently finished tasks (the default window of `tasks.list`); with `all` its whole history
+- The unfinished and the recently finished tasks (the default window of `tasks.list`), older ones through `useOlderTasks`
 - Kept current by `useFactoryRead`, for every view of the repo together and only while one is visible
 - Both lists stay empty until both were read (`isRead`), so no task of a wave shows outside it meanwhile
 - A running task whose wave is not listed yet is left out until the wave list has it, or failed to be read
@@ -91,7 +90,7 @@ Tasks of the repo at path `repo`, newest first (started here or from the CLI), a
 
 <a id="interface-useFactoryTask"></a>
 
-**`useFactoryTask`** · `src/frontend/features/factory/useFactoryTasks.ts:77-95` · function · ×3 files · ×4 uses
+**`useFactoryTask`** · `src/frontend/features/factory/useFactoryTasks.ts:74-92` · function · ×3 files · ×4 uses
 
 ```ts
 export function useFactoryTask(id: string): FactoryTask | undefined
@@ -103,7 +102,7 @@ The task `id` as the last read list has it, undefined until a view read one.
 
 <a id="interface-useTaskLastMessage"></a>
 
-**`useTaskLastMessage`** · `src/frontend/features/factory/useFactoryTasks.ts:130-148` · function · ×3 files · ×3 uses
+**`useTaskLastMessage`** · `src/frontend/features/factory/useFactoryTasks.ts:127-145` · function · ×3 files · ×3 uses
 
 ```ts
 export function useTaskLastMessage(id: string, revision: string): { lastMessage: string | null; error: string }
@@ -117,7 +116,7 @@ What the coder of task `id` said last, as the core's `tasks.get` answers it; nul
 
 <a id="interface-useOlderTasks"></a>
 
-**`useOlderTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:57-66` · function · ×2 files · ×2 uses
+**`useOlderTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:54-63` · function · ×2 files · ×2 uses
 
 ```ts
 export function useOlderTasks(repo: string, current: FactoryTask[], isWanted: boolean): { olderTasks: FactoryTask[]; isLoading: boolean; error: string | null; refresh: () => Promise<void> }
@@ -127,7 +126,7 @@ The finished tasks of `repo` that `current` (its default list) lacks, read only 
 
 <a id="interface-FactoryLaunch"></a>
 
-**`FactoryLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:151-156` · interface · ×1 files · ×2 uses
+**`FactoryLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:148-153` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryLaunch
@@ -137,7 +136,7 @@ A start the user sent whose task is not in the list yet: on its way, or refused 
 
 <a id="interface-dismissLaunch"></a>
 
-**`dismissLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:212-214` · function · ×1 files · ×1 uses
+**`dismissLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:209-211` · function · ×1 files · ×1 uses
 
 ```ts
 export function dismissLaunch(repo: string, id: string)
@@ -145,7 +144,7 @@ export function dismissLaunch(repo: string, id: string)
 
 <a id="interface-launchTask"></a>
 
-**`launchTask`** · `src/frontend/features/factory/useFactoryTasks.ts:196-201` · function · ×1 files · ×1 uses
+**`launchTask`** · `src/frontend/features/factory/useFactoryTasks.ts:193-198` · function · ×1 files · ×1 uses
 
 ```ts
 export function launchTask(body: FactoryTaskStart): Promise<void>
@@ -156,7 +155,7 @@ with the core's refusal until it is retried or dismissed.
 
 <a id="interface-retryLaunch"></a>
 
-**`retryLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:204-210` · function · ×1 files · ×1 uses
+**`retryLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:201-207` · function · ×1 files · ×1 uses
 
 ```ts
 export function retryLaunch(repo: string, id: string): Promise<void>
@@ -166,7 +165,7 @@ Send the refused launch `id` of `repo` again.
 
 <a id="interface-startTask"></a>
 
-**`startTask`** · `src/frontend/features/factory/useFactoryTasks.ts:175-178` · function · ×1 files · ×1 uses
+**`startTask`** · `src/frontend/features/factory/useFactoryTasks.ts:172-175` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startTask(body: FactoryTaskStart): Promise<void>
@@ -176,7 +175,7 @@ Start a task and wait for the core to accept it; rejects with its refusal. The l
 
 <a id="interface-useFactoryLaunches"></a>
 
-**`useFactoryLaunches`** · `src/frontend/features/factory/useFactoryTasks.ts:217-219` · function · ×1 files · ×1 uses
+**`useFactoryLaunches`** · `src/frontend/features/factory/useFactoryTasks.ts:214-216` · function · ×1 files · ×1 uses
 
 ```ts
 export function useFactoryLaunches(repo: string): FactoryLaunch[]
@@ -186,7 +185,7 @@ The launches of the repo at path `repo`, oldest first.
 
 <a id="interface-useTaskRepo"></a>
 
-**`useTaskRepo`** · `src/frontend/features/factory/useFactoryTasks.ts:108-121` · function · ×1 files · ×1 uses
+**`useTaskRepo`** · `src/frontend/features/factory/useFactoryTasks.ts:105-118` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTaskRepo(id: string): { repo: string | null; error: string | null }

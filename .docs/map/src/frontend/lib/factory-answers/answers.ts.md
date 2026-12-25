@@ -35,7 +35,6 @@ Facts:
 
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../../features/factory/NewTaskDialog.tsx.md)
-- [`src/frontend/features/factory/useFactoryTasks.ts`](../../features/factory/useFactoryTasks.ts.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../../features/mobile/new/NewSession.tsx.md)
 - [`src/frontend/features/pi/AgentLine.tsx`](../../features/pi/AgentLine.tsx.md)
 - [`src/frontend/features/pi/FactoryDocs.tsx`](../../features/pi/FactoryDocs.tsx.md)
@@ -57,9 +56,9 @@ Facts:
 - [`src/frontend/features/pi/planGraph/planGraphModel.ts`](../../features/pi/planGraph/planGraphModel.ts.md)
 - [`src/frontend/features/pi/planTree.ts`](../../features/pi/planTree.ts.md)
 - [`src/frontend/features/pi/useBrainstorm.ts`](../../features/pi/useBrainstorm.ts.md)
-- [`src/frontend/features/pi/useSessionWaves.ts`](../../features/pi/useSessionWaves.ts.md)
 - [`src/frontend/features/pi/waveAnalytics.ts`](../../features/pi/waveAnalytics.ts.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](../client/state/factoryReads.ts.md)
+- [`src/frontend/lib/client/state/factoryViews.ts`](../client/state/factoryViews.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../domain/brainstorm.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../domain/factory.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](../domain/factoryAnswers.ts.md)
@@ -73,12 +72,12 @@ Facts:
 | [`WorkGraph`](#interface-WorkGraph) | type | ×10 | ×16 |  | `src/frontend/lib/factory-answers/answers.ts:412` |
 | [`WorkNode`](#interface-WorkNode) | type | ×5 | ×56 |  | `src/frontend/lib/factory-answers/answers.ts:394-411` |
 | [`Tier`](#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:97` |
-| [`WavesListPart`](#interface-WavesListPart) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:923` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×3 | ×6 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:868-884` |
 | [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×3 | ×5 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `src/frontend/lib/factory-answers/answers.ts:908` |
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×3 | ×15 |  | `src/frontend/lib/factory-answers/answers.ts:355` |
 | [`Insights`](#interface-Insights) | interface | ×3 | ×7 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `src/frontend/lib/factory-answers/answers.ts:824-860` |
 | [`MapAgentView`](#interface-MapAgentView) | interface | ×3 | ×6 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1094-1102` |
+| [`WavesListPart`](#interface-WavesListPart) | type | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:923` |
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×2 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `src/frontend/lib/factory-answers/answers.ts:37-43` |
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×2 | ×2 | A brainstorm record's item as memory-store stores it: its record's fields beside these. | `src/frontend/lib/factory-answers/answers.ts:14` |
 | [`COMMIT_TITLE_RE`](#interface-COMMIT_TITLE_RE) | constant | ×2 | ×2 | A conventional commit subject: the form the title of a task or wave must have. | `src/frontend/lib/factory-answers/answers.ts:91` |
@@ -278,14 +277,6 @@ export type WorkNode
 export type Tier
 ```
 
-<a id="interface-WavesListPart"></a>
-
-**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:923` · type · ×4 files · ×5 uses
-
-```ts
-export type WavesListPart
-```
-
 <a id="interface-AgentRow"></a>
 
 **`AgentRow`** · `src/frontend/lib/factory-answers/answers.ts:868-884` · interface · ×3 files · ×6 uses
@@ -333,6 +324,14 @@ export interface MapAgentView
 ```
 
 `note` only when the map cannot be read: then `parts` is empty.
+
+<a id="interface-WavesListPart"></a>
+
+**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:923` · type · ×3 files · ×5 uses
+
+```ts
+export type WavesListPart
+```
 
 <a id="interface-AgentLaunch"></a>
 

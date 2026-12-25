@@ -252,6 +252,38 @@ def test_find_by_file_name_or_by_header(tmp_path):
     assert pi_session_files.find_session_file("unknown", roots) is None
 
 
+LIVE_FILE = f"sessions/-repo/t_{SESSION_ID}.jsonl"
+ARCHIVED_FILE = f"sessions-archive/-repo/t_{SESSION_ID}.jsonl"
+
+
+# `changes` run between two lookups, in order: (path, id its header then carries; None deletes the file)
+@pytest.mark.parametrize(
+    ("first_files", "changes", "expected_file"),
+    [
+        pytest.param([], [(LIVE_FILE, SESSION_ID)], LIVE_FILE, id="appears late"),
+        pytest.param([LIVE_FILE], [(LIVE_FILE, None), (ARCHIVED_FILE, SESSION_ID)], ARCHIVED_FILE, id="archived"),
+        pytest.param([ARCHIVED_FILE], [(ARCHIVED_FILE, None), (LIVE_FILE, SESSION_ID)], LIVE_FILE, id="unarchived"),
+        pytest.param([LIVE_FILE], [(LIVE_FILE, None)], None, id="deleted"),
+        pytest.param([LIVE_FILE], [(LIVE_FILE, None), (LIVE_FILE, SESSION_ID)], LIVE_FILE, id="written again"),
+        pytest.param([LIVE_FILE], [(LIVE_FILE, "other")], None, id="replaced by another session"),
+    ],
+)
+def test_lookup_follows_what_happened_to_the_files(tmp_path, first_files, changes, expected_file):
+    roots = [tmp_path / "sessions", tmp_path / "sessions-archive"]
+    for file in first_files:
+        _write(tmp_path / file, PI_ENTRIES)
+    pi_session_files.find_session_file(SESSION_ID, roots)
+
+    for file, session_id in changes:
+        if session_id is None:
+            (tmp_path / file).unlink()
+        else:
+            _write(tmp_path / file, [{**PI_ENTRIES[0], "id": session_id}])
+
+    expected_path = None if expected_file is None else tmp_path / expected_file
+    assert pi_session_files.find_session_file(SESSION_ID, roots) == expected_path
+
+
 def test_a_second_lookup_walks_no_folder_and_a_moved_or_replaced_file_is_found_anew(tmp_path, monkeypatch):
     live_root, archive_root = tmp_path / "sessions", tmp_path / "sessions-archive"
     roots = [live_root, archive_root]

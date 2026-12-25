@@ -46,12 +46,14 @@ class DiffContentResponse(BaseModel):
 
 
 class WorktreeEntry(BaseModel):
+    """The counts are null for a worktree the sidebar does not show, whose status is not read."""
+
     path: str
     branch: str | None
     is_main: bool
-    changed_files: int
-    ahead: int
-    behind: int
+    changed_files: int | None = None
+    ahead: int | None = None
+    behind: int | None = None
 
 
 class WorktreeListResponse(BaseModel):
@@ -134,8 +136,14 @@ def read_diff_content(
 
 
 @router.get("/worktrees", response_model=WorktreeListResponse)
-def list_worktrees(root: str = Query(...), roots: FileRoots = Depends(get_file_roots)) -> WorktreeListResponse:
-    """Worktrees of the clone mounted at *root*, each with its uncommitted files and commits ahead/behind the base."""
+def list_worktrees(
+    root: str = Query(...), checkout: str | None = Query(None), roots: FileRoots = Depends(get_file_roots),
+) -> WorktreeListResponse:
+    """Worktrees of the clone mounted at *root*.
+
+    Uncommitted files and commits ahead/behind the base are read only for the worktrees the sidebar shows:
+    the clone, the default branch's checkout, file mounts and *checkout*, the one the page has selected.
+    """
     repository = _clone_root(root, roots)
     if not git_worktree.is_clone(repository):
         return WorktreeListResponse(is_clone=False)
@@ -145,13 +153,14 @@ def list_worktrees(root: str = Query(...), roots: FileRoots = Depends(get_file_r
         default = git_worktree.default_branch(repository)
         base = git_worktree.default_base_branch(known, default)
         compared = git_worktree.local_branch(repository, base)
-        entries = [
-            WorktreeEntry(
-                path=worktree.path, branch=worktree.branch, is_main=worktree.is_main,
-                **vars(git_worktree.status(Path(worktree.path), compared)),
-            )
-            for worktree in git_worktree.list_worktrees(repository)
-        ]
+        selected_or_mounted = {checkout, *roots.roots()}
+        entries = []
+        for worktree in git_worktree.list_worktrees(repository):
+            entry = WorktreeEntry(path=worktree.path, branch=worktree.branch, is_main=worktree.is_main)
+            is_shown = worktree.is_main or worktree.branch == default or worktree.path in selected_or_mounted
+            if is_shown:
+                entry = entry.model_copy(update=vars(git_worktree.status(Path(worktree.path), compared)))
+            entries.append(entry)
         return WorktreeListResponse(is_clone=True, default_base=base, default_branch=default, branches=known, worktrees=entries)
 
 

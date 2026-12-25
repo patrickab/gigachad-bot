@@ -6,7 +6,7 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +25,7 @@ import {
 } from "harness-bridge";
 
 import { connectService, stopService, type RunningServiceOnly, type ServiceClient } from "../../src/pi/client";
-import type { EventScope, LoggedEvent } from "../../src/pi/service/eventLog";
+import { EventLog, FIRST_TAIL_BLOCK_BYTES, type EventScope, type LoggedEvent } from "../../src/pi/service/eventLog";
 import { servicePaths } from "../../src/pi/service/paths";
 import { PROTOCOL_VERSION, SESSION_METHODS } from "../../src/pi/service/protocol";
 import { runService, type ServiceLaunch } from "../../src/pi/service/server";
@@ -41,6 +41,7 @@ const NEWER_TEST_MODULE = join(import.meta.dir, "serviceCoreNewerModule.ts");
 const LONG_STATE_DIR_LENGTH = 200;
 const SOCKET_PATH_LIMIT_BYTES = 108;
 const TEARDOWN_TIMEOUT_MS = 60_000;
+const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000;
 const PATIENT_WAIT: RunningServiceOnly = { waitMs: 15_000 };
 
 const root = await mkdtemp(join(tmpdir(), "pi-service-core-"));
@@ -213,7 +214,61 @@ describe("session writer lock", () => {
   });
 });
 
+describe("event log", () => {
+  test("A resume from a cursor near the end, from before the first record and across a block border delivers the same records as reading the whole log", () => {
+    const log = EventLog.open(join(root, "tail-read-events"));
+    const scope = { session: sessionA };
+    const cursors = [log.currentCursor(scope)];
+    const appended: string[] = [];
+    // Records of several sizes, one larger than two blocks, with characters of more than one byte
+    const textLengths = [10, 30_000, 2 * FIRST_TAIL_BLOCK_BYTES, 30_000, 30_000, 10, 10];
+    for (const [index, length] of textLengths.entries()) {
+      const turn = `${index}-${"ä".repeat(length / 2)}`;
+      log.append(turnStarted(sessionA, turn));
+      appended.push(turn);
+      cursors.push(log.currentCursor(scope));
+    }
+
+    const resumedTurns = cursors.map((cursor) => {
+      const turns: string[] = [];
+      log.subscribe(scope, cursor, (event) => turns.push((event as { turn: string }).turn))();
+      return turns;
+    });
+
+    expect(resumedTurns).toEqual(cursors.map((_, index) => appended.slice(index)));
+  });
+});
+
 describe("Pi service core", () => {
+  test("A service start removes the log of a session begun after the change and idle for 7 days, keeps a log from before the change and a recently written one, and a resume from a removed cursor answers cursor_expired while later events are delivered", async () => {
+    const launch = await throwawayLaunch();
+    const logs = join(servicePaths(launch.stateDir).events, "sessions");
+    const makeIdle = (session: string) => {
+      const eightDaysAgo = new Date(Date.now() - EIGHT_DAYS_MS);
+      return utimes(join(logs, `${session}.jsonl`), eightDaysAgo, eightDaysAgo);
+    };
+    const [old, idle, fresh] = ["old", "idle", "fresh"] as SessionId[];
+    await mkdir(launch.stateDir);
+    EventLog.open(servicePaths(launch.stateDir).events).append(turnStarted(old!, "1"));
+    await makeIdle(old!);
+
+    const first = await connect(launch);
+    await append(first, turnStarted(idle!, "1"));
+    const removedCursor = await first.call<Cursor>(SESSION_METHODS.currentCursor, { id: idle });
+    await append(first, turnStarted(idle!, "2"), turnStarted(fresh!, "1"));
+    await stopService(launch.stateDir);
+    await makeIdle(idle!);
+    const second = await connect(launch);
+
+    expect((await readdir(logs)).sort()).toEqual(["fresh.jsonl", "old.jsonl"]);
+    const resumed = take(iterate(second, { session: idle! }, removedCursor), 1);
+    expect((await rejection(resumed)).code).toBe("cursor_expired");
+    const cursor = await second.call<Cursor>(SESSION_METHODS.currentCursor, { id: idle });
+    await append(second, turnStarted(idle!, "3"));
+    const [later] = await take(iterate(second, { session: idle! }, cursor), 1);
+    expect(identify(later!)).toBe("turn.started idle 3");
+  });
+
   test("two connections reach one service and the second starts none", async () => {
     const first = await connect(sharedLaunch);
     const second = await connect(sharedLaunch);

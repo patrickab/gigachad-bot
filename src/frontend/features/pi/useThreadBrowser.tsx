@@ -1,7 +1,8 @@
 // A thread's browser in the Pi tab (contract session-browser, "Frontend panel"): the `Agent` pinned tab of the file panel.
 // - Closed until the agent calls the `browser` tool or the user clicks its tab, which is there once the thread called it. Closed by
 //   the user during a turn it stays closed until a later turn's call or the click; closing leaves the browser to its idle shutdown
-// - The stream (`@/lib/client` `openThreadBrowser`) is open only while the tab is shown; the panel reports that from its size
+// - The stream (`@/lib/client` `openThreadBrowser`) is open only while the tab is shown: the panel reports a size (no hidden app tab)
+//   and the file panel shows the tab, not collapsed (`usePanelTabShown`)
 // - Frames are drawn straight into the panel's canvas, outside React state, and acked once drawn; only a change of the
 //   device size re-renders
 // - The transcript is read in its own component (`ThreadBrowserTab`), so a streamed delta re-renders neither `ThreadTab` nor
@@ -15,7 +16,7 @@ import {
   type ThreadBrowserSession,
 } from "@/lib/client"
 import { isBrowserTool } from "@/lib/domain/threads"
-import { PanelLauncher } from "@/features/editor/FilePanel"
+import { PanelLauncher, usePanelTabShown } from "@/features/editor/FilePanel"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { BROWSER_TAB_ID, BrowserTab } from "./BrowserPanel"
 
@@ -131,9 +132,10 @@ type Opener = "agent" | "user" | null
 
 /** The open browser tab; connected while shown. */
 function OpenBrowserTab({ threadId, isActing, opener, onClose }: { threadId: string; isActing: boolean; opener: Opener; onClose: () => void }) {
-  const [isShown, setShown] = useState(false)
-  const browser = useBrowserStream(threadId, isShown, opener === "user")
-  return <BrowserTab browser={browser} isActing={isActing} onShownChange={setShown} onClose={onClose} revealKey={opener === "user" ? opener : null} />
+  const [hasSize, setHasSize] = useState(false)
+  const isPanelTabShown = usePanelTabShown(BROWSER_TAB_ID)
+  const browser = useBrowserStream(threadId, hasSize && isPanelTabShown, opener === "user")
+  return <BrowserTab browser={browser} isActing={isActing} onShownChange={setHasSize} onClose={onClose} revealKey={opener === "user" ? opener : null} />
 }
 
 /** The browser tab while open: a running browser call opens it, unless the user closed it during the same turn. */

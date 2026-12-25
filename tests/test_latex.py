@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import multiprocessing
 from multiprocessing.synchronize import Barrier
+import os
 from pathlib import Path
 import stat
 
@@ -163,9 +164,34 @@ def test_build_runs_latexmk_in_the_files_directory_with_the_engine_from_the_magi
     directory, arguments = invocation.read_text(encoding="utf-8").splitlines()
     assert directory == str(document.parent)
     assert arguments == (
-        f"-norc -g -pdfxe -interaction=nonstopmode -halt-on-error -file-line-error -synctex=1"
+        f"-norc -pdfxe -interaction=nonstopmode -halt-on-error -file-line-error -synctex=1"
         f" -outdir={document.parent}/.latex-build main.tex"
     )
+
+
+@pytest.mark.parametrize(
+    ("script", "forced_runs"),
+    [
+        ("exit 12", [False, True]),
+        ("echo '! Emergency stop.' > .latex-build/main.log\nexit 12", [False]),
+    ],
+    ids=["no new log", "new log"],
+)
+def test_a_failed_build_is_repeated_with_the_force_flag_only_when_it_wrote_no_new_log(
+    document, tmp_path, monkeypatch, script, forced_runs
+):
+    bin_directory = tmp_path / "bin"
+    bin_directory.mkdir()
+    runs = tmp_path / "runs"
+    fake_latexmk(bin_directory, monkeypatch, f'echo "$@" >> "{runs}"\n{script}')
+    previous_log = document.parent / ".latex-build" / "main.log"
+    previous_log.parent.mkdir()
+    previous_log.write_text("! Undefined control sequence.\n", encoding="utf-8")
+    os.utime(previous_log, ns=(0, 0))
+
+    assert not asyncio.run(latex.build(document)).ok
+
+    assert ["-g" in run.split() for run in runs.read_text(encoding="utf-8").splitlines()] == forced_runs
 
 
 def test_build_runs_no_latexmkrc_of_the_documents_folder(tex_client, document, tmp_path, monkeypatch):

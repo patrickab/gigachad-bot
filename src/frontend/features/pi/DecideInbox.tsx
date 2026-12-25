@@ -43,7 +43,7 @@ interface DecideInboxProps {
   /** Opens the plan `planId`'s document. */
   onOpenPlan: (planId: string) => void
   /** Called once a structured ask's answer was stored and not refused delivery. */
-  onAskAnswered?: () => void
+  onAskAnswered?: (askId: string) => void
 }
 
 /** What a row's control reaches beyond its item. */
@@ -130,7 +130,7 @@ async function sendAskAnswer(askId: string, choice: AskAnswerChoice): Promise<vo
 }
 
 /** A structured ask's problem, implications and options, with its three ways to answer. */
-function AskControls({ ask, run, onAnswered }: { ask: Ask; run: RunAction; onAnswered?: () => void }) {
+function AskControls({ ask, run, onAnswered }: { ask: Ask; run: RunAction; onAnswered?: (askId: string) => void }) {
   const recommended = recommendedIndex(ask)
   const [ownAnswer, setOwnAnswer] = useState(ask.options[recommended]?.label ?? "")
   const [isSending, setIsSending] = useState(false)
@@ -139,7 +139,7 @@ function AskControls({ ask, run, onAnswered }: { ask: Ask; run: RunAction; onAns
     setIsSending(true)
     const isAnswered = await run(() => sendAskAnswer(ask.id, choice))
     setIsSending(false)
-    if (isAnswered) onAnswered?.()
+    if (isAnswered) onAnswered?.(ask.id)
   }
   const isOwnAnswerEmpty = ownAnswer.trim() === ""
   return (

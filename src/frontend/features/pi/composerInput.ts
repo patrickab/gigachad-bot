@@ -92,10 +92,15 @@ export function fileCompletions(text: string, caret: number, files: readonly str
   })
 }
 
+/** Whether `text` is a `/word` still being typed, which `/` suggestions complete. */
+export function isCommandQuery(text: string): boolean {
+  return text.startsWith("/") && !/\s/.test(text)
+}
+
 /** The composer's suggestions: Pi's commands for a lone `/word`, else the repo's files after `@`. */
 export function piCompletions(commands: readonly PiCommand[], files: readonly string[]): CompleteDraft {
   return async (text, caret) => {
-    if (text.startsWith("/") && !/\s/.test(text)) return slashCompletions(text, commands)
+    if (isCommandQuery(text)) return slashCompletions(text, commands)
     return fileCompletions(text, caret, files)
   }
 }

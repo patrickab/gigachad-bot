@@ -23,7 +23,7 @@ State:
 Facts:
 - A read asked for while one is pending is dropped, not queued
 - Polling pauses while the page is hidden or the tab is not in front
-- The transcript is kept while the owner does not show it, so reopening shows it at once
+- The transcript and error are kept while not shown, so an owner that shows the error elsewhere would show a stale one
 
 ## Directory
 
@@ -60,8 +60,8 @@ export function useTaskSession(sessionId: string, revision: string, running: boo
 
 The transcript of the session `sessionId`, null until the first read.
 
+- Read only while the owner shows it (`isShown`): at once when shown again, the transcript read last stays held meanwhile
 - Read again whenever `revision` changes, so the read when a task stops still lands, and every `TIMELINE_POLL_MS` while `running`
-- Nothing is read while the owner does not show it (`isShown`), and once when it is shown again
 - The poll pauses while the page is hidden or the app tab is not in front, and reads once when either returns
 - `sessionId` is empty until the task is known, then read at once; once known it is fixed per mount: key the owner by task
 - A failed read keeps the transcript and sets `error`, the next successful one clears it
