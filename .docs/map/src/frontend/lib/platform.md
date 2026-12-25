@@ -45,12 +45,12 @@ The object is chosen once, when the module loads: the desktop version if Tauri's
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](platform/index.ts.md#interface-platform) | constant | ×10 | ×18 |  | `src/frontend/lib/platform/index.ts:40` |
+| [`platform`](platform/index.ts.md#interface-platform) | constant | ×11 | ×20 |  | `src/frontend/lib/platform/index.ts:52` |
 | [`OWN_WHEEL_ATTRIBUTE`](platform/desktop.ts.md#interface-OWN_WHEEL_ATTRIBUTE) | constant | ×1 | ×2 | Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone. Set by… | `src/frontend/lib/platform/desktop.ts:52` |
 | [`SERVER_ORIGIN_STORAGE_KEY`](platform/desktop.ts.md#interface-SERVER_ORIGIN_STORAGE_KEY) | constant | ×1 | ×1 | The old place of the server origin, read once for the migration only. | `src/frontend/lib/platform/desktop.ts:42` |
 | [`ZOOM_STORAGE_KEY`](platform/desktop.ts.md#interface-ZOOM_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:43` |
 
-**`platform`** · `src/frontend/lib/platform/index.ts:40` · constant · ×10 files · ×18 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:52` · constant · ×11 files · ×20 uses
 
 ```ts
 export const platform: Platform

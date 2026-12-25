@@ -45,7 +45,7 @@ Facts:
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/attachments.ts`](attachments.ts.md)
 - [`src/frontend/features/chat/chatStore.ts`](chatStore.ts.md)
-- [`src/frontend/features/chat/composer/useComposerDraft.ts`](composer/useComposerDraft.ts.md)
+- [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../conversation/composer/useComposerDraft.ts.md)
 - [`src/frontend/lib/chatTurn.ts`](../../lib/chatTurn.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/historyFile.ts`](../../lib/domain/historyFile.ts.md)

@@ -27,25 +27,14 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
-- [`src/frontend/features/editor/diff/DiffViewer.tsx`](DiffViewer.tsx.md)
+- [`src/frontend/features/editor/diff/DiffSurface.tsx`](DiffSurface.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDiffScroll`](#interface-useDiffScroll) | function | ×2 | ×2 | Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking. | `src/frontend/features/editor/diff/useDiffScroll.ts:24-59` |
 | [`jumpToNote`](#interface-jumpToNote) | function | ×1 | ×1 | Scroll `container` to the next or previous review note below its sticky file header. | `src/frontend/features/editor/diff/useDiffScroll.ts:11-16` |
-
-<a id="interface-useDiffScroll"></a>
-
-**`useDiffScroll`** · `src/frontend/features/editor/diff/useDiffScroll.ts:24-59` · function · ×2 files · ×2 uses
-
-```ts
-export function useDiffScroll(container: RefObject<HTMLElement | null>, files: RootDiffFiles["files"], blocked: boolean)
-```
-
-Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking.
+| [`useDiffScroll`](#interface-useDiffScroll) | function | ×1 | ×1 | Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking. | `src/frontend/features/editor/diff/useDiffScroll.ts:24-59` |
 
 <a id="interface-jumpToNote"></a>
 
@@ -56,3 +45,13 @@ export function jumpToNote(container: HTMLElement, direction: 1 | -1)
 ```
 
 Scroll `container` to the next or previous review note below its sticky file header.
+
+<a id="interface-useDiffScroll"></a>
+
+**`useDiffScroll`** · `src/frontend/features/editor/diff/useDiffScroll.ts:24-59` · function · ×1 files · ×1 uses
+
+```ts
+export function useDiffScroll(container: RefObject<HTMLElement | null>, files: RootDiffFiles["files"], blocked: boolean)
+```
+
+Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking.

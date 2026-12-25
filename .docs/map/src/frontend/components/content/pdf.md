@@ -4,7 +4,7 @@ Building blocks of the app's PDF viewer: drawing pages, zooming, theme tinting, 
 
 The scrolling PDF viewer one level up is assembled from these parts, and the LaTeX, workbench and mobile file views use some of them directly. They exist so that long documents scroll and zoom without blank pages while only a few pages are drawn at full quality.
 
-Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the first page's size stands in for all of them until every page's size is read. While the user scrolls, `usePdfPageWindow.ts` decides which pages are drawn in full and which keep only a small picture, and `PdfPageSlot.tsx` carries that out for one page, showing an older picture until the new drawing is ready. Zooming first stretches the existing pictures and redraws them sharply once it rests. A page reports both a finished and a failed drawing, because the viewer waits for that report before it swaps in a rebuilt document.
+Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the first page's size stands in for all of them until every page's size is read. While the user scrolls, `usePdfPageWindow.ts` decides which pages are drawn in full and which keep only a small picture, and `PdfPageSlot.tsx` carries that out for one page, showing an older picture until the new drawing is ready. Zooming first stretches the existing pictures and redraws them sharply once it rests. A page reports both a finished and a failed drawing, because the viewer waits for that report before it swaps in a rebuilt document. `pdf.css` gives the drawn pages their look in each theme.
 
 ## Boundaries
 
@@ -14,6 +14,7 @@ Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the
 ## Where to change
 
 - Change how many pages around the visible area are drawn or kept as pictures: `src/frontend/components/content/pdf/usePdfPageWindow.ts`
+- Change how pages, links or light paper look in a theme: `src/frontend/components/content/pdf/pdf.css`
 - Fix figures or links that get the wrong color when a page is tinted to the theme: `src/frontend/components/content/pdf/PdfPageSlot.tsx`, `src/frontend/components/content/pdf/pdfPageRegions.ts`
 - Fix blurry pages: `src/frontend/components/content/pdf/pdfCanvas.ts`
 - Fix a double-click that picks the wrong word, or a revealed word that scrolls to the wrong line: `src/frontend/components/content/pdf/pdfText.ts`
@@ -30,6 +31,7 @@ Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the
 | [`PdfPageSlot.tsx`](pdf/PdfPageSlot.tsx.md)         | One page of the PDF viewer: draws it, bridges redraws with an older picture, and tints it to the app's theme. |
 | [`PdfPages.tsx`](pdf/PdfPages.tsx.md)               | Shows all pages of a PDF stacked at a fixed width, for small read-only previews. |
 | [`PdfZoomControls.tsx`](pdf/PdfZoomControls.tsx.md) | The PDF viewer's floating buttons: zoom out, zoom presets, zoom in, and light or dark paper. |
+| [`pdf.css`](pdf/pdf.css.md)                         | The look of react-pdf's pages: theme tint, light paper, true colours on slides and links. Imported by the components… |
 | [`pdfCanvas.ts`](pdf/pdfCanvas.ts.md)               | Canvas helpers of the PDF viewer: sharp pages at any screen scaling, and small stand-in pictures of pages. |
 | [`pdfLayout.ts`](pdf/pdfLayout.ts.md)               | Page geometry of the PDF viewer: page sizes, gaps, and where each page starts in the scroll area. |
 | [`pdfPageRegions.ts`](pdf/pdfPageRegions.ts.md)     | Finds the images and links on a PDF page so theme coloring can spare them. |

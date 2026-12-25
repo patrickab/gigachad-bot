@@ -32,6 +32,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | ------------------------------------------------------ | --- |
 | [`composerEditor/`](ui/composerEditor.md)              | Editor extensions for the message box: markdown colours, rendered formulas and typing aids while a draft is written. |
 | [`file-tree/`](ui/file-tree.md)                        | The shared tree widget for projects, files, sessions and diffs, with its open branches and in-place renaming. |
+| [`top-bar/`](ui/top-bar.md)                            | ? |
 | [`AmbientCopy.tsx`](ui/AmbientCopy.tsx.md)             | Shows the app's animated background inside a floating window, lined up with the background around it. |
 | [`ArchitectureIcon.tsx`](ui/ArchitectureIcon.tsx.md)   | The icon for architecture views: a gridded plane over two plain ones, drawn in lucide's style. |
 | [`BoardColumn.tsx`](ui/BoardColumn.tsx.md)             | A kanban board column: a framed header with title and count over a scrolling list of cards. |
@@ -69,7 +70,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`StatusDot.tsx`](ui/StatusDot.tsx.md)                 | The small coloured dot showing whether something is idle, working, waiting on the user, done or failed. |
 | [`StyledSelect.tsx`](ui/StyledSelect.tsx.md)           | The app's own dropdown select, as a boxed form field or as plain inline text. |
 | [`Switch.tsx`](ui/Switch.tsx.md)                       | The app's on/off switch for settings. |
-| [`TopBarFit.tsx`](ui/TopBarFit.tsx.md)                 | Shared rules for a conversation's top bar: how its controls collapse and where pages below it start. |
+| [`ToolbarButtons.tsx`](ui/ToolbarButtons.tsx.md)       | Generic icon toolbar parts: separator, tool button, undo and redo. |
 | [`TreeGuides.tsx`](ui/TreeGuides.tsx.md)               | Drawing parts of the compact tree lists: connecting lines, row marks and aligned value columns. |
 | [`ViewSwitch.tsx`](ui/ViewSwitch.tsx.md)               | Segmented switch between a few views or modes, one pressed button per option. |
 | [`WorktreesIcon.tsx`](ui/WorktreesIcon.tsx.md)         | The icon for git worktrees: one node branching into three, drawn in lucide's style. |
@@ -95,17 +96,20 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 - [`src/frontend/components/content/pdf/`](content/pdf.md)
 - [`src/frontend/components/diagram/`](diagram.md)
 - [`src/frontend/features/chat/`](../features/chat.md)
-- [`src/frontend/features/chat/composer/`](../features/chat/composer.md)
-- [`src/frontend/features/chat/preview/`](../features/chat/preview.md)
 - [`src/frontend/features/conversation/`](../features/conversation.md)
+- [`src/frontend/features/conversation/composer/`](../features/conversation/composer.md)
+- [`src/frontend/features/conversation/preview/`](../features/conversation/preview.md)
 - [`src/frontend/features/conversation/tools/`](../features/conversation/tools.md)
 - [`src/frontend/features/editor/`](../features/editor.md)
 - [`src/frontend/features/editor/architecture/`](../features/editor/architecture.md)
 - [`src/frontend/features/editor/canvas/`](../features/editor/canvas.md)
 - [`src/frontend/features/editor/canvas/attachments/`](../features/editor/canvas/attachments.md)
+- [`src/frontend/features/editor/canvas/ink/`](../features/editor/canvas/ink.md)
 - [`src/frontend/features/editor/diff/`](../features/editor/diff.md)
 - [`src/frontend/features/editor/pdf/`](../features/editor/pdf.md)
 - [`src/frontend/features/factory/`](../features/factory.md)
+- [`src/frontend/features/factory-panel/`](../features/factory-panel.md)
+- [`src/frontend/features/factory-panel/planGraph/`](../features/factory-panel/planGraph.md)
 - [`src/frontend/features/latex/`](../features/latex.md)
 - [`src/frontend/features/latex/present/`](../features/latex/present.md)
 - [`src/frontend/features/memory/`](../features/memory.md)
@@ -122,7 +126,6 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 - [`src/frontend/features/navigation/`](../features/navigation.md)
 - [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
-- [`src/frontend/features/pi/planGraph/`](../features/pi/planGraph.md)
 - [`src/frontend/features/plugins/`](../features/plugins.md)
 - [`src/frontend/features/projects/`](../features/projects.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
@@ -134,21 +137,22 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×69 | ×220 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×70 | ×220 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×28 | ×35 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×23 | ×29 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
-| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×20 | ×40 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
+| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×19 | ×39 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×11 | ×13 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×11 | ×16 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×9 | ×18 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
+| [`InTopBar`](ui/top-bar/TopBarSlots.tsx.md#interface-InTopBar) | function | ×8 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:53-56` |
+| [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×7 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:98-143` |
 | [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:203-282` |
 | [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×7 | ×9 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:10-35` |
 | [`Collapse`](ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`Dialog`](ui/Dialog.tsx.md#interface-Dialog) | function | ×6 | ×12 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
 | [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×26 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
-| [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×6 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:98-143` |
 | [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
 | [`CommandPicker`](ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×5 | ×5 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×5 | ×10 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:132-183` |
@@ -161,26 +165,28 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
 | [`PickerGroup`](ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×4 | ×6 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`PopoverSelector`](ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:75-168` |
-| [`SelectionBubble`](ui/SelectionBubble.tsx.md#interface-SelectionBubble) | function | ×4 | ×4 | Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the… | `src/frontend/components/ui/SelectionBubble.tsx:6-28` |
+| [`SEPARATOR`](ui/ToolbarButtons.tsx.md#interface-SEPARATOR) | constant | ×4 | ×9 |  | `src/frontend/components/ui/ToolbarButtons.tsx:8` |
 | [`SessionCard`](ui/SessionCard.tsx.md#interface-SessionCard) | function | ×4 | ×4 |  | `src/frontend/components/ui/SessionCard.tsx:24-48` |
-| [`useTopBarFit`](ui/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/TopBarFit.tsx:23-25` |
+| [`TopBarSlotProvider`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×4 | ×8 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:24-32` |
+| [`useTopBarFit`](ui/top-bar/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-26` |
+| [`COMPOSER_ICON_BUTTON`](ui/Composer.tsx.md#interface-COMPOSER_ICON_BUTTON) | constant | ×3 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/Composer.tsx:12` |
 | [`Field`](ui/Field.tsx.md#interface-Field) | function | ×3 | ×18 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×3 | ×6 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:95-170` |
+| [`SelectionBubble`](ui/SelectionBubble.tsx.md#interface-SelectionBubble) | function | ×3 | ×3 | Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the… | `src/frontend/components/ui/SelectionBubble.tsx:6-28` |
 | [`Switch`](ui/Switch.tsx.md#interface-Switch) | function | ×3 | ×3 | An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,… | `src/frontend/components/ui/Switch.tsx:9-25` |
-| [`useColumnWidth`](ui/columnResize.tsx.md#interface-useColumnWidth) | function | ×3 | ×3 | The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its… | `src/frontend/components/ui/columnResize.tsx:67-69` |
+| [`TopBarPill`](ui/top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×3 | ×25 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/components/ui/top-bar/TopBar.tsx:191-195` |
+| [`TopBarSlot`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×3 | ×32 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:35-39` |
 | [`useFileTree`](ui/file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` |
 | [`useProjectFilter`](ui/CommandPicker.tsx.md#interface-useProjectFilter) | function | ×3 | ×3 | Project filter of a picker: "All", then `projects` in the order given (most recently used first), then `extras` (views… | `src/frontend/components/ui/CommandPicker.tsx:383-406` |
 | [`ArchitectureIcon`](ui/ArchitectureIcon.tsx.md#interface-ArchitectureIcon) | function | ×2 | ×2 | Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons. | `src/frontend/components/ui/ArchitectureIcon.tsx:2-14` |
-| [`BARRIER_TOP`](ui/TopBarFit.tsx.md#interface-BARRIER_TOP) | constant | ×2 | ×2 | The barrier mode of the top bar: a surface below it starts here, as `top-*` and `pt-*`: the bar's bottom (3.5 + 2.5… | `src/frontend/components/ui/TopBarFit.tsx:45` |
+| [`BARRIER_TOP`](ui/top-bar/TopBarFit.tsx.md#interface-BARRIER_TOP) | constant | ×2 | ×2 | The barrier mode of the top bar: a surface below it starts here, as `top-*`, `pt-*` and in px: the bar's bottom (3.5 +… | `src/frontend/components/ui/top-bar/TopBarFit.tsx:47` |
 | [`BoardColumn`](ui/BoardColumn.tsx.md#interface-BoardColumn) | function | ×2 | ×4 | Kanban column: an elevated frame with a quiet title, its count (hidden and the title dimmed when empty) and an optional… | `src/frontend/components/ui/BoardColumn.tsx:28-48` |
-| [`COMPOSER_ICON_BUTTON`](ui/Composer.tsx.md#interface-COMPOSER_ICON_BUTTON) | constant | ×2 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/Composer.tsx:12` |
 | [`Composer`](ui/Composer.tsx.md#interface-Composer) | function | ×2 | ×3 | Message card: growing draft editor over an action row with dictation and send/stop. | `src/frontend/components/ui/Composer.tsx:39-84` |
 | [`ComposerEditorHandle`](ui/ComposerEditor.tsx.md#interface-ComposerEditorHandle) | interface | ×2 | ×2 | What owners of the editor reach through its ref. | `src/frontend/components/ui/ComposerEditor.tsx:77-82` |
 | [`ComposerMicButton`](ui/Composer.tsx.md#interface-ComposerMicButton) | function | ×2 | ×2 | Dictation toggle that writes into `value`. | `src/frontend/components/ui/Composer.tsx:95-125` |
 | [`ConnectionStatus`](ui/ConnectionStatus.tsx.md#interface-ConnectionStatus) | function | ×2 | ×2 | The connection state as a small status line: dot and word, nothing while the backend is reachable. | `src/frontend/components/ui/ConnectionStatus.tsx:16-25` |
 | [`ElevationProvider`](ui/ElevatedContainer.tsx.md#interface-ElevationProvider) | function | ×2 | ×4 | Reset the nesting level for the outermost `ElevatedContainer`s below: to zero (--paper), or to `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
 | [`InlineText`](ui/InlineText.tsx.md#interface-InlineText) | function | ×2 | ×4 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:29-135` |
-| [`NO_TOP_BAR_FIT`](ui/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×2 | ×5 |  | `src/frontend/components/ui/TopBarFit.tsx:18` |
 | [`Placement`](ui/TreeGuides.tsx.md#interface-Placement) | interface | ×2 | ×7 | Where a row sits in the tree: its depth, whether it is its parent's last child, and which guides of the levels above… | `src/frontend/components/ui/TreeGuides.tsx:30` |
 | [`ROOT_PLACEMENT`](ui/TreeGuides.tsx.md#interface-ROOT_PLACEMENT) | constant | ×2 | ×3 |  | `src/frontend/components/ui/TreeGuides.tsx:32` |
 | [`ROW_SWITCH_CLASSES`](ui/ViewSwitch.tsx.md#interface-ROW_SWITCH_CLASSES) | constant | ×2 | ×3 | The look of a switch at the end of a panel's tab row. | `src/frontend/components/ui/ViewSwitch.tsx:4-7` |
@@ -193,25 +199,29 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`TREE_LABEL_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_LABEL_TEXT) | constant | ×2 | ×4 | A row's label text; the caller adds its ink. | `src/frontend/components/ui/TreeGuides.tsx:25` |
 | [`TREE_LINE_HEIGHT_PX`](ui/TreeGuides.tsx.md#interface-TREE_LINE_HEIGHT_PX) | constant | ×2 | ×5 | One line of a row. | `src/frontend/components/ui/TreeGuides.tsx:16` |
 | [`TREE_ROW`](ui/TreeGuides.tsx.md#interface-TREE_ROW) | constant | ×2 | ×2 | A row's frame: `relative` for its guides, a hover tint and a keyboard focus ring. | `src/frontend/components/ui/TreeGuides.tsx:23` |
-| [`TopBarExtra`](ui/TopBarFit.tsx.md#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room (`collapsed`). `TopBar` reads its natural and its… | `src/frontend/components/ui/TopBarFit.tsx:31-39` |
-| [`TopBarFit`](ui/TopBarFit.tsx.md#interface-TopBarFit) | interface | ×2 | ×6 | How a conversation bar fits against the chat column it floats over, measured by `TopBar` (`adaptive`): | `src/frontend/components/ui/TopBarFit.tsx:16` |
-| [`TopBarFitContext`](ui/TopBarFit.tsx.md#interface-TopBarFitContext) | constant | ×2 | ×3 | The surrounding bar's fit; null outside a provider, where controls decide for themselves. | `src/frontend/components/ui/TopBarFit.tsx:21` |
+| [`ToolButton`](ui/ToolbarButtons.tsx.md#interface-ToolButton) | function | ×2 | ×5 | Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed. | `src/frontend/components/ui/ToolbarButtons.tsx:13-24` |
+| [`TopBarExtra`](ui/top-bar/TopBarFit.tsx.md#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room (`collapsed`). `TopBar` reads its natural and its… | `src/frontend/components/ui/top-bar/TopBarFit.tsx:32-40` |
 | [`TreeChevron`](ui/TreeGuides.tsx.md#interface-TreeChevron) | function | ×2 | ×3 | A chevron that turns while its row is open. | `src/frontend/components/ui/TreeGuides.tsx:53-55` |
 | [`TreeLead`](ui/TreeGuides.tsx.md#interface-TreeLead) | function | ×2 | ×3 | A row's tree marks, placed over the whole row: the guides of the levels above, the elbow into its mark slot, the guide… | `src/frontend/components/ui/TreeGuides.tsx:79-107` |
 | [`TreeMark`](ui/TreeGuides.tsx.md#interface-TreeMark) | function | ×2 | ×6 | A row's mark (a status glyph, a chevron), centred in the slot at `depth`; with `label` it is an image of that name. | `src/frontend/components/ui/TreeGuides.tsx:58-72` |
 | [`TreeMeta`](ui/TreeGuides.tsx.md#interface-TreeMeta) | function | ×2 | ×4 | A row's meta values, or the columns' headers when `texts` is omitted, right-aligned in their columns. `cell` names the… | `src/frontend/components/ui/TreeGuides.tsx:121-134` |
 | [`TreeMetaColumn`](ui/TreeGuides.tsx.md#interface-TreeMetaColumn) | interface | ×2 | ×2 | A right-aligned meta column: its key, its header and its width in characters of the meta text. | `src/frontend/components/ui/TreeGuides.tsx:110` |
+| [`UndoRedoButtons`](ui/ToolbarButtons.tsx.md#interface-UndoRedoButtons) | function | ×2 | ×2 | Undo and Redo, with `separator` between them. | `src/frontend/components/ui/ToolbarButtons.tsx:27-40` |
 | [`childPlacement`](ui/TreeGuides.tsx.md#interface-childPlacement) | function | ×2 | ×7 |  | `src/frontend/components/ui/TreeGuides.tsx:34-37` |
 | [`isRemoveRowKey`](ui/CommandPicker.tsx.md#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:91-95` |
 | [`neighbourKey`](ui/CommandPicker.tsx.md#interface-neighbourKey) | function | ×2 | ×2 | The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:98-101` |
-| [`roundedPageClip`](ui/TopBarFit.tsx.md#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` of a box that pages or cards scroll through beneath the floating top bar: cut to a centered `width` (CSS… | `src/frontend/components/ui/TopBarFit.tsx:58-61` |
+| [`roundedPageClip`](ui/top-bar/TopBarFit.tsx.md#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` of a box that pages or cards scroll through beneath the floating top bar: cut to a centered `width` (CSS… | `src/frontend/components/ui/top-bar/TopBarFit.tsx:61-64` |
 | [`surfaceClass`](ui/PillPopover.tsx.md#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:19` |
 | [`textStartPx`](ui/TreeGuides.tsx.md#interface-textStartPx) | constant | ×2 | ×7 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:40` |
 | [`useAltKeyPicker`](ui/CommandPicker.tsx.md#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while… | `src/frontend/components/ui/CommandPicker.tsx:412-425` |
+| [`useColumnWidth`](ui/columnResize.tsx.md#interface-useColumnWidth) | function | ×2 | ×2 | The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its… | `src/frontend/components/ui/columnResize.tsx:67-69` |
+| [`useHasTopBarSlot`](ui/top-bar/TopBarSlots.tsx.md#interface-useHasTopBarSlot) | function | ×2 | ×2 | Whether every one of `names` has a mounted slot, for layouts that differ when their controls live in the top bar. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:47-50` |
 | [`useInlineRename`](ui/file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×2 | ×2 | Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it. | `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` |
 | [`useMenuPopover`](ui/MenuPopover.tsx.md#interface-useMenuPopover) | function | ×2 | ×2 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape. | `src/frontend/components/ui/MenuPopover.tsx:34-45` |
 | [`usePathTree`](ui/file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×2 | ×2 | Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. With… | `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` |
-| [`BARRIER_PAD`](ui/TopBarFit.tsx.md#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/TopBarFit.tsx:46` |
+| [`useTopBarSlot`](ui/top-bar/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×2 | ×5 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:42-44` |
+| [`BARRIER_PAD`](ui/top-bar/TopBarFit.tsx.md#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:48` |
+| [`BARRIER_TOP_PX`](ui/top-bar/TopBarFit.tsx.md#interface-BARRIER_TOP_PX) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:49` |
 | [`COMPOSER_CARD_CLASS`](ui/Composer.tsx.md#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the… | `src/frontend/components/ui/Composer.tsx:19` |
 | [`CardMeta`](ui/ContainerCard.tsx.md#interface-CardMeta) | function | ×1 | ×1 | A container's meta line: its stage and spend on a quiet line under the title and the description toggle. | `src/frontend/components/ui/ContainerCard.tsx:9-25` |
 | [`ComposerEditor`](ui/ComposerEditor.tsx.md#interface-ComposerEditor) | constant | ×1 | ×1 | A growing markdown editor for a composer's draft, scrolling past `MAX_HEIGHT_PX`. | `src/frontend/components/ui/ComposerEditor.tsx:102-203` |
@@ -222,19 +232,25 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`DataTable`](ui/DataTable.tsx.md#interface-DataTable) | function | ×1 | ×1 |  | `src/frontend/components/ui/DataTable.tsx:52-111` |
 | [`FileTreeCreateChoice`](ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` |
 | [`ModalBackdrop`](ui/ModalBackdrop.tsx.md#interface-ModalBackdrop) | function | ×1 | ×2 | Full-screen fading overlay that centers its children over the content area and calls `onClose` when the backdrop itself… | `src/frontend/components/ui/ModalBackdrop.tsx:9-28` |
-| [`PAGE_CLASS`](ui/TopBarFit.tsx.md#interface-PAGE_CLASS) | constant | ×1 | ×1 | The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it. | `src/frontend/components/ui/TopBarFit.tsx:50` |
-| [`PAGE_GUTTER`](ui/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TopBarFit.tsx:47` |
+| [`NO_TOP_BAR_FIT`](ui/top-bar/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:19` |
+| [`PAGE_CLASS`](ui/top-bar/TopBarFit.tsx.md#interface-PAGE_CLASS) | constant | ×1 | ×1 | The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:53` |
+| [`PAGE_GUTTER`](ui/top-bar/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:50` |
 | [`PICKER_PANEL_RADIUS_PX`](ui/CommandPicker.tsx.md#interface-PICKER_PANEL_RADIUS_PX) | constant | ×1 | ×1 | Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it. | `src/frontend/components/ui/CommandPicker.tsx:24` |
 | [`PillPopoverState`](ui/PillPopover.tsx.md#interface-PillPopoverState) | interface | ×1 | ×1 |  | `src/frontend/components/ui/PillPopover.tsx:39-46` |
 | [`PreviewControls`](ui/CommandPicker.tsx.md#interface-PreviewControls) | function | ×1 | ×2 | The clickable part of a picker's preview, which lets the pointer through elsewhere: a press on it keeps the picker open… | `src/frontend/components/ui/CommandPicker.tsx:153-156` |
 | [`SIDEBAR_CARD_CLASS`](ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×1 | ×1 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:31` |
 | [`TREE_META_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 | The meta columns' text: small, monospace, tabular. | `src/frontend/components/ui/TreeGuides.tsx:27` |
+| [`TopBar`](ui/top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/components/ui/top-bar/TopBar.tsx:161-186` |
+| [`TopBarFit`](ui/top-bar/TopBarFit.tsx.md#interface-TopBarFit) | interface | ×1 | ×1 | How a conversation bar fits against the chat column it floats over, measured by `TopBar` (`adaptive`): | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
+| [`TopBarFitContext`](ui/top-bar/TopBarFit.tsx.md#interface-TopBarFitContext) | constant | ×1 | ×2 | The surrounding bar's fit; null outside a provider, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:22` |
+| [`TopBarTransparent`](ui/top-bar/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/components/ui/top-bar/TopBar.tsx:198-200` |
 | [`TreeActionButton`](ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` |
 | [`TreeContinuingGuides`](ui/TreeGuides.tsx.md#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
+| [`toolButton`](ui/ToolbarButtons.tsx.md#interface-toolButton) | constant | ×1 | ×2 |  | `src/frontend/components/ui/ToolbarButtons.tsx:10` |
 | [`useContentAreaRef`](ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×69 files · ×220 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×70 files · ×220 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -260,7 +276,7 @@ export function StatusDot({ tone, hollow = false, large = false, icon: Icon, cla
 
 Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes.
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×20 files · ×40 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×19 files · ×39 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, disabled, danger, className }: IconButtonProps)
@@ -300,6 +316,31 @@ Modal overlay with a panel centered over the content area. Backdrop click and Es
 ```tsx
 export type StatusTone
 ```
+
+**`InTopBar`** · `src/frontend/components/ui/top-bar/TopBarSlots.tsx:53-56` · function · ×8 files · ×26 uses
+
+```tsx
+export function InTopBar({ name, children }: { name: TopBarSlotName; children: ReactNode })
+```
+
+Renders `children` into the `name` slot, or nothing while that slot is not mounted.
+
+**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:98-143` · function · ×7 files · ×14 uses
+
+```tsx
+export function MenuPopover({ trigger, children, className }: {
+  trigger: (open: boolean, toggle: () => void) => ReactNode
+  children: (open: boolean, close: () => void) => ReactNode
+  className?: string
+})
+```
+
+A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the focus back on the trigger.
+
+- `trigger` renders the button, `children` the menu; both get the open state, so the menu decides how it appears (conditionally, or inside `AnimatePresence`)
+- The menu, the element after the trigger, fades and rises from the trigger on mount (`motion-popover` in globals.css): up from a `bottom-full` menu, down otherwise
+- On close the menu stays mounted for a short fade and sink back towards the trigger (`children` still gets `true` meanwhile), instantly under reduced motion
+- A downward menu without room below in its scroll container or the viewport opens upward instead
 
 **`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:203-282` · function · ×7 files · ×14 uses
 
@@ -367,23 +408,6 @@ Catches a render error in its subtree and shows a quiet fallback: the message an
 ```tsx
 export interface FileTreeItem<T = unknown>
 ```
-
-**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:98-143` · function · ×6 files · ×14 uses
-
-```tsx
-export function MenuPopover({ trigger, children, className }: {
-  trigger: (open: boolean, toggle: () => void) => ReactNode
-  children: (open: boolean, close: () => void) => ReactNode
-  className?: string
-})
-```
-
-A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the focus back on the trigger.
-
-- `trigger` renders the button, `children` the menu; both get the open state, so the menu decides how it appears (conditionally, or inside `AnimatePresence`)
-- The menu, the element after the trigger, fades and rises from the trigger on mount (`motion-popover` in globals.css): up from a `bottom-full` menu, down otherwise
-- On close the menu stays mounted for a short fade and sink back towards the trigger (`children` still gets `true` meanwhile), instantly under reduced motion
-- A downward menu without room below in its scroll container or the viewport opens upward instead
 
 **`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:50-116` · function · ×6 files · ×6 uses
 
@@ -544,13 +568,11 @@ export function PopoverSelector<T>({
 }: PopoverSelectorProps<T>)
 ```
 
-**`SelectionBubble`** · `src/frontend/components/ui/SelectionBubble.tsx:6-28` · function · ×4 files · ×4 uses
+**`SEPARATOR`** · `src/frontend/components/ui/ToolbarButtons.tsx:8` · constant · ×4 files · ×9 uses
 
 ```tsx
-export function SelectionBubble({ bounds, label, onActivate }: { bounds: DOMRect; label: string; onActivate: () => void })
+export const SEPARATOR
 ```
-
-Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the selection.
 
 **`SessionCard`** · `src/frontend/components/ui/SessionCard.tsx:24-48` · function · ×4 files · ×4 uses
 
@@ -558,11 +580,27 @@ Speech bubble button whose tip touches the lower-left corner of a text selection
 export function SessionCard({ density, title, mark, place, at, now, snippet }: SessionCardProps)
 ```
 
-**`useTopBarFit`** · `src/frontend/components/ui/TopBarFit.tsx:23-25` · function · ×4 files · ×4 uses
+**`TopBarSlotProvider`** · `src/frontend/components/ui/top-bar/TopBarSlots.tsx:24-32` · function · ×4 files · ×8 uses
+
+```tsx
+export function TopBarSlotProvider({ children }: { children: ReactNode })
+```
+
+A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer ones.
+
+**`useTopBarFit`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-26` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useTopBarFit(): TopBarFit | null
 ```
+
+**`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:12` · constant · ×3 files · ×3 uses
+
+```tsx
+export const COMPOSER_ICON_BUTTON
+```
+
+Round icon button of the composer's action row, e.g. its "+" and tools menus.
 
 **`Field`** · `src/frontend/components/ui/Field.tsx:11-19` · function · ×3 files · ×18 uses
 
@@ -614,6 +652,14 @@ align : "start" | "end" | "center"
     Which trigger edge the panel lines up with: "start" (default) its left, "end" its right, for a trigger at the right of a bar.
     "center" -> centred on the trigger, clamped inside the viewport; needs `portal="trigger"`.
 
+**`SelectionBubble`** · `src/frontend/components/ui/SelectionBubble.tsx:6-28` · function · ×3 files · ×3 uses
+
+```tsx
+export function SelectionBubble({ bounds, label, onActivate }: { bounds: DOMRect; label: string; onActivate: () => void })
+```
+
+Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the selection.
+
 **`Switch`** · `src/frontend/components/ui/Switch.tsx:9-25` · function · ×3 files · ×3 uses
 
 ```tsx
@@ -623,13 +669,21 @@ export function Switch({ label, checked, onToggle, disabled = false }: { label: 
 An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,
 readable in both themes.
 
-**`useColumnWidth`** · `src/frontend/components/ui/columnResize.tsx:67-69` · function · ×3 files · ×3 uses
+**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:191-195` · function · ×3 files · ×25 uses
 
 ```tsx
-export function useColumnWidth(): { width: number; startResize: ResizeStart }
+export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean })
 ```
 
-The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its default.
+Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a portal slot.
+
+**`TopBarSlot`** · `src/frontend/components/ui/top-bar/TopBarSlots.tsx:35-39` · function · ×3 files · ×32 uses
+
+```tsx
+export function TopBarSlot({ name, children }: { name: TopBarSlotName; children: (ref: RefCallback<HTMLElement>) => ReactNode })
+```
+
+Registers the element `children` puts `ref` on as the `name` slot of the nearest provider.
 
 **`useFileTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` · function · ×3 files · ×3 uses
 
@@ -661,14 +715,15 @@ export function ArchitectureIcon({ className }: { className?: string })
 
 Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons.
 
-**`BARRIER_TOP`** · `src/frontend/components/ui/TopBarFit.tsx:45` · constant · ×2 files · ×2 uses
+**`BARRIER_TOP`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:47` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const BARRIER_TOP
 ```
 
-The barrier mode of the top bar: a surface below it starts here, as `top-*` and `pt-*`: the bar's bottom (3.5 + 2.5 rem/4)
+The barrier mode of the top bar: a surface below it starts here, as `top-*`, `pt-*` and in px: the bar's bottom (3.5 + 2.5 rem/4)
 plus the 14 px gap the bar keeps above itself. Pages keep `PAGE_GUTTER` (the sidebar's 20 px) to the sides and the bottom.
+The classes stay literals, Tailwind cannot read computed ones.
 
 **`BoardColumn`** · `src/frontend/components/ui/BoardColumn.tsx:28-48` · function · ×2 files · ×4 uses
 
@@ -677,14 +732,6 @@ export function BoardColumn({ title, titleAs: Title = "span", count, countExtra,
 ```
 
 Kanban column: an elevated frame with a quiet title, its count (hidden and the title dimmed when empty) and an optional action over a scrolling card list.
-
-**`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:12` · constant · ×2 files · ×3 uses
-
-```tsx
-export const COMPOSER_ICON_BUTTON
-```
-
-Round icon button of the composer's action row, e.g. its "+" and tools menus.
 
 **`Composer`** · `src/frontend/components/ui/Composer.tsx:39-84` · function · ×2 files · ×3 uses
 
@@ -763,12 +810,6 @@ export function InlineText({ value, label, multiline, renderValue, startEditing,
 ```
 
 Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels.
-
-**`NO_TOP_BAR_FIT`** · `src/frontend/components/ui/TopBarFit.tsx:18` · constant · ×2 files · ×5 uses
-
-```tsx
-export const NO_TOP_BAR_FIT: TopBarFit
-```
 
 **`Placement`** · `src/frontend/components/ui/TreeGuides.tsx:30` · interface · ×2 files · ×7 uses
 
@@ -871,7 +912,20 @@ export const TREE_ROW
 
 A row's frame: `relative` for its guides, a hover tint and a keyboard focus ring.
 
-**`TopBarExtra`** · `src/frontend/components/ui/TopBarFit.tsx:31-39` · function · ×2 files · ×6 uses
+**`ToolButton`** · `src/frontend/components/ui/ToolbarButtons.tsx:13-24` · function · ×2 files · ×5 uses
+
+```tsx
+export function ToolButton({ icon: Icon, label, active = false, toggle = false, ...props }: {
+  icon: LucideIcon
+  label: string
+  active?: boolean
+  toggle?: boolean
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "aria-pressed" | "className" | "children">)
+```
+
+Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed.
+
+**`TopBarExtra`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:32-40` · function · ×2 files · ×6 uses
 
 ```tsx
 export function TopBarExtra({ collapsed, children }: { collapsed: boolean; children: ReactNode })
@@ -879,24 +933,6 @@ export function TopBarExtra({ collapsed, children }: { collapsed: boolean; child
 
 Part of a control that collapses when the bar is short of room (`collapsed`). `TopBar` reads its natural and its current width,
 so it knows what collapsing would gain without having to expand it first.
-
-**`TopBarFit`** · `src/frontend/components/ui/TopBarFit.tsx:16` · interface · ×2 files · ×6 uses
-
-```tsx
-export interface TopBarFit
-```
-
-How a conversation bar fits against the chat column it floats over, measured by `TopBar` (`adaptive`):
-- `left` / `right`: the full model name / context readout would cover the column, so they collapse (the model's icon, the share `15%`)
-- `card`: even collapsed they would cover it, so the bar becomes a composer-style card above the content and shows everything in full
-
-**`TopBarFitContext`** · `src/frontend/components/ui/TopBarFit.tsx:21` · constant · ×2 files · ×3 uses
-
-```tsx
-export const TopBarFitContext
-```
-
-The surrounding bar's fit; null outside a provider, where controls decide for themselves.
 
 **`TreeChevron`** · `src/frontend/components/ui/TreeGuides.tsx:53-55` · function · ×2 files · ×3 uses
 
@@ -958,6 +994,20 @@ export interface TreeMetaColumn<Key extends string = string>
 
 A right-aligned meta column: its key, its header and its width in characters of the meta text.
 
+**`UndoRedoButtons`** · `src/frontend/components/ui/ToolbarButtons.tsx:27-40` · function · ×2 files · ×2 uses
+
+```tsx
+export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo, separator }: {
+  onUndo: () => void
+  onRedo: () => void
+  canUndo: boolean
+  canRedo: boolean
+  separator?: ReactNode
+})
+```
+
+Undo and Redo, with `separator` between them.
+
 **`childPlacement`** · `src/frontend/components/ui/TreeGuides.tsx:34-37` · function · ×2 files · ×7 uses
 
 ```tsx
@@ -980,7 +1030,7 @@ export function neighbourKey(list: PickerKeyContext, key: string): string | unde
 
 The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed.
 
-**`roundedPageClip`** · `src/frontend/components/ui/TopBarFit.tsx:58-61` · function · ×2 files · ×2 uses
+**`roundedPageClip`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:61-64` · function · ×2 files · ×2 uses
 
 ```tsx
 export function roundedPageClip(width: string, { roundBottom = true, radius = "var(--radius-2xl)" }: { roundBottom?: boolean; radius?: string } = {}): string
@@ -1016,6 +1066,22 @@ export function useAltKeyPicker(key: string, enabled = true): { open: boolean; c
 Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while `enabled`.
 A tab sent to the background closes it, and so does another tab coming to the front of the app's chrome.
 
+**`useColumnWidth`** · `src/frontend/components/ui/columnResize.tsx:67-69` · function · ×2 files · ×2 uses
+
+```tsx
+export function useColumnWidth(): { width: number; startResize: ResizeStart }
+```
+
+The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its default.
+
+**`useHasTopBarSlot`** · `src/frontend/components/ui/top-bar/TopBarSlots.tsx:47-50` · function · ×2 files · ×2 uses
+
+```tsx
+export function useHasTopBarSlot(...names: TopBarSlotName[]): boolean
+```
+
+Whether every one of `names` has a mounted slot, for layouts that differ when their controls live in the top bar.
+
 **`useInlineRename`** · `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` · function · ×2 files · ×2 uses
 
 ```ts
@@ -1043,10 +1109,24 @@ export function usePathTree(storageKey?: string): FileBranchController
 Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
 With `storageKey` the open folders are kept in `localStorage` (a device setting, `lib/settings/deviceSettings.ts`).
 
-**`BARRIER_PAD`** · `src/frontend/components/ui/TopBarFit.tsx:46` · constant · ×1 files · ×2 uses
+**`useTopBarSlot`** · `src/frontend/components/ui/top-bar/TopBarSlots.tsx:42-44` · function · ×2 files · ×5 uses
+
+```tsx
+export function useTopBarSlot(name: TopBarSlotName): HTMLElement | null
+```
+
+The element registered as the `name` slot, null while none is mounted.
+
+**`BARRIER_PAD`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:48` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const BARRIER_PAD
+```
+
+**`BARRIER_TOP_PX`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:49` · constant · ×1 files · ×2 uses
+
+```tsx
+export const BARRIER_TOP_PX
 ```
 
 **`COMPOSER_CARD_CLASS`** · `src/frontend/components/ui/Composer.tsx:19` · constant · ×1 files · ×1 uses
@@ -1152,7 +1232,13 @@ export function ModalBackdrop({ onClose, className, children }: { onClose?: () =
 
 Full-screen fading overlay that centers its children over the content area and calls `onClose` when the backdrop itself is clicked. Fades instantly under reduced motion.
 
-**`PAGE_CLASS`** · `src/frontend/components/ui/TopBarFit.tsx:50` · constant · ×1 files · ×1 uses
+**`NO_TOP_BAR_FIT`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:19` · constant · ×1 files · ×1 uses
+
+```tsx
+export const NO_TOP_BAR_FIT: TopBarFit
+```
+
+**`PAGE_CLASS`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:53` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PAGE_CLASS
@@ -1160,7 +1246,7 @@ export const PAGE_CLASS
 
 The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it.
 
-**`PAGE_GUTTER`** · `src/frontend/components/ui/TopBarFit.tsx:47` · constant · ×1 files · ×1 uses
+**`PAGE_GUTTER`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:50` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PAGE_GUTTER
@@ -1204,6 +1290,70 @@ export const TREE_META_TEXT
 
 The meta columns' text: small, monospace, tabular.
 
+**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:161-186` · function · ×1 files · ×1 uses
+
+```tsx
+export function TopBar({ left, center, right, raised = false, adaptive = false, onFit }: {
+  left?: ReactNode
+  center?: ReactNode
+  right?: ReactNode
+  raised?: boolean
+  adaptive?: boolean
+  onFit?: (fit: TopBarFit) => void
+})
+```
+
+Single-row app toolbar floating over the workspace, so content scrolls on underneath it.
+
+Wrap every control in one of two containers:
+- `TopBarPill` -> solid page-colored pill, for selectors and readouts (model, reasoning, tokens)
+- `TopBarTransparent` -> no backing, for icon toggles (sidebar expanders, wide mode)
+
+Examples
+--------
+>>> <TopBar
+...   left={<>
+...     <TopBarTransparent>{sidebarToggle}</TopBarTransparent>
+...     <TopBarPill><ModelDropdown … /></TopBarPill>
+...   </>}
+...   right={<TopBarPill><ChatContextUsage … /></TopBarPill>}
+... />
+
+`center` sits in the middle of the bar between two equal side columns, so it stays centered and the left and right items
+keep their places. Only when a side outgrows its half does the middle move over, nothing ever overlaps.
+
+`adaptive` (a conversation's bar) fits the bar against the cards under it, see `TopBarFit`, and reports it to `onFit`:
+1. Nothing covers the column: the bar floats as it is.
+2. Names would: the model name and the context collapse and the pills get a brighter fill (`data-fit="compact"`).
+3. Even collapsed they would: the bar keeps only its pills, in full and without a card behind them (`data-fit="card"`).
+   The surface below starts under the bar and the column clips its cards there with an edge rounded like their corners, so nothing scrolls under the controls.
+
+**`TopBarFit`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface TopBarFit
+```
+
+How a conversation bar fits against the chat column it floats over, measured by `TopBar` (`adaptive`):
+- `left` / `right`: the full model name / context readout would cover the column, so they collapse (the model's icon, the share `15%`)
+- `card`: even collapsed they would cover it, so the bar becomes a composer-style card above the content and shows everything in full
+
+**`TopBarFitContext`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:22` · constant · ×1 files · ×2 uses
+
+```tsx
+export const TopBarFitContext
+```
+
+The surrounding bar's fit; null outside a provider, where controls stay expanded.
+
+**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:198-200` · function · ×1 files · ×11 uses
+
+```tsx
+export function TopBarTransparent({ children, ref, fitIgnore = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; fitIgnore?: boolean })
+```
+
+Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot. `fitIgnore` marks one that is invisible until hovered, so `TopBar` does not count its room.
+
 **`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` · function · ×1 files · ×5 uses
 
 ```tsx
@@ -1234,6 +1384,12 @@ export function WorktreesIcon({ className }: { className?: string })
 ```
 
 Hierarchy glyph: one node branching into three, drawn like lucide icons.
+
+**`toolButton`** · `src/frontend/components/ui/ToolbarButtons.tsx:10` · constant · ×1 files · ×2 uses
+
+```tsx
+export const toolButton
+```
 
 **`useContentAreaRef`** · `src/frontend/components/ui/ContentArea.tsx:35-38` · function · ×1 files · ×1 uses
 

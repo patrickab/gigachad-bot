@@ -52,6 +52,7 @@ Facts:
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/searchFocus.ts`](searchFocus.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](usePiSidebar.tsx.md)
+- [`src/frontend/features/threads/sessionCheckouts.ts`](../threads/sessionCheckouts.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../threads/threadSessions.ts.md)
 - [`src/frontend/hooks/useDebouncedSearch.ts`](../../hooks/useDebouncedSearch.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
@@ -68,11 +69,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:171-295` |
+| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:169-293` |
 
 <a id="interface-PiSessionPicker"></a>
 
-**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:171-295` · function · ×1 files · ×1 uses
+**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:169-293` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void })

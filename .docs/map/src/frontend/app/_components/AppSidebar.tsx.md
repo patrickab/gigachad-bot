@@ -29,7 +29,7 @@ Facts:
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/ChatContainer.tsx`](../../features/chat/ChatContainer.tsx.md)
-- [`src/frontend/features/chat/EnabledToolsContext.tsx`](../../features/chat/EnabledToolsContext.tsx.md)
+- [`src/frontend/features/chat/useEnabledTools.ts`](../../features/chat/useEnabledTools.ts.md)
 - [`src/frontend/features/navigation/Sidebar.tsx`](../../features/navigation/Sidebar.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../../features/settings/SettingsMenu.tsx.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)

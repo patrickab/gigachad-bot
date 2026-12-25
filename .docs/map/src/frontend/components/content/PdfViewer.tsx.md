@@ -41,6 +41,7 @@ Facts:
 - [`src/frontend/components/content/pdf/PdfLoadFailure.tsx`](pdf/PdfLoadFailure.tsx.md)
 - [`src/frontend/components/content/pdf/PdfPageSlot.tsx`](pdf/PdfPageSlot.tsx.md)
 - [`src/frontend/components/content/pdf/PdfZoomControls.tsx`](pdf/PdfZoomControls.tsx.md)
+- [`src/frontend/components/content/pdf/pdf.css`](pdf/pdf.css.md)
 - [`src/frontend/components/content/pdf/pdfCanvas.ts`](pdf/pdfCanvas.ts.md)
 - [`src/frontend/components/content/pdf/pdfLayout.ts`](pdf/pdfLayout.ts.md)
 - [`src/frontend/components/content/pdf/pdfText.ts`](pdf/pdfText.ts.md)
@@ -61,13 +62,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfPageBox`](#interface-PdfPageBox) | type | ×2 | ×2 | Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last. | `src/frontend/components/content/PdfViewer.tsx:36` |
-| [`PdfReveal`](#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: `y` PDF points down from the top of 1-based `page`, or the middle of the first text line of… | `src/frontend/components/content/PdfViewer.tsx:39` |
-| [`PdfViewer`](#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:75-463` |
+| [`PdfPageBox`](#interface-PdfPageBox) | type | ×2 | ×2 | Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last. | `src/frontend/components/content/PdfViewer.tsx:37` |
+| [`PdfReveal`](#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: `y` PDF points down from the top of 1-based `page`, or the middle of the first text line of… | `src/frontend/components/content/PdfViewer.tsx:40` |
+| [`PdfViewer`](#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:76-464` |
 
 <a id="interface-PdfPageBox"></a>
 
-**`PdfPageBox`** · `src/frontend/components/content/PdfViewer.tsx:36` · type · ×2 files · ×2 uses
+**`PdfPageBox`** · `src/frontend/components/content/PdfViewer.tsx:37` · type · ×2 files · ×2 uses
 
 ```tsx
 export type PdfPageBox
@@ -77,7 +78,7 @@ Page layout set by the parent: page `width`, and the scroller's px above the fir
 
 <a id="interface-PdfReveal"></a>
 
-**`PdfReveal`** · `src/frontend/components/content/PdfViewer.tsx:39` · type · ×2 files · ×2 uses
+**`PdfReveal`** · `src/frontend/components/content/PdfViewer.tsx:40` · type · ×2 files · ×2 uses
 
 ```tsx
 export type PdfReveal
@@ -87,7 +88,7 @@ A spot to bring into view: `y` PDF points down from the top of 1-based `page`, o
 
 <a id="interface-PdfViewer"></a>
 
-**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:75-463` · function · ×1 files · ×2 uses
+**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:76-464` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PdfViewer({

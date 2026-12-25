@@ -4,7 +4,7 @@ The desktop app's shell: starts the app and joins sidebar, tabs, chats and edito
 
 The features (chat, canvas, documents, agent sessions, factory and others) are built elsewhere. This is where they are put together: what is shared by the whole app, what belongs to one tab, and which view a tab shows.
 
-`AppEntry.tsx` first decides whether the app may start: a desktop app without a server address asks for one, and no request is sent before that. `App.tsx` then mounts the providers that load the shared data, and `AppShell.tsx` connects the tabs, which the navigation feature's tab manager holds, with the rest: through it a request to open something from the sidebar, a picker, a link or a notification becomes a tab switch, a new tab or a change of the current tab. Some requests do not pass it: the tab picker switches tabs itself, a view can change what its own tab shows, and a file picked in an empty chat can open on top of the tab. Inside a tab, `TabContent.tsx` runs the chat through `useTabChat.ts` and hands it to `WorkspaceSurface.tsx`, which picks the view and top bar for the open item. The chat keeps running while its tab shows something else, and messages stay in the tab so that a streamed reply does not redraw the rest of the app.
+`AppEntry.tsx` first decides whether the app may start: a desktop app without a server address asks for one, and no request is sent before that. `App.tsx` then mounts the providers that load the shared data, and `AppShell.tsx` connects the tabs, which the navigation feature's tab manager holds, with the rest: through it a request to open something from the sidebar, a picker, a link or a notification becomes a tab switch, a new tab or a change of the current tab. Some requests do not pass it: the tab picker switches tabs itself, and a view can change what its own tab shows. Inside a tab, `TabContent.tsx` runs the chat through `useTabChat.ts` and hands it to `WorkspaceSurface.tsx`, which picks the view and top bar from the tab's item. The chat keeps running while its tab shows something else, and messages stay in the tab so that a streamed reply does not redraw the rest of the app.
 
 ## Boundaries
 
@@ -43,16 +43,19 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 ## Imports from
 
 - [`src/frontend/components/ui/`](../components/ui.md)
+- [`src/frontend/components/ui/top-bar/`](../components/ui/top-bar.md)
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/features/ambient/`](../features/ambient.md)
 - [`src/frontend/features/chat/`](../features/chat.md)
-- [`src/frontend/features/chat/composer/`](../features/chat/composer.md)
+- [`src/frontend/features/conversation/`](../features/conversation.md)
+- [`src/frontend/features/conversation/composer/`](../features/conversation/composer.md)
 - [`src/frontend/features/editor/`](../features/editor.md)
 - [`src/frontend/features/editor/architecture/`](../features/editor/architecture.md)
 - [`src/frontend/features/editor/canvas/`](../features/editor/canvas.md)
 - [`src/frontend/features/editor/diff/`](../features/editor/diff.md)
 - [`src/frontend/features/editor/pdf/`](../features/editor/pdf.md)
 - [`src/frontend/features/factory/`](../features/factory.md)
+- [`src/frontend/features/factory-panel/`](../features/factory-panel.md)
 - [`src/frontend/features/latex/`](../features/latex.md)
 - [`src/frontend/features/memory/`](../features/memory.md)
 - [`src/frontend/features/navigation/`](../features/navigation.md)

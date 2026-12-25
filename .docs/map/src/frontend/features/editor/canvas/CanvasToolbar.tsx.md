@@ -20,66 +20,25 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/ToolbarButtons.tsx`](../../../components/ui/ToolbarButtons.tsx.md)
+- [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/liveCamera.ts`](camera/liveCamera.ts.md)
-- [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](ink/canvasInk.ts.md)
-- [`src/frontend/features/navigation/TopBarSlots.tsx`](../../navigation/TopBarSlots.tsx.md)
-- [`src/frontend/hooks/useOutsidePress.ts`](../../../hooks/useOutsidePress.ts.md)
-- [`src/frontend/lib/drawing.ts`](../../../lib/drawing.ts.md)
-- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
+- [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](ink/InkTools.tsx.md)
+- [`src/frontend/features/editor/canvas/selection/useRubberBand.ts`](selection/useRubberBand.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/editor/architecture/ArchitectureWindow.tsx`](../architecture/ArchitectureWindow.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](CanvasEditor.tsx.md)
-- [`src/frontend/features/editor/canvas/ink/useInkSurface.ts`](ink/useInkSurface.ts.md)
-- [`src/frontend/features/editor/canvas/selection/useRubberBand.ts`](selection/useRubberBand.ts.md)
-- [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../pdf/AnnotatedPdfViewer.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SEPARATOR`](#interface-SEPARATOR) | constant | ×2 | ×3 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:17` |
-| [`useInkSettings`](#interface-useInkSettings) | function | ×2 | ×2 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:104-119` |
-| [`CanvasTool`](#interface-CanvasTool) | type | ×1 | ×3 | The pointer tool: `draw` is the default; select (lasso) and screenshot are modal and exclusive. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:14` |
-| [`CanvasToolbar`](#interface-CanvasToolbar) | function | ×1 | ×1 | Drawing tools on the left, view and history controls on the right; in the tab's top bar when it has drawing and view… | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:195-233` |
-| [`InkSettings`](#interface-InkSettings) | interface | ×1 | ×1 | Pen and highlighter settings behind `InkTools`. `color` and `width` are what a new stroke gets. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:90-101` |
-| [`InkTools`](#interface-InkTools) | function | ×1 | ×1 | Pen, highlighter and eraser, stroke width and the selected tool's colour. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:122-137` |
-| [`UndoRedoButtons`](#interface-UndoRedoButtons) | function | ×1 | ×1 | Undo and Redo, with `separator` between them. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:173-186` |
-| [`ToolButton`](#interface-ToolButton) | function | ×0 | ×0 | Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:159-170` |
-| [`toolButton`](#interface-toolButton) | constant | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156` |
-
-<a id="interface-SEPARATOR"></a>
-
-**`SEPARATOR`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:17` · constant · ×2 files · ×3 uses
-
-```tsx
-export const SEPARATOR
-```
-
-<a id="interface-useInkSettings"></a>
-
-**`useInkSettings`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:104-119` · function · ×2 files · ×2 uses
-
-```tsx
-export function useInkSettings(): InkSettings
-```
-
-Ink tool state: pen and highlighter keep their own colour, the size applies to both.
-
-<a id="interface-CanvasTool"></a>
-
-**`CanvasTool`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:14` · type · ×1 files · ×3 uses
-
-```tsx
-export type CanvasTool
-```
-
-The pointer tool: `draw` is the default; select (lasso) and screenshot are modal and exclusive.
+| [`CanvasToolbar`](#interface-CanvasToolbar) | function | ×1 | ×1 | Drawing tools on the left, view and history controls on the right; in the tab's top bar when it has drawing and view… | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:36-74` |
 
 <a id="interface-CanvasToolbar"></a>
 
-**`CanvasToolbar`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:195-233` · function · ×1 files · ×1 uses
+**`CanvasToolbar`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:36-74` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasToolbar({
@@ -89,62 +48,3 @@ export function CanvasToolbar({
 ```
 
 Drawing tools on the left, view and history controls on the right; in the tab's top bar when it has drawing and view slots.
-
-<a id="interface-InkSettings"></a>
-
-**`InkSettings`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:90-101` · interface · ×1 files · ×1 uses
-
-```tsx
-export interface InkSettings
-```
-
-Pen and highlighter settings behind `InkTools`. `color` and `width` are what a new stroke gets.
-
-<a id="interface-InkTools"></a>
-
-**`InkTools`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:122-137` · function · ×1 files · ×1 uses
-
-```tsx
-export function InkTools({ ink }: { ink: InkSettings })
-```
-
-Pen, highlighter and eraser, stroke width and the selected tool's colour.
-
-<a id="interface-UndoRedoButtons"></a>
-
-**`UndoRedoButtons`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:173-186` · function · ×1 files · ×1 uses
-
-```tsx
-export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo, separator }: {
-  onUndo: () => void
-  onRedo: () => void
-  canUndo: boolean
-  canRedo: boolean
-  separator?: ReactNode
-})
-```
-
-Undo and Redo, with `separator` between them.
-
-<a id="interface-ToolButton"></a>
-
-**`ToolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:159-170` · function · ×0 files · ×0 uses
-
-```tsx
-export function ToolButton({ icon: Icon, label, active = false, toggle = false, ...props }: {
-  icon: LucideIcon
-  label: string
-  active?: boolean
-  toggle?: boolean
-} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "aria-pressed" | "className" | "children">)
-```
-
-Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed.
-
-<a id="interface-toolButton"></a>
-
-**`toolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156` · constant · ×0 files · ×0 uses
-
-```tsx
-export const toolButton
-```

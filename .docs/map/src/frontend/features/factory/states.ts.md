@@ -50,21 +50,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`shownState`](#interface-shownState) | function | ×6 | ×11 | The state the screens show for `task`. | `src/frontend/features/factory/states.ts:18-21` |
-| [`FINISHED_STATES`](#interface-FINISHED_STATES) | constant | ×4 | ×5 | States of a finished task: its diff no longer moves. | `src/frontend/features/factory/states.ts:60` |
-| [`taskStatusLine`](#interface-taskStatusLine) | function | ×4 | ×4 | One-line status of a task: the shown state, and the round once the first one started. | `src/frontend/features/factory/states.ts:63-67` |
-| [`STATE_LABELS`](#interface-STATE_LABELS) | constant | ×3 | ×3 |  | `src/frontend/features/factory/states.ts:28-39` |
-| [`statusTone`](#interface-statusTone) | function | ×3 | ×3 | Visual weight of a state: what is running, what is reviewed or merged, what waits on the user, what failed. | `src/frontend/features/factory/states.ts:70-77` |
-| [`taskRevision`](#interface-taskRevision) | function | ×3 | ×7 | What moves when the task's session grows: its state, its runner and its usage. | `src/frontend/features/factory/states.ts:87-90` |
-| [`taskTone`](#interface-taskTone) | function | ×3 | ×3 | Tone of a task's dot: its state's, pulsing only while a runner holds the task. | `src/frontend/features/factory/states.ts:80-84` |
-| [`WAITING_STATES`](#interface-WAITING_STATES) | constant | ×2 | ×2 | States that wait on the supervisor or the user: the Waiting block at the top of Working. | `src/frontend/features/factory/states.ts:50` |
-| [`knownState`](#interface-knownState) | function | ×2 | ×3 | `state` itself when this frontend knows it, else `unknown`. | `src/frontend/features/factory/states.ts:24-26` |
-| [`BOARD_COLUMNS`](#interface-BOARD_COLUMNS) | constant | ×1 | ×1 | Board columns in display order, every shown state belongs to exactly one. Working holds the waiting states too, in its… | `src/frontend/features/factory/states.ts:53-57` |
-| [`FactoryShownState`](#interface-FactoryShownState) | type | ×0 | ×0 | A task's state as shown: one of the factory's, or `starting` (none yet), `interrupted` or `unknown`. | `src/frontend/features/factory/states.ts:10` |
+| [`shownState`](#interface-shownState) | function | ×6 | ×11 | The state the screens show for `task`. | `src/frontend/features/factory/states.ts:15-18` |
+| [`FINISHED_STATES`](#interface-FINISHED_STATES) | constant | ×4 | ×5 | States of a finished task: its diff no longer moves. | `src/frontend/features/factory/states.ts:44` |
+| [`taskStatusLine`](#interface-taskStatusLine) | function | ×4 | ×4 | One-line status of a task: the shown state, and the round once the first one started. | `src/frontend/features/factory/states.ts:47-51` |
+| [`statusTone`](#interface-statusTone) | function | ×3 | ×3 | Visual weight of a state: what is running, what is reviewed or merged, what waits on the user, what failed. | `src/frontend/features/factory/states.ts:54-61` |
+| [`taskRevision`](#interface-taskRevision) | function | ×3 | ×7 | What moves when the task's session grows: its state, its runner and its usage. | `src/frontend/features/factory/states.ts:71-74` |
+| [`taskTone`](#interface-taskTone) | function | ×3 | ×3 | Tone of a task's dot: its state's, pulsing only while a runner holds the task. | `src/frontend/features/factory/states.ts:64-68` |
+| [`WAITING_STATES`](#interface-WAITING_STATES) | constant | ×2 | ×2 | States that wait on the supervisor or the user: the Waiting block at the top of Working. | `src/frontend/features/factory/states.ts:34` |
+| [`knownState`](#interface-knownState) | function | ×2 | ×3 | `state` itself when this frontend knows it, else `unknown`. | `src/frontend/features/factory/states.ts:21-23` |
+| [`BOARD_COLUMNS`](#interface-BOARD_COLUMNS) | constant | ×1 | ×1 | Board columns in display order, every shown state belongs to exactly one. Working holds the waiting states too, in its… | `src/frontend/features/factory/states.ts:37-41` |
 
 <a id="interface-shownState"></a>
 
-**`shownState`** · `src/frontend/features/factory/states.ts:18-21` · function · ×6 files · ×11 uses
+**`shownState`** · `src/frontend/features/factory/states.ts:15-18` · function · ×6 files · ×11 uses
 
 ```ts
 export function shownState(task: Pick<FactoryTask, "state" | "interrupted">): FactoryShownState
@@ -77,7 +75,7 @@ The state the screens show for `task`.
 
 <a id="interface-FINISHED_STATES"></a>
 
-**`FINISHED_STATES`** · `src/frontend/features/factory/states.ts:60` · constant · ×4 files · ×5 uses
+**`FINISHED_STATES`** · `src/frontend/features/factory/states.ts:44` · constant · ×4 files · ×5 uses
 
 ```ts
 export const FINISHED_STATES: readonly FactoryShownState[]
@@ -87,7 +85,7 @@ States of a finished task: its diff no longer moves.
 
 <a id="interface-taskStatusLine"></a>
 
-**`taskStatusLine`** · `src/frontend/features/factory/states.ts:63-67` · function · ×4 files · ×4 uses
+**`taskStatusLine`** · `src/frontend/features/factory/states.ts:47-51` · function · ×4 files · ×4 uses
 
 ```ts
 export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" | "round">): string
@@ -95,17 +93,9 @@ export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" |
 
 One-line status of a task: the shown state, and the round once the first one started.
 
-<a id="interface-STATE_LABELS"></a>
-
-**`STATE_LABELS`** · `src/frontend/features/factory/states.ts:28-39` · constant · ×3 files · ×3 uses
-
-```ts
-export const STATE_LABELS: Record<FactoryShownState, string>
-```
-
 <a id="interface-statusTone"></a>
 
-**`statusTone`** · `src/frontend/features/factory/states.ts:70-77` · function · ×3 files · ×3 uses
+**`statusTone`** · `src/frontend/features/factory/states.ts:54-61` · function · ×3 files · ×3 uses
 
 ```ts
 export function statusTone(state: FactoryShownState): StatusTone
@@ -115,7 +105,7 @@ Visual weight of a state: what is running, what is reviewed or merged, what wait
 
 <a id="interface-taskRevision"></a>
 
-**`taskRevision`** · `src/frontend/features/factory/states.ts:87-90` · function · ×3 files · ×7 uses
+**`taskRevision`** · `src/frontend/features/factory/states.ts:71-74` · function · ×3 files · ×7 uses
 
 ```ts
 export function taskRevision(task: FactoryTask | undefined): string
@@ -125,7 +115,7 @@ What moves when the task's session grows: its state, its runner and its usage.
 
 <a id="interface-taskTone"></a>
 
-**`taskTone`** · `src/frontend/features/factory/states.ts:80-84` · function · ×3 files · ×3 uses
+**`taskTone`** · `src/frontend/features/factory/states.ts:64-68` · function · ×3 files · ×3 uses
 
 ```ts
 export function taskTone(task: Pick<FactoryTask, "state" | "interrupted" | "running">): StatusTone
@@ -135,7 +125,7 @@ Tone of a task's dot: its state's, pulsing only while a runner holds the task.
 
 <a id="interface-WAITING_STATES"></a>
 
-**`WAITING_STATES`** · `src/frontend/features/factory/states.ts:50` · constant · ×2 files · ×2 uses
+**`WAITING_STATES`** · `src/frontend/features/factory/states.ts:34` · constant · ×2 files · ×2 uses
 
 ```ts
 export const WAITING_STATES: readonly FactoryShownState[]
@@ -145,7 +135,7 @@ States that wait on the supervisor or the user: the Waiting block at the top of 
 
 <a id="interface-knownState"></a>
 
-**`knownState`** · `src/frontend/features/factory/states.ts:24-26` · function · ×2 files · ×3 uses
+**`knownState`** · `src/frontend/features/factory/states.ts:21-23` · function · ×2 files · ×3 uses
 
 ```ts
 export function knownState(state: FactoryTaskState): FactoryShownState
@@ -155,20 +145,10 @@ export function knownState(state: FactoryTaskState): FactoryShownState
 
 <a id="interface-BOARD_COLUMNS"></a>
 
-**`BOARD_COLUMNS`** · `src/frontend/features/factory/states.ts:53-57` · constant · ×1 files · ×1 uses
+**`BOARD_COLUMNS`** · `src/frontend/features/factory/states.ts:37-41` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BOARD_COLUMNS: readonly BoardColumn[]
 ```
 
 Board columns in display order, every shown state belongs to exactly one. Working holds the waiting states too, in its Waiting block.
-
-<a id="interface-FactoryShownState"></a>
-
-**`FactoryShownState`** · `src/frontend/features/factory/states.ts:10` · type · ×0 files · ×0 uses
-
-```ts
-export type FactoryShownState
-```
-
-A task's state as shown: one of the factory's, or `starting` (none yet), `interrupted` or `unknown`.

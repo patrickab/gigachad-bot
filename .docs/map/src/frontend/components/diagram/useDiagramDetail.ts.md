@@ -12,7 +12,7 @@ How much a diagram card should show at the current zoom. DiagramSurface keeps th
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](DiagramSurface.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](../../features/editor/architecture/ArchitectureEdge.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx`](../../features/editor/architecture/ArchitectureNodeCard.tsx.md)
-- [`src/frontend/features/pi/planGraph/PlanGraphCard.tsx`](../../features/pi/planGraph/PlanGraphCard.tsx.md)
+- [`src/frontend/features/factory-panel/planGraph/PlanGraphCard.tsx`](../../features/factory-panel/planGraph/PlanGraphCard.tsx.md)
 
 ## Interfaces
 

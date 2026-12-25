@@ -26,7 +26,6 @@ Agent sessions and chats come from separate sources, and this directory merges t
 
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/features/mobile/`](../mobile.md)
-- [`src/frontend/features/pi/`](../pi.md)
 - [`src/frontend/features/threads/`](../threads.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)

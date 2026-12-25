@@ -27,8 +27,9 @@ Facts:
 - While its text is edited, a card shows it all whatever the zoom
 - Controls keep their screen size when zoomed out; handles, grips and the X disappear below card sizes that are larger for a coarse pointer, matching the hit sizes of the stylesheet
 - Whether grips fit is judged by the saved size, so a grip does not vanish while it is dragged
+- A titled draft has no resize grips, since a resize made while its element is being created is not written
 - A card that frames others hides its bullets, since its body is where the children sit; they stay editable as text
-- The kind cannot be changed on an untitled draft
+- The kind cannot be changed on a draft
 - Resizes are snapped by edges, not by size, so both the position and the far edge land on the grid, which for a nested card starts at its parent's corner
 - An editable card's bullet area is focusable so a click in it keeps focus inside the card instead of committing the text
 

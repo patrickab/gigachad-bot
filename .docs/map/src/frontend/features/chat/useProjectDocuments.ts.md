@@ -27,7 +27,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/chat/attachToComposer.ts`](attachToComposer.ts.md)
-- [`src/frontend/features/chat/composer/ChatInput.tsx`](composer/ChatInput.tsx.md)
+- [`src/frontend/features/conversation/composer/ChatInput.tsx`](../conversation/composer/ChatInput.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/canvasRender.ts`](../../lib/canvasRender.ts.md)

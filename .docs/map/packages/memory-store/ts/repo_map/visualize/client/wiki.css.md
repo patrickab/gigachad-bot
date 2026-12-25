@@ -10,7 +10,7 @@ Invariants:
 - Every rule is scoped to `#wiki`, so markdown element styles do not reach the rest of the page
 
 Facts:
-- The typography copies gigachad-bot's rendered markdown (`src/frontend/packages/chat-ui/src/markdown.css`) by hand; nothing keeps the two in step
+- The typography copies gigachad-bot's rendered markdown (`src/frontend/components/content/markdown/markdown.css`) by hand; nothing keeps the two in step
 
 ## Directory
 

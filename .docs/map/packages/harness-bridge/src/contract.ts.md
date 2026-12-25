@@ -70,6 +70,7 @@ Facts:
 - [`packages/harness-bridge/src/tools/toolServer.ts`](tools/toolServer.ts.md)
 - [`packages/harness-bridge/src/tools/types.ts`](tools/types.ts.md)
 - [`packages/harness-bridge/src/values.ts`](values.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../../src/frontend/lib/domain/threads.ts.md)
 
 ## Interfaces
 

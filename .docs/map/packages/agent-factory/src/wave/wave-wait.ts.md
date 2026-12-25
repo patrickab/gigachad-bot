@@ -49,18 +49,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WatchedWorkspaces`](#interface-WatchedWorkspaces) | type | ×1 | ×1 | The workspaces (exact ids) a `tasks.wait` watches, and the reader of their current view. | `packages/agent-factory/src/wave/wave-wait.ts:27` |
-| [`isWorkspaceRunning`](#interface-isWorkspaceRunning) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-wait.ts:35` |
-| [`waitForTasks`](#interface-waitForTasks) | function | ×1 | ×1 | Polls the watched tasks and waves until all rest, one needs attention, the deadline passes or nothing is watched. A… | `packages/agent-factory/src/wave/wave-wait.ts:41-73` |
-| [`watchedIds`](#interface-watchedIds) | function | ×1 | ×1 | The tasks and gate proofs `ids` name (an id no task has may be a proof's). | `packages/agent-factory/src/wave/wave-wait.ts:76-88` |
-| [`watchedNothing`](#interface-watchedNothing) | constant | ×1 | ×1 | What a wait of workspaces alone watches. | `packages/agent-factory/src/wave/wave-wait.ts:33` |
-| [`watchedTag`](#interface-watchedTag) | function | ×1 | ×1 | The tasks and waves under `tag`. | `packages/agent-factory/src/wave/wave-wait.ts:101-113` |
-| [`watchedWave`](#interface-watchedWave) | function | ×1 | ×1 | The wave `waveId` and its started tasks. | `packages/agent-factory/src/wave/wave-wait.ts:91-98` |
-| [`WaitAnswer`](#interface-WaitAnswer) | type | ×0 | ×0 | `proofs` and `workspaces` only when the wait watches them: the answer of every other wait is as before. | `packages/agent-factory/src/wave/wave-wait.ts:30` |
+| [`WatchedWorkspaces`](#interface-WatchedWorkspaces) | type | ×1 | ×1 | The workspaces (exact ids) a `tasks.wait` watches, and the reader of their current view. | `packages/agent-factory/src/wave/wave-wait.ts:28` |
+| [`isWorkspaceRunning`](#interface-isWorkspaceRunning) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-wait.ts:36` |
+| [`waitForTasks`](#interface-waitForTasks) | function | ×1 | ×1 | Polls the watched tasks and waves until all rest, one needs attention, the deadline passes or nothing is watched. A… | `packages/agent-factory/src/wave/wave-wait.ts:42-74` |
+| [`watchedIds`](#interface-watchedIds) | function | ×1 | ×1 | The tasks and gate proofs `ids` name (an id no task has may be a proof's). | `packages/agent-factory/src/wave/wave-wait.ts:77-89` |
+| [`watchedNothing`](#interface-watchedNothing) | constant | ×1 | ×1 | What a wait of workspaces alone watches. | `packages/agent-factory/src/wave/wave-wait.ts:34` |
+| [`watchedTag`](#interface-watchedTag) | function | ×1 | ×1 | The tasks and waves under `tag`. | `packages/agent-factory/src/wave/wave-wait.ts:102-114` |
+| [`watchedWave`](#interface-watchedWave) | function | ×1 | ×1 | The wave `waveId` and its started tasks. | `packages/agent-factory/src/wave/wave-wait.ts:92-99` |
+| [`WaitAnswer`](#interface-WaitAnswer) | type | ×0 | ×0 | `proofs` and `workspaces` only when the wait watches them: the answer of every other wait is as before. | `packages/agent-factory/src/wave/wave-wait.ts:31` |
 
 <a id="interface-WatchedWorkspaces"></a>
 
-**`WatchedWorkspaces`** · `packages/agent-factory/src/wave/wave-wait.ts:27` · type · ×1 files · ×1 uses
+**`WatchedWorkspaces`** · `packages/agent-factory/src/wave/wave-wait.ts:28` · type · ×1 files · ×1 uses
 
 ```ts
 export type WatchedWorkspaces
@@ -70,7 +70,7 @@ The workspaces (exact ids) a `tasks.wait` watches, and the reader of their curre
 
 <a id="interface-isWorkspaceRunning"></a>
 
-**`isWorkspaceRunning`** · `packages/agent-factory/src/wave/wave-wait.ts:35` · constant · ×1 files · ×1 uses
+**`isWorkspaceRunning`** · `packages/agent-factory/src/wave/wave-wait.ts:36` · constant · ×1 files · ×1 uses
 
 ```ts
 export const isWorkspaceRunning
@@ -78,7 +78,7 @@ export const isWorkspaceRunning
 
 <a id="interface-waitForTasks"></a>
 
-**`waitForTasks`** · `packages/agent-factory/src/wave/wave-wait.ts:41-73` · function · ×1 files · ×1 uses
+**`waitForTasks`** · `packages/agent-factory/src/wave/wave-wait.ts:42-74` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waitForTasks(watched: Watched, timeoutMs: number, signal: AbortSignal | undefined, workspaces?: WatchedWorkspaces): Promise<WaitAnswer>
@@ -89,7 +89,7 @@ A cancelled task of a watched wave needs no attention: it left the wave, which g
 
 <a id="interface-watchedIds"></a>
 
-**`watchedIds`** · `packages/agent-factory/src/wave/wave-wait.ts:76-88` · function · ×1 files · ×1 uses
+**`watchedIds`** · `packages/agent-factory/src/wave/wave-wait.ts:77-89` · function · ×1 files · ×1 uses
 
 ```ts
 export async function watchedIds(ids: readonly string[]): Promise<Watched>
@@ -99,7 +99,7 @@ The tasks and gate proofs `ids` name (an id no task has may be a proof's).
 
 <a id="interface-watchedNothing"></a>
 
-**`watchedNothing`** · `packages/agent-factory/src/wave/wave-wait.ts:33` · constant · ×1 files · ×1 uses
+**`watchedNothing`** · `packages/agent-factory/src/wave/wave-wait.ts:34` · constant · ×1 files · ×1 uses
 
 ```ts
 export const watchedNothing: Watched
@@ -109,7 +109,7 @@ What a wait of workspaces alone watches.
 
 <a id="interface-watchedTag"></a>
 
-**`watchedTag`** · `packages/agent-factory/src/wave/wave-wait.ts:101-113` · function · ×1 files · ×1 uses
+**`watchedTag`** · `packages/agent-factory/src/wave/wave-wait.ts:102-114` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchedTag(tag: string): Watched
@@ -119,7 +119,7 @@ The tasks and waves under `tag`.
 
 <a id="interface-watchedWave"></a>
 
-**`watchedWave`** · `packages/agent-factory/src/wave/wave-wait.ts:91-98` · function · ×1 files · ×1 uses
+**`watchedWave`** · `packages/agent-factory/src/wave/wave-wait.ts:92-99` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchedWave(waveId: string): Watched
@@ -129,7 +129,7 @@ The wave `waveId` and its started tasks.
 
 <a id="interface-WaitAnswer"></a>
 
-**`WaitAnswer`** · `packages/agent-factory/src/wave/wave-wait.ts:30` · type · ×0 files · ×0 uses
+**`WaitAnswer`** · `packages/agent-factory/src/wave/wave-wait.ts:31` · type · ×0 files · ×0 uses
 
 ```ts
 export type WaitAnswer

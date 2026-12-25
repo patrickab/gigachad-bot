@@ -30,17 +30,18 @@ The annotating viewer asks the backend for the key of the PDF's annotation docum
 | [`LazyPdfAssistant.ts`](pdf/LazyPdfAssistant.ts.md)             | Loads the PDF assistant on demand, in the browser only |
 | [`PdfAssistant.tsx`](pdf/PdfAssistant.tsx.md)                   | Adds an AI assistant to a PDF: a side chat, questions about selected text, and the extracted text view |
 | [`annotatedPdfExport.ts`](pdf/annotatedPdfExport.ts.md)         | Draws the annotations of a PDF into its pages as vector shapes, for the annotated download |
+| [`pdfInk.css`](pdf/pdfInk.css.md)                               | Annotation ink over PDF pages (AnnotatedPdfViewer). The highlighter's blend is `.ink-highlight` in `app/globals.css`.… |
 | [`pdfInk.ts`](pdf/pdfInk.ts.md)                                 | Coordinates of PDF annotations: which page a stroke belongs to and where on that page |
 
 ## Imports from
 
 - [`src/frontend/components/content/`](../../components/content.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
+- [`src/frontend/components/ui/top-bar/`](../../components/ui/top-bar.md)
 - [`src/frontend/contexts/`](../../contexts.md)
 - [`src/frontend/features/editor/`](../editor.md)
 - [`src/frontend/features/editor/canvas/`](canvas.md)
 - [`src/frontend/features/editor/canvas/ink/`](canvas/ink.md)
-- [`src/frontend/features/navigation/`](../navigation.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)

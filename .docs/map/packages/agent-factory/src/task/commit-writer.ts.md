@@ -52,14 +52,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lastAssistantText`](#interface-lastAssistantText) | function | ×1 | ×1 | The last text an assistant message of a run holds, "" for none. | `packages/agent-factory/src/task/commit-writer.ts:89-92` |
-| [`writeCommitMessage`](#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:56-80` |
-| [`CommitWriterLaunch`](#interface-CommitWriterLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:30-46` |
-| [`CommitWriterRun`](#interface-CommitWriterRun) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:48-53` |
+| [`lastAssistantText`](#interface-lastAssistantText) | function | ×1 | ×1 | The last text an assistant message of a run holds, "" for none. | `packages/agent-factory/src/task/commit-writer.ts:90-93` |
+| [`writeCommitMessage`](#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:57-81` |
+| [`CommitWriterLaunch`](#interface-CommitWriterLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:31-47` |
+| [`CommitWriterRun`](#interface-CommitWriterRun) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:49-54` |
 
 <a id="interface-lastAssistantText"></a>
 
-**`lastAssistantText`** · `packages/agent-factory/src/task/commit-writer.ts:89-92` · function · ×1 files · ×1 uses
+**`lastAssistantText`** · `packages/agent-factory/src/task/commit-writer.ts:90-93` · function · ×1 files · ×1 uses
 
 ```ts
 export function lastAssistantText(events: readonly PiEvent[]): string
@@ -69,7 +69,7 @@ The last text an assistant message of a run holds, "" for none.
 
 <a id="interface-writeCommitMessage"></a>
 
-**`writeCommitMessage`** · `packages/agent-factory/src/task/commit-writer.ts:56-80` · function · ×1 files · ×1 uses
+**`writeCommitMessage`** · `packages/agent-factory/src/task/commit-writer.ts:57-81` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeCommitMessage(input: CommitWriterLaunch): Promise<CommitWriterRun>
@@ -79,7 +79,7 @@ One run of the committer on `input.diff`: its message, the launch it ran with an
 
 <a id="interface-CommitWriterLaunch"></a>
 
-**`CommitWriterLaunch`** · `packages/agent-factory/src/task/commit-writer.ts:30-46` · interface · ×0 files · ×0 uses
+**`CommitWriterLaunch`** · `packages/agent-factory/src/task/commit-writer.ts:31-47` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CommitWriterLaunch
@@ -87,7 +87,7 @@ export interface CommitWriterLaunch
 
 <a id="interface-CommitWriterRun"></a>
 
-**`CommitWriterRun`** · `packages/agent-factory/src/task/commit-writer.ts:48-53` · interface · ×0 files · ×0 uses
+**`CommitWriterRun`** · `packages/agent-factory/src/task/commit-writer.ts:49-54` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CommitWriterRun

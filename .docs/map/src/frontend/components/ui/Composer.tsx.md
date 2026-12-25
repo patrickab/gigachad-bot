@@ -34,8 +34,9 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/content/AssistantChat.tsx`](../content/AssistantChat.tsx.md)
-- [`src/frontend/features/chat/composer/ChatInput.tsx`](../../features/chat/composer/ChatInput.tsx.md)
-- [`src/frontend/features/chat/composer/ComposerControls.tsx`](../../features/chat/composer/ComposerControls.tsx.md)
+- [`src/frontend/features/chat/ToolsMenu.tsx`](../../features/chat/ToolsMenu.tsx.md)
+- [`src/frontend/features/conversation/composer/ChatInput.tsx`](../../features/conversation/composer/ChatInput.tsx.md)
+- [`src/frontend/features/conversation/composer/ComposerControls.tsx`](../../features/conversation/composer/ComposerControls.tsx.md)
 - [`src/frontend/features/factory/AgentPanel.tsx`](../../features/factory/AgentPanel.tsx.md)
 - [`src/frontend/features/mobile/MobileComposer.tsx`](../../features/mobile/MobileComposer.tsx.md)
 
@@ -43,7 +44,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`COMPOSER_ICON_BUTTON`](#interface-COMPOSER_ICON_BUTTON) | constant | ×2 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/Composer.tsx:12` |
+| [`COMPOSER_ICON_BUTTON`](#interface-COMPOSER_ICON_BUTTON) | constant | ×3 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/Composer.tsx:12` |
 | [`Composer`](#interface-Composer) | function | ×2 | ×3 | Message card: growing draft editor over an action row with dictation and send/stop. | `src/frontend/components/ui/Composer.tsx:39-84` |
 | [`ComposerMicButton`](#interface-ComposerMicButton) | function | ×2 | ×2 | Dictation toggle that writes into `value`. | `src/frontend/components/ui/Composer.tsx:95-125` |
 | [`COMPOSER_CARD_CLASS`](#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the… | `src/frontend/components/ui/Composer.tsx:19` |
@@ -51,7 +52,7 @@ Facts:
 
 <a id="interface-COMPOSER_ICON_BUTTON"></a>
 
-**`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:12` · constant · ×2 files · ×3 uses
+**`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:12` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const COMPOSER_ICON_BUTTON

@@ -20,8 +20,8 @@ Facts:
 
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/SaveAsModal.tsx`](../components/ui/SaveAsModal.tsx.md)
-- [`src/frontend/features/chat/composer/CompletionMenu.tsx`](../features/chat/composer/CompletionMenu.tsx.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
+- [`src/frontend/features/conversation/composer/CompletionMenu.tsx`](../features/conversation/composer/CompletionMenu.tsx.md)
 - [`src/frontend/features/editor/FileViewer.tsx`](../features/editor/FileViewer.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](../features/editor/architecture/ArchitectureEdge.tsx.md)

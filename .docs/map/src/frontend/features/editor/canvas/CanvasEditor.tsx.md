@@ -41,6 +41,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
+- [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/contexts/ProjectContext.tsx`](../../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](CanvasTextNote.tsx.md)
@@ -53,7 +54,9 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts`](attachments/useCanvasScreenshot.ts.md)
 - [`src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx`](camera/CanvasDotGrid.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](camera/useCanvasCamera.ts.md)
+- [`src/frontend/features/editor/canvas/canvas.css`](canvas.css.md)
 - [`src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx`](ink/CanvasStrokeLayer.tsx.md)
+- [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](ink/InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/useInkSurface.ts`](ink/useInkSurface.ts.md)
 - [`src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx`](selection/CanvasSelectionOverlay.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasDrag.ts`](selection/useCanvasDrag.ts.md)
@@ -63,7 +66,6 @@ Facts:
 - [`src/frontend/features/editor/canvas/useCanvasPointer.ts`](useCanvasPointer.ts.md)
 - [`src/frontend/features/editor/canvas/useCanvasTextNotes.ts`](useCanvasTextNotes.ts.md)
 - [`src/frontend/features/editor/canvas/useCollaborativeCanvas.ts`](useCollaborativeCanvas.ts.md)
-- [`src/frontend/features/navigation/TopBarSlots.tsx`](../../navigation/TopBarSlots.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useUndoRedoKeys.ts`](../../../hooks/useUndoRedoKeys.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
@@ -82,13 +84,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasEditor`](#interface-CanvasEditor) | function | ×2 | ×2 | Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:68-263` |
-| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×2 | ×2 | A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:306-326` |
-| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:38-54` |
+| [`CanvasEditor`](#interface-CanvasEditor) | function | ×2 | ×2 | Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:70-265` |
+| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×2 | ×2 | A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:308-328` |
+| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:40-56` |
 
 <a id="interface-CanvasEditor"></a>
 
-**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:68-263` · function · ×2 files · ×2 uses
+**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:70-265` · function · ×2 files · ×2 uses
 
 ```tsx
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false }: CanvasEditorProps)
@@ -98,7 +100,7 @@ Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera stat
 
 <a id="interface-CollaborativeCanvasEditor"></a>
 
-**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:306-326` · function · ×2 files · ×2 uses
+**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:308-328` · function · ×2 files · ×2 uses
 
 ```tsx
 export function CollaborativeCanvasEditor({ endpoint, className, loadFailureMessage = "Failed to load this canvas.", loadStateSize = "fill", ...props }: CollaborativeCanvasEditorProps)
@@ -108,7 +110,7 @@ A canvas from its collaboration, with a line and Retry while edits are not store
 
 <a id="interface-CanvasEditorProps"></a>
 
-**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:38-54` · interface · ×0 files · ×0 uses
+**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:40-56` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface CanvasEditorProps

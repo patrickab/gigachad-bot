@@ -28,9 +28,9 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/chat/ChatPair.tsx`](ChatPair.tsx.md)
-- [`src/frontend/features/chat/EnabledToolsContext.tsx`](EnabledToolsContext.tsx.md)
-- [`src/frontend/features/chat/composer/ComposerControls.tsx`](composer/ComposerControls.tsx.md)
+- [`src/frontend/features/chat/ToolsMenu.tsx`](ToolsMenu.tsx.md)
 - [`src/frontend/features/chat/toolRenderers.tsx`](toolRenderers.tsx.md)
+- [`src/frontend/features/chat/useEnabledTools.ts`](useEnabledTools.ts.md)
 
 ## Interfaces
 

@@ -43,19 +43,18 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
-- [`src/frontend/features/editor/diff/DiffViewer.tsx`](DiffViewer.tsx.md)
+- [`src/frontend/features/editor/diff/DiffSurface.tsx`](DiffSurface.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileSection`](#interface-FileSection) | constant | ×2 | ×2 | One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. | `src/frontend/features/editor/diff/FileSection.tsx:110-141` |
+| [`FileSection`](#interface-FileSection) | constant | ×1 | ×1 | One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. | `src/frontend/features/editor/diff/FileSection.tsx:110-141` |
 | [`offScreenStyle`](#interface-offScreenStyle) | function | ×0 | ×0 | Let the browser skip style, layout and paint of an off-screen section, reserving its exact height. Only where the… | `src/frontend/features/editor/diff/FileSection.tsx:40-44` |
 
 <a id="interface-FileSection"></a>
 
-**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:110-141` · constant · ×2 files · ×2 uses
+**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:110-141` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const FileSection

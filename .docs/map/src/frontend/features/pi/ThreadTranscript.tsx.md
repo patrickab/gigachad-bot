@@ -47,10 +47,10 @@ Facts:
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/Collapse.tsx`](../../components/ui/Collapse.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
-- [`src/frontend/features/chat/messages/MessageAttachments.tsx`](../chat/messages/MessageAttachments.tsx.md)
-- [`src/frontend/features/chat/preview/AttachmentPreview.tsx`](../chat/preview/AttachmentPreview.tsx.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../conversation/ConversationColumn.tsx.md)
+- [`src/frontend/features/conversation/MessageAttachments.tsx`](../conversation/MessageAttachments.tsx.md)
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../conversation/TurnQuestion.tsx.md)
+- [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../conversation/preview/AttachmentPreview.tsx.md)
 - [`src/frontend/features/conversation/tools/CodemodeTool.tsx`](../conversation/tools/CodemodeTool.tsx.md)
 - [`src/frontend/features/conversation/tools/ProcessDetails.tsx`](../conversation/tools/ProcessDetails.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../conversation/tools/ToolCallRow.tsx.md)
@@ -111,7 +111,7 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   transcript: Transcript
   fileLinks: FileLinks
   paddingBottom?: number
-  /** Receives the turn column, which a top bar's model name makes way for. */
+  /** Receives the turn column, e.g. for passage comments on the answers in it. */
   onColumnChange?: (column: HTMLDivElement | null) => void
   turnActions?: ThreadTurnActions
   search?: ThreadTranscriptSearch

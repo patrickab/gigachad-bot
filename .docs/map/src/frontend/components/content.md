@@ -55,13 +55,14 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 - [`src/frontend/components/ui/composerEditor/`](ui/composerEditor.md)
 - [`src/frontend/features/chat/`](../features/chat.md)
 - [`src/frontend/features/chat/messages/`](../features/chat/messages.md)
-- [`src/frontend/features/chat/preview/`](../features/chat/preview.md)
 - [`src/frontend/features/conversation/`](../features/conversation.md)
+- [`src/frontend/features/conversation/preview/`](../features/conversation/preview.md)
 - [`src/frontend/features/editor/`](../features/editor.md)
 - [`src/frontend/features/editor/canvas/`](../features/editor/canvas.md)
 - [`src/frontend/features/editor/canvas/attachments/`](../features/editor/canvas/attachments.md)
 - [`src/frontend/features/editor/pdf/`](../features/editor/pdf.md)
 - [`src/frontend/features/factory/`](../features/factory.md)
+- [`src/frontend/features/factory-panel/`](../features/factory-panel.md)
 - [`src/frontend/features/latex/`](../features/latex.md)
 - [`src/frontend/features/latex/present/`](../features/latex/present.md)
 - [`src/frontend/features/mobile/canvas/`](../features/mobile/canvas.md)
@@ -77,40 +78,40 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×39 | ×64 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:277` |
-| [`FileLinks`](content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
-| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×6 | ×7 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:83-219` |
+| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×39 | ×64 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:278` |
+| [`FileLinks`](content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:98-102` |
+| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×8 | ×9 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:83-219` |
 | [`FileImage`](content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
 | [`HtmlFrame`](content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
 | [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
 | [`PdfDocument`](content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
 | [`MissingFile`](content/MissingFile.tsx.md#interface-MissingFile) | function | ×3 | ×3 | Says that the file `name` is missing, in place of its content. | `src/frontend/components/content/MissingFile.tsx:16-27` |
 | [`useLoadFailure`](content/MissingFile.tsx.md#interface-useLoadFailure) | function | ×3 | ×3 | Whether loading `source` failed, as reported through `onError`. | `src/frontend/components/content/MissingFile.tsx:35-41` |
-| [`AssistantChat`](content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies, not under failed… | `src/frontend/components/content/AssistantChat.tsx:191-249` |
+| [`AssistantChat`](content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies, not under failed… | `src/frontend/components/content/AssistantChat.tsx:147-205` |
 | [`FileVideo`](content/MissingFile.tsx.md#interface-FileVideo) | function | ×2 | ×2 | A `&lt;video>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:60-64` |
 | [`PassageComments`](content/PassageComments.tsx.md#interface-PassageComments) | function | ×2 | ×2 | The bubble at a selected passage and the card it opens: Enter comments, Ctrl+Enter asks. Remount it (`key`) for another… | `src/frontend/components/content/PassageComments.tsx:49-56` |
-| [`PdfPageBox`](content/PdfViewer.tsx.md#interface-PdfPageBox) | type | ×2 | ×2 | Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last. | `src/frontend/components/content/PdfViewer.tsx:36` |
-| [`PdfReveal`](content/PdfViewer.tsx.md#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: `y` PDF points down from the top of 1-based `page`, or the middle of the first text line of… | `src/frontend/components/content/PdfViewer.tsx:39` |
+| [`PdfPageBox`](content/PdfViewer.tsx.md#interface-PdfPageBox) | type | ×2 | ×2 | Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last. | `src/frontend/components/content/PdfViewer.tsx:37` |
+| [`PdfReveal`](content/PdfViewer.tsx.md#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: `y` PDF points down from the top of 1-based `page`, or the middle of the first text line of… | `src/frontend/components/content/PdfViewer.tsx:40` |
 | [`PdfWord`](content/pdf/pdfText.ts.md#interface-PdfWord) | type | ×2 | ×2 | The word at a double-clicked spot: its `text` (empty when none), the 0-based `offset` of the clicked character in it… | `src/frontend/components/content/pdf/pdfText.ts:13` |
 | [`RENDER_WIDTH`](content/pdf/pdfLayout.ts.md#interface-RENDER_WIDTH) | constant | ×2 | ×2 | Max render width in px, and vertical gap between pages in px. | `src/frontend/components/content/pdf/pdfLayout.ts:7` |
-| [`SendStopButton`](content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:170-188` |
+| [`SendStopButton`](content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:126-144` |
 | [`frameFontSize`](content/MissingFile.tsx.md#interface-frameFontSize) | function | ×2 | ×2 | `fontSize` for a frame `width` canvas units wide: it scales with the frame, so it reads at any zoom that shows the… | `src/frontend/components/content/MissingFile.tsx:30-32` |
 | [`passageMessage`](content/PassageComments.tsx.md#interface-passageMessage) | function | ×2 | ×3 | `note` with the passage it is about, as sent to an agent. | `src/frontend/components/content/PassageComments.tsx:31-34` |
-| [`useAssistantChat`](content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:118-145` |
-| [`useOneShotStream`](content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. A failed stream's message is the last line of `text` with `appendErrors`,… | `src/frontend/components/content/AssistantChat.tsx:148-167` |
+| [`useAssistantChat`](content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:75-102` |
+| [`useOneShotStream`](content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. A failed stream's message is the last line of `text` with `appendErrors`,… | `src/frontend/components/content/AssistantChat.tsx:105-123` |
 | [`LazyPdfPages`](content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:15-18` |
 | [`Outline`](content/markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
 | [`PAGE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×1 | ×1 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
 | [`PAGE_SIDE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×1 | ×1 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`PDF_OPTIONS`](content/pdf/pdfjsWorker.ts.md#interface-PDF_OPTIONS) | constant | ×1 | ×1 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:8` |
 | [`Passage`](content/PassageComments.tsx.md#interface-Passage) | interface | ×1 | ×1 |  | `src/frontend/components/content/PassageComments.tsx:16-23` |
-| [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:75-463` |
-| [`createFlush`](content/AssistantChat.tsx.md#interface-createFlush) | function | ×1 | ×1 | Throttle flushes to one per FLUSH_MS. `final` runs a pending flush at once, without one it does nothing. | `src/frontend/components/content/AssistantChat.tsx:48-64` |
+| [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:76-464` |
 | [`followAnchorLink`](content/markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
 | [`readPageAspects`](content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
-| [`singleDollarEnd`](content/markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:50-59` |
+| [`selectionToMarkdown`](content/markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×1 | ×1 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` |
+| [`singleDollarEnd`](content/markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:51-60` |
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:277` · constant · ×39 files · ×64 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:278` · constant · ×39 files · ×64 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -118,7 +119,7 @@ export const LaTeXMarkdown
 
 Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`.
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` · interface · ×9 files · ×17 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:98-102` · interface · ×9 files · ×17 uses
 
 ```tsx
 export interface FileLinks
@@ -126,7 +127,7 @@ export interface FileLinks
 
 Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
 
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:83-219` · constant · ×6 files · ×7 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:83-219` · constant · ×8 files · ×9 uses
 
 ```tsx
 export const PlotElement
@@ -187,7 +188,7 @@ export function useLoadFailure(source: string | undefined)
 
 Whether loading `source` failed, as reported through `onError`.
 
-**`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:191-249` · function · ×2 files · ×2 uses
+**`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:147-205` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AssistantChat({ chat, inputLabel, placeholder = "Message", disabled = false, surfaceClassName = "bg-surface", renderActions }: {
@@ -218,7 +219,7 @@ export function PassageComments({ root, read, onComment, onAsk }: PassageComment
 
 The bubble at a selected passage and the card it opens: Enter comments, Ctrl+Enter asks. Remount it (`key`) for another content.
 
-**`PdfPageBox`** · `src/frontend/components/content/PdfViewer.tsx:36` · type · ×2 files · ×2 uses
+**`PdfPageBox`** · `src/frontend/components/content/PdfViewer.tsx:37` · type · ×2 files · ×2 uses
 
 ```tsx
 export type PdfPageBox
@@ -226,7 +227,7 @@ export type PdfPageBox
 
 Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last.
 
-**`PdfReveal`** · `src/frontend/components/content/PdfViewer.tsx:39` · type · ×2 files · ×2 uses
+**`PdfReveal`** · `src/frontend/components/content/PdfViewer.tsx:40` · type · ×2 files · ×2 uses
 
 ```tsx
 export type PdfReveal
@@ -250,7 +251,7 @@ export const RENDER_WIDTH
 
 Max render width in px, and vertical gap between pages in px.
 
-**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:170-188` · function · ×2 files · ×2 uses
+**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:126-144` · function · ×2 files · ×2 uses
 
 ```tsx
 export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabel = "Send to assistant", className, iconClassName }: {
@@ -285,7 +286,7 @@ export function passageMessage({ text, source }: Passage, note: string): string
 - The note leads: lists show a message by its start
 - Except a note that starts with `/` or `!`: leading the message, it would run as a command, `!` once the message is taken back into the draft
 
-**`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:118-145` · function · ×2 files · ×2 uses
+**`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:75-102` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useAssistantChat(model: string, systemPrompt: string): AssistantChatState
@@ -293,7 +294,7 @@ export function useAssistantChat(model: string, systemPrompt: string): Assistant
 
 Stateless-backend chat: the whole history and `systemPrompt` go with every turn.
 
-**`useOneShotStream`** · `src/frontend/components/content/AssistantChat.tsx:148-167` · function · ×2 files · ×2 uses
+**`useOneShotStream`** · `src/frontend/components/content/AssistantChat.tsx:105-123` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useOneShotStream(model: string, { appendErrors }: { appendErrors: boolean })
@@ -341,7 +342,7 @@ export const PDF_OPTIONS
 export interface Passage
 ```
 
-**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:75-463` · function · ×1 files · ×2 uses
+**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:76-464` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PdfViewer({
@@ -386,14 +387,6 @@ PDF viewer with zoom and page tracking.
 - `reveal` scrolls its spot to a third of the scroller's height once the document has laid out and marks it briefly, a new `key` repeats it
 - Only pages near the viewport hold a canvas, the rest are sized placeholders
 
-**`createFlush`** · `src/frontend/components/content/AssistantChat.tsx:48-64` · function · ×1 files · ×1 uses
-
-```tsx
-export function createFlush(onFlush: () => void)
-```
-
-Throttle flushes to one per FLUSH_MS. `final` runs a pending flush at once, without one it does nothing.
-
 **`followAnchorLink`** · `src/frontend/components/content/markdown/anchors.ts:55-63` · function · ×1 files · ×1 uses
 
 ```ts
@@ -410,7 +403,15 @@ export async function readPageAspects(pdf: PdfDocument, fallback: number): Promi
 
 Every page's height / width, `fallback` for pages that fail to load.
 
-**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:50-59` · function · ×1 files · ×1 uses
+**`selectionToMarkdown`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` · function · ×1 files · ×1 uses
+
+```ts
+export function selectionToMarkdown(selection: Selection, root: HTMLElement): string | null
+```
+
+Markdown for the current selection inside `root`, or null when nothing is selected.
+
+**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:51-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function singleDollarEnd(text: string, open: number): number

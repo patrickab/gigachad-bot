@@ -52,6 +52,7 @@ Facts:
 
 - [`src/frontend/lib/client/api/references.ts`](../api/references.ts.md)
 - [`src/frontend/lib/client/index.ts`](../index.ts.md)
+- [`src/frontend/lib/client/state/documentChanges.ts`](documentChanges.ts.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](factoryReads.ts.md)
 
 ## Interfaces
@@ -59,13 +60,13 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`projectDocumentsResource`](#interface-projectDocumentsResource) | constant | ×6 | ×6 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:80-88` |
-| [`projectsResource`](#interface-projectsResource) | constant | ×5 | ×8 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:74` |
+| [`projectsResource`](#interface-projectsResource) | constant | ×6 | ×9 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:74` |
 | [`modelsResource`](#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:31` |
 | [`rootTreeResource`](#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:94` |
 | [`architectureResource`](#interface-architectureResource) | constant | ×3 | ×8 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:109-112` |
 | [`notesResource`](#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:77` |
 | [`promptsResource`](#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:37` |
-| [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:203-266` |
+| [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:203-267` |
 | [`KEEP_EQUAL`](#interface-KEEP_EQUAL) | constant | ×2 | ×2 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:26` |
 | [`fileRootsEnabledResource`](#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:46` |
 | [`hostsResource`](#interface-hostsResource) | constant | ×2 | ×2 | The hosts of the network; each read asks them again whether they answer. | `src/frontend/lib/client/state/resources.ts:71` |
@@ -100,7 +101,7 @@ The files each project lists, by project slug, none for a project that no longer
 
 <a id="interface-projectsResource"></a>
 
-**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:74` · constant · ×5 files · ×8 uses
+**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:74` · constant · ×6 files · ×9 uses
 
 ```ts
 export const projectsResource
@@ -158,7 +159,7 @@ Resolved system prompt per prompt slug.
 
 <a id="interface-watchDocumentLists"></a>
 
-**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:203-266` · function · ×3 files · ×3 uses
+**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:203-267` · function · ×3 files · ×3 uses
 
 ```ts
 export function watchDocumentLists(): () => void
@@ -167,7 +168,7 @@ export function watchDocumentLists(): () => void
 Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
 
 - A chat created, moved or deleted on any device reads the chat histories again, not the save of a listed one
-- A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again
+- A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again, and the projects, whose folder can be a mount
 - A change to the project catalog, on any device, reads the projects again
 - A change to a project's file list, on any device, reads that project's documents and all documents again
 - A deleted project lists nothing, all documents read again

@@ -42,7 +42,6 @@ Facts:
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
-- [`packages/agent-factory/src/task/state.ts`](state.ts.md)
 
 ## Imported by
 

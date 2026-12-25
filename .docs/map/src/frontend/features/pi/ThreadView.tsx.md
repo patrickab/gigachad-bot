@@ -2,10 +2,11 @@
 
 The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel.
 
-Connects a live thread to the Pi tab's components, so every harness (the agent program that runs a thread) is used through the same interface. What the user submits is sorted here into messages, commands, shell runs, side questions and held follow-ups. Owners such as the Pi tab or a workbench chat add their extras (roster, search, side panels) through optional props.
+Connects a live thread to the Pi tab's components, so every harness (the agent program that runs a thread) is used through the same interface. What the user submits is sorted here into messages, commands, shell runs and side questions. Owners such as the Pi tab or a workbench chat add their extras (search, side panels) through optional props.
 
 Consumes:
 - The thread's live state and actions from the threads feature; the command list is the one thing it fetches directly
+- The thread's held follow-ups, through which every message is sent
 - The harness list, for the model, thinking and harness controls
 - The composer draft store, to give text back after a failed edit
 
@@ -34,7 +35,6 @@ Facts:
 - Escape on a text input or editor dialog cancels it through an escape layer registered here; without it the composer would stop the turn. Select and confirm dialogs take Escape in the composer's picker
 - A command call carries no images: with images a prompt or skill command goes out as an ordinary message, an extension command is refused
 - /compact sent with Alt+Enter during a turn waits for the turn's end, because compacting at once would abort it
-- The engine queues steers and follow-ups itself; the view holds a message when the engine refuses it as outdated or while an earlier held one waits after a failed send, and only when the owner supports follow-ups
 - Interrupting puts messages the agent had not read back into the composer, with their images unless taking one off the queue failed, which leaves its text; follow-ups held in the browser come back whole, on Stop and on Take back
 - Everything one Stop or Take back returns goes in as a single insertion, because the composer holds one at a time and a second would replace the first; it precedes an insertion from the owner
 - A failed edit gives its text back only when the draft is empty
@@ -52,15 +52,16 @@ Facts:
 - [`src/frontend/components/content/PassageComments.tsx`](../../components/content/PassageComments.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
-- [`src/frontend/features/chat/ComposerDock.tsx`](../chat/ComposerDock.tsx.md)
-- [`src/frontend/features/chat/composer/composerChips.ts`](../chat/composer/composerChips.ts.md)
-- [`src/frontend/features/chat/composer/useComposerDraft.ts`](../chat/composer/useComposerDraft.ts.md)
+- [`src/frontend/features/conversation/ComposerDock.tsx`](../conversation/ComposerDock.tsx.md)
 - [`src/frontend/features/conversation/answerPassage.ts`](../conversation/answerPassage.ts.md)
+- [`src/frontend/features/conversation/composer/composerChips.ts`](../conversation/composer/composerChips.ts.md)
+- [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../conversation/composer/useComposerDraft.ts.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/btw.ts`](btw.ts.md)
+- [`src/frontend/features/pi/composerInput.ts`](composerInput.ts.md)
 - [`src/frontend/features/pi/contextUsage.ts`](contextUsage.ts.md)
 - [`src/frontend/features/pi/openFile.tsx`](openFile.tsx.md)
 - [`src/frontend/features/pi/piModels.ts`](piModels.ts.md)
@@ -88,15 +89,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadHeaderProps`](#interface-ThreadHeaderProps) | type | ×2 | ×3 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:61` |
-| [`ThreadView`](#interface-ThreadView) | function | ×2 | ×2 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:280-536` |
-| [`ThreadViewProps`](#interface-ThreadViewProps) | interface | ×1 | ×1 |  | `src/frontend/features/pi/ThreadView.tsx:238-271` |
-| [`threadModelControls`](#interface-threadModelControls) | function | ×1 | ×2 | Model, thinking and harness controls over `harnesses`, showing `current` (none: nothing picked yet); a pick reaches… | `src/frontend/features/pi/ThreadView.tsx:78-112` |
-| [`fixedHarness`](#interface-fixedHarness) | function | ×0 | ×0 | A started thread's harness, shown but not offered for a switch: the engine refuses to move a thread to another harness. | `src/frontend/features/pi/ThreadView.tsx:69-71` |
+| [`ThreadHeaderProps`](#interface-ThreadHeaderProps) | type | ×2 | ×3 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:62` |
+| [`ThreadView`](#interface-ThreadView) | function | ×2 | ×2 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:277-522` |
+| [`ThreadViewProps`](#interface-ThreadViewProps) | interface | ×1 | ×1 |  | `src/frontend/features/pi/ThreadView.tsx:239-268` |
+| [`threadModelControls`](#interface-threadModelControls) | function | ×1 | ×2 | Model, thinking and harness controls over `harnesses`, showing `current` (none: nothing picked yet); a pick reaches… | `src/frontend/features/pi/ThreadView.tsx:79-113` |
+| [`fixedHarness`](#interface-fixedHarness) | function | ×0 | ×0 | A started thread's harness, shown but not offered for a switch: the engine refuses to move a thread to another harness. | `src/frontend/features/pi/ThreadView.tsx:70-72` |
 
 <a id="interface-ThreadHeaderProps"></a>
 
-**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:61` · type · ×2 files · ×3 uses
+**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:62` · type · ×2 files · ×3 uses
 
 ```tsx
 export type ThreadHeaderProps
@@ -106,13 +107,13 @@ What a thread view's header shows and changes: a Pi tab's top bar header plus th
 
 <a id="interface-ThreadView"></a>
 
-**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:280-536` · function · ×2 files · ×2 uses
+**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:277-522` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadView({
   threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead, onLeadSent,
-  firstSubmit = null, onFirstSubmitted, onShell, onSideQuestion, followUps, turnActions, search,
-  contextBreakdown, composerRoster, aside,
+  firstSubmit = null, onFirstSubmitted, onShell, onSideQuestion, turnActions, search,
+  contextBreakdown, aside,
 }: ThreadViewProps)
 ```
 
@@ -124,7 +125,7 @@ One agent thread: its header (`renderHeader`), transcript and composer, with its
 
 <a id="interface-ThreadViewProps"></a>
 
-**`ThreadViewProps`** · `src/frontend/features/pi/ThreadView.tsx:238-271` · interface · ×1 files · ×1 uses
+**`ThreadViewProps`** · `src/frontend/features/pi/ThreadView.tsx:239-268` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ThreadViewProps
@@ -132,7 +133,7 @@ export interface ThreadViewProps
 
 <a id="interface-threadModelControls"></a>
 
-**`threadModelControls`** · `src/frontend/features/pi/ThreadView.tsx:78-112` · function · ×1 files · ×2 uses
+**`threadModelControls`** · `src/frontend/features/pi/ThreadView.tsx:79-113` · function · ×1 files · ×2 uses
 
 ```tsx
 export function threadModelControls(
@@ -146,7 +147,7 @@ A model pick keeps the thinking level where the new model offers it; a harness p
 
 <a id="interface-fixedHarness"></a>
 
-**`fixedHarness`** · `src/frontend/features/pi/ThreadView.tsx:69-71` · function · ×0 files · ×0 uses
+**`fixedHarness`** · `src/frontend/features/pi/ThreadView.tsx:70-72` · function · ×0 files · ×0 uses
 
 ```tsx
 export function fixedHarness(choice: HarnessChoice): HarnessChoice

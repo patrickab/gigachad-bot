@@ -18,7 +18,7 @@ Facts:
 
 - [`src/frontend/components/diagram/DiagramDetails.tsx`](../components/diagram/DiagramDetails.tsx.md)
 - [`src/frontend/components/diagram/useSurfaceCamera.ts`](../components/diagram/useSurfaceCamera.ts.md)
-- [`src/frontend/features/chat/ComposerDock.tsx`](../features/chat/ComposerDock.tsx.md)
+- [`src/frontend/features/conversation/ComposerDock.tsx`](../features/conversation/ComposerDock.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx`](../features/editor/architecture/ArchitectureNodeCard.tsx.md)
 - [`src/frontend/features/latex/present/SlideView.tsx`](../features/latex/present/SlideView.tsx.md)
 - [`src/frontend/features/mobile/files/ArchitectureFileView.tsx`](../features/mobile/files/ArchitectureFileView.tsx.md)

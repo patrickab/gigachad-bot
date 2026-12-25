@@ -38,25 +38,25 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/factory-panel/WaveAnalytics.tsx`](../../features/factory-panel/WaveAnalytics.tsx.md)
+- [`src/frontend/features/factory-panel/mapAgentView.ts`](../../features/factory-panel/mapAgentView.ts.md)
+- [`src/frontend/features/factory-panel/useSessionWaves.ts`](../../features/factory-panel/useSessionWaves.ts.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
-- [`src/frontend/features/pi/WaveAnalytics.tsx`](../../features/pi/WaveAnalytics.tsx.md)
-- [`src/frontend/features/pi/mapAgentView.ts`](../../features/pi/mapAgentView.ts.md)
-- [`src/frontend/features/pi/useSessionWaves.ts`](../../features/pi/useSessionWaves.ts.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](../client/state/factoryReads.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×5 | ×5 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:845-850` |
-| [`FactoryAnswerAction`](#interface-FactoryAnswerAction) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:25-26` |
-| [`FactoryAnswers`](#interface-FactoryAnswers) | interface | ×0 | ×0 | What each action's parser returns. | `src/frontend/lib/domain/factoryAnswers.ts:28-31` |
-| [`KNOWN_ANSWER_VERSIONS`](#interface-KNOWN_ANSWER_VERSIONS) | constant | ×0 | ×0 | The answer version this frontend understands, per action. | `src/frontend/lib/domain/factoryAnswers.ts:33-35` |
-| [`ParsedAnswer`](#interface-ParsedAnswer) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:36` |
+| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×5 | ×5 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:844-849` |
+| [`FactoryAnswerAction`](#interface-FactoryAnswerAction) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:24-25` |
+| [`FactoryAnswers`](#interface-FactoryAnswers) | interface | ×0 | ×0 | What each action's parser returns. | `src/frontend/lib/domain/factoryAnswers.ts:27-30` |
+| [`KNOWN_ANSWER_VERSIONS`](#interface-KNOWN_ANSWER_VERSIONS) | constant | ×0 | ×0 | The answer version this frontend understands, per action. | `src/frontend/lib/domain/factoryAnswers.ts:32-34` |
+| [`ParsedAnswer`](#interface-ParsedAnswer) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:35` |
 
 <a id="interface-parseFactoryAnswer"></a>
 
-**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:845-850` · function · ×5 files · ×5 uses
+**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:844-849` · function · ×5 files · ×5 uses
 
 ```ts
 export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown, waveListParts?: readonly WavesListPart[]): ParsedAnswer<FactoryAnswers[A]>
@@ -66,7 +66,7 @@ Checks a factory answer against the types this frontend knows; never throws. `wa
 
 <a id="interface-FactoryAnswerAction"></a>
 
-**`FactoryAnswerAction`** · `src/frontend/lib/domain/factoryAnswers.ts:25-26` · type · ×0 files · ×0 uses
+**`FactoryAnswerAction`** · `src/frontend/lib/domain/factoryAnswers.ts:24-25` · type · ×0 files · ×0 uses
 
 ```ts
 export type FactoryAnswerAction
@@ -74,7 +74,7 @@ export type FactoryAnswerAction
 
 <a id="interface-FactoryAnswers"></a>
 
-**`FactoryAnswers`** · `src/frontend/lib/domain/factoryAnswers.ts:28-31` · interface · ×0 files · ×0 uses
+**`FactoryAnswers`** · `src/frontend/lib/domain/factoryAnswers.ts:27-30` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FactoryAnswers
@@ -84,7 +84,7 @@ What each action's parser returns.
 
 <a id="interface-KNOWN_ANSWER_VERSIONS"></a>
 
-**`KNOWN_ANSWER_VERSIONS`** · `src/frontend/lib/domain/factoryAnswers.ts:33-35` · constant · ×0 files · ×0 uses
+**`KNOWN_ANSWER_VERSIONS`** · `src/frontend/lib/domain/factoryAnswers.ts:32-34` · constant · ×0 files · ×0 uses
 
 ```ts
 export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number>
@@ -94,7 +94,7 @@ The answer version this frontend understands, per action.
 
 <a id="interface-ParsedAnswer"></a>
 
-**`ParsedAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:36` · type · ×0 files · ×0 uses
+**`ParsedAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:35` · type · ×0 files · ×0 uses
 
 ```ts
 export type ParsedAnswer<T>

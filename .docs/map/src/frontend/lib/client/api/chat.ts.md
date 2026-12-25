@@ -42,12 +42,12 @@ Facts:
 | [`ChatListing`](#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:92` |
 | [`loadChatHistory`](#interface-loadChatHistory) | function | ×4 | ×6 |  | `src/frontend/lib/client/api/chat.ts:50-54` |
 | [`cascadeDelete`](#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:85-89` |
-| [`createChatStream`](#interface-createChatStream) | function | ×2 | ×2 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
 | [`listAllChats`](#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:101-104` |
 | [`searchChats`](#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:107-110` |
 | [`ChatSearchHit`](#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:98` |
 | [`ChatSearchMatch`](#interface-ChatSearchMatch) | type | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/client/api/chat.ts:95` |
 | [`createBranch`](#interface-createBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:77-79` |
+| [`createChatStream`](#interface-createChatStream) | function | ×1 | ×1 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
 | [`fetchBranchMeta`](#interface-fetchBranchMeta) | function | ×1 | ×1 | An unreadable chat's entry is `{}`: callers read every field optionally. | `src/frontend/lib/client/api/chat.ts:45-48` |
 | [`listChatHistories`](#interface-listChatHistories) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:40-42` |
 | [`mergeBranch`](#interface-mergeBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:81-83` |
@@ -79,16 +79,6 @@ export async function loadChatHistory(filename: string): Promise<ChatHistory>
 ```ts
 export async function cascadeDelete(filename: string): Promise<{ status: string; deleted: string[] }>
 ```
-
-<a id="interface-createChatStream"></a>
-
-**`createChatStream`** · `src/frontend/lib/client/api/chat.ts:14-33` · function · ×2 files · ×2 uses
-
-```ts
-export function createChatStream(req: ChatRequest): SSEStreamResult
-```
-
-Tools and tool options are sent only when at least one tool is offered.
 
 <a id="interface-listAllChats"></a>
 
@@ -137,6 +127,16 @@ One occurrence of the query: in the question or answer of the pair at `qaIndex`,
 ```ts
 export async function createBranch(parentFile: string, branchMessageIdx: number): Promise<{ status: string; child_file: string; chat_id: string }>
 ```
+
+<a id="interface-createChatStream"></a>
+
+**`createChatStream`** · `src/frontend/lib/client/api/chat.ts:14-33` · function · ×1 files · ×1 uses
+
+```ts
+export function createChatStream(req: ChatRequest): SSEStreamResult
+```
+
+Tools and tool options are sent only when at least one tool is offered.
 
 <a id="interface-fetchBranchMeta"></a>
 

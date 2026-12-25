@@ -33,10 +33,10 @@ Facts:
 
 - [`src/frontend/components/ui/ErrorBoundary.tsx`](../../components/ui/ErrorBoundary.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
-- [`src/frontend/features/pi/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/factory-panel/FactorySidebar.tsx`](../factory-panel/FactorySidebar.tsx.md)
+- [`src/frontend/features/factory-panel/agentWindow.ts`](../factory-panel/agentWindow.ts.md)
+- [`src/frontend/features/factory-panel/factoryTab.ts`](../factory-panel/factoryTab.ts.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
-- [`src/frontend/features/pi/agentWindow.ts`](agentWindow.ts.md)
-- [`src/frontend/features/pi/factoryTab.ts`](factoryTab.ts.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](useThreadWork.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)

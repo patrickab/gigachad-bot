@@ -6,7 +6,7 @@ Provides:
 - The package name `@gigachad/chat-ui` under which the frontend knows this library
 
 Facts:
-- It declares no entry file, exports or dependencies: React, Shiki, mermaid, markmap and turndown must come from the surrounding frontend
+- It declares no entry file, exports or dependencies: React, Shiki, mermaid and markmap must come from the surrounding frontend
 - All modules are marked as having side effects
 
 ## Directory

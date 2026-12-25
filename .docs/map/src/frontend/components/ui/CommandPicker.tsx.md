@@ -52,6 +52,7 @@ Facts:
 
 - [`src/frontend/features/chat/ChatPicker.tsx`](../../features/chat/ChatPicker.tsx.md)
 - [`src/frontend/features/editor/FileViewer.tsx`](../../features/editor/FileViewer.tsx.md)
+- [`src/frontend/features/factory-panel/planGraph/PlanGraphDetails.tsx`](../../features/factory-panel/planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/latex/AddSlide.tsx`](../../features/latex/AddSlide.tsx.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../../features/navigation/TabPicker.tsx.md)
@@ -59,7 +60,6 @@ Facts:
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../../features/pi/PiWorkspacePicker.tsx.md)
-- [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](../../features/pi/planGraph/PlanGraphDetails.tsx.md)
 
 ## Interfaces
 

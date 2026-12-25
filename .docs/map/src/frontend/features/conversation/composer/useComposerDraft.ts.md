@@ -1,0 +1,109 @@
+# `src/frontend/features/conversation/composer/useComposerDraft.ts`
+
+The composer's unsent text per conversation, persisted in `localStorage` best effort. Used by `ChatInput`.
+
+## Directory
+
+- [`src/frontend/features/conversation/composer/`](../composer.md)
+
+## Imports
+
+- [`src/frontend/features/conversation/composer/composerChips.ts`](composerChips.ts.md)
+- [`src/frontend/lib/storage.ts`](../../../lib/storage.ts.md)
+
+## Imported by
+
+- [`src/frontend/app/_components/AppShell.tsx`](../../../app/_components/AppShell.tsx.md)
+- [`src/frontend/app/_components/TabContent.tsx`](../../../app/_components/TabContent.tsx.md)
+- [`src/frontend/app/_components/useTabChat.ts`](../../../app/_components/useTabChat.ts.md)
+- [`src/frontend/features/chat/useChatPersistence.ts`](../../chat/useChatPersistence.ts.md)
+- [`src/frontend/features/conversation/composer/ChatInput.tsx`](ChatInput.tsx.md)
+- [`src/frontend/features/pi/HostPicker.tsx`](../../pi/HostPicker.tsx.md)
+- [`src/frontend/features/pi/PiComposer.tsx`](../../pi/PiComposer.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../../pi/ThreadView.tsx.md)
+- [`src/frontend/features/pi/usePiSidebar.tsx`](../../pi/usePiSidebar.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`useComposerDraft`](#interface-useComposerDraft) | function | ×3 | ×3 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/conversation/composer/useComposerDraft.ts:76-88` |
+| [`forgetComposerDraft`](#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/conversation/composer/useComposerDraft.ts:45-48` |
+| [`moveComposerDraft`](#interface-moveComposerDraft) | function | ×2 | ×2 | Move the unsent text and chips of `from` behind those of `to`, e.g. when a new chat gets its file. | `src/frontend/features/conversation/composer/useComposerDraft.ts:57-63` |
+| [`tabDraftKey`](#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:40-42` |
+| [`appendComposerDraft`](#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:51-54` |
+| [`composerDraftText`](#interface-composerDraftText) | function | ×1 | ×1 | The message `draftKey`'s composer would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:66-68` |
+| [`newChatDraftKey`](#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/conversation/composer/useComposerDraft.ts:35-37` |
+
+<a id="interface-useComposerDraft"></a>
+
+**`useComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:76-88` · function · ×3 files · ×3 uses
+
+```ts
+export function useComposerDraft(draftKey: string | null): [string, (update: SetStateAction<string>) => void]
+```
+
+The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading.
+
+- `draftKey` names the conversation (a chat's history file, an agent session), null keeps the text in memory only
+- An empty draft removes its key
+
+<a id="interface-forgetComposerDraft"></a>
+
+**`forgetComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:45-48` · function · ×2 files · ×2 uses
+
+```ts
+export function forgetComposerDraft(draftKey: string): void
+```
+
+Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed.
+
+<a id="interface-moveComposerDraft"></a>
+
+**`moveComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:57-63` · function · ×2 files · ×2 uses
+
+```ts
+export function moveComposerDraft(from: string, to: string): void
+```
+
+Move the unsent text and chips of `from` behind those of `to`, e.g. when a new chat gets its file.
+
+<a id="interface-tabDraftKey"></a>
+
+**`tabDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:40-42` · function · ×2 files · ×3 uses
+
+```ts
+export function tabDraftKey(tabId: string, projectSlug: string | null, historyFile: string | null | undefined): string
+```
+
+The draft key of the chat a tab shows: by its history file once it has one.
+
+<a id="interface-appendComposerDraft"></a>
+
+**`appendComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:51-54` · function · ×1 files · ×1 uses
+
+```ts
+export function appendComposerDraft(draftKey: string, text: string): void
+```
+
+Put `text` behind the draft of `draftKey`.
+
+<a id="interface-composerDraftText"></a>
+
+**`composerDraftText`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:66-68` · function · ×1 files · ×1 uses
+
+```ts
+export function composerDraftText(draftKey: string): string
+```
+
+The message `draftKey`'s composer would send now, without its attachments.
+
+<a id="interface-newChatDraftKey"></a>
+
+**`newChatDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:35-37` · function · ×1 files · ×2 uses
+
+```ts
+export function newChatDraftKey(tabId: string): string
+```
+
+The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like any other draft.

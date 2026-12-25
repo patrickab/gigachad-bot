@@ -33,7 +33,6 @@ Facts:
 - [`src/frontend/lib/client/api/canvases.ts`](api/canvases.ts.md)
 - [`src/frontend/lib/client/api/chat.ts`](api/chat.ts.md)
 - [`src/frontend/lib/client/api/fileroots.ts`](api/fileroots.ts.md)
-- [`src/frontend/lib/client/api/jupyter.ts`](api/jupyter.ts.md)
 - [`src/frontend/lib/client/api/references.ts`](api/references.ts.md)
 - [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md)
 - [`src/frontend/lib/client/api/uploads.ts`](api/uploads.ts.md)
@@ -50,14 +49,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×13 | ×17 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
+| [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×14 | ×17 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
 | [`apiRoot`](#interface-apiRoot) | function | ×3 | ×3 | What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves… | `src/frontend/lib/client/urls.ts:27-29` |
 | [`apiWsUrl`](#interface-apiWsUrl) | function | ×3 | ×3 | WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to… | `src/frontend/lib/client/urls.ts:82-84` |
 | [`rewriteImages`](#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:42-45` |
 | [`chatFileUrl`](#interface-chatFileUrl) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:47-49` |
 | [`encodePath`](#interface-encodePath) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:10-12` |
 | [`threadWidgetPageUrl`](#interface-threadWidgetPageUrl) | function | ×2 | ×2 | A widget of a thread as a page of its own, in a sandbox without access to the app. | `src/frontend/lib/client/urls.ts:58-60` |
-| [`toQuery`](#interface-toQuery) | function | ×2 | ×3 | Omits null, undefined and false. Arrays repeat the key. true becomes "true". | `src/frontend/lib/client/urls.ts:15-24` |
 | [`canvasMutationStreamUrl`](#interface-canvasMutationStreamUrl) | function | ×1 | ×1 | SSE feed of a share link's canvas, see `backend/routes/share_links.py`. | `src/frontend/lib/client/urls.ts:77-79` |
 | [`canvasSocketUrl`](#interface-canvasSocketUrl) | function | ×1 | ×1 | The page's one WebSocket for the canvases it follows, see `backend/routes/canvases.py`. | `src/frontend/lib/client/urls.ts:87-89` |
 | [`fileWatchUrl`](#interface-fileWatchUrl) | function | ×1 | ×1 | WebSocket that pushes the changes of watched disk files, see `backend/routes/file_watch.py`. | `src/frontend/lib/client/urls.ts:112-114` |
@@ -68,10 +66,11 @@ Facts:
 | [`terminalSessionUrl`](#interface-terminalSessionUrl) | function | ×1 | ×1 | WebSocket for one shell terminal session, see `backend/routes/terminal.py`. | `src/frontend/lib/client/urls.ts:97-99` |
 | [`threadBrowserUrl`](#interface-threadBrowserUrl) | function | ×1 | ×1 | WebSocket streaming one thread's browser and taking the owner's input, see `backend/routes/threads.py`. | `src/frontend/lib/client/urls.ts:107-109` |
 | [`threadsSocketUrl`](#interface-threadsSocketUrl) | function | ×1 | ×1 | The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see… | `src/frontend/lib/client/urls.ts:102-104` |
+| [`toQuery`](#interface-toQuery) | function | ×1 | ×1 | Omits null, undefined and false. Arrays repeat the key. true becomes "true". | `src/frontend/lib/client/urls.ts:15-24` |
 
 <a id="interface-fileViewerRawUrl"></a>
 
-**`fileViewerRawUrl`** · `src/frontend/lib/client/urls.ts:52-55` · function · ×13 files · ×17 uses
+**`fileViewerRawUrl`** · `src/frontend/lib/client/urls.ts:52-55` · function · ×14 files · ×17 uses
 
 ```ts
 export function fileViewerRawUrl(path: string, version = 0): string
@@ -134,16 +133,6 @@ export function threadWidgetPageUrl(threadId: string, widget: string): string
 ```
 
 A widget of a thread as a page of its own, in a sandbox without access to the app.
-
-<a id="interface-toQuery"></a>
-
-**`toQuery`** · `src/frontend/lib/client/urls.ts:15-24` · function · ×2 files · ×3 uses
-
-```ts
-export function toQuery(params: Record<string, QueryValue>): string
-```
-
-Omits null, undefined and false. Arrays repeat the key. true becomes "true".
 
 <a id="interface-canvasMutationStreamUrl"></a>
 
@@ -242,3 +231,13 @@ export function threadsSocketUrl(): string
 ```
 
 The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see `backend/routes/threads.py`.
+
+<a id="interface-toQuery"></a>
+
+**`toQuery`** · `src/frontend/lib/client/urls.ts:15-24` · function · ×1 files · ×1 uses
+
+```ts
+export function toQuery(params: Record<string, QueryValue>): string
+```
+
+Omits null, undefined and false. Arrays repeat the key. true becomes "true".

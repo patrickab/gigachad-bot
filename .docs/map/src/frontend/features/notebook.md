@@ -49,7 +49,7 @@ It wraps JupyterLab's notebook component so that notebooks use the app's look, M
 
 - [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
-- [`src/frontend/features/navigation/`](navigation.md)
+- [`src/frontend/components/ui/top-bar/`](../components/ui/top-bar.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)

@@ -19,7 +19,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/features/chat/composer/ChatInput.tsx`](composer/ChatInput.tsx.md)
+- [`src/frontend/features/conversation/composer/ChatInput.tsx`](../conversation/composer/ChatInput.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by

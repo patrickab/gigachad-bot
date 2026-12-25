@@ -30,19 +30,18 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
-- [`src/frontend/features/editor/diff/DiffViewer.tsx`](DiffViewer.tsx.md)
+- [`src/frontend/features/editor/diff/DiffSurface.tsx`](DiffSurface.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`selectedComment`](#interface-selectedComment) | function | ×2 | ×2 | Capture code only, excluding gutters and comments, within one file and split-view side. | `src/frontend/features/editor/diff/diffSelection.ts:7-42` |
+| [`selectedComment`](#interface-selectedComment) | function | ×1 | ×1 | Capture code only, excluding gutters and comments, within one file and split-view side. | `src/frontend/features/editor/diff/diffSelection.ts:7-42` |
 | [`SelectedComment`](#interface-SelectedComment) | type | ×0 | ×0 |  | `src/frontend/features/editor/diff/diffSelection.ts:4` |
 
 <a id="interface-selectedComment"></a>
 
-**`selectedComment`** · `src/frontend/features/editor/diff/diffSelection.ts:7-42` · function · ×2 files · ×2 uses
+**`selectedComment`** · `src/frontend/features/editor/diff/diffSelection.ts:7-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function selectedComment(container: HTMLElement, patches: Record<string, FilePatch>): SelectedComment | null

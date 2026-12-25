@@ -15,8 +15,8 @@ The open decision asks (contract decision-asks-api), one shared read for every v
 
 ## Imported by
 
+- [`src/frontend/features/factory-panel/FactorySidebar.tsx`](../features/factory-panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/mobile/sessions/OpenAsks.tsx`](../features/mobile/sessions/OpenAsks.tsx.md)
-- [`src/frontend/features/pi/FactorySidebar.tsx`](../features/pi/FactorySidebar.tsx.md)
 
 ## Interfaces
 

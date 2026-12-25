@@ -73,12 +73,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runTaskCommand`](#interface-runTaskCommand) | function | ×0 | ×0 | Runs the message to the task's rest in a pi-slot, sending the lines of `inboxPath` meanwhile, and resolves with the… | `packages/agent-factory/src/task/runner.ts:94-391` |
-| [`taskLaunch`](#interface-taskLaunch) | function | ×0 | ×0 | The task's settings and agents: the `/factory start` payload's in `message`, else the recorded `factory-task` entry's;… | `packages/agent-factory/src/task/runner.ts:72-76` |
+| [`runTaskCommand`](#interface-runTaskCommand) | function | ×0 | ×0 | Runs the message to the task's rest in a pi-slot, sending the lines of `inboxPath` meanwhile, and resolves with the… | `packages/agent-factory/src/task/runner.ts:95-392` |
+| [`taskLaunch`](#interface-taskLaunch) | function | ×0 | ×0 | The task's settings and agents: the `/factory start` payload's in `message`, else the recorded `factory-task` entry's;… | `packages/agent-factory/src/task/runner.ts:73-77` |
 
 <a id="interface-runTaskCommand"></a>
 
-**`runTaskCommand`** · `packages/agent-factory/src/task/runner.ts:94-391` · function · ×0 files · ×0 uses
+**`runTaskCommand`** · `packages/agent-factory/src/task/runner.ts:95-392` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runTaskCommand(taskId: string, sessionDir: string, sessionId: string, inboxPath: string, role: TaskRole, command: string): Promise<number>
@@ -89,7 +89,7 @@ runner's exit code. The slot is freed only once the task's work is committed on 
 
 <a id="interface-taskLaunch"></a>
 
-**`taskLaunch`** · `packages/agent-factory/src/task/runner.ts:72-76` · function · ×0 files · ×0 uses
+**`taskLaunch`** · `packages/agent-factory/src/task/runner.ts:73-77` · function · ×0 files · ×0 uses
 
 ```ts
 export async function taskLaunch(sessionDir: string, sessionId: string, message: string): Promise<TaskLaunch | undefined>

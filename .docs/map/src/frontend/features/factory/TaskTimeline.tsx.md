@@ -9,7 +9,7 @@ Consumes:
 - The factory's usage total for the task
 
 Invariants:
-- Every round trigger and gate phase of the factory needs a label here
+- Every round trigger and gate phase needs a label here; the label records are keyed by their types, so a trigger the factory publishes without a label fails the type check
 
 Facts:
 - An earlier round still recorded as running shows no status: the next round ended it, and its trigger says how
@@ -28,7 +28,6 @@ Facts:
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
-- [`src/frontend/features/conversation/tools/format.ts`](../conversation/tools/format.ts.md)
 - [`src/frontend/features/factory/ReviewStep.tsx`](ReviewStep.tsx.md)
 - [`src/frontend/features/factory/states.ts`](states.ts.md)
 - [`src/frontend/features/factory/usage.ts`](usage.ts.md)

@@ -22,7 +22,7 @@ Facts:
 
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](file-tree/FileTree.tsx.md)
 - [`src/frontend/features/conversation/tools/ProcessDetails.tsx`](../../features/conversation/tools/ProcessDetails.tsx.md)
-- [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../../features/conversation/tools/ToolCallRow.tsx.md)
+- [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](../../features/conversation/tools/ToolRowFrame.tsx.md)
 - [`src/frontend/features/pi/FoldedContext.tsx`](../../features/pi/FoldedContext.tsx.md)
 - [`src/frontend/features/pi/InjectedContext.tsx`](../../features/pi/InjectedContext.tsx.md)
 - [`src/frontend/features/pi/PrunedContext.tsx`](../../features/pi/PrunedContext.tsx.md)

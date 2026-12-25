@@ -28,13 +28,13 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/chat/composer/DrawingCanvas.tsx`](../features/chat/composer/DrawingCanvas.tsx.md)
+- [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../features/conversation/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/editor/architecture/useSurfaceDrawing.ts`](../features/editor/architecture/useSurfaceDrawing.ts.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../features/editor/canvas/CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](../features/editor/canvas/CanvasTextNote.tsx.md)
-- [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](../features/editor/canvas/CanvasToolbar.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/canvasTransfer.ts`](../features/editor/canvas/attachments/canvasTransfer.ts.md)
 - [`src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx`](../features/editor/canvas/ink/CanvasStrokeLayer.tsx.md)
+- [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](../features/editor/canvas/ink/InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](../features/editor/canvas/ink/canvasInk.ts.md)
 - [`src/frontend/features/editor/canvas/ink/useInkSurface.ts`](../features/editor/canvas/ink/useInkSurface.ts.md)
 - [`src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx`](../features/editor/canvas/selection/CanvasSelectionOverlay.tsx.md)

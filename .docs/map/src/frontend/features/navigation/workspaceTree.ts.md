@@ -2,10 +2,11 @@
 
 Builds the rows of the sidebar's tree: projects with chats, canvases, files and plugins, and code folders with sessions.
 
-It holds no state and calls no backend: the sidebar passes in the data and actions of its hooks, and this file decides which row exists, what it is called and what each click, drop or menu entry does. A project linked to a mounted folder becomes one row that carries both.
+It holds no state and calls no backend: the sidebar passes in the data and actions of its hooks, and this file decides which row exists, what it is called and what each click, drop or menu entry does. A project whose folder is mounted becomes one row that carries both.
 
 Consumes:
 - Results of the sidebar's hooks for documents, projects, branches, code mounts and renames, typed by those hooks
+- The `folder` of each listed project, which the backend resolves
 - The backend's `extraction_of` on a listed file, naming the PDF it was extracted from
 - Pending undo-delete keys (`project:`, `document:`, `history:`, `root:`), by which rows about to be deleted are hidden
 - Each project's plugins by project slug
@@ -18,7 +19,7 @@ Provides:
 Invariants:
 - A mount row's id stays its registered path, so switching worktrees keeps it expanded
 - Disk row ids are absolute paths: the sidebar picks their expansion store by the leading `/`
-- A project's folder is its linked root, else the mount whose folder name equals its slug, the backend architecture store's rule
+- A project's folder is taken from the project list, never derived from the mounts here
 - Files are hidden and deleted with a PDF only by `extraction_of`, never by name: a user's Markdown of the same name is their own
 
 Facts:
@@ -62,14 +63,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`directoryEntries`](#interface-directoryEntries) | function | ×1 | ×1 | Every mount and unmounted workspace of the Code section, with its archive state. | `src/frontend/features/navigation/workspaceTree.ts:376-381` |
-| [`owningProject`](#interface-owningProject) | function | ×1 | ×1 | Slug of the project the file `path` belongs to: the one listing it (as an entry or inside a folder entry), else the one… | `src/frontend/features/navigation/workspaceTree.ts:97-104` |
-| [`projectItems`](#interface-projectItems) | function | ×1 | ×1 | Project roots followed by the shared "general" root. | `src/frontend/features/navigation/workspaceTree.ts:107-142` |
-| [`workspaceItems`](#interface-workspaceItems) | function | ×1 | ×1 | One tree of projects and code: `projectRoots` (projects, then "general") with the mount, unmounted and unused rows. | `src/frontend/features/navigation/workspaceTree.ts:251-271` |
+| [`directoryEntries`](#interface-directoryEntries) | function | ×1 | ×1 | Every mount and unmounted workspace of the Code section, with its archive state. | `src/frontend/features/navigation/workspaceTree.ts:365-370` |
+| [`owningProject`](#interface-owningProject) | function | ×1 | ×1 | Slug of the project the file `path` belongs to: the one listing it (as an entry or inside a folder entry), else the one… | `src/frontend/features/navigation/workspaceTree.ts:89-93` |
+| [`projectItems`](#interface-projectItems) | function | ×1 | ×1 | Project roots followed by the shared "general" root. | `src/frontend/features/navigation/workspaceTree.ts:96-131` |
+| [`workspaceItems`](#interface-workspaceItems) | function | ×1 | ×1 | One tree of projects and code: `projectRoots` (projects, then "general") with the mount, unmounted and unused rows. | `src/frontend/features/navigation/workspaceTree.ts:240-260` |
 
 <a id="interface-directoryEntries"></a>
 
-**`directoryEntries`** · `src/frontend/features/navigation/workspaceTree.ts:376-381` · function · ×1 files · ×1 uses
+**`directoryEntries`** · `src/frontend/features/navigation/workspaceTree.ts:365-370` · function · ×1 files · ×1 uses
 
 ```ts
 export function directoryEntries({ rootTreeData, unmounted, pending, archived }: CodeTreeContext): ArchiveEntry[]
@@ -79,17 +80,17 @@ Every mount and unmounted workspace of the Code section, with its archive state.
 
 <a id="interface-owningProject"></a>
 
-**`owningProject`** · `src/frontend/features/navigation/workspaceTree.ts:97-104` · function · ×1 files · ×1 uses
+**`owningProject`** · `src/frontend/features/navigation/workspaceTree.ts:89-93` · function · ×1 files · ×1 uses
 
 ```ts
-export function owningProject(path: string, documents: Record<string, ProjectDocument[]>, projects: ProjectListItem[], mounts: readonly string[]): string | null
+export function owningProject(path: string, documents: Record<string, ProjectDocument[]>, projects: ProjectListItem[]): string | null
 ```
 
-Slug of the project the file `path` belongs to: the one listing it (as an entry or inside a folder entry), else the one whose linked folder holds it, null when none does.
+Slug of the project the file `path` belongs to: the one listing it (as an entry or inside a folder entry), else the one whose folder holds it, null when none does.
 
 <a id="interface-projectItems"></a>
 
-**`projectItems`** · `src/frontend/features/navigation/workspaceTree.ts:107-142` · function · ×1 files · ×1 uses
+**`projectItems`** · `src/frontend/features/navigation/workspaceTree.ts:96-131` · function · ×1 files · ×1 uses
 
 ```ts
 export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[]
@@ -99,12 +100,12 @@ Project roots followed by the shared "general" root.
 
 <a id="interface-workspaceItems"></a>
 
-**`workspaceItems`** · `src/frontend/features/navigation/workspaceTree.ts:251-271` · function · ×1 files · ×1 uses
+**`workspaceItems`** · `src/frontend/features/navigation/workspaceTree.ts:240-260` · function · ×1 files · ×1 uses
 
 ```ts
 export function workspaceItems(projectRoots: FileTreeItem<string>[], context: CodeTreeContext): FileTreeItem<string>[]
 ```
 
 One tree of projects and code: `projectRoots` (projects, then "general") with the mount, unmounted and unused rows.
-- A project with a linked mount is one root: its Chats, Canvases, Files, then the mount's Worktrees, Sessions and files
+- A project whose folder is mounted is one root: its Chats, Canvases, Files, then the mount's Worktrees, Sessions and files
 - Mounts without a visible project sit between the projects and "general"

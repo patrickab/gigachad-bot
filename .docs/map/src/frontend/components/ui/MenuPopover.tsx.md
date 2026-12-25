@@ -41,7 +41,8 @@ Facts:
 - [`src/frontend/components/content/pdf/PdfZoomControls.tsx`](../content/pdf/PdfZoomControls.tsx.md)
 - [`src/frontend/components/ui/PillPopover.tsx`](PillPopover.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](file-tree/FileTree.tsx.md)
-- [`src/frontend/features/chat/composer/ComposerControls.tsx`](../../features/chat/composer/ComposerControls.tsx.md)
+- [`src/frontend/features/chat/ToolsMenu.tsx`](../../features/chat/ToolsMenu.tsx.md)
+- [`src/frontend/features/conversation/composer/ComposerControls.tsx`](../../features/conversation/composer/ComposerControls.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureMenu.tsx`](../../features/editor/architecture/ArchitectureMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
 - [`src/frontend/features/latex/LatexBuildStatus.tsx`](../../features/latex/LatexBuildStatus.tsx.md)
@@ -53,13 +54,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MenuPopover`](#interface-MenuPopover) | function | ×7 | ×16 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:98-143` |
+| [`MenuPopover`](#interface-MenuPopover) | function | ×8 | ×16 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:98-143` |
 | [`useMenuPopover`](#interface-useMenuPopover) | function | ×2 | ×2 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape. | `src/frontend/components/ui/MenuPopover.tsx:34-45` |
 | [`closeMenuOnEscape`](#interface-closeMenuOnEscape) | function | ×1 | ×1 | Handles a key pressed inside an open menu's box: Escape runs `close` and reaches nothing around the menu. | `src/frontend/components/ui/MenuPopover.tsx:18-23` |
 
 <a id="interface-MenuPopover"></a>
 
-**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:98-143` · function · ×7 files · ×16 uses
+**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:98-143` · function · ×8 files · ×16 uses
 
 ```tsx
 export function MenuPopover({ trigger, children, className }: {

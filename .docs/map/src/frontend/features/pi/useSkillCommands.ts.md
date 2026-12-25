@@ -21,7 +21,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/features/chat/composer/CompletionMenu.tsx`](../chat/composer/CompletionMenu.tsx.md)
+- [`src/frontend/features/conversation/composer/CompletionMenu.tsx`](../conversation/composer/CompletionMenu.tsx.md)
 - [`src/frontend/features/pi/composerInput.ts`](composerInput.ts.md)
 - [`src/frontend/features/pi/types.ts`](types.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)

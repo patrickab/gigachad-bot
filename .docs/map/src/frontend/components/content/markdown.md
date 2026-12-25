@@ -27,22 +27,25 @@ Editing changes the markdown source, not the rendered text, and only where the h
 
 ## Contents
 
-| Name                                                     | Description |
-| -------------------------------------------------------- | --- |
-| [`BlockLayer.tsx`](markdown/BlockLayer.tsx.md)           | Lets the user edit a rendered markdown document in place, one paragraph, heading or list at a time. |
-| [`Outline.tsx`](markdown/Outline.tsx.md)                 | Shows a table of contents beside a long markdown text, with a link to each heading. |
-| [`SortableTable.tsx`](markdown/SortableTable.tsx.md)     | Read-only markdown tables whose rows the reader can sort by clicking a column header. |
-| [`TableCellEditor.tsx`](markdown/TableCellEditor.tsx.md) | Lets the user edit the tables of a rendered markdown document cell by cell and add or remove rows and columns. |
-| [`addresses.ts`](markdown/addresses.ts.md)               | Blocks links and images in rendered markdown whose address is not known to be safe; safe links open in a new tab. |
-| [`anchors.ts`](markdown/anchors.ts.md)                   | Resolves `#heading` links inside a markdown text to the heading they name and scrolls to it. |
-| [`boxGlyphs.ts`](markdown/boxGlyphs.ts.md)               | Shows box characters such as ☐ and ☑ in model-written markdown as real checkboxes. |
-| [`components.tsx`](markdown/components.tsx.md)           | Maps markdown elements to the HTML and components that draw them, including which code blocks become diagrams. |
-| [`formulas.tsx`](markdown/formulas.tsx.md)               | Draws math formulas in rendered markdown with KaTeX and reuses each drawing when the text is parsed again. |
-| [`hast.ts`](markdown/hast.ts.md)                         | Describes the parsed markdown tree for the app's own rendering steps, and reads the plain text of a part of it. |
-| [`literalTags.ts`](markdown/literalTags.ts.md)           | Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting. |
-| [`markdownTables.ts`](markdown/markdownTables.ts.md)     | Finds the tables in a markdown source and writes edits of a cell, row or column back into it. |
-| [`math.ts`](markdown/math.ts.md)                         | Decides which dollar signs in markdown are math and which are money or shell variables. |
-| [`sourceBlocks.ts`](markdown/sourceBlocks.ts.md)         | Finds the blocks and task items of a markdown source and writes an edited block or ticked checkbox back. |
+| Name                                                           | Description |
+| -------------------------------------------------------------- | --- |
+| [`BlockLayer.tsx`](markdown/BlockLayer.tsx.md)                 | Lets the user edit a rendered markdown document in place, one paragraph, heading or list at a time. |
+| [`Outline.tsx`](markdown/Outline.tsx.md)                       | Shows a table of contents beside a long markdown text, with a link to each heading. |
+| [`SortableTable.tsx`](markdown/SortableTable.tsx.md)           | Read-only markdown tables whose rows the reader can sort by clicking a column header. |
+| [`TableCellEditor.tsx`](markdown/TableCellEditor.tsx.md)       | Lets the user edit the tables of a rendered markdown document cell by cell and add or remove rows and columns. |
+| [`addresses.ts`](markdown/addresses.ts.md)                     | Blocks links and images in rendered markdown whose address is not known to be safe; safe links open in a new tab. |
+| [`anchors.ts`](markdown/anchors.ts.md)                         | Resolves `#heading` links inside a markdown text to the heading they name and scrolls to it. |
+| [`boxGlyphs.ts`](markdown/boxGlyphs.ts.md)                     | Shows box characters such as ☐ and ☑ in model-written markdown as real checkboxes. |
+| [`components.tsx`](markdown/components.tsx.md)                 | Maps markdown elements to the HTML and components that draw them, including which code blocks become diagrams. |
+| [`formulas.tsx`](markdown/formulas.tsx.md)                     | Draws math formulas in rendered markdown with KaTeX and reuses each drawing when the text is parsed again. |
+| [`hast.ts`](markdown/hast.ts.md)                               | Describes the parsed markdown tree for the app's own rendering steps, and reads the plain text of a part of it. |
+| [`literalTags.ts`](markdown/literalTags.ts.md)                 | Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting. |
+| [`markdown.css`](markdown/markdown.css.md)                     | Prose presentation of the app's markdown component (`LaTeXMarkdown.tsx`). |
+| [`markdownTables.ts`](markdown/markdownTables.ts.md)           | Finds the tables in a markdown source and writes edits of a cell, row or column back into it. |
+| [`math.ts`](markdown/math.ts.md)                               | Decides which dollar signs in markdown are math and which are money or shell variables. |
+| [`modules.d.ts`](markdown/modules.d.ts.md)                     | Types for the untyped Turndown plugin of `selectionToMarkdown.ts`. |
+| [`selectionToMarkdown.ts`](markdown/selectionToMarkdown.ts.md) | Copy as markdown: turns a selection in rendered markdown back into its source, for LaTeXMarkdown.tsx and quoted… |
+| [`sourceBlocks.ts`](markdown/sourceBlocks.ts.md)               | Finds the blocks and task items of a markdown source and writes an edited block or ticked checkbox back. |
 
 ## Imports from
 
@@ -53,6 +56,7 @@ Editing changes the markdown source, not the rendered text, and only where the h
 - [`src/frontend/components/content/`](../content.md)
 - [`src/frontend/components/ui/composerEditor/`](../ui/composerEditor.md)
 - [`src/frontend/features/chat/messages/`](../../features/chat/messages.md)
+- [`src/frontend/features/conversation/`](../../features/conversation.md)
 
 ## Interfaces
 
@@ -60,20 +64,22 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | --- | --- | --- | --- | --- | --- |
 | [`Outline`](markdown/Outline.tsx.md#interface-Outline) | function | ×2 | ×2 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
 | [`followAnchorLink`](markdown/anchors.ts.md#interface-followAnchorLink) | function | ×2 | ×2 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
+| [`selectionToMarkdown`](markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×2 | ×2 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` |
 | [`BlockLayer`](markdown/BlockLayer.tsx.md#interface-BlockLayer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:52-126` |
 | [`EDITABLE_TABLE_COMPONENTS`](markdown/components.tsx.md#interface-EDITABLE_TABLE_COMPONENTS) | constant | ×1 | ×1 | Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx… | `src/frontend/components/content/markdown/components.tsx:31-44` |
 | [`FORMULA_COMPONENTS`](markdown/formulas.tsx.md#interface-FORMULA_COMPONENTS) | constant | ×1 | ×1 |  | `src/frontend/components/content/markdown/formulas.tsx:78` |
 | [`TASK_CHECKBOX`](markdown/boxGlyphs.ts.md#interface-TASK_CHECKBOX) | constant | ×1 | ×1 | Selects task checkboxes, which have a `[ ]` in the source. | `src/frontend/components/content/markdown/boxGlyphs.ts:20` |
-| [`escapeCurrencyDollars`](markdown/math.ts.md#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:67-78` |
-| [`normalizeMathDelimiters`](markdown/math.ts.md#interface-normalizeMathDelimiters) | function | ×1 | ×1 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code. | `src/frontend/components/content/markdown/math.ts:81-84` |
+| [`copyAcrossTexts`](markdown/selectionToMarkdown.ts.md#interface-copyAcrossTexts) | function | ×1 | ×1 | Document-level `copy` handler for a selection no single text contains: across messages, or begun beside one. Leaves… | `src/frontend/components/content/markdown/selectionToMarkdown.ts:154-165` |
+| [`escapeCurrencyDollars`](markdown/math.ts.md#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:103-114` |
+| [`normalizeMathDelimiters`](markdown/math.ts.md#interface-normalizeMathDelimiters) | function | ×1 | ×1 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code. | `src/frontend/components/content/markdown/math.ts:117-120` |
 | [`proseComponents`](markdown/components.tsx.md#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:50-94` |
 | [`rehypeFormulas`](markdown/formulas.tsx.md#interface-rehypeFormulas) | function | ×1 | ×1 | Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw. | `src/frontend/components/content/markdown/formulas.tsx:41-43` |
 | [`rehypeSafeAddresses`](markdown/addresses.ts.md#interface-rehypeSafeAddresses) | function | ×1 | ×1 | Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. | `src/frontend/components/content/markdown/addresses.ts:74-76` |
 | [`remarkBoxGlyphs`](markdown/boxGlyphs.ts.md#interface-remarkBoxGlyphs) | function | ×1 | ×1 | Remark plugin: box characters become read-only checkboxes. | `src/frontend/components/content/markdown/boxGlyphs.ts:69-71` |
-| [`remarkHtmlMath`](markdown/math.ts.md#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:128-130` |
+| [`remarkHtmlMath`](markdown/math.ts.md#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:163-165` |
 | [`remarkLiteralTags`](markdown/literalTags.ts.md#interface-remarkLiteralTags) | function | ×1 | ×1 | Remark plugin: raw HTML tags outside `allowedTags`, and unpaired allowed ones, render as literal text. | `src/frontend/components/content/markdown/literalTags.ts:82-92` |
-| [`singleDollarEnd`](markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:50-59` |
-| [`sourceTables`](markdown/markdownTables.ts.md#interface-sourceTables) | function | ×1 | ×1 | The pipe tables of `source` in document order. Empty when it also holds raw HTML tables: rendered tables could then not… | `src/frontend/components/content/markdown/markdownTables.ts:42-65` |
+| [`singleDollarEnd`](markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:51-60` |
+| [`sourceTables`](markdown/markdownTables.ts.md#interface-sourceTables) | function | ×1 | ×1 | The pipe tables of `source` in document order. Empty when it also holds raw HTML tables: rendered tables could then not… | `src/frontend/components/content/markdown/markdownTables.ts:43-66` |
 | [`useTableEditing`](markdown/TableCellEditor.tsx.md#interface-useTableEditing) | function | ×1 | ×1 | Table editing of one markdown root: its event handlers, and the open cell editor as `editor`. | `src/frontend/components/content/markdown/TableCellEditor.tsx:44-167` |
 | [`withTask`](markdown/sourceBlocks.ts.md#interface-withTask) | function | ×1 | ×1 | `source` with task `index` checked or unchecked, or null when it does not hold the `count` tasks shown. | `src/frontend/components/content/markdown/sourceBlocks.ts:77-82` |
 
@@ -90,6 +96,14 @@ export function followAnchorLink(event: MouseEvent<Element>): boolean
 ```
 
 Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the root around it.
+
+**`selectionToMarkdown`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` · function · ×2 files · ×2 uses
+
+```ts
+export function selectionToMarkdown(selection: Selection, root: HTMLElement): string | null
+```
+
+Markdown for the current selection inside `root`, or null when nothing is selected.
 
 **`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:52-126` · function · ×1 files · ×1 uses
 
@@ -124,7 +138,16 @@ export const TASK_CHECKBOX
 
 Selects task checkboxes, which have a `[ ]` in the source.
 
-**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:67-78` · function · ×1 files · ×1 uses
+**`copyAcrossTexts`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:154-165` · function · ×1 files · ×1 uses
+
+```ts
+export function copyAcrossTexts(event: ClipboardEvent): void
+```
+
+Document-level `copy` handler for a selection no single text contains: across messages, or begun beside one.
+Leaves editors and selections without rendered markdown to the browser.
+
+**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:103-114` · function · ×1 files · ×1 uses
 
 ```ts
 export function escapeCurrencyDollars(input: string): string
@@ -135,7 +158,7 @@ preceded by a non-space and, stricter than pandoc, not followed by a letter, dig
 Every other `$` becomes `\$`, so "costs $5 and $10" stays text.
 Code spans, fences and already escaped `\$` are untouched. Run before `normalizeMathDelimiters`.
 
-**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:81-84` · function · ×1 files · ×1 uses
+**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:117-120` · function · ×1 files · ×1 uses
 
 ```ts
 export function normalizeMathDelimiters(input: string): string
@@ -176,7 +199,7 @@ export function remarkBoxGlyphs()
 
 Remark plugin: box characters become read-only checkboxes.
 
-**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:128-130` · function · ×1 files · ×1 uses
+**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:163-165` · function · ×1 files · ×1 uses
 
 ```ts
 export function remarkHtmlMath()
@@ -194,7 +217,7 @@ export function remarkLiteralTags(allowedTags: string[])
 
 Remark plugin: raw HTML tags outside `allowedTags`, and unpaired allowed ones, render as literal text.
 
-**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:50-59` · function · ×1 files · ×1 uses
+**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:51-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function singleDollarEnd(text: string, open: number): number
@@ -202,7 +225,7 @@ export function singleDollarEnd(text: string, open: number): number
 
 Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar.
 
-**`sourceTables`** · `src/frontend/components/content/markdown/markdownTables.ts:42-65` · function · ×1 files · ×1 uses
+**`sourceTables`** · `src/frontend/components/content/markdown/markdownTables.ts:43-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function sourceTables(source: string): SourceTable[]

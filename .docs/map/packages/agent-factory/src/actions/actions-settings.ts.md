@@ -51,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SETTINGS`](#interface-SETTINGS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-settings.ts:50-199` |
+| [`SETTINGS`](#interface-SETTINGS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-settings.ts:51-200` |
 
 <a id="interface-SETTINGS"></a>
 
-**`SETTINGS`** · `packages/agent-factory/src/actions/actions-settings.ts:50-199` · constant · ×1 files · ×1 uses
+**`SETTINGS`** · `packages/agent-factory/src/actions/actions-settings.ts:51-200` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SETTINGS

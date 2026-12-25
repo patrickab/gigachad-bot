@@ -37,6 +37,7 @@ For a thread, the package merges global, role, project and per-thread settings i
 ## Imported by
 
 - [`packages/agent-factory/src/task/`](agent-factory/src/task.md)
+- [`src/frontend/lib/domain/`](../src/frontend/lib/domain.md)
 
 ## Interfaces
 

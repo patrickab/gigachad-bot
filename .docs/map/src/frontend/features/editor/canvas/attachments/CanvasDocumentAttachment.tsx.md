@@ -32,6 +32,7 @@ Facts:
 - [`src/frontend/contexts/HostScaleContext.ts`](../../../../contexts/HostScaleContext.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../../../hooks/useLoaded.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/fileContent.ts`](../../../../lib/domain/fileContent.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../../lib/domain/types.ts.md)
 
 ## Imported by
@@ -42,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDocumentAttachment`](#interface-CanvasDocumentAttachment) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx:35-65` |
+| [`CanvasDocumentAttachment`](#interface-CanvasDocumentAttachment) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx:36-66` |
 
 <a id="interface-CanvasDocumentAttachment"></a>
 
-**`CanvasDocumentAttachment`** · `src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx:35-65` · function · ×1 files · ×1 uses
+**`CanvasDocumentAttachment`** · `src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx:36-66` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasDocumentAttachment({ path, hostScale, plotFrame }: {

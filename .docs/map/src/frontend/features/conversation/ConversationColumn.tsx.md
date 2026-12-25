@@ -41,8 +41,8 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/TopBarFit.tsx`](../../components/ui/TopBarFit.tsx.md)
 - [`src/frontend/components/ui/columnResize.tsx`](../../components/ui/columnResize.tsx.md)
+- [`src/frontend/components/ui/top-bar/TopBarFit.tsx`](../../components/ui/top-bar/TopBarFit.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/conversation/ConversationTurnCard.tsx`](ConversationTurnCard.tsx.md)
 - [`src/frontend/features/conversation/TurnRail.tsx`](TurnRail.tsx.md)

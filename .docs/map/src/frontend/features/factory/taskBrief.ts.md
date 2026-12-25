@@ -25,6 +25,7 @@ Facts:
 
 - [`src/frontend/features/factory/states.ts`](states.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
+- [`src/frontend/lib/factory-answers/detail-text.ts`](../../lib/factory-answers/detail-text.ts.md)
 
 ## Imported by
 
@@ -36,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`taskBrief`](#interface-taskBrief) | function | ×3 | ×3 | `task` as markdown; `lastMessage` is the core's, shown as the final message once the task is finished. | `src/frontend/features/factory/taskBrief.ts:43-59` |
+| [`taskBrief`](#interface-taskBrief) | function | ×3 | ×3 | `task` as markdown; `lastMessage` is the core's, shown as the final message once the task is finished. | `src/frontend/features/factory/taskBrief.ts:9-16` |
 
 <a id="interface-taskBrief"></a>
 
-**`taskBrief`** · `src/frontend/features/factory/taskBrief.ts:43-59` · function · ×3 files · ×3 uses
+**`taskBrief`** · `src/frontend/features/factory/taskBrief.ts:9-16` · function · ×3 files · ×3 uses
 
 ```ts
 export function taskBrief(

@@ -8,6 +8,7 @@ The gate proof of a central branch or a target: `merge_gates` of the branch's `f
 
 ## Imports
 
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
 - [`packages/agent-factory/src/base/dependency-checkouts.ts`](../base/dependency-checkouts.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
@@ -31,35 +32,35 @@ The gate proof of a central branch or a target: `merge_gates` of the branch's `f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProofView`](#interface-ProofView) | interface | ×7 | ×9 |  | `packages/agent-factory/src/central/proof.ts:62-72` |
-| [`proofView`](#interface-proofView) | function | ×7 | ×7 |  | `packages/agent-factory/src/central/proof.ts:139-141` |
-| [`LandedCommits`](#interface-LandedCommits) | interface | ×6 | ×7 | Which commits the factory's own landings produced, read from records of higher areas. | `packages/agent-factory/src/central/proof.ts:75-80` |
-| [`proveCentral`](#interface-proveCentral) | function | ×5 | ×4 | The id of the proof of `branch`'s tip `commit`; null when it is green without one (`needsProof`). | `packages/agent-factory/src/central/proof.ts:230-235` |
-| [`proofRests`](#interface-proofRests) | function | ×4 | ×3 | It ends no more by itself: ended, or interrupted. | `packages/agent-factory/src/central/proof.ts:176-178` |
-| [`proofKind`](#interface-proofKind) | constant | ×3 | ×2 | A proof as a detached job. | `packages/agent-factory/src/central/proof.ts:129-137` |
-| [`proofNeedsAttention`](#interface-proofNeedsAttention) | function | ×3 | ×3 | It waits for the supervisor: `failing` or interrupted. | `packages/agent-factory/src/central/proof.ts:181-183` |
-| [`targetGate`](#interface-targetGate) | function | ×3 | ×2 | Whether `commit` of `target` may be merged into the branches below it. One that no landing produced is proven… | `packages/agent-factory/src/central/proof.ts:287-292` |
-| [`failingProof`](#interface-failingProof) | function | ×2 | ×1 | The latest failing proof of `commit` in `repo`, if one ended. | `packages/agent-factory/src/central/proof.ts:265-267` |
-| [`findProof`](#interface-findProof) | function | ×2 | ×1 | The proof whose id is `id` or starts with it. | `packages/agent-factory/src/central/proof.ts:171-173` |
-| [`proofsDir`](#interface-proofsDir) | function | ×2 | ×1 |  | `packages/agent-factory/src/central/proof.ts:92-94` |
-| [`proofsOf`](#interface-proofsOf) | function | ×2 | ×1 | The views of the proofs Pi session `origin` declared. | `packages/agent-factory/src/central/proof.ts:186-188` |
-| [`proofsOfCommit`](#interface-proofsOfCommit) | function | ×2 | ×1 |  | `packages/agent-factory/src/central/proof.ts:254-257` |
-| [`proveBranch`](#interface-proveBranch) | function | ×2 | ×1 | `gates.prove`: a new proof of `branch`'s tip in `repo` started, whatever proofs of it exist; answers its view. | `packages/agent-factory/src/central/proof.ts:219-223` |
-| [`redProof`](#interface-redProof) | function | ×2 | ×1 | The latest failing proof of `commit` in `repo` while no proof of it passed or runs (`proveCentral` would start one). | `packages/agent-factory/src/central/proof.ts:270-274` |
-| [`runProof`](#interface-runProof) | function | ×2 | ×1 | Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end, which it… | `packages/agent-factory/src/central/proof.ts:322-376` |
-| [`ProofState`](#interface-ProofState) | type | ×1 | ×0 |  | `packages/agent-factory/src/central/proof.ts:38` |
-| [`failingLogPath`](#interface-failingLogPath) | constant | ×1 | ×0 |  | `packages/agent-factory/src/central/proof.ts:97` |
-| [`recordedTargetGate`](#interface-recordedTargetGate) | function | ×1 | ×1 | `targetGate` from what is recorded, starting nothing; null when only a new proof can tell. | `packages/agent-factory/src/central/proof.ts:295-303` |
-| [`EndedProof`](#interface-EndedProof) | type | ×0 | ×0 | What `runProof` answers of the proof it ended. | `packages/agent-factory/src/central/proof.ts:124` |
-| [`FailureCause`](#interface-FailureCause) | type | ×0 | ×0 | `environment`: the worktree, a hook, or a gate that ended with `INFRA_EXIT`; the proof says nothing about the commit. | `packages/agent-factory/src/central/proof.ts:52` |
-| [`ProofDeclaration`](#interface-ProofDeclaration) | interface | ×0 | ×0 |  | `packages/agent-factory/src/central/proof.ts:40-49` |
-| [`ProofOptions`](#interface-ProofOptions) | interface | ×0 | ×0 | A lookup of `LandedCommits` left out: such a commit is proven like any other. | `packages/agent-factory/src/central/proof.ts:83-88` |
-| [`ProofStep`](#interface-ProofStep) | interface | ×0 | ×0 |  | `packages/agent-factory/src/central/proof.ts:54-60` |
-| [`TargetGate`](#interface-TargetGate) | type | ×0 | ×0 |  | `packages/agent-factory/src/central/proof.ts:278` |
+| [`ProofView`](#interface-ProofView) | interface | ×7 | ×9 |  | `packages/agent-factory/src/central/proof.ts:63-73` |
+| [`proofView`](#interface-proofView) | function | ×7 | ×7 |  | `packages/agent-factory/src/central/proof.ts:140-142` |
+| [`LandedCommits`](#interface-LandedCommits) | interface | ×6 | ×7 | Which commits the factory's own landings produced, read from records of higher areas. | `packages/agent-factory/src/central/proof.ts:76-81` |
+| [`proveCentral`](#interface-proveCentral) | function | ×5 | ×4 | The id of the proof of `branch`'s tip `commit`; null when it is green without one (`needsProof`). | `packages/agent-factory/src/central/proof.ts:231-236` |
+| [`proofRests`](#interface-proofRests) | function | ×4 | ×3 | It ends no more by itself: ended, or interrupted. | `packages/agent-factory/src/central/proof.ts:177-179` |
+| [`proofKind`](#interface-proofKind) | constant | ×3 | ×2 | A proof as a detached job. | `packages/agent-factory/src/central/proof.ts:130-138` |
+| [`proofNeedsAttention`](#interface-proofNeedsAttention) | function | ×3 | ×3 | It waits for the supervisor: `failing` or interrupted. | `packages/agent-factory/src/central/proof.ts:182-184` |
+| [`targetGate`](#interface-targetGate) | function | ×3 | ×2 | Whether `commit` of `target` may be merged into the branches below it. One that no landing produced is proven… | `packages/agent-factory/src/central/proof.ts:288-293` |
+| [`failingProof`](#interface-failingProof) | function | ×2 | ×1 | The latest failing proof of `commit` in `repo`, if one ended. | `packages/agent-factory/src/central/proof.ts:266-268` |
+| [`findProof`](#interface-findProof) | function | ×2 | ×1 | The proof whose id is `id` or starts with it. | `packages/agent-factory/src/central/proof.ts:172-174` |
+| [`proofsDir`](#interface-proofsDir) | function | ×2 | ×1 |  | `packages/agent-factory/src/central/proof.ts:93-95` |
+| [`proofsOf`](#interface-proofsOf) | function | ×2 | ×1 | The views of the proofs Pi session `origin` declared. | `packages/agent-factory/src/central/proof.ts:187-189` |
+| [`proofsOfCommit`](#interface-proofsOfCommit) | function | ×2 | ×1 |  | `packages/agent-factory/src/central/proof.ts:255-258` |
+| [`proveBranch`](#interface-proveBranch) | function | ×2 | ×1 | `gates.prove`: a new proof of `branch`'s tip in `repo` started, whatever proofs of it exist; answers its view. | `packages/agent-factory/src/central/proof.ts:220-224` |
+| [`redProof`](#interface-redProof) | function | ×2 | ×1 | The latest failing proof of `commit` in `repo` while no proof of it passed or runs (`proveCentral` would start one). | `packages/agent-factory/src/central/proof.ts:271-275` |
+| [`runProof`](#interface-runProof) | function | ×2 | ×1 | Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end, which it… | `packages/agent-factory/src/central/proof.ts:323-377` |
+| [`ProofState`](#interface-ProofState) | type | ×1 | ×0 |  | `packages/agent-factory/src/central/proof.ts:39` |
+| [`failingLogPath`](#interface-failingLogPath) | constant | ×1 | ×0 |  | `packages/agent-factory/src/central/proof.ts:98` |
+| [`recordedTargetGate`](#interface-recordedTargetGate) | function | ×1 | ×1 | `targetGate` from what is recorded, starting nothing; null when only a new proof can tell. | `packages/agent-factory/src/central/proof.ts:296-304` |
+| [`EndedProof`](#interface-EndedProof) | type | ×0 | ×0 | What `runProof` answers of the proof it ended. | `packages/agent-factory/src/central/proof.ts:125` |
+| [`FailureCause`](#interface-FailureCause) | type | ×0 | ×0 | `environment`: the worktree, a hook, or a gate that ended with `INFRA_EXIT`; the proof says nothing about the commit. | `packages/agent-factory/src/central/proof.ts:53` |
+| [`ProofDeclaration`](#interface-ProofDeclaration) | interface | ×0 | ×0 |  | `packages/agent-factory/src/central/proof.ts:41-50` |
+| [`ProofOptions`](#interface-ProofOptions) | interface | ×0 | ×0 | A lookup of `LandedCommits` left out: such a commit is proven like any other. | `packages/agent-factory/src/central/proof.ts:84-89` |
+| [`ProofStep`](#interface-ProofStep) | interface | ×0 | ×0 |  | `packages/agent-factory/src/central/proof.ts:55-61` |
+| [`TargetGate`](#interface-TargetGate) | type | ×0 | ×0 |  | `packages/agent-factory/src/central/proof.ts:279` |
 
 <a id="interface-ProofView"></a>
 
-**`ProofView`** · `packages/agent-factory/src/central/proof.ts:62-72` · interface · ×7 files · ×9 uses
+**`ProofView`** · `packages/agent-factory/src/central/proof.ts:63-73` · interface · ×7 files · ×9 uses
 
 ```ts
 export interface ProofView extends ProofDeclaration
@@ -67,7 +68,7 @@ export interface ProofView extends ProofDeclaration
 
 <a id="interface-proofView"></a>
 
-**`proofView`** · `packages/agent-factory/src/central/proof.ts:139-141` · function · ×7 files · ×7 uses
+**`proofView`** · `packages/agent-factory/src/central/proof.ts:140-142` · function · ×7 files · ×7 uses
 
 ```ts
 export async function proofView(id: string): Promise<ProofView>
@@ -75,7 +76,7 @@ export async function proofView(id: string): Promise<ProofView>
 
 <a id="interface-LandedCommits"></a>
 
-**`LandedCommits`** · `packages/agent-factory/src/central/proof.ts:75-80` · interface · ×6 files · ×7 uses
+**`LandedCommits`** · `packages/agent-factory/src/central/proof.ts:76-81` · interface · ×6 files · ×7 uses
 
 ```ts
 export interface LandedCommits
@@ -85,7 +86,7 @@ Which commits the factory's own landings produced, read from records of higher a
 
 <a id="interface-proveCentral"></a>
 
-**`proveCentral`** · `packages/agent-factory/src/central/proof.ts:230-235` · function · ×5 files · ×4 uses
+**`proveCentral`** · `packages/agent-factory/src/central/proof.ts:231-236` · function · ×5 files · ×4 uses
 
 ```ts
 export async function proveCentral(repo: string, branch: string, commit: string, origin: string | null, env: RunnerEnv, options: ProofOptions = {}): Promise<string | null>
@@ -97,7 +98,7 @@ The id of the proof of `branch`'s tip `commit`; null when it is green without on
 
 <a id="interface-proofRests"></a>
 
-**`proofRests`** · `packages/agent-factory/src/central/proof.ts:176-178` · function · ×4 files · ×3 uses
+**`proofRests`** · `packages/agent-factory/src/central/proof.ts:177-179` · function · ×4 files · ×3 uses
 
 ```ts
 export function proofRests(view: ProofView): boolean
@@ -107,7 +108,7 @@ It ends no more by itself: ended, or interrupted.
 
 <a id="interface-proofKind"></a>
 
-**`proofKind`** · `packages/agent-factory/src/central/proof.ts:129-137` · constant · ×3 files · ×2 uses
+**`proofKind`** · `packages/agent-factory/src/central/proof.ts:130-138` · constant · ×3 files · ×2 uses
 
 ```ts
 export const proofKind: JobKind<ProofRecord>
@@ -117,7 +118,7 @@ A proof as a detached job.
 
 <a id="interface-proofNeedsAttention"></a>
 
-**`proofNeedsAttention`** · `packages/agent-factory/src/central/proof.ts:181-183` · function · ×3 files · ×3 uses
+**`proofNeedsAttention`** · `packages/agent-factory/src/central/proof.ts:182-184` · function · ×3 files · ×3 uses
 
 ```ts
 export function proofNeedsAttention(view: ProofView): boolean
@@ -127,7 +128,7 @@ It waits for the supervisor: `failing` or interrupted.
 
 <a id="interface-targetGate"></a>
 
-**`targetGate`** · `packages/agent-factory/src/central/proof.ts:287-292` · function · ×3 files · ×2 uses
+**`targetGate`** · `packages/agent-factory/src/central/proof.ts:288-293` · function · ×3 files · ×2 uses
 
 ```ts
 export async function targetGate(repo: string, target: string, commit: string, fallbackOrigin: string | null, env: RunnerEnv, landed: Partial<LandedCommits> = {}): Promise<TargetGate>
@@ -139,7 +140,7 @@ author of an unproven commit is outside it.
 
 <a id="interface-failingProof"></a>
 
-**`failingProof`** · `packages/agent-factory/src/central/proof.ts:265-267` · function · ×2 files · ×1 uses
+**`failingProof`** · `packages/agent-factory/src/central/proof.ts:266-268` · function · ×2 files · ×1 uses
 
 ```ts
 export async function failingProof(repo: string, commit: string): Promise<ProofView | undefined>
@@ -149,7 +150,7 @@ The latest failing proof of `commit` in `repo`, if one ended.
 
 <a id="interface-findProof"></a>
 
-**`findProof`** · `packages/agent-factory/src/central/proof.ts:171-173` · function · ×2 files · ×1 uses
+**`findProof`** · `packages/agent-factory/src/central/proof.ts:172-174` · function · ×2 files · ×1 uses
 
 ```ts
 export async function findProof(id: string): Promise<string>
@@ -159,7 +160,7 @@ The proof whose id is `id` or starts with it.
 
 <a id="interface-proofsDir"></a>
 
-**`proofsDir`** · `packages/agent-factory/src/central/proof.ts:92-94` · function · ×2 files · ×1 uses
+**`proofsDir`** · `packages/agent-factory/src/central/proof.ts:93-95` · function · ×2 files · ×1 uses
 
 ```ts
 export function proofsDir(): string
@@ -167,7 +168,7 @@ export function proofsDir(): string
 
 <a id="interface-proofsOf"></a>
 
-**`proofsOf`** · `packages/agent-factory/src/central/proof.ts:186-188` · function · ×2 files · ×1 uses
+**`proofsOf`** · `packages/agent-factory/src/central/proof.ts:187-189` · function · ×2 files · ×1 uses
 
 ```ts
 export async function proofsOf(origin: string): Promise<ProofView[]>
@@ -177,7 +178,7 @@ The views of the proofs Pi session `origin` declared.
 
 <a id="interface-proofsOfCommit"></a>
 
-**`proofsOfCommit`** · `packages/agent-factory/src/central/proof.ts:254-257` · function · ×2 files · ×1 uses
+**`proofsOfCommit`** · `packages/agent-factory/src/central/proof.ts:255-258` · function · ×2 files · ×1 uses
 
 ```ts
 export async function proofsOfCommit(repo: string, commit: string): Promise<ProofView[]>
@@ -185,7 +186,7 @@ export async function proofsOfCommit(repo: string, commit: string): Promise<Proo
 
 <a id="interface-proveBranch"></a>
 
-**`proveBranch`** · `packages/agent-factory/src/central/proof.ts:219-223` · function · ×2 files · ×1 uses
+**`proveBranch`** · `packages/agent-factory/src/central/proof.ts:220-224` · function · ×2 files · ×1 uses
 
 ```ts
 export async function proveBranch(repo: string, branch: string, origin: string | null, env: RunnerEnv): Promise<ProofView>
@@ -195,7 +196,7 @@ export async function proveBranch(repo: string, branch: string, origin: string |
 
 <a id="interface-redProof"></a>
 
-**`redProof`** · `packages/agent-factory/src/central/proof.ts:270-274` · function · ×2 files · ×1 uses
+**`redProof`** · `packages/agent-factory/src/central/proof.ts:271-275` · function · ×2 files · ×1 uses
 
 ```ts
 export async function redProof(repo: string, commit: string): Promise<ProofView | undefined>
@@ -205,7 +206,7 @@ The latest failing proof of `commit` in `repo` while no proof of it passed or ru
 
 <a id="interface-runProof"></a>
 
-**`runProof`** · `packages/agent-factory/src/central/proof.ts:322-376` · function · ×2 files · ×1 uses
+**`runProof`** · `packages/agent-factory/src/central/proof.ts:323-377` · function · ×2 files · ×1 uses
 
 ```ts
 export async function runProof(id: string): Promise<EndedProof | null>
@@ -216,7 +217,7 @@ answers. A runner stopped by a signal records no end and answers null: the proof
 
 <a id="interface-ProofState"></a>
 
-**`ProofState`** · `packages/agent-factory/src/central/proof.ts:38` · type · ×1 files · ×0 uses
+**`ProofState`** · `packages/agent-factory/src/central/proof.ts:39` · type · ×1 files · ×0 uses
 
 ```ts
 export type ProofState
@@ -224,7 +225,7 @@ export type ProofState
 
 <a id="interface-failingLogPath"></a>
 
-**`failingLogPath`** · `packages/agent-factory/src/central/proof.ts:97` · constant · ×1 files · ×0 uses
+**`failingLogPath`** · `packages/agent-factory/src/central/proof.ts:98` · constant · ×1 files · ×0 uses
 
 ```ts
 export const failingLogPath
@@ -232,7 +233,7 @@ export const failingLogPath
 
 <a id="interface-recordedTargetGate"></a>
 
-**`recordedTargetGate`** · `packages/agent-factory/src/central/proof.ts:295-303` · function · ×1 files · ×1 uses
+**`recordedTargetGate`** · `packages/agent-factory/src/central/proof.ts:296-304` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordedTargetGate(repo: string, commit: string, landed: Partial<LandedCommits> = {}): Promise<TargetGate | null>
@@ -242,7 +243,7 @@ export async function recordedTargetGate(repo: string, commit: string, landed: P
 
 <a id="interface-EndedProof"></a>
 
-**`EndedProof`** · `packages/agent-factory/src/central/proof.ts:124` · type · ×0 files · ×0 uses
+**`EndedProof`** · `packages/agent-factory/src/central/proof.ts:125` · type · ×0 files · ×0 uses
 
 ```ts
 export type EndedProof
@@ -252,7 +253,7 @@ What `runProof` answers of the proof it ended.
 
 <a id="interface-FailureCause"></a>
 
-**`FailureCause`** · `packages/agent-factory/src/central/proof.ts:52` · type · ×0 files · ×0 uses
+**`FailureCause`** · `packages/agent-factory/src/central/proof.ts:53` · type · ×0 files · ×0 uses
 
 ```ts
 export type FailureCause
@@ -262,7 +263,7 @@ export type FailureCause
 
 <a id="interface-ProofDeclaration"></a>
 
-**`ProofDeclaration`** · `packages/agent-factory/src/central/proof.ts:40-49` · interface · ×0 files · ×0 uses
+**`ProofDeclaration`** · `packages/agent-factory/src/central/proof.ts:41-50` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ProofDeclaration
@@ -270,7 +271,7 @@ export interface ProofDeclaration
 
 <a id="interface-ProofOptions"></a>
 
-**`ProofOptions`** · `packages/agent-factory/src/central/proof.ts:83-88` · interface · ×0 files · ×0 uses
+**`ProofOptions`** · `packages/agent-factory/src/central/proof.ts:84-89` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ProofOptions extends Partial<LandedCommits>
@@ -280,7 +281,7 @@ A lookup of `LandedCommits` left out: such a commit is proven like any other.
 
 <a id="interface-ProofStep"></a>
 
-**`ProofStep`** · `packages/agent-factory/src/central/proof.ts:54-60` · interface · ×0 files · ×0 uses
+**`ProofStep`** · `packages/agent-factory/src/central/proof.ts:55-61` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ProofStep
@@ -288,7 +289,7 @@ export interface ProofStep
 
 <a id="interface-TargetGate"></a>
 
-**`TargetGate`** · `packages/agent-factory/src/central/proof.ts:278` · type · ×0 files · ×0 uses
+**`TargetGate`** · `packages/agent-factory/src/central/proof.ts:279` · type · ×0 files · ×0 uses
 
 ```ts
 export type TargetGate

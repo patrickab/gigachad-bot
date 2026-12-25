@@ -4,7 +4,7 @@ Manages frames and attachment windows once they are on the canvas: size ratio, t
 
 Consumes:
 - The canvas history's write paths: an undo step, a write inside the gesture, and an outside change
-- The project's document rename, for windows whose title is the file's name
+- The data layer's document rename, for windows whose title is the file's name
 - The shared file move and removal announcements, from this device and others
 
 Provides:
@@ -33,7 +33,6 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/contexts/ProjectContext.tsx`](../../../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/canvasAttachments.ts`](../../../../lib/domain/canvasAttachments.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../../lib/domain/canvasDocument.ts.md)
@@ -47,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasAttachments`](#interface-useCanvasAttachments) | function | ×1 | ×1 | Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles and following their… | `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:36-119` |
+| [`useCanvasAttachments`](#interface-useCanvasAttachments) | function | ×1 | ×1 | Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles and following their… | `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:35-117` |
 
 <a id="interface-useCanvasAttachments"></a>
 
-**`useCanvasAttachments`** · `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:36-119` · function · ×1 files · ×1 uses
+**`useCanvasAttachments`** · `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:35-117` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest }: CanvasAttachmentsOptions)

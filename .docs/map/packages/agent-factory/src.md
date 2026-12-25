@@ -49,6 +49,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`answers.ts`](src/answers.ts.md)                 | Defines the data types of the factory's published answers: tasks, waves, plans, brainstorms, insights, releases. |
 | [`cli.ts`](src/cli.ts.md)                         | The `factory` command: runs any factory action from the shell and answers as text or JSON. |
 | [`core.ts`](src/core.ts.md)                       | The factory's public programming interface: the package's main export, for running factory actions from code. |
+| [`detail-text.ts`](src/detail-text.ts.md)         | `agent-factory/detail-text`: the markdown a person reads about a task's messages, a wave's orchestrator and its… |
 | [`release.ts`](src/release.ts.md)                 | Promotes, rolls back and reports releases: which built version of the factory this machine actually runs. |
 | [`test-preload.ts`](src/test-preload.ts.md)       | Test setup loaded before every test file: keeps tests off the machine's real factory and removes what they leave behind. |
 
@@ -71,7 +72,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AgentRole`](src/agents/agent-roles.ts.md#interface-AgentRole) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/agent-roles.ts:212` |
-| [`AgentWay`](src/answers.ts.md#interface-AgentWay) | type | ×1 | ×6 | How an agent runs: an assignment of a warm Pi in a pi-slot host, or a session of harness-bridge's engine. | `packages/agent-factory/src/answers.ts:143` |
+| [`AgentWay`](src/answers.ts.md#interface-AgentWay) | type | ×1 | ×6 | How an agent runs: an assignment of a warm Pi in a pi-slot host, or a session of harness-bridge's engine. | `packages/agent-factory/src/answers.ts:363` |
 | [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:614` |
 | [`TaskRecord`](src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
 | [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:599-609` |
@@ -85,7 +86,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`taskLockPath`](src/task/tasks.ts.md#interface-taskLockPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:107-109` |
 | [`tasksWithIds`](src/task/tasks.ts.md#interface-tasksWithIds) | function | ×1 | ×1 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:177-179` |
 | [`unlockFile`](src/base/lock.ts.md#interface-unlockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`waveFinal`](src/wave/wave-record.ts.md#interface-waveFinal) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:70` |
+| [`waveFinal`](src/wave/wave-record.ts.md#interface-waveFinal) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:71` |
 | [`writeTask`](src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:128-130` |
 | [`writeTaskStart`](src/task/tasks.ts.md#interface-writeTaskStart) | function | ×1 | ×1 | Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without… | `packages/agent-factory/src/task/tasks.ts:146-148` |
 
@@ -95,7 +96,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 export type AgentRole
 ```
 
-**`AgentWay`** · `packages/agent-factory/src/answers.ts:143` · type · ×1 files · ×6 uses
+**`AgentWay`** · `packages/agent-factory/src/answers.ts:363` · type · ×1 files · ×6 uses
 
 ```ts
 export type AgentWay
@@ -192,7 +193,7 @@ The records of the tasks `ids` by id, oldest first, reading no other; a missing 
 
 **`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
 
-**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:70` · constant · ×1 files · ×1 uses
+**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:71` · constant · ×1 files · ×1 uses
 
 ```ts
 export const waveFinal

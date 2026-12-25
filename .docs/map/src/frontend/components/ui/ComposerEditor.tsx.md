@@ -40,8 +40,8 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/ui/Composer.tsx`](Composer.tsx.md)
-- [`src/frontend/features/chat/composer/ChatInput.tsx`](../../features/chat/composer/ChatInput.tsx.md)
-- [`src/frontend/features/chat/composer/CompletionMenu.tsx`](../../features/chat/composer/CompletionMenu.tsx.md)
+- [`src/frontend/features/conversation/composer/ChatInput.tsx`](../../features/conversation/composer/ChatInput.tsx.md)
+- [`src/frontend/features/conversation/composer/CompletionMenu.tsx`](../../features/conversation/composer/CompletionMenu.tsx.md)
 
 ## Interfaces
 

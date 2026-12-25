@@ -23,7 +23,7 @@ The phone's new-session screen (`/m/new`): begin an agent session, a chat or a f
 - [`src/frontend/features/mobile/thread/ThreadModelPicker.tsx`](../thread/ThreadModelPicker.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/features/pi/piModels.ts`](../../pi/piModels.ts.md)
-- [`src/frontend/features/pi/usePiSidebar.tsx`](../../pi/usePiSidebar.tsx.md)
+- [`src/frontend/features/threads/sessionCheckouts.ts`](../../threads/sessionCheckouts.ts.md)
 - [`src/frontend/features/threads/threadLists.ts`](../../threads/threadLists.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)

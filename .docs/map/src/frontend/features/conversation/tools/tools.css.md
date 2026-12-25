@@ -26,5 +26,4 @@ Facts:
 
 - [`src/frontend/features/conversation/tools/DiffView.tsx`](DiffView.tsx.md)
 - [`src/frontend/features/conversation/tools/ProcessDetails.tsx`](ProcessDetails.tsx.md)
-- [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
-- [`src/frontend/features/pi/FactoryTool.tsx`](../../pi/FactoryTool.tsx.md)
+- [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](ToolRowFrame.tsx.md)

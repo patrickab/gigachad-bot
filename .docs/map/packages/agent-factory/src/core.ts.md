@@ -28,7 +28,6 @@ Facts:
 - [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespaces.ts.md)
 - [`packages/agent-factory/src/answers.ts`](answers.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](base/util.ts.md)
-- [`packages/agent-factory/src/task/task-views.ts`](task/task-views.ts.md)
 
 ## Imported by
 
@@ -49,15 +48,15 @@ Facts:
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | re-export | ×2 | ×9 | from packages/agent-factory/src/base/util.ts | `packages/agent-factory/src/core.ts:7` |
 | [`ACTIONS`](actions/namespaces.ts.md#interface-ACTIONS) | re-export | ×1 | ×6 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
 | [`ActionName`](actions/namespaces.ts.md#interface-ActionName) | re-export | ×1 | ×1 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
-| [`TaskView`](task/task-views.ts.md#interface-TaskView) | re-export | ×1 | ×2 | from packages/agent-factory/src/task/task-views.ts | `packages/agent-factory/src/core.ts:9` |
+| [`TaskView`](answers.ts.md#interface-TaskView) | re-export | ×1 | ×2 | from packages/agent-factory/src/answers.ts | `packages/agent-factory/src/core.ts:9` |
 | [`ActionSpec`](actions/action.ts.md#interface-ActionSpec) | re-export | ×0 | ×0 | from packages/agent-factory/src/actions/action.ts | `packages/agent-factory/src/core.ts:8` |
 | [`CallOptions`](actions/namespaces.ts.md#interface-CallOptions) | re-export | ×0 | ×0 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
 | [`FactoryErrorCode`](base/util.ts.md#interface-FactoryErrorCode) | re-export | ×0 | ×0 | from packages/agent-factory/src/base/util.ts | `packages/agent-factory/src/core.ts:7` |
 | [`FactoryErrorDetail`](base/util.ts.md#interface-FactoryErrorDetail) | re-export | ×0 | ×0 | from packages/agent-factory/src/base/util.ts | `packages/agent-factory/src/core.ts:7` |
-| [`OrchestratorView`](answers.ts.md#interface-OrchestratorView) | re-export | ×0 | ×0 | from packages/agent-factory/src/answers.ts | `packages/agent-factory/src/core.ts:10` |
-| [`TaskActionName`](task/task-views.ts.md#interface-TaskActionName) | re-export | ×0 | ×0 | from packages/agent-factory/src/task/task-views.ts | `packages/agent-factory/src/core.ts:9` |
-| [`TimelineEntry`](task/task-views.ts.md#interface-TimelineEntry) | re-export | ×0 | ×0 | from packages/agent-factory/src/task/task-views.ts | `packages/agent-factory/src/core.ts:9` |
-| [`TimelineKind`](task/task-views.ts.md#interface-TimelineKind) | re-export | ×0 | ×0 | from packages/agent-factory/src/task/task-views.ts | `packages/agent-factory/src/core.ts:9` |
+| [`OrchestratorView`](answers.ts.md#interface-OrchestratorView) | re-export | ×0 | ×0 | from packages/agent-factory/src/answers.ts | `packages/agent-factory/src/core.ts:9` |
+| [`TaskActionName`](answers.ts.md#interface-TaskActionName) | re-export | ×0 | ×0 | from packages/agent-factory/src/answers.ts | `packages/agent-factory/src/core.ts:9` |
+| [`TimelineEntry`](answers.ts.md#interface-TimelineEntry) | re-export | ×0 | ×0 | from packages/agent-factory/src/answers.ts | `packages/agent-factory/src/core.ts:9` |
+| [`TimelineKind`](answers.ts.md#interface-TimelineKind) | re-export | ×0 | ×0 | from packages/agent-factory/src/answers.ts | `packages/agent-factory/src/core.ts:9` |
 
 <a id="interface-callAction"></a>
 
@@ -93,7 +92,7 @@ Defined in [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespac
 
 **`TaskView`** · `packages/agent-factory/src/core.ts:9` · re-export · ×1 files · ×2 uses
 
-Defined in [`packages/agent-factory/src/task/task-views.ts`](task/task-views.ts.md#interface-TaskView)
+Defined in [`packages/agent-factory/src/answers.ts`](answers.ts.md#interface-TaskView)
 
 <a id="interface-ActionSpec"></a>
 
@@ -121,7 +120,7 @@ Defined in [`packages/agent-factory/src/base/util.ts`](base/util.ts.md#interface
 
 <a id="interface-OrchestratorView"></a>
 
-**`OrchestratorView`** · `packages/agent-factory/src/core.ts:10` · re-export · ×0 files · ×0 uses
+**`OrchestratorView`** · `packages/agent-factory/src/core.ts:9` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/agent-factory/src/answers.ts`](answers.ts.md#interface-OrchestratorView)
 
@@ -129,16 +128,16 @@ Defined in [`packages/agent-factory/src/answers.ts`](answers.ts.md#interface-Orc
 
 **`TaskActionName`** · `packages/agent-factory/src/core.ts:9` · re-export · ×0 files · ×0 uses
 
-Defined in [`packages/agent-factory/src/task/task-views.ts`](task/task-views.ts.md#interface-TaskActionName)
+Defined in [`packages/agent-factory/src/answers.ts`](answers.ts.md#interface-TaskActionName)
 
 <a id="interface-TimelineEntry"></a>
 
 **`TimelineEntry`** · `packages/agent-factory/src/core.ts:9` · re-export · ×0 files · ×0 uses
 
-Defined in [`packages/agent-factory/src/task/task-views.ts`](task/task-views.ts.md#interface-TimelineEntry)
+Defined in [`packages/agent-factory/src/answers.ts`](answers.ts.md#interface-TimelineEntry)
 
 <a id="interface-TimelineKind"></a>
 
 **`TimelineKind`** · `packages/agent-factory/src/core.ts:9` · re-export · ×0 files · ×0 uses
 
-Defined in [`packages/agent-factory/src/task/task-views.ts`](task/task-views.ts.md#interface-TimelineKind)
+Defined in [`packages/agent-factory/src/answers.ts`](answers.ts.md#interface-TimelineKind)

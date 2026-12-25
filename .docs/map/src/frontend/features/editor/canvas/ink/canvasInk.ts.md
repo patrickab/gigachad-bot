@@ -31,7 +31,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](../CanvasToolbar.tsx.md)
+- [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/useInkSurface.ts`](useInkSurface.ts.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../../pdf/AnnotatedPdfViewer.tsx.md)
 

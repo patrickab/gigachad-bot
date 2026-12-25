@@ -24,11 +24,11 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/features/chat/attachments.ts`](attachments.ts.md)
 - [`src/frontend/features/chat/messages/ChatMessage.tsx`](messages/ChatMessage.tsx.md)
-- [`src/frontend/features/chat/messages/MessageAttachments.tsx`](messages/MessageAttachments.tsx.md)
 - [`src/frontend/features/chat/toolRenderers.tsx`](toolRenderers.tsx.md)
 - [`src/frontend/features/chat/tools.ts`](tools.ts.md)
+- [`src/frontend/features/conversation/MessageAttachments.tsx`](../conversation/MessageAttachments.tsx.md)
+- [`src/frontend/features/conversation/attachments.ts`](../conversation/attachments.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
 - [`src/frontend/packages/chat-ui/src/turn.css`](../../packages/chat-ui/src/turn.css.md)

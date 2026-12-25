@@ -48,10 +48,10 @@ Facts:
 | [`PiCommand`](#interface-PiCommand) | interface | ×5 | ×16 | `get_commands` row: extension command, prompt template or skill (`skill:&lt;name>`). | `src/frontend/features/pi/types.ts:16` |
 | [`ExtensionDialog`](#interface-ExtensionDialog) | type | ×2 | ×3 | An `extension_ui_request` dialog that blocks pi until answered (`select`, `confirm`, `input`, `editor`). | `src/frontend/features/pi/types.ts:21-25` |
 | [`PiModel`](#interface-PiModel) | interface | ×2 | ×7 |  | `src/frontend/features/pi/types.ts:18` |
-| [`ToolRun`](../conversation/tools/types.ts.md#interface-ToolRun) | re-export | ×2 | ×5 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:10` |
+| [`ToolRun`](../conversation/tools/types.ts.md#interface-ToolRun) | re-export | ×2 | ×3 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:10` |
 | [`ImageContent`](../conversation/tools/types.ts.md#interface-ImageContent) | re-export | ×1 | ×1 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:10` |
-| [`TextContent`](../conversation/tools/types.ts.md#interface-TextContent) | re-export | ×1 | ×1 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:10` |
 | [`ToolCall`](../conversation/tools/types.ts.md#interface-ToolCall) | re-export | ×1 | ×2 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:10` |
+| [`TextContent`](../conversation/tools/types.ts.md#interface-TextContent) | re-export | ×0 | ×0 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:10` |
 
 <a id="interface-CustomMessage"></a>
 
@@ -93,7 +93,7 @@ export interface PiModel
 
 <a id="interface-ToolRun"></a>
 
-**`ToolRun`** · `src/frontend/features/pi/types.ts:10` · re-export · ×2 files · ×5 uses
+**`ToolRun`** · `src/frontend/features/pi/types.ts:10` · re-export · ×2 files · ×3 uses
 
 Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ToolRun)
 
@@ -103,14 +103,14 @@ Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation
 
 Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ImageContent)
 
-<a id="interface-TextContent"></a>
-
-**`TextContent`** · `src/frontend/features/pi/types.ts:10` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-TextContent)
-
 <a id="interface-ToolCall"></a>
 
 **`ToolCall`** · `src/frontend/features/pi/types.ts:10` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ToolCall)
+
+<a id="interface-TextContent"></a>
+
+**`TextContent`** · `src/frontend/features/pi/types.ts:10` · re-export · ×0 files · ×0 uses
+
+Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-TextContent)

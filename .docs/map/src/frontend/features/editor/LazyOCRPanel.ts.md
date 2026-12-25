@@ -21,7 +21,7 @@ Invariants:
 
 ## Imported by
 
-- [`src/frontend/features/chat/composer/DrawingAttach.tsx`](../chat/composer/DrawingAttach.tsx.md)
+- [`src/frontend/features/conversation/composer/DrawingAttach.tsx`](../conversation/composer/DrawingAttach.tsx.md)
 
 ## Interfaces
 

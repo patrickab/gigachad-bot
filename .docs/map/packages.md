@@ -27,3 +27,7 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`machine-settings/`](packages/machine-settings.md)   | Package that answers what differs per machine, such as its name and core limits, from one optional settings file. |
 | [`memory-store/`](packages/memory-store.md)           | Package for what agents remember: file-based memory, repository map, memory about the user, exploration findings. |
 | [`merge-queue/`](packages/merge-queue.md)             | ? |
+
+## Imported by
+
+- [`src/frontend/lib/domain/`](src/frontend/lib/domain.md)

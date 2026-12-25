@@ -60,7 +60,7 @@ Facts:
 | [`OWN_WHEEL_ATTRIBUTE`](#interface-OWN_WHEEL_ATTRIBUTE) | constant | ×1 | ×2 | Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone. Set by… | `src/frontend/lib/platform/desktop.ts:52` |
 | [`SERVER_ORIGIN_STORAGE_KEY`](#interface-SERVER_ORIGIN_STORAGE_KEY) | constant | ×1 | ×1 | The old place of the server origin, read once for the migration only. | `src/frontend/lib/platform/desktop.ts:42` |
 | [`ZOOM_STORAGE_KEY`](#interface-ZOOM_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:43` |
-| [`createDesktopPlatform`](#interface-createDesktopPlatform) | function | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:254-279` |
+| [`createDesktopPlatform`](#interface-createDesktopPlatform) | function | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:254-280` |
 | [`tauriInternals`](#interface-tauriInternals) | function | ×1 | ×1 | Tauri's internals when the page runs inside the desktop app, else undefined. | `src/frontend/lib/platform/desktop.ts:65-67` |
 | [`DEFAULT_ZOOM`](#interface-DEFAULT_ZOOM) | constant | ×0 | ×0 | WebKitGTK renders at the desktop's scale only; the app's own default is a step larger so text stays readable | `src/frontend/lib/platform/desktop.ts:45` |
 | [`DesktopSettings`](#interface-DesktopSettings) | interface | ×0 | ×0 | What the Tauri side injects as `window.__GIGACHAD_DESKTOP__` (contract desktop-mode). | `src/frontend/lib/platform/desktop.ts:30-33` |
@@ -109,7 +109,7 @@ export const ZOOM_STORAGE_KEY
 
 <a id="interface-createDesktopPlatform"></a>
 
-**`createDesktopPlatform`** · `src/frontend/lib/platform/desktop.ts:254-279` · function · ×1 files · ×1 uses
+**`createDesktopPlatform`** · `src/frontend/lib/platform/desktop.ts:254-280` · function · ×1 files · ×1 uses
 
 ```ts
 export function createDesktopPlatform(page: Window, internals: TauriInternals): Platform

@@ -103,43 +103,43 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RunnerEnv`](../base/spawn.ts.md#interface-RunnerEnv) | re-export | ×15 | ×34 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
-| [`localBranchExists`](#interface-localBranchExists) | function | ×8 | ×16 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
-| [`TASK_ID_VALUE`](#interface-TASK_ID_VALUE) | constant | ×6 | ×7 | The agent value naming a task's id in its Pi's assignment and its thread's record: hooks and tools find their task by… | `packages/agent-factory/src/task/launch.ts:36` |
-| [`liveRunners`](#interface-liveRunners) | function | ×6 | ×6 | The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id; as a list. | `packages/agent-factory/src/task/launch.ts:417-420` |
-| [`messageTask`](#interface-messageTask) | function | ×5 | ×5 | A message for the task's coder. A live runner holds the task: one line in its inbox, which it sends to Pi as a… | `packages/agent-factory/src/task/launch.ts:351-409` |
-| [`requireTarget`](#interface-requireTarget) | function | ×5 | ×5 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:53-58` |
-| [`stopRunners`](#interface-stopRunners) | function | ×4 | ×4 | Ends the task's runners (SIGTERM: the runner aborts its run and frees its pi-slot). | `packages/agent-factory/src/task/launch.ts:423-425` |
-| [`DONE_REFUSAL`](#interface-DONE_REFUSAL) | constant | ×3 | ×3 | A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did. | `packages/agent-factory/src/task/launch.ts:336` |
-| [`TASK_WAVE_ENV`](#interface-TASK_WAVE_ENV) | constant | ×3 | ×3 | The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest. | `packages/agent-factory/src/task/launch.ts:34` |
-| [`deleteTask`](#interface-deleteTask) | function | ×3 | ×3 | Removes the task's own branch (through git), its record, its runner log, its lock and its inbox. The session file stays. | `packages/agent-factory/src/task/launch.ts:453-460` |
-| [`MERGING_REFUSAL`](#interface-MERGING_REFUSAL) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/launch.ts:334` |
-| [`launchTask`](#interface-launchTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/launch.ts:181-256` |
-| [`refusesDone`](#interface-refusesDone) | constant | ×2 | ×2 | The one rule for a message to a done task, sent by an action or typed into its session: refused in a wave, else it runs… | `packages/agent-factory/src/task/launch.ts:338` |
-| [`sendCommand`](#interface-sendCommand) | function | ×2 | ×2 | Starts `bun runner.ts` of the task's factory root (`taskFactoryRoot`) for `message` (`startLoggedRunner`), output… | `packages/agent-factory/src/task/launch.ts:310-327` |
-| [`stackCommit`](#interface-stackCommit) | function | ×2 | ×2 | One commit on the tip of `branch` holding every passed change (`base` commit -> `tree`) merged in, in order, each by a… | `packages/agent-factory/src/task/launch.ts:125-134` |
-| [`LaunchInput`](#interface-LaunchInput) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/launch.ts:136-179` |
-| [`RUNNER_START_WAIT_MS`](#interface-RUNNER_START_WAIT_MS) | constant | ×1 | ×1 | How long a start, or a cancel or retry of an interrupted task, waits for its runner to write a state or end; a wave's… | `packages/agent-factory/src/task/launch.ts:43` |
-| [`STACK_SUBJECT`](#interface-STACK_SUBJECT) | constant | ×1 | ×1 | Start of every stack commit's subject. | `packages/agent-factory/src/task/launch.ts:119` |
-| [`UnmergedWork`](#interface-UnmergedWork) | interface | ×1 | ×1 | What removing the task would drop: commits on its branch that `target` lacks. | `packages/agent-factory/src/task/launch.ts:428-430` |
-| [`coderFirstMessage`](#interface-coderFirstMessage) | function | ×1 | ×1 | The coder's first message (`context-launcher.ts`): the map of the task's files, its contracts, the request under `##… | `packages/agent-factory/src/task/launch.ts:112-116` |
-| [`createWorktree`](#interface-createWorktree) | function | ×1 | ×1 | The new worktree's path. A failure removes what the attempt left (a worktree on `name`, the branch `name`). | `packages/agent-factory/src/task/launch.ts:89-106` |
-| [`requireRunnerStarted`](#interface-requireRunnerStarted) | function | ×1 | ×2 | After a command that starts the task's runner: waits until the session has more than `statesBefore` `factory-state`… | `packages/agent-factory/src/task/launch.ts:290-302` |
-| [`runnerStartFailure`](#interface-runnerStartFailure) | function | ×1 | ×2 | A runner of `what` that did not start from the factory root `root`: `reason`, else the error its latest start logged at… | `packages/agent-factory/src/task/launch.ts:280-283` |
-| [`startLoggedRunner`](#interface-startLoggedRunner) | function | ×1 | ×1 | `startRunner` with this start's output under a heading of its own in the log. | `packages/agent-factory/src/task/launch.ts:262-270` |
-| [`unmergedWork`](#interface-unmergedWork) | function | ×1 | ×1 | The task's unmerged work. Without a `target` (the task never recorded one) its commits are those no other local branch… | `packages/agent-factory/src/task/launch.ts:436-447` |
-| [`DEFAULT_CODER_THINKING`](#interface-DEFAULT_CODER_THINKING) | constant | ×0 | ×0 | A coder's thinking level unless its task names one: not Pi's own default, which a user may set high for their own… | `packages/agent-factory/src/task/launch.ts:31` |
-| [`taskInboxPath`](#interface-taskInboxPath) | function | ×0 | ×0 | The messages for a task's live runner, one JSON `{"text"}` per line; the runner stores how far it sent them in… | `packages/agent-factory/src/task/launch.ts:330-332` |
+| [`RunnerEnv`](../base/spawn.ts.md#interface-RunnerEnv) | re-export | ×15 | ×34 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:46` |
+| [`localBranchExists`](#interface-localBranchExists) | function | ×8 | ×16 |  | `packages/agent-factory/src/task/launch.ts:48-51` |
+| [`TASK_ID_VALUE`](#interface-TASK_ID_VALUE) | constant | ×6 | ×7 | The agent value naming a task's id in its Pi's assignment and its thread's record: hooks and tools find their task by… | `packages/agent-factory/src/task/launch.ts:37` |
+| [`liveRunners`](#interface-liveRunners) | function | ×6 | ×6 | The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id; as a list. | `packages/agent-factory/src/task/launch.ts:418-421` |
+| [`messageTask`](#interface-messageTask) | function | ×5 | ×5 | A message for the task's coder. A live runner holds the task: one line in its inbox, which it sends to Pi as a… | `packages/agent-factory/src/task/launch.ts:352-410` |
+| [`requireTarget`](#interface-requireTarget) | function | ×5 | ×5 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:54-59` |
+| [`stopRunners`](#interface-stopRunners) | function | ×4 | ×4 | Ends the task's runners (SIGTERM: the runner aborts its run and frees its pi-slot). | `packages/agent-factory/src/task/launch.ts:424-426` |
+| [`DONE_REFUSAL`](#interface-DONE_REFUSAL) | constant | ×3 | ×3 | A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did. | `packages/agent-factory/src/task/launch.ts:337` |
+| [`TASK_WAVE_ENV`](#interface-TASK_WAVE_ENV) | constant | ×3 | ×3 | The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest. | `packages/agent-factory/src/task/launch.ts:35` |
+| [`deleteTask`](#interface-deleteTask) | function | ×3 | ×3 | Removes the task's own branch (through git), its record, its runner log, its lock and its inbox. The session file stays. | `packages/agent-factory/src/task/launch.ts:454-461` |
+| [`MERGING_REFUSAL`](#interface-MERGING_REFUSAL) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/launch.ts:335` |
+| [`launchTask`](#interface-launchTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/launch.ts:182-257` |
+| [`refusesDone`](#interface-refusesDone) | constant | ×2 | ×2 | The one rule for a message to a done task, sent by an action or typed into its session: refused in a wave, else it runs… | `packages/agent-factory/src/task/launch.ts:339` |
+| [`sendCommand`](#interface-sendCommand) | function | ×2 | ×2 | Starts `bun runner.ts` of the task's factory root (`taskFactoryRoot`) for `message` (`startLoggedRunner`), output… | `packages/agent-factory/src/task/launch.ts:311-328` |
+| [`stackCommit`](#interface-stackCommit) | function | ×2 | ×2 | One commit on the tip of `branch` holding every passed change (`base` commit -> `tree`) merged in, in order, each by a… | `packages/agent-factory/src/task/launch.ts:126-135` |
+| [`LaunchInput`](#interface-LaunchInput) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/launch.ts:137-180` |
+| [`RUNNER_START_WAIT_MS`](#interface-RUNNER_START_WAIT_MS) | constant | ×1 | ×1 | How long a start, or a cancel or retry of an interrupted task, waits for its runner to write a state or end; a wave's… | `packages/agent-factory/src/task/launch.ts:44` |
+| [`STACK_SUBJECT`](#interface-STACK_SUBJECT) | constant | ×1 | ×1 | Start of every stack commit's subject. | `packages/agent-factory/src/task/launch.ts:120` |
+| [`UnmergedWork`](#interface-UnmergedWork) | interface | ×1 | ×1 | What removing the task would drop: commits on its branch that `target` lacks. | `packages/agent-factory/src/task/launch.ts:429-431` |
+| [`coderFirstMessage`](#interface-coderFirstMessage) | function | ×1 | ×1 | The coder's first message (`context-launcher.ts`): the map of the task's files, its contracts, the request under `##… | `packages/agent-factory/src/task/launch.ts:113-117` |
+| [`createWorktree`](#interface-createWorktree) | function | ×1 | ×1 | The new worktree's path. A failure removes what the attempt left (a worktree on `name`, the branch `name`). | `packages/agent-factory/src/task/launch.ts:90-107` |
+| [`requireRunnerStarted`](#interface-requireRunnerStarted) | function | ×1 | ×2 | After a command that starts the task's runner: waits until the session has more than `statesBefore` `factory-state`… | `packages/agent-factory/src/task/launch.ts:291-303` |
+| [`runnerStartFailure`](#interface-runnerStartFailure) | function | ×1 | ×2 | A runner of `what` that did not start from the factory root `root`: `reason`, else the error its latest start logged at… | `packages/agent-factory/src/task/launch.ts:281-284` |
+| [`startLoggedRunner`](#interface-startLoggedRunner) | function | ×1 | ×1 | `startRunner` with this start's output under a heading of its own in the log. | `packages/agent-factory/src/task/launch.ts:263-271` |
+| [`unmergedWork`](#interface-unmergedWork) | function | ×1 | ×1 | The task's unmerged work. Without a `target` (the task never recorded one) its commits are those no other local branch… | `packages/agent-factory/src/task/launch.ts:437-448` |
+| [`DEFAULT_CODER_THINKING`](#interface-DEFAULT_CODER_THINKING) | constant | ×0 | ×0 | A coder's thinking level unless its task names one: not Pi's own default, which a user may set high for their own… | `packages/agent-factory/src/task/launch.ts:32` |
+| [`taskInboxPath`](#interface-taskInboxPath) | function | ×0 | ×0 | The messages for a task's live runner, one JSON `{"text"}` per line; the runner stores how far it sent them in… | `packages/agent-factory/src/task/launch.ts:331-333` |
 
 <a id="interface-RunnerEnv"></a>
 
-**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:45` · re-export · ×15 files · ×34 uses
+**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:46` · re-export · ×15 files · ×34 uses
 
 Defined in [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md#interface-RunnerEnv)
 
 <a id="interface-localBranchExists"></a>
 
-**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:47-50` · function · ×8 files · ×16 uses
+**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:48-51` · function · ×8 files · ×16 uses
 
 ```ts
 export async function localBranchExists(repo: string, branch: string): Promise<boolean>
@@ -147,7 +147,7 @@ export async function localBranchExists(repo: string, branch: string): Promise<b
 
 <a id="interface-TASK_ID_VALUE"></a>
 
-**`TASK_ID_VALUE`** · `packages/agent-factory/src/task/launch.ts:36` · constant · ×6 files · ×7 uses
+**`TASK_ID_VALUE`** · `packages/agent-factory/src/task/launch.ts:37` · constant · ×6 files · ×7 uses
 
 ```ts
 export const TASK_ID_VALUE
@@ -157,7 +157,7 @@ The agent value naming a task's id in its Pi's assignment and its thread's recor
 
 <a id="interface-liveRunners"></a>
 
-**`liveRunners`** · `packages/agent-factory/src/task/launch.ts:417-420` · function · ×6 files · ×6 uses
+**`liveRunners`** · `packages/agent-factory/src/task/launch.ts:418-421` · function · ×6 files · ×6 uses
 
 ```ts
 export async function liveRunners(record: Pick<TaskRecord, "id" | "sessionId">): Promise<number[]>
@@ -167,7 +167,7 @@ The task's live runner: the holder of its lock (`lockRunner`), named by the task
 
 <a id="interface-messageTask"></a>
 
-**`messageTask`** · `packages/agent-factory/src/task/launch.ts:351-409` · function · ×5 files · ×5 uses
+**`messageTask`** · `packages/agent-factory/src/task/launch.ts:352-410` · function · ×5 files · ×5 uses
 
 ```ts
 export async function messageTask(record: TaskRecord, text: string, env?: RunnerEnv): Promise<void>
@@ -185,7 +185,7 @@ appended is never refused, it goes with the next runner. A done task outside a w
 
 <a id="interface-requireTarget"></a>
 
-**`requireTarget`** · `packages/agent-factory/src/task/launch.ts:53-58` · function · ×5 files · ×5 uses
+**`requireTarget`** · `packages/agent-factory/src/task/launch.ts:54-59` · function · ×5 files · ×5 uses
 
 ```ts
 export async function requireTarget(repo: string, branch: string): Promise<void>
@@ -195,7 +195,7 @@ Refuses a `branch` that does not exist in `repo` or holds no committed `factory.
 
 <a id="interface-stopRunners"></a>
 
-**`stopRunners`** · `packages/agent-factory/src/task/launch.ts:423-425` · function · ×4 files · ×4 uses
+**`stopRunners`** · `packages/agent-factory/src/task/launch.ts:424-426` · function · ×4 files · ×4 uses
 
 ```ts
 export function stopRunners(record: Pick<TaskRecord, "id" | "sessionId">): Promise<void>
@@ -205,7 +205,7 @@ Ends the task's runners (SIGTERM: the runner aborts its run and frees its pi-slo
 
 <a id="interface-DONE_REFUSAL"></a>
 
-**`DONE_REFUSAL`** · `packages/agent-factory/src/task/launch.ts:336` · constant · ×3 files · ×3 uses
+**`DONE_REFUSAL`** · `packages/agent-factory/src/task/launch.ts:337` · constant · ×3 files · ×3 uses
 
 ```ts
 export const DONE_REFUSAL
@@ -215,7 +215,7 @@ A done task of a wave takes no message: more work for the wave is `waves.add`; a
 
 <a id="interface-TASK_WAVE_ENV"></a>
 
-**`TASK_WAVE_ENV`** · `packages/agent-factory/src/task/launch.ts:34` · constant · ×3 files · ×3 uses
+**`TASK_WAVE_ENV`** · `packages/agent-factory/src/task/launch.ts:35` · constant · ×3 files · ×3 uses
 
 ```ts
 export const TASK_WAVE_ENV
@@ -225,7 +225,7 @@ The env var naming a wave task's wave to its runner, which pokes that wave when 
 
 <a id="interface-deleteTask"></a>
 
-**`deleteTask`** · `packages/agent-factory/src/task/launch.ts:453-460` · function · ×3 files · ×3 uses
+**`deleteTask`** · `packages/agent-factory/src/task/launch.ts:454-461` · function · ×3 files · ×3 uses
 
 ```ts
 export async function deleteTask(record: TaskRecord): Promise<void>
@@ -236,7 +236,7 @@ its runner log, its lock and its inbox. The session file stays.
 
 <a id="interface-MERGING_REFUSAL"></a>
 
-**`MERGING_REFUSAL`** · `packages/agent-factory/src/task/launch.ts:334` · constant · ×2 files · ×2 uses
+**`MERGING_REFUSAL`** · `packages/agent-factory/src/task/launch.ts:335` · constant · ×2 files · ×2 uses
 
 ```ts
 export const MERGING_REFUSAL
@@ -244,7 +244,7 @@ export const MERGING_REFUSAL
 
 <a id="interface-launchTask"></a>
 
-**`launchTask`** · `packages/agent-factory/src/task/launch.ts:181-256` · function · ×2 files · ×2 uses
+**`launchTask`** · `packages/agent-factory/src/task/launch.ts:182-257` · function · ×2 files · ×2 uses
 
 ```ts
 export async function launchTask(input: LaunchInput): Promise<TaskRecord>
@@ -252,7 +252,7 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord>
 
 <a id="interface-refusesDone"></a>
 
-**`refusesDone`** · `packages/agent-factory/src/task/launch.ts:338` · constant · ×2 files · ×2 uses
+**`refusesDone`** · `packages/agent-factory/src/task/launch.ts:339` · constant · ×2 files · ×2 uses
 
 ```ts
 export const refusesDone
@@ -262,7 +262,7 @@ The one rule for a message to a done task, sent by an action or typed into its s
 
 <a id="interface-sendCommand"></a>
 
-**`sendCommand`** · `packages/agent-factory/src/task/launch.ts:310-327` · function · ×2 files · ×2 uses
+**`sendCommand`** · `packages/agent-factory/src/task/launch.ts:311-328` · function · ×2 files · ×2 uses
 
 ```ts
 export async function sendCommand(record: TaskRecord, message: string, env: RunnerEnv = process.env): Promise<void>
@@ -275,7 +275,7 @@ runner, which removes it when it exits.
 
 <a id="interface-stackCommit"></a>
 
-**`stackCommit`** · `packages/agent-factory/src/task/launch.ts:125-134` · function · ×2 files · ×2 uses
+**`stackCommit`** · `packages/agent-factory/src/task/launch.ts:126-135` · function · ×2 files · ×2 uses
 
 ```ts
 export async function stackCommit(exec: Exec, repo: string, branch: string, changes: readonly { base: string; tree: string }[]): Promise<string | null>
@@ -286,7 +286,7 @@ by a three-way merge from its `base`; null at the first conflict. Touches no wor
 
 <a id="interface-LaunchInput"></a>
 
-**`LaunchInput`** · `packages/agent-factory/src/task/launch.ts:136-179` · interface · ×1 files · ×1 uses
+**`LaunchInput`** · `packages/agent-factory/src/task/launch.ts:137-180` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LaunchInput
@@ -294,7 +294,7 @@ export interface LaunchInput
 
 <a id="interface-RUNNER_START_WAIT_MS"></a>
 
-**`RUNNER_START_WAIT_MS`** · `packages/agent-factory/src/task/launch.ts:43` · constant · ×1 files · ×1 uses
+**`RUNNER_START_WAIT_MS`** · `packages/agent-factory/src/task/launch.ts:44` · constant · ×1 files · ×1 uses
 
 ```ts
 export const RUNNER_START_WAIT_MS
@@ -304,7 +304,7 @@ How long a start, or a cancel or retry of an interrupted task, waits for its run
 
 <a id="interface-STACK_SUBJECT"></a>
 
-**`STACK_SUBJECT`** · `packages/agent-factory/src/task/launch.ts:119` · constant · ×1 files · ×1 uses
+**`STACK_SUBJECT`** · `packages/agent-factory/src/task/launch.ts:120` · constant · ×1 files · ×1 uses
 
 ```ts
 export const STACK_SUBJECT
@@ -314,7 +314,7 @@ Start of every stack commit's subject.
 
 <a id="interface-UnmergedWork"></a>
 
-**`UnmergedWork`** · `packages/agent-factory/src/task/launch.ts:428-430` · interface · ×1 files · ×1 uses
+**`UnmergedWork`** · `packages/agent-factory/src/task/launch.ts:429-431` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface UnmergedWork
@@ -324,7 +324,7 @@ What removing the task would drop: commits on its branch that `target` lacks.
 
 <a id="interface-coderFirstMessage"></a>
 
-**`coderFirstMessage`** · `packages/agent-factory/src/task/launch.ts:112-116` · function · ×1 files · ×1 uses
+**`coderFirstMessage`** · `packages/agent-factory/src/task/launch.ts:113-117` · function · ×1 files · ×1 uses
 
 ```ts
 export async function coderFirstMessage(payload: StartPayload, cwd: string): Promise<{ text: string; parts: ContextPartRecord[]; delivered: DeliveredOverview[] }>
@@ -335,7 +335,7 @@ The coder's first message (`context-launcher.ts`): the map of the task's files, 
 
 <a id="interface-createWorktree"></a>
 
-**`createWorktree`** · `packages/agent-factory/src/task/launch.ts:89-106` · function · ×1 files · ×1 uses
+**`createWorktree`** · `packages/agent-factory/src/task/launch.ts:90-107` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createWorktree(exec: Exec, repo: string, name: string, base: string): Promise<string>
@@ -345,7 +345,7 @@ The new worktree's path. A failure removes what the attempt left (a worktree on 
 
 <a id="interface-requireRunnerStarted"></a>
 
-**`requireRunnerStarted`** · `packages/agent-factory/src/task/launch.ts:290-302` · function · ×1 files · ×2 uses
+**`requireRunnerStarted`** · `packages/agent-factory/src/task/launch.ts:291-303` · function · ×1 files · ×2 uses
 
 ```ts
 export async function requireRunnerStarted(record: TaskRecord, statesBefore: number, signal?: AbortSignal): Promise<void>
@@ -357,7 +357,7 @@ alive after `RUNNER_START_WAIT_MS` or waiting for a pi-slot counts as started; `
 
 <a id="interface-runnerStartFailure"></a>
 
-**`runnerStartFailure`** · `packages/agent-factory/src/task/launch.ts:280-283` · function · ×1 files · ×2 uses
+**`runnerStartFailure`** · `packages/agent-factory/src/task/launch.ts:281-284` · function · ×1 files · ×2 uses
 
 ```ts
 export async function runnerStartFailure(what: string, root: string, logPath: string, reason?: string): Promise<FactoryError>
@@ -367,7 +367,7 @@ A runner of `what` that did not start from the factory root `root`: `reason`, el
 
 <a id="interface-startLoggedRunner"></a>
 
-**`startLoggedRunner`** · `packages/agent-factory/src/task/launch.ts:262-270` · function · ×1 files · ×1 uses
+**`startLoggedRunner`** · `packages/agent-factory/src/task/launch.ts:263-271` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startLoggedRunner(runner: Parameters<typeof startRunner>[0]): Promise<void>
@@ -377,7 +377,7 @@ export async function startLoggedRunner(runner: Parameters<typeof startRunner>[0
 
 <a id="interface-unmergedWork"></a>
 
-**`unmergedWork`** · `packages/agent-factory/src/task/launch.ts:436-447` · function · ×1 files · ×1 uses
+**`unmergedWork`** · `packages/agent-factory/src/task/launch.ts:437-448` · function · ×1 files · ×1 uses
 
 ```ts
 export async function unmergedWork(record: TaskRecord, target: string | undefined): Promise<UnmergedWork>
@@ -388,7 +388,7 @@ branch has.
 
 <a id="interface-DEFAULT_CODER_THINKING"></a>
 
-**`DEFAULT_CODER_THINKING`** · `packages/agent-factory/src/task/launch.ts:31` · constant · ×0 files · ×0 uses
+**`DEFAULT_CODER_THINKING`** · `packages/agent-factory/src/task/launch.ts:32` · constant · ×0 files · ×0 uses
 
 ```ts
 export const DEFAULT_CODER_THINKING: ThinkingLevel
@@ -398,7 +398,7 @@ A coder's thinking level unless its task names one: not Pi's own default, which 
 
 <a id="interface-taskInboxPath"></a>
 
-**`taskInboxPath`** · `packages/agent-factory/src/task/launch.ts:330-332` · function · ×0 files · ×0 uses
+**`taskInboxPath`** · `packages/agent-factory/src/task/launch.ts:331-333` · function · ×0 files · ×0 uses
 
 ```ts
 export function taskInboxPath(id: string): string

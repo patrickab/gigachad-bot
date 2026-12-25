@@ -33,21 +33,20 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
-- [`src/frontend/features/editor/diff/DiffViewer.tsx`](DiffViewer.tsx.md)
+- [`src/frontend/features/editor/diff/DiffSurface.tsx`](DiffSurface.tsx.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](FileSection.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChangeSummary`](#interface-ChangeSummary) | function | ×2 | ×2 | Pull-request style totals: changed files, then added and removed lines. | `src/frontend/features/editor/diff/diffTree.tsx:84-90` |
-| [`ChangedFiles`](#interface-ChangedFiles) | constant | ×2 | ×2 | Memoized: renders again only when a prop changes, so arriving patches skip the tree. | `src/frontend/features/editor/diff/diffTree.tsx:76-81` |
+| [`ChangeSummary`](#interface-ChangeSummary) | function | ×1 | ×1 | Pull-request style totals: changed files, then added and removed lines. | `src/frontend/features/editor/diff/diffTree.tsx:84-90` |
+| [`ChangedFiles`](#interface-ChangedFiles) | constant | ×1 | ×1 | Memoized: renders again only when a prop changes, so arriving patches skip the tree. | `src/frontend/features/editor/diff/diffTree.tsx:76-81` |
 | [`LineCountLabel`](#interface-LineCountLabel) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/diffTree.tsx:23-28` |
 
 <a id="interface-ChangeSummary"></a>
 
-**`ChangeSummary`** · `src/frontend/features/editor/diff/diffTree.tsx:84-90` · function · ×2 files · ×2 uses
+**`ChangeSummary`** · `src/frontend/features/editor/diff/diffTree.tsx:84-90` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChangeSummary({ files }: { files: ChangedFile[] })
@@ -57,7 +56,7 @@ Pull-request style totals: changed files, then added and removed lines.
 
 <a id="interface-ChangedFiles"></a>
 
-**`ChangedFiles`** · `src/frontend/features/editor/diff/diffTree.tsx:76-81` · constant · ×2 files · ×2 uses
+**`ChangedFiles`** · `src/frontend/features/editor/diff/diffTree.tsx:76-81` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const ChangedFiles

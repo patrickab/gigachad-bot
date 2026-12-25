@@ -7,10 +7,12 @@ Consumes:
 - Which of Deep Research and web search the front tab's chat has enabled, from the owner
 - Per-user settings for the glass look and the animated background
 - What the backend reports about host access and Neovim, through the settings context
+- The picker groups of the model catalog, flattened for the Deep Research model selects
 
 Provides:
 - Starting a redeploy of the app, for logins with host access
 - The ways into the prompt editor, the Pi package gallery and the gigachad network window
+- Deep Research model selects that offer served models only
 
 Invariants:
 - The Neovim and host-access rows appear only once the backend has reported them; server address and dev mode appear only in the desktop app
@@ -51,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:76-304` |
+| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:76-303` |
 
 <a id="interface-SettingsMenu"></a>
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:76-304` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:76-303` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({

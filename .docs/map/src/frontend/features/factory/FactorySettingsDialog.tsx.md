@@ -55,16 +55,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySettingsDialog`](#interface-FactorySettingsDialog) | function | ×1 | ×1 | Modal that shows the factory settings of the repo at path `repo` and edits the user's factory models list. | `src/frontend/features/factory/FactorySettingsDialog.tsx:140-197` |
-| [`NO_FACTORY_MODELS`](#interface-NO_FACTORY_MODELS) | constant | ×1 | ×1 | Where a task would start while the factory models list is empty: the core refuses it. | `src/frontend/features/factory/FactorySettingsDialog.tsx:49` |
-| [`agentModelOptions`](#interface-agentModelOptions) | function | ×1 | ×1 | Options of an agent's model select: `fallback` for no model (the value ""), then the factory models list. A `selected`… | `src/frontend/features/factory/FactorySettingsDialog.tsx:55-59` |
-| [`loadFactoryModels`](#interface-loadFactoryModels) | function | ×1 | ×1 | The user's factory models through the core: the only models a task may use. | `src/frontend/features/factory/FactorySettingsDialog.tsx:44-46` |
-| [`loadRepoSettings`](#interface-loadRepoSettings) | function | ×1 | ×1 | The repo's settings through the core. | `src/frontend/features/factory/FactorySettingsDialog.tsx:62-64` |
-| [`factoryModelIds`](#interface-factoryModelIds) | function | ×0 | ×0 | Every model of the chat model selector the gateway serves, sorted, as the `&lt;provider>/&lt;id>` Pi's registry resolves:… | `src/frontend/features/factory/FactorySettingsDialog.tsx:36-41` |
+| [`FactorySettingsDialog`](#interface-FactorySettingsDialog) | function | ×1 | ×1 | Modal that shows the factory settings of the repo at path `repo` and edits the user's factory models list. | `src/frontend/features/factory/FactorySettingsDialog.tsx:139-196` |
+| [`NO_FACTORY_MODELS`](#interface-NO_FACTORY_MODELS) | constant | ×1 | ×1 | Where a task would start while the factory models list is empty: the core refuses it. | `src/frontend/features/factory/FactorySettingsDialog.tsx:48` |
+| [`agentModelOptions`](#interface-agentModelOptions) | function | ×1 | ×1 | Options of an agent's model select: `fallback` for no model (the value ""), then the factory models list. A `selected`… | `src/frontend/features/factory/FactorySettingsDialog.tsx:54-58` |
+| [`loadFactoryModels`](#interface-loadFactoryModels) | function | ×1 | ×1 | The user's factory models through the core: the only models a task may use. | `src/frontend/features/factory/FactorySettingsDialog.tsx:43-45` |
+| [`loadRepoSettings`](#interface-loadRepoSettings) | function | ×1 | ×1 | The repo's settings through the core. | `src/frontend/features/factory/FactorySettingsDialog.tsx:61-63` |
+| [`factoryModelIds`](#interface-factoryModelIds) | function | ×0 | ×0 | Every model of the chat model selector the gateway serves, sorted, as the `&lt;provider>/&lt;id>` Pi's registry resolves:… | `src/frontend/features/factory/FactorySettingsDialog.tsx:36-40` |
 
 <a id="interface-FactorySettingsDialog"></a>
 
-**`FactorySettingsDialog`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:140-197` · function · ×1 files · ×1 uses
+**`FactorySettingsDialog`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:139-196` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; open: boolean; onClose: () => void })
@@ -74,7 +74,7 @@ Modal that shows the factory settings of the repo at path `repo` and edits the u
 
 <a id="interface-NO_FACTORY_MODELS"></a>
 
-**`NO_FACTORY_MODELS`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:49` · constant · ×1 files · ×1 uses
+**`NO_FACTORY_MODELS`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:48` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const NO_FACTORY_MODELS
@@ -84,7 +84,7 @@ Where a task would start while the factory models list is empty: the core refuse
 
 <a id="interface-agentModelOptions"></a>
 
-**`agentModelOptions`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:55-59` · function · ×1 files · ×1 uses
+**`agentModelOptions`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:54-58` · function · ×1 files · ×1 uses
 
 ```tsx
 export function agentModelOptions(fallback: string, models: readonly string[], selected: string): { value: string; label: string }[]
@@ -95,7 +95,7 @@ model that is not on the list stays selectable, marked.
 
 <a id="interface-loadFactoryModels"></a>
 
-**`loadFactoryModels`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:44-46` · function · ×1 files · ×1 uses
+**`loadFactoryModels`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:43-45` · function · ×1 files · ×1 uses
 
 ```tsx
 export async function loadFactoryModels(): Promise<string[]>
@@ -105,7 +105,7 @@ The user's factory models through the core: the only models a task may use.
 
 <a id="interface-loadRepoSettings"></a>
 
-**`loadRepoSettings`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:62-64` · function · ×1 files · ×1 uses
+**`loadRepoSettings`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:61-63` · function · ×1 files · ×1 uses
 
 ```tsx
 export function loadRepoSettings(repo: string): Promise<FactoryRepoSettings>
@@ -115,7 +115,7 @@ The repo's settings through the core.
 
 <a id="interface-factoryModelIds"></a>
 
-**`factoryModelIds`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:36-41` · function · ×0 files · ×0 uses
+**`factoryModelIds`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:36-40` · function · ×0 files · ×0 uses
 
 ```tsx
 export function factoryModelIds(catalog: ModelsResponse | null): string[]

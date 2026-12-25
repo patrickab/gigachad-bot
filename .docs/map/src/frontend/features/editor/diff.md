@@ -4,20 +4,21 @@ Code review views: show changed files as a diff, take comments on lines and send
 
 A person uses these views to check what an agent or they themselves changed, and to hand comments back. There are two: the folder diff shows a git checkout's uncommitted changes live and can open a file in Neovim, and the branch diff shows what a factory task (background agent work) or a thread workspace changed.
 
-The folder diff polls the backend for changed files and fetches a file's patch again when the backend's fingerprint of the file changed or the last request for it failed; the branch diff gets its files from its caller, parsed by `branchPatch.ts`, which also marks those the backend left out of the diff as too large to show. Both render each file through `FileSection.tsx`, and a text selection becomes a comment anchored to a line. Because the code keeps changing during a review, `review.ts` finds the line again by its text and neighbours and marks a comment as outdated when it cannot. `useReviewSession.ts` keeps pending comments in the browser and sends them to the receiver the caller names, or copies them to the clipboard; after a failed send they stay. The message is worded by `review.ts` for the folder diff and by `branchPatch.ts` for the branch diff.
+The folder diff polls the backend for changed files and fetches a file's patch again when the backend's fingerprint of the file changed or the last request for it failed. For a branch diff, `useBranchDiff.ts` calls the read its caller supplies, again when the caller's revision changes, and `branchPatch.ts` parses the answer, marking the files the backend left out of the diff as too large to show; `useBranchDiff.ts` also runs the branch's review. Both views hand their files and review to `DiffSurface.tsx`, which draws the whole view and renders each file through `FileSection.tsx`; a text selection becomes a comment anchored to a line. Because the code keeps changing during a review, `review.ts` finds the line again by its text and neighbours, marks a comment as outdated when it cannot, and words the message. `useReviewSession.ts` keeps pending comments in the browser and sends them to the receiver the caller names, or copies them to the clipboard; after a failed send they stay.
 
 ## Boundaries
 
 - Both diff views are loaded through `LazyDiffViewer.ts`; only code that is itself loaded on demand, such as the factory's task view, imports one statically, and lint refuses it elsewhere
-- Who receives a review is supplied by the caller; nothing here sends to a factory task or an agent thread itself
+- Where a branch diff comes from and who receives a review are supplied by the caller; nothing here calls a factory task or an agent thread itself
 
 ## Where to change
 
-- Change the layout or toolbar of the diff in both views: `src/frontend/features/editor/diff/BranchDiff.tsx`, `src/frontend/features/editor/diff/DiffViewer.tsx`
-- Change the text an agent receives as a review: `src/frontend/features/editor/diff/branchPatch.ts`, `src/frontend/features/editor/diff/review.ts`
+- Change the layout or toolbar of the diff in both views: `src/frontend/features/editor/diff/DiffSurface.tsx`
+- Change the text an agent receives as a review: `src/frontend/features/editor/diff/review.ts`
 - Change how a comment finds its line after the code moved: `src/frontend/features/editor/diff/review.ts`
 - Change what can be selected for a comment: `src/frontend/features/editor/diff/FileSection.tsx`, `src/frontend/features/editor/diff/diffSelection.ts`
 - Change how often the folder diff refreshes: `src/frontend/features/editor/diff/useRootDiff.ts`
+- Change when a branch diff is read again or how a failed read shows: `src/frontend/features/editor/diff/useBranchDiff.ts`
 
 ## Parent
 
@@ -27,8 +28,9 @@ The folder diff polls the backend for changed files and fetches a file's patch a
 
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
-| [`BranchDiff.tsx`](diff/BranchDiff.tsx.md)               | Read-only diff view of a branch (factory task or thread workspace) with a file tree and line comments |
-| [`DiffViewer.tsx`](diff/DiffViewer.tsx.md)               | Folder diff view of a git checkout: changed files, line notes, sending the review, editing a file in Neovim |
+| [`BranchDiff.tsx`](diff/BranchDiff.tsx.md)               | Diff view of a branch (factory task or thread workspace) with line comments, without file editing |
+| [`DiffSurface.tsx`](diff/DiffSurface.tsx.md)             | The diff view itself: the changed files in a sidebar card beside per-file diff sections with review comments. |
+| [`DiffViewer.tsx`](diff/DiffViewer.tsx.md)               | Folder diff view of a git checkout: live changes, line notes, sending the review, editing a file in Neovim |
 | [`FileSection.tsx`](diff/FileSection.tsx.md)             | Renders one file of a diff, unified or side by side, with its review notes under their lines |
 | [`LazyDiffViewer.ts`](diff/LazyDiffViewer.ts.md)         | Loads the code review views (folder diff, branch diff) on demand, in the browser only |
 | [`ReviewAnnotations.tsx`](diff/ReviewAnnotations.tsx.md) | Shows review notes and the note editor below a diff line, with edit and delete |
@@ -36,6 +38,7 @@ The folder diff polls the backend for changed files and fetches a file's patch a
 | [`diffSelection.ts`](diff/diffSelection.ts.md)           | Turns the browser's text selection in a diff into the anchor of a review note |
 | [`diffTree.tsx`](diff/diffTree.tsx.md)                   | The changed-files tree of the diff views, with git status, line counts, note counts and totals |
 | [`review.ts`](diff/review.ts.md)                         | Review notes on diff lines: anchoring, finding the line again after changes, storage and review text |
+| [`useBranchDiff.ts`](diff/useBranchDiff.ts.md)           | A branch's diff as a view works with it: `useBranchDiff` loads its files from the caller's read (parsed by… |
 | [`useDiffLayout.ts`](diff/useDiffLayout.ts.md)           | Decides whether a diff is shown unified or side by side, from the user's setting and the pane width |
 | [`useDiffNeovim.ts`](diff/useDiffNeovim.ts.md)           | Opens a changed file in Neovim against its committed version, saves it and follows changes on disk |
 | [`useDiffScroll.ts`](diff/useDiffScroll.ts.md)           | Keeps the selected file of a diff in step with scrolling, and jumps to files and review notes |
@@ -66,12 +69,10 @@ The folder diff polls the backend for changed files and fetches a file's patch a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiffFile`](diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×6 | ×13 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:10-21` |
-| [`useReviewSession`](diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×4 | ×4 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
-| [`parseBranchDiff`](diff/branchPatch.ts.md#interface-parseBranchDiff) | function | ×3 | ×3 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:65-79` |
-| [`FilePatch`](diff/useRootDiff.ts.md#interface-FilePatch) | type | ×2 | ×2 |  | `src/frontend/features/editor/diff/useRootDiff.ts:11` |
-| [`ReviewTarget`](diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×2 | ×2 | Review delivery callback and receiver availability. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
-| [`BranchDiff`](diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,… | `src/frontend/features/editor/diff/BranchDiff.tsx:51-116` |
+| [`BranchDiffFile`](diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:9-20` |
+| [`useBranchDiff`](diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:22-50` |
+| [`useBranchReview`](diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:53-58` |
+| [`BranchDiff`](diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:12-14` |
 | [`Draft`](diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×1 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
 | [`LazyBranchDiff`](diff/LazyDiffViewer.ts.md#interface-LazyBranchDiff) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:12-15` |
 | [`LazyDiffViewer`](diff/LazyDiffViewer.ts.md#interface-LazyDiffViewer) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the diff and review surfaces in the start page's… | `src/frontend/features/editor/diff/LazyDiffViewer.ts:7-10` |
@@ -80,8 +81,9 @@ The folder diff polls the backend for changed files and fetches a file's patch a
 | [`ReviewNote`](diff/review.ts.md#interface-ReviewNote) | interface | ×1 | ×4 |  | `src/frontend/features/editor/diff/review.ts:24-27` |
 | [`anchorAt`](diff/review.ts.md#interface-anchorAt) | function | ×1 | ×1 | Anchor at `lines[index]`, quoting neighbours within the same hunk. | `src/frontend/features/editor/diff/review.ts:34-45` |
 | [`locateNote`](diff/review.ts.md#interface-locateNote) | function | ×1 | ×1 | Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated. | `src/frontend/features/editor/diff/review.ts:48-82` |
+| [`useReviewSession`](diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
 
-**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:10-21` · interface · ×6 files · ×13 uses
+**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:9-20` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface BranchDiffFile
@@ -89,50 +91,33 @@ export interface BranchDiffFile
 
 One file of a branch's diff, shaped like a changed file of a root diff.
 
-**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:29-81` · function · ×4 files · ×4 uses
+**`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:22-50` · function · ×3 files · ×3 uses
 
 ```ts
-export function useReviewSession(root: string, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>)
+export function useBranchDiff(read: () => Promise<BranchChanges>, revision: string | number, isEnabled: boolean): { files: BranchDiffFile[] | undefined; error: string }
 ```
 
-Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
+The files of the diff `read` answers, undefined until the first answer.
 
-**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:65-79` · function · ×3 files · ×3 uses
+- Read only while `isEnabled`: when first enabled and whenever `revision` differs from the one read last
+- The files read last stay held while disabled and until the new ones arrive
+- `read` has to keep its identity: a new one is another diff, read at once
+
+**`useBranchReview`** · `src/frontend/features/editor/diff/useBranchDiff.ts:53-58` · function · ×3 files · ×3 uses
 
 ```ts
-export function parseBranchDiff({ diff, files, omitted = [] }: Pick<FactoryTaskDiff, "diff" | "files" | "omitted">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]
+export function useBranchReview(key: string, files: BranchDiffFile[] | undefined, target: ReviewTarget)
 ```
 
-The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the
-diff without renames, so one path names one section). Files in `omitted` are too large to show.
-A file equal to one in `previous` (path, counts, stamp) is that same object, so its rendered lines are not rebuilt.
+The review of `files` as the diff views take it: comments kept under `key`, sent to `target`.
 
-**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:11` · type · ×2 files · ×2 uses
-
-```ts
-export type FilePatch
-```
-
-**`ReviewTarget`** · `src/frontend/features/editor/diff/useReviewSession.ts:14` · type · ×2 files · ×2 uses
-
-```ts
-export type ReviewTarget
-```
-
-Review delivery callback and receiver availability.
-
-**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:51-116` · function · ×1 files · ×1 uses
+**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:12-14` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BranchDiff({ files, root, review }: { files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview })
 ```
 
-A branch's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,
-unified or split, laid out like `DiffViewer`. `files` come parsed by `parseBranchDiff` (undefined while the first read runs).
-
-- `root` names the branch in the tree's label
-- Selected code offers a comment on its line; comments show under their line, those whose line or file left the diff
-  above their file or under the tree
+A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the branch.
 
 **`Draft`** · `src/frontend/features/editor/diff/useReviewSession.ts:17` · type · ×1 files · ×1 uses
 
@@ -189,3 +174,11 @@ export function locateNote(anchor: NoteAnchor, lines: PatchLine[]): number | nul
 ```
 
 Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated.
+
+**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:29-81` · function · ×1 files · ×1 uses
+
+```ts
+export function useReviewSession(root: string, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>)
+```
+
+Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
