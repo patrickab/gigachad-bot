@@ -1,6 +1,6 @@
 /** Batches of the queue through `merge`, on real temporary repositories with stubbed commands as the merge gates. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CheckRun, Sharing } from "../src/index.ts";
 import { Merges, Repository, type Request, type Result } from "./repository-kit.ts";
@@ -41,6 +41,26 @@ describe("a batch", () => {
     expect(kinds(await merges.runQueued(two))).toEqual(["landed", "landed"]);
 
     expect(merges.runs).toHaveLength(2);
+  });
+
+  test("takes no more merges than its size", async () => {
+    const three = requests("one", "two", "three").map((request) => sharing(request, { size: 2 }));
+
+    expect(kinds(await merges.runQueued(three))).toEqual(["landed", "landed", "landed"]);
+
+    expect(merges.runs).toEqual(["a.txt one.txt two.txt", "a.txt one.txt three.txt two.txt"]);
+  });
+
+  test.each([
+    ["tested stacks", {}],
+    ["dropped files", { gates: "gates", tested: { one: "HEAD~1" } }],
+  ])("reads a verdict without its %s as none", async (_field, verdict) => {
+    mkdirSync(repository.queueDir(), { recursive: true });
+    writeFileSync(join(repository.queueDir(), "batch.json"), JSON.stringify(verdict));
+
+    expect(kinds(await merges.runQueued(requests("one", "two")))).toEqual(["landed", "landed"]);
+
+    expect(merges.runs).toEqual(["a.txt one.txt two.txt"]);
   });
 
   test("that fails leaves each tested alone, and only the broken one is refused", async () => {

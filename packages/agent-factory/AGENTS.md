@@ -140,7 +140,7 @@ a model or the network.
   | `src/base/` | Helpers every area shares: util, locks, detached jobs (`job.ts`), commands, spawn, git, memory store, `factory.yaml`, settings and `Schema`, models, the card model (`card.ts`) |
   | `src/pool/` | The machine-wide pools: the one pool, pi-slots and their host, reading folders and the pi-slot they borrow, the core budget |
   | `src/agents/` | What an agent starts with and what it costs: the role table, agent records, launch contexts (composing, records, map parts), prompts, the run of every read-only role child (`role-child.ts`), scouts, metrics, map use |
-  | `src/task/` | One task: its state, record, round pipeline, gates, merge, merge queue, steps that need no wave, runner |
+  | `src/task/` | One task: its state, record, round pipeline, gates, steps that need no wave, runner. The landing: preparing the branch (`prepare-branch.ts`), the landing commit (`landing-commit.ts`), handing it to the package `merge-queue` (`merge.ts`), the `after_merge` hooks (`after-merge.ts`), push and `after_land` job (`land-hook.ts`) |
   | `src/central/` | What the central branches of plans, waves and workspaces share: fork and clean-up, sync with the target, gate proof, landing. Terms and the rules the kinds differ in: header and `RULES` of `central.ts` |
   | `src/wave/` | One wave: its record, store and fold, declaration, queue, task start rules and task steps, what it hands to the shared sync, the runner and its build and review stages, orchestrator, contracts, the wave's own fix tasks, the wave's look |
   | `src/plan/` | One plan: its store and state, approval, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, brainstorm, points, feedback |

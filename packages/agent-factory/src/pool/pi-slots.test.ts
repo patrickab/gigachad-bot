@@ -8,7 +8,7 @@ import { releaseApps, serveApp } from "./app-claims.ts";
 import { acquireSlot, lookPiSlots, pinnedSlot, pinSlot, unpinSlot, type PiSlot, type SlotLease, type SlotOwner } from "./pi-slots.ts";
 import { detachOrphanedBranch } from "../central/central.ts";
 import { writeTask } from "../task/tasks.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { scoutSnapshotRef } from "../agents/scouts.ts";
 
 useCoreFixture();
@@ -61,7 +61,7 @@ async function dieHoldingWork(repo: string): Promise<string> {
     script,
     `import { writeFileSync } from "node:fs";\n` +
       `import { acquireSlot } from ${JSON.stringify(join(import.meta.dir, "pi-slots.ts"))};\n` +
-      `import { saveDeadTaskWork } from ${JSON.stringify(join(import.meta.dir, "..", "task", "merge.ts"))};\n` +
+      `import { saveDeadTaskWork } from ${JSON.stringify(join(import.meta.dir, "..", "task", "prepare-branch.ts"))};\n` +
       `const lease = await acquireSlot({ repo: ${JSON.stringify(repo)}, checkout: { branch: ${JSON.stringify(branch)} }, owner: { kind: "task", id: ${JSON.stringify(id)} }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork });\n` +
       `writeFileSync(lease!.slot.dir + "/work.txt", "work");\n`,
   );

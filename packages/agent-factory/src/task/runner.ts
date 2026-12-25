@@ -38,7 +38,7 @@ import { lastSlotDir } from "../base/session-move.ts";
 import { readTask } from "./tasks.ts";
 import { rebuild, isResting, type StartPayload, type StateData } from "./state.ts";
 import { unlockFile } from "../base/lock.ts";
-import { commitRestingWork, saveDeadTaskWork } from "./merge.ts";
+import { commitRestingWork, saveDeadTaskWork } from "./prepare-branch.ts";
 import { runCommand } from "../base/run.ts";
 import { cacheHitRate, errorText, FactoryError, isRecord, piUsage } from "../base/util.ts";
 import { lastFactoryState, readFactoryStates, readInboxOffset, TASK_SESSION_ENV, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";

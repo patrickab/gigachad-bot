@@ -19,7 +19,7 @@ import { recordAgentLaunch, type AgentCaller } from "./agent-runs.ts";
 import { reportScout, startIdleScouts } from "./scout-test-kit.ts";
 import { signalRunner } from "../base/spawn.ts";
 import { writeTask } from "../task/tasks.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 
 // Registered before the fixture's hooks, so it runs while the case's agent dir is still set: every scout of the case ends.
 afterEach(async () => {

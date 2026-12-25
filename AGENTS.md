@@ -22,6 +22,7 @@
 
 - The code of the agent factory, harness-bridge, memory-store and repo-map (`packages/memory-store/ts/repo_map`) lives only in `packages/`. Their former repositories are archived: never clone or edit them.
 - `packages/completion-bridge` runs genai-host's chat completions, model catalogue and provider quota, with one adapter for Pi and one for OMP; genai-host keeps only the HTTP routes. Read its README before changing either side.
+- `packages/merge-queue` owns how merges into one branch take turns, share check runs and move it; what the checks are and what lands stay with its caller. Read its README before changing either side.
 - The root `package.json` is a bun workspace of `genai-host` and `packages/*`: one `bun.lock` and one `node_modules` at the root (`bun install` there). A package under `packages/` keeps its own README, types and tests; genai-host imports it as `workspace:*`.
 - `packages/machine-settings` is the home of every value that differs per machine: its README describes the one optional file, `scripts/machine-settings.sh` prints the effective settings. Never repeat a default or read the file elsewhere.
 - Two TypeScripts, on purpose: type checks run 7 as `node_modules/typescript-7/bin/tsc`; `typescript` stays 5.9 for `next build` and for ESLint, `openapi-typescript` and tests that need the compiler API 7 lacks. Never call plain `tsc`: which version it is depends on the install order.
@@ -45,6 +46,7 @@
 | `.docs/remote-inference.md` | Remote OCR and Ollama: SSH tunnels, environment |
 | `.docs/desktop.md` | The Linux desktop app (`src/desktop/`, Tauri): build, run, hand checks, WebKitGTK issues |
 | `.docs/agent-factory.md` | Factory tasks, `src/lib/factory*.py`, `src/frontend/features/factory/`, `factory.yaml` |
+| `packages/merge-queue/README.md` | Merging into a branch: the queue per target, batches, the guarded move, state shared with older releases |
 | `.docs/pi-migration.md` | genai-host's completion gateway, lasting Pi decisions, the Pi extensions gigachad relies on |
 | `templates/latex/AGENTS.md` | The LaTeX presentation template sets |
 

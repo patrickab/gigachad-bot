@@ -7,7 +7,7 @@ import { startIdleScouts } from "./scout-test-kit.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { callAction } from "../core.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { writeTask } from "../task/tasks.ts";
 import { cancelScout, scoutDir, scoutDirs, scoutSnapshotRef, startScout, waitForScout, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
 

@@ -10,15 +10,16 @@
  * - A host that catches up does it through `upstream-runner.ts`. Whoever moved the target tells its dependents
  */
 import { readFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { moveBranch } from "merge-queue";
 import { hookTimeoutMs, type FactoryConfig } from "../base/config.ts";
-import { git, isAncestor, LOCKFILES, mergeCommit, nulList, primaryCheckout } from "../base/git.ts";
+import { git, isAncestor, mergeCommit, nulList, primaryCheckout } from "../base/git.ts";
 import { runCommand, timedOut } from "../base/run.ts";
 import { ifMissing, short, writeAtomic } from "../base/util.ts";
 import { withBorrowedFolder } from "../pool/borrowed-folder.ts";
 import { blockingGates, runGates } from "./gates.ts";
-import { isAfterMergeOwed, runAfterMerge, saveDeadTaskWork } from "./merge.ts";
+import { isAfterMergeOwed, needsAfterMerge, runAfterMerge } from "./after-merge.ts";
+import { saveDeadTaskWork } from "./prepare-branch.ts";
 
 /** In the git common dir, the last merge whose gates failed: its files, the gates and what they said. */
 const REFUSED_MERGE = "factory-upstream-refused.json";
@@ -106,7 +107,7 @@ export async function bringUpstreamIn(repo: string, branch: string, config: Fact
 
   if (moved.checkedOutIn === "primary") {
     const changed = nulList(await git(runCommand, repo, ["diff", "--name-only", "-z", before, commit]));
-    return { tip: commit, isMoved: true, holdsUpstream: true, problem: await finishInstall(repo, config, changed.some((path) => LOCKFILES.includes(basename(path)))) };
+    return { tip: commit, isMoved: true, holdsUpstream: true, problem: await finishInstall(repo, config, needsAfterMerge(changed)) };
   }
   return { tip: commit, isMoved: true, holdsUpstream: true, problem: null };
 }

@@ -20,7 +20,7 @@ import { runCommand } from "../base/run.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { lookPiSlots, pinnedSlot, pinSlot, unpinSlot, type SlotOwner } from "../pool/pi-slots.ts";
 import { createWorktree, localBranchExists } from "../task/launch.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import type { CentralBranch } from "./central.ts";
 
 /** The central branch to create; whether it gets a worktree says `rules.checkout`. */

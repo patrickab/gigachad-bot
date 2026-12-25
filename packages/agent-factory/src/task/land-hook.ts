@@ -1,6 +1,8 @@
 /**
- * What follows a landing once a target branch fast-forwarded: a plan's landing, a wave's or workspace's on the default
- * branch (`central/land.ts`) and a lone task's merge (`ops.ts`), never a merge into a wave's or plan's central branch.
+ * The push and the hook job that follow a landing once a target branch fast-forwarded: a plan's landing, a wave's or
+ * workspace's on the default branch and a lone task's merge, never a merge into a wave's or plan's central branch.
+ * - Consumed by `publishLanding` (`central/land.ts`), the one caller of `pushLanded` and `startLandHook` on the landing
+ *   path. Consumes `upstream.ts` to bring in what other hosts landed and `gates.ts` to check that merge
  * - `pushLanded`: the push of the landed commit to its target's upstream (unless `push: false`), at once, so its outcome is
  *   recorded. Never the branch by name: a commit made on it after the landing is unchecked
  * - `pushPlanCentral`: the same push of a plan's central branch at a merged commit to the remote of its target's upstream, so

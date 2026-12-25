@@ -25,6 +25,9 @@
  *   a resumed job whose target holds that commit finishes the landing and merges nothing
  * - The record stays `landing` until push and hook started, so a runner that dies before is resumed and finishes them;
  *   an error after the target holds the intent's commit is no refusal: the record stays `landing` for that resume
+ * - Consumes: `landCentral` (commit, queue, merge) and `followLanding` (publishing) of `central/`, the change's gates
+ *   of `task/gates.ts`, the commit message of `task/commitmsg.ts` and `task/commit-writer.ts`
+ * - Provides: the land job (`landJob`) behind `workspaces.land`, its outcome in the record's `lastLand`
  */
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";

@@ -12,6 +12,10 @@
  *   of them. Affected: the changed files it touched, plus those a touched file imports directly (repo-map)
  *
  * What only a kind knows (its open branches, its record's lock, whom a new tip is told to) comes as `SyncHooks`.
+ *
+ * On the landing path: a plan's landing syncs its central branch here first (`syncCentral`), and a published landing
+ * tells the branches below its target (`targetMoved`). Consumes the guarded move of the package `merge-queue`
+ * (`moveBranch`, `MERGE_ATTEMPTS`) and the gate proof of `proof.ts`; takes no turn in the merge queue.
  */
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";

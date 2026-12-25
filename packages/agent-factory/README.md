@@ -115,7 +115,7 @@ Shared code reads each difference from a field of `CentralRules` (`src/central/c
 | `publishesOn` (push, `hooks.after_land`) | every target | the default branch | the default branch | A plan's target is a repository branch its owner named; the others' may be a plan's central branch, which a landing never pushes or deploys |
 
 Two differences are in no field:
-- **A moved target at the landing** (`integrateTarget` in `src/task/merge.ts`): merged into a plan, whose commits others know. A wave is rebased, so a stacked one replays its own commits alone; one with merge commits gets the target merged in. A workspace's work is one commit by then, which is rebased
+- **A moved target at the landing** (`integrateTarget` in `src/task/prepare-branch.ts`): merged into a plan, whose commits others know. A wave is rebased, so a stacked one replays its own commits alone; one with merge commits gets the target merged in. A workspace's work is one commit by then, which is rebased
 - **`factory.yaml` of a landing and what follows it**: a plan's own synced tip's, for a wave and a workspace the target's from before the landing, so an `after_land` they add first runs at the next landing. For a wave the reason is that the target's file parsed, while the one it brings in may not; none is recorded for the others
 
 ## Workspaces

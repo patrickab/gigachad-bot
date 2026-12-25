@@ -148,22 +148,29 @@ export async function mergeCommit(exec: Exec, cwd: string, ours: string, theirs:
 }
 
 /**
- * `tree` with the file `path` as `source` (a commit or tree) holds it, without the file when `source` has none. Built
- * in a scratch index: no worktree, index or branch is touched.
+ * The tree of `source` (a commit or tree) with `change` made to it in a scratch index: no worktree, index or branch is
+ * touched. `change` runs git with `env`; `scratchDir` is removed afterwards.
  */
-export async function treeWithFileOf(exec: Exec, repo: string, tree: string, source: string, path: string): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "factory-index-"));
+export async function changedTree(exec: Exec, repo: string, source: string, change: (env: Record<string, string>, scratchDir: string) => Promise<unknown>): Promise<string> {
+  const scratchDir = await mkdtemp(join(tmpdir(), "factory-index-"));
   try {
-    const env = { GIT_INDEX_FILE: join(dir, "index") };
-    await git(exec, repo, ["read-tree", tree], env);
+    const env = { GIT_INDEX_FILE: join(scratchDir, "index") };
+    await git(exec, repo, ["read-tree", source], env);
+    await change(env, scratchDir);
+    return await git(exec, repo, ["write-tree"], env);
+  } finally {
+    await rm(scratchDir, { recursive: true, force: true });
+  }
+}
+
+/** `tree` with the file `path` as `source` (a commit or tree) holds it, without the file when `source` has none. */
+export async function treeWithFileOf(exec: Exec, repo: string, tree: string, source: string, path: string): Promise<string> {
+  return changedTree(exec, repo, tree, async (env) => {
     const entry = await git(exec, repo, ["ls-tree", source, "--", path]);
     const [mode, , object] = entry.split(/\s/);
     const staging = entry === "" ? ["--force-remove", "--", path] : ["--add", "--cacheinfo", `${mode},${object},${path}`];
     await git(exec, repo, ["update-index", ...staging], env);
-    return await git(exec, repo, ["write-tree"], env);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  });
 }
 
 /** Whether `source` (a commit or tree) holds the file `path`. */

@@ -43,9 +43,9 @@ export interface FactoryConfig {
   protected: string[];
   /** Whether a landing pushes its target to the branch's upstream (`land-hook.ts`); `push: false` opts out. */
   push: boolean;
-  /** Whether a landing on the target renders the module map into `.docs` of its commit (`merge.ts`); `render_map: false` opts out. */
+  /** Whether a landing on the target renders the module map into `.docs` of its commit (`landing-commit.ts`); `render_map: false` opts out. */
   render_map: boolean;
-  /** Whether a landing on the target adds its entry to the committed `CHANGELOG.md` (`merge.ts`) and an agent turn may be spent on writing it; the changelog's log gets an entry either way. */
+  /** Whether a landing on the target adds its entry to the committed `CHANGELOG.md` (`landing-commit.ts`) and an agent turn may be spent on writing it; the changelog's log gets an entry either way. */
   changelog: boolean;
   /**
    * Whether a wave's task merges into the wave's central branch with `gates` + `task_gates`; `false`: `task_gates` only, since

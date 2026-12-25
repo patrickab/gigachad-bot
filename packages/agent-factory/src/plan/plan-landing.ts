@@ -22,6 +22,9 @@
  * - A module map that could not be rendered into the landing commit is told in the landing note
  * - The central branch's proof and the central worktree's merge gates see the plan store's cross-repository
  *   dependencies (`storeDependencies`, linked by `linkDependencies`; contract dependency-checkouts)
+ * - Consumes: `landCentral` (the merge, its commits kept) and `followLanding` of `central/`, `moveBranch` of the package
+ *   `merge-queue` for a fix wave's markers commit
+ * - Provides: `finishPlan`, one repository's landing of a plan
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";

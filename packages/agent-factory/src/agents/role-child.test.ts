@@ -7,7 +7,7 @@ import { acquireSlot, lookPiSlots, type PiSlot, type SlotOwner } from "../pool/p
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { contextPart, readAgentContexts } from "./agent-contexts.ts";
 import { rateLimitError, runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { readPromptText, readRunFacts } from "../base/run-facts.ts";
 import { AGENT_TOOLS } from "../pi/agent-tools.ts";
 

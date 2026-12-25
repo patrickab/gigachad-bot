@@ -18,7 +18,7 @@ import type { WaveDeclaration, WaveReason, WaveStage } from "../answers.ts";
 import { waveFinal, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, wavePokePath, waveSlotDependencies } from "./wave-store.ts";
 import { recordWaveKept } from "./wave-kept.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 
 /** How often the wait looks for the poke marker. */
 export const MARKER_POLL_MS = 200;

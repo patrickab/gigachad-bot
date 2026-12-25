@@ -92,7 +92,8 @@ const verdictFile = (queueDir: string): string => join(queueDir, "batch.json");
 
 async function readVerdict(queueDir: string): Promise<BatchVerdict | null> {
   try {
-    return JSON.parse(await readFile(verdictFile(queueDir), "utf8")) as BatchVerdict;
+    const verdict = JSON.parse(await readFile(verdictFile(queueDir), "utf8")) as BatchVerdict | null;
+    return verdict?.tested && verdict.dropped ? verdict : null;
   } catch {
     // None yet, or unreadable: either way the merge tests alone.
     return null;
