@@ -53,7 +53,7 @@ export interface FactoryConfig {
    * A workspace's landing is refused by `task_gates` only with `false`, by `gates` too with `true` or without `task_gates`.
    */
   gates_at_task_merge: boolean;
-  /** How many waiting merges into one target share a gate run at most (`task/merge-batch.ts`); 1: each runs its own. */
+  /** How many waiting merges into one target share a gate run at most (package `merge-queue`); 1: each runs its own. */
   merge_batch: number;
   /** How a reviewer's browser preview starts and stops, for tasks whose changed paths match `user_visible`; absent when undeclared. */
   review_preview?: ReviewPreview;

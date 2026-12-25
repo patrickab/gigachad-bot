@@ -25,19 +25,19 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { moveBranch } from "merge-queue";
 import { card, type FactoryCard } from "../base/card.ts";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import { CONFIG_PATH, loadTaskFiles, mergedTreeWithConfigOf, pathsMatching, type FactoryConfig } from "../base/config.ts";
 import { commitSubjects, git, isAncestor, mergeTrees } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
-import { isSandboxCall, runCommand } from "../base/run.ts";
+import { isSandboxCall, runCommand, timedOut } from "../base/run.ts";
 import { startInRelease } from "../base/release-call.ts";
 import { currentFactoryRoot, factoryHome } from "../base/settings.ts";
 import { errorText, FactoryError, fileStamp, outputTail } from "../base/util.ts";
 import type { PlanState } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
-import { moveBranch, type FailedGateRun, type MergeResult } from "../task/merge.ts";
-import { passed } from "../task/state.ts";
+import { type FailedGateRun, type MergeResult } from "../task/merge.ts";
 import { failingProof, followLanding, landCentral, proofView, proveCentral, redProof, syncCentral, syncMoveError, targetMoved, tipOf, type CentralSync } from "../central/central.ts";
 import { configConflictText } from "../wave/wave-fixes.ts";
 import { waveFinal, waveLanding, type WaveFile } from "../wave/wave-record.ts";
@@ -319,8 +319,8 @@ async function declareFixWave(plan: PlanState, slot: FixSlot, fix: LandingFix, {
   const { repo, branch, target } = plan;
   const central = await tipOf(repo, branch);
   if (fix.markers !== null) {
-    const moved = await moveBranch({ exec: runCommand, cleanup: runCommand, cwd: repo, branch, commit: fix.markers, before: central, name: fix.markers });
-    if (!passed(moved)) throw new FactoryError("failed", `plans.finish: moving ${branch} to the markers commit ${fix.markers} of its fix wave ${slot.tag} failed: ${outputTail(moved.output)}`);
+    const moved = await moveBranch({ exec: runCommand, cleanup: runCommand, timedOut, cwd: repo, branch, commit: fix.markers, before: central, name: fix.markers });
+    if (moved.kind !== "moved") throw new FactoryError("failed", `plans.finish: moving ${branch} to the markers commit ${fix.markers} of its fix wave ${slot.tag} failed: ${outputTail(moved.output)}`);
   }
   const title = `fix: ${fix.stop}`;
   const params = {

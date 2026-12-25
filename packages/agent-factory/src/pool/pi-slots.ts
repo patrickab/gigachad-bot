@@ -2,7 +2,7 @@
  * The registry side of the pi-slot pool: which pi-slot folders exist, who holds each, the machine-wide cap and the queue.
  * - Its mechanics serve every `FolderPool`: the pi-slots here and the reading folders of `reading-folders.ts`, each with
  *   its own state, cap and queue, through `leaseFolder` and `lookFolders`. Only pi-slots are pinned
- * - The queue, `pool.lock` and the pid-lock holds are `pool.ts`'s; this module keeps the folders, the cap, LRU and eviction
+ * - The queue, `pool.lock` and the pid-lock holds are `memory-store/slot-pool`'s; this module keeps the folders, the cap, LRU and eviction
  * - State under `<factory home>/<stateDirName>/` (`pi-slots/`): per slot `<key>/` (`slot.json`, the `lease` pid lock,
  *   `host/` of the slot's host alone), besides the pool's `pool.lock` (every choice and eviction) and `waiting/`
  * - A child (an agent its slot-holding parent waits for) never queues and, when every slot is held, gets a new slot
@@ -34,7 +34,7 @@ import { releaseApps } from "./app-claims.ts";
 import { git, worktreePath } from "../base/git.ts";
 import { lockHeld, unlockFile } from "../base/lock.ts";
 import { prepareSlotFolder, removeSlotFolder, type SlotCheckout, type SlotDependencies } from "./pi-slots-folder.ts";
-import { pool, tryHold, type Pool } from "./pool.ts";
+import { pool, tryHold, type Pool } from "memory-store/slot-pool";
 import { runCommand } from "../base/run.ts";
 import { factoryHome, repoDirName } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";

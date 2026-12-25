@@ -5,11 +5,14 @@
  * - Lease, reuse, eviction and shrinking are those of `pi-slots.ts` (`leaseFolder`), over a state, cap and queue of its
  *   own under `<factory home>/reading-folders/`
  * - Nothing a dead holder left is saved: whatever lies in a folder is discarded at its next lease
+ * - The cap follows the machine's memory, unless `FACTORY_READING_FOLDERS` overrides it
  */
 import { totalmem } from "node:os";
 import { leaseFolder, lookFolders, type FolderPool, type PiSlotsLook, type SlotLease, type SlotOwner } from "./pi-slots.ts";
 import { prepareBareFolder, type SlotDependencies } from "./pi-slots-folder.ts";
-import { poolSize, sizeByMemory, type MemoryLadder } from "./pool.ts";
+
+/** Memory bounds and the size from each on, ascending from 0: a machine gets the size of the last bound it reaches. */
+type MemoryLadder = readonly { fromBytes: number; size: number }[];
 
 const GIB = 2 ** 30;
 const CAP_BY_MEMORY: MemoryLadder = [
@@ -17,6 +20,18 @@ const CAP_BY_MEMORY: MemoryLadder = [
   { fromBytes: 24 * GIB, size: 20 },
   { fromBytes: 48 * GIB, size: 60 },
 ];
+
+/** `override` (an env value) when a positive integer, else `fallback`. */
+function poolSize(override: string | undefined, fallback: number): number {
+  const text = override?.trim() ?? "";
+  return /^\d+$/.test(text) && Number(text) > 0 ? Number(text) : fallback;
+}
+
+function sizeByMemory(memoryBytes: number, ladder: MemoryLadder): number {
+  const reached = ladder.filter((step) => memoryBytes >= step.fromBytes).at(-1);
+  if (reached === undefined) throw new Error(`the memory ladder ${JSON.stringify(ladder)} has no step for ${memoryBytes} bytes`);
+  return reached.size;
+}
 
 /** The machine-wide number of reading folders: `FACTORY_READING_FOLDERS` when a positive integer, else by memory. */
 export function readingFolderCap(env: Record<string, string | undefined>, memoryBytes: number): number {

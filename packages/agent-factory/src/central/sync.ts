@@ -16,15 +16,15 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { noteStates } from "memory-store/repo-map";
+import { MERGE_ATTEMPTS, moveBranch } from "merge-queue";
 import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, isAncestor, mergeCommit, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, worktreeChangedPaths } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
-import { isSandboxCall, runCommand, runnerEnv, type Exec } from "../base/run.ts";
+import { isSandboxCall, runCommand, runnerEnv, timedOut, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, outputTail } from "../base/util.ts";
 import { localBranchExists } from "../task/launch.ts";
-import { CHECKOUT_RESET_EXIT, MERGE_ATTEMPTS, moveBranch, TARGET_MOVED_EXIT } from "../task/merge.ts";
-import { passed, type Task } from "../task/state.ts";
+import { type Task } from "../task/state.ts";
 import type { CentralBranch, CentralSync } from "./central.ts";
 import { recordedTargetGate, targetGate, type LandedCommits } from "./proof.ts";
 
@@ -65,7 +65,7 @@ export function syncMoveError({ branch, target }: CentralBranch, output: string)
 /**
  * A fast-forward when the branch has no commits of its own, else one merge commit (first parent the branch, second the
  * source), built without a worktree.
- * - The branch moves through the merge step's guarded move (`moveBranch`): a checkout of it follows
+ * - The branch moves through `merge-queue`'s guarded move (`moveBranch`): a checkout of it follows
  * - One that moved meanwhile is read again, `MERGE_ATTEMPTS` times at most
  */
 async function syncBranch(central: CentralBranch, sourceCommit?: string, proof?: SyncProof): Promise<CentralSync> {
@@ -81,12 +81,12 @@ async function syncBranch(central: CentralBranch, sourceCommit?: string, proof?:
       if (merge.commit === null) return { ...unmerged, conflicts: merge.conflicts };
       synced = merge.commit;
     }
-    const moved = await moveBranch({ exec: runCommand, cleanup: runCommand, cwd: repo, branch, commit: synced, before: tip, name: synced });
-    if (moved.exitCode === TARGET_MOVED_EXIT && attempt < MERGE_ATTEMPTS) continue;
-    if (moved.exitCode === CHECKOUT_RESET_EXIT) {
-      return { ...unmerged, deferred: "checkout-reset", refusedMove: { files: nulList(moved.stdout), output: moved.output } };
+    const moved = await moveBranch({ exec: runCommand, cleanup: runCommand, timedOut, cwd: repo, branch, commit: synced, before: tip, name: synced });
+    if (moved.kind === "target_moved" && attempt < MERGE_ATTEMPTS) continue;
+    if (moved.kind === "checkout_collides") {
+      return { ...unmerged, deferred: "checkout-reset", refusedMove: { files: moved.files, output: moved.output } };
     }
-    if (!passed(moved)) throw syncMoveError(central, moved.output);
+    if (moved.kind !== "moved") throw syncMoveError(central, moved.output);
     return { ...unmerged, tip: synced, merged: await commitCount(repo, tip, source) };
   }
 }

@@ -9,7 +9,7 @@
  * - The factory's package is the repository's root or, in a monorepo, a bun workspace member (`factoryPackageDir`): a
  *   release then holds the whole workspace (root manifest, lockfile, members) under `<commit>/`, and `current` and
  *   `previous` point at `<commit>/<package dir>`, so `releases/current/src/...` names the same files either way. Only
- *   commits that touch the package count as waiting
+ *   commits that touch the package or a workspace package it depends on count as waiting (`releasedPathspec`)
  * - A release is the `git archive` tree of its commit plus `bun install --frozen-lockfile`; it is built under a
  *   temporary name and renamed once complete, so a `<commit>` folder is always whole and is reused, never rebuilt
  * - A promotion only moves forward: to a commit that is, or descends from, the current one. A link is switched by
@@ -24,7 +24,7 @@
 import { appendFile, mkdir, mkdtemp, readdir, readFile, readlink, rename, rm, stat, symlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { factoryPackageDir, git, isAncestor, nulList, packagePathspec } from "./base/git.ts";
+import { factoryPackageDir, git, isAncestor, nulList, releasedPathspec } from "./base/git.ts";
 import { withLock } from "./base/lock.ts";
 import { RELEASE_NAME, removeReleaseMarks, sweepReleaseUsers } from "./base/release-users.ts";
 import { runCommand } from "./base/run.ts";
@@ -249,7 +249,8 @@ export async function status(repo: string): Promise<string> {
   const previous = await linkedCommit("previous");
   if (current === null) return "no release yet: promote the first one";
   const packageDir = await factoryPackageDir(runCommand, repo, "HEAD");
-  const waiting = await git(runCommand, repo, ["log", "--oneline", `${current}..HEAD`, ...packagePathspec(packageDir)]);
+  const pathspec = await releasedPathspec(runCommand, repo, "HEAD", packageDir);
+  const waiting = await git(runCommand, repo, ["log", "--oneline", `${current}..HEAD`, ...pathspec]);
   const waitingLines = waiting === "" ? [] : waiting.split("\n");
   return [
     `current: ${current}`,

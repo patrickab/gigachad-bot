@@ -23,7 +23,7 @@
 #   the served one or genai-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
 # - frontend: builds the UI this host serves at its own tailnet address into ui/<time>-<commit> of the state folder, then switches
 #   ui/current to it. A failed build leaves the former UI. The last five builds stay for pages still open on them.
-# - factory (packages/agent-factory): a landed run promotes the factory release from the main checkout the landing
+# - factory (packages/agent-factory, packages/merge-queue): a landed run promotes the factory release from the main checkout the landing
 #   happened in (`release.ts promote`, scenarios included; open Pi sessions keep theirs until /reload). The full
 #   deploy leaves the release: release.promote moves it.
 # - Pi engine (gigachad-bot-pi-engine.service), the engine every thread runs on: the unit runs a keeper that started

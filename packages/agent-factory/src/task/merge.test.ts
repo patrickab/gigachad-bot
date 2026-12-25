@@ -1,5 +1,6 @@
 /**
- * Integration tests of the side-effect modules (`run.ts`, `git.ts`, `merge.ts`) against throwaway git repos in a temp
+ * Integration tests of the side-effect modules (`run.ts`, `git.ts`, `merge.ts`: what the factory decides of a merge; queue,
+ * batch and move mechanics are proven in `packages/merge-queue`) against throwaway git repos in a temp
  * dir. Every git call names its repo with `-C`, the user's global git config is left out.
  */
 import { afterAll, describe, expect } from "bun:test";
@@ -12,8 +13,9 @@ import { readNote, repoStoreName, writeNote } from "memory-store/repo-map";
 import { DEFAULT_PROTECTED, type FactoryConfig } from "../base/config.ts";
 import { abortLeftoverRebase, snapshotTree, taskBase, taskGit, treeDiff } from "../base/git.ts";
 import { STACK_SUBJECT } from "./launch.ts";
-import { CHECKOUT_RESET_EXIT, commitRestingWork, MERGE_ATTEMPTS, mergeTask, moveBranch, rebaseWorktree, squashCommit, type MergeInput, type MergeOutcome } from "./merge.ts";
-import { pool, type Pool } from "../pool/pool.ts";
+import { commitRestingWork, mergeTask, rebaseWorktree, squashCommit, type MergeInput, type MergeOutcome } from "./merge.ts";
+import { pool, type Pool } from "memory-store/slot-pool";
+import { MERGE_ATTEMPTS } from "merge-queue";
 import { readRunFacts } from "../base/run-facts.ts";
 import { caseSerial, caseTests, restoreEnv, setMachine, TASK_AGENTS, until } from "./core-test-kit.ts";
 import { CommandRunner, type Exec } from "../base/run.ts";
@@ -284,7 +286,7 @@ describe("mergeTask", () => {
     });
   }
 
-  test("a move into a checkout whose uncommitted changes conflict resets it: nothing moved, the changes kept, no stash", async () => {
+  test("a move refused by the target checkout's colliding uncommitted changes fails naming them, the checkout as it was", async () => {
     writeFileSync(join(repo(), "lines.txt"), lines);
     gitIn(repo(), "add", "-A");
     gitIn(repo(), "commit", "--quiet", "-m", "lines");
@@ -293,27 +295,18 @@ describe("mergeTask", () => {
     const task = await taskIn(worktree);
     writeFileSync(join(worktree, "lines.txt"), "task\n2\n3\n4\n5\n");
     gitIn(worktree, "commit", "--quiet", "-am", "task");
-    const landing = gitIn(worktree, "rev-parse", "HEAD");
     writeFileSync(join(repo(), "lines.txt"), "user\n2\n3\n4\n5\n");
     gitIn(repo(), "add", "lines.txt");
     writeFileSync(join(repo(), "README.md"), "unstaged\n");
 
-    const moved = await moveBranch({ exec: runner.run, cleanup: runner.cleanup, cwd: repo(), branch: "main", commit: landing, before, name: landing });
-
-    expect(moved.exitCode).toBe(CHECKOUT_RESET_EXIT);
-    expect(moved.stdout).toBe("lines.txt\0");
-    for (const named of ["main", repo(), before, "lines.txt"]) expect(moved.output).toContain(named);
-    expect(gitIn(repo(), "rev-parse", "HEAD", "main")).toBe(`${before}\n${before}`);
-    expect(gitIn(repo(), "status", "--porcelain")).toBe("M README.md\nM  lines.txt");
-    expect(readFileSync(join(repo(), "lines.txt"), "utf8")).toBe("user\n2\n3\n4\n5\n");
-    expect(gitIn(repo(), "stash", "list")).toBe("");
-
     const outcome = await mergeTask(input(worktree, task, noGates));
 
+    expect(outcome.result).toMatchObject({ kind: "failed", checkoutCollides: ["lines.txt"] });
     expect(mergeData(outcome)).toMatchObject({ ok: false, commit: null });
     for (const named of [before, repo(), "lines.txt"]) expect(mergeData(outcome).error).toContain(named);
     expect(mergeData(outcome).error).not.toContain("\0");
     expect(gitIn(repo(), "rev-parse", "main")).toBe(before);
+    expect(gitIn(repo(), "status", "--porcelain")).toBe("M README.md\nM  lines.txt");
     expect(gitIn(repo(), "stash", "list")).toBe("");
   });
 
@@ -786,7 +779,6 @@ describe("a commit that reaches the merged branch during its merge", () => {
   }
 
   for (const [name, landing] of [
-    ["a plain landing", {}],
     ["a landing with a render as a child commit", { keepCommits: true, renderFailed: () => undefined }],
     ["a landing with a render folded in", { renderFailed: () => undefined }],
   ] as const) {
@@ -816,19 +808,6 @@ describe("a commit that reaches the merged branch during its merge", () => {
       expect(gitIn(worktree, "log", "-1", "--format=%s")).toBe("late late.txt");
       expect(gitIn(worktree, "rev-parse", "HEAD^")).toBe(gatedCommit!);
       expect(gitIn(worktree, "status", "--porcelain")).toBe("");
-    });
-  }
-
-  for (const [gates, exitCode] of [["passing", 0], ["failing", 1]] as const) {
-    test(`one that arrives during the ${gates} gates of every attempt fails the merge: the target untouched, every commit on its branch`, async () => {
-      const { worktree, merge } = await centralWithGate(`name=$(git rev-parse HEAD).txt; ${commitArrives("$name")}; exit ${exitCode}`);
-      const before = gitIn(repo(), "rev-parse", "main");
-
-      const outcome = await mergeTask(merge);
-
-      expect(mergeData(outcome).ok).toBe(false);
-      expect(gitIn(repo(), "rev-parse", "main")).toBe(before);
-      expect(gitIn(worktree, "log", "--format=%s", `-${MERGE_ATTEMPTS}`).split("\n").every((subject) => subject.startsWith("late "))).toBe(true);
     });
   }
 });
@@ -875,17 +854,17 @@ describe("merges into two target branches", () => {
   }
 });
 
+/** Runs commands, but a wait in the queue lasts until `ahead` ended instead of the poll interval. */
+const waitingFor = (ahead: Promise<unknown>): Exec => async (argv, options) => {
+  if (argv[0] !== "sleep") return runner.run(argv, options);
+  await ahead;
+  return runner.run(["true"], options);
+};
+
 describe("merge queue", () => {
   /** The first merge holds the queue's one slot, a merge after it waits in the queue. */
   const isMerging = () => mergeQueue().isHeld(1);
   const waiting = async () => (await mergeQueue().look()).length;
-  /** Runs commands, but a wait in the queue lasts until `ahead` ended instead of the poll interval. */
-  const waitingFor = (ahead: Promise<MergeOutcome>): Exec => async (argv, options) => {
-    if (argv[0] !== "sleep") return runner.run(argv, options);
-    await ahead;
-    return runner.run(["true"], options);
-  };
-
   test("a second merge waits its turn, then rebases onto the first and runs its gates on top of it", async () => {
     const one = addWorktree("queue-one");
     const two = addWorktree("queue-two");
@@ -930,6 +909,78 @@ describe("merge queue", () => {
     expect(gitIn(repo(), "log", "--format=%s")).toBe("one\nbase");
     expect([await waiting(), await isMerging()]).toEqual([0, false]);
   });
+});
+
+describe("a batch of the merge queue", () => {
+  const gateLog = () => join(scratch, `batch-gates-${caseSerial()}`);
+  /** The files each gate run of `batchConfig` saw, one line per run. */
+  const gateRuns = () => readFileSync(gateLog(), "utf8").trim().split("\n");
+
+  /** Merge gates that log what they see and fail on a tree with `bad.txt`, shared by up to four merges. */
+  function batchConfig(rest: Partial<FactoryConfig> = {}): FactoryConfig {
+    const gate = ["sh", "-c", `echo $(ls) >> ${gateLog()}; test ! -f bad.txt`];
+    return { ...noGates, merge_gates: [gate], render_map: false, merge_batch: 4, ...rest };
+  }
+
+  /** The merge of a new branch holding `files`, committed beforehand when it merges `asIs`. */
+  async function change(name: string, files: Record<string, string>, rest: Partial<MergeInput> = {}): Promise<MergeInput> {
+    const worktree = addWorktree(name);
+    const task = await taskIn(worktree, name);
+    for (const [path, text] of Object.entries(files)) writeFileSync(join(worktree, path), text);
+    if (rest.asIs) {
+      gitIn(worktree, "add", "-A");
+      gitIn(worktree, "commit", "--quiet", "-m", name);
+    }
+    return { ...input(worktree, task, batchConfig()), ...rest };
+  }
+
+  /** Starts `merges` in order behind a held turn, then lets them go: how each ended. */
+  async function runQueued(merges: MergeInput[]): Promise<string[]> {
+    const queue = mergeQueue();
+    const turn = (await queue.holdFree())!;
+    const freed = Promise.withResolvers<void>();
+    const running: Promise<MergeOutcome>[] = [];
+    for (const merge of merges) {
+      running.push(mergeTask({ ...merge, exec: waitingFor(running.at(-1) ?? freed.promise) }));
+      await until(async () => (await queue.look()).length === running.length);
+    }
+    await queue.release(turn);
+    freed.resolve();
+    return (await Promise.all(running)).map(({ result }) => result.kind);
+  }
+
+  test("of landings that write changelog and map and drop acceptance tests each lands on one gate run", async () => {
+    const landing = (name: string) =>
+      change(name, { [`${name}.txt`]: name, [`${name}.acceptance.txt`]: "" }, {
+        config: batchConfig({ render_map: true, changelog: true }),
+        asIs: true,
+        acceptanceTests: [`${name}.acceptance.txt`],
+        renderFailed: (reason) => { throw new Error(reason); },
+        changelog: [{ title: name, text: `- ${name}`, origin: "Factory task" }],
+      });
+
+    expect(await runQueued([await landing("one"), await landing("two"), await landing("three")])).toEqual(["merged", "merged", "merged"]);
+
+    expect(gateRuns()).toHaveLength(1);
+    const landed = gitIn(repo(), "ls-files").split("\n").filter((path) => !path.startsWith(".docs/"));
+    expect(landed).toEqual(["CHANGELOG.md", "README.md", "factory.yaml", "one.txt", "three.txt", "two.txt"]);
+  }, 90_000);
+
+  test("is recorded with its merges and verdict, one of wave landings (full suites) told from one of task merges", async () => {
+    const wave = `wave-${caseSerial()}`;
+    const taskKey = `task-${caseSerial()}`;
+    const waveLanding = (name: string) => change(name, { [`${name}.txt`]: name }, { recordAs: { kind: "landing", wave, plan: null, task: null, taskId: null } });
+    const taskMerge = (name: string, file = `${name}.txt`) => change(name, { [file]: name }, { recordAs: { kind: "merge", wave: null, plan: null, task: taskKey, taskId: null } });
+
+    expect(await runQueued([await waveLanding("one"), await waveLanding("two")])).toEqual(["merged", "merged"]);
+    expect(await runQueued([await taskMerge("three"), await taskMerge("broken", "bad.txt")])).toEqual(["merged", "gate_failed"]);
+
+    const { gates } = await readRunFacts("all");
+    const batches = gates.filter((gate) => gate.kind === "merge_batch" && (gate.wave === wave || gate.task === taskKey));
+    // The rule at `GateFact.merges`.
+    const told = batches.map(({ task, wave, plan, merges, passed }) => ({ isFullSuite: task === null && (wave !== null || plan !== null), merges, passed }));
+    expect(told).toEqual([{ isFullSuite: true, merges: 2, passed: true }, { isFullSuite: false, merges: 2, passed: false }]);
+  }, 90_000);
 });
 
 describe("the cores of mergeTask's gates", () => {

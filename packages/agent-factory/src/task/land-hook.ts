@@ -16,6 +16,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { MERGE_ATTEMPTS } from "merge-queue";
 import { hookTimeoutMs, type FactoryConfig } from "../base/config.ts";
 import { git, isAncestor } from "../base/git.ts";
 import { jobsOf, runJob, startJob, type JobKind } from "../base/job.ts";
@@ -23,7 +24,6 @@ import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { blockingGates } from "./gates.ts";
-import { MERGE_ATTEMPTS } from "./merge.ts";
 import { bringUpstreamIn, gatesOnMerge, upstreamOf, type Upstream } from "./upstream.ts";
 import { errorText, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 

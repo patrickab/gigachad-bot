@@ -82,8 +82,47 @@ export async function factoryPackageDir(exec: Exec, repo: string, commit: string
   return "";
 }
 
-/** The pathspec that narrows a log to the factory's package: none when it is the repository's root. */
-export const packagePathspec = (packageDir: string): string[] => (packageDir === "" ? [] : ["--", packageDir]);
+interface Manifest {
+  name?: string;
+  workspaces?: string[];
+  dependencies?: Record<string, string>;
+}
+
+async function manifestAt(exec: Exec, repo: string, commit: string, dir: string): Promise<Manifest> {
+  const path = dir === "" ? "package.json" : `${dir}/package.json`;
+  return JSON.parse(await git(exec, repo, ["show", `${commit}:${path}`])) as Manifest;
+}
+
+/** The folder of every workspace member of `commit`, by package name. A pattern is a folder or `<folder>/*`. */
+async function workspaceMemberDirs(exec: Exec, repo: string, commit: string): Promise<Map<string, string>> {
+  const patterns = (await manifestAt(exec, repo, commit, "")).workspaces ?? [];
+  const isMember = (dir: string) => patterns.some((pattern) => (pattern.endsWith("/*") ? dirname(dir) === pattern.slice(0, -2) : dir === pattern));
+  const files = nulList(await git(exec, repo, ["ls-tree", "-r", "-z", "--name-only", commit]));
+  const dirs = files.filter((path) => basename(path) === "package.json").map((path) => dirname(path)).filter(isMember);
+  const named = await Promise.all(dirs.map(async (dir) => [(await manifestAt(exec, repo, commit, dir)).name, dir] as const));
+  return new Map(named.flatMap(([name, dir]) => (name === undefined ? [] : [[name, dir]])));
+}
+
+/**
+ * The pathspec that narrows a log to what the factory in `packageDir` runs on, as `commit` declares it: its folder and
+ * those of its `workspace:*` dependencies, and theirs in turn. None when the factory is the repository's root.
+ */
+export async function releasedPathspec(exec: Exec, repo: string, commit: string, packageDir: string): Promise<string[]> {
+  if (packageDir === "") return [];
+  const memberDirs = await workspaceMemberDirs(exec, repo, commit);
+  const dirs = new Set([packageDir]);
+  // A set's iteration also visits what is added during it
+  for (const dir of dirs) {
+    const { dependencies = {} } = await manifestAt(exec, repo, commit, dir);
+    for (const [name, version] of Object.entries(dependencies)) {
+      if (!version.startsWith("workspace:")) continue;
+      const dependencyDir = memberDirs.get(name);
+      if (dependencyDir === undefined) throw new Error(`${commit}: ${dir} depends on ${name}, which is no workspace member`);
+      dirs.add(dependencyDir);
+    }
+  }
+  return ["--", ...dirs];
+}
 
 /**
  * `git merge-tree --write-tree` of `theirs` onto `ours` from `base` (commits or trees): the tree and the conflicting

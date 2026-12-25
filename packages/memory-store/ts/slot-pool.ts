@@ -1,5 +1,7 @@
 /**
- * The one slot queue (contract slot-pool): pi-slots, reading folders and the merge queues are built on it.
+ * The one slot queue (`memory-store/slot-pool`): the factory's pi-slots and reading folders and the merge queues are
+ * built on it.
+ * - Releases share a pool's folders, running at the same time: the layout under `dir` and the marker stay compatible
  * - State under the pool's `dir`: `pool.lock` serialises every choice, `waiting/` holds the queue markers,
  *   `<n>/hold` holds numbered slot n (`holdFree`)
  * - Only the head of the queue chooses, under `pool.lock`; `priority` takers go before every
@@ -13,8 +15,8 @@
  */
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { lockFile, lockHeld, procAlive, procStart, unlockFile, withLock } from "../base/lock.ts";
-import { isBusy } from "../base/util.ts";
+import { lockFile, lockHeld, procAlive, procStart, unlockFile, withLock } from "./lock.ts";
+import { isBusy } from "./util.ts";
 
 /** A taker that waits in the queue, read from its marker. */
 export interface Waiter<Owner> {
@@ -51,23 +53,8 @@ export interface Pool<Owner> {
   isHeld(slot: number): Promise<boolean>;
 }
 
-/** Memory bounds and the size from each on, ascending from 0: a machine gets the size of the last bound it reaches. */
-export type MemoryLadder = readonly { fromBytes: number; size: number }[];
-
 /** An eviction under `pool.lock` may wait for a pi-slot's host to end: SIGTERM, SIGKILL after 10 s, an error after 10 s more. */
 const POOL_LOCK_WAIT_MS = 60_000;
-
-/** The one size rule: `override` (an env value) when a positive integer, else `fallback`. */
-export function poolSize(override: string | undefined, fallback: number): number {
-  const text = override?.trim() ?? "";
-  return /^\d+$/.test(text) && Number(text) > 0 ? Number(text) : fallback;
-}
-
-export function sizeByMemory(memoryBytes: number, ladder: MemoryLadder): number {
-  const reached = ladder.filter((step) => memoryBytes >= step.fromBytes).at(-1);
-  if (reached === undefined) throw new Error(`the memory ladder ${JSON.stringify(ladder)} has no step for ${memoryBytes} bytes`);
-  return reached.size;
-}
 
 /** Takes the pid lock `path` when no live process holds it: whether it was taken. */
 export async function tryHold(path: string): Promise<boolean> {

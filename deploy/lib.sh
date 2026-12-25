@@ -251,7 +251,7 @@ deploy_areas() {
     fi
     while IFS= read -r path; do
         [[ -z $path ]] && continue
-        if [[ $path == packages/agent-factory/* ]]; then
+        if [[ $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
             factory=true
         elif [[ $path == genai-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
             genai_host=true

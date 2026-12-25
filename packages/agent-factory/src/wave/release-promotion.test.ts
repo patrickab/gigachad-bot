@@ -78,6 +78,22 @@ test("promote is refused while a task runs", async () => {
   }
 });
 
+test("release.status is behind after a commit that changes only a workspace package the factory depends on", async () => {
+  const repo = join(caseDir, "monorepo");
+  mkdirSync(repo);
+  git(repo, "init", "--quiet", "-b", "master");
+  const factory = { name: "agent-factory", dependencies: { queue: "workspace:*" } };
+  const files = {
+    "package.json": JSON.stringify({ name: "mono", workspaces: ["packages/*"] }),
+    "packages/agent-factory/package.json": JSON.stringify(factory),
+    "packages/agent-factory/src/release.ts": "",
+    "packages/queue/package.json": JSON.stringify({ name: "queue" }),
+  };
+  makeCurrent(commit(repo, files, "init"));
+  commit(repo, { "packages/queue/index.ts": "export {};\n" }, "fix: the queue");
+  expect(await status(repo)).toMatchObject({ behind: true, ahead: 1, commits: ["fix: the queue"] });
+});
+
 test("a promotion runs in the background, a second one is refused, and master's head becomes current", async () => {
   const repo = factoryRepo();
   const head = git(repo, "rev-parse", "HEAD");

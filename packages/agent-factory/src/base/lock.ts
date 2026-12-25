@@ -17,15 +17,10 @@ import { AGENTS_SLICE, STANDING_SLICE } from "./control-group.ts";
 import { runnerEnv } from "./run.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "./spawn.ts";
 
-export { lockFile, lockHeld, procStart, unlockFile, withLock } from "memory-store";
+export { lockFile, lockHeld, procAlive, procStart, unlockFile, withLock } from "memory-store";
 
 async function lockOwner(pid: number): Promise<string> {
   return `${pid} ${(await procStart(pid)) ?? "0"}\n`;
-}
-
-/** Liveness from `/proc`: the pid runs and its start time is `start`, which a reused pid never repeats. */
-export async function procAlive(pid: number, start: string): Promise<boolean> {
-  return (await procStart(pid)) === start;
 }
 
 /** The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. */
