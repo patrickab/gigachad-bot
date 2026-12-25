@@ -15,12 +15,8 @@ import {
   openThreadBrowser, type BrowserConnection, type BrowserFrame, type BrowserInput, type BrowserPage, type BrowserStatus, type LiveThreadState,
   type ThreadBrowserSession,
 } from "@/lib/client"
-<<<<<<< 4a22df148fcc7fd70e9b649e6435edc86637f824
-import { PanelLauncher, usePanelTabShown } from "@/features/editor/FilePanel"
-=======
 import { isBrowserTool } from "@/lib/domain/threads"
-import { PanelLauncher } from "@/features/editor/FilePanel"
->>>>>>> e2a2b20ec79f34b605b9d29f41151028d5d82932
+import { PanelLauncher, usePanelTabShown } from "@/features/editor/FilePanel"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { BROWSER_TAB_ID, BrowserTab } from "./BrowserPanel"
 

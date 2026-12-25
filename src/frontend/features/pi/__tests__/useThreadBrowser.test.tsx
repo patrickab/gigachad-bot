@@ -93,7 +93,7 @@ it("streams only while the Browser tab is shown in an expanded panel", () => {
 
   fireEvent.click(screen.getByRole("tab", { name: "Other" }))
   expect(fake.openStreams).toBe(0)
-  fireEvent.click(screen.getByRole("button", { name: "Browser" }))
+  fireEvent.click(screen.getByRole("tab", { name: "Browser" }))
   expect(fake.openStreams).toBe(1)
 })
 
