@@ -57,39 +57,39 @@ A small keeper process (`piService.ts`), separate from genai-host, starts the en
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CALL_PATH`](engine/index.ts.md#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:109` |
-| [`EVENTS_PATH`](engine/index.ts.md#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:126` |
-| [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:141-160` |
-| [`EngineSocketData`](engine/index.ts.md#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:135-137` |
+| [`CALL_PATH`](engine/index.ts.md#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:112` |
+| [`EVENTS_PATH`](engine/index.ts.md#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:129` |
+| [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:144-163` |
+| [`EngineSocketData`](engine/index.ts.md#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:138-140` |
 | [`FACTORY_GRANTS_FILE`](engine/factoryGrants.ts.md#interface-FACTORY_GRANTS_FILE) | constant | ×1 | ×1 | The file name of genai-host's record of the factory grants it bound, kept in the tool server's state dir. | `genai-host/src/engine/factoryGrants.ts:39` |
-| [`ROLES_DIRECTORY`](engine/roleDefinition.ts.md#interface-ROLES_DIRECTORY) | constant | ×1 | ×1 | The repository's `roles/` folder. | `genai-host/src/engine/roleDefinition.ts:47` |
-| [`ThreadConfig`](engine/roleDefinition.ts.md#interface-ThreadConfig) | type | ×1 | ×1 | A thread's record in the backend: its role name and deviations. | `genai-host/src/engine/roleDefinition.ts:67` |
-| [`ThreadRecords`](engine/threadSetup.ts.md#interface-ThreadRecords) | type | ×1 | ×1 | The backend's thread records (contract thread-config, internal routes). | `genai-host/src/engine/threadSetup.ts:45-52` |
+| [`ROLES_DIRECTORY`](engine/roleDefinition.ts.md#interface-ROLES_DIRECTORY) | constant | ×1 | ×1 | The repository's `roles/` folder. | `genai-host/src/engine/roleDefinition.ts:50` |
+| [`ThreadConfig`](engine/roleDefinition.ts.md#interface-ThreadConfig) | type | ×1 | ×1 | A thread's record in the backend: its role name and deviations. | `genai-host/src/engine/roleDefinition.ts:70` |
+| [`ThreadRecords`](engine/threadSetup.ts.md#interface-ThreadRecords) | type | ×1 | ×1 | The backend's thread records (contract thread-config, internal routes). | `genai-host/src/engine/threadSetup.ts:46-53` |
 | [`callFactoryCli`](engine/factoryGrants.ts.md#interface-callFactoryCli) | function | ×1 | ×1 | Run `factory &lt;action> '&lt;params>' --call` and answer its `result`. | `genai-host/src/engine/factoryGrants.ts:167-192` |
-| [`configVersionStore`](engine/threadSetup.ts.md#interface-configVersionStore) | function | ×1 | ×1 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `genai-host/src/engine/threadSetup.ts:236-252` |
-| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:190-486` |
+| [`configVersionStore`](engine/threadSetup.ts.md#interface-configVersionStore) | function | ×1 | ×1 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `genai-host/src/engine/threadSetup.ts:237-253` |
+| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:193-484` |
 | [`createFactoryGrants`](engine/factoryGrants.ts.md#interface-createFactoryGrants) | function | ×1 | ×1 | Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one). | `genai-host/src/engine/factoryGrants.ts:83-129` |
-| [`warnWhenSlow`](engine/index.ts.md#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:489-492` |
+| [`warnWhenSlow`](engine/index.ts.md#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:487-490` |
 
-**`CALL_PATH`** · `genai-host/src/engine/index.ts:109` · constant · ×1 files · ×1 uses
+**`CALL_PATH`** · `genai-host/src/engine/index.ts:112` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CALL_PATH
 ```
 
-**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:126` · constant · ×1 files · ×1 uses
+**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:129` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EVENTS_PATH
 ```
 
-**`EngineBridge`** · `genai-host/src/engine/index.ts:141-160` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `genai-host/src/engine/index.ts:144-163` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
 ```
 
-**`EngineSocketData`** · `genai-host/src/engine/index.ts:135-137` · type · ×1 files · ×4 uses
+**`EngineSocketData`** · `genai-host/src/engine/index.ts:138-140` · type · ×1 files · ×4 uses
 
 ```ts
 export type EngineSocketData
@@ -106,7 +106,7 @@ export const FACTORY_GRANTS_FILE
 
 The file name of genai-host's record of the factory grants it bound, kept in the tool server's state dir.
 
-**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:47` · constant · ×1 files · ×1 uses
+**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:50` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ROLES_DIRECTORY
@@ -114,7 +114,7 @@ export const ROLES_DIRECTORY
 
 The repository's `roles/` folder.
 
-**`ThreadConfig`** · `genai-host/src/engine/roleDefinition.ts:67` · type · ×1 files · ×1 uses
+**`ThreadConfig`** · `genai-host/src/engine/roleDefinition.ts:70` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadConfig
@@ -122,7 +122,7 @@ export type ThreadConfig
 
 A thread's record in the backend: its role name and deviations.
 
-**`ThreadRecords`** · `genai-host/src/engine/threadSetup.ts:45-52` · type · ×1 files · ×1 uses
+**`ThreadRecords`** · `genai-host/src/engine/threadSetup.ts:46-53` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadRecords
@@ -138,7 +138,7 @@ export async function callFactoryCli(action: string, params: Record<string, unkn
 
 Run `factory <action> '<params>' --call` and answer its `result`.
 
-**`configVersionStore`** · `genai-host/src/engine/threadSetup.ts:236-252` · function · ×1 files · ×1 uses
+**`configVersionStore`** · `genai-host/src/engine/threadSetup.ts:237-253` · function · ×1 files · ×1 uses
 
 ```ts
 export function configVersionStore(statePath?: string): ConfigVersions
@@ -146,7 +146,7 @@ export function configVersionStore(statePath?: string): ConfigVersions
 
 Versions kept in `statePath`, read on first use and written whole after each change; in memory without one.
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:190-486` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:193-484` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -169,7 +169,7 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
 
 Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one).
 
-**`warnWhenSlow`** · `genai-host/src/engine/index.ts:489-492` · function · ×1 files · ×1 uses
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:487-490` · function · ×1 files · ×1 uses
 
 ```ts
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void

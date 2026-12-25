@@ -2,7 +2,7 @@
 
 Lands a finished plan: merges its branch into the target once its checks pass, or starts a wave to fix what stops it.
 
-A plan's waves merge into a central branch of the plan; this is the step that brings that branch to the repository's target branch. It syncs with the target, has the checks proven, merges, then writes the plan's report and owner notes, tells the supervisor and starts specifications and other plans that waited for the landing. What stops it, such as a conflict or a failing check, becomes a fix wave instead of an error where possible. A landing whose process died after the target moved is finished by the next call.
+A plan's waves merge into a central branch of the plan; this is the step that brings that branch to the repository's target branch. It syncs with the target, has the checks proven, merges, then writes the plan's report and owner notes, tells the supervisor and starts specifications and other plans that waited for the landing. What stops it, such as a conflict or a failing check, becomes a fix wave instead of an error where possible; a conflict in a protected file does not. A landing whose process died after the target moved is finished by the next call.
 
 Consumes:
 - The plan's waves, all of them merged or cancelled, and a merged wave for each of its specifications in this repository
@@ -24,6 +24,8 @@ Invariants:
 - The target is merged into the central branch and never rebased onto: other repositories pin its commits
 - At most three fix waves per plan store; after that a stop fails the landing
 - The fix wave is declared in the current release, the landing itself runs in the caller's
+- The commit a fix wave starts on never holds factory.yaml with markers, since the wave and its task read their settings there: in conflict it is the target's version whole, for uncommitted worktree changes the synced central tip's
+- A conflict in a file that this commit's factory.yaml protects fails the landing before the central branch, its worktree or a ref changes: a fix task could not touch the file
 
 State:
 - `landed` and `landing_failed` events in the plan's log, and the intent file of a landing in progress beside it
@@ -37,12 +39,14 @@ Facts:
 - That owner notes were appended is told by the file's size and time against the stamp in the intent: a hand edit between the crash and the resume reads as appended
 - Waiting landings finish by themselves: when the proof ends it pokes the runner of an ended wave of the plan, which calls again, and a wave runner whose landing met a blocked checkout keeps trying; a `plans.finish` called by hand leaves no such runner behind
 - Uncommitted files of the target's checkout that collide make the landing wait: nothing moves, and the supervisor is told once per central tip
-- A conflict fix moves the central branch to a commit that holds conflict markers, on which the fix task then works
+- A conflict fix moves the central branch to a commit that holds conflict markers, on which the fix task then works; no marker shows a conflict in factory.yaml, so the task's request names the commits of the other versions
 - Declaring a fix wave also records `landing_failed`, so that the plan's end counts as handled
 - A fix wave needs a merged wave to start after; without one a stop fails the landing at once
 - A failed proof is never reused: once no fix wave is left, a new proof runs
 - A failed after-land hook start throws although the plan has landed, and skips its report, card and notes; a failed map render, report or owner notes are only told in the note
 - When the tip is on the target already and no intent stands for it, no report, card or push follows
+- Rendered map files the globs do not match are no reason to fail a conflict
+- Uncommitted worktree changes are checked against protection on a merge computed without the worktree; the sync after its reset takes the same target commit, so the check holds for it
 
 ## Directory
 

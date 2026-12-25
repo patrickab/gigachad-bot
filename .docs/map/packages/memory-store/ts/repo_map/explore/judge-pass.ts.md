@@ -39,11 +39,11 @@ Facts:
 - [`packages/memory-store/ts/repo_map/explore/findings.ts`](findings.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`](recorded-jobs.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/types.ts`](types.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/measure.ts`](../populate/measure.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/pack.ts`](../populate/pack.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/report-block.ts`](../populate/report-block.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/scout-rounds.ts`](../populate/scout-rounds.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/types.ts`](../populate/types.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/measure.ts`](../scouting/measure.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/pack.ts`](../scouting/pack.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/report-block.ts`](../scouting/report-block.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
 - [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
 
 ## Imported by

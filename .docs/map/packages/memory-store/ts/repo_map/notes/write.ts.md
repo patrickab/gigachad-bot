@@ -52,13 +52,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeNote`](#interface-writeNote) | function | ×2 | ×1 | Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. | `packages/memory-store/ts/repo_map/notes/write.ts:33-38` |
-| [`confirmNotes`](#interface-confirmNotes) | function | ×1 | ×0 | Store for each path one confirmation of its note against the content now; answers the entries sorted by path. | `packages/memory-store/ts/repo_map/notes/write.ts:64-83` |
-| [`writeNotes`](#interface-writeNotes) | function | ×1 | ×0 | Store one new version per accepted note; answers one result per element of `write.notes`, in the given order. | `packages/memory-store/ts/repo_map/notes/write.ts:45-61` |
+| [`writeNote`](#interface-writeNote) | function | ×2 | ×1 | Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. | `packages/memory-store/ts/repo_map/notes/write.ts:35-40` |
+| [`confirmNotes`](#interface-confirmNotes) | function | ×1 | ×0 | Store for each path one confirmation of the note this checkout reads against the content now; answers the entries… | `packages/memory-store/ts/repo_map/notes/write.ts:66-85` |
+| [`writeNotes`](#interface-writeNotes) | function | ×1 | ×0 | Store one new version per accepted note; answers one result per element of `write.notes`, in the given order. | `packages/memory-store/ts/repo_map/notes/write.ts:47-63` |
 
 <a id="interface-writeNote"></a>
 
-**`writeNote`** · `packages/memory-store/ts/repo_map/notes/write.ts:33-38` · function · ×2 files · ×1 uses
+**`writeNote`** · `packages/memory-store/ts/repo_map/notes/write.ts:35-40` · function · ×2 files · ×1 uses
 
 ```ts
 export async function writeNote(write: NoteWrite): Promise<FileEntry>
@@ -68,17 +68,17 @@ Store one new version of the note of `write.path`, written against `write.conten
 
 <a id="interface-confirmNotes"></a>
 
-**`confirmNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:64-83` · function · ×1 files · ×0 uses
+**`confirmNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:66-85` · function · ×1 files · ×0 uses
 
 ```ts
 export async function confirmNotes(confirm: NotesConfirm): Promise<FileEntry[]>
 ```
 
-Store for each path one confirmation of its note against the content now; answers the entries sorted by path.
+Store for each path one confirmation of the note this checkout reads against the content now; answers the entries sorted by path.
 
 <a id="interface-writeNotes"></a>
 
-**`writeNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:45-61` · function · ×1 files · ×0 uses
+**`writeNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:47-63` · function · ×1 files · ×0 uses
 
 ```ts
 export async function writeNotes(write: NotesWrite): Promise<NoteWriteResult[]>

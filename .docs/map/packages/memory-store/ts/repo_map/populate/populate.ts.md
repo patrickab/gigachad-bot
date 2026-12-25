@@ -50,11 +50,12 @@ Facts:
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](../explore/workflow-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/fan-out.ts`](fan-out.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/measure.ts`](measure.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/overview-pass.ts`](overview-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/report.ts`](report.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/split.ts`](split.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/types.ts`](types.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/measure.ts`](../scouting/measure.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/split.ts`](../scouting/split.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
 
 ## Imported by
 
@@ -64,15 +65,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EXPLORING_PASSES`](#interface-EXPLORING_PASSES) | constant | ×1 | ×2 | The passes that run only with an exploration, in run order. | `packages/memory-store/ts/repo_map/populate/populate.ts:70` |
-| [`PopulateOptions`](#interface-PopulateOptions) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:72-90` |
-| [`PreflightError`](#interface-PreflightError) | class | ×1 | ×1 | A usage or preflight problem, found before any work started. | `packages/memory-store/ts/repo_map/populate/populate.ts:99` |
-| [`populate`](#interface-populate) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:128-145` |
-| [`PopulateResult`](#interface-PopulateResult) | interface | ×0 | ×0 | report: the text for stdout; isComplete: nothing a scout was asked for is left over (always true for a dry run). | `packages/memory-store/ts/repo_map/populate/populate.ts:93-96` |
+| [`DEFAULT_OVERVIEW_TARGET_TOKENS`](#interface-DEFAULT_OVERVIEW_TARGET_TOKENS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:74` |
+| [`DEFAULT_TARGET_TOKENS`](#interface-DEFAULT_TARGET_TOKENS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:73` |
+| [`EXPLORING_PASSES`](#interface-EXPLORING_PASSES) | constant | ×1 | ×2 | The passes that run only with an exploration, in run order. | `packages/memory-store/ts/repo_map/populate/populate.ts:71` |
+| [`PopulateOptions`](#interface-PopulateOptions) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:76-92` |
+| [`PreflightError`](#interface-PreflightError) | class | ×1 | ×2 | A usage or preflight problem, found before any work started. | `packages/memory-store/ts/repo_map/populate/populate.ts:101` |
+| [`populate`](#interface-populate) | function | ×1 | ×1 | Populate the map of the repository whose worktree has the top level `repositoryDir` (absolute). | `packages/memory-store/ts/repo_map/populate/populate.ts:131-148` |
+| [`PopulateResult`](#interface-PopulateResult) | interface | ×0 | ×0 | report: the text for stdout; isComplete: nothing a scout was asked for is left over (always true for a dry run). | `packages/memory-store/ts/repo_map/populate/populate.ts:95-98` |
+
+<a id="interface-DEFAULT_OVERVIEW_TARGET_TOKENS"></a>
+
+**`DEFAULT_OVERVIEW_TARGET_TOKENS`** · `packages/memory-store/ts/repo_map/populate/populate.ts:74` · constant · ×1 files · ×1 uses
+
+```ts
+export const DEFAULT_OVERVIEW_TARGET_TOKENS
+```
+
+<a id="interface-DEFAULT_TARGET_TOKENS"></a>
+
+**`DEFAULT_TARGET_TOKENS`** · `packages/memory-store/ts/repo_map/populate/populate.ts:73` · constant · ×1 files · ×1 uses
+
+```ts
+export const DEFAULT_TARGET_TOKENS
+```
 
 <a id="interface-EXPLORING_PASSES"></a>
 
-**`EXPLORING_PASSES`** · `packages/memory-store/ts/repo_map/populate/populate.ts:70` · constant · ×1 files · ×2 uses
+**`EXPLORING_PASSES`** · `packages/memory-store/ts/repo_map/populate/populate.ts:71` · constant · ×1 files · ×2 uses
 
 ```ts
 export const EXPLORING_PASSES: readonly PassName[]
@@ -82,7 +101,7 @@ The passes that run only with an exploration, in run order.
 
 <a id="interface-PopulateOptions"></a>
 
-**`PopulateOptions`** · `packages/memory-store/ts/repo_map/populate/populate.ts:72-90` · interface · ×1 files · ×2 uses
+**`PopulateOptions`** · `packages/memory-store/ts/repo_map/populate/populate.ts:76-92` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface PopulateOptions
@@ -90,7 +109,7 @@ export interface PopulateOptions
 
 <a id="interface-PreflightError"></a>
 
-**`PreflightError`** · `packages/memory-store/ts/repo_map/populate/populate.ts:99` · class · ×1 files · ×1 uses
+**`PreflightError`** · `packages/memory-store/ts/repo_map/populate/populate.ts:101` · class · ×1 files · ×2 uses
 
 ```ts
 export class PreflightError extends Error
@@ -100,15 +119,17 @@ A usage or preflight problem, found before any work started.
 
 <a id="interface-populate"></a>
 
-**`populate`** · `packages/memory-store/ts/repo_map/populate/populate.ts:128-145` · function · ×1 files · ×1 uses
+**`populate`** · `packages/memory-store/ts/repo_map/populate/populate.ts:131-148` · function · ×1 files · ×1 uses
 
 ```ts
-export async function populate(options: PopulateOptions): Promise<PopulateResult>
+export async function populate(repositoryDir: string, options: PopulateOptions): Promise<PopulateResult>
 ```
+
+Populate the map of the repository whose worktree has the top level `repositoryDir` (absolute).
 
 <a id="interface-PopulateResult"></a>
 
-**`PopulateResult`** · `packages/memory-store/ts/repo_map/populate/populate.ts:93-96` · interface · ×0 files · ×0 uses
+**`PopulateResult`** · `packages/memory-store/ts/repo_map/populate/populate.ts:95-98` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PopulateResult

@@ -44,12 +44,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecidedForYouList`](#interface-DecidedForYouList) | function | ×1 | ×1 | The entries one line each, the read error above them. | `src/frontend/features/pi/DecidedForYou.tsx:60-79` |
-| [`useDecidedForYou`](#interface-useDecidedForYou) | function | ×1 | ×1 | The decided entries of the session `origin` (recorded ones only when null), read at mount and every `DECIDED_POLL_MS`. | `src/frontend/features/pi/DecidedForYou.tsx:25-57` |
+| [`DecidedForYouList`](#interface-DecidedForYouList) | function | ×1 | ×1 | The entries one line each, the read error above them. | `src/frontend/features/pi/DecidedForYou.tsx:61-80` |
+| [`useDecidedForYou`](#interface-useDecidedForYou) | function | ×1 | ×1 | The decided entries of the session `origin` (recorded ones only when null), read at mount and every `DECIDED_POLL_MS`. | `src/frontend/features/pi/DecidedForYou.tsx:26-58` |
 
 <a id="interface-DecidedForYouList"></a>
 
-**`DecidedForYouList`** · `src/frontend/features/pi/DecidedForYou.tsx:60-79` · function · ×1 files · ×1 uses
+**`DecidedForYouList`** · `src/frontend/features/pi/DecidedForYou.tsx:61-80` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DecidedForYouList({ entries, readError, onOverruled }: {
@@ -64,7 +64,7 @@ The entries one line each, the read error above them.
 
 <a id="interface-useDecidedForYou"></a>
 
-**`useDecidedForYou`** · `src/frontend/features/pi/DecidedForYou.tsx:25-57` · function · ×1 files · ×1 uses
+**`useDecidedForYou`** · `src/frontend/features/pi/DecidedForYou.tsx:26-58` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useDecidedForYou(origin: string | null): {

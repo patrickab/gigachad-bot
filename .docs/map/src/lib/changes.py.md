@@ -48,15 +48,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserScope`](#interface-UserScope) | class | ×11 | ×29 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:25-58` |
-| [`like_prefix`](#interface-like_prefix) | function | ×2 | ×9 | LIKE pattern for descendants of *key* with wildcards escaped. Empty key matches everything. | `src/lib/changes.py:18-21` |
-| [`EVENT_KEYS`](#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/changes.py:15` |
-| [`head_cursor`](#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/changes.py:84-87` |
-| [`latest_changes`](#interface-latest_changes) | function | ×1 | ×1 | Return this user's latest change per resource after `since`, oldest first, keyed by `EVENT_KEYS`. | `src/lib/changes.py:61-81` |
+| [`UserScope`](#interface-UserScope) | class | ×11 | ×29 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:29-63` |
+| [`like_prefix`](#interface-like_prefix) | function | ×2 | ×9 | LIKE pattern for descendants of *key* with wildcards escaped. Empty key matches everything. | `src/lib/changes.py:22-25` |
+| [`EVENT_KEYS`](#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/changes.py:19` |
+| [`head_cursor`](#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/changes.py:89-92` |
+| [`latest_changes`](#interface-latest_changes) | function | ×1 | ×1 | Return this user's latest change per resource after `since`, oldest first, keyed by `EVENT_KEYS`. | `src/lib/changes.py:66-86` |
 
 <a id="interface-UserScope"></a>
 
-**`UserScope`** · `src/lib/changes.py:25-58` · class · ×11 files · ×29 uses
+**`UserScope`** · `src/lib/changes.py:29-63` · class · ×11 files · ×29 uses
 
 ```python
 class UserScope
@@ -66,7 +66,7 @@ One authenticated user (and the device acting for them) over the shared connecti
 
 <a id="interface-like_prefix"></a>
 
-**`like_prefix`** · `src/lib/changes.py:18-21` · function · ×2 files · ×9 uses
+**`like_prefix`** · `src/lib/changes.py:22-25` · function · ×2 files · ×9 uses
 
 ```python
 def like_prefix(key: str) -> str
@@ -76,7 +76,7 @@ LIKE pattern for descendants of *key* with wildcards escaped. Empty key matches 
 
 <a id="interface-EVENT_KEYS"></a>
 
-**`EVENT_KEYS`** · `src/lib/changes.py:15` · constant · ×1 files · ×1 uses
+**`EVENT_KEYS`** · `src/lib/changes.py:19` · constant · ×1 files · ×1 uses
 
 ```python
 EVENT_KEYS
@@ -84,7 +84,7 @@ EVENT_KEYS
 
 <a id="interface-head_cursor"></a>
 
-**`head_cursor`** · `src/lib/changes.py:84-87` · function · ×1 files · ×1 uses
+**`head_cursor`** · `src/lib/changes.py:89-92` · function · ×1 files · ×1 uses
 
 ```python
 def head_cursor(pool: ConnectionPool, user_id: UUID) -> int
@@ -94,7 +94,7 @@ Return this user's highest change sequence, 0 before their first change.
 
 <a id="interface-latest_changes"></a>
 
-**`latest_changes`** · `src/lib/changes.py:61-81` · function · ×1 files · ×1 uses
+**`latest_changes`** · `src/lib/changes.py:66-86` · function · ×1 files · ×1 uses
 
 ```python
 def latest_changes(pool: ConnectionPool, user_id: UUID, since: int) -> list[dict]

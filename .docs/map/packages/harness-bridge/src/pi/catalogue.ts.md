@@ -64,7 +64,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×7 | ×18 | What one session file alone tells. | `packages/harness-bridge/src/pi/catalogue.ts:56-76` |
+| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×7 | ×19 | What one session file alone tells. | `packages/harness-bridge/src/pi/catalogue.ts:56-76` |
 | [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:540-723` |
 | [`CatalogueReadCounts`](#interface-CatalogueReadCounts) | type | ×0 | ×0 | Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. | `packages/harness-bridge/src/pi/catalogue.ts:79` |
 | [`INDEX_WRITE_INTERVAL_MS`](#interface-INDEX_WRITE_INTERVAL_MS) | constant | ×0 | ×0 | How long a change waits for the index write that takes it in, with every other change until then. | `packages/harness-bridge/src/pi/catalogue.ts:115` |
@@ -72,7 +72,7 @@ Facts:
 
 <a id="interface-CatalogueEntry"></a>
 
-**`CatalogueEntry`** · `packages/harness-bridge/src/pi/catalogue.ts:56-76` · type · ×7 files · ×18 uses
+**`CatalogueEntry`** · `packages/harness-bridge/src/pi/catalogue.ts:56-76` · type · ×7 files · ×19 uses
 
 ```ts
 export type CatalogueEntry

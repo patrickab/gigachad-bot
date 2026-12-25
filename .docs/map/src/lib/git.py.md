@@ -52,18 +52,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GitError`](#interface-GitError) | class | ×10 | ×18 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:36-37` |
-| [`git_text`](#interface-git_text) | function | ×6 | ×16 | Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout). | `src/lib/git.py:40-49` |
-| [`git_ok`](#interface-git_ok) | function | ×3 | ×3 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/git.py:52-58` |
+| [`GitError`](#interface-GitError) | class | ×10 | ×19 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:36-37` |
+| [`git_text`](#interface-git_text) | function | ×6 | ×17 | Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout). | `src/lib/git.py:40-49` |
 | [`main_checkout`](#interface-main_checkout) | function | ×3 | ×3 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:61-73` |
 | [`run_git`](#interface-run_git) | function | ×3 | ×5 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment. | `src/lib/git.py:20-33` |
+| [`git_ok`](#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/git.py:52-58` |
 | [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/git.py:17` |
 | [`remembered_main_checkout`](#interface-remembered_main_checkout) | function | ×1 | ×1 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/git.py:80-105` |
 | [`repository_top`](#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/git.py:119-124` |
 
 <a id="interface-GitError"></a>
 
-**`GitError`** · `src/lib/git.py:36-37` · class · ×10 files · ×18 uses
+**`GitError`** · `src/lib/git.py:36-37` · class · ×10 files · ×19 uses
 
 ```python
 class GitError(RuntimeError)
@@ -73,7 +73,7 @@ A git command failed, with git's own message (or the timeout/OS error).
 
 <a id="interface-git_text"></a>
 
-**`git_text`** · `src/lib/git.py:40-49` · function · ×6 files · ×16 uses
+**`git_text`** · `src/lib/git.py:40-49` · function · ×6 files · ×17 uses
 
 ```python
 def git_text(
@@ -82,16 +82,6 @@ def git_text(
 ```
 
 Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout).
-
-<a id="interface-git_ok"></a>
-
-**`git_ok`** · `src/lib/git.py:52-58` · function · ×3 files · ×3 uses
-
-```python
-def git_ok(directory: Path, *args: str) -> bool
-```
-
-Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe.
 
 <a id="interface-main_checkout"></a>
 
@@ -122,6 +112,16 @@ def run_git(
 ```
 
 Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment.
+
+<a id="interface-git_ok"></a>
+
+**`git_ok`** · `src/lib/git.py:52-58` · function · ×2 files · ×2 uses
+
+```python
+def git_ok(directory: Path, *args: str) -> bool
+```
+
+Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe.
 
 <a id="interface-DEFAULT_TIMEOUT_SECONDS"></a>
 

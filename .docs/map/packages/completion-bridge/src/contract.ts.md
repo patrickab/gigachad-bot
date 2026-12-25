@@ -40,7 +40,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CompletionError`](#interface-CompletionError) | class | ×6 | ×11 | An upstream or request failure with a known HTTP status; any other error is an internal failure. | `packages/completion-bridge/src/contract.ts:152-161` |
+| [`CompletionError`](#interface-CompletionError) | class | ×6 | ×12 | An upstream or request failure with a known HTTP status; any other error is an internal failure. | `packages/completion-bridge/src/contract.ts:152-161` |
 | [`Completer`](#interface-Completer) | interface | ×3 | ×3 | Runs completions. Every adapter is one. | `packages/completion-bridge/src/contract.ts:121-131` |
 | [`CompletionChunk`](#interface-CompletionChunk) | type | ×3 | ×13 |  | `packages/completion-bridge/src/contract.ts:92-109` |
 | [`CompletionRequest`](#interface-CompletionRequest) | type | ×3 | ×6 |  | `packages/completion-bridge/src/contract.ts:47-58` |
@@ -65,7 +65,7 @@ Facts:
 
 <a id="interface-CompletionError"></a>
 
-**`CompletionError`** · `packages/completion-bridge/src/contract.ts:152-161` · class · ×6 files · ×11 uses
+**`CompletionError`** · `packages/completion-bridge/src/contract.ts:152-161` · class · ×6 files · ×12 uses
 
 ```ts
 export class CompletionError extends Error

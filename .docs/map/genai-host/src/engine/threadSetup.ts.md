@@ -52,17 +52,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadRecords`](#interface-ThreadRecords) | type | ×2 | ×2 | The backend's thread records (contract thread-config, internal routes). | `genai-host/src/engine/threadSetup.ts:45-52` |
-| [`configVersionStore`](#interface-configVersionStore) | function | ×2 | ×2 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `genai-host/src/engine/threadSetup.ts:236-252` |
-| [`ConfigVersions`](#interface-ConfigVersions) | type | ×1 | ×1 | The config version each thread last applied. | `genai-host/src/engine/threadSetup.ts:55-59` |
-| [`ThreadSetup`](#interface-ThreadSetup) | type | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:73-76` |
-| [`createThreadSetup`](#interface-createThreadSetup) | function | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:89-116` |
-| [`runnableThinking`](#interface-runnableThinking) | function | ×1 | ×1 | The thinking level to ask of the engine in place of `thinking` while `pinnedModel` is set. | `genai-host/src/engine/threadSetup.ts:219-233` |
-| [`ThreadSetupOptions`](#interface-ThreadSetupOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/threadSetup.ts:61-71` |
+| [`ThreadRecords`](#interface-ThreadRecords) | type | ×2 | ×2 | The backend's thread records (contract thread-config, internal routes). | `genai-host/src/engine/threadSetup.ts:46-53` |
+| [`configVersionStore`](#interface-configVersionStore) | function | ×2 | ×2 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `genai-host/src/engine/threadSetup.ts:237-253` |
+| [`ConfigVersions`](#interface-ConfigVersions) | type | ×1 | ×1 | The config version each thread last applied. | `genai-host/src/engine/threadSetup.ts:56-60` |
+| [`ThreadSetup`](#interface-ThreadSetup) | type | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:74-77` |
+| [`createThreadSetup`](#interface-createThreadSetup) | function | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:90-117` |
+| [`runnableThinking`](#interface-runnableThinking) | function | ×1 | ×1 | The thinking level to ask of the engine in place of `thinking` while `pinnedModel` is set. | `genai-host/src/engine/threadSetup.ts:220-234` |
+| [`ThreadSetupOptions`](#interface-ThreadSetupOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/threadSetup.ts:62-72` |
 
 <a id="interface-ThreadRecords"></a>
 
-**`ThreadRecords`** · `genai-host/src/engine/threadSetup.ts:45-52` · type · ×2 files · ×2 uses
+**`ThreadRecords`** · `genai-host/src/engine/threadSetup.ts:46-53` · type · ×2 files · ×2 uses
 
 ```ts
 export type ThreadRecords
@@ -72,7 +72,7 @@ The backend's thread records (contract thread-config, internal routes).
 
 <a id="interface-configVersionStore"></a>
 
-**`configVersionStore`** · `genai-host/src/engine/threadSetup.ts:236-252` · function · ×2 files · ×2 uses
+**`configVersionStore`** · `genai-host/src/engine/threadSetup.ts:237-253` · function · ×2 files · ×2 uses
 
 ```ts
 export function configVersionStore(statePath?: string): ConfigVersions
@@ -82,7 +82,7 @@ Versions kept in `statePath`, read on first use and written whole after each cha
 
 <a id="interface-ConfigVersions"></a>
 
-**`ConfigVersions`** · `genai-host/src/engine/threadSetup.ts:55-59` · type · ×1 files · ×1 uses
+**`ConfigVersions`** · `genai-host/src/engine/threadSetup.ts:56-60` · type · ×1 files · ×1 uses
 
 ```ts
 export type ConfigVersions
@@ -92,7 +92,7 @@ The config version each thread last applied.
 
 <a id="interface-ThreadSetup"></a>
 
-**`ThreadSetup`** · `genai-host/src/engine/threadSetup.ts:73-76` · type · ×1 files · ×1 uses
+**`ThreadSetup`** · `genai-host/src/engine/threadSetup.ts:74-77` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadSetup
@@ -100,7 +100,7 @@ export type ThreadSetup
 
 <a id="interface-createThreadSetup"></a>
 
-**`createThreadSetup`** · `genai-host/src/engine/threadSetup.ts:89-116` · function · ×1 files · ×1 uses
+**`createThreadSetup`** · `genai-host/src/engine/threadSetup.ts:90-117` · function · ×1 files · ×1 uses
 
 ```ts
 export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup
@@ -108,7 +108,7 @@ export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup
 
 <a id="interface-runnableThinking"></a>
 
-**`runnableThinking`** · `genai-host/src/engine/threadSetup.ts:219-233` · function · ×1 files · ×1 uses
+**`runnableThinking`** · `genai-host/src/engine/threadSetup.ts:220-234` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runnableThinking(
@@ -125,7 +125,7 @@ The thinking level to ask of the engine in place of `thinking` while `pinnedMode
 
 <a id="interface-ThreadSetupOptions"></a>
 
-**`ThreadSetupOptions`** · `genai-host/src/engine/threadSetup.ts:61-71` · type · ×0 files · ×0 uses
+**`ThreadSetupOptions`** · `genai-host/src/engine/threadSetup.ts:62-72` · type · ×0 files · ×0 uses
 
 ```ts
 export type ThreadSetupOptions

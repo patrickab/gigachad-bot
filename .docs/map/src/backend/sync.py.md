@@ -35,15 +35,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_change_broker`](#interface-get_change_broker) | function | ×3 | ×4 | Return the process-wide broker shared by every SSE subscriber. | `src/backend/sync.py:137-139` |
-| [`CHANNEL`](#interface-CHANNEL) | constant | ×0 | ×0 |  | `src/backend/sync.py:22` |
-| [`ChangeBroker`](#interface-ChangeBroker) | class | ×0 | ×0 | Owns the LISTEN connection and the per-user subscriber queues. | `src/backend/sync.py:46-131` |
-| [`QUEUE_MAXSIZE`](#interface-QUEUE_MAXSIZE) | constant | ×0 | ×0 |  | `src/backend/sync.py:26` |
-| [`logger`](#interface-logger) | constant | ×0 | ×0 |  | `src/backend/sync.py:32` |
+| [`get_change_broker`](#interface-get_change_broker) | function | ×3 | ×4 | Return the process-wide broker shared by every SSE subscriber. | `src/backend/sync.py:139-141` |
+| [`CHANNEL`](#interface-CHANNEL) | constant | ×0 | ×0 |  | `src/backend/sync.py:24` |
+| [`ChangeBroker`](#interface-ChangeBroker) | class | ×0 | ×0 | Owns the LISTEN connection and the per-user subscriber queues. | `src/backend/sync.py:48-133` |
+| [`QUEUE_MAXSIZE`](#interface-QUEUE_MAXSIZE) | constant | ×0 | ×0 |  | `src/backend/sync.py:28` |
+| [`logger`](#interface-logger) | constant | ×0 | ×0 |  | `src/backend/sync.py:34` |
 
 <a id="interface-get_change_broker"></a>
 
-**`get_change_broker`** · `src/backend/sync.py:137-139` · function · ×3 files · ×4 uses
+**`get_change_broker`** · `src/backend/sync.py:139-141` · function · ×3 files · ×4 uses
 
 ```python
 def get_change_broker() -> ChangeBroker
@@ -53,7 +53,7 @@ Return the process-wide broker shared by every SSE subscriber.
 
 <a id="interface-CHANNEL"></a>
 
-**`CHANNEL`** · `src/backend/sync.py:22` · constant · ×0 files · ×0 uses
+**`CHANNEL`** · `src/backend/sync.py:24` · constant · ×0 files · ×0 uses
 
 ```python
 CHANNEL
@@ -61,7 +61,7 @@ CHANNEL
 
 <a id="interface-ChangeBroker"></a>
 
-**`ChangeBroker`** · `src/backend/sync.py:46-131` · class · ×0 files · ×0 uses
+**`ChangeBroker`** · `src/backend/sync.py:48-133` · class · ×0 files · ×0 uses
 
 ```python
 class ChangeBroker
@@ -71,7 +71,7 @@ Owns the LISTEN connection and the per-user subscriber queues.
 
 <a id="interface-QUEUE_MAXSIZE"></a>
 
-**`QUEUE_MAXSIZE`** · `src/backend/sync.py:26` · constant · ×0 files · ×0 uses
+**`QUEUE_MAXSIZE`** · `src/backend/sync.py:28` · constant · ×0 files · ×0 uses
 
 ```python
 QUEUE_MAXSIZE
@@ -79,7 +79,7 @@ QUEUE_MAXSIZE
 
 <a id="interface-logger"></a>
 
-**`logger`** · `src/backend/sync.py:32` · constant · ×0 files · ×0 uses
+**`logger`** · `src/backend/sync.py:34` · constant · ×0 files · ×0 uses
 
 ```python
 logger

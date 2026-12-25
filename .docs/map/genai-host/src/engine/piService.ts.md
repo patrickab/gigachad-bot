@@ -34,20 +34,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`KeeperOptions`](#interface-KeeperOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piService.ts:22-29` |
-| [`keepServiceUp`](#interface-keepServiceUp) | function | ×0 | ×0 | Connects afresh every round, for as long as `pause` resolves: a failed connect only waits for the next round. | `genai-host/src/engine/piService.ts:39-49` |
+| [`KeeperOptions`](#interface-KeeperOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piService.ts:28-35` |
+| [`connectToCurrentService`](#interface-connectToCurrentService) | function | ×0 | ×0 | Reaches the service, starting it or, while this process's sources are those on disk, replacing an idle one of others. | `genai-host/src/engine/piService.ts:49-51` |
+| [`keepServiceUp`](#interface-keepServiceUp) | function | ×0 | ×0 | Connects afresh every round, for as long as `pause` resolves: a failed connect only waits for the next round. | `genai-host/src/engine/piService.ts:54-64` |
 
 <a id="interface-KeeperOptions"></a>
 
-**`KeeperOptions`** · `genai-host/src/engine/piService.ts:22-29` · type · ×0 files · ×0 uses
+**`KeeperOptions`** · `genai-host/src/engine/piService.ts:28-35` · type · ×0 files · ×0 uses
 
 ```ts
 export type KeeperOptions
 ```
 
+<a id="interface-connectToCurrentService"></a>
+
+**`connectToCurrentService`** · `genai-host/src/engine/piService.ts:49-51` · function · ×0 files · ×0 uses
+
+```ts
+export function connectToCurrentService(options: ConnectOptions = {}): Promise<Engine>
+```
+
+Reaches the service, starting it or, while this process's sources are those on disk, replacing an idle one of others.
+
 <a id="interface-keepServiceUp"></a>
 
-**`keepServiceUp`** · `genai-host/src/engine/piService.ts:39-49` · function · ×0 files · ×0 uses
+**`keepServiceUp`** · `genai-host/src/engine/piService.ts:54-64` · function · ×0 files · ×0 uses
 
 ```ts
 export async function keepServiceUp({ connect, pause, reportReady }: KeeperOptions): Promise<never>

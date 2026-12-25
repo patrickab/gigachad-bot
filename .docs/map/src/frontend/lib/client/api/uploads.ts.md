@@ -39,8 +39,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`mediaSource`](#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:60-63` |
 | [`uploadFile`](#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:81-88` |
-| [`parseFiles`](#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:95-99` |
-| [`deleteAttachment`](#interface-deleteAttachment) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/uploads.ts:101-105` |
+| [`parseFiles`](#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:96-100` |
+| [`deleteAttachment`](#interface-deleteAttachment) | function | ×1 | ×3 |  | `src/frontend/lib/client/api/uploads.ts:102-106` |
 | [`keepLocalFile`](#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:43-52` |
 | [`localFile`](#interface-localFile) | function | ×1 | ×1 | The file this page uploaded as the attachment at `url`, none when it is not kept. | `src/frontend/lib/client/api/uploads.ts:55-57` |
 | [`objectUrlOf`](#interface-objectUrlOf) | function | ×1 | ×1 | The `blob:` URL of `file`, the same one on every call until `releaseObjectUrl`. | `src/frontend/lib/client/api/uploads.ts:26-32` |
@@ -66,7 +66,7 @@ export async function uploadFile(chatId: string, file: File, slug: string | null
 
 <a id="interface-parseFiles"></a>
 
-**`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:95-99` · function · ×2 files · ×2 uses
+**`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:96-100` · function · ×2 files · ×2 uses
 
 ```ts
 export async function parseFiles(chatId: string, filenames: string[], slug: string | null = null): Promise<ParsedAttachment[]>
@@ -74,7 +74,7 @@ export async function parseFiles(chatId: string, filenames: string[], slug: stri
 
 <a id="interface-deleteAttachment"></a>
 
-**`deleteAttachment`** · `src/frontend/lib/client/api/uploads.ts:101-105` · function · ×1 files · ×1 uses
+**`deleteAttachment`** · `src/frontend/lib/client/api/uploads.ts:102-106` · function · ×1 files · ×3 uses
 
 ```ts
 export async function deleteAttachment(chatId: string, filename: string, slug: string | null = null): Promise<void>

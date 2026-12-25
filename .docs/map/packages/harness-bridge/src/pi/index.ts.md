@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`connectPi`](#interface-connectPi) | function | ×0 | ×0 | Rejects `invalid_input` for an agent dir that is no directory, a state dir inside its `sessions/` or an empty… | `packages/harness-bridge/src/pi/index.ts:23-49` |
+| [`connectPi`](#interface-connectPi) | function | ×0 | ×0 | Rejects `invalid_input` for an agent dir that is no directory, a state dir inside its `sessions/` or an empty… | `packages/harness-bridge/src/pi/index.ts:25-60` |
 
 <a id="interface-connectPi"></a>
 
-**`connectPi`** · `packages/harness-bridge/src/pi/index.ts:23-49` · function · ×0 files · ×0 uses
+**`connectPi`** · `packages/harness-bridge/src/pi/index.ts:25-60` · function · ×0 files · ×0 uses
 
 ```ts
 export async function connectPi(
@@ -57,6 +57,14 @@ export async function connectPi(
      * starts, and use an older one as it is. Default: start and replace.
      */
     runningServiceOnly?: RunningServiceOnly;
+    /**
+     * Replace an idle service started from other sources than this process, but nothing once this process's sources
+     * changed on disk: a process started after the change replaces the service then. Set it in one client of a state
+     * dir only (clients of different checkouts would replace each other's service in turns) and connect with it right
+     * at the process's start, when its own sources are recorded. Default: false. Without effect beside
+     * `runningServiceOnly`.
+     */
+    replaceOutdatedSources?: boolean;
   } = {},
 ): Promise<Engine>
 ```

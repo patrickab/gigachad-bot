@@ -2,7 +2,7 @@
 
 Makes tests start faster by loading a few large libraries only when one of their functions is called
 
-Loading the Pi coding agent's library takes 0.4 s of CPU time, and Pi's terminal, model and JSON schema libraries about a third of what is left of a background process's start; most such processes call none of them. This file is preloaded into each test run and each bun process a test starts, and stands in for the libraries until the first use.
+Loading the Pi coding agent's library takes 0.4 s of CPU time, and Pi's terminal library and the JSON schema validator add to a background process's start; most such processes call none of them. This file is preloaded into each test run and each bun process a test starts, and stands in for the libraries until the first use.
 
 Consumes:
 - The installed Pi libraries and the schema validator of the MCP SDK
