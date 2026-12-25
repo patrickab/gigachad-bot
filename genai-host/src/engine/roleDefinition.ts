@@ -20,6 +20,9 @@
  *   read anew at every call (a missing path is skipped, any other read failure fails `invalid_input`)
  * - The plugin tools (`../tools/plugins.ts`) are left out unless the workspace's project has a plugin; with one, the
  *   version says so, so the first plugin reaches a running thread with its next turn
+ * - The version covers the place and role files, the deviations, that plugin suffix, and a hash of the copied agent dir
+ *   files (path and content) and of the expanded skills' paths, whatever order they are listed in on disk. Not covered:
+ *   the content of skills, context files and extensions
  * - One grant per server of the resolved `serverTools`, issued last so no earlier failure leaks one: the factory grant
  *   first (the CLI call may fail), then the gigachad one; their MCP entries follow the layers' own `mcpServers`,
  *   gigachad's first. The caller binds them to the new session or revokes them. No `serverTools.factory`, no CLI call
@@ -90,7 +93,7 @@ export async function resolveThreadPlace(
   const threadDeviations = { ...deviations, role: roleFilePath(roleName, options.rolesDirectory) } as ThreadDeviations;
   try {
     const place = await resolvePlace(workspace, threadDeviations, { globalFile: options.globalPlaceFile });
-    return await withPluginTools(place, workspace, options);
+    return await withPluginTools(await withFilesInVersion(place), workspace, options);
   } catch (error) {
     if (error instanceof PlaceError || error instanceof RoleError) throw new EngineError("invalid_input", error.message);
     throw error;
@@ -124,6 +127,16 @@ function isHiddenTools(hide: unknown): boolean {
   const tools = hide.tools;
   const isToolList = tools === undefined || (Array.isArray(tools) && tools.every((tool) => typeof tool === "string"));
   return hasOnlyTools && isToolList;
+}
+
+/** `place` with a version that also changes with the agent dir files it copies and the skills its folders hold. */
+async function withFilesInVersion(place: ResolvedPlace): Promise<ResolvedPlace> {
+  const { extras, skills } = place.definition;
+  const copiedFiles = Object.entries(await agentDirFiles(agentDirCopies(extras)));
+  const sortedFiles = copiedFiles.toSorted(([first], [second]) => (first < second ? -1 : 1));
+  const sortedSkillPaths = (await expandedSkills(skills)).map((skill) => skill.path).toSorted();
+  const filesHash = new Bun.CryptoHasher("sha256").update(JSON.stringify([sortedFiles, sortedSkillPaths])).digest("hex");
+  return { ...place, version: `${place.version}+files:${filesHash}` as ResolvedPlace["version"] };
 }
 
 /** `place` without the plugin tools unless the project of `workspace` has a plugin, which its version then names. */
@@ -217,12 +230,17 @@ function gigachadServerTools(place: ResolvedPlace, toolServer: ToolServer | unde
 /** `extras` as the harness receives them: `extensions` absolute, `agentDirCopies` replaced by `agentDirFiles`. */
 async function resolvedExtras(extras: Json, place: ResolvedPlace): Promise<Json> {
   if (!isRecord(extras)) return extras;
-  const { agentDirCopies, ...otherExtras } = extras;
+  const { agentDirCopies: copies, ...otherExtras } = extras;
   const resolved: { [key: string]: Json } = { ...(otherExtras as { [key: string]: Json }) };
   if (Array.isArray(extras.extensions)) resolved.extensions = absoluteExtensions(extras.extensions, place);
-  // The place file reader has checked that every entry is a relative path inside the agent dir
-  if (Array.isArray(agentDirCopies)) resolved.agentDirFiles = await agentDirFiles(agentDirCopies as string[]);
+  if (Array.isArray(copies)) resolved.agentDirFiles = await agentDirFiles(agentDirCopies(extras));
   return resolved;
+}
+
+/** The `agentDirCopies` of `extras`; the place file reader has checked that each is a relative path inside the agent dir. */
+function agentDirCopies(extras: Json | undefined): readonly string[] {
+  const hasCopies = isRecord(extras) && Array.isArray(extras.agentDirCopies);
+  return hasCopies ? (extras.agentDirCopies as string[]) : [];
 }
 
 /** Each extension path absolute: a relative one against the folder of the layer that listed it. */

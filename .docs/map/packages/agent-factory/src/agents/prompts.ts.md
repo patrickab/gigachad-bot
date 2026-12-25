@@ -45,7 +45,7 @@ Facts:
 | [`ROLES_DIR`](#interface-ROLES_DIR) | constant | ×2 | ×2 | The read-only roles' role files (harness-bridge's role file format) and the files they load as context. | `packages/agent-factory/src/agents/prompts.ts:16` |
 | [`SCOUT_MEMORY_SECTION`](#interface-SCOUT_MEMORY_SECTION) | constant | ×2 | ×2 | The report's last section, appended by the scout runner from its written log, never asked of the model. | `packages/agent-factory/src/agents/prompts.ts:135` |
 | [`CODER_REQUEST_LINE`](#interface-CODER_REQUEST_LINE) | constant | ×1 | ×1 | The line every coder's first message ends with. | `packages/agent-factory/src/agents/prompts.ts:124` |
-| [`MAP_READ_LINE`](#interface-MAP_READ_LINE) | constant | ×1 | ×6 | The line every role's map parts carry. | `packages/agent-factory/src/agents/prompts.ts:121` |
+| [`MAP_READ_LINE`](#interface-MAP_READ_LINE) | constant | ×1 | ×4 | The line every role's map parts carry. | `packages/agent-factory/src/agents/prompts.ts:121` |
 | [`PROMPT_ARCHITECT`](#interface-PROMPT_ARCHITECT) | constant | ×1 | ×1 | The architect (src/plan/architect.ts; owner decision 2026-12-01: tier big, thinking medium, its inputs injected into… | `packages/agent-factory/src/agents/prompts.ts:100` |
 | [`PROMPT_CODER`](#interface-PROMPT_CODER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/agents/prompts.ts:74-85` |
 | [`PROMPT_COMMITTER`](#interface-PROMPT_COMMITTER) | constant | ×1 | ×1 | The commit-message writer's role (`task/commit-writer.ts`). | `packages/agent-factory/src/agents/prompts.ts:103` |
@@ -93,7 +93,7 @@ The line every coder's first message ends with.
 
 <a id="interface-MAP_READ_LINE"></a>
 
-**`MAP_READ_LINE`** · `packages/agent-factory/src/agents/prompts.ts:121` · constant · ×1 files · ×6 uses
+**`MAP_READ_LINE`** · `packages/agent-factory/src/agents/prompts.ts:121` · constant · ×1 files · ×4 uses
 
 ```ts
 export const MAP_READ_LINE

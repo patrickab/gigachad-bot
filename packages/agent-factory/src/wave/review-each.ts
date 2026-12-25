@@ -17,6 +17,8 @@
  *   the prompt carries earlier verdicts and findings as text (`earlierVerdictLines`) and the contracts in full, and
  *   the thread answers with its handoff (`verdictEnding`)
  * - A review the runner's stop cut short records nothing
+ * - A review that failed is recorded but judged nothing (`judgedReviews`): the next one reads the change since the last
+ *   verdict, the whole change without one, and no later prompt names the failed one
  * - Each run is in a reading folder at the reviewed commit (detached) with the wave's `.deps` links, released
  *   after the run
  * - A task review starts no preview and records no UI checks; the final review (the fit pass) of a wave whose change
@@ -51,7 +53,7 @@ import { approvedFrom, type StateData, type Task, followUpMessages, type GateDat
 import { tasksWithIds, taskLogPath, type TaskRecord } from "../task/tasks.ts";
 import { errorText, isBusy, NO_USAGE, oneLine } from "../base/util.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
-import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
+import { resolveSettings, roleTier } from "../base/settings.ts";
 import type { NewWaveEvent, WaveFold, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
 import { waveReviewsDir, appendWaveEvents, readWave, waveSlotDependencies } from "./wave-store.ts";
 import { stackOf, type TaskStates } from "./wave-tasks.ts";
@@ -102,6 +104,11 @@ async function contractsSection(fold: WaveFold, sessionHash: string | null): Pro
   return { lines: ["", "## The wave's contracts (they win over the request)", "", blocks.join("\n")], hash };
 }
 
+/** The reviews that ended with a verdict: a later review builds on these only. */
+function judgedReviews<Review extends { verdict: string }>(reviews: readonly Review[]): Review[] {
+  return reviews.filter((review) => review.verdict !== "failed");
+}
+
 type EarlierVerdict = { label: string; verdict: string; findings: readonly Finding[] };
 
 /**
@@ -117,13 +124,13 @@ function earlierVerdictLines(reviews: readonly EarlierVerdict[]): string[] {
   ])];
 }
 
-/** The fit pass's earlier reviews: each started task's last verdict, then the wave's earlier fit rounds. */
+/** The fit pass's earlier verdicts: each started task's last one, then those of the wave's earlier fit rounds. */
 function fitHistory(fold: WaveFold): EarlierVerdict[] {
   const lastPerTask = fold.tasks.filter((task) => task.started).flatMap((task) => {
-    const last = fold.taskReviews.filter((review) => review.key === task.key).at(-1);
+    const last = judgedReviews(fold.taskReviews).findLast((review) => review.key === task.key);
     return last === undefined ? [] : [{ label: `Task ${task.key}, round ${last.round}`, ...last }];
   });
-  const fitRounds = fold.reviews.map((review) => ({ label: `Wave review round ${review.round}`, ...review }));
+  const fitRounds = judgedReviews(fold.reviews).map((review) => ({ label: `Wave review round ${review.round}`, ...review }));
   return [...lastPerTask, ...fitRounds];
 }
 
@@ -147,8 +154,8 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
   const values: Record<string, string> = { FACTORY_REVIEW_WAVE: fold.id };
   if (taskId !== null) values.FACTORY_REVIEW_TASK = taskId;
   if (fold.plan !== null) values.FACTORY_REVIEW_PLAN = fold.plan;
-  // DECISION GATE: Wave reviewer tier: factory, the repo's `reviewer` role tier at each resume; no thinking level (Pi default)
-  const settings = resolveSettings([await loadSettings(fold.repo)]);
+  // DECISION GATE: Wave reviewer tier and model: factory, the `reviewer` role tier of the settings stored with the wave; no thinking level (Pi default)
+  const settings = resolveSettings([fold.overrides]);
   const tier = roleTier(settings, "reviewer");
   const agent = { tier, model: settings.models[tier], thinking: null };
   const { diff, changed, diffName, base } = review;
@@ -200,7 +207,7 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   const { entries, commit, base, tree } = await taskChange(fold, record, exec);
   if (!spec.review) return { kind: "task_pass", key, taskId: record.id, round, tree, base };
   const change = await changeId(exec, fold.repo, base, tree);
-  const reviews = fold.taskReviews.filter((review) => review.taskId === record.id && review.round < round);
+  const reviews = judgedReviews(fold.taskReviews).filter((review) => review.taskId === record.id && review.round < round);
   const approved = reviews.find((review) => review.verdict === "approved" && review.change === change);
   if (approved !== undefined) {
     deps.log(`task ${key} round ${round}: its change is the one approved in round ${approved.round}`);

@@ -17,7 +17,8 @@
  *   declaration
  * - Its goal names each dependency's `.deps/` path, commit and pushed ref (`waveGoal`), rendered from the wave's fixed
  *   dependencies alike at declaration and update so an unchanged plan updates none; the central branch of the
- *   dependency's plan is pushed to its repository's upstream once per commit (`pushedPlanCentral`)
+ *   dependency's plan is pushed to its repository's upstream once per commit, a refused push again by the next run
+ *   (`pushedPlanCentral`)
  * - A plan stuck with specifications no wave can start for, and nothing running, notes the supervisor once per stuck
  *   state on its most recently ended wave (`noteStuckPlan`)
  * - A store it creates records its spec inputs (contract run-facts `PlanSpecInputs`); a failure to measure them is a
@@ -229,16 +230,18 @@ function crossRepoDependencyMarkdown(dependency: ApprovedSpecification, commit: 
 
 /**
  * Pushes `plan`'s central branch at `commit` to its repository's upstream once (`pushPlanCentral`), with that branch's
- * factory.yaml; answers its outcome, kept in the plan store so every later goal render reads it instead of pushing again.
+ * factory.yaml; answers its outcome's line, kept in the plan store so every later goal render reads it instead of pushing
+ * again. A refused push is not kept: the next render tries again.
  */
 async function pushedPlanCentral(plan: PlanState, commit: string): Promise<string> {
   const kept = join(runDir(plan.plan), "pushes", commit);
-  const outcome = await ifMissing(readFile(kept, "utf8"), null);
-  if (outcome !== null) return outcome;
+  const keptLine = await ifMissing(readFile(kept, "utf8"), null);
+  if (keptLine !== null) return keptLine;
   const { config } = await loadTaskFiles(runCommand, plan.repo, plan.branch);
   const pushed = await pushPlanCentral(plan.repo, plan.branch, plan.target, commit, config);
-  await writeAtomic(kept, pushed);
-  return pushed;
+  const isRefused = pushed.error !== null;
+  if (!isRefused) await writeAtomic(kept, pushed.line);
+  return pushed.line;
 }
 
 /**

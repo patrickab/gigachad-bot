@@ -89,7 +89,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×63 | ×204 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×39 | ×63 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
+| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×39 | ×64 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×28 | ×35 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×21 | ×26 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:26-28` |
 | [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×18 | ×34 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
@@ -147,6 +147,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`MAX_ZOOM`](components/diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:11` |
 | [`MIN_ZOOM`](components/diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×2 | ×2 | The zoom range at a host scale of 1; ReactFlow's minZoom and maxZoom are these times `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:10` |
 | [`NO_TOP_BAR_FIT`](components/ui/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×2 | ×5 |  | `src/frontend/components/ui/TopBarFit.tsx:18` |
+| [`PassageComments`](components/content/PassageComments.tsx.md#interface-PassageComments) | function | ×2 | ×2 | The bubble at a selected passage and the card it opens: Enter comments, Ctrl+Enter asks. Remount it (`key`) for another… | `src/frontend/components/content/PassageComments.tsx:49-56` |
 | [`PdfPageBox`](components/content/PdfViewer.tsx.md#interface-PdfPageBox) | type | ×2 | ×2 | Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last. | `src/frontend/components/content/PdfViewer.tsx:36` |
 | [`PdfReveal`](components/content/PdfViewer.tsx.md#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: `y` PDF points down from the top of 1-based `page`, or the middle of the first text line of… | `src/frontend/components/content/PdfViewer.tsx:39` |
 | [`PdfWord`](components/content/pdf/pdfText.ts.md#interface-PdfWord) | type | ×2 | ×2 | The word at a double-clicked spot: its `text` (empty when none), the 0-based `offset` of the clicked character in it… | `src/frontend/components/content/pdf/pdfText.ts:13` |
@@ -175,6 +176,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`isRemoveRowKey`](components/ui/CommandPicker.tsx.md#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:91-95` |
 | [`neighbourKey`](components/ui/CommandPicker.tsx.md#interface-neighbourKey) | function | ×2 | ×2 | The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:98-101` |
 | [`nestCards`](components/diagram/nestedNodes.ts.md#interface-nestCards) | function | ×2 | ×2 | React Flow nodes for the cards, parents before their children; `contentOf` gives what placement does not decide, such… | `src/frontend/components/diagram/nestedNodes.ts:33-50` |
+| [`passageMessage`](components/content/PassageComments.tsx.md#interface-passageMessage) | function | ×2 | ×3 | `note` with the passage it is about, as sent to an agent. | `src/frontend/components/content/PassageComments.tsx:31-34` |
 | [`roundedPageClip`](components/ui/TopBarFit.tsx.md#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` of a box that pages or cards scroll through beneath the floating top bar: cut to a centered `width` (CSS… | `src/frontend/components/ui/TopBarFit.tsx:58-61` |
 | [`surfaceClass`](components/ui/PillPopover.tsx.md#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:15` |
 | [`textStartPx`](components/ui/TreeGuides.tsx.md#interface-textStartPx) | constant | ×2 | ×7 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:40` |
@@ -204,10 +206,12 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`PAGE_SIDE_GAP`](components/content/pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×1 | ×1 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`PDF_OPTIONS`](components/content/pdf/pdfjsWorker.ts.md#interface-PDF_OPTIONS) | constant | ×1 | ×1 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:8` |
 | [`PICKER_PANEL_RADIUS_PX`](components/ui/CommandPicker.tsx.md#interface-PICKER_PANEL_RADIUS_PX) | constant | ×1 | ×1 | Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it. | `src/frontend/components/ui/CommandPicker.tsx:24` |
+| [`Passage`](components/content/PassageComments.tsx.md#interface-Passage) | interface | ×1 | ×1 |  | `src/frontend/components/content/PassageComments.tsx:16-23` |
 | [`PdfViewer`](components/content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:75-463` |
 | [`PillPopoverState`](components/ui/PillPopover.tsx.md#interface-PillPopoverState) | interface | ×1 | ×1 |  | `src/frontend/components/ui/PillPopover.tsx:35-42` |
 | [`PreviewControls`](components/ui/CommandPicker.tsx.md#interface-PreviewControls) | function | ×1 | ×2 | The clickable part of a picker's preview, which lets the pointer through elsewhere: a press on it keeps the picker open… | `src/frontend/components/ui/CommandPicker.tsx:153-156` |
 | [`SIDEBAR_CARD_CLASS`](components/ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×1 | ×1 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:22` |
+| [`SelectionCard`](components/ui/SelectionCard.tsx.md#interface-SelectionCard) | function | ×1 | ×2 | A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also… | `src/frontend/components/ui/SelectionCard.tsx:27-59` |
 | [`TREE_META_TEXT`](components/ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 | The meta columns' text: small, monospace, tabular. | `src/frontend/components/ui/TreeGuides.tsx:27` |
 | [`TreeActionButton`](components/ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` |
 | [`TreeContinuingGuides`](components/ui/TreeGuides.tsx.md#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
@@ -230,7 +234,7 @@ export function ErrorText({ children, className }: { children?: ReactNode; class
 
 Small alert paragraph for an error message, nothing when there is none.
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:276` · constant · ×39 files · ×63 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:276` · constant · ×39 files · ×64 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -832,6 +836,14 @@ The zoom range at a host scale of 1; ReactFlow's minZoom and maxZoom are these t
 export const NO_TOP_BAR_FIT: TopBarFit
 ```
 
+**`PassageComments`** · `src/frontend/components/content/PassageComments.tsx:49-56` · function · ×2 files · ×2 uses
+
+```tsx
+export function PassageComments({ root, read, onComment, onAsk }: PassageCommentsProps)
+```
+
+The bubble at a selected passage and the card it opens: Enter comments, Ctrl+Enter asks. Remount it (`key`) for another content.
+
 **`PdfPageBox`** · `src/frontend/components/content/PdfViewer.tsx:36` · type · ×2 files · ×2 uses
 
 ```tsx
@@ -1078,6 +1090,17 @@ export function nestCards<Card extends NestableCard, Content extends object>(car
 ```
 
 React Flow nodes for the cards, parents before their children; `contentOf` gives what placement does not decide, such as `type` and `data`.
+
+**`passageMessage`** · `src/frontend/components/content/PassageComments.tsx:31-34` · function · ×2 files · ×3 uses
+
+```tsx
+export function passageMessage({ text, source }: Passage, note: string): string
+```
+
+`note` with the passage it is about, as sent to an agent.
+
+- The note leads: lists show a message by its start
+- Except a note that starts with `/` or `!`: leading the message, it would run as a command, `!` once the message is taken back into the draft
 
 **`roundedPageClip`** · `src/frontend/components/ui/TopBarFit.tsx:58-61` · function · ×2 files · ×2 uses
 
@@ -1355,6 +1378,12 @@ export const PICKER_PANEL_RADIUS_PX
 
 Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it.
 
+**`Passage`** · `src/frontend/components/content/PassageComments.tsx:16-23` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface Passage
+```
+
 **`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:75-463` · function · ×1 files · ×2 uses
 
 ```tsx
@@ -1421,6 +1450,25 @@ export const SIDEBAR_CARD_CLASS
 ```
 
 Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the cards' fill, the panel shadow.
+
+**`SelectionCard`** · `src/frontend/components/ui/SelectionCard.tsx:27-59` · function · ×1 files · ×2 uses
+
+```tsx
+export function SelectionCard({ bounds, label, quote, onClose, onPressOutside = onClose, isHidden = false, children }: {
+  bounds: DOMRect
+  label: string
+  /** The selected text, clipped to two lines. */
+  quote: string
+  onClose: () => void
+  onPressOutside?: () => void
+  /** Keeps the card and what its content holds, unseen, e.g. while its tab is in the background. */
+  isHidden?: boolean
+  children: ReactNode
+})
+```
+
+A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also the one
+that starts the next selection. Portaled: native key and pointer events inside must not reach the selection listeners.
 
 **`TREE_META_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:27` · constant · ×1 files · ×1 uses
 

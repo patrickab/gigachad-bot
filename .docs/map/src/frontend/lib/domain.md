@@ -109,7 +109,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×24 | ×87 |  | `src/frontend/lib/domain/types.ts:19-36` |
+| [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×24 | ×91 |  | `src/frontend/lib/domain/types.ts:19-36` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×17 | ×47 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
 | [`Point`](domain/edgeRouting.ts.md#interface-Point) | interface | ×17 | ×45 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×16 | ×90 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:303-326` |
@@ -399,7 +399,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`routeEdges`](domain/edgeRouting.ts.md#interface-routeEdges) | function | ×1 | ×2 | Routes every connection; null when libavoid has not loaded. A connection is missing from the result when it cannot be… | `src/frontend/lib/domain/edgeRouting.ts:108-188` |
 | [`zoomCamera`](domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`Attachment`** · `src/frontend/lib/domain/types.ts:19-36` · interface · ×24 files · ×87 uses
+**`Attachment`** · `src/frontend/lib/domain/types.ts:19-36` · interface · ×24 files · ×91 uses
 
 ```ts
 export interface Attachment

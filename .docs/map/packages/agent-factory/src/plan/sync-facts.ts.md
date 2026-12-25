@@ -18,6 +18,7 @@ Invariants:
 
 Facts:
 - A plan is found only through a wave that names its store, and not once it landed without a wave declared since
+- Whether a plan landed a commit is judged over the repository's waves of any age; the served specifications only over waves open or written to within 24 hours
 - A landing counts only while it is its plan's latest: an earlier landed commit needs another ground to be green
 
 ## Directory

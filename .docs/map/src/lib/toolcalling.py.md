@@ -12,13 +12,16 @@ Provides:
 - A stream of `token`, `tool_call`, `tool_progress`, `tool_result` and `usage` events for the browser
 - Tool failures as a result the model can read, so the stream goes on
 - A tool result for the browser without the model-only content and source evidence
+- Closing or cancelling a turn closes its model stream and cancels its running tool
 
 Invariants:
 - At most one call runs per turn: the first named one, and the answer round offers no tools
 - A tool runs only when it was offered in this turn; being registered is not enough
 - Signed thinking blocks go back unchanged with the tool result, else the turn after the call runs without thinking; unsigned ones are left out because they would be rejected
+- The generators are read inside `aclosing`, else a stopped turn ends its model stream and tool only at garbage collection
 
 Facts:
+- A cancelled tool is not waited for; a blocking call it made in a thread still runs to its end
 - Reply text that opens with `{`, `[` or a backtick is held back until the round ends when tools are offered, as it could be a call in text form
 - Held text is dropped when the model also made a native call
 - A stream chunk carrying usage is read for usage only; any content in it is ignored

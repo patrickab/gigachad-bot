@@ -57,8 +57,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Point`](#interface-Point) | interface | ×2 | ×3 | Something a reviewer or coder noted, as a plan's list keeps it. | `packages/agent-factory/src/plan/plan-points.ts:25-41` |
-| [`planPoints`](#interface-planPoints) | function | ×2 | ×3 | The plan's list: every point of its waves but the dropped ones, oldest first. | `packages/agent-factory/src/plan/plan-points.ts:122-126` |
+| [`Point`](#interface-Point) | interface | ×2 | ×4 | Something a reviewer or coder noted, as a plan's list keeps it. | `packages/agent-factory/src/plan/plan-points.ts:25-41` |
+| [`planPoints`](#interface-planPoints) | function | ×2 | ×2 | The plan's list: every point of its waves but the dropped ones, oldest first. | `packages/agent-factory/src/plan/plan-points.ts:122-126` |
 | [`closePoints`](#interface-closePoints) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-points.ts:257-266` |
 | [`closingMinorsTask`](#interface-closingMinorsTask) | function | ×1 | ×1 | The closing minors task of `fold`, its plan's last wave about to merge (contract minors-carry): every open minor point… | `packages/agent-factory/src/plan/plan-points.ts:238-252` |
 | [`recordWavePoints`](#interface-recordWavePoints) | function | ×1 | ×1 | Appends the wave's points to its plan's list, settles the points its done minors tasks were given and carries its open… | `packages/agent-factory/src/plan/plan-points.ts:218-229` |
@@ -69,7 +69,7 @@ Facts:
 
 <a id="interface-Point"></a>
 
-**`Point`** · `packages/agent-factory/src/plan/plan-points.ts:25-41` · interface · ×2 files · ×3 uses
+**`Point`** · `packages/agent-factory/src/plan/plan-points.ts:25-41` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface Point
@@ -79,7 +79,7 @@ Something a reviewer or coder noted, as a plan's list keeps it.
 
 <a id="interface-planPoints"></a>
 
-**`planPoints`** · `packages/agent-factory/src/plan/plan-points.ts:122-126` · function · ×2 files · ×3 uses
+**`planPoints`** · `packages/agent-factory/src/plan/plan-points.ts:122-126` · function · ×2 files · ×2 uses
 
 ```ts
 export async function planPoints(store: string): Promise<Point[]>

@@ -32,7 +32,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/waves-list-sample.ts`](../scripts/waves-list-sample.ts.md)
 - [`packages/agent-factory/src/cli.ts`](cli.ts.md)
 - [`packages/agent-factory/src/pi/notifier.ts`](pi/notifier.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](pi/tool.ts.md)

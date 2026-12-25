@@ -24,7 +24,7 @@ import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { FactoryError, isRecord, nonEmpty, oneLine, short } from "../base/util.ts";
 import { waveCentral, waveClosed, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveEvents, createWave, findWave, listWaves, readWave, removeWave, planNameOf, pokeWaveRunner, stopWaveRunners, storeDependencies, waveDir, waveRecords } from "./wave-store.ts";
-import { unreachableKeys, validateTaskSpecs, checkFileOverlaps, type TaskStates } from "./wave-tasks.ts";
+import { checkTaskGraph, isOpenTask, unreachableKeys, validateTaskSpecs, checkFileOverlaps, type TaskStates } from "./wave-tasks.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import { isWaveMerge } from "./wave-proof-gate.ts";
 import { resolveAfter } from "./wave-queue.ts";
@@ -217,16 +217,20 @@ export async function addWaveTasks(waveId: string, tasks: unknown[], env: Runner
     if (waveClosed(fold.stage)) throw new FactoryError("refused", `wave ${short(id)} is ${fold.stage}, it takes no more tasks`);
     const added = validateTaskSpecs(tasks, fold.tasks);
     const replacing = replacements(tasks, fold, states);
-    // Done and cancelled tasks change no file any more; a replaced one is cancelled below.
-    const isOpen = (task: WaveFold["tasks"][number]) => !replacing.has(task.key) && !task.dropped && states.get(task.key) !== "done" && states.get(task.key) !== "cancelled";
-    // The retarget events rewrite `after` the same way, so the check sees the order as it will stand.
-    const retargeted = (task: WaveFold["tasks"][number]) => ({ ...task, after: retargetedAfter(task, replacing) });
-    checkFileOverlaps([...fold.tasks.filter(isOpen).map(retargeted), ...added]);
+    // The retarget events rewrite `after` the same way, so every check sees the order as it will stand.
+    const retargeted = fold.tasks.map((task) => ({ ...task, after: retargetedAfter(task, replacing) }));
+    checkTaskGraph([...added, ...retargeted]);
+    // A replaced task is cancelled below.
+    const open = retargeted.filter((task) => !replacing.has(task.key) && isOpenTask(task, states));
+    checkFileOverlaps([...open, ...added]);
     // The supervisor acts on a wave whose pending tasks can never start: they leave it (count as cancelled).
     // A replaced task that never started is dropped with them; one that started is cancelled after the append.
     replaced = [...replacing.keys()];
     const replacedPending = fold.tasks.filter((task) => replacing.has(task.key) && !task.started).map((task) => task.key);
-    const dropped = [...unreachableKeys(fold, states), ...replacedPending];
+    const addedPending = added.map((task) => ({ ...task, started: false, sessionId: null }));
+    const unreachable = unreachableKeys({ tasks: [...retargeted, ...addedPending] }, states);
+    const unreachableBefore = unreachable.filter((key) => fold.tasks.some((task) => task.key === key));
+    const dropped = [...new Set([...unreachableBefore, ...replacedPending])];
     const events: NewWaveEvent[] = [{ kind: "tasks", tasks: added, ...(dropped.length > 0 ? { dropped } : {}) }, ...retargetEvents(fold, replacing)];
     // A wave that never started (queued, or blocked at its start) waits for its waves again.
     const builds: WaveStage = fold.started ? "building" : "queued";

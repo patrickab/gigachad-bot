@@ -140,6 +140,27 @@ test(
 );
 
 test.each([
+  { agreed: undefined, title: "add b" },
+  { agreed: "Add b, as agreed", title: "Add b, as agreed" },
+])(
+  "the committer's changelog entry lands under $title although the committer's title is too long",
+  async ({ agreed, title }) => {
+    process.env.FAKE_COMMIT_ANSWER = `feat(b): ${"x".repeat(80)}\n\n- b is new\n\n## Changelog\n- You can now read b`;
+    const repo = await registeredRepo();
+    commitOnMain(repo, "factory.yaml", "changelog: true\n");
+    const workspace = await open(repo);
+    if (agreed !== undefined) await callAction("workspaces.commitMessage", { id: workspace.id, message: agreed });
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+
+    expect(await land(workspace)).toMatchObject({ state: "landed", lastLand: { ok: true } });
+
+    expect(git(repo, "log", "-1", "--format=%s", "main")).toBe(title);
+    expect(git(repo, "show", "main:CHANGELOG.md")).toContain(`## ${title}\n\n*Interactive session*\n\n- You can now read b`);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test.each([
   { answer: "feat: b from the thread\n\n- b is new\n\n## Changelog\n- You can read b", title: "feat: b from the thread" },
   { answer: "no commit message", title: "feat(b): from the committer" },
 ])(

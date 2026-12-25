@@ -4,7 +4,7 @@ Defines the kinds of agent threads the app can start, each with its model, tools
 
 A thread is one agent conversation, and it starts with one role from here: coding, supervising the agent factory, or helping beside an open document. harness-bridge, the package that launches agents, reads the role and combines it with the user's global setup and the setup of the repository the thread works in.
 
-The role `coding` is also the base: every other role includes it, hides what is meant for coding threads alone and states what it adds. Beside the shared model, tools and extensions, the coding role holds the user's long-term memory, the tools to review and merge a workspace and, in repositories registered with the factory, such a workspace of its own. The supervisor role adds the factory's tools, and the document roles add the instructions for their document type from `templates/workbench`; these threads get no workspace and run in the folder they are started in.
+The role `thread` is the base: every other role includes it and adds only its own, and no thread starts with it. It holds the shared model, tools, skill and extensions. The coding role adds the user's long-term memory, the tools to review and merge a workspace and, in repositories registered with the factory, such a workspace of its own. The supervisor role adds the factory's tools and hides the factory's Pi extension from the user's global setup, so these tools come only from the tool server. The document roles add the instructions for their document type from `templates/workbench`. Supervisor and document threads get no workspace of their own.
 
 ## Boundaries
 
@@ -12,9 +12,8 @@ The role `coding` is also the base: every other role includes it, hides what is 
 
 ## Where to change
 
-- Give every agent thread a new tool, skill or Pi extension: `roles/coding.role.md`
-- Give only coding threads a new tool or Pi extension: add it to the coding role and hide it in all the others: `roles/coding.role.md`, `roles/supervisor.role.md`, `roles/workbench-canvas.role.md`, `roles/workbench-latex.role.md`, `roles/workbench-markdown.role.md`, `roles/workbench-notebook.role.md`, `roles/workbench-pdf.role.md`
-- Change the default model of agent threads: `roles/coding.role.md`
+- Give every agent thread a new tool, skill or Pi extension, or change the default model: `roles/thread.role.md`
+- Give only coding threads a new tool or Pi extension: `roles/coding.role.md`
 
 ## Parent
 
@@ -26,6 +25,7 @@ The role `coding` is also the base: every other role includes it, hides what is 
 | ------------------------------------------------------------------- | --- |
 | [`coding.role.md`](roles/coding.role.md.md)                         | Role of the Pi tab's coding threads: adds an own workspace, its review and merge tools, and the user memory. |
 | [`supervisor.role.md`](roles/supervisor.role.md.md)                 | Role of threads that drive agent-factory tasks: the setup every thread gets, with the factory and brainstorm tools. |
+| [`thread.role.md`](roles/thread.role.md.md)                         | Base role that every other role includes: the model, tools, skills and extensions each interactive agent thread gets. |
 | [`workbench-canvas.role.md`](roles/workbench-canvas.role.md.md)     | Role of the chat beside a canvas: the setup every thread gets, with the canvas instructions added. |
 | [`workbench-latex.role.md`](roles/workbench-latex.role.md.md)       | Role of the chat beside a LaTeX project: the setup every thread gets, with the LaTeX instructions added. |
 | [`workbench-markdown.role.md`](roles/workbench-markdown.role.md.md) | Role of the chat beside a Markdown file: the setup every thread gets, with the Markdown instructions added. |

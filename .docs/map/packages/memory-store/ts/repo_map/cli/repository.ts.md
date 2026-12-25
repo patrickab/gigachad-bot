@@ -32,6 +32,7 @@ Facts:
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/cli/affected-tests.ts`](affected-tests.ts.md)
+- [`packages/memory-store/ts/repo_map/cli/populate.ts`](populate.ts.md)
 - [`packages/memory-store/ts/repo_map/cli/render.ts`](render.ts.md)
 - [`packages/memory-store/ts/repo_map/cli/visualize.ts`](visualize.ts.md)
 
@@ -39,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolveRepositoryArgument`](#interface-resolveRepositoryArgument) | function | ×3 | ×3 | The repository `repositoryArgument` names: a known name first, then the repository of an existing directory. | `packages/memory-store/ts/repo_map/cli/repository.ts:27-39` |
-| [`SelectedRepository`](#interface-SelectedRepository) | interface | ×0 | ×0 | The repository an argument selects: its store and its checkout's top level. | `packages/memory-store/ts/repo_map/cli/repository.ts:16-20` |
+| [`resolveRepositoryArgument`](#interface-resolveRepositoryArgument) | function | ×4 | ×4 | The repository `repositoryArgument` names: a known name first, then the repository of an existing directory. | `packages/memory-store/ts/repo_map/cli/repository.ts:28-40` |
+| [`SelectedRepository`](#interface-SelectedRepository) | interface | ×0 | ×0 | The repository an argument selects: its store and its checkout's top level. | `packages/memory-store/ts/repo_map/cli/repository.ts:17-21` |
 
 <a id="interface-resolveRepositoryArgument"></a>
 
-**`resolveRepositoryArgument`** · `packages/memory-store/ts/repo_map/cli/repository.ts:27-39` · function · ×3 files · ×3 uses
+**`resolveRepositoryArgument`** · `packages/memory-store/ts/repo_map/cli/repository.ts:28-40` · function · ×4 files · ×4 uses
 
 ```ts
 export async function resolveRepositoryArgument(repositoryArgument: string): Promise<SelectedRepository>
@@ -54,7 +55,7 @@ The repository `repositoryArgument` names: a known name first, then the reposito
 
 <a id="interface-SelectedRepository"></a>
 
-**`SelectedRepository`** · `packages/memory-store/ts/repo_map/cli/repository.ts:16-20` · interface · ×0 files · ×0 uses
+**`SelectedRepository`** · `packages/memory-store/ts/repo_map/cli/repository.ts:17-21` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface SelectedRepository

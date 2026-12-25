@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - Typed calls whose refusals carry the backend's HTTP status, so callers can tell the cases apart; an unreachable backend or a timeout throws an error without one
+- A check that tells a refused connection from other failures; the client itself repeats nothing, the tool host repeats its publishes
 - PUT /tools/secret-values/{requestId}, by which the backend hands over a secret answered by value
 - Thread config lookup and creation for the engine bridge's refresh at turn start
 - Starting a workspace's review, asking for its merge without review, holding a merge still to come and lifting that hold

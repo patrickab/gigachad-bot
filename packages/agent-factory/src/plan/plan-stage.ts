@@ -5,6 +5,8 @@
  * (actions/ lies above plan).
  * - A plan lands as a whole: only once every specification in every repository has a merged wave, then its stores in
  *   builds-on order (`planStoresInLandingOrder`)
+ * - An interrupted landing (`unfinishedLanding`) is finished first, also of a store that counts as landed and while a
+ *   later wave of the plan is open
  * - The plan's dependency checkouts are removed only once every store has landed (`isPlanLanded`), never from what
  *   `plans.finish` answers: a landing may pause between repositories
  * - The plan's open minor findings are fixed inside its waves (contract minors-carry, `plan-points.ts`): the landing
@@ -12,7 +14,7 @@
  * - A landing that waits on uncommitted files of the target's checkout is poked by nothing: the runner of the wave that
  *   ran it keeps looking (`landFinishedPlan` answers true) instead of resting
  */
-import { isPlanLanded, lastEndedWave, planStoresInLandingOrder, wavesOfPlan } from "./plan-store.ts";
+import { isPlanLanded, lastEndedWave, planStoresInLandingOrder, unfinishedLanding, wavesOfPlan } from "./plan-store.ts";
 import { removePlanCheckouts } from "../base/dependency-checkouts.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
@@ -20,7 +22,7 @@ import type { PlanState } from "../answers.ts";
 import { readPlanState } from "./plan-state.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { waveFinal, type WaveFold } from "../wave/wave-record.ts";
-import { noteToSupervisor, planNameOf } from "../wave/wave-store.ts";
+import { noteToSupervisor, planNameOf, readWave } from "../wave/wave-store.ts";
 import type { FactoryToolCall } from "../wave/wave-process.ts";
 import type { PlanLanding } from "./plan-landing.ts";
 
@@ -57,6 +59,10 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, callTool: Factory
     await noteToSupervisor(fold.id, `the approval of plan ${planNameOf(plan.plan)} failed: ${errorText(error)}`, null, "plan_failed");
   }
   const shares = await planStoresInLandingOrder(plan);
+  for (const { store } of shares) {
+    const isFinished = await finishInterruptedLanding(store, fold, callTool);
+    if (!isFinished) return false;
+  }
   const stores = await Promise.all(shares.map((share) => readPlanState(share.store)));
   const storeStates = stores.filter((store) => store !== null);
   // A store the approval has not made yet has no wave for its specifications.
@@ -81,10 +87,9 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, callTool: Factory
   for (const store of unlanded) {
     let landing: PlanLanding;
     try {
-      landing = (await callTool({ action: "plans.finish", plan: store.plan }, "supervisor", { origin })).result as PlanLanding;
+      landing = await finishStore(store, fold, callTool);
     } catch (error) {
-      const text = `plan ${planNameOf(plan.plan)}: plans.finish of ${store.plan} (repository ${store.repo}) did not land, the stores after it wait: ${errorText(error)}`;
-      await noteToSupervisor(fold.id, text, null, "plan_failed");
+      await noteToSupervisor(fold.id, landingFailureText(store, error), null, "plan_failed");
       return false;
     }
     if (landing.checkoutCollides !== undefined) return true;
@@ -93,6 +98,32 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, callTool: Factory
   }
   await removePlanCheckouts(planNameOf(plan.plan));
   return false;
+}
+
+async function finishStore({ plan }: PlanState, fold: WaveFold, callTool: FactoryToolCall): Promise<PlanLanding> {
+  return (await callTool({ action: "plans.finish", plan }, "supervisor", { origin: fold.origin ?? undefined })).result as PlanLanding;
+}
+
+const landingFailureText = ({ plan, repo }: PlanState, error: unknown): string =>
+  `plan ${planNameOf(plan)}: plans.finish of ${plan} (repository ${repo}) did not land, the stores after it wait: ${errorText(error)}`;
+
+/**
+ * Has `plans.finish` finish the interrupted landing of `store`, if it has one; false when that failed. The due plans'
+ * sweep tries again every few minutes, so the same failure is noted once.
+ */
+async function finishInterruptedLanding(store: string, fold: WaveFold, callTool: FactoryToolCall): Promise<boolean> {
+  const state = await readPlanState(store);
+  if (state === null || (await unfinishedLanding(state)) === null) return true;
+  try {
+    await finishStore(state, fold, callTool);
+    return true;
+  } catch (error) {
+    const text = landingFailureText(state, error);
+    const { events } = await readWave(fold.id);
+    const isNoted = events.some((event) => event.kind === "note" && event.text === text);
+    if (!isNoted) await noteToSupervisor(fold.id, text, null, "plan_failed");
+    return false;
+  }
 }
 
 /** The wave's plan as one document (`plans.get`'s full card text); null for a store without a plan record. */

@@ -2,8 +2,11 @@
 
 import pytest
 
-from lib.git_diff import UnsupportedDiffContent, changed_files, file_contents, file_patch, line_counts
+from backend.routes import file_git as file_git_route
+from lib.git_diff import UnsupportedDiffContent, changed_files, file_contents, file_patch, head_commit, line_counts
 from tests.conftest import git
+from tests.support.file_roots import mounted_roots
+from tests.support.routes import route_client
 
 
 @pytest.fixture
@@ -14,6 +17,46 @@ def repository(tmp_path):
     git(tmp_path, "add", ".")
     git(tmp_path, "commit", "-q", "-m", "init")
     return tmp_path.resolve()
+
+
+def listed_files(directory):
+    """Files the diff route lists for *directory*, by path."""
+    roots = mounted_roots(directory)
+    client = route_client(file_git_route.router, overrides={file_git_route.get_file_roots: roots})
+    listing = client.get("/api/fileroots/diff/files", params={"root": str(directory)}).json()
+    return {file["path"]: file for file in listing["files"]}
+
+
+def test_stamps_of_unwritten_and_deleted_files_change_only_when_head_moves(repository):
+    (repository / "kept.txt").write_text("ONE\ntwo\n")
+    git(repository, "add", "kept.txt")
+    (repository / "kept.txt").write_text("ONE\nTWO\n")
+    (repository / "gone.txt").unlink()
+
+    before = listed_files(repository)
+    unmoved = listed_files(repository)
+    git(repository, "commit", "-q", "-m", "first line only")
+    after_partial_commit = listed_files(repository)
+    git(repository, "reset", "-q", "--soft", "HEAD~1")
+    after_reset = listed_files(repository)
+
+    for path in ("kept.txt", "gone.txt"):
+        assert unmoved[path]["stamp"] == before[path]["stamp"]
+        assert after_partial_commit[path]["stamp"] != before[path]["stamp"]
+        assert after_reset[path]["stamp"] != after_partial_commit[path]["stamp"]
+
+
+def test_repository_without_commits_is_listed(tmp_path):
+    git(tmp_path, "init", "-q")
+    (tmp_path / "staged.txt").write_text("a\nb\n")
+    git(tmp_path, "add", "staged.txt")
+    (tmp_path / "new.txt").write_text("c\n")
+
+    files = listed_files(tmp_path)
+
+    assert {path: (file["status"], file["added"]) for path, file in files.items()} == {
+        "staged.txt": ("added", 2), "new.txt": ("untracked", 1),
+    }
 
 
 def test_changes_are_classified_and_sorted(repository):
@@ -36,7 +79,7 @@ def test_line_counts_cover_tracked_untracked_renamed_and_binary_files(repository
     git(repository, "commit", "-q", "-m", "old")
     git(repository, "mv", "old.txt", "moved.txt")
 
-    counts = line_counts(repository, changed_files(repository))
+    counts = line_counts(repository, changed_files(repository), head_commit(repository))
 
     assert counts == {"kept.txt": (2, 1), "gone.txt": (0, 1), "new.txt": (2, 0), "moved.txt": (0, 0)}
 

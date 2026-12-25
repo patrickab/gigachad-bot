@@ -12,15 +12,15 @@ Consumes:
 
 Provides:
 - A wave declared in full or not at all once its record is written: a later failure removes runner, tasks, record and branch
-- Adding tasks, optionally replacing unfinished ones, whose successors then wait for the replacement; pending successors of a task that was already cancelled are dropped instead
+- Adding tasks, optionally replacing unfinished or cancelled ones, whose successors then wait for the replacement
 - The naming rule of a wave's central branch: target, a dash, and the tag with slashes as dashes
 
 Invariants:
-- Rounds, models and roles are resolved once at declaration for the wave's tasks; its reviewer and orchestrator take their model from the repository's stored settings at each launch
+- Rounds, models and roles are resolved once at declaration and stored with the wave
 - A plan's wave takes its target from the plan; when its store has no plan record, the branch checked out in the caller's folder is the target
 - Freeing an old branch is the last check, so a refused start leaves that branch as it was; a plan's central branch may already have been synced with the plan's target
 - Added tasks are checked and appended under the wave's log lock, so a concurrent stage change cannot lose them
-- File overlaps are checked against the task order as it will stand after replacement
+- Cycles, file overlaps and what can never start are judged on the task order as it will stand after replacement
 
 Facts:
 - While its branch exists, a tag can be declared again only when every wave on that branch was cancelled; its unmerged commits survive on a branch renamed with the old wave's id
@@ -70,7 +70,7 @@ Facts:
 | [`declareWave`](#interface-declareWave) | function | ×3 | ×3 | Declares a wave (`waves.start`) and pokes its runner; answers its view. | `packages/agent-factory/src/wave/wave-declare.ts:120-201` |
 | [`WavePlanSteps`](#interface-WavePlanSteps) | type | ×2 | ×2 | The plan steps of declaring or updating a plan's wave (`WAVE_PLAN_STEPS` in `plan-store.ts`), run where its checks… | `packages/agent-factory/src/wave/wave-declare.ts:110-117` |
 | [`waveCentralBranchName`](#interface-waveCentralBranchName) | function | ×2 | ×2 | The name of the central branch of a wave `tag` on `target`: `&lt;target>-&lt;tag with "/" as "-">`. | `packages/agent-factory/src/wave/wave-declare.ts:33-35` |
-| [`addWaveTasks`](#interface-addWaveTasks) | function | ×1 | ×1 | Adds `tasks` (`waves.add`'s, unchecked specs) to the wave `waveId` names and pokes its runner; answers its view. | `packages/agent-factory/src/wave/wave-declare.ts:204-246` |
+| [`addWaveTasks`](#interface-addWaveTasks) | function | ×1 | ×1 | Adds `tasks` (`waves.add`'s, unchecked specs) to the wave `waveId` names and pokes its runner; answers its view. | `packages/agent-factory/src/wave/wave-declare.ts:204-250` |
 | [`specificationIds`](#interface-specificationIds) | function | ×1 | ×1 | A `specifications` param: specification ids, duplicates dropped, order kept; undefined when not given. | `packages/agent-factory/src/wave/wave-declare.ts:81-86` |
 | [`DeclareContext`](#interface-DeclareContext) | type | ×0 | ×0 | Who declares: `cwd` names the target of a wave without a plan (its checked-out branch). | `packages/agent-factory/src/wave/wave-declare.ts:107` |
 | [`WaveInput`](#interface-WaveInput) | interface | ×0 | ×0 | What a wave is declared from: `waves.start`'s params, checked by its schema, its tag checked and its repo the primary… | `packages/agent-factory/src/wave/wave-declare.ts:89-104` |
@@ -107,7 +107,7 @@ The name of the central branch of a wave `tag` on `target`: `<target>-<tag with 
 
 <a id="interface-addWaveTasks"></a>
 
-**`addWaveTasks`** · `packages/agent-factory/src/wave/wave-declare.ts:204-246` · function · ×1 files · ×1 uses
+**`addWaveTasks`** · `packages/agent-factory/src/wave/wave-declare.ts:204-250` · function · ×1 files · ×1 uses
 
 ```ts
 export async function addWaveTasks(waveId: string, tasks: unknown[], env: RunnerEnv | undefined)

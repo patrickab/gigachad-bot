@@ -25,7 +25,7 @@ State:
 Facts:
 - A stop signal alone does not end the wait for a free place: the wait ends when the scout's state is final, which a cancel records first
 - The brief is sent as the message itself because the host cannot inline files; `prompt.md` is only the record
-- The map in the brief is read at the declared commit, while the folder also holds uncommitted changes
+- The map in the brief is read at the declared commit, which holds uncommitted changes but, for a caller other than a task, not the untracked files the folder also holds
 - When the calling task is gone, the scout's run facts carry no wave instead of failing
 
 ## Directory

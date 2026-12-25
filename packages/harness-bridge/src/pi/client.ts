@@ -7,6 +7,8 @@
 //   in the state dir, and it keeps the environment and `piCommand` of the client that started it
 // - A start settles only once its process serves or is gone: one that lost a start race and still boots would take the
 //   socket over as soon as the winner stops, and nobody would stop it
+// - A service that is shutting down still owns its state dir, so one started meanwhile gives way and exits 0: the client
+//   then starts another, until one serves or the start timeout passes
 // - Replacement rule (contract `pi-engine-internals`): a service is older when its protocol version is lower or it
 //   lacks a method this client serves (the session methods and every operation group's, the launch's extra groups
 //   included: `servedMethods` of `service/sessionMethods.ts`). A client meeting an older service asks it to stop and
@@ -14,6 +16,11 @@
 //   that service lacks: once it is idle the call goes to the new service (the old connection's open iterations end
 //   `unavailable`, to be resumed from their cursor), until then the call rejects `outdated`.
 //   A service serving another agent dir is refused `invalid_input`
+// - With `replaceOutdatedSources` the source fingerprints decide instead of protocol version and methods: a service is
+//   older when its fingerprint differs from this process's own (taken at its first connect with the option) and the
+//   sources on disk are still this process's. Once they changed, this process replaces nothing: the tree may be half
+//   updated or lack packages, and what it started would never match its own fingerprint. The replacement is left to a
+//   client process started after the change; this one still starts a service when none runs
 // - `events` without a cursor subscribes at the call, not at the first `next()`: "from now" is the call's now. Such a
 //   subscription stays open on the service until it is iterated and ended or the connection closes
 // - An iteration its consumer left (`return`) is done at once: events that arrived before are dropped, while one that
@@ -21,7 +28,8 @@
 // - A frame that is no JSON closes the connection, as a lost connection does
 // - Failures arrive as the service's `EngineError`, rebuilt whole; a lost connection rejects its calls and open
 //   iterations `unavailable`, while `close` ends the iterations as done
-// Works with `service/protocol.ts` (frames), `service/paths.ts` (socket path) and `service/main.ts` (what it spawns).
+// Works with `service/protocol.ts` (frames), `service/paths.ts` (socket path), `service/sourceFingerprint.ts` and
+// `service/main.ts` (what it spawns).
 import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, mkdirSync, openSync } from "node:fs";
 import { createConnection, type Socket } from "node:net";
@@ -44,12 +52,14 @@ import {
 } from "./service/protocol";
 import type { ServiceLaunch } from "./service/server";
 import { loadExtraModules, servedMethods } from "./service/sessionMethods";
+import { readSourceFingerprint } from "./service/sourceFingerprint";
 
 const SERVICE_MAIN = fileURLToPath(new URL("./service/main.ts", import.meta.url));
 const SERVICE_START_TIMEOUT_MS = 15_000;
 const SERVICE_EXIT_TIMEOUT_MS = 15_000;
 const POLL_INTERVAL_MS = 25;
-const NO_SERVICE_ERROR_CODES = new Set(["ENOENT", "ECONNREFUSED"]);
+/** `ECONNRESET`: the service closed its socket before it accepted the connection. */
+const NO_SERVICE_ERROR_CODES = new Set(["ENOENT", "ECONNREFUSED", "ECONNRESET"]);
 const STATE_DIR_MODE = 0o700;
 
 /** For a client that only uses a service another client starts: how long it waits for one while none runs. */
@@ -57,25 +67,34 @@ export type RunningServiceOnly = { waitMs: number };
 
 /**
  * Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with
- * `runningServiceOnly`.
+ * `runningServiceOnly`. With `replaceOutdatedSources` a service started from other sources than this process counts as
+ * older, as long as the sources on disk are still this process's.
  */
 export async function connectService(
   launch: ServiceLaunch,
   runningServiceOnly?: RunningServiceOnly,
+  replaceOutdatedSources = false,
 ): Promise<ServiceClient> {
+  const ownSourceFingerprint = replaceOutdatedSources ? takeOwnSourceFingerprint(launch) : undefined;
   const extras = await loadExtraModules(launch.extraModules ?? []);
-  const target: ServiceTarget = { launch, servedMethods: servedMethods(extras.groups), runningServiceOnly };
+  const target: ServiceTarget = {
+    launch,
+    servedMethods: servedMethods(extras.groups),
+    runningServiceOnly,
+    ownSourceFingerprint,
+  };
   return new ServiceClient(target, await reachCurrentService(target));
 }
 
 /**
- * The service a client wants: how to start it, the methods it must answer to count as current, and whether the client
- * only uses a running one.
+ * The service a client wants: how to start it, the methods it must answer to count as current, whether the client
+ * only uses a running one, and, when sources decide what is current instead, the fingerprint of this process's own.
  */
 type ServiceTarget = {
   launch: ServiceLaunch;
   servedMethods: readonly string[];
   runningServiceOnly?: RunningServiceOnly;
+  ownSourceFingerprint?: string;
 };
 
 /** A client's connection to the service of its state dir, moved to a newer service once the older one is idle. */
@@ -150,8 +169,13 @@ async function reachCurrentService(target: ServiceTarget): Promise<ServiceConnec
       `The Pi service of ${launch.stateDir} serves agent dir ${connection.service.agentDir}, not ${launch.agentDir}`,
     );
   }
-  if (!shouldReplaceService(connection, target)) return connection;
-  return (await replaceIdleService(connection, target)) ?? connection;
+  try {
+    if (!shouldReplaceService(connection, target)) return connection;
+    return (await replaceIdleService(connection, target)) ?? connection;
+  } catch (error) {
+    await connection.close();
+    throw error;
+  }
 }
 
 /** Asks the service of `connection` to stop and reaches the one started instead; `null` while it runs a turn. */
@@ -159,11 +183,21 @@ async function replaceIdleService(
   connection: ServiceConnection,
   target: ServiceTarget,
 ): Promise<ServiceConnection | null> {
-  const { replaced } = await connection.call<{ replaced: boolean }>(CORE_METHODS.replace);
-  if (!replaced) return null;
+  const isStopping = await requestReplacement(connection);
+  if (!isStopping) return null;
   await connection.closed;
   await waitForExit(connection.service.pid);
   return reachCurrentService(target);
+}
+
+/** Whether the service stops: at this request, or already at another client's, which closes the connection. */
+async function requestReplacement(connection: ServiceConnection): Promise<boolean> {
+  try {
+    return (await connection.call<{ replaced: boolean }>(CORE_METHODS.replace)).replaced;
+  } catch (error) {
+    if (isNotServingError(error)) return true;
+    throw error;
+  }
 }
 
 function shouldReplaceService(connection: ServiceConnection, target: ServiceTarget): boolean {
@@ -172,18 +206,45 @@ function shouldReplaceService(connection: ServiceConnection, target: ServiceTarg
 }
 
 function isOlderService(connection: ServiceConnection, target: ServiceTarget): boolean {
+  if (target.ownSourceFingerprint !== undefined) {
+    const runsOtherSources = connection.service.sourceFingerprint !== target.ownSourceFingerprint;
+    return runsOtherSources && target.ownSourceFingerprint === sourceFingerprintOnDisk(target.launch);
+  }
   const isOlderVersion = connection.service.protocolVersion < (target.launch.protocolVersion ?? PROTOCOL_VERSION);
   const lacksServedMethod = target.servedMethods.some((method) => !connection.service.methods.includes(method));
   return isOlderVersion || lacksServedMethod;
 }
 
-/** Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. */
+/** This process's own source fingerprint per list of extra modules: the sources may change on disk while it runs. */
+const ownSourceFingerprints = new Map<string, string>();
+
+function takeOwnSourceFingerprint(launch: ServiceLaunch): string {
+  const extraModulesKey = JSON.stringify(launch.extraModules ?? []);
+  const fingerprint = ownSourceFingerprints.get(extraModulesKey) ?? sourceFingerprintOnDisk(launch);
+  ownSourceFingerprints.set(extraModulesKey, fingerprint);
+  return fingerprint;
+}
+
+/** The fingerprint a service started now would report; throws `unavailable` when a source cannot be read. */
+function sourceFingerprintOnDisk(launch: ServiceLaunch): string {
+  try {
+    return readSourceFingerprint(launch.extraModules);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new EngineError("unavailable", `The sources of the Pi service cannot be read: ${message}`);
+  }
+}
+
+/**
+ * Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs.
+ * A service that is already stopping is not waited for: its process may still use `stateDir` afterwards.
+ */
 export async function stopService(stateDir: string): Promise<void> {
   let connection: ServiceConnection;
   try {
     connection = await ServiceConnection.open(servicePaths(stateDir).socket);
   } catch (error) {
-    if (isNoServiceError(error)) return;
+    if (isNotServingError(error)) return;
     throw error;
   }
   await connection.call(CORE_METHODS.stop);
@@ -221,7 +282,10 @@ export class ServiceConnection {
     );
   }
 
-  /** Connects to the socket and greets the service; rejects with the socket's error when nothing listens. */
+  /**
+   * Connects to the socket and greets the service; rejects with the socket's error when nothing listens, and
+   * `unavailable` when the service is stopping.
+   */
   static async open(socketPath: string): Promise<ServiceConnection> {
     const socket = await connectSocket(socketPath);
     const connection = new ServiceConnection(socket);
@@ -383,7 +447,7 @@ async function reachService({ launch, runningServiceOnly }: ServiceTarget): Prom
   try {
     return await ServiceConnection.open(servicePaths(launch.stateDir).socket);
   } catch (error) {
-    if (!isNoServiceError(error)) throw asUnavailable(error);
+    if (!isNotServingError(error)) throw asUnavailable(error);
     return startService(launch);
   }
 }
@@ -396,8 +460,7 @@ async function waitForRunningService(stateDir: string, waitMs: number): Promise<
     try {
       return await ServiceConnection.open(socket);
     } catch (error) {
-      const isServiceStopping = error instanceof EngineError && error.code === "unavailable";
-      if (!isServiceStopping && !isNoServiceError(error)) throw asUnavailable(error);
+      if (!isNotServingError(error)) throw asUnavailable(error);
     }
     if (Date.now() >= deadline) {
       throw new EngineError("unavailable", `No Pi service of ${stateDir} was started by another process within ${waitMs} ms`);
@@ -406,9 +469,25 @@ async function waitForRunningService(stateDir: string, waitMs: number): Promise<
   }
 }
 
-/** Spawns the service detached and connects to it, or to the one that won a start race: then the spawned one is ended. */
+/** Starts services until one serves: a started one gives way while a stopping service still owns the state dir. */
 async function startService(launch: ServiceLaunch): Promise<ServiceConnection> {
   const paths = servicePaths(launch.stateDir);
+  const deadline = Date.now() + SERVICE_START_TIMEOUT_MS;
+  while (true) {
+    const connection = await tryStartService(launch, paths, deadline);
+    if (connection !== null) return connection;
+  }
+}
+
+/**
+ * Spawns the service detached and connects to it, or to the one that won a start race: then the spawned one is ended.
+ * `null` when the spawned one gave way to a service that cannot be reached.
+ */
+async function tryStartService(
+  launch: ServiceLaunch,
+  paths: ServicePaths,
+  deadline: number,
+): Promise<ServiceConnection | null> {
   const logDescriptor = openServiceLog(paths.stateDir, paths.log);
   const child = spawn(process.execPath, [SERVICE_MAIN, JSON.stringify(launch)], {
     cwd: paths.stateDir,
@@ -420,8 +499,8 @@ async function startService(launch: ServiceLaunch): Promise<ServiceConnection> {
 
   let servingPid: number | undefined;
   try {
-    const connection = await connectOnceListening(child, paths);
-    servingPid = connection.service.pid;
+    const connection = await connectOnceListening(child, paths, deadline);
+    servingPid = connection?.service.pid;
     return connection;
   } finally {
     const isSpawnedServing = servingPid !== undefined && servingPid === child.pid;
@@ -429,19 +508,31 @@ async function startService(launch: ServiceLaunch): Promise<ServiceConnection> {
   }
 }
 
-/** Connects to whichever service listens first; rejects `unavailable` when `child` fails or the start timeout passes. */
-async function connectOnceListening(child: ChildProcess, paths: ServicePaths): Promise<ServiceConnection> {
+/**
+ * Connects to whichever service listens first; `null` when `child` gave way and none does. Rejects `unavailable` when
+ * `child` fails or `deadline` passes.
+ */
+async function connectOnceListening(
+  child: ChildProcess,
+  paths: ServicePaths,
+  deadline: number,
+): Promise<ServiceConnection | null> {
   let hasFailed = false;
+  let hasGivenWay = false;
   child.once("error", () => (hasFailed = true));
-  child.once("exit", (code) => (hasFailed = code !== 0));
+  child.once("exit", (code) => {
+    hasGivenWay = code === 0;
+    hasFailed = !hasGivenWay;
+  });
 
-  const deadline = Date.now() + SERVICE_START_TIMEOUT_MS;
   while (!hasFailed && Date.now() < deadline) {
+    const isLastAttempt = hasGivenWay;
     try {
       return await ServiceConnection.open(paths.socket);
     } catch (error) {
-      if (!isNoServiceError(error)) throw asUnavailable(error);
+      if (!isNotServingError(error)) throw asUnavailable(error);
     }
+    if (isLastAttempt) return null;
     await Bun.sleep(POLL_INTERVAL_MS);
   }
   const reason = hasFailed ? "failed to start" : `did not listen within ${SERVICE_START_TIMEOUT_MS} ms`;
@@ -496,8 +587,10 @@ function isProcessAlive(pid: number): boolean {
   }
 }
 
-function isNoServiceError(error: unknown): boolean {
-  return NO_SERVICE_ERROR_CODES.has((error as NodeJS.ErrnoException | null)?.code ?? "");
+/** Whether nothing listens on the socket, or the service behind it is stopping. */
+function isNotServingError(error: unknown): boolean {
+  const isServiceStopping = error instanceof EngineError && error.code === "unavailable";
+  return isServiceStopping || NO_SERVICE_ERROR_CODES.has((error as NodeJS.ErrnoException | null)?.code ?? "");
 }
 
 function asUnavailable(error: unknown): EngineError {

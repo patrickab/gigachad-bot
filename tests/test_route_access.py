@@ -126,7 +126,7 @@ def client(monkeypatch, tmp_path, effects) -> TestClient:
     token_file = tmp_path / "genai-host.token"
     token_file.write_text("genai-host-full-token")
     monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
-    return TestClient(app, raise_server_exceptions=False)
+    return TestClient(app, headers={"Host": "localhost"}, raise_server_exceptions=False)
 
 
 def _answers(client: TestClient, requests: list[tuple[str, str]], headers: dict[str, str]) -> dict[tuple[str, str], int]:

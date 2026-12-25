@@ -14,7 +14,7 @@ Provides:
 - Removal of all shared checkouts of a plan
 
 Invariants:
-- Checkouts are created and removed under the plan's lock, waited for without limit
+- Checkouts are looked for, created and removed under the plan's lock, waited for without limit: git makes the folder before its files, so a look without the lock would link an incomplete, writable checkout
 - A checkout loses its write bits after creation and gets them back only for its removal
 - `/.deps/` is in the repository's common `info/exclude`, so links are never committed nor seen as changes
 - The checkout path holds the plan and the commit: reading links back relies on that layout
@@ -24,6 +24,7 @@ State:
 - Lock: `<factory home>/locks/deps-<plan>` with slashes replaced by dashes
 
 Facts:
+- An existing checkout folder is taken as complete: one left partial by a process killed while creating it is linked as it is
 - Link and checkout paths use only the repository's folder name: two dependencies with equal folder names collide
 - Stale worktree entries are pruned before a checkout is added, so a folder deleted by hand is recreated on the next link
 - Linking deletes the whole `.deps` folder first, also when there are no dependencies
@@ -53,13 +54,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`linkDependencies`](#interface-linkDependencies) | function | ×3 | ×3 | Makes `&lt;dir>/.deps/` hold exactly a link per dependency to its shared read-only checkout of `plan` (the plan name),… | `packages/agent-factory/src/base/dependency-checkouts.ts:29-38` |
-| [`linkedDependencies`](#interface-linkedDependencies) | function | ×2 | ×2 | What `linkDependencies` linked into `&lt;dir>/.deps/`, read back from the links; undefined when it holds none. | `packages/agent-factory/src/base/dependency-checkouts.ts:41-48` |
-| [`removePlanCheckouts`](#interface-removePlanCheckouts) | function | ×1 | ×1 | Removes every shared checkout of `plan` (git worktree remove in its repository, then the folder). | `packages/agent-factory/src/base/dependency-checkouts.ts:51-62` |
+| [`linkDependencies`](#interface-linkDependencies) | function | ×3 | ×3 | Makes `&lt;dir>/.deps/` hold exactly a link per dependency to its shared read-only checkout of `plan` (the plan name),… | `packages/agent-factory/src/base/dependency-checkouts.ts:30-39` |
+| [`linkedDependencies`](#interface-linkedDependencies) | function | ×2 | ×2 | What `linkDependencies` linked into `&lt;dir>/.deps/`, read back from the links; undefined when it holds none. | `packages/agent-factory/src/base/dependency-checkouts.ts:42-49` |
+| [`removePlanCheckouts`](#interface-removePlanCheckouts) | function | ×1 | ×1 | Removes every shared checkout of `plan` (git worktree remove in its repository, then the folder). | `packages/agent-factory/src/base/dependency-checkouts.ts:52-63` |
 
 <a id="interface-linkDependencies"></a>
 
-**`linkDependencies`** · `packages/agent-factory/src/base/dependency-checkouts.ts:29-38` · function · ×3 files · ×3 uses
+**`linkDependencies`** · `packages/agent-factory/src/base/dependency-checkouts.ts:30-39` · function · ×3 files · ×3 uses
 
 ```ts
 export async function linkDependencies(dir: string, plan: string, dependencies: readonly WaveDependency[]): Promise<void>
@@ -69,7 +70,7 @@ Makes `<dir>/.deps/` hold exactly a link per dependency to its shared read-only 
 
 <a id="interface-linkedDependencies"></a>
 
-**`linkedDependencies`** · `packages/agent-factory/src/base/dependency-checkouts.ts:41-48` · function · ×2 files · ×2 uses
+**`linkedDependencies`** · `packages/agent-factory/src/base/dependency-checkouts.ts:42-49` · function · ×2 files · ×2 uses
 
 ```ts
 export async function linkedDependencies(dir: string): Promise<{ plan: string; dependencies: WaveDependency[] } | undefined>
@@ -79,7 +80,7 @@ What `linkDependencies` linked into `<dir>/.deps/`, read back from the links; un
 
 <a id="interface-removePlanCheckouts"></a>
 
-**`removePlanCheckouts`** · `packages/agent-factory/src/base/dependency-checkouts.ts:51-62` · function · ×1 files · ×1 uses
+**`removePlanCheckouts`** · `packages/agent-factory/src/base/dependency-checkouts.ts:52-63` · function · ×1 files · ×1 uses
 
 ```ts
 export async function removePlanCheckouts(plan: string): Promise<void>

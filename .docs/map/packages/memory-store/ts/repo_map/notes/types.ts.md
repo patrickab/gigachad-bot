@@ -56,9 +56,9 @@ Facts:
 | [`FileInterface`](#interface-FileInterface) | interface | ×9 | ×31 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its… | `packages/memory-store/ts/repo_map/notes/types.ts:121-147` |
 | [`FileState`](#interface-FileState) | type | ×8 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:10` |
 | [`DirectoryView`](#interface-DirectoryView) | interface | ×7 | ×10 |  | `packages/memory-store/ts/repo_map/notes/types.ts:149-153` |
-| [`FileEntry`](#interface-FileEntry) | interface | ×7 | ×15 | A file of the map with its note, state and imports. | `packages/memory-store/ts/repo_map/notes/types.ts:64-76` |
 | [`FileNote`](#interface-FileNote) | interface | ×7 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:27-45` |
-| [`ContentHash`](#interface-ContentHash) | type | ×6 | ×18 | sha256 hex of a file's bytes; opaque: pass back what a read gave. | `packages/memory-store/ts/repo_map/notes/types.ts:25` |
+| [`ContentHash`](#interface-ContentHash) | type | ×6 | ×19 | sha256 hex of a file's bytes; opaque: pass back what a read gave. | `packages/memory-store/ts/repo_map/notes/types.ts:25` |
+| [`FileEntry`](#interface-FileEntry) | interface | ×6 | ×15 | A file of the map with its note, state and imports. | `packages/memory-store/ts/repo_map/notes/types.ts:64-76` |
 | [`FileStatus`](#interface-FileStatus) | type | ×6 | ×7 |  | `packages/memory-store/ts/repo_map/notes/types.ts:12-19` |
 | [`NoteRead`](#interface-NoteRead) | interface | ×6 | ×11 | One file read whole. | `packages/memory-store/ts/repo_map/notes/types.ts:84-87` |
 | [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×6 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:155-163` |
@@ -106,16 +106,6 @@ export type FileState
 export interface DirectoryView
 ```
 
-<a id="interface-FileEntry"></a>
-
-**`FileEntry`** · `packages/memory-store/ts/repo_map/notes/types.ts:64-76` · interface · ×7 files · ×15 uses
-
-```ts
-export interface FileEntry
-```
-
-A file of the map with its note, state and imports.
-
 <a id="interface-FileNote"></a>
 
 **`FileNote`** · `packages/memory-store/ts/repo_map/notes/types.ts:27-45` · interface · ×7 files · ×8 uses
@@ -126,13 +116,23 @@ export interface FileNote
 
 <a id="interface-ContentHash"></a>
 
-**`ContentHash`** · `packages/memory-store/ts/repo_map/notes/types.ts:25` · type · ×6 files · ×18 uses
+**`ContentHash`** · `packages/memory-store/ts/repo_map/notes/types.ts:25` · type · ×6 files · ×19 uses
 
 ```ts
 export type ContentHash
 ```
 
 sha256 hex of a file's bytes; opaque: pass back what a read gave.
+
+<a id="interface-FileEntry"></a>
+
+**`FileEntry`** · `packages/memory-store/ts/repo_map/notes/types.ts:64-76` · interface · ×6 files · ×15 uses
+
+```ts
+export interface FileEntry
+```
+
+A file of the map with its note, state and imports.
 
 <a id="interface-FileStatus"></a>
 

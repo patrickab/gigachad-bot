@@ -76,6 +76,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 - Fork a thread at any turn, or edit a turn to rewind there. Rewinding restores the files.
 - `/` lists the session's commands and your own skills (`/skill:<name>`). A skill costs no context until you call it.
 - `/btw` asks a side question without touching the thread. `!` runs a shell command and shows the agent its output, `!!` keeps it to yourself.
+- Select a passage of an answer to comment on it or ask about it. Comments collect on the composer and go out with your next message, a question is a `/btw` side question. Plain chats take comments only.
 - An agent that needs a secret asks for it. You answer with a password-manager reference or a value, and the agent never sees it.
 - Take over the agent's browser from the Browser panel when it is stuck, for example at a login.
 - Pi sessions started in a terminal appear as threads on their own.

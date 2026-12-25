@@ -14,12 +14,12 @@ Provides:
 - Per task agent where its time went and its rounds with their cost, which insights cannot compute once the session files are gone
 
 Invariants:
-- In the flow, gate time is a span of its own and not a coder's running time; of a round whose gate entries differ in their timestamps, part of it still counts as running
+- In the flow, gate time is a span of its own and not a coder's running time
 - No agent's brief or notice gets this table
 
 Facts:
+- Gate entries of one round are written together at its end, but their timestamps can differ by milliseconds: gate entries with no other custom entry between them are one batch, and their summed durations are laid out backwards from the last one
 - A table kept before a figure existed lacks it, so a new figure must be an optional field
-- Gate entries of one round are written together at its end: entries of one timestamp are one batch, and their summed durations are laid out backwards from it
 - Token counts of tool arguments, tool results and text are estimates from character counts; the table carries a note saying so
 - A coder's time waiting for an answer comes from its task's state times and is added to the session's own waiting time
 - Figures are null for an agent without any readable session; its row still appears, except an orchestrator's or that of a task whose record is gone

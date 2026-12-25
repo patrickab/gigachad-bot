@@ -3,11 +3,11 @@
  *
  * - A page is one stored file note or one stored directory overview; its path is repository-relative, "" the root overview
  * - The record shapes are stored as JSON in the map's store, so changing one changes what earlier records mean
- * - Consumes the scout run of ts/populate/types.ts and the finding of the exploration plugin (types only)
+ * - Consumes the scout run of ts/scouting/types.ts and the finding of the exploration plugin (types only)
  * - Provides the shapes to the other modules of ts/checks and to the report of `repo-map populate`
  */
 import type { FindingProposal } from "memory-store/exploration";
-import type { ScoutRun } from "../populate/types.ts";
+import type { ScoutRun } from "../scouting/types.ts";
 
 export type PageKind = "note" | "overview";
 

@@ -5,6 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
+import type { WaveStage } from "../answers.ts";
 import { callAction, type TaskView } from "../core.ts";
 import { caseDir, expectError, fakeRecord, ID_1, makeRepo, RUN, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { appendDecision, readDecisions } from "./decisions.ts";
@@ -28,7 +29,7 @@ async function writeWave(origin: string | null, goal?: string): Promise<string> 
   return id;
 }
 
-const taskLogEntry = (customType: string, data: object) => ({ type: "custom", customType, timestamp: "2026-01-01T00:00:01.000Z", data });
+const taskLogEntry = (customType: string, data: object, timestamp = "2026-01-01T00:00:01.000Z") => ({ type: "custom", customType, timestamp, data });
 
 /** Puts a `bun` that does nothing first on PATH: a runner the test starts ends at once. */
 function withRunnersEndingAtOnce(): void {
@@ -51,6 +52,40 @@ describe("decisions", () => {
     const answer = await tool({ action: "tasks.message", id: record.id, text: "use the old table" }, origin);
     expect(answer.card).toMatchObject({ kind: "decision", answers: question?.key, text: "use the old table" });
     expect(await readDecisions(origin)).toEqual([{ at: expect.any(String), card: answer.card }]);
+  });
+
+  test.each<WaveStage>(["building", "orchestrating"])("the answer to a question the orchestrator passed on names its note on that question, while the wave is %s", async (stage) => {
+    const origin = `decide-passed-on-${stage}-${RUN}`;
+    withRunnersEndingAtOnce();
+    const wave = await writeWave(origin, "build it");
+    const record = { ...fakeRecord(ID_1, (await readWave(wave)).fold.repo), wave, origin };
+    await writeTask(record);
+    await appendWaveEvent(wave, { kind: "stage", stage, reason: null });
+    const asked: object[] = [];
+    const ask = (minute: number) => {
+      const at = `2026-01-01T00:0${minute}:00.000Z`;
+      asked.push(taskLogEntry("factory-question", { text: `QUESTION-${minute}` }, at), taskLogEntry("factory-state", { state: "waiting_answer", round: 1, reason: "question" }, at));
+      writeSession(record, [TASK_ENTRY, ...asked]);
+    };
+    const passOn = (minute: number) => appendWaveEvent(wave, { at: `2026-01-01T00:0${minute}:30.000Z`, kind: "note", by: "orchestrator", taskId: record.id, text: `QUESTION-${minute}` });
+    const sentNoteKeys = async () => {
+      const task = (await callAction("tasks.get", { id: record.id })) as TaskView;
+      return pendingNotices([task], [await lookWave(wave)]).map((notice) => notice.key).filter((key) => key.startsWith(`wave:${wave}:note:`));
+    };
+    const answer = async () => (await tool({ action: "tasks.message", id: record.id, text: "ANSWER" }, origin)).card;
+
+    ask(1);
+    await passOn(1);
+    const [firstNote] = await sentNoteKeys();
+    expect(firstNote).toBeDefined();
+    expect(await answer()).toMatchObject({ kind: "decision", answers: firstNote });
+
+    ask(2);
+    expect(await answer()).not.toHaveProperty("answers");
+    await passOn(2);
+    const secondNote = (await sentNoteKeys()).find((key) => key !== firstNote);
+    expect(secondNote).toBeDefined();
+    expect(await answer()).toMatchObject({ kind: "decision", answers: secondNote });
   });
 
   test("waves.message answers the orchestrator's open question and settles its notice", async () => {

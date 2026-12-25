@@ -36,7 +36,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fileStatus`](#interface-fileStatus) | function | ×1 | ×1 | The state of a file from the baseline of its latest note (null: no note). | `packages/memory-store/ts/repo_map/notes/status.ts:25-35` |
+| [`fileStatus`](#interface-fileStatus) | function | ×1 | ×1 | The state of a file from the baseline of the note its read shows (null: no note). | `packages/memory-store/ts/repo_map/notes/status.ts:25-35` |
 | [`FileFacts`](#interface-FileFacts) | interface | ×0 | ×0 | A file of the read as the rule needs it. | `packages/memory-store/ts/repo_map/notes/status.ts:12-18` |
 
 <a id="interface-fileStatus"></a>
@@ -51,7 +51,7 @@ export function fileStatus(
 ): FileStatus
 ```
 
-The state of a file from the baseline of its latest note (null: no note).
+The state of a file from the baseline of the note its read shows (null: no note).
 
 `contentHashes` maps each path of the baseline's and the current imports that has content now to its hash.
 

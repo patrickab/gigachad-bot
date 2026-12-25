@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
-from backend.http_plumbing import http_errors
+from backend.http_plumbing import content_policy, http_errors
 from backend.routes.canvases import apply_mutations, canvas_snapshot, follow_canvas, stream_batches
 from backend.routes.deps import get_share_links
 from backend.routes.schemas import CanvasMutationBatchRequest, CanvasRevision, CanvasSnapshot
@@ -38,14 +38,6 @@ guest_router = APIRouter(prefix="/api/shared", tags=["shares"])
 _NOT_FOUND = "Share link not found"
 # Not stored, so revoking a link takes effect at once. Never sniffed, so bytes keep their declared type.
 _CONTENT_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"}
-
-
-def _content_policy(mime: str) -> dict[str, str]:
-    """Owner bytes render on the API origin, so they are sandboxed: shared HTML or SVG cannot run script there.
-
-    PDFs stay unsandboxed: browsers refuse to show them in a sandboxed document, and their viewer runs apart from the page.
-    """
-    return {} if mime == "application/pdf" else {"Content-Security-Policy": "sandbox"}
 
 
 class ShareTargetRequest(BaseModel):
@@ -124,7 +116,7 @@ def read_shared_content(grant: ShareGrant = Depends(get_grant)) -> Response:
     with http_errors(((InvalidStorageKey, StorageNotFoundError), 404, _NOT_FOUND)):
         content, mime = target.read_content(_owner_scope(grant))
     disposition = f"inline; filename*=UTF-8''{quote(PurePosixPath(target.key).name)}"
-    headers = {**_CONTENT_HEADERS, **_content_policy(mime), "Content-Disposition": disposition}
+    headers = {**_CONTENT_HEADERS, **content_policy(mime), "Content-Disposition": disposition}
     return Response(content=content, media_type=mime, headers=headers)
 
 

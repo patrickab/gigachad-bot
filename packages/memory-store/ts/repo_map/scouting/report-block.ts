@@ -3,8 +3,8 @@
  *
  * - The block is the last fenced `json` block of the report: a scout may show other blocks before it
  * - Every reader takes the value's place in the block and throws an Error naming it, so that a retry can be told the fault
- * - Knows no block's content: the check pass (ts/checks) and the workflow, decoupling and judge passes (ts/explore)
- *   describe their form below REPORT_SHAPE_RULES and read their values with it
+ * - Knows no block's content: the check pass and the workflow, decoupling and judge passes describe their form
+ *   below REPORT_SHAPE_RULES and read their values with it
  */
 const BLOCK_START = /^\s*```json\s*$/;
 const BLOCK_END = /^\s*```\s*$/;

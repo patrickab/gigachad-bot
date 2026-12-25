@@ -131,6 +131,26 @@ describe("waves", () => {
     await until(async () => taskOf(await getWave(wave.id), "a").state === "cancelled");
   });
 
+  test("a pending task behind a cancelled one waits for its replacement after waves.add with replaces", async () => {
+    const repo = await standInRepo();
+    const wave = await startWave(repo, [spec("a"), spec("b", ["a"]), spec("c", ["b"]), spec("x"), spec("y", ["x"])]);
+    await recordRestingTask(wave.id, "a", "cancelled");
+    await recordRestingTask(wave.id, "x", "cancelled");
+    await callAction("waves.add", { id: wave.id, tasks: [{ ...spec("a2"), replaces: "a" }] });
+    const { tasks } = await getWave(wave.id);
+    expect(tasks.map((task) => [task.key, task.state, task.after])).toEqual([
+      ["a", "cancelled", []],
+      ["b", "pending", ["a2"]],
+      ["c", "pending", ["b"]],
+      ["x", "cancelled", []],
+      // Its predecessor was cancelled and not replaced: it can never start.
+      ["y", "cancelled", ["x"]],
+      ["a2", "pending", []],
+    ]);
+    // b would wait for a3, which waits for c, which waits for b.
+    await expectError(callAction("waves.add", { id: wave.id, tasks: [{ ...spec("a3", ["c"]), replaces: "a2" }] }), "invalid");
+  });
+
   test("waves.add names every overlapping pair in one refusal", async () => {
     const repo = await standInRepo();
     const wave = await startWave(repo, [spec("a")]);

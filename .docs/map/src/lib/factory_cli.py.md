@@ -5,11 +5,11 @@ Runs the agent factory's actions for the backend by calling its command line too
 The agent factory runs coding agents in the background and is a separate package with its own releases. The factory routes and the decision store reach it only through this module, which hands over parameters as JSON and turns refusals into typed errors. Running the installed tool anew each time means a newly promoted factory version is used without a backend restart.
 
 Consumes:
-- The factory command, from AGENT_FACTORY_CLI or factory on PATH, with JSON on stdin and one JSON document on stdout
+- The factory command, from AGENT_FACTORY_CLI or factory on PATH: actions in its --call mode, with JSON on stdin and one JSON document holding result or error on stdout; the catalogue through actions --json
 - Refusals as an error document on stdout, else as the stderr line factory: code: message
 
 Provides:
-- The factory's JSON answer untouched, or a refusal with the factory's own code and hint
+- The factory's result unwrapped and otherwise untouched, None for an action without one, or a refusal with the factory's own code and detail
 - A distinct error when no factory command can be started
 - Shared reads: equal calls of the three lists every open page reloads that arrive while one of them runs share the one process that starts after it
 
@@ -22,6 +22,7 @@ State:
 - Running and waiting shared reads in memory per process, at most one of each per action, parameters and origin
 
 Facts:
+- Actions must run in --call mode: --json drops a refusal's detail, without which the board cannot offer to delete a task with unmerged work anyway
 - The calling session is passed as the environment variable PI_SESSION_ID, never as a parameter
 - The timeout is 900 seconds because starting a task runs worktree hooks before it answers
 - A timeout kills only the command itself, not what it started

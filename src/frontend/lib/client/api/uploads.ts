@@ -90,6 +90,7 @@ export async function uploadFile(chatId: string, file: File, slug: string | null
 interface ParsedAttachment {
   name: string
   parsedMd: string | null
+  extractionFailed: boolean
 }
 
 export async function parseFiles(chatId: string, filenames: string[], slug: string | null = null): Promise<ParsedAttachment[]> {

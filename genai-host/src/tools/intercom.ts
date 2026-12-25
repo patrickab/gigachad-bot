@@ -4,6 +4,7 @@
 //   not fit is named there by its id and read through `read`. Every message stays readable until evicted
 // - No action waits for another session: `ask` returns once delivered, and the `reply` wakes the asker as a message
 // - An ask stays open until its reply reached the asker or the ask was evicted, so a failed reply can be sent again
+// - Reply hints name the ask's id: a late reply is then refused instead of reaching another session that asks
 // - State is this process's memory only (no broker): a genai-host restart drops messages and open asks
 // - `list` shows a bounded part of the sessions; `to` still reaches every one of them
 // - Sessions are the engine's (`deps.listSessions`) plus every session that called the tool (a terminal Pi's)
@@ -47,7 +48,7 @@ const INPUT_SCHEMA = {
     action: { type: "string", enum: ["list", "send", "ask", "reply", "read"] },
     to: { type: "string", description: "send, ask: the recipient's session id, id prefix or title. reply: the asker, when several sessions asked" },
     message: { type: "string", description: "send, ask, reply: the text" },
-    messageId: { type: "string", description: "read: the id of a received message. reply: the ask to answer, when several wait" },
+    messageId: { type: "string", description: "read: the id of a received message. reply: the id of the ask you answer; it decides over `to`" },
     query: { type: "string", description: "list: search all sessions, older ones too, by title, folder or id" },
   },
   required: ["action"],
@@ -58,7 +59,7 @@ const DESCRIPTION = [
   "list: running sessions and those of the last 24 hours; `query` searches all of them.",
   "send: deliver a message and return at once.",
   "ask: deliver a question and return at once; the reply wakes you as a message later, so go on or end your turn, never poll.",
-  "reply: answer an ask you received (`messageId` picks the ask when several wait).",
+  "reply: answer an ask you received (`messageId` names the ask; without it `to` picks the asker when several wait).",
   "read: the full text of a received message by its id.",
 ].join(" ");
 
@@ -109,7 +110,7 @@ async function ask(deps: ToolDeps, intercom: Intercom, input: { [key: string]: J
 
 async function reply(deps: ToolDeps, intercom: Intercom, input: { [key: string]: Json }, context: ToolContext): Promise<ToolResult> {
   const text = requiredString(input, "message");
-  const asked = askToAnswer(intercom, context.session, optionalString(input, "to"), optionalString(input, "messageId"));
+  const asked = askToAnswer(intercom, context.session, optionalString(input, "messageId"), optionalString(input, "to"));
   // Closed while its reply is under way, so a second reply cannot answer it too
   asked.isOpenAsk = false;
   try {
@@ -126,7 +127,7 @@ function read(intercom: Intercom, input: { [key: string]: Json }, context: ToolC
   const messageId = requiredString(input, "messageId");
   const message = intercom.messages.find((held) => held.id === messageId && held.to === context.session);
   if (message === undefined) throw new Error(`No received message ${messageId} is held for this session`);
-  const replyHint = message.isOpenAsk ? `\n\nTo answer, use intercom({action: "reply", messageId: "${message.id}", message: "..."})` : "";
+  const replyHint = message.isOpenAsk ? `\n\nTo answer, use ${replyCall(message)}` : "";
   return `From ${message.from}:\n\n${message.text}${replyHint}`;
 }
 
@@ -167,26 +168,33 @@ function hold(intercom: Intercom, message: Message): void {
   if (evictedCount > 0) intercom.messages.splice(0, evictedCount);
 }
 
-/** The whole message when it fits on one line, else a pointer to `read`. */
+function replyCall(ask: Message): string {
+  return `intercom({action: "reply", messageId: "${ask.id}", message: "..."})`;
+}
+
+/** The whole message when it fits on one line, else a pointer to `read`; the length limit never cuts the hints. */
 function wakeLine(message: Message, senderTitle: string | null): string {
   const sender = senderTitle === null ? message.from : `${senderTitle.slice(0, MAX_SENDER_NAME_LENGTH)} (${message.from})`;
   const kind = message.kind === "reply" ? `Intercom reply to your ask ${message.answers},` : `Intercom ${message.kind}`;
-  const replyHint = message.kind === "ask" ? ` Answer with intercom({action: "reply", messageId: "${message.id}", message: "..."}).` : "";
+  const replyHint = message.kind === "ask" ? ` Answer with ${replyCall(message)}.` : "";
   const fullLine = `${kind} ${message.id} from ${sender}: ${message.text}${replyHint}`;
   const isSingleLine = !/[\r\n]/.test(message.text);
   if (isSingleLine && fullLine.length <= MAX_WAKE_LINE_LENGTH) return fullLine;
-  const readHint = `Read it with intercom({action: "read", messageId: "${message.id}"}).`;
-  return `${kind} ${message.id} from ${sender} (${message.text.length} characters). ${readHint}${replyHint}`.slice(0, MAX_WAKE_LINE_LENGTH);
+  const hints = ` Read it with intercom({action: "read", messageId: "${message.id}"}).${replyHint}`;
+  const summary = `${kind} ${message.id} from ${sender} (${message.text.length} characters).`;
+  return summary.slice(0, MAX_WAKE_LINE_LENGTH - hints.length) + hints;
 }
 
-function askToAnswer(intercom: Intercom, session: SessionId, asker: string | undefined, askId: string | undefined): Message {
-  const candidates = intercom.messages.filter(
-    (held) =>
-      held.isOpenAsk &&
-      held.to === session &&
-      (asker === undefined || held.from.startsWith(asker)) &&
-      (askId === undefined || held.id === askId),
-  );
+function askToAnswer(intercom: Intercom, session: SessionId, messageId: string | undefined, asker: string | undefined): Message {
+  const asksToMe = intercom.messages.filter((held) => held.isOpenAsk && held.to === session);
+  if (messageId !== undefined) {
+    const namedAsk = asksToMe.find((open) => open.id === messageId);
+    if (namedAsk !== undefined) return namedAsk;
+    throw new Error(
+      `Ask ${messageId} does not wait for a reply from this session: it was answered or is no longer held, or the id is wrong; use send to message its sender`,
+    );
+  }
+  const candidates = asker === undefined ? asksToMe : asksToMe.filter((open) => open.from.startsWith(asker));
   if (candidates.length === 1) return candidates[0]!;
   if (candidates.length === 0) throw new Error("No such ask waits for a reply from this session; use send to message a session");
   const asks = candidates.map((open) => `${open.id} from ${open.from}`).join(", ");

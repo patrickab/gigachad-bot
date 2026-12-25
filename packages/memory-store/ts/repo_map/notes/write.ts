@@ -9,12 +9,14 @@
  *   - A file edited during a call is stored with the baseline of that read, so the next read shows its note stale
  * - The writer supplies text, the content hash it read and its author; the baseline (content and import hashes),
  *   version and time come from the tool
+ * - A confirm takes the text of the version a read of this checkout shows (`notesForContents` of ts/notes/versions.ts),
+ *   not of a newer one another worktree wrote for other content
  * - Each success appends exactly one version per path, to that file's own log
  * - A path carrying a moved file's note (carriedNotes of ts/notes/read.ts) is confirmed by storing the carried text in
  *   its own log, so the note lives under the new path; the earlier path's log is never written. A write to such a
  *   path stores its own text there likewise
  * - The optional `entry` is one line within the line cut like the summary; a write without it stores a text without entry
- * - A confirm, and a write whose trimmed text (entry included) equals the text in force, is stored as a confirmation without text
+ * - A confirm, and a write whose trimmed text (entry included) equals the text in force at the end of the log, is stored as a confirmation without text
  *   (appendNote of ts/notes/versions.ts decides); the answered note still holds the text in force
  * - The answered entries are built from what was stored (state current), not read again: an import without
  *   content is in no baseline and so is missing from the entry's `imports`
@@ -25,7 +27,7 @@ import { resolveStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
 import { carriedNotes, readCurrentBaselines } from "./read.ts";
 import type { ContentHash, FileEntry, NoteText, NoteWrite, NoteWriteResult, NotesConfirm, NotesWrite } from "./types.ts";
-import { appendNote, latestNotes, noteContentOf, type NoteBaseline, type NoteContent, type StoredNote } from "./versions.ts";
+import { appendNote, noteContentOf, notesForContents, versionsOfNotes, type NoteBaseline, type NoteContent, type StoredNote } from "./versions.ts";
 
 const NOTE_LISTS = ["consumes", "provides", "invariants", "state", "facts"] as const;
 
@@ -60,18 +62,18 @@ export async function writeNotes(write: NotesWrite): Promise<NoteWriteResult[]> 
   return results;
 }
 
-/** Store for each path one confirmation of its note against the content now; answers the entries sorted by path. */
+/** Store for each path one confirmation of the note this checkout reads against the content now; answers the entries sorted by path. */
 export async function confirmNotes(confirm: NotesConfirm): Promise<FileEntry[]> {
   checkAuthor(confirm.author);
   const paths = [...new Set(confirm.paths)].sort();
   const store = await resolveStore(confirm.repositoryDir, confirm);
   const baselines = await readCurrentBaselines(confirm.repositoryDir, paths, store.directory);
-  const latest = await latestNotes(store, paths);
-  const carried = await carriedNotes(confirm.repositoryDir, store, contentHashesWithoutOwnNote(baselines, latest));
+  const ownNotes = notesForContents(await versionsOfNotes(store, paths), (path) => baselines.get(path)?.content ?? null);
+  const carried = await carriedNotes(confirm.repositoryDir, store, contentHashesWithoutOwnNote(baselines, ownNotes));
 
   const confirmations = paths.map((path) => {
     const baseline = baselineOfFile(baselines, path);
-    const stored = latest.get(path) ?? carried.get(path);
+    const stored = ownNotes.get(path) ?? carried.get(path);
     if (stored === undefined) throw new RepoMapError("no_note", `"${path}" has no note to confirm; write one first`);
     if (baseline === null) throw contentChanged(path);
     return { path, content: noteContentOf(stored), author: confirm.author, baseline };

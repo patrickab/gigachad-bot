@@ -2,6 +2,8 @@
  * `repo-map populate <name or path>`: fills the map through factory scouts, has other scouts check it against the source and,
  * with `--explore`, search the code for findings.
  *
+ * - The argument selects the repository by the rule of ./repository.ts: a known name first, else the whole repository a
+ *   directory lies in; paths of --path and --page are relative to its root
  * - Parses the arguments, runs populate of ../populate/populate.ts, maps the outcome to the exit code
  * - `--only <pass>` runs one pass; `--target` and `--overview-target` size the groups of notes and of overviews, written or
  *   checked; `--rewrite` writes both anew and is refused with an `--only` that writes no page
@@ -15,10 +17,16 @@
  *   2 usage and preflight errors
  */
 import { parseArgs } from "node:util";
-import { EXPLORING_PASSES, populate, PreflightError, type PopulateOptions } from "../populate/populate.ts";
-import { DEFAULT_OVERVIEW_TARGET_TOKENS } from "../populate/overview-views.ts";
-import { DEFAULT_TARGET_TOKENS } from "../populate/split.ts";
+import {
+  DEFAULT_OVERVIEW_TARGET_TOKENS,
+  DEFAULT_TARGET_TOKENS,
+  EXPLORING_PASSES,
+  populate,
+  PreflightError,
+  type PopulateOptions,
+} from "../populate/populate.ts";
 import type { PassName } from "../populate/types.ts";
+import { resolveRepositoryArgument } from "./repository.ts";
 
 const USAGE =
   "usage: repo-map populate <name or path> [--path <path>]... [--target <tokens>] [--overview-target <tokens>]" +
@@ -34,7 +42,12 @@ const EXIT_USAGE = 2;
 
 class UsageError extends Error {}
 
-function parseCommandLine(argv: readonly string[]): PopulateOptions {
+interface CommandLine {
+  repositoryArgument: string;
+  options: PopulateOptions;
+}
+
+function parseCommandLine(argv: readonly string[]): CommandLine {
   const { values, positionals } = parseArgs({
     args: [...argv],
     options: {
@@ -60,8 +73,7 @@ function parseCommandLine(argv: readonly string[]): PopulateOptions {
   if (isExploringOnly && values.explore === undefined) throw new UsageError(`--only ${only} needs --explore <name>`);
   if (values.page.length > 0 && !isCheckOnly) throw new UsageError("--page needs --only check");
   if (values.page.length > 0 && values.path.length > 0) throw new UsageError("--page cannot be combined with --path");
-  return {
-    repository: positionals[0],
+  const options: PopulateOptions = {
     targetTokens: parseTargetTokens("--target", values.target, DEFAULT_TARGET_TOKENS),
     overviewTargetTokens: parseTargetTokens("--overview-target", values["overview-target"], DEFAULT_OVERVIEW_TARGET_TOKENS),
     scope: values.path.map(normalizePath),
@@ -71,6 +83,7 @@ function parseCommandLine(argv: readonly string[]): PopulateOptions {
     only,
     explorationName: values.explore ?? null,
   };
+  return { repositoryArgument: positionals[0]!, options };
 }
 
 /** Without a leading `./` and trailing slashes, as the map names a path. */
@@ -100,16 +113,27 @@ function parseOnly(only: string | undefined): PassName | null {
   return passName;
 }
 
-export async function run(argv: readonly string[]): Promise<number> {
-  let options: PopulateOptions;
+/** The top level of the repository the argument selects; one that selects none is a preflight problem. */
+async function findRepositoryDir(repositoryArgument: string): Promise<string> {
   try {
-    options = parseCommandLine(argv);
+    const repository = await resolveRepositoryArgument(repositoryArgument);
+    return await repository.findRepositoryDir();
+  } catch (error) {
+    throw new PreflightError((error as Error).message, { cause: error });
+  }
+}
+
+export async function run(argv: readonly string[]): Promise<number> {
+  let commandLine: CommandLine;
+  try {
+    commandLine = parseCommandLine(argv);
   } catch (error) {
     process.stderr.write(`repo-map populate: ${(error as Error).message}\n${USAGE}\n`);
     return EXIT_USAGE;
   }
   try {
-    const result = await populate(options);
+    const repositoryDir = await findRepositoryDir(commandLine.repositoryArgument);
+    const result = await populate(repositoryDir, commandLine.options);
     process.stdout.write(result.report);
     return result.isComplete ? EXIT_COMPLETE : EXIT_FAILED;
   } catch (error) {

@@ -1,16 +1,17 @@
 # `packages`
 
-Self-contained packages the app builds on: agent factory, agent control, model calls, stored knowledge.
+Self-contained packages the app builds on: agent factory, agent control, model calls, stored knowledge, machine values.
 
 Each package solves one problem behind an interface of its own, so that more than one program can use it: the app runs its agents through harness-bridge, for example, and so does the agent factory when its settings turn that on.
 
-genai-host, the app's local service for models and agents, takes model calls from completion-bridge, agent threads from harness-bridge and the user's long-term memory from memory-store. The agent factory, which has agents code changes in the background, stands beside the app: it is installed as a command from promoted releases, so a change to its code takes effect there only after a promotion.
+genai-host, the app's local service for models and agents, takes model calls from completion-bridge, agent threads from harness-bridge and the user's long-term memory from memory-store. The agent factory, which has agents code changes in the background, stands beside the app: it is installed as a command from promoted releases, so a change to its code takes effect there only after a promotion. machine-settings answers what differs per machine, such as its core count, to TypeScript code as an import and to shell scripts as a command.
 
 ## Where to change
 
 - Support another coding agent program: `packages/harness-bridge`
 - Send chat completions through another engine: `packages/completion-bridge`
 - Change the repository map or what agents remember about the user: `packages/memory-store`
+- Add a value that differs per machine, or change its default: `packages/machine-settings`
 
 ## Parent
 

@@ -2,12 +2,12 @@
 
 Test setup loaded before every test file: keeps tests off the machine's real factory and removes what they leave behind.
 
-Factory tests start real runner processes. Without this setup they would open real systemd scopes, could list or stop the tasks and waves of the factory in use on the same machine, and would leave detached processes and temporary folders behind for good. It also makes those processes cheap to start, by putting off the load of Pi's library until something calls it.
+Factory tests start real runner processes. Without this setup they would open real systemd scopes, could list or stop the tasks and waves of the factory in use on the same machine, and would leave detached processes and temporary folders behind for good. It also makes those processes cheap to start, by putting off the load of large libraries until something calls them.
 
 Consumes:
 - The test runner's preload setting in `bunfig.toml`
-- Linux's /proc, through which leftover processes are found by their environment
-- The preload in `pi/`, which loads Pi's library at the first call of one of its functions
+- Linux's /proc, through which leftover processes are found by their environment, and a `tail` that knows `--pid`
+- The preload in `pi/`, which loads Pi's library and a few others at the first call of one of their functions
 
 Provides:
 - A stand-in `systemd-run`, first on PATH, that runs the wrapped command directly
@@ -16,7 +16,8 @@ Provides:
 - An environment without factory role variables, even when an agent's session starts the tests
 - The same core-budget environment run alone or inside a booked command: `FACTORY_SLOT_HELD=1` and no `FACTORY_TEST_JOBS`, so code in the test process books, waits for and measures nothing
 - No machine sampler beside the runners a test starts (`FACTORY_MACHINE_SAMPLER=off`)
-- The late load of Pi's library in the test process and, through `BUN_OPTIONS`, in every bun process a test starts
+- No automatic git maintenance in any repository a test uses, set through git's `GIT_CONFIG_COUNT` variables
+- The late load of libraries in the test process and, through `BUN_OPTIONS`, in every bun process a test starts
 - The user's cache of transpiled files for those processes, because a test's own `HOME` starts with an empty one
 - A default test timeout of 30 seconds, which a test's own timeout overrides
 - A watcher that ends the processes the run left and then removes its folder, also when the run was killed
@@ -36,8 +37,9 @@ Facts:
 - A detached runner a test starts does not inherit `FACTORY_SLOT_HELD`: its gates book cores in the factory home of that test
 - The preload in `BUN_OPTIONS` is written with `=`: as two arguments, bun takes the word `test` after it for the package script and starts itself for ever
 - Cleanup is the watcher's alone: `bun test` runs no `exit` handler
+- The watcher runs in a subshell whose parent ends at once: a worker of `bun test --parallel` ends its descendants when it is done, and as one of them the watcher left the run's folder behind
 - `Bun.spawn` without an `env` hands on the environment the process started with, not later changes to `process.env`; the preload replaces its default so that such a child carries `FACTORY_TEST_RUN`
-- The folder disappears a few seconds after the run, not with it: the watcher polls once a second and gives leftovers two seconds to end
+- The folder disappears a few seconds after the run, not with it: the watcher gives leftovers two seconds to end after each signal
 - The watcher runs outside the test run's process group, so that killing the run does not kill it too
 - The stand-in drops every argument up to `--`, so a `systemd-run` call without `--` runs nothing
 - The long timeout is deliberate: on a loaded machine a 2-second test passes 5 seconds, and a timed-out body runs on into the next test of its file

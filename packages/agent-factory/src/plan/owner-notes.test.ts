@@ -6,7 +6,7 @@ import { callAction } from "../core.ts";
 import { approvedPlanStore, caseDir, caseTests, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { appendWaveEvent, createWave, listWaves } from "../wave/wave-store.ts";
 import { appendOwnerNotes, ownerNotesPath } from "./owner-notes.ts";
-import { newlyCoveredWaves } from "./plan-landing.ts";
+import { newlyCoveredWaves } from "./plan-store.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
 
 useCoreFixture();

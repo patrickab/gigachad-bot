@@ -9,10 +9,11 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { noteStates, readNote, writeNote } from "../index.ts";
-import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory } from "../module-map/test-support.ts";
-import { MAX_CONCURRENT_SCOUTS, populateGroups } from "./fan-out.ts";
-import { SCOUT_TIME_LIMIT_MS } from "./scout-rounds.ts";
+import { noteStates, readNote, readRepository, writeNote } from "../index.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { SCOUT_TIME_LIMIT_MS } from "../scouting/scout-rounds.ts";
+import type { Group } from "../scouting/types.ts";
+import { MAX_CONCURRENT_SCOUTS, populateGroups, populationCandidates } from "./fan-out.ts";
 import {
   finishedScoutReply,
   hashedFilesOf,
@@ -26,7 +27,7 @@ import {
   type FakeFactory,
   type ScoutParams,
 } from "./test-support.ts";
-import type { Group, GroupOutcome } from "./types.ts";
+import type { GroupOutcome } from "./types.ts";
 
 const TEST_TIMEOUT_MS = 60_000;
 
@@ -85,6 +86,39 @@ afterEach(async () => {
   if (savedEnvironment.MEMORY_STORE_ROOT === undefined) delete process.env.MEMORY_STORE_ROOT;
   else process.env.MEMORY_STORE_ROOT = savedEnvironment.MEMORY_STORE_ROOT;
   cleanUpTestWorld();
+});
+
+describe("populationCandidates", () => {
+  test("unexplored and stale files are candidates, with rewrite also files with a current note, test files never", async () => {
+    createRepository({
+      "src/unexplored.ts": "export const a = 1;\n",
+      "src/unexplored.test.ts": "export const t = 1;\n",
+      "src/current.ts": "export const b = 1;\n",
+      "src/stale.ts": "export const c = 1;\n",
+    });
+    await writeTestNote("src/current.ts");
+    await writeTestNote("src/stale.ts");
+    writeRepositoryFile(repositoryDir, "src/stale.ts", "export const c = 2;\n");
+    commitAll(repositoryDir, "change");
+
+    const snapshot = await readRepository(repositoryDir);
+
+    expect(populationCandidates(snapshot.files, false)).toEqual(["src/stale.ts", "src/unexplored.ts"]);
+    expect(populationCandidates(snapshot.files, true)).toEqual(["src/current.ts", "src/stale.ts", "src/unexplored.ts"]);
+  });
+
+  test("a file with a header comment but no note is a candidate; a file with a current note is not", async () => {
+    createRepository({
+      "src/headed.ts": "/** Headed module. */\nexport const a = 1;\n",
+      "src/noted.ts": "/** Noted module. */\nexport const b = 1;\n",
+    });
+    await writeTestNote("src/noted.ts");
+
+    const snapshot = await readRepository(repositoryDir);
+
+    expect(snapshot.files.find((file) => file.path === "src/headed.ts")?.status.state).toBe("current");
+    expect(populationCandidates(snapshot.files, false)).toEqual(["src/headed.ts"]);
+  });
 });
 
 describe("populateGroups", () => {

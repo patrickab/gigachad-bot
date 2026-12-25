@@ -23,9 +23,11 @@ Invariants:
 - A brainstorm can hold thousands of nodes: each function indexes once and stays linear in nodes and links
 - The parent-before-child order of the cards is relied on by the layout and by the chain's single pass
 - An issue is one per cause: a node stuck behind a stuck sibling is left out unless it also waits for a cancelled one, else one failure counts once per node behind it
+- Only the open decisions handed in tell that the owner is needed; no rule here derives it from a draft plan's state or specifications, else graph and Decide inbox disagree
 - An ended node has no issues and hides those below it from its holders
 
 Facts:
+- A draft plan without an open decision reads as being planned and counts as waiting: the factory refuses to start a plan without specifications
 - With facts a node stuck only behind another reads as waiting wherever it is named; without them the state alone decides, as it does for the bare words of a state
 - A running node reads as its phase, or as that of its only running part
 - Finished and cancelled plans are hidden by default, except those a shown plan still to start links to directly

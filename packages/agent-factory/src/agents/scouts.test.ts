@@ -9,8 +9,10 @@ import { callAction, type TaskView } from "../core.ts";
 import { caseDir, commitSettings, fakeRecord, git, ID_1, ID_2, makeRepo, until, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { cancelScout, cancelScouts, planScouts, readScout, recordScoutState, scoutDir, scoutDirs, scoutLockPath, scoutTier, scoutView, writeScoutDeclaration, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
 import type { AgentLaunch, Tier } from "../answers.ts";
+import { snapshotCommit } from "../base/git.ts";
+import { runCommand } from "../base/run.ts";
 import { FactoryError } from "../base/util.ts";
-import { readPage } from "memory-store/repo-map";
+import { readDirectories, readPage } from "memory-store/repo-map";
 import { acquireSlot, type SlotLease, type SlotOwner } from "../pool/pi-slots.ts";
 import { createWave } from "../wave/wave-store.ts";
 import { recordAgentLaunch, type AgentCaller } from "./agent-runs.ts";
@@ -144,9 +146,49 @@ describe("scouts.start", () => {
     expect(scout.report).toContain("read a.txt: a changed\n");
     expect(scout.report).toContain("read new.txt: new\n");
     const [dir] = await scoutDirs();
-    expect((await readScout(dir)).declaration.commit).toBe(before.head);
+    const { commit } = (await readScout(dir)).declaration;
+    expect(git(repo, "ls-tree", "--name-only", commit).split("\n")).toEqual(["a.txt", "factory.yaml", "staged.txt"]);
+    expect(git(repo, "show", `${commit}:a.txt`)).toBe("a changed");
     expect(callerState()).toEqual(before);
     await until(() => git(repo, "for-each-ref", "refs/factory/scouts") === "");
+  });
+
+  /** Commits `src/a.ts` in `folder`, then changes its header, stages a new file and leaves another one untracked. */
+  function changeSource(folder: string): void {
+    mkdirSync(join(folder, "src"));
+    writeFileSync(join(folder, "src/a.ts"), "/** Old header. */\n");
+    git(folder, "add", "-A");
+    git(folder, "commit", "-qm", "src");
+    writeFileSync(join(folder, "src/a.ts"), "/** New header. */\n");
+    writeFileSync(join(folder, "src/staged.ts"), "/** Staged file. */\n");
+    git(folder, "add", "src/staged.ts");
+    writeFileSync(join(folder, "src/untracked.ts"), "/** Untracked file. */\n");
+  }
+
+  test("an overview a session's scout writes is not stale in the working tree with a header change, a staged and an untracked file", async () => {
+    const repo = makeRepo();
+    changeSource(repo);
+    scoutPlan({ writes: [{ directory: "src", summary: "SRC-OVERVIEW", description: "SRC-OVERVIEW" }] });
+    await start({ concern: "a", writes: ["src"], wait: true }, repo, "s");
+    const { directories } = await readDirectories(repo, { store: MAP_STORE });
+    expect(directories.find(({ path }) => path === "src")?.overview).toMatchObject({ stale: [] });
+  });
+
+  test("an overview a task's scout writes is not stale at the full snapshot of the task's folder, its untracked file included", async () => {
+    const repo = makeRepo();
+    await writeTask(fakeRecord(ID_1, repo));
+    const lease = await leaseSlot(repo, { kind: "task", id: ID_1 });
+    try {
+      const folder = lease.slot.dir;
+      changeSource(folder);
+      scoutPlan({ writes: [{ directory: "src", summary: "SRC-OVERVIEW", description: "SRC-OVERVIEW" }] });
+      await start({ concern: "a", writes: ["src"], wait: true }, folder);
+      const commit = await snapshotCommit(runCommand, folder, "the task's own check");
+      const page = await readPage(folder, "src", { store: MAP_STORE, commit });
+      expect(page.overview).toMatchObject({ stale: [] });
+    } finally {
+      await lease.release();
+    }
   });
 
   test("a fifth scout of a caller queues until one of the four ends", async () => {

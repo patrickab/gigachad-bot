@@ -10,7 +10,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { git, noted, prompts, until } from "../task/core-test-kit.ts";
+import { commitSettings, git, noted, prompts, stopPiSlotHosts, until } from "../task/core-test-kit.ts";
 import { dueReviews, handOverVerdicts, reviewFit, type ReviewEachDeps } from "./review-each.ts";
 import { treeDiff } from "../base/git.ts";
 import { readDiffText } from "../task/reviewer.ts";
@@ -25,7 +25,6 @@ import { runWave } from "./wave-runner.ts";
 import { BRANCH, branchFolder, caseDir, commit, eachWave, sessionPath, setState, taskId, useWaveFixture, WAVE, waveCommit, waveRepo } from "./wave-test-kit.ts";
 import { type TaskStates } from "./wave-tasks.ts";
 import { NO_USAGE } from "../base/util.ts";
-import { loadSettings, resolveSettings } from "../base/settings.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { agentSessionIds, readAgentRecords, sessionFile } from "../agents/agent-runs.ts";
 import { writeStore } from "../base/store-test-kit.ts";
@@ -80,12 +79,27 @@ describe("review per task", () => {
     expect(Date.parse(waits[0]!.endedAt)).toBeLessThanOrEqual(call!.start);
   });
 
-  test("a task's review records the reviewer's launch: the repository's reviewer tier, its model, no thinking level", async () => {
-    await eachWave(["a"]);
+  test("a wave declared with an own reviewer tier and model launches its reviewer on them, whatever the repository's settings say later", async () => {
+    const repo = await waveRepo(undefined, "reviewing", { roles: { reviewer: "huge" }, models: { huge: "test/wave-reviewer" } });
+    git(repo, "branch", "task-a", BRANCH);
+    commitSettings(repo, { roles: { reviewer: "small" } });
     expect(await reviewTaskA()).toBe(true);
-    const settings = resolveSettings([await loadSettings((await readWave(WAVE())).fold.repo)]);
-    const tier = settings.roles.reviewer;
-    expect((await taskReviews()).map((review) => review.agent)).toEqual([{ tier, model: settings.models[tier], thinking: null }]);
+    expect((await taskReviews()).map((review) => review.agent)).toEqual([{ tier: "huge", model: "test/wave-reviewer", thinking: null }]);
+  });
+
+  test("after a failed review and a retry without a change the next reviewer reads the task's whole change and is told of no earlier round", async () => {
+    await eachWave(["a"]);
+    process.env.FAKE_REVIEW_WRITE = "junk.txt";
+    expect(await reviewTaskA()).toBe(true);
+    delete process.env.FAKE_REVIEW_WRITE;
+    await stopPiSlotHosts();
+    setState("a", "reviewing", 2);
+    expect(await reviewTaskA()).toBe(true);
+    expect((await taskReviews()).map((review) => review.verdict)).toEqual(["failed", "approved"]);
+    const retried = taskCalls().at(-1)!;
+    expect(readDiffText(retried.diff!)).toContain("+a one");
+    expect(retried.prompt).toContain("its whole change against its base");
+    expect(retried.prompt).not.toContain("round 1");
   });
 
   test("the supervisor's messages to the task and the test files its gate passed are in its review prompt", async () => {
@@ -290,6 +304,21 @@ describe("the UI check is the final review's", () => {
     expect(run?.uiChecks?.map((check) => [check.check, check.result])).toEqual(uiTestNames.map((name) => [name, "not_checked"]));
     expect(run?.uiChecks?.every((check) => check.detail?.includes("port taken"))).toBe(true);
   });
+});
+
+test("the final review is told the last verdict on a task and of no review that failed", async () => {
+  const repo = await waveRepo();
+  const agent = { tier: "small" as const, model: "test/reviewer", thinking: null };
+  const taskReview = { kind: "task_review" as const, key: "a", taskId: taskId(1), tree: "t", base: "b", change: "c", contracts: null, sessionId: taskId(1), agent, usage: NO_USAGE, wallMs: 1, findings: [] };
+  await appendWaveEvent(WAVE(), { ...taskReview, round: 1, verdict: "rejected", status: "ok" });
+  await appendWaveEvent(WAVE(), { ...taskReview, round: 2, verdict: "failed", status: "failed" });
+  const reviewedCommit = git(repo, "rev-parse", BRANCH);
+  await appendWaveEvent(WAVE(), { kind: "review", round: 1, commit: reviewedCommit, sessionId: WAVE(), agent, verdict: "failed", status: "failed", findings: [], usage: NO_USAGE, wallMs: 1 });
+  const { fold } = await readWave(WAVE());
+  const diff = await treeDiff(reviewEachDeps.exec, repo, fold.base, git(repo, "rev-parse", `${BRANCH}^{tree}`));
+  await reviewFit(fold, { commit: reviewedCommit, round: 2, diff }, { ...reviewEachDeps, env: process.env, log: () => undefined });
+  const { prompt } = noted<Call>("reviewed").find((call) => call.key === "wave")!;
+  expect([prompt.includes("Task a, round 1: rejected"), prompt.includes(": failed")]).toEqual([true, false]);
 });
 
 describe("read_diff", () => {

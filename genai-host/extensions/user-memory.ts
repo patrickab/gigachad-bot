@@ -1,5 +1,5 @@
 /**
- * Pi extension the remembering roles (`roles/*.role.md` that list the user memory tools) load into their Pi threads:
+ * Pi extension of coding threads, the only ones that remember (`roles/coding.role.md` lists it and the memory tools):
  * appends memory-store's user memory prompt block (the memory rules, pinned topics in full, the topic tree index) to the
  * system prompt, so the model knows the rules and the topics without a tool call (contract user-memory-plugin).
  *

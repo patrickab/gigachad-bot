@@ -65,8 +65,8 @@ Facts:
 | [`ParentDiverged`](#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/chat_store.py:34-35` |
 | [`Chat`](#interface-Chat) | class | ×0 | ×0 | A stored chat in its canonical fields. Legacy files hold a bare message list. | `src/lib/chat_store.py:39-71` |
 | [`ChatTxn`](#interface-ChatTxn) | class | ×0 | ×0 | The writes and deletes of one tree operation, committed together. A write with an `expected` revision is guarded by it. | `src/lib/chat_store.py:75-80` |
-| [`SEARCH_MATCH_CAP`](#interface-SEARCH_MATCH_CAP) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:669` |
-| [`SNIPPET_CONTEXT`](#interface-SNIPPET_CONTEXT) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:670` |
+| [`SEARCH_MATCH_CAP`](#interface-SEARCH_MATCH_CAP) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:665` |
+| [`SNIPPET_CONTEXT`](#interface-SNIPPET_CONTEXT) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:666` |
 
 <a id="interface-ChatStore"></a>
 
@@ -118,7 +118,7 @@ The writes and deletes of one tree operation, committed together. A write with a
 
 <a id="interface-SEARCH_MATCH_CAP"></a>
 
-**`SEARCH_MATCH_CAP`** · `src/lib/chat_store.py:669` · constant · ×0 files · ×0 uses
+**`SEARCH_MATCH_CAP`** · `src/lib/chat_store.py:665` · constant · ×0 files · ×0 uses
 
 ```python
 SEARCH_MATCH_CAP
@@ -126,7 +126,7 @@ SEARCH_MATCH_CAP
 
 <a id="interface-SNIPPET_CONTEXT"></a>
 
-**`SNIPPET_CONTEXT`** · `src/lib/chat_store.py:670` · constant · ×0 files · ×0 uses
+**`SNIPPET_CONTEXT`** · `src/lib/chat_store.py:666` · constant · ×0 files · ×0 uses
 
 ```python
 SNIPPET_CONTEXT

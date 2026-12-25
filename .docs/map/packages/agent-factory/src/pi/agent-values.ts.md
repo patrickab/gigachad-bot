@@ -66,7 +66,7 @@ Facts:
 | [`AGENT_VALUE_NAMES`](#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:26-50` |
 | [`REVIEW_PLAN_ENV`](#interface-REVIEW_PLAN_ENV) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-values.ts:23` |
 | [`REVIEW_TASK_ENV`](#interface-REVIEW_TASK_ENV) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-values.ts:22` |
-| [`agentValues`](#interface-agentValues) | function | ×1 | ×1 | Every current value, for the environment of a child process. | `packages/agent-factory/src/pi/agent-values.ts:90-94` |
+| [`agentValues`](#interface-agentValues) | function | ×1 | ×2 | Every current value, for the environment of a child process. | `packages/agent-factory/src/pi/agent-values.ts:90-94` |
 | [`assignmentStartedAt`](#interface-assignmentStartedAt) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-values.ts:109-113` |
 | [`assignmentSystemPrompt`](#interface-assignmentSystemPrompt) | function | ×1 | ×1 | The assignment's system prompt; undefined outside a host's pi or while there is no assignment. | `packages/agent-factory/src/pi/agent-values.ts:104-107` |
 
@@ -156,7 +156,7 @@ export const REVIEW_TASK_ENV
 
 <a id="interface-agentValues"></a>
 
-**`agentValues`** · `packages/agent-factory/src/pi/agent-values.ts:90-94` · function · ×1 files · ×1 uses
+**`agentValues`** · `packages/agent-factory/src/pi/agent-values.ts:90-94` · function · ×1 files · ×2 uses
 
 ```ts
 export function agentValues(): Record<string, string>

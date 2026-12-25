@@ -4,13 +4,14 @@
  * - A message to a wave's pending task is queued in its wave's log (`queueMessage`); `startWaveTasks` delivers it
  * - Each step throws the task's `refusal` (`task-views.ts`) for its action before it acts
  * - `cancelTask` stops a live runner first: two Pi processes never share a session; a wave's pending task is dropped
- *   in its wave's log instead (`cancelPendingWaveTask`)
+ *   in its wave's log instead, and what waited for it waits for what it waited for (`cancelPendingWaveTask`)
+ * - A done task of a merged wave has landed whatever its branch holds (`hasLandedWithWave`): removing it drops no work
  * - A task outside a wave never targets an open wave's central branch (invariant 13, `startLoneTask`)
  * - `messageTask` is the checked step; `launch.ts`' `messageTask` (imported as `deliverMessage`) only delivers
  * - A message of a sender opens with its sender line; a supervisor's message to a task of an orchestrated wave is also
  *   a `message` event of the wave, so its orchestrator is told it. The factory's own deliveries carry no sender
  */
-import type { StoredSettings, WaveView } from "../answers.ts";
+import type { StoredSettings, WaveStage, WaveView } from "../answers.ts";
 import { deleteTask, messageTask as deliverMessage, launchTask, requireRunnerStarted, sendCommand, stopRunners, type LaunchInput, type RunnerEnv } from "../task/launch.ts";
 import { unlockFile } from "../base/lock.ts";
 import { checkedOutBranch } from "../base/git.ts";
@@ -25,7 +26,8 @@ import { lockTask, taskByIdOrPrefix, taskLockPath, type TaskRecord } from "../ta
 import { byId, FactoryError, nonEmpty, short } from "../base/util.ts";
 import { waveFinal, type FoldedTask, type NewWaveEvent } from "./wave-record.ts";
 import { appendWaveEvents, findWave, listWaves, pokeWave } from "./wave-store.ts";
-import { lookWave, taskView, taskWave } from "./wave-views.ts";
+import { afterWithout } from "./wave-tasks.ts";
+import { lookWave, taskView, taskWave, waveTaskViews } from "./wave-views.ts";
 
 /** A wave's task that has not started: its id, its key and its wave. */
 export type PendingWaveTask = { id: string; key: string; wave: string };
@@ -58,18 +60,19 @@ export async function findTask(id: string): Promise<TaskRecord> {
 export interface PendingCancel {
   wave: WaveView;
   key: string;
-  /** The keys of the tasks whose `after` named it and lost it. */
+  /** The keys of the tasks whose `after` named it: they wait for what it waited for instead. */
   waited: string[];
 }
 
 /**
  * Drops a wave's pending task in one compare-and-append: a `tasks` event with it `dropped`, and an `update` per task
- * whose `after` names it, without that key, so they can start instead of being stranded. Then pokes the wave.
+ * whose `after` names it, with what it waited for in its place (`afterWithout`): none is stranded, and tasks sharing a
+ * file keep their order. Then pokes the wave.
  */
 export async function cancelPendingWaveTask({ key, wave }: PendingWaveTask, env: RunnerEnv | undefined): Promise<PendingCancel> {
   const shown = short(wave);
   let waited: string[] = [];
-  await appendWaveEvents(wave, (fold) => {
+  await appendWaveEvents(wave, async (fold) => {
     if (waveFinal(fold.stage)) throw new FactoryError("refused", `wave ${shown} is ${fold.stage}, its tasks cannot be cancelled`);
     // Found pending by `findTaskOrPending`, and a fold never loses a task.
     const task = fold.tasks.find((candidate) => candidate.key === key)!;
@@ -77,8 +80,9 @@ export async function cancelPendingWaveTask({ key, wave }: PendingWaveTask, env:
     if (task.started || task.launching) throw new FactoryError("refused", `task ${key} of wave ${shown} has started meanwhile: cancel it again once it runs`);
     const waiting = fold.tasks.filter((other) => other.after.includes(key));
     waited = waiting.map((other) => other.key);
-    const unblocked: NewWaveEvent[] = waiting.map((other) => ({ kind: "update", key: other.key, after: other.after.filter((name) => name !== key) }));
-    return [{ kind: "tasks", tasks: [], dropped: [key] }, ...unblocked];
+    const { states } = await waveTaskViews(fold);
+    const reordered: NewWaveEvent[] = waiting.map((other) => ({ kind: "update", key: other.key, after: afterWithout(fold, other, key, states) }));
+    return [{ kind: "tasks", tasks: [], dropped: [key] }, ...reordered];
   });
   // Best effort, as `pokeWaveOf`: the drop is written already.
   await pokeWave(wave, env).catch(() => undefined);
@@ -261,13 +265,20 @@ export async function cancelCheckedTask(record: TaskRecord, env: RunnerEnv | und
   await cancelTask(record, env);
 }
 
+/** Whether the task's commits are on the target with its wave's, though a squash or rebase left its branch with others. */
+export function hasLandedWithWave(view: TaskView, waveStage: WaveStage | undefined): boolean {
+  return waveStage === "merged" && view.state === "done";
+}
+
 /** `tasks.remove`: its branch and record deleted under the task lock; `dropped` what `force` dropped, or null. */
 export async function removeTask(record: TaskRecord, force: boolean): Promise<{ removed: string; dropped: string | null }> {
   return withTaskLock(
     record,
     (view) => requireAction(record, view, "tasks.remove"),
-    async () => {
-      const dropped = await droppedWork(record, force);
+    async (view) => {
+      const wave = await taskWave(record);
+      const waveStage = wave === null || wave === "removed" ? undefined : wave.stage;
+      const dropped = await droppedWork(record, force, hasLandedWithWave(view, waveStage));
       await deleteTask(record);
       return { removed: record.id, dropped };
     },

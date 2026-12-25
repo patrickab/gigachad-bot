@@ -41,13 +41,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatRequest`](#interface-ChatRequest) | class | ×0 | ×0 |  | `src/backend/routes/chat.py:32-44` |
-| [`chat`](#interface-chat) | function | ×0 | ×0 | Stream a completion as SSE, running the tool loop when `req.tools` is non-empty. | `src/backend/routes/chat.py:61-103` |
+| [`ChatRequest`](#interface-ChatRequest) | class | ×0 | ×0 |  | `src/backend/routes/chat.py:32-45` |
+| [`chat`](#interface-chat) | function | ×0 | ×0 | Stream a completion as SSE, running the tool loop when `req.tools` is non-empty. | `src/backend/routes/chat.py:62-104` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/chat.py:29` |
 
 <a id="interface-ChatRequest"></a>
 
-**`ChatRequest`** · `src/backend/routes/chat.py:32-44` · class · ×0 files · ×0 uses
+**`ChatRequest`** · `src/backend/routes/chat.py:32-45` · class · ×0 files · ×0 uses
 
 ```python
 class ChatRequest(BaseModel)
@@ -55,7 +55,7 @@ class ChatRequest(BaseModel)
 
 <a id="interface-chat"></a>
 
-**`chat`** · `src/backend/routes/chat.py:61-103` · function · ×0 files · ×0 uses
+**`chat`** · `src/backend/routes/chat.py:62-104` · function · ×0 files · ×0 uses
 
 ```python
 async def chat(

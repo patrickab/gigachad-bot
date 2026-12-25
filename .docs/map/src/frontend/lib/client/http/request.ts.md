@@ -69,7 +69,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`dataOf`](#interface-dataOf) | function | ×21 | ×158 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
 | [`apiClient`](#interface-apiClient) | constant | ×20 | ×159 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
-| [`ApiError`](#interface-ApiError) | class | ×17 | ×20 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
+| [`ApiError`](#interface-ApiError) | class | ×17 | ×21 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:207-212` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
 | [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×3 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/client/http/request.ts:60-62` |
@@ -103,7 +103,7 @@ The layer's one HTTP client, typed by the backend's schema; read results through
 
 <a id="interface-ApiError"></a>
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×17 files · ×20 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×17 files · ×21 uses
 
 ```ts
 export class ApiError extends Error

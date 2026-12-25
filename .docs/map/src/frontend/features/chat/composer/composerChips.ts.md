@@ -34,29 +34,42 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/chat/ChatContainer.tsx`](../ChatContainer.tsx.md)
 - [`src/frontend/features/chat/composer/ChatInput.tsx`](ChatInput.tsx.md)
 - [`src/frontend/features/chat/composer/TextChip.tsx`](TextChip.tsx.md)
 - [`src/frontend/features/chat/composer/useComposerDraft.ts`](useComposerDraft.ts.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../pi/PiComposer.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../../pi/ThreadView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useComposerChips`](#interface-useComposerChips) | function | ×2 | ×2 | The chips of `conversationKey` and the key they live under; a null key gets a private in-memory one. | `src/frontend/features/chat/composer/composerChips.ts:113-130` |
+| [`stageChip`](#interface-stageChip) | function | ×3 | ×4 | Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id. | `src/frontend/features/chat/composer/composerChips.ts:79-83` |
+| [`useComposerChips`](#interface-useComposerChips) | function | ×2 | ×2 | The chips of `conversationKey` and the key they live under; a null key gets a private in-memory one. | `src/frontend/features/chat/composer/composerChips.ts:121-138` |
 | [`ComposerChip`](#interface-ComposerChip) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/composerChips.ts:22-26` |
 | [`clearChips`](#interface-clearChips) | function | ×1 | ×1 | Drop every chip of `conversationKey`, e.g. once they are sent. | `src/frontend/features/chat/composer/composerChips.ts:96-98` |
-| [`largePasteChip`](#interface-largePasteChip) | function | ×1 | ×1 | The chip a paste of `text` becomes, null when it is small enough for the draft. A trailing newline is not a line. | `src/frontend/features/chat/composer/composerChips.ts:106-110` |
-| [`stageChip`](#interface-stageChip) | function | ×1 | ×2 | Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id. | `src/frontend/features/chat/composer/composerChips.ts:79-83` |
-| [`withChips`](#interface-withChips) | function | ×1 | ×1 | `draft` followed by each chip's text verbatim, blank-line separated, empty parts skipped. | `src/frontend/features/chat/composer/composerChips.ts:101-103` |
+| [`largePasteChip`](#interface-largePasteChip) | function | ×1 | ×1 | The chip a paste of `text` becomes, null when it is small enough for the draft. A trailing newline is not a line. | `src/frontend/features/chat/composer/composerChips.ts:114-118` |
+| [`moveChips`](#interface-moveChips) | function | ×1 | ×1 | Move the chips of `from` behind those of `to`. | `src/frontend/features/chat/composer/composerChips.ts:101-106` |
+| [`withChips`](#interface-withChips) | function | ×1 | ×1 | `draft` followed by each chip's text verbatim, blank-line separated, empty parts skipped. | `src/frontend/features/chat/composer/composerChips.ts:109-111` |
 | [`LARGE_PASTE_CHARS`](#interface-LARGE_PASTE_CHARS) | constant | ×0 | ×0 | A paste longer than this many characters or lines becomes a chip instead of filling the draft. | `src/frontend/features/chat/composer/composerChips.ts:32` |
 | [`LARGE_PASTE_LINES`](#interface-LARGE_PASTE_LINES) | constant | ×0 | ×0 |  | `src/frontend/features/chat/composer/composerChips.ts:33` |
 | [`removeChip`](#interface-removeChip) | function | ×0 | ×0 | Drop the chip `id` from `conversationKey`. | `src/frontend/features/chat/composer/composerChips.ts:91-93` |
 | [`updateChipText`](#interface-updateChipText) | function | ×0 | ×0 | Replace the text of chip `id`, e.g. after the user edited a pasted text. | `src/frontend/features/chat/composer/composerChips.ts:86-88` |
 
+<a id="interface-stageChip"></a>
+
+**`stageChip`** · `src/frontend/features/chat/composer/composerChips.ts:79-83` · function · ×3 files · ×4 uses
+
+```ts
+export function stageChip(conversationKey: string, chip: { label: string; text: string }): string
+```
+
+Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id.
+
 <a id="interface-useComposerChips"></a>
 
-**`useComposerChips`** · `src/frontend/features/chat/composer/composerChips.ts:113-130` · function · ×2 files · ×2 uses
+**`useComposerChips`** · `src/frontend/features/chat/composer/composerChips.ts:121-138` · function · ×2 files · ×2 uses
 
 ```ts
 export function useComposerChips(conversationKey: string | null)
@@ -84,7 +97,7 @@ Drop every chip of `conversationKey`, e.g. once they are sent.
 
 <a id="interface-largePasteChip"></a>
 
-**`largePasteChip`** · `src/frontend/features/chat/composer/composerChips.ts:106-110` · function · ×1 files · ×1 uses
+**`largePasteChip`** · `src/frontend/features/chat/composer/composerChips.ts:114-118` · function · ×1 files · ×1 uses
 
 ```ts
 export function largePasteChip(text: string): { label: string; text: string } | null
@@ -92,19 +105,19 @@ export function largePasteChip(text: string): { label: string; text: string } | 
 
 The chip a paste of `text` becomes, null when it is small enough for the draft. A trailing newline is not a line.
 
-<a id="interface-stageChip"></a>
+<a id="interface-moveChips"></a>
 
-**`stageChip`** · `src/frontend/features/chat/composer/composerChips.ts:79-83` · function · ×1 files · ×2 uses
+**`moveChips`** · `src/frontend/features/chat/composer/composerChips.ts:101-106` · function · ×1 files · ×1 uses
 
 ```ts
-export function stageChip(conversationKey: string, chip: { label: string; text: string }): string
+export function moveChips(from: string, to: string): void
 ```
 
-Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id.
+Move the chips of `from` behind those of `to`.
 
 <a id="interface-withChips"></a>
 
-**`withChips`** · `src/frontend/features/chat/composer/composerChips.ts:101-103` · function · ×1 files · ×1 uses
+**`withChips`** · `src/frontend/features/chat/composer/composerChips.ts:109-111` · function · ×1 files · ×1 uses
 
 ```ts
 export function withChips(draft: string, chips: readonly ComposerChip[]): string

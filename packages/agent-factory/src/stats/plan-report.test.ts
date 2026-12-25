@@ -8,14 +8,14 @@ import { approvedPlanStore, caseDir, caseTests, fakeRecord, git, makeRepo, TASK_
 import { decisionsFactText } from "../wave/contracts.ts";
 import { waveContractName, writePlanContract } from "../wave/contracts.ts";
 import { type PlanMachine, writePlanReport } from "./plan-report.ts";
-import { appendPlanEvent } from "../plan/plan-state.ts";
+import { appendPlanEvent, readPlanState } from "../plan/plan-state.ts";
 import type { AgentLaunch, MachineUsage } from "../answers.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
 import { seedOrchestratorRecord } from "../wave/wave-test-kit.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { writeTask } from "../task/tasks.ts";
 import { recordToolFailures } from "./tool-failures.ts";
-import { recordRunFact, type RunFactInput } from "../base/run-facts.ts";
+import { appendToolFailure, recordRunFact, type RunFactInput } from "../base/run-facts.ts";
 import { readMapReport, recordMapUse, type MapReport, type MapUse } from "../agents/map-use.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
 import { appendArchitectEvent } from "../plan/architect.ts";
@@ -28,9 +28,11 @@ useCoreFixture();
 const test = caseTests();
 const ORCHESTRATOR_OUTPUT = 4321;
 const ORCHESTRATOR_COST = 0.75;
+const WAVE_DECLARING_SESSION = "session-that-declared-a-wave";
 
 /**
- * A plan with an orchestrated wave (level low, one pending task, one orchestrator turn) and a wave without a goal.
+ * A plan with an orchestrated wave (level low, one pending task, one orchestrator turn) and a wave without a goal, which
+ * `WAVE_DECLARING_SESSION` declared.
  * Their `createdAt` is set one millisecond apart: two calls of `new Date()` may fall in one millisecond, and waves
  * that tie are ordered by their random ids.
  */
@@ -47,7 +49,7 @@ async function planWithTwoWaves(): Promise<{ repo: string; store: string; orches
     return id;
   };
   const orchestrated = await declare(1, { goal: "GOAL", thinking: "low" });
-  const plain = await declare(2, {});
+  const plain = await declare(2, { origin: WAVE_DECLARING_SESSION });
   const lone = crypto.randomUUID();
   await appendWaveEvent(orchestrated, { kind: "tasks", tasks: [{ key: "lone", title: "feat: Lone", request: "r", after: [], id: lone }] });
   const timestamp = new Date().toISOString();
@@ -152,7 +154,7 @@ test("plans.report and run/report.md answer per role the plan's tool failures an
   const fail = async (role: string, plan: string | null, error: string) => {
     attribution = { role, plan };
     const toolCallId = crypto.randomUUID();
-    const ctx = { sessionManager: { getSessionId: () => `session-${error}` } };
+    const ctx = { sessionManager: { getSessionId: () => WAVE_DECLARING_SESSION } };
     await handlers.get("tool_execution_start")!({ toolCallId, toolName: "factory", args: { action: "waves.get" } }, ctx);
     await handlers.get("tool_execution_end")!({ toolCallId, toolName: "factory", result: { content: [{ type: "text", text: `${error}\ndetail` }] }, isError: true }, ctx);
   };
@@ -181,6 +183,25 @@ test("plans.report and run/report.md answer per role the plan's tool failures an
   const document = readFileSync(join(memoryStoreRoot(), store, "run", "report.md"), "utf8");
   for (const error of ["CODER-A", "CODER-B", "ORCH", "INSIDE"]) expect(document).toContain(error);
   expect(document).not.toContain("BEFORE");
+});
+
+test("plans.report and run/report.md hold the supervisor failures of the sessions that declared the plan or a wave of it, not a foreign session's", async () => {
+  const { store, plain } = await planWithTwoWaves();
+  const { repo, branch, worktree, target, brainstormRepo } = (await readPlanState(store))!;
+  await appendPlanEvent(store, { kind: "declared", repo, planName: "plan", branch, worktree, target, brainstormRepo, origin: "session-that-declared-the-plan" });
+  await appendWaveEvent(plain, { kind: "start", base: "abc" });
+  const fail = (agent: string, error: string) => appendToolFailure(null, { tool: "edit", action: "", error, agent }, "supervisor");
+  await fail("session-that-declared-the-plan", "OF-PLAN");
+  await fail(WAVE_DECLARING_SESSION, "OF-WAVE");
+  await fail("session-of-another-project", "FOREIGN");
+
+  const { toolFailures } = (await callAction("plans.report", { plan: store })) as { toolFailures: { role: string; failures: { error: string }[] }[] };
+  expect(toolFailures.map(({ role, failures }) => [role, failures.map(({ error }) => error)])).toEqual([["supervisor", ["OF-PLAN", "OF-WAVE"]]]);
+
+  await writePlanReport(store);
+  const document = readFileSync(join(memoryStoreRoot(), store, "run", "report.md"), "utf8");
+  for (const error of ["OF-PLAN", "OF-WAVE"]) expect(document).toContain(error);
+  expect(document).not.toContain("FOREIGN");
 });
 
 test("plans.report and run/report.md carry the plan's stage from its plan log: open, landed with its commit, landing failed with its reason", async () => {

@@ -7,8 +7,8 @@
  * - Consumes the scout engine's request and run (type only) and the map's resolved store (type only)
  * - Provides the shapes to the other modules of ts/explore and to `repo-map populate`
  */
-import type { ScoutRequest } from "../populate/scout-rounds.ts";
-import type { ScoutRun } from "../populate/types.ts";
+import type { ScoutRequest } from "../scouting/scout-rounds.ts";
+import type { ScoutRun } from "../scouting/types.ts";
 import type { ResolvedStore } from "../store.ts";
 
 export interface Workflow {

@@ -34,8 +34,8 @@ Facts:
 - [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/records.ts`](records.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/types.ts`](types.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/scout-rounds.ts`](../populate/scout-rounds.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/types.ts`](../populate/types.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
 
 ## Imported by
 

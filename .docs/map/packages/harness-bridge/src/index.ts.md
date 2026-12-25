@@ -13,11 +13,11 @@ Provides:
 - Reading a repository's default branch and a file as committed there, also exported although the header comment does not name it
 
 Invariants:
-- No engine code is exported here; the Pi extras and the lookup of Pi's agent dir are the accepted exception
+- No engine code is exported here; the Pi extras, their completion and the lookup of Pi's agent dir are the accepted exception
 
 Facts:
 - The contract, role and skill modules and two place modules (the place types and the lookup of Pi's agent dir) are passed on whole, so any new export in them becomes public API at once
-- Only the place resolver and the committed-file helpers are exported by name: a new export in those files stays internal until it is added here
+- The place resolver, the completion of Pi extras and the committed-file helpers are exported by name: a new export in those files stays internal until it is added here
 - Modules inside the package import their types from this entry too, by the package's own name
 
 ## Directory

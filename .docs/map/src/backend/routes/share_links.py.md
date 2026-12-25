@@ -48,26 +48,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ShareAccessState`](#interface-ShareAccessState) | class | ×0 | ×0 | `access` is None while the resource has no link. | `src/backend/routes/share_links.py:56-59` |
-| [`ShareLink`](#interface-ShareLink) | class | ×0 | ×0 |  | `src/backend/routes/share_links.py:62-64` |
-| [`ShareTargetRequest`](#interface-ShareTargetRequest) | class | ×0 | ×0 |  | `src/backend/routes/share_links.py:51-53` |
-| [`SharedResource`](#interface-SharedResource) | class | ×0 | ×0 |  | `src/backend/routes/share_links.py:67-69` |
-| [`create_share`](#interface-create_share) | function | ×0 | ×0 | Issue the resource's link secret, replacing any previous one. The secret is never shown again. | `src/backend/routes/share_links.py:84-88` |
-| [`describe_shared`](#interface-describe_shared) | function | ×0 | ×0 | What the link opens and how. The owner's full key stays private, only its name is shown. | `src/backend/routes/share_links.py:115-118` |
-| [`get_canvas_grant`](#interface-get_canvas_grant) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:103-106` |
-| [`get_grant`](#interface-get_grant) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:96-100` |
+| [`ShareAccessState`](#interface-ShareAccessState) | class | ×0 | ×0 | `access` is None while the resource has no link. | `src/backend/routes/share_links.py:48-51` |
+| [`ShareLink`](#interface-ShareLink) | class | ×0 | ×0 |  | `src/backend/routes/share_links.py:54-56` |
+| [`ShareTargetRequest`](#interface-ShareTargetRequest) | class | ×0 | ×0 |  | `src/backend/routes/share_links.py:43-45` |
+| [`SharedResource`](#interface-SharedResource) | class | ×0 | ×0 |  | `src/backend/routes/share_links.py:59-61` |
+| [`create_share`](#interface-create_share) | function | ×0 | ×0 | Issue the resource's link secret, replacing any previous one. The secret is never shown again. | `src/backend/routes/share_links.py:76-80` |
+| [`describe_shared`](#interface-describe_shared) | function | ×0 | ×0 | What the link opens and how. The owner's full key stays private, only its name is shown. | `src/backend/routes/share_links.py:107-110` |
+| [`get_canvas_grant`](#interface-get_canvas_grant) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:95-98` |
+| [`get_grant`](#interface-get_grant) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:88-92` |
 | [`guest_router`](#interface-guest_router) | constant | ×0 | ×0 |  | `src/backend/routes/share_links.py:36` |
 | [`owner_router`](#interface-owner_router) | constant | ×0 | ×0 |  | `src/backend/routes/share_links.py:35` |
-| [`read_share`](#interface-read_share) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:78-80` |
-| [`read_shared_canvas`](#interface-read_shared_canvas) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:132-133` |
-| [`read_shared_content`](#interface-read_shared_content) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:122-128` |
-| [`revoke_share`](#interface-revoke_share) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:92-93` |
-| [`stream_shared_canvas`](#interface-stream_shared_canvas) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:144-148` |
-| [`submit_shared_mutations`](#interface-submit_shared_mutations) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:137-140` |
+| [`read_share`](#interface-read_share) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:70-72` |
+| [`read_shared_canvas`](#interface-read_shared_canvas) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:124-125` |
+| [`read_shared_content`](#interface-read_shared_content) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:114-120` |
+| [`revoke_share`](#interface-revoke_share) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:84-85` |
+| [`stream_shared_canvas`](#interface-stream_shared_canvas) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:136-140` |
+| [`submit_shared_mutations`](#interface-submit_shared_mutations) | function | ×0 | ×0 |  | `src/backend/routes/share_links.py:129-132` |
 
 <a id="interface-ShareAccessState"></a>
 
-**`ShareAccessState`** · `src/backend/routes/share_links.py:56-59` · class · ×0 files · ×0 uses
+**`ShareAccessState`** · `src/backend/routes/share_links.py:48-51` · class · ×0 files · ×0 uses
 
 ```python
 class ShareAccessState(BaseModel)
@@ -77,7 +77,7 @@ class ShareAccessState(BaseModel)
 
 <a id="interface-ShareLink"></a>
 
-**`ShareLink`** · `src/backend/routes/share_links.py:62-64` · class · ×0 files · ×0 uses
+**`ShareLink`** · `src/backend/routes/share_links.py:54-56` · class · ×0 files · ×0 uses
 
 ```python
 class ShareLink(BaseModel)
@@ -85,7 +85,7 @@ class ShareLink(BaseModel)
 
 <a id="interface-ShareTargetRequest"></a>
 
-**`ShareTargetRequest`** · `src/backend/routes/share_links.py:51-53` · class · ×0 files · ×0 uses
+**`ShareTargetRequest`** · `src/backend/routes/share_links.py:43-45` · class · ×0 files · ×0 uses
 
 ```python
 class ShareTargetRequest(BaseModel)
@@ -93,7 +93,7 @@ class ShareTargetRequest(BaseModel)
 
 <a id="interface-SharedResource"></a>
 
-**`SharedResource`** · `src/backend/routes/share_links.py:67-69` · class · ×0 files · ×0 uses
+**`SharedResource`** · `src/backend/routes/share_links.py:59-61` · class · ×0 files · ×0 uses
 
 ```python
 class SharedResource(BaseModel)
@@ -101,7 +101,7 @@ class SharedResource(BaseModel)
 
 <a id="interface-create_share"></a>
 
-**`create_share`** · `src/backend/routes/share_links.py:84-88` · function · ×0 files · ×0 uses
+**`create_share`** · `src/backend/routes/share_links.py:76-80` · function · ×0 files · ×0 uses
 
 ```python
 def create_share(request: ShareTargetRequest, links: ShareLinks = Depends(get_share_links)) -> dict[str, str]
@@ -111,7 +111,7 @@ Issue the resource's link secret, replacing any previous one. The secret is neve
 
 <a id="interface-describe_shared"></a>
 
-**`describe_shared`** · `src/backend/routes/share_links.py:115-118` · function · ×0 files · ×0 uses
+**`describe_shared`** · `src/backend/routes/share_links.py:107-110` · function · ×0 files · ×0 uses
 
 ```python
 def describe_shared(grant: ShareGrant = Depends(get_grant)) -> dict[str, Any]
@@ -121,7 +121,7 @@ What the link opens and how. The owner's full key stays private, only its name i
 
 <a id="interface-get_canvas_grant"></a>
 
-**`get_canvas_grant`** · `src/backend/routes/share_links.py:103-106` · function · ×0 files · ×0 uses
+**`get_canvas_grant`** · `src/backend/routes/share_links.py:95-98` · function · ×0 files · ×0 uses
 
 ```python
 def get_canvas_grant(grant: ShareGrant = Depends(get_grant)) -> ShareGrant
@@ -129,7 +129,7 @@ def get_canvas_grant(grant: ShareGrant = Depends(get_grant)) -> ShareGrant
 
 <a id="interface-get_grant"></a>
 
-**`get_grant`** · `src/backend/routes/share_links.py:96-100` · function · ×0 files · ×0 uses
+**`get_grant`** · `src/backend/routes/share_links.py:88-92` · function · ×0 files · ×0 uses
 
 ```python
 def get_grant(secret: str) -> ShareGrant
@@ -153,7 +153,7 @@ owner_router
 
 <a id="interface-read_share"></a>
 
-**`read_share`** · `src/backend/routes/share_links.py:78-80` · function · ×0 files · ×0 uses
+**`read_share`** · `src/backend/routes/share_links.py:70-72` · function · ×0 files · ×0 uses
 
 ```python
 def read_share(kind: Kind, key: str, links: ShareLinks = Depends(get_share_links)) -> dict[str, Access | None]
@@ -161,7 +161,7 @@ def read_share(kind: Kind, key: str, links: ShareLinks = Depends(get_share_links
 
 <a id="interface-read_shared_canvas"></a>
 
-**`read_shared_canvas`** · `src/backend/routes/share_links.py:132-133` · function · ×0 files · ×0 uses
+**`read_shared_canvas`** · `src/backend/routes/share_links.py:124-125` · function · ×0 files · ×0 uses
 
 ```python
 async def read_shared_canvas(grant: ShareGrant = Depends(get_canvas_grant)) -> dict[str, Any]
@@ -169,7 +169,7 @@ async def read_shared_canvas(grant: ShareGrant = Depends(get_canvas_grant)) -> d
 
 <a id="interface-read_shared_content"></a>
 
-**`read_shared_content`** · `src/backend/routes/share_links.py:122-128` · function · ×0 files · ×0 uses
+**`read_shared_content`** · `src/backend/routes/share_links.py:114-120` · function · ×0 files · ×0 uses
 
 ```python
 def read_shared_content(grant: ShareGrant = Depends(get_grant)) -> Response
@@ -177,7 +177,7 @@ def read_shared_content(grant: ShareGrant = Depends(get_grant)) -> Response
 
 <a id="interface-revoke_share"></a>
 
-**`revoke_share`** · `src/backend/routes/share_links.py:92-93` · function · ×0 files · ×0 uses
+**`revoke_share`** · `src/backend/routes/share_links.py:84-85` · function · ×0 files · ×0 uses
 
 ```python
 def revoke_share(kind: Kind, key: str, links: ShareLinks = Depends(get_share_links)) -> None
@@ -185,7 +185,7 @@ def revoke_share(kind: Kind, key: str, links: ShareLinks = Depends(get_share_lin
 
 <a id="interface-stream_shared_canvas"></a>
 
-**`stream_shared_canvas`** · `src/backend/routes/share_links.py:144-148` · function · ×0 files · ×0 uses
+**`stream_shared_canvas`** · `src/backend/routes/share_links.py:136-140` · function · ×0 files · ×0 uses
 
 ```python
 async def stream_shared_canvas(
@@ -195,7 +195,7 @@ async def stream_shared_canvas(
 
 <a id="interface-submit_shared_mutations"></a>
 
-**`submit_shared_mutations`** · `src/backend/routes/share_links.py:137-140` · function · ×0 files · ×0 uses
+**`submit_shared_mutations`** · `src/backend/routes/share_links.py:129-132` · function · ×0 files · ×0 uses
 
 ```python
 async def submit_shared_mutations(

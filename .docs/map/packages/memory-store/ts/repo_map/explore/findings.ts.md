@@ -31,7 +31,7 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/report-block.ts`](../populate/report-block.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/report-block.ts`](../scouting/report-block.ts.md)
 - [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
 
 ## Imported by

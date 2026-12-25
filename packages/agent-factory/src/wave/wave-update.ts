@@ -4,6 +4,7 @@
  * - Every change is an `update` event in the wave's log, checked and appended under its log lock
  * - A changed goal returns a started orchestrated wave to `orchestrating`: its orchestrator takes a turn before it reviews
  * - A changed `after` queues a wave none of whose tasks started after other waves
+ * - A task's changed `after` keeps an order between open tasks sharing a file, as `addWaveTasks` does
  * - A pending task changes whole; a started one only its body, while its wave is orchestrating or building and the task
  *   is neither done, cancelled nor merging: its coder is sent the changed parts of its rendering first, then the body is stored
  * - A wave's specifications are checked against its plan by the caller's plan step (`WavePlanSteps`): plan/ lies above wave
@@ -11,7 +12,7 @@
 import { findTask, findTaskOrPending, findWaveTask, isPending, messageTask, type TaskName } from "./wave-task-steps.ts";
 import { resolveAfter } from "./wave-queue.ts";
 import { specificationIds, type WavePlanSteps } from "./wave-declare.ts";
-import { lookWave, taskView } from "./wave-views.ts";
+import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import { requireModels } from "../base/models.ts";
 import type { Tier, WaveView } from "../answers.ts";
 import { resolveSettings, roleModel } from "../base/settings.ts";
@@ -24,7 +25,7 @@ import { messageTask as deliverMessage, type RunnerEnv } from "../task/launch.ts
 import type { TaskRecord } from "../task/tasks.ts";
 import { waveClosed, waveFinal, type FoldedTask, type NewWaveEvent } from "./wave-record.ts";
 import { liveWaveRunners, pokeWave, appendWaveEvents, listWaves, readWave, findWave } from "./wave-store.ts";
-import { checkTaskGraph, startsTasks } from "./wave-tasks.ts";
+import { checkFileOverlaps, checkTaskGraph, isOpenTask, startsTasks } from "./wave-tasks.ts";
 
 /**
  * The runner is about to launch the pending task `key`: records a `launch` event and resolves with its spec as folded
@@ -122,7 +123,12 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
     const bodyChanges = changedBody(task, givenBody);
     Object.assign(event, bodyChanges);
     if (Object.keys(bodyChanges).length > 0) changedRequest = taskMarkdown({ ...task, ...bodyChanges });
-    if (after !== undefined && after.join("\0") !== task.after.join("\0")) event.after = after;
+    if (after !== undefined && after.join("\0") !== task.after.join("\0")) {
+      const { states } = await waveTaskViews(fold);
+      const openTasks = fold.tasks.filter((other) => isOpenTask(other, states));
+      checkFileOverlaps(openTasks.map((other) => (other.key === key ? { ...other, after } : other)));
+      event.after = after;
+    }
     if (model !== undefined && model !== task.model) event.model = model;
     if (review !== undefined && review !== (task.review ?? false)) event.review = review;
     return Object.keys(event).length > 2 ? [event] : null;
@@ -148,8 +154,6 @@ function changedBody(task: FoldedTask, given: BodyFields): BodyFields {
   return Object.fromEntries(Object.entries(body).filter(([field, value]) => !Bun.deepEquals(value, stored[field])));
 }
 
-/** Waves whose started tasks can still act on a changed request. */
-const TAKES_CHANGED_REQUEST = new Set(["orchestrating", "building"]);
 const TASK_STATES_PAST_CHANGE = new Set(["done", "cancelled", "merging"]);
 
 /**
@@ -161,7 +165,7 @@ async function changeStartedBody(record: TaskRecord, waveId: string, given: Body
   const task = fold.tasks.find((candidate) => candidate.id === record.id);
   const key = task?.key ?? short(record.id);
   const { state } = await taskView(record);
-  const isActionable = TAKES_CHANGED_REQUEST.has(fold.stage) && !(state !== null && TASK_STATES_PAST_CHANGE.has(state));
+  const isActionable = startsTasks(fold.stage) && !(state !== null && TASK_STATES_PAST_CHANGE.has(state));
   if (task === undefined || !isActionable) {
     throw new FactoryError("refused", `task ${key} of wave ${short(waveId)} is ${state ?? "starting"} in a wave that is ${fold.stage}: its request cannot change any more; add a task with waves.add`);
   }

@@ -1,5 +1,5 @@
-// What only the Pi adapter does, over pi-ai's faux provider: signed thinking, tool call deltas, a refusal's text, the
-// provider filter, the Vibe quota payload.
+// What only the Pi adapter does, over pi-ai's faux provider: signed thinking, tool call deltas, a refusal's text and
+// status, the provider filter, the Vibe quota payload.
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
   type AssistantMessage,
@@ -98,6 +98,28 @@ test.each([false, true])("a refusal carries the provider's own text (stream %p)"
   faux.setResponses([refuse]);
   const request = { model: "anthropic/claude-test", messages: [user("hi")], stream };
   await expect(bridge.complete(request, new AbortController().signal)).rejects.toMatchObject({ status: 400, message: refusal });
+});
+
+test.each([
+  ['400 {"type":"error"}', 400],
+  ["404 status code (no body)", 404],
+  ['429: {"message":"slow down","type":"rate"}', 429],
+  ['Mistral API error (404): {"message":"no such model"}', 404],
+  ["Azure OpenAI API error (400): bad request", 400],
+  ["my-provider.v2 API error (429): slow down", 429],
+  ["Connection error.: connect ECONNREFUSED 127.0.0.1:443", 502],
+  ["200 tokens were expected", 502],
+  ["4000: too many tokens", 502],
+  ["The limit is 429 requests", 502],
+  ["Invalid response: Mistral API error (404): no such model", 502],
+  ["Stream ended early (429): retry", 502],
+])("the refusal %p has status %p", async (refusal, status) => {
+  const refuse = () => {
+    throw new Error(refusal);
+  };
+  faux.setResponses([refuse]);
+  const request = { model: "anthropic/claude-test", messages: [user("hi")] };
+  await expect(bridge.complete(request, new AbortController().signal)).rejects.toMatchObject({ status, message: refusal });
 });
 
 describe("the provider filter", () => {

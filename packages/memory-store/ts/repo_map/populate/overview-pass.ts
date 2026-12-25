@@ -1,8 +1,8 @@
 /**
  * The overviews pass: writes directory overviews through scouts, depth by depth from the deepest directory up to the root.
  *
- * - Consumes ./overview-views.ts (candidates, view texts, sizes, groups), `runScoutJobs` of ./scout-rounds.ts
- *   (factory calls, check, one retry), `writeParts` of ./pack.ts and repo-map's `readDirectories` (overview state)
+ * - Consumes ../scouting/directory-views.ts (view texts, sizes, groups), `runScoutJobs` of ../scouting/scout-rounds.ts
+ *   (factory calls, check, one retry), `writeParts` of ../scouting/pack.ts and repo-map's `readDirectories` (overview state)
  * - Provides `writeOverviews` (the pass) and `predictOverviewGroups` (its estimate for --dry-run), used by populate
  * - Invariants:
  *   - A depth starts only after every scout of the depth below ended or ran over the engine's time limit; its candidates and view texts are read then,
@@ -19,15 +19,14 @@ import {
   depthOf,
   estimatedTokens,
   groupDirectories,
-  needsOverview,
-  predictedOverviewCandidates,
+  parentOf,
   readDirectoryViewTexts,
-  type OverviewGroup,
-} from "./overview-views.ts";
-import { isInScope } from "./measure.ts";
-import { writeParts } from "./pack.ts";
-import { runScoutJobs, type ScoutPass } from "./scout-rounds.ts";
-import type { ScoutRun } from "./types.ts";
+  type SizedDirectory,
+} from "../scouting/directory-views.ts";
+import { isInScope } from "../scouting/measure.ts";
+import { writeParts } from "../scouting/pack.ts";
+import { runScoutJobs, type ScoutPass } from "../scouting/scout-rounds.ts";
+import type { ScoutRun } from "../scouting/types.ts";
 
 const ROOT_DIRECTORY = "";
 const ROOT_WRITES_ENTRY = ".";
@@ -42,12 +41,56 @@ export interface OverviewPassOptions {
   factoryCommand: string;
 }
 
+/** One scout's directories: all of one depth, sorted by path. index: 1-based over the whole pass in run order. */
+export interface OverviewGroup {
+  index: number;
+  depth: number;
+  directories: SizedDirectory[];
+  tokens: number;
+}
+
 /** written: the group's directories with a structured, current overview after the pass (under isRewrite: also a new version); missed: the others. */
 export interface OverviewGroupOutcome {
   group: OverviewGroup;
   written: string[];
   missed: string[];
   scoutRuns: ScoutRun[];
+}
+
+/** Whether the directory has no overview, a free-prose one (no summary), or a stale one. */
+export function needsOverview(directory: DirectoryView): boolean {
+  const { overview } = directory;
+  if (overview === null) return true;
+  const isFreeProse = overview.parts.summary === null;
+  const isStale = overview.stale.length > 0;
+  return isFreeProse || isStale;
+}
+
+function ancestorsOf(directoryPath: string): string[] {
+  const ancestors: string[] = [];
+  for (let current = directoryPath; current !== ROOT_DIRECTORY; ) {
+    current = parentOf(current);
+    ancestors.push(current);
+  }
+  return ancestors;
+}
+
+/**
+ * Pure: the directories a run will ask for, predicted from one snapshot, sorted by path.
+ * Every directory that needs an overview and every ancestor of one (a written child makes its parent stale);
+ * with isRewrite every directory.
+ */
+export function predictedOverviewCandidates(directories: readonly DirectoryView[], isRewrite: boolean): string[] {
+  const directoryPaths = new Set(directories.map((directory) => directory.path));
+  const candidates = new Set<string>();
+  for (const directory of directories) {
+    if (!isRewrite && !needsOverview(directory)) continue;
+    candidates.add(directory.path);
+    for (const ancestor of ancestorsOf(directory.path)) {
+      if (directoryPaths.has(ancestor)) candidates.add(ancestor);
+    }
+  }
+  return [...candidates].sort();
 }
 
 /** Runs the pass, deepest depth first; outcomes in run order. */

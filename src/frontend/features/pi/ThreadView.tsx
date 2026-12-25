@@ -12,6 +12,7 @@
 // - Later parts plug into optional props, each absent until built: `onShell` (`!`/`!!`; absent: refused with a notice),
 //   `onSideQuestion` (/btw), `followUps` (held follow-ups), `turnActions` (fork, edit), `search`, `contextBreakdown`,
 //   `composerRoster` (subagents), `aside` (factory and btw panels)
+// - A passage selected in an answer can be asked about (`/btw`) or commented on (a composer chip), through `PassageComments`
 // - A Pi `/files` pick arriving live opens in the tab's file panel (`openFile.tsx`)
 // - The composer shows the thread's live state on every harness: its status lines (`agent-proc` stays `PiComposer`'s inline
 //   running control), its live notices after the view's own (an action runs a harness command or opens a link), and the
@@ -22,11 +23,14 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { PassageComments, passageMessage } from "@/components/content/PassageComments"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useMarkTabActivity, useTabShown } from "@/contexts/TabContext"
 import { useLoaded } from "@/hooks/useLoaded"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { piDraftKey, useComposerDraft } from "@/features/chat/composer/useComposerDraft"
+import { stageChip } from "@/features/chat/composer/composerChips"
+import { commentLabel, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ConversationColumn } from "@/features/conversation/ConversationColumn"
 import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { useOpenFile } from "@/features/editor/FilePanel"
@@ -488,6 +492,15 @@ export function ThreadView({
           search={search}
           interactive
         />
+        {column && (
+          <PassageComments
+            key={threadId}
+            root={column}
+            read={readAnswerPassage}
+            onComment={(passage, note) => stageChip(piDraftKey(threadId), { label: commentLabel(note), text: passageMessage(passage, note) })}
+            onAsk={onSideQuestion && ((passage, question) => onSideQuestion(`/btw ${passageMessage(passage, question)}`, []))}
+          />
+        )}
         <ComposerDock dock={dock}>
           <PiComposer
             sessionKey={threadId}

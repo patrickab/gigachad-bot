@@ -4,17 +4,19 @@
  * - `plan.jsonl`: a memory-store `Log`, one `event` action per `PlanEvent`
  * - `plan.fold`: the Log's kept fold of the whole log, written under its own lock (`plan.lock`) and rebuilt by
  *   memory-store when missing or stale, so a log written before the fold existed reads the same state
+ * - `landing.json`: the `LandingIntent` of a landing whose target may have moved, until its last step is done. A file of
+ *   its own: the fold of an older release has no case for another event kind and would lose the plan
  */
-import { mkdir, stat } from "node:fs/promises";
+import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Log, record, type Fold } from "memory-store";
 import { memoryStoreRoot } from "../base/store.ts";
-import { ifMissing } from "../base/util.ts";
+import { ifMissing, writeAtomic } from "../base/util.ts";
 import type { PlanState } from "../answers.ts";
 
 export type PlanEvent = { at: string } & (
   | { kind: "declared"; repo: string; planName: string; branch: string; worktree: string; target: string; brainstormRepo: string; origin: string | null }
-  | { kind: "landed"; target: string; commit: string }
+  | { kind: "landed"; target: string; commit: string; wavesReadAt?: string }
   | { kind: "landing_failed"; reason: string }
   | { kind: "minors_declared"; wave: string }
 );
@@ -26,6 +28,7 @@ const PLAN_RECORD = record("plan", { describe: "A plan's declaration and the eve
 
 export const runDir = (store: string) => join(memoryStoreRoot(), store, "run");
 const logPath = (store: string) => join(runDir(store), "plan.jsonl");
+const landingIntentPath = (store: string) => join(runDir(store), "landing.json");
 
 function applyEvent(store: string, state: PlanState | null, event: PlanEvent): PlanState {
   if (event.kind === "declared") {
@@ -34,8 +37,10 @@ function applyEvent(store: string, state: PlanState | null, event: PlanEvent): P
   }
   if (state === null) throw new Error(`plan ${store}: its log starts with ${event.kind}, not declared`);
   switch (event.kind) {
-    case "landed":
-      return { ...state, stage: "landed", landed: { target: event.target, commit: event.commit, at: event.at }, landingFailure: null };
+    case "landed": {
+      const { kind: _kind, ...landed } = event;
+      return { ...state, stage: "landed", landed, landingFailure: null };
+    }
     case "landing_failed":
       return { ...state, stage: "landing_failed", landingFailure: { reason: event.reason, at: event.at } };
     case "minors_declared":
@@ -47,7 +52,7 @@ function applyEvent(store: string, state: PlanState | null, event: PlanEvent): P
 function planFold(store: string): Fold<PlanState | null> {
   return {
     // A new version whenever `applyEvent` or `PlanState` changes: memory-store then replays each plan once.
-    version: "1",
+    version: "2",
     initial: null,
     // SAFETY: every action of a plan log is a plan event appendPlanEvent wrote.
     step: (state, action) => applyEvent(store, state, action.data as unknown as PlanEvent),
@@ -79,4 +84,30 @@ export async function appendPlanEvent(store: string, event: NewPlanEvent | ((sta
     return [{ op: "event", data: { ...written } }];
   }, "factory");
   return state;
+}
+
+/** What finishing a landing needs once the target moved, for a call after the landing's process died. */
+export interface LandingIntent {
+  /** The commit the target moves to. */
+  commit: string;
+  wavesReadAt: string;
+  /** The ids of the waves the landing covers first. */
+  newlyCovered: string[];
+  /** Why the module map or changelog was not rendered into the commit. */
+  renderError: string | null;
+  /** The owner notes file's `fileStamp` right before the landing appended to it; absent until then. */
+  ownerNotesStamp?: string | null;
+}
+
+export async function writeLandingIntent(store: string, intent: LandingIntent): Promise<void> {
+  await writeAtomic(landingIntentPath(store), JSON.stringify(intent));
+}
+
+export async function readLandingIntent(store: string): Promise<LandingIntent | null> {
+  const text = await ifMissing(readFile(landingIntentPath(store), "utf8"), null);
+  return text === null ? null : (JSON.parse(text) as LandingIntent);
+}
+
+export async function clearLandingIntent(store: string): Promise<void> {
+  await rm(landingIntentPath(store), { force: true });
 }

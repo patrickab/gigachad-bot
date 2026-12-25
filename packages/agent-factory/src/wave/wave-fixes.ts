@@ -3,9 +3,13 @@
  * landing stop lives with the landing (`plan-landing.ts`).
  * - A wave's conflict is computed from the merge base its review and merge use (`targetMergeBase`): a predecessor's
  *   changes in its stack commit are not the wave's, also once the target was merged into the central branch
- * - A markers commit holds both sides of a conflict between markers; its fix task resolves them on a task branch started there
+ * - A markers commit holds both sides of a conflict between markers; its fix task resolves them on a task branch started there.
+ *   Only `factory.yaml` never holds markers: the target's version stands there whole, and the task's request says so
+ * - A conflict task works by the target's protected paths and its diff holds the wave's whole change: a change that touches
+ *   one gets no task (`ProtectedConflictError`), it could never pass
  */
-import { commitSubjects, git, mergeTrees, targetMergeBase, taskBase } from "../base/git.ts";
+import { CONFIG_PATH, loadTaskFiles, mergedTreeWithConfigOf, pathsMatching } from "../base/config.ts";
+import { commitSubjects, diffPaths, git, holdsFile, mergeTrees, targetMergeBase, taskBase } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { Tier } from "../answers.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
@@ -13,11 +17,29 @@ import { FactoryError } from "../base/util.ts";
 import type { NewWaveEvent, WaveConflict, WaveFold, WaveTaskEntry } from "./wave-record.ts";
 import { validateTaskSpecs, waveTaskState, type TaskStates } from "./wave-tasks.ts";
 
+/** A wave's conflict no agent may resolve: its change touches files the target protects. The message says what to do by hand. */
+export class ProtectedConflictError extends Error {}
+
+/** One side's `factory.yaml` of a conflict: the commit that holds it and whose it is, as a possessive ("the wave's"). */
+type ConfigSide = { whose: string; commit: string };
+
+/** What a fix task's request says about a `factory.yaml` in conflict: the version its worktree holds (`kept`) and where the others are. */
+export async function configConflictText(repo: string, { kept, other, mergeBase }: { kept: ConfigSide; other: ConfigSide; mergeBase: string }): Promise<string> {
+  const version = async (source: string) => ((await holdsFile(runCommand, repo, source, CONFIG_PATH)) ? `\`git show ${source}:${CONFIG_PATH}\`` : `none, ${source} holds no ${CONFIG_PATH}`);
+  return [
+    `${CONFIG_PATH} conflicts but holds no markers: your worktree holds ${kept.whose} version whole, as the factory works by it. Merge ${other.whose} change to it in yourself, no marker reminds you:`,
+    `- ${kept.whose} version (your worktree's): ${await version(kept.commit)}`,
+    `- ${other.whose} version: ${await version(other.commit)}`,
+    `- the merge base's version: ${await version(mergeBase)}`,
+  ].join("\n");
+}
+
 /**
  * The events that send a wave back to building when bringing its target in (`integrateTarget`) conflicted: a
  * `conflict` event (the central branch's tip `head`, the target's tip `onto`, the conflicting files of their merge, else
  * `rebaseFiles`) and the task `conflict-<n>` that resolves it, its request naming the files and the subjects of both
- * sides' commits. Null once the wave had `CONFLICT_TASKS`: the conflict blocks it.
+ * sides' commits. Null once the wave had `CONFLICT_TASKS`: the conflict blocks it. Throws `ProtectedConflictError` when
+ * the wave's change touches a file the target's tip protects.
  */
 export async function conflictTask(fold: WaveFold, phase: "review" | "merge", rebaseFiles: readonly string[]): Promise<{ key: string; events: NewWaveEvent[] } | null> {
   const count = fold.conflicts.length;
@@ -27,18 +49,27 @@ export async function conflictTask(fold: WaveFold, phase: "review" | "merge", re
   const onto = await git(runCommand, repo, ["rev-parse", `refs/heads/${target}`]);
   const started = { mainBranch: target, baseSha: fold.base };
   const base = await taskBase(runCommand, repo, started, head);
-  const merged = await mergeTrees(runCommand, repo, await targetMergeBase(runCommand, repo, started, head), onto, head);
+  const mergeBase = await targetMergeBase(runCommand, repo, started, head);
+  const merged = await mergeTrees(runCommand, repo, mergeBase, onto, head);
+  // A protected file the wave deleted and the target changed is in the conflicts only: the merge keeps the target's version.
+  const changed = new Set([...(await diffPaths(runCommand, repo, onto, merged.tree)), ...merged.conflicts]);
+  const { config } = await loadTaskFiles(runCommand, repo, onto);
+  const untouchable = pathsMatching([...changed], config.protected);
+  if (untouchable.length > 0) {
+    throw new ProtectedConflictError(`the wave's change touches ${untouchable.join(", ")}, protected on ${target}, so no task may resolve it: merge ${target} into ${branch} by hand, then waves.retry`);
+  }
   const files = merged.conflicts.length > 0 ? merged.conflicts : [...rebaseFiles];
   const subjects = (tip: string) => commitSubjects(runCommand, repo, base, tip, files);
   let n = count + 1;
   while (fold.tasks.some((task) => task.key === `conflict-${n}`)) n++;
   const key = `conflict-${n}`;
+  const isConfigConflicting = merged.conflicts.includes(CONFIG_PATH);
   // A file one side deleted holds no markers: the merge keeps the other side's version.
-  const has = async (rev: string, file: string) => (await runCommand(["git", "cat-file", "-e", `${rev}:${file}`], { cwd: repo })).exitCode === 0;
   const marked: string[] = [];
   const deleted: string[] = [];
   for (const file of files) {
-    const [inOnto, inHead] = [await has(onto, file), await has(head, file)];
+    if (file === CONFIG_PATH && isConfigConflicting) continue;
+    const [inOnto, inHead] = [await holdsFile(runCommand, repo, onto, file), await holdsFile(runCommand, repo, head, file)];
     if (inOnto && inHead) marked.push(`- ${file}`);
     else if (inHead) deleted.push(`- ${file}: ${target} deleted it, the wave changed it; your worktree holds the wave's version`);
     else if (inOnto) deleted.push(`- ${file}: the wave deleted it, ${target} changed it; your worktree holds ${target}'s version`);
@@ -48,6 +79,7 @@ export async function conflictTask(fold: WaveFold, phase: "review" | "merge", re
     `The wave's central branch ${branch} conflicts with ${target}. Your task worktree is on ${target}'s tip ${onto.slice(0, 12)} with the wave's whole change (${head.slice(0, 12)}) and its conflict markers committed on it as one commit.`,
     ...(marked.length === 0 ? [] : [`These files hold both versions between conflict markers (<<<<<<< ${onto.slice(0, 12)}… is ${target}, >>>>>>> ${head.slice(0, 12)}… is the wave):\n${marked.join("\n")}`]),
     ...(deleted.length === 0 ? [] : [`One side deleted these files, the other changed them (no markers): keep, delete or move what the change meant:\n${deleted.join("\n")}`]),
+    ...(isConfigConflicting ? [await configConflictText(repo, { kept: { whose: `${target}'s`, commit: onto }, other: { whose: "the wave's", commit: head }, mergeBase })] : []),
     `Commits of ${target} on them since the wave branched off:\n${await subjects(onto)}`,
     `Commits of the wave on them:\n${await subjects(head)}`,
     "Resolve every conflict keeping what both sides meant, remove the markers, leave the rest of the wave's change as it is.",
@@ -72,10 +104,10 @@ export async function conflictBranch(fold: WaveFold, conflict: WaveConflict): Pr
 /**
  * The latest conflict's task was cancelled or removed while the wave's central branch sits on the target's tip `conflictBranch`
  * moved it to: the central branch goes back to the tip the conflict recorded (`update-ref` from that tip only), so no review
- * sees an empty diff and records `merged` without the wave's change. The detail of the block, or null when nothing
- * is to undo.
+ * sees an empty diff and records `merged` without the wave's change. Null when nothing is to undo, else whether the
+ * branch is back (not while a worktree has it checked out) and the detail that says so.
  */
-export async function undoConflictBranch(fold: WaveFold, states: TaskStates): Promise<string | null> {
+export async function restoreConflictBranch(fold: WaveFold, states: TaskStates): Promise<{ isBack: boolean; detail: string } | null> {
   const conflict = fold.conflicts.at(-1);
   if (conflict === undefined) return null;
   const task = fold.tasks.find((candidate) => candidate.key === conflict.key);
@@ -85,21 +117,27 @@ export async function undoConflictBranch(fold: WaveFold, states: TaskStates): Pr
   const why = `its conflict task ${conflict.key} was cancelled`;
   const worktrees = await git(runCommand, fold.repo, ["worktree", "list", "--porcelain"]);
   if (worktrees.split("\n").includes(`branch refs/heads/${fold.branch}`)) {
-    return `${why} and its branch ${fold.branch} is still on ${fold.target}'s ${conflict.onto.slice(0, 12)}, checked out in a worktree: remove that worktree, put it back on ${conflict.head.slice(0, 12)}, then waves.retry`;
+    return { isBack: false, detail: `${why} and its branch ${fold.branch} is still on ${fold.target}'s ${conflict.onto.slice(0, 12)}, checked out in a worktree: remove that worktree, then waves.retry, which puts it back on ${conflict.head.slice(0, 12)}` };
   }
   await git(runCommand, fold.repo, ["update-ref", "-m", `factory: ${fold.branch} back from ${fold.target}, ${conflict.key} cancelled`, `refs/heads/${fold.branch}`, conflict.head, conflict.onto]);
-  return `${why}: its branch ${fold.branch} is back on ${conflict.head.slice(0, 12)}; waves.retry brings the target in again, or waves.cancel`;
+  return { isBack: true, detail: `${why}: its branch ${fold.branch} is back on ${conflict.head.slice(0, 12)}; waves.retry brings the target in again, or waves.cancel` };
+}
+
+/** `restoreConflictBranch` for a wave that rests afterwards: the detail of its block, null when nothing was to undo. */
+export async function undoConflictBranch(fold: WaveFold, states: TaskStates): Promise<string | null> {
+  return (await restoreConflictBranch(fold, states))?.detail ?? null;
 }
 
 /**
  * The commit a conflict task's branch starts on: the wave's change (`head`) merged onto the target's tip `onto` with the
- * conflict markers left, one parent `onto`. Made in the repository, so no folder is needed.
+ * conflict markers left (`factory.yaml` in conflict: `onto`'s version whole), one parent `onto`. Made in the repository, so no folder is needed.
  */
 export async function markersCommit(fold: WaveFold, conflict: WaveConflict): Promise<string> {
   const base = await targetMergeBase(runCommand, fold.repo, { mainBranch: fold.target, baseSha: fold.base }, conflict.head);
   const merged = await mergeTrees(runCommand, fold.repo, base, conflict.onto, conflict.head);
   const subject = `chore: ${fold.tag}'s change on ${fold.target} with its conflict markers`;
-  return git(runCommand, fold.repo, ["commit-tree", merged.tree, "-p", conflict.onto, "-m", subject]);
+  const tree = await mergedTreeWithConfigOf(runCommand, fold.repo, merged, conflict.onto);
+  return git(runCommand, fold.repo, ["commit-tree", tree, "-p", conflict.onto, "-m", subject]);
 }
 
 /** How many `fix:` tasks the factory adds from a wave's fit findings; past it the wave blocks, `rejected`. */

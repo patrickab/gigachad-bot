@@ -54,6 +54,32 @@ describe("note states", () => {
     expect(await stateOf(world, "src/a.ts")).toBe("current");
   });
 
+  test("each worktree reads the note written for its own content; content no version matches reads the newest as stale", async () => {
+    const world = createWorld({ "a.ts": "export const a = 1;\n" });
+    const storeNote = async (repositoryDir: string, summary: string) => {
+      const store = await resolveStore(repositoryDir, { root: world.root });
+      const baseline = (await readCurrentBaselines(repositoryDir, ["a.ts"])).get("a.ts")!;
+      const content = { summary, description: "", consumes: [], provides: [], invariants: [], state: [], facts: [] };
+      await appendNote(store, { path: "a.ts", content, author: { role: "coder", id: "c1" }, baseline });
+    };
+    const readIn = async (repositoryDir: string, commit?: string) => {
+      const { summary, status } = await readNote(repositoryDir, "a.ts", { root: world.root, commit });
+      return [summary, status.state];
+    };
+    await storeNote(world.repositoryDir, "Landed code.");
+    const worktree = join(createTemporaryDirectory(), "worktree");
+    git(world.repositoryDir, "worktree", "add", "-q", "-b", "task", worktree);
+    writeRepositoryFile(worktree, "a.ts", "export const a = 2;\n");
+    await storeNote(worktree, "Unlanded code.");
+
+    expect(await readIn(world.repositoryDir)).toEqual(["Landed code.", "current"]);
+    expect(await readIn(worktree)).toEqual(["Unlanded code.", "current"]);
+    expect(await readIn(worktree, "HEAD")).toEqual(["Landed code.", "current"]);
+
+    writeRepositoryFile(world.repositoryDir, "a.ts", "export const a = 3;\n");
+    expect(await readIn(world.repositoryDir)).toEqual(["Unlanded code.", "stale"]);
+  });
+
   test("a changed import makes a TypeScript and a Python importer check, never a file of another type", async () => {
     const world = createWorld({
       "src/a.ts": 'import { b } from "./b";\n',

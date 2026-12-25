@@ -1,8 +1,10 @@
+/** The role table: which loaded tools each role sees, and that its contexts name no map tool it is not offered. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AGENT_ROLES, visibleTools } from "./agent-roles.ts";
+import { AGENT_ROLES, type ContextRole, ROLES, roleTools, visibleTools } from "./agent-roles.ts";
+import { compose } from "./context-launcher.ts";
 import { restoreEnv } from "../task/core-test-kit.ts";
 
 const READING_TOOLS = ["symbol_search", "module_report", "read_symbol", "read_enclosing", "project_report"];
@@ -55,6 +57,14 @@ test.each([...AGENT_ROLES])("visibleTools(%s) with configured reading and hidden
 test.each([...AGENT_ROLES].filter((role) => !EDITING_ROLES.includes(role)))("visibleTools(%s) without a machine file shows no extension tool", (role) => {
   const visible = visibleTools(role, LOADED);
   expect(new Set(visible)).toEqual(new Set(TODAYS_TOOLS[role]));
+});
+
+test.each([...AGENT_ROLES])("no context of %s names map_read unless the role is offered it", async (role) => {
+  const isOffered = roleTools(role).factoryTools.includes("map_read");
+  for (const contextRole of Object.keys(ROLES[role].firstMessages) as ContextRole[]) {
+    const { system, first } = await compose(contextRole, { root: agentDir });
+    if (!isOffered) expect(system + first).not.toContain("map_read");
+  }
 });
 
 test.each([...AGENT_ROLES])("visibleTools(%s) shows pi-context-prune's tools to the orchestrator only", (role) => {

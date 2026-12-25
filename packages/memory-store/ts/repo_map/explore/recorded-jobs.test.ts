@@ -11,7 +11,7 @@ import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MemoryStoreError } from "../../plugin-kit.ts";
 import { cleanUpTestWorld, createTemporaryDirectory } from "../module-map/test-support.ts";
-import type { ScoutJob } from "../populate/scout-rounds.ts";
+import type { ScoutJob } from "../scouting/scout-rounds.ts";
 import type { ResolvedStore } from "../store.ts";
 import { collectOpenJobs, runRecordedJobs } from "./recorded-jobs.ts";
 import { readScoutLog, recordStartedScout } from "./records.ts";

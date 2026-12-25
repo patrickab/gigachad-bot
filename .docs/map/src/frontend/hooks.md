@@ -143,18 +143,19 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×4 | ×4 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:16-34` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a document press outside `ref` while `active`; no Escape handling. | `src/frontend/hooks/useOutsidePress.ts:7-15` |
 | [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×4 | ×4 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
+| [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×4 | ×4 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:19-57` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×4 | ×6 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 | [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×3 | ×3 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:20` |
 | [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×3 | ×3 | Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing. `hits` is null until… | `src/frontend/hooks/useDebouncedSearch.ts:10-24` |
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×3 | ×3 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:50-125` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
-| [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×3 | ×3 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:14-52` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×5 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:28-61` |
 | [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:24-39` |
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:14-17` |
+| [`lastLineBounds`](hooks/useSelectionAction.ts.md#interface-lastLineBounds) | function | ×2 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:7-9` |
 | [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes. | `src/frontend/hooks/useLatexBuild.ts:47-74` |
 | [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×2 | ×2 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
@@ -389,6 +390,23 @@ export function useResourceFamily<T>(label: string | null, family: ResourceFamil
 
 Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while `enabled` and one is unloaded.
 
+**`useSelectionAction`** · `src/frontend/hooks/useSelectionAction.ts:19-57` · function · ×4 files · ×4 uses
+
+```ts
+export function useSelectionAction<T>(
+  containerRef: RefObject<HTMLElement | null>,
+  read: (container: HTMLElement) => T | null,
+  { live = false }: { live?: boolean } = {},
+): { selected: T | null; clear: () => void }
+```
+
+The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`.
+
+- Captured on pointer or key release inside the container
+- Default: only a selection changed since the last capture counts, so a click that keeps it (a scrollbar) does not re-read, and a release `read` rejects keeps the previous value
+- `live`: every selection change and every release re-reads, and a rejected read clears
+- Cleared when the selection collapses, and on scroll or resize, which would strand the action
+
 **`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×4 files · ×6 uses
 
 ```ts
@@ -447,23 +465,6 @@ Only the latest of a series of requests may act: `run(request, onResult, onFailu
 - `onResult` gets the answer, `onFailure` the failure of the latest request, neither runs for an overtaken one
 - `run` resolves whether `onResult` ran. Without `onFailure` it rejects with the request's failure, overtaken or not
 
-**`useSelectionAction`** · `src/frontend/hooks/useSelectionAction.ts:14-52` · function · ×3 files · ×3 uses
-
-```ts
-export function useSelectionAction<T>(
-  containerRef: RefObject<HTMLElement | null>,
-  read: (container: HTMLElement) => T | null,
-  { live = false }: { live?: boolean } = {},
-): { selected: T | null; clear: () => void }
-```
-
-The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`.
-
-- Captured on pointer or key release inside the container
-- Default: only a selection changed since the last capture counts, so a click that keeps it (a scrollbar) does not re-read, and a release `read` rejects keeps the previous value
-- `live`: every selection change and every release re-reads, and a rejected read clears
-- Cleared when the selection collapses, and on scroll or resize, which would strand the action
-
 **`useStoredJson`** · `src/frontend/hooks/useStoredJson.ts:24-31` · function · ×3 files · ×4 uses
 
 ```ts
@@ -510,6 +511,14 @@ export interface DocumentCodec<T>
 ```
 
 Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it.
+
+**`lastLineBounds`** · `src/frontend/hooks/useSelectionAction.ts:7-9` · function · ×2 files · ×2 uses
+
+```ts
+export function lastLineBounds(range: Range): DOMRect
+```
+
+Bounds of the last line `range` selects, where a floating action goes.
 
 **`useLatexBuild`** · `src/frontend/hooks/useLatexBuild.ts:47-74` · function · ×2 files · ×2 uses
 

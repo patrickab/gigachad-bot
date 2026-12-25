@@ -21,7 +21,7 @@ import { planNameOf } from "../wave/wave-store.ts";
 import { isFinal } from "../task/state.ts";
 import { short } from "../base/util.ts";
 import type { WaveView } from "../answers.ts";
-import { awaitsRuling, awaitsWaveRuling, isAnsweredAt, isRoundsBlock, milestoneEnded, openOrchestratorQuestionIndex, tagPrefix, untoldContractChanges, untoldMessages, waveFinal, waveTasksMerged, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
+import { awaitsRuling, awaitsWaveRuling, isAnsweredAt, isRoundsBlock, milestoneEnded, openOrchestratorQuestionIndex, passedOnNoteIndex, tagPrefix, untoldContractChanges, untoldMessages, waveFinal, waveTasksMerged, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
 
 /**
  * `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole
@@ -223,10 +223,22 @@ function unreadNotices({ view, events }: NoticeWave, origin: string): Notice[] {
   return [...messages, ...contracts];
 }
 
+/** The key of the notice of the wave's `note` event at `index`. */
+const noteKey = (waveId: string, index: number): string => `wave:${waveId}:note:${index}`;
+
 /** The notice key of the orchestrator's last own question that no `message` event follows. */
 export function orchestratorQuestionKey(waveId: string, events: readonly { kind: string }[]): string | undefined {
   const index = openOrchestratorQuestionIndex(events);
-  return index === -1 ? undefined : `wave:${waveId}:note:${index}`;
+  return index === -1 ? undefined : noteKey(waveId, index);
+}
+
+/** Whether the task's open question goes to its wave's orchestrator, not to the supervisor. */
+export const asksOrchestrator = (task: TaskView, isOrchestrated: boolean): boolean => isOrchestrated && task.state === "waiting_answer" && !task.interrupted;
+
+/** The notice key of the note that passed the task's open question on to the supervisor; undefined while none did. */
+export function passedOnQuestionKey(waveId: string, task: TaskView, events: readonly WaveEvent[]): string | undefined {
+  const index = passedOnNoteIndex(task, events);
+  return index === -1 ? undefined : noteKey(waveId, index);
 }
 
 /** A wave note that needs the supervisor: the wave as its notice shows it, the note verbatim as text. */
@@ -245,42 +257,43 @@ function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskI
   const noticesOf = (entry: NoticeWave["events"][number], index: number): Notice[] => {
     if (entry.kind === "note") {
       const { text, taskId, to, by, card: noteCard } = entry as { kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry"; card?: FactoryCard };
+      const key = noteKey(view.id, index);
       if (by === "plan") {
         // A landing note from before notes carried the plan's card was delivered already.
         if (noteCard === undefined) return [];
         const planCard = noteCard;
         const details = view.plan === null ? {} : { details: `plans.report plan=${view.plan}` };
-        return [{ ...notice(`wave:${view.id}:note:${index}`, origin, planCard.title, () => planCard, details), startsTurn: true }];
+        return [{ ...notice(key, origin, planCard.title, () => planCard, details), startsTurn: true }];
       }
       if (by === "plan_failed" && noteCard !== undefined) {
         // The card names its own subject, often another plan than the wave's: that one's landing does not settle it.
-        return [{ ...notice(`wave:${view.id}:note:${index}`, origin, noteCard.title, () => noteCard, { withText: true }), needsAnswer: true }];
+        return [{ ...notice(key, origin, noteCard.title, () => noteCard, { withText: true }), needsAnswer: true }];
       }
       if (by === "plan_failed") {
         const title = `plans.finish of wave ${view.tag}'s plan did not land`;
-        return [{ ...notice(`wave:${view.id}:note:${index}`, origin, title, () => attentionCard(view, changed, title, text)), needsAnswer: !landedPlans.has(view.plan ?? "") }];
+        return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text)), needsAnswer: !landedPlans.has(view.plan ?? "") }];
       }
       if (by === "orchestrator" && taskId === null) {
         const title = `the orchestrator of wave ${view.tag} asks: answer it with waves.message`;
         const needsAnswer = !isAnsweredAt(events, index) && !waveFinal(view.stage);
-        return [{ ...notice(`wave:${view.id}:note:${index}`, origin, title, () => attentionCard(view, changed, title, text, "waves.message"), { withText: true }), needsAnswer }];
+        return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text, "waves.message"), { withText: true }), needsAnswer }];
       }
       if (by === "orchestrator") {
         const title = `the orchestrator of wave ${view.tag} passes on the question of task ${short(taskId)}: answer it with tasks.message`;
         // A done task refuses tasks.message: the question is closed, a reminder would repeat it forever.
         const needsAnswer = taskId !== null && openTaskIds.has(taskId) && !waveFinal(view.stage);
-        return [{ ...notice(`wave:${view.id}:note:${index}`, origin, title, () => attentionCard(view, changed, title, text, "tasks.message"), { withText: true }), needsAnswer }];
+        return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text, "tasks.message"), { withText: true }), needsAnswer }];
       }
       if (by === "retry") {
         const title = `wave ${view.tag} retried by the factory: ${text}`;
-        return [lineNotice(`wave:${view.id}:note:${index}`, origin, title, () => card("wave", "quiet", title, { tag: view.tag, id: short(view.id) }))];
+        return [lineNotice(key, origin, title, () => card("wave", "quiet", title, { tag: view.tag, id: short(view.id) }))];
       }
       if (to !== undefined) {
         const title = `task ${short(taskId ?? "")} of wave ${view.tag} hands over to task ${to}, which has ended: route it`;
-        return [notice(`wave:${view.id}:note:${index}`, origin, title, () => card("wave", "attention", title, { tag: view.tag, id: short(view.id), text }), { withText: true })];
+        return [notice(key, origin, title, () => card("wave", "attention", title, { tag: view.tag, id: short(view.id), text }), { withText: true })];
       }
       const title = `the reviewer of wave ${view.tag} notes${taskId === null ? "" : ` (reviewing task ${short(taskId)})`}`;
-      return [notice(`wave:${view.id}:note:${index}`, origin, title, () => card("wave", "quiet", title, { tag: view.tag, id: short(view.id), text }))];
+      return [notice(key, origin, title, () => card("wave", "quiet", title, { tag: view.tag, id: short(view.id), text }))];
     }
     if (entry.kind !== "tasks" || (entry as { by?: string }).by !== "reviewer") return [];
     const { tasks } = entry as { kind: "tasks"; tasks: { key: string; title: string }[] };
@@ -342,7 +355,7 @@ export function pendingNotices(
     if (task.wave !== null && task.interrupted && interruptedWaves.has(task.wave)) continue;
     // A coder's question in an orchestrated wave goes to the orchestrator; the supervisor hears of it when the orchestrator passes it on.
     const orchestrated = task.wave === null ? undefined : orchestratedWaves.get(task.wave);
-    if (task.state === "waiting_answer" && !task.interrupted && orchestrated !== undefined) continue;
+    if (asksOrchestrator(task, orchestrated !== undefined)) continue;
     // So does a block after its rounds, until the orchestrator has ruled on it.
     const key = orchestrated?.view.tasks.find((entry) => entry.taskId === task.id)?.key;
     if (orchestrated !== undefined && key !== undefined && isRoundsBlock(task) && awaitsRuling(orchestrated.events as readonly WaveEvent[], key, task.at ?? "")) continue;

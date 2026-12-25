@@ -41,7 +41,7 @@ The judge pass then hands each proposed finding to an agent told to refute it, w
 - [`packages/memory-store/ts/`](../../ts.md)
 - [`packages/memory-store/ts/repo_map/`](../repo_map.md)
 - [`packages/memory-store/ts/repo_map/notes/`](notes.md)
-- [`packages/memory-store/ts/repo_map/populate/`](populate.md)
+- [`packages/memory-store/ts/repo_map/scouting/`](scouting.md)
 
 ## Imported by
 

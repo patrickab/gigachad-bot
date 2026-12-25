@@ -16,7 +16,7 @@ Invariants:
 Facts:
 - The sync feed leaves out this device's own writes: a stored document written here is reported only when the writer announces it
 - Changes made by this device can be reported too, so callers must compare what they read with what they show
-- A folder also reports its own path once per reconnect
+- A file or folder on disk is also reported by its own path once the backend starts to watch it, changed or not, and once per reconnect
 - The path arrays may be new on every render: only their content decides what is watched
 
 ## Directory

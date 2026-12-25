@@ -34,7 +34,7 @@ Facts:
 - The pool limit does not bound a preview's connections: the backend's LISTEN connections are opened outside the pool
 - The configuration's env can override the pool sizes; pool sizes it does not set are not named in FACTORY_SANDBOX_ENV
 - Previews the backend starts outlive its reload, but not a stop or restart of the backend service: they get a session of their own and no systemd scope, so they stay in the service's cgroup; review previews are started by the factory's runner, which has a scope of its own where a systemd user manager runs
-- No code here ends a preview but an explicit stop, a start that fails (a review start also when it is not ready in time) or a start that replaces it
+- No code here ends a preview but an explicit stop, a start that fails (a review start also when it is not ready in time) or a start that replaces it; `preview_cleanup.py` calls the stop for previews of removed tasks and for reviews over 12 hours old
 - A task start keeps a preview that is starting or ready; a review start always replaces the running one
 - When the database cannot be dropped, stopping fails and the state is kept for another try
 - Without a preview database URL the backend's PGPASSWORD is written into the preview's database URL, since its processes do not inherit it, unless the backend's own URL already holds a password
@@ -63,6 +63,7 @@ Facts:
 - [`src/backend/routes/factory_preview.py`](../backend/routes/factory_preview.py.md)
 - [`src/backend/routes/thread_workspace.py`](../backend/routes/thread_workspace.py.md)
 - [`src/lib/app_slots.py`](app_slots.py.md)
+- [`src/lib/decision_asks.py`](decision_asks.py.md)
 - [`src/lib/preview_cleanup.py`](preview_cleanup.py.md)
 - [`src/lib/workspace_follow_ups.py`](workspace_follow_ups.py.md)
 - [`src/lib/workspace_preview.py`](workspace_preview.py.md)
@@ -71,7 +72,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewError`](#interface-PreviewError) | class | ×5 | ×32 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:105-106` |
+| [`PreviewError`](#interface-PreviewError) | class | ×6 | ×33 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:105-106` |
 | [`PreviewNotConfigured`](#interface-PreviewNotConfigured) | class | ×3 | ×7 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:109-110` |
 | [`_locked`](#interface-_locked) | function | ×3 | ×17 | Hold the previews' lock: one start or stop at a time over all workers, so no two take the same port. | `src/lib/factory_preview.py:634-640` |
 | [`_state_root`](#interface-_state_root) | function | ×3 | ×7 |  | `src/lib/factory_preview.py:625-626` |
@@ -146,7 +147,7 @@ Facts:
 
 <a id="interface-PreviewError"></a>
 
-**`PreviewError`** · `src/lib/factory_preview.py:105-106` · class · ×5 files · ×32 uses
+**`PreviewError`** · `src/lib/factory_preview.py:105-106` · class · ×6 files · ×33 uses
 
 ```python
 class PreviewError(RuntimeError)

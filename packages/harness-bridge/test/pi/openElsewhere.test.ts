@@ -1,14 +1,18 @@
 // The open_elsewhere refusal of the Pi service (contract `pi-open-elsewhere`): the pure decision over tables of
-// process lists, then `SessionWriterLocks.withWriter` against a real stand-in Pi process outside this process tree.
+// process lists, then `SessionWriterLocks.withWriter` against a real stand-in Pi process outside this process tree, then
+// a service of its own on the fake Pi beside a stand-in terminal Pi: neither a run Pi started itself nor the start-up
+// entries of a Pi started for something else than a turn (listing the commands, a side question) block a later write.
 import { afterAll, describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { appendFile, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import { EngineError, type SessionId } from "harness-bridge";
+import { EngineError, type EngineEvent, type HarnessId, type ModelId, type SessionId } from "harness-bridge";
+import { connectPi } from "harness-bridge/pi";
 
+import { stopService } from "../../src/pi/client";
 import { buildPiLaunch } from "../../src/pi/launch";
 import { PiProcess } from "../../src/pi/piProcess";
 import {
@@ -19,6 +23,7 @@ import {
   type SessionFacts,
 } from "../../src/pi/service/outsideWriters";
 import { SessionWriterLocks, type SessionOnDisk } from "../../src/pi/service/writerLock";
+import { FAKE_PI_COMMANDS, FAKE_PI_MODEL, fakePiNativeCommand, reply, streamedText } from "../support/fakePi";
 
 const execFileAsync = promisify(execFile);
 
@@ -336,3 +341,127 @@ describe("withWriter with a session on disk", () => {
     expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
   });
 });
+
+const TURN_TIMEOUT_MS = 30_000;
+/** The test extension's command that starts a run with its arguments as a message of the extension. */
+const SELF_START_COMMAND = "self-start";
+const SELF_START_EXTENSION = `export default function (pi) {
+  pi.registerCommand(${JSON.stringify(SELF_START_COMMAND)}, {
+    description: "Starts a run",
+    handler: (args) => pi.sendMessage({ customType: "open-elsewhere-test", content: args, display: false }, { triggerTurn: true }),
+  });
+}
+`;
+/** Keeps the run going past the command's own answer, so its last write is the run's and not the command's. */
+const SLOW_REPLY = streamedText(["started ", "by the ", "extension"], { pauseMs: 100 });
+
+/** Reads `events` to the end of the running turn; answers how it ended. */
+async function nextTurnEnd(events: AsyncIterator<EngineEvent>): Promise<EngineEvent> {
+  while (true) {
+    const { value, done } = await events.next();
+    if (done) throw new Error("The events ended before the turn did");
+    if (value.type === "turn.ended") return value;
+  }
+}
+
+/** A new session of a service of its own on the fake Pi, whose workspace `startTerminalPi` starts a terminal Pi in. */
+async function startServiceWithSession(extensionCode?: string) {
+  const testDirectory = await mkdtemp(join(root, "service-"));
+  const agentDir = join(testDirectory, "agent");
+  const stateDir = join(testDirectory, "state");
+  const workspace = join(testDirectory, "workspace");
+  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
+  const extension = join(testDirectory, "extension.ts");
+  if (extensionCode !== undefined) await writeFile(extension, extensionCode);
+  const extensions = extensionCode === undefined ? [] : [extension];
+  const terminalPi = join(testDirectory, "pi");
+  await symlink(process.execPath, terminalPi);
+
+  const engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  const stop = async () => {
+    await engine.close();
+    await stopService(stateDir);
+  };
+  try {
+    const { id } = await engine.createSession({
+      agent: { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [], extras: { extensions } },
+      harness: "pi-bare" as HarnessId,
+      model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId,
+      workspace,
+    });
+    const runUserTurn = async (text: string) => {
+      const turn = await engine.send(id, { message: [{ type: "text", text: reply(text) }] });
+      expect((await engine.awaitTurn(turn)).status).toBe("completed");
+    };
+    const startTerminalPi = async () => {
+      const terminalPid = await startOrphan([terminalPi, "-e", STAND_IN_CODE], workspace);
+      await waitFor(async () => (await commandLineOf(terminalPid)) !== "", "the terminal stand-in runs");
+    };
+    return { engine, id, runUserTurn, startTerminalPi, stop };
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}
+
+test(
+  "with a terminal Pi in the same folder, a message after a run Pi started itself is accepted",
+  async () => {
+    const { engine, id, runUserTurn, startTerminalPi, stop } = await startServiceWithSession(SELF_START_EXTENSION);
+    try {
+      // Pi's entries of its start are then in the file and recorded, so only the run's writes are in question.
+      await runUserTurn("before the run");
+      await startTerminalPi();
+
+      const events = engine.events({ session: id })[Symbol.asyncIterator]();
+      try {
+        await engine.runCommand(id, { name: SELF_START_COMMAND, args: SLOW_REPLY });
+        expect(await nextTurnEnd(events)).toMatchObject({ result: { status: "completed" } });
+      } finally {
+        await events.return?.();
+      }
+
+      await runUserTurn("after the run");
+    } finally {
+      await stop();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "with a terminal Pi in the same folder, a fresh session answers a side question and takes a message",
+  async () => {
+    const { engine, id, runUserTurn, startTerminalPi, stop } = await startServiceWithSession();
+    try {
+      await startTerminalPi();
+
+      const answer = await engine.btw(id, { message: [{ type: "text", text: reply("beside") }] });
+      expect(answer).toMatchObject({ status: "completed", text: "beside" });
+
+      await runUserTurn("after the side question");
+    } finally {
+      await stop();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "with a terminal Pi in the same folder, a fresh session lists its commands, runs one and takes a message",
+  async () => {
+    const { engine, id, runUserTurn, startTerminalPi, stop } = await startServiceWithSession();
+    try {
+      await startTerminalPi();
+
+      const listed = await engine.commands(id);
+      expect(listed.map(({ name }) => name)).toContain(FAKE_PI_COMMANDS.turnless);
+      expect(await engine.runCommand(id, { name: FAKE_PI_COMMANDS.turnless })).toBeNull();
+
+      await runUserTurn("after the command");
+    } finally {
+      await stop();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);

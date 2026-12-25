@@ -5,9 +5,10 @@
 // - Given the session on disk, a writer first checks, once it holds the lock, that no Pi process outside the service
 //   holds the session (contract `pi-open-elsewhere`, decided in `outsideWriters.ts`) and rejects `conflict` /
 //   `open_elsewhere` naming that process's pid and cwd; the check reads `/proc` anew each time, nothing is cached
-// - Given a bare session id (a session whose file is not written yet), a writer runs without the check
-// - Own writes: after each writer given a session on disk, the file's mtime is recorded; a later mtime means another
-//   writer wrote it. The record is kept in a JSON file in `stateDir` (written whole, by rename), so a restarted
+// - Given a run under way (`RunUnderWay`: Pi started it by itself and is already writing), a writer runs without the check
+// - Given a bare session id (a session whose file is not written yet), a writer runs without the check and the record
+// - Own writes: after each writer that names the session's file, the file's mtime is recorded; a later mtime means
+//   another writer wrote it. The record is kept in a JSON file in `stateDir` (written whole, by rename), so a restarted
 //   service still knows its own last writes
 // - The service's own Pi processes never count: they descend from this process
 // Created once per service by `server.ts` and handed to session code as `ServiceApi.withSessionWriter`.
@@ -21,6 +22,12 @@ import { listProcesses, outsideWriterOf, PROCESS_DIRECTORY, type SessionFacts } 
 
 /** A session whose file exists, as the catalogue lists it: its id, file, header `cwd` and header timestamp. */
 export type SessionOnDisk = Pick<CatalogueEntry, "id" | "file" | "workspace" | "createdAt">;
+
+/** A session whose Pi is already writing its file: too late to refuse, but the writes are the service's own. */
+export type RunUnderWay = Pick<SessionOnDisk, "id" | "file"> & { isUnderWay: true };
+
+/** What a writer names: only a `SessionOnDisk` is checked for an outside Pi, only a bare id leaves no own-write record. */
+export type WriterTarget = SessionId | SessionOnDisk | RunUnderWay;
 
 export class SessionWriterLocks {
   /** Per session, the promise that settles once its last queued writer is done. */
@@ -43,9 +50,11 @@ export class SessionWriterLocks {
     this.ownWriteMtimeMs = loadOwnWrites(ownWritesFile);
   }
 
-  /** Runs `write` once every earlier writer of the session is done and no outside Pi holds it; answers what it answers. */
-  async withWriter<Result>(session: SessionId | SessionOnDisk, write: () => Result | Promise<Result>): Promise<Result> {
-    const sessionOnDisk = typeof session === "string" ? null : session;
+  /**
+   * Runs `write` once every earlier writer of the session is done; answers what it answers. A session on disk is
+   * refused while an outside Pi holds it.
+   */
+  async withWriter<Result>(session: WriterTarget, write: () => Result | Promise<Result>): Promise<Result> {
     const id = typeof session === "string" ? session : session.id;
     const previousWriterDone = this.lastWriterDone.get(id) ?? Promise.resolve();
     let release!: () => void;
@@ -55,12 +64,12 @@ export class SessionWriterLocks {
 
     await previousWriterDone;
     try {
-      if (sessionOnDisk === null) return await write();
-      await this.refuseWhenHeldOutside(sessionOnDisk);
+      if (typeof session === "string") return await write();
+      if (!("isUnderWay" in session)) await this.refuseWhenHeldOutside(session);
       try {
         return await write();
       } finally {
-        await this.recordOwnWrite(sessionOnDisk.file);
+        await this.recordOwnWrite(session.file);
       }
     } finally {
       release();

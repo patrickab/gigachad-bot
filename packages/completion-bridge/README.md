@@ -56,7 +56,7 @@ bridge.close();
 | Request | Mapped to Pi's SDK: clamps `reasoning_effort`, turns every `tool_choice` but `none` into `auto`, drops `temperature` while thinking | Forwarded unchanged, unknown fields included; OMP applies its own rules |
 | Answer | `model` as requested; signed `thinking_blocks` | OMP's own `model`; no `thinking_blocks` |
 | Streamed request the provider refuses (e.g. a 429) | Rejects with a `CompletionError` of that status | Returns a `stream`: a role-only chunk, then one last `StreamFailure` without a status, because OMP's gateway has already answered 200. It rejects only when the gateway itself answers non-2xx (malformed request, no credential, unknown model) or cannot be started or reached |
-| Processes | None | Starts `omp auth-broker` and `omp auth-gateway`, reuses ones already listening; `close()` stops only its own |
+| Processes | None | Starts `omp auth-broker` and `omp auth-gateway`, reuses ones already listening; `close()` stops only its own. A gateway that refuses the connection (its starter ended, or it crashed) is started again and the request sent once more, once |
 
 OMP's environment:
 

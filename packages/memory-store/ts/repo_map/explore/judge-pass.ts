@@ -4,7 +4,7 @@
  * and duplicates whose original is rejected.
  *
  * - Consumes ./recorded-jobs.ts (recorded scouts, one retry), the rule texts of ./findings.ts, the block's readers of
- *   ../populate/report-block.ts and the findings of memory-store/exploration
+ *   ../scouting/report-block.ts and the findings of memory-store/exploration
  * - Provides `judgeFindings` and `planJudgement` to `repo-map populate`
  * - Invariants:
  *   - What is left to judge follows from the stored findings, never from the scout log: a report that missed single
@@ -22,11 +22,11 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { isJudgementDue, RANKS, readFindings, settleFindings, type Finding, type FindingVerdict } from "memory-store/exploration";
 import { MemoryStoreError } from "../../plugin-kit.ts";
-import { isInScope } from "../populate/measure.ts";
-import { writeParts } from "../populate/pack.ts";
-import { choiceAt, lastJsonBlock, listAt, objectAt, REPORT_SHAPE_RULES, textAt } from "../populate/report-block.ts";
-import type { ScoutRequest } from "../populate/scout-rounds.ts";
-import type { ScoutRun } from "../populate/types.ts";
+import { isInScope } from "../scouting/measure.ts";
+import { writeParts } from "../scouting/pack.ts";
+import { choiceAt, lastJsonBlock, listAt, objectAt, REPORT_SHAPE_RULES, textAt } from "../scouting/report-block.ts";
+import type { ScoutRequest } from "../scouting/scout-rounds.ts";
+import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { EXPLORATION_GOAL, EXPLORATION_YARDSTICK, MAP_RULES, RANK_RULES } from "./findings.ts";
 import { collectOpenJobs, pathsOfJob, runRecordedJobs } from "./recorded-jobs.ts";

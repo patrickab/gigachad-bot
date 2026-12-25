@@ -40,8 +40,9 @@
  *   stats read a turn's subject from there, never from its prompt
  * - Every turn kind runs at the wave's thinking level: a level changed within a session loses its prompt cache
  * - Every turn kind runs on the same tier (`orchestratorAgent`), so a session keeps its model while its goal stays: the
- *   repo's `orchestrator` role tier when the goal names a file or directory of the map at the wave's base
- *   (`goalNamesMapDirectory`, goalMap's rule), else `GOAL_WITHOUT_PATHS_TIER`: such a goal gives nothing to start from
+ *   `orchestrator` role tier when the goal names a file or directory of the map at the wave's base
+ *   (`goalNamesMapDirectory`, goalMap's rule), else `GOAL_WITHOUT_PATHS_TIER`: such a goal gives nothing to start from.
+ *   Role tier and models are those of the settings stored with the wave, never the repository's later ones
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -66,7 +67,7 @@ import { sessionSummary } from "../task/task-views.ts";
 import { tasksWithIds } from "../task/tasks.ts";
 import { CONTRACT_DIR, contractNote, contractsByStability, readContract } from "./contracts.ts";
 import { FactoryError, short } from "../base/util.ts";
-import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
+import { resolveSettings, roleTier } from "../base/settings.ts";
 import { untoldContractChanges, untoldHandoffs, untoldMessages, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { waveDir, appendWaveEvent, readWave, readWaveSyncs, waveSlotDependencies } from "./wave-store.ts";
 import type { Json, JsonSchema } from "harness-bridge";
@@ -369,9 +370,9 @@ async function turnClosing(fold: WaveFold & { plan: string }, run: TurnRun, deps
 /** The tier of an orchestrator turn whose wave's goal names no file or directory of the map. */
 const GOAL_WITHOUT_PATHS_TIER: Tier = "huge";
 
-/** The launch of an orchestrator turn on the wave `fold`: the repo's `orchestrator` role tier now, or `GOAL_WITHOUT_PATHS_TIER`. */
+/** The launch of an orchestrator turn on the wave `fold`: the `orchestrator` role tier of the settings stored with the wave, or `GOAL_WITHOUT_PATHS_TIER`. */
 async function orchestratorAgent(fold: WaveFold): Promise<AgentLaunch> {
-  const settings = resolveSettings([await loadSettings(fold.repo)]);
+  const settings = resolveSettings([fold.overrides]);
   const isGoalNamingPaths = await goalNamesMapDirectory(fold.repo, fold.goal ?? "", fold.base);
   const tier = isGoalNamingPaths ? roleTier(settings, "orchestrator") : GOAL_WITHOUT_PATHS_TIER;
   return { tier, model: settings.models[tier], thinking: fold.thinking ?? DEFAULT_THINKING };
@@ -394,7 +395,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const { events } = wave;
     const untold = await untoldItems(wave.fold, events);
     const { messages, contractChanges, handoffs, syncMessages, isEmpty } = untold;
-    // DECISION GATE: Orchestrator tier, model and thinking: factory, by the wave's goal and level at each turn (orchestratorAgent)
+    // DECISION GATE: Orchestrator tier, model and thinking: factory, by the wave's goal, stored settings and level (orchestratorAgent)
     const agent = await orchestratorAgent(fold);
     await appendWaveEvent(fold.id, { kind: "orchestrator_launch", agent, turn: turn.subject });
     const tip = await git(runCommand, fold.repo, ["rev-parse", `refs/heads/${fold.branch}`]);

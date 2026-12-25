@@ -1,7 +1,7 @@
 """Fan PostgreSQL change notifications out to per-user subscribers.
 
 One dedicated connection holds `LISTEN gigachad_changes` for the whole process
-(the trigger from migration 0002 feeds it). Every notification is metadata only
+(the trigger from migration 0039 feeds it at commit, in `seq` order per user). Every notification is metadata only
 and is copied into a bounded queue per subscriber; a subscriber that stops
 draining its queue is closed instead of buffering forever, and resumes from
 `GET /api/sync/stream?since=<seq>`.
@@ -14,10 +14,12 @@ from contextlib import asynccontextmanager, suppress
 import json
 import logging
 import time
-from typing import AsyncIterator
-from uuid import UUID
+from typing import TYPE_CHECKING, AsyncIterator
 
 import psycopg
+
+if TYPE_CHECKING:
+    from uuid import UUID
 
 CHANNEL = "gigachad_changes"
 

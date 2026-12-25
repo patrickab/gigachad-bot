@@ -1,12 +1,13 @@
 /**
  * The approval of a plan as its run facts show it: each plan store it creates records its spec inputs once; a
  * cross-repository dependency's merged commit is the dependent wave's fixed dependency, its plan's central branch is pushed to
- * its upstream, and both are named in the dependent's goal; a later wave of that store gets the store's dependencies.
+ * its upstream, again after a refused push, and both are named in the dependent's goal; a later wave of that store gets the
+ * store's dependencies.
  * Its start: behind the plans it waits for, once whatever calls race, and completed after it was cut off.
  * Uses the wave fixture (`wave-test-kit.ts`) for a home with a faked `pi`.
  */
 import { afterEach, beforeEach, expect, mock, spyOn } from "bun:test";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { memoryStoreRoot } from "../base/store.ts";
 import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
@@ -150,7 +151,11 @@ const PUSH_CASES = [
   { planName: "nopush", config: `${FACTORY_YAML}push: false\n`, isPushed: false },
 ];
 
-for (const { planName, config, isPushed } of PUSH_CASES) test(`a cross-repository dependency, plan ${planName}, is the dependent wave's dependency at its merged commit, pushed unless push: false; the dependent's goal and later waves follow`, async () => {
+/**
+ * A started plan `planName` whose specification in `dependentRepo` builds on one in `dependencyRepo` (factory.yaml
+ * `config`), merged at `mergedCommit`; the dependent's wave is not declared yet.
+ */
+async function mergedCrossRepoDependency(planName: string, config: string) {
   const dependencyRepo = initRepo(`${planName}-dependency`);
   commit(dependencyRepo, "factory.yaml", config, "init");
   const remote = join(caseDir, `${planName}-remote.git`);
@@ -170,12 +175,19 @@ for (const { planName, config, isPushed } of PUSH_CASES) test(`a cross-repositor
   const [dependencyWave] = await listWaves({ repo: dependencyRepo });
   await appendWaveEvent(dependencyWave.declaration.id, { kind: "merge", from: "f".repeat(40), to: mergedCommit });
   await appendWaveEvent(dependencyWave.declaration.id, { kind: "stage", stage: "merged", reason: null });
+  return { dependencyRepo, dependentRepo, remote, plan, mergedCommit };
+}
+
+/** The commit of `branch` in the bare repository `remote`, empty when it has none. */
+const remoteCommit = (remote: string, branch: string) => git(remote, "for-each-ref", "--format=%(objectname)", `refs/heads/${branch}`);
+
+for (const { planName, config, isPushed } of PUSH_CASES) test(`a cross-repository dependency, plan ${planName}, is the dependent wave's dependency at its merged commit, pushed unless push: false; the dependent's goal and later waves follow`, async () => {
+  const { dependencyRepo, dependentRepo, remote, plan, mergedCommit } = await mergedCrossRepoDependency(planName, config);
 
   await startApprovedPlan(dependencyRepo, planName, {});
   expect((await startApprovedPlan(dependencyRepo, planName, {})).updated).toEqual([]);
 
-  const remoteBranch = git(remote, "for-each-ref", "--format=%(objectname)", `refs/heads/${plan.branch}`);
-  expect(remoteBranch).toBe(isPushed ? mergedCommit : "");
+  expect(remoteCommit(remote, plan.branch)).toBe(isPushed ? mergedCommit : "");
   const [dependentWave] = await listWaves({ repo: dependentRepo });
   expect(dependentWave.fold.goal).toContain(isPushed ? `origin/${plan.branch} at ${mergedCommit}` : "push: false");
   expect(dependentWave.fold.goal).toContain(`.deps/${basename(dependencyRepo)}`);
@@ -186,6 +198,23 @@ for (const { planName, config, isPushed } of PUSH_CASES) test(`a cross-repositor
   const fix = await declareWave({ repo: dependentRepo, tag: "fix", title: "fix: b", plan: dependentStore, goal: "Fix b." }, { cwd: undefined, env: undefined, origin: undefined }, WAVE_PLAN_STEPS);
   const [fixWave] = await listWaves({ ids: [fix.wave.id] });
   expect(fixWave.declaration.dependencies).toEqual(expectedDependencies);
+}, 30_000);
+
+test("after a refused push the next approval run pushes the branch and the dependent wave's goal names the pushed ref", async () => {
+  const { dependencyRepo, dependentRepo, remote, plan, mergedCommit } = await mergedCrossRepoDependency("refused", FACTORY_YAML);
+  const offlineRemote = `${remote}.offline`;
+  const pushedRef = `origin/${plan.branch} at ${mergedCommit}`;
+
+  renameSync(remote, offlineRemote);
+  await startApprovedPlan(dependencyRepo, "refused", {});
+  const [declaredWave] = await listWaves({ repo: dependentRepo });
+  expect(declaredWave.fold.goal).not.toContain(pushedRef);
+
+  renameSync(offlineRemote, remote);
+  await startApprovedPlan(dependencyRepo, "refused", {});
+  expect(remoteCommit(remote, plan.branch)).toBe(mergedCommit);
+  const [updatedWave] = await listWaves({ repo: dependentRepo });
+  expect(updatedWave.fold.goal).toContain(pushedRef);
 }, 30_000);
 
 test("approving a plan records one spec_inputs fact per plan store, with its specifications, the repository's size and map, and the machine it was written on", async () => {

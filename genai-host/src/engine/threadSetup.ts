@@ -1,7 +1,8 @@
 /**
  * Turn-start refresh (contract thread-config): before an engine call that can start a role thread's agent process,
  * the thread's place is resolved again; when its config version changed since the last applied one, the new
- * definition, model and thinking are applied. Without it a thread kept the setup of the day it was created.
+ * definition, model and thinking are applied. Without it a thread kept the setup of the day it was created. What the
+ * version covers, among it copied agent dir files and the skills in listed folders: `roleDefinition.ts`.
  *
  * - Consumes: the backend's thread records (role and deviations, `ThreadRecords`); the tool server's bound-token
  *   state file (`tools/host.ts`, `{token, session, role, tools}` per token) to adopt a thread without record and to

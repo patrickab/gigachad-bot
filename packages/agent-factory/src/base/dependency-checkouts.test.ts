@@ -78,6 +78,30 @@ test("linked dependencies are shared read-only checkouts at their commit, invisi
   expect(git(tool.repo, "worktree", "list", "--porcelain").split("\n").filter((line) => line.startsWith("worktree "))).toHaveLength(1);
 });
 
+test("a second link made while the checkout is still being written holds all files and is read-only", async () => {
+  const library = makeRepo("library", "v1");
+  const [first, second] = [makeRepo("first", "a1"), makeRepo("second", "a1")];
+  const dependency = { repo: library.repo, commit: library.commits[0]! };
+  // Git writes file.txt through this filter, which holds the checkout incomplete until `finish` exists
+  const [started, finish] = [join(root, "started"), join(root, "finish")];
+  git(library.repo, "config", "filter.held.smudge", `touch '${started}'; until [ -e '${finish}' ]; do sleep 0.02; done; cat`);
+  writeFileSync(join(library.repo, ".git", "info", "attributes"), "file.txt filter=held\n");
+
+  const firstLink = linkDependencies(first.repo, "plan-1", [dependency]);
+  while (!existsSync(started)) await Bun.sleep(10);
+  const link = join(second.repo, ".deps", "library");
+  const secondLink = linkDependencies(second.repo, "plan-1", [dependency]).then(() => ({
+    hasFile: existsSync(join(link, "file.txt")),
+    isWritable: isWritable(link),
+  }));
+  // Time for a link that does not wait to return with the checkout incomplete
+  await Promise.race([secondLink, Bun.sleep(500)]);
+  writeFileSync(finish, "");
+  await firstLink;
+
+  expect(await secondLink).toEqual({ hasFile: true, isWritable: false });
+});
+
 test("two removals of one plan at once both resolve and leave no checkout", async () => {
   const library = makeRepo("library", "v1");
   const app = makeRepo("app", "a1");

@@ -1,12 +1,8 @@
 /**
- * Measure: which files need a note, and how many Repomix tokens each one is.
+ * Measure: how many Repomix tokens each of the given files is, and whether a path lies in a run's scope.
  *
- * - Consumes repo-map's snapshot (`FileView` of `readRepository`) and the `repomix` command (child process)
- * - Provides the candidates and the `Measurement` that ./split.ts groups (shapes in ./types.ts)
- * - Candidates are the snapshot's files without a note or with a stale one (`needsNote`, also used by ./fan-out.ts):
- *   a header comment makes a file `current` but stores no content hash, so only a note gives a staleness check;
- *   state `check` alone is no candidate. Under `--rewrite` every file of the snapshot is one, whatever its state.
- *   The snapshot already leaves out test files and `.repomapignore` paths
+ * - Consumes the `repomix` command (child process)
+ * - Provides the `Measurement` that ./split.ts groups (shapes in ./types.ts) and `isInScope`
  * - The spawn passes `env: process.env`: without it Bun resolves `repomix` from the PATH the process started with
  * - Every Repomix call passes `--output` into the work directory: without it Repomix writes `repomix-output.xml`
  *   into the repository
@@ -14,7 +10,6 @@
  * - Repomix silently leaves out what it does not pack (missing, binary, ignored); such a candidate is `skipped`
  */
 import { join } from "node:path";
-import type { FileEntry } from "../index.ts";
 import type { Measurement, SizedFile } from "./types.ts";
 
 const TREE_HEADER = "Token Count Tree:";
@@ -28,20 +23,9 @@ const TREE_LINE = /^(?<indent>[│ ]*)[├└]── (?<name>.+) \((?<count>[\d,
 const MEASURE_OUTPUT_FILE = "measure-output.xml";
 export const MAX_FILE_TOKENS = 100_000;
 
-/** Whether `file` lacks a note or its note is stale. */
-export function needsNote(file: FileEntry): boolean {
-  return file.note === null || file.status.state === "stale";
-}
-
 /** Whether `path` is one of `scope` or lies below one; an empty scope holds everything. */
 export function isInScope(path: string, scope: readonly string[]): boolean {
   return scope.length === 0 || scope.some((scopePath) => path === scopePath || path.startsWith(`${scopePath}/`));
-}
-
-/** Paths of the snapshot's files that need a note, or with isRewrite of all its files, sorted. */
-export function populationCandidates(files: readonly FileEntry[], isRewrite: boolean): string[] {
-  const candidates = isRewrite ? files : files.filter(needsNote);
-  return candidates.map((file) => file.path).sort(byCodeUnit);
 }
 
 function byCodeUnit(left: string, right: string): number {

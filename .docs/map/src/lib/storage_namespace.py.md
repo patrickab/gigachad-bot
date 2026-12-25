@@ -62,10 +62,11 @@ Facts:
 | [`PDFS`](#interface-PDFS) | constant | ×4 | ×10 |  | `src/lib/storage_namespace.py:24` |
 | [`pdf_stem`](#interface-pdf_stem) | function | ×4 | ×6 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:74-76` |
 | [`project_json`](#interface-project_json) | function | ×4 | ×13 | Per-project state (kanban, tabs, files, linked root) in the chat namespace. | `src/lib/storage_namespace.py:57-59` |
+| [`ATTACHMENT`](#interface-ATTACHMENT) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:18` |
 | [`CHAT`](#interface-CHAT) | constant | ×3 | ×15 |  | `src/lib/storage_namespace.py:15` |
 | [`MINERU`](#interface-MINERU) | constant | ×3 | ×5 |  | `src/lib/storage_namespace.py:25` |
 | [`SANDBOX`](#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:26` |
-| [`ATTACHMENT`](#interface-ATTACHMENT) | constant | ×2 | ×5 |  | `src/lib/storage_namespace.py:18` |
+| [`upload_id`](#interface-upload_id) | function | ×3 | ×7 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, None for any other key. | `src/lib/storage_namespace.py:111-121` |
 | [`DEFAULT_SANDBOX_SCOPE`](#interface-DEFAULT_SANDBOX_SCOPE) | constant | ×2 | ×3 |  | `src/lib/storage_namespace.py:35` |
 | [`PROJECT`](#interface-PROJECT) | constant | ×2 | ×6 |  | `src/lib/storage_namespace.py:16` |
 | [`PROJECTS_META`](#interface-PROJECTS_META) | constant | ×2 | ×7 |  | `src/lib/storage_namespace.py:34` |
@@ -80,7 +81,6 @@ Facts:
 | [`project_document_prefix`](#interface-project_document_prefix) | function | ×2 | ×2 |  | `src/lib/storage_namespace.py:53-54` |
 | [`sandbox_asset`](#interface-sandbox_asset) | function | ×2 | ×6 | Content-addressed asset key shared across all chats. | `src/lib/storage_namespace.py:172-174` |
 | [`sandbox_scope`](#interface-sandbox_scope) | function | ×2 | ×2 |  | `src/lib/storage_namespace.py:124-125` |
-| [`upload_id`](#interface-upload_id) | function | ×2 | ×4 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, None for any other key. | `src/lib/storage_namespace.py:111-121` |
 | [`MEMORY`](#interface-MEMORY) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:22` |
 | [`META_JSON`](#interface-META_JSON) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:33` |
 | [`MODEL`](#interface-MODEL) | constant | ×1 | ×2 |  | `src/lib/storage_namespace.py:23` |
@@ -153,6 +153,14 @@ def project_json(slug: str) -> str
 
 Per-project state (kanban, tabs, files, linked root) in the chat namespace.
 
+<a id="interface-ATTACHMENT"></a>
+
+**`ATTACHMENT`** · `src/lib/storage_namespace.py:18` · constant · ×3 files · ×6 uses
+
+```python
+ATTACHMENT
+```
+
 <a id="interface-CHAT"></a>
 
 **`CHAT`** · `src/lib/storage_namespace.py:15` · constant · ×3 files · ×15 uses
@@ -177,13 +185,17 @@ MINERU
 SANDBOX
 ```
 
-<a id="interface-ATTACHMENT"></a>
+<a id="interface-upload_id"></a>
 
-**`ATTACHMENT`** · `src/lib/storage_namespace.py:18` · constant · ×2 files · ×5 uses
+**`upload_id`** · `src/lib/storage_namespace.py:111-121` · function · ×3 files · ×7 uses
 
 ```python
-ATTACHMENT
+def upload_id(key: str) -> str | None
 ```
+
+`<chat id>/<name>` of the chat upload at *key*, None for any other key.
+
+It leaves out the project slug: a chat's message names the slug of upload time, also after the project was renamed.
 
 <a id="interface-DEFAULT_SANDBOX_SCOPE"></a>
 
@@ -306,18 +318,6 @@ Content-addressed asset key shared across all chats.
 ```python
 def sandbox_scope(scope: str) -> str
 ```
-
-<a id="interface-upload_id"></a>
-
-**`upload_id`** · `src/lib/storage_namespace.py:111-121` · function · ×2 files · ×4 uses
-
-```python
-def upload_id(key: str) -> str | None
-```
-
-`<chat id>/<name>` of the chat upload at *key*, None for any other key.
-
-It leaves out the project slug: a chat's message names the slug of upload time, also after the project was renamed.
 
 <a id="interface-MEMORY"></a>
 

@@ -75,7 +75,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×21 | ×34 |  | `src/frontend/contexts/TabContext.tsx:18-33` |
-| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×17 | ×18 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:153-155` |
+| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×18 | ×19 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:153-155` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×14 | ×14 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:146-150` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×11 | ×11 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×9 | ×8 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:78-80` |
@@ -125,7 +125,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 export interface WorkspaceItem
 ```
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:153-155` · function · ×17 files · ×18 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:153-155` · function · ×18 files · ×19 uses
 
 ```tsx
 export function useTabActive(): boolean

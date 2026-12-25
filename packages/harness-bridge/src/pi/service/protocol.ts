@@ -55,6 +55,8 @@ export type ServiceInfo = {
   agentDir: string;
   /** Every method the service answers, core methods included. */
   methods: string[];
+  /** Of the sources the service was started from (`sourceFingerprint.ts`); a service from before this field has none. */
+  sourceFingerprint?: string;
 };
 
 export type EncodedEngineError = {

@@ -54,16 +54,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StoredAsset`](#interface-StoredAsset) | class | ×1 | ×1 | A binary asset (uploads, PDFs, MinerU output), its ETag is the content hash the asset store keeps. | `src/backend/routes/fileviewer.py:167-185` |
-| [`AnnotationCanvas`](#interface-AnnotationCanvas) | class | ×0 | ×0 | The canvas key holding a PDF's annotations. | `src/backend/routes/fileviewer.py:46-49` |
-| [`open_pdf_annotations`](#interface-open_pdf_annotations) | function | ×0 | ×0 | Return the annotation canvas key of the PDF at *path*, creating the empty canvas on first use. | `src/backend/routes/fileviewer.py:241-256` |
-| [`read_raw`](#interface-read_raw) | function | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:229-237` |
-| [`read_text_content`](#interface-read_text_content) | function | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:59-82` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:41` |
+| [`StoredAsset`](#interface-StoredAsset) | class | ×1 | ×1 | A binary asset (uploads, PDFs, MinerU output), its ETag is the content hash the asset store keeps. | `src/backend/routes/fileviewer.py:170-188` |
+| [`AnnotationCanvas`](#interface-AnnotationCanvas) | class | ×0 | ×0 | The canvas key holding a PDF's annotations. | `src/backend/routes/fileviewer.py:47-50` |
+| [`open_pdf_annotations`](#interface-open_pdf_annotations) | function | ×0 | ×0 | Return the annotation canvas key of the PDF at *path*, creating the empty canvas on first use. | `src/backend/routes/fileviewer.py:247-262` |
+| [`read_raw`](#interface-read_raw) | function | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:235-243` |
+| [`read_text_content`](#interface-read_text_content) | function | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:60-83` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/fileviewer.py:42` |
 
 <a id="interface-StoredAsset"></a>
 
-**`StoredAsset`** · `src/backend/routes/fileviewer.py:167-185` · class · ×1 files · ×1 uses
+**`StoredAsset`** · `src/backend/routes/fileviewer.py:170-188` · class · ×1 files · ×1 uses
 
 ```python
 class StoredAsset(_StoredFile)
@@ -73,7 +73,7 @@ A binary asset (uploads, PDFs, MinerU output), its ETag is the content hash the 
 
 <a id="interface-AnnotationCanvas"></a>
 
-**`AnnotationCanvas`** · `src/backend/routes/fileviewer.py:46-49` · class · ×0 files · ×0 uses
+**`AnnotationCanvas`** · `src/backend/routes/fileviewer.py:47-50` · class · ×0 files · ×0 uses
 
 ```python
 class AnnotationCanvas(BaseModel)
@@ -83,7 +83,7 @@ The canvas key holding a PDF's annotations.
 
 <a id="interface-open_pdf_annotations"></a>
 
-**`open_pdf_annotations`** · `src/backend/routes/fileviewer.py:241-256` · function · ×0 files · ×0 uses
+**`open_pdf_annotations`** · `src/backend/routes/fileviewer.py:247-262` · function · ×0 files · ×0 uses
 
 ```python
 def open_pdf_annotations(
@@ -102,7 +102,7 @@ Return the annotation canvas key of the PDF at *path*, creating the empty canvas
 
 <a id="interface-read_raw"></a>
 
-**`read_raw`** · `src/backend/routes/fileviewer.py:229-237` · function · ×0 files · ×0 uses
+**`read_raw`** · `src/backend/routes/fileviewer.py:235-243` · function · ×0 files · ×0 uses
 
 ```python
 def read_raw(
@@ -116,7 +116,7 @@ def read_raw(
 
 <a id="interface-read_text_content"></a>
 
-**`read_text_content`** · `src/backend/routes/fileviewer.py:59-82` · function · ×0 files · ×0 uses
+**`read_text_content`** · `src/backend/routes/fileviewer.py:60-83` · function · ×0 files · ×0 uses
 
 ```python
 def read_text_content(
@@ -128,7 +128,7 @@ def read_text_content(
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/fileviewer.py:41` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/fileviewer.py:42` · constant · ×0 files · ×0 uses
 
 ```python
 router

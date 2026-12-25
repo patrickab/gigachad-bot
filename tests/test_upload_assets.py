@@ -1,7 +1,9 @@
 """Tests of chat uploads and asset routes over the stored assets and their Nextcloud mirror."""
 
+import asyncio
 import hashlib
 import io
+from pathlib import Path
 
 from fastapi import HTTPException
 import pytest
@@ -10,6 +12,8 @@ from starlette.datastructures import Headers, UploadFile
 from backend.identity import get_request_identity
 from backend.routes import assets as assets_route
 from backend.routes import files
+from lib import attachments
+from lib.attachments import ChatUploads
 from lib.postgres_data_store import PostgresDataStore
 from lib.references import References, Released
 from tests.conftest import make_asset_store
@@ -87,9 +91,8 @@ def references_of(asset_store) -> References:
     return References(PostgresDataStore(asset_store._scope), asset_store)
 
 
-def test_delete_removes_the_asset_and_its_markdown_sidecar(asset_store):
+def test_delete_removes_only_the_named_upload(asset_store):
     asset_store.write("upload", "attachment/chat/chat-5/paper.pdf", b"%PDF-1.7")
-    asset_store.write("upload", "attachment/chat/chat-5/paper.md", b"# parsed")
     asset_store.write("upload", "attachment/chat/chat-5/keep.txt", b"keep")
 
     deleted = files.delete_single_file("chat-5", "paper.pdf", slug=None, assets=asset_store, references=references_of(asset_store))
@@ -98,6 +101,57 @@ def test_delete_removes_the_asset_and_its_markdown_sidecar(asset_store):
     assert [asset.logical_path for asset in asset_store.list("attachment/chat/chat-5")] == [
         "attachment/chat/chat-5/keep.txt"
     ]
+
+
+def delete_csv(uploads: ChatUploads, asset_store) -> None:
+    uploads.store("data.csv", b"a,b", "text/csv", overwrite=False)
+    files.delete_single_file("chat-5", "data.csv", slug=None, assets=asset_store, references=references_of(asset_store))
+
+
+def overwrite_pdf(uploads: ChatUploads, _asset_store) -> None:
+    for content in (b"%PDF-1.7 old", b"%PDF-1.7 new"):
+        uploads.store("paper.pdf", content, "application/pdf", overwrite=True)
+
+
+def parse_pdf_upload(uploads: ChatUploads, _asset_store) -> None:
+    uploads.store("paper.pdf", b"%PDF-1.7", "application/pdf", overwrite=False)
+    assert asyncio.run(uploads.parse(["paper.pdf"]))[0].parsedMd == "text of the pdf"
+
+
+@pytest.mark.parametrize(
+    ("markdown_name", "change_sibling"),
+    [("data.md", delete_csv), ("paper.md", overwrite_pdf), ("paper.md", parse_pdf_upload)],
+)
+def test_the_users_markdown_outlives_changes_to_an_upload_of_the_same_stem(
+    asset_store, monkeypatch, markdown_name, change_sibling
+):
+    async def extract(pdf: Path, output_dir: Path) -> tuple[Path, Path]:
+        images_dir = output_dir / "images"
+        images_dir.mkdir(parents=True)
+        markdown = output_dir / f"{pdf.stem}.md"
+        markdown.write_text("text of the pdf", encoding="utf-8")
+        return markdown, images_dir
+
+    monkeypatch.setattr(attachments, "parse_pdf", extract)
+    uploads = ChatUploads(asset_store, "chat-5")
+    uploads.store(markdown_name, b"my notes", "text/markdown", overwrite=False)
+
+    change_sibling(uploads, asset_store)
+
+    assert asset_store.read(f"attachment/chat/chat-5/{markdown_name}").content == b"my notes"
+
+
+def test_a_failed_extraction_is_reported(asset_store, monkeypatch):
+    async def fail(*_: object) -> None:
+        raise RuntimeError("MinerU failed")
+
+    monkeypatch.setattr(attachments, "parse_pdf", fail)
+    uploads = ChatUploads(asset_store, "chat-5")
+    uploads.store("paper.pdf", b"%PDF-1.7", "application/pdf", overwrite=False)
+
+    result = asyncio.run(uploads.parse(["paper.pdf"]))[0]
+
+    assert (result.parsedMd, result.extractionFailed) == (None, True)
 
 
 def test_delete_of_a_missing_attachment_is_404(asset_store):

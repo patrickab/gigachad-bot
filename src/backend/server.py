@@ -1,6 +1,8 @@
 # FastAPI app assembly: middleware, routers and lifespan of the backend. Works with config and backend.websocket_origin.
 # Traps: CORS allows CORS_ORIGINS plus the desktop app origin, but credentials and private-network access stay tied to an
-# exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import. The session sweep
+# exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import. ForeignOriginMiddleware refuses HTTP
+# requests of untrusted origins for every route, KnownHostMiddleware requests and WebSockets of unknown host names; both sit
+# inside CORS, which answers preflights first. The session sweep
 # (lib.factory_sessions) runs in every configuration and adopts settled terminal sessions; so does the preview cleanup
 # (lib.preview_cleanup), which drops the live previews of ended workspaces, and the periodic usage refresh
 # (lib.usage_report), which parses every session file into a fresh database, and the start of due factory plans
@@ -64,6 +66,7 @@ from backend.routes import (
 from backend.routes.deps import is_foreign_thread
 from backend.routes.upstream import UPSTREAM_ERRORS
 from backend.sync import get_change_broker
+from backend.websocket_origin import ForeignOriginMiddleware, KnownHostMiddleware
 from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN, is_cors_unsafe_for_production, is_preview
 from lib import (
     engine,
@@ -172,6 +175,11 @@ app = FastAPI(title="gigachad-bot", lifespan=lifespan, exception_handlers=UPSTRE
 
 # Inside CORS, so 304s and gzipped bodies still carry the CORS headers.
 app.add_middleware(TransferMiddleware)
+# CORS keeps a foreign page from reading an answer, not from sending the request.
+# Inside CORS as well, so preflights are answered there and a refusal carries the headers CORS gives that origin.
+app.add_middleware(ForeignOriginMiddleware)
+# Inside CORS too: a page of a listed origin can read which host was refused.
+app.add_middleware(KnownHostMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[*CORS_ORIGINS, DESKTOP_APP_ORIGIN],

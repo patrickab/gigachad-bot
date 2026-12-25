@@ -101,7 +101,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RunnerEnv`](../base/spawn.ts.md#interface-RunnerEnv) | re-export | ×15 | ×33 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
+| [`RunnerEnv`](../base/spawn.ts.md#interface-RunnerEnv) | re-export | ×15 | ×34 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
 | [`localBranchExists`](#interface-localBranchExists) | function | ×8 | ×16 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
 | [`liveRunners`](#interface-liveRunners) | function | ×6 | ×6 | The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id; as a list. | `packages/agent-factory/src/task/launch.ts:416-419` |
 | [`messageTask`](#interface-messageTask) | function | ×5 | ×5 | A message for the task's coder. A live runner holds the task: one line in its inbox, which it sends to Pi as a… | `packages/agent-factory/src/task/launch.ts:350-408` |
@@ -131,7 +131,7 @@ Facts:
 
 <a id="interface-RunnerEnv"></a>
 
-**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:45` · re-export · ×15 files · ×33 uses
+**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:45` · re-export · ×15 files · ×34 uses
 
 Defined in [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md#interface-RunnerEnv)
 

@@ -5,14 +5,13 @@ Defines the rules for the factory's commit messages and changelog entries: forma
 Task merges, wave and task declarations and workspace landings all need the same idea of a valid commit message. Messages a model writes are held to a strict conventional format and carry the change's changelog entry below them; a message the user agreed to is only checked for what a commit can carry. The file is pure: no git, no agent, no I/O.
 
 Consumes:
-- The title pattern from the published answers module, which clients check titles with too
 - memory-store's changelog text cleanup, which decides whether an entry is empty
 - The factory's error type, to refuse a bad title or agreed message as `invalid`
 
 Provides:
 - The format text given to the coder and the committer agent, matching what the parser accepts
 - The one description of what a changelog entry holds, for every agent that writes one
-- A parser that answers null for a model's invalid message, so the caller can fall back to the task title
+- A strict parser that answers null for a model's invalid message, and a reading of the same answer that falls back to a given title and keeps the changelog entry
 - A check of user-agreed messages that refuses with the exact reason instead of altering them, but for trailing whitespace, which it drops
 
 Invariants:
@@ -21,9 +20,9 @@ Invariants:
 - In a model's message the changelog entry is split off at the `## Changelog` line and never becomes part of the commit text
 
 Facts:
-- The list of commit types stands twice, in the title pattern in src/answers.ts and in the format text here: change both
+- The list of commit types stands twice in this file, in the title pattern and in the format text: change both
 - A model's message needs a body of `- ` bullets: a title-only answer is rejected
-- An invalid message of a task's coder still yields its changelog entry: the fallback to the task title keeps it; a workspace landing reads its answers with the parser alone and loses the entry
+- An invalid message of a task's coder or of the committer still yields its changelog entry; the answer of a workspace's own thread is read with the strict parser alone, and the committer is asked instead when it is invalid
 - Without a written entry the commit body serves as the changelog text
 - An agreed message is not split at `## Changelog`: such a section would be committed as body
 - Only a code fence around the whole answer is dropped, since a changelog entry may hold a fence of its own
@@ -65,17 +64,17 @@ Facts:
 | [`requireConventionalTitle`](#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:41-43` |
 | [`commitMessageFallback`](#interface-commitMessageFallback) | function | ×3 | ×4 | The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer. | `packages/agent-factory/src/task/commitmsg.ts:46-48` |
 | [`isConventionalTitle`](#interface-isConventionalTitle) | function | ×3 | ×4 |  | `packages/agent-factory/src/task/commitmsg.ts:36-38` |
-| [`parseCommitMessage`](#interface-parseCommitMessage) | function | ×3 | ×3 | The coder's answer as a commit message, or null when it is not one: a title matching `COMMIT_TITLE_RE` of at most… | `packages/agent-factory/src/task/commitmsg.ts:100-109` |
 | [`CHANGELOG_FORMAT`](#interface-CHANGELOG_FORMAT) | constant | ×2 | ×2 | What a changelog entry holds, for every writer of one: the coder, the committer, the wave's orchestrator and a… | `packages/agent-factory/src/task/commitmsg.ts:54-58` |
 | [`COMMIT_MESSAGE_FORMAT`](#interface-COMMIT_MESSAGE_FORMAT) | constant | ×2 | ×2 | The message format `parseCommitMessage` reads, as a model is asked for it: the coder and the committer role. | `packages/agent-factory/src/task/commitmsg.ts:61-65` |
 | [`COMMIT_MESSAGE_PROMPT`](#interface-COMMIT_MESSAGE_PROMPT) | constant | ×2 | ×2 | What the coder is asked for once the last round of a task passed that lands by itself or whose title is no conventional… | `packages/agent-factory/src/task/commitmsg.ts:68` |
 | [`agreedCommitMessage`](#interface-agreedCommitMessage) | function | ×2 | ×2 | The message a user agreed to: a title of any form, then optionally a blank line and a body of any form. Trailing… | `packages/agent-factory/src/task/commitmsg.ts:115-126` |
 | [`changelogText`](#interface-changelogText) | function | ×2 | ×2 | The changelog entry of a change committed with `message`: the one written for it, else its body. | `packages/agent-factory/src/task/commitmsg.ts:90-92` |
+| [`commitAnswerMessage`](#interface-commitAnswerMessage) | function | ×2 | ×2 | The answer's message; without a valid one `fallbackTitle`, with the answer's changelog entry when it has one. | `packages/agent-factory/src/task/commitmsg.ts:84-87` |
 | [`commitText`](#interface-commitText) | function | ×2 | ×2 | The message as `git commit -m` takes it. | `packages/agent-factory/src/task/commitmsg.ts:129-131` |
+| [`parseCommitMessage`](#interface-parseCommitMessage) | function | ×2 | ×2 | The coder's answer as a commit message, or null when it is not one: a title matching `COMMIT_TITLE_RE` of at most… | `packages/agent-factory/src/task/commitmsg.ts:100-109` |
 | [`COMMIT_BODY_MAX_CHARS`](#interface-COMMIT_BODY_MAX_CHARS) | constant | ×1 | ×1 | The longest commit body taken from any of them: it goes to `git commit -m` as one argument. | `packages/agent-factory/src/task/commitmsg.ts:23` |
 | [`COMMIT_BODY_MAX_LINES`](#interface-COMMIT_BODY_MAX_LINES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/commitmsg.ts:24` |
 | [`COMMIT_TITLE_MAX_CHARS`](#interface-COMMIT_TITLE_MAX_CHARS) | constant | ×1 | ×1 | The longest commit title taken from a coder, the committer or an agreed message. | `packages/agent-factory/src/task/commitmsg.ts:21` |
-| [`commitAnswerMessage`](#interface-commitAnswerMessage) | function | ×1 | ×1 | The message of an answer that holds no valid one: `taskTitle`, with the answer's changelog entry when it has one. | `packages/agent-factory/src/task/commitmsg.ts:84-87` |
 | [`COMMIT_TITLE_RE`](#interface-COMMIT_TITLE_RE) | constant | ×0 | ×0 | A conventional commit title. | `packages/agent-factory/src/task/commitmsg.ts:19` |
 
 <a id="interface-CommitMessage"></a>
@@ -113,19 +112,6 @@ The message of a task whose title is used as it is: a conventional title, or the
 ```ts
 export function isConventionalTitle(title: string): boolean
 ```
-
-<a id="interface-parseCommitMessage"></a>
-
-**`parseCommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:100-109` · function · ×3 files · ×3 uses
-
-```ts
-export function parseCommitMessage(answer: string): CommitMessage | null
-```
-
-The coder's answer as a commit message, or null when it is not one: a title matching `COMMIT_TITLE_RE` of at most
-`COMMIT_TITLE_MAX_CHARS` characters, a blank line, and one or more lines each starting with `- `, at most
-`COMMIT_BODY_MAX_LINES` lines and `COMMIT_BODY_MAX_CHARS` characters, no control character but the newline. A
-surrounding code fence is dropped, the changelog entry below it split off.
 
 <a id="interface-CHANGELOG_FORMAT"></a>
 
@@ -178,6 +164,16 @@ export function changelogText(message: CommitMessage): string
 
 The changelog entry of a change committed with `message`: the one written for it, else its body.
 
+<a id="interface-commitAnswerMessage"></a>
+
+**`commitAnswerMessage`** · `packages/agent-factory/src/task/commitmsg.ts:84-87` · function · ×2 files · ×2 uses
+
+```ts
+export function commitAnswerMessage(answer: string, fallbackTitle: string): CommitMessage
+```
+
+The answer's message; without a valid one `fallbackTitle`, with the answer's changelog entry when it has one.
+
 <a id="interface-commitText"></a>
 
 **`commitText`** · `packages/agent-factory/src/task/commitmsg.ts:129-131` · function · ×2 files · ×2 uses
@@ -187,6 +183,19 @@ export function commitText(message: CommitMessage): string
 ```
 
 The message as `git commit -m` takes it.
+
+<a id="interface-parseCommitMessage"></a>
+
+**`parseCommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:100-109` · function · ×2 files · ×2 uses
+
+```ts
+export function parseCommitMessage(answer: string): CommitMessage | null
+```
+
+The coder's answer as a commit message, or null when it is not one: a title matching `COMMIT_TITLE_RE` of at most
+`COMMIT_TITLE_MAX_CHARS` characters, a blank line, and one or more lines each starting with `- `, at most
+`COMMIT_BODY_MAX_LINES` lines and `COMMIT_BODY_MAX_CHARS` characters, no control character but the newline. A
+surrounding code fence is dropped, the changelog entry below it split off.
 
 <a id="interface-COMMIT_BODY_MAX_CHARS"></a>
 
@@ -215,16 +224,6 @@ export const COMMIT_TITLE_MAX_CHARS
 ```
 
 The longest commit title taken from a coder, the committer or an agreed message.
-
-<a id="interface-commitAnswerMessage"></a>
-
-**`commitAnswerMessage`** · `packages/agent-factory/src/task/commitmsg.ts:84-87` · function · ×1 files · ×1 uses
-
-```ts
-export function commitAnswerMessage(answer: string, taskTitle: string): CommitMessage
-```
-
-The message of an answer that holds no valid one: `taskTitle`, with the answer's changelog entry when it has one.
 
 <a id="interface-COMMIT_TITLE_RE"></a>
 

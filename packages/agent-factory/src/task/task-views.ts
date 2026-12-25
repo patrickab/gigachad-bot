@@ -2,8 +2,8 @@
  * The task as clients see it (`TaskView`), read from the task's session file, and its timeline.
  * - One check per task action (`refusal`): the steps (`task-steps.ts`, `wave/wave-task-steps.ts`) throw it, `TaskView.actions` lists the actions
  *   without one
- * - A task of a wave takes more work only while its wave builds (invariant 2); what it reads of its wave (`TaskWave`)
- *   its caller hands in: the wave tier's `taskWave` (`wave/wave-task-steps.ts`) reads it
+ * - A task of a wave takes more work only while its wave starts tasks, orchestrating or building (invariant 2); what it
+ *   reads of its wave (`TaskWave`) its caller hands in: the wave tier's `taskWave` (`wave/wave-views.ts`) reads it
  * - A session's summary is parsed again only when its file changed; a finished task's, and any session's at rest, is
  *   cached on disk (`cachedSummary`). A session with engine threads is read through `agentSessionEntries` (its transcript
  *   grows without its file changing): only its finished summary is reused
@@ -125,9 +125,10 @@ export interface TimelineEntry {
 
 /**
  * What a task's view reads of its wave, read by its caller (the wave tier's `taskWave`): null outside one, `removed`
- * when its wave is gone. `isFinal`: the stage is one the wave rests in for good.
+ * when its wave is gone. `isFinal`: the stage is one the wave rests in for good. `startsTasks`: the wave starts and runs
+ * tasks at its stage.
  */
-export type TaskWave = { stage: WaveStage; isFinal: boolean; taskReviews: readonly { taskId: string; usage: Usage | null }[] } | "removed" | null;
+export type TaskWave = { stage: WaveStage; isFinal: boolean; startsTasks: boolean; taskReviews: readonly { taskId: string; usage: Usage | null }[] } | "removed" | null;
 
 /** What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. */
 export interface SessionSummary {
@@ -379,8 +380,8 @@ async function silentSince(sessionPath: string, turnEnded: string | null): Promi
 
 /**
  * Why the task refuses `action`, null when it takes it: the one check of each task action, which its handler throws and
- * `TaskView.actions` lists. `wave`: what it reads of its wave. A task of a wave that left `building` takes no
- * more work but the answer to its question (invariant 2): from its review on, the gates and the reviewer have seen the
+ * `TaskView.actions` lists. `wave`: what it reads of its wave. A task of a wave that no longer starts tasks takes
+ * no more work but the answer to its question (invariant 2): from its review on, the gates and the reviewer have seen the
  * wave's central branch, and a commit of the task would reach it unseen (or, once merged, be lost). A done task its wave still
  * counts on (neither merged, cancelled nor removed) is not removed: removed, it would count as cancelled and strand the
  * tasks waiting for it; `waves.remove` removes it with its wave (`wave` null).
@@ -390,7 +391,7 @@ export function refusal(view: Omit<TaskView, "actions">, action: TaskActionName,
   const waveStage = wave === null || wave === "removed" ? wave : wave.stage;
   const refused = (why: string) => new FactoryError("refused", `${task} ${why}`);
   const leftBuilding = (what: string) =>
-    waveStage === null || waveStage === "building"
+    wave === null || (wave !== "removed" && wave.startsTasks)
       ? null
       : refused(`belongs to wave ${short(view.wave)}, which is ${waveStage}: its tasks take no more work once it left building, ${what} is refused; give the work to the wave with waves.add`);
   // A resting task whose runner has not exited yet.

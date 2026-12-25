@@ -109,6 +109,21 @@ describe("resolution", () => {
   test.each(cases)("%s", async (_case, content, files, expected) => {
     for (const path of ALL_UNITS) expect(await edgesOf(path, content, files)).toEqual(expected);
   });
+
+  const directoryCases: [specifier: string, importingPath: string, files: string[], expected: string[]][] = [
+    [".", "src/api/a.ts", ["src/api/index.ts", "src/api.ts"], ["src/api/index.ts"]],
+    ["..", "src/api/a.ts", ["src/index.ts", "src.ts"], ["src/index.ts"]],
+    ["../..", "src/api/a.ts", ["index.ts"], ["index.ts"]],
+    [".", "a.ts", ["index.ts"], ["index.ts"]],
+    ["./", "a.ts", ["index.js"], ["index.js"]],
+    ["..", "src/a.ts", ["index.tsx"], ["index.tsx"]],
+    ["..", "a.ts", ["index.ts"], []],
+    ["../..", "src/a.ts", ["index.ts", "src/index.ts"], []],
+    [".", "src/index.ts", ["index.ts"], []],
+  ];
+  test.each(directoryCases)("directory %s from %s", async (specifier, importingPath, files, expected) => {
+    expect(await edgesOf(importingPath, `import { x } from "${specifier}";`, files)).toEqual(expected);
+  });
 });
 
 describe("aliases", () => {

@@ -55,6 +55,7 @@ Follow the steps in order. Each says what is specific to a new machine and links
   - `tailscale status --self --json | jq -r .Self.DNSName` prints both as `<name>.<tailnet>.`
 - Derived from the two, so not to be set anywhere:
   - The address of the factory previews; `GIGACHAD_PREVIEW_URL` only overrides it
+  - The one tailnet host name the backend and the preview gate answer to unlisted. When the file is refused or `bun` is missing, they start without it and log why
   - The host name the repo map's explorer accepts; `REPO_MAP_ALLOW_HOST` only overrides it
   - The origins from which the development frontend loads its assets
 - Not derived: `GIGACHAD_CORS_ORIGINS` (step 4).
@@ -87,7 +88,9 @@ Follow the steps in order. Each says what is specific to a new machine and links
   - Change such a key in both files: with two different values, chats and threads use different keys.
   - A login stored in Pi's `auth.json` needs neither file.
 - `$ENV` must exist: the production units name it and do not start without it. Keys and rules: [Create the shared runtime configuration file](#create-the-shared-runtime-configuration-file).
-- `GIGACHAD_CORS_ORIGINS` is the owner's explicit list of pages that may act on the host. It needs `https://<tailnet-hostname>:8447` for development over the tailnet: without it every host request with an `Origin` from that page, and its terminals, are refused.
+- `GIGACHAD_CORS_ORIGINS` is the owner's explicit list of pages that may call the backend. It must name every address the app is opened from, also one that serves page and API together. It needs `https://<tailnet-hostname>:8447` for development over the tailnet: without it every request with an `Origin` from that page is answered 403, and its terminals are refused.
+  - It also decides under which host names the app may be opened. The backend and the preview gate answer any other host with 403. Known without an entry: loopback and `<name>.<tailnet>` of the machine file.
+  - A bare LAN or tailnet IP address, or the machine's short name, is refused until its address is listed.
 - Databases: `"$REPO/scripts/setup-postgres.sh"` creates the development one and saves `POSTGRES_PASSWORD_DEV`. Add a `POSTGRES_PASSWORD_PROD` of your choice before production's first start. See [Database setup](database-setup.md).
 - Agents need the [code sandbox](#provision-the-code-sandbox) and the dependencies of the [agent factory](#provision-the-agent-factory).
 
@@ -239,7 +242,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 
 | Variable | Rule |
 | --- | --- |
-| `GIGACHAD_CORS_ORIGINS` | Required, exact origins. Production rejects `*` and empty lists. Exact origins enable credentialed CORS: a startup read timing out (15 s) switches later API calls to credentialed requests on a separate Chrome connection pool, recovering from a dead HTTP/2 connection Tailscale Serve dropped (tailscaled logs `packet was not handled`) |
+| `GIGACHAD_CORS_ORIGINS` | Required, exact origins. Production rejects `*` and empty lists. The hosts of the list are also host names the backend and the preview gate may be opened by, besides loopback and `<name>.<tailnet>` of the machine file: a bare LAN or tailnet IP address, or the machine's short name, is refused (403) until listed. The preview gate reads the list at its start too: restart both units after a change. Exact origins enable credentialed CORS: a startup read timing out (15 s) switches later API calls to credentialed requests on a separate Chrome connection pool, recovering from a dead HTTP/2 connection Tailscale Serve dropped (tailscaled logs `packet was not handled`) |
 | `NEXT_PUBLIC_API_BASE` | Public, build-time: set it in Vercel (section 3), not here. Development finds its backend without it, and a loopback value breaks the page when it is opened over the tailnet |
 | `OLLAMA_BASE_URL` | Only for Ollama |
 | `MINERU_SERVER_URL` | Optional remote OCR |
@@ -567,6 +570,8 @@ Once per production host, before service startup:
 
 ```bash
 systemctl --user restart gigachad-bot.service
+# After a change of GIGACHAD_CORS_ORIGINS also
+systemctl --user restart gigachad-bot-preview-gate.service
 ```
 
 ### Preview deployments and CORS

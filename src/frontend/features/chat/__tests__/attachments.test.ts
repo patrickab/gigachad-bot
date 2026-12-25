@@ -2,7 +2,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { applyReferenceReads, liveReferencePaths, normalizeAttachment, readReferences, saveAttachmentEdit, withAttachments, withParsedAttachments, type AttachReference } from "@/features/chat/attachments"
+import { applyReferenceReads, buildAttachedSend, deactivateSentImages, deleteOwnUpload, liveReferencePaths, normalizeAttachment, readReferences, saveAttachmentEdit, withAttachments, withParsedAttachments, type AttachReference } from "@/features/chat/attachments"
 import { ApiError } from "@/lib/client"
 import type { Attachment, Message } from "@/lib/domain/types"
 
@@ -141,14 +141,99 @@ describe("saveAttachmentEdit", () => {
   })
 })
 
+describe("deleteOwnUpload", () => {
+  const ASSETS = "https://gigachad-backend.tail8cc40f.ts.net/api/assets"
+  const image = (url: string, vaultPath?: string): Attachment => ({ name: "img-01.png", mime: "image/png", url, active: true, vaultPath })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  /** Remove `attachment` from chat "open" in project "new" while `stored` uploads exist, each as `<slug>/<chat>/<name>`; the ones left. */
+  async function uploadsLeft(attachment: Attachment, stored: string[]): Promise<string[]> {
+    const left = new Set(stored)
+    vi.stubGlobal("fetch", async (url: string) => {
+      const { pathname, searchParams } = new URL(url)
+      const [, chatId, name] = /\/chat\/([^/]+)\/att\/(.+)$/.exec(pathname) ?? []
+      const deleted = left.delete(`${searchParams.get("slug") ?? ""}/${chatId}/${decodeURIComponent(name)}`)
+      return Response.json(deleted ? { status: "ok" } : { detail: "File not found" }, { status: deleted ? 200 : 404 })
+    })
+    await deleteOwnUpload(attachment, "open", "new")
+    return [...left]
+  }
+
+  const own = "new/open/img-01.png"
+  it.each<{ name: string; attachment: Attachment; stored: string[]; left: string[] }>([
+    { name: "the open chat's own upload", attachment: image(`${ASSETS}/attachment/project/new/chat/open/img-01.png`), stored: [own], left: [] },
+    { name: "the own upload after a project rename", attachment: image(`${ASSETS}/attachment/project/old/chat/open/img-01.png`), stored: [own], left: [] },
+    {
+      name: "the shown one of two own uploads after the chat moved into a project",
+      attachment: image(`${ASSETS}/attachment/chat/open/img-01.png`), stored: ["/open/img-01.png", own], left: [own],
+    },
+    { name: "nothing for another chat's upload of the same name", attachment: image(`${ASSETS}/attachment/project/new/chat/parent/img-01.png`), stored: ["new/parent/img-01.png", own], left: ["new/parent/img-01.png", own] },
+    { name: "nothing for a live reference", attachment: image("https://host/api/fileviewer/raw?path=%2Fimg-01.png", "/img-01.png"), stored: [own], left: [own] },
+    { name: "the own upload of that name without an upload URL", attachment: image(""), stored: [own], left: [] },
+  ])("deletes $name", async ({ attachment, stored, left }) => {
+    expect(await uploadsLeft(attachment, stored)).toEqual(left)
+  })
+})
+
 describe("withParsedAttachments", () => {
   it("never parses a PDF whose extraction was declined", async () => {
     const pdf = (name: string, noExtract?: boolean): Attachment => ({ name, mime: "application/pdf", url: "", active: true, noExtract })
-    const parse = vi.fn(async (_chatId: string, names: string[]) => names.map((name) => ({ name, parsedMd: `# ${name}` })))
+    const parse = vi.fn(async (_chatId: string, names: string[]) => names.map((name) => ({ name, parsedMd: `# ${name}`, extractionFailed: false })))
 
     const parsed = await withParsedAttachments([pdf("kept.pdf"), pdf("declined.pdf", true)], "c1", null, parse)
 
     expect(parse).toHaveBeenCalledWith("c1", ["kept.pdf"], null)
     expect(parsed.map((a) => a.parsedMd)).toEqual(["# kept.pdf", undefined])
+  })
+})
+
+describe("buildAttachedSend", () => {
+  const failingParse = async (_chatId: string, names: string[]) => names.map((name) => ({ name, parsedMd: null, extractionFailed: true }))
+  const send = (noExtract?: boolean) => buildAttachedSend({
+    text: "Summarize",
+    attachments: [{ name: "paper.pdf", mime: "application/pdf", url: "", active: true, noExtract }],
+    priorMessages: [],
+    chatId: "c1",
+    slug: null,
+    baseParams: { model: "m", system_prompt: "" },
+  }, failingParse)
+
+  it("rejects a send whose PDF extraction failed", async () => {
+    await expect(send()).rejects.toThrow("paper.pdf")
+  })
+
+  it("sends a PDF whose extraction was declined without its text", async () => {
+    expect((await send(true)).request.user_msg).toBe("Summarize")
+  })
+})
+
+describe("images of a request", () => {
+  const image = (uploadPath: string, active = true): Attachment => ({
+    name: "img-01.png", mime: "image/png", url: `https://gigachad-backend.tail8cc40f.ts.net/api/assets/${uploadPath}`, active,
+  })
+  const asked = (...attachments: Attachment[]): Message => ({ role: "user", content: "q", attachments })
+  const requestImages = async (priorMessages: Message[], attachments: Attachment[]) => (await buildAttachedSend({
+    text: "Compare", attachments, priorMessages, chatId: "branch", slug: "my proj", baseParams: { model: "m" },
+  }, async () => [])).request.img_paths
+
+  it("names each image by its own upload when two chats share a name", async () => {
+    const paths = await requestImages([asked(image("attachment/chat/parent/img-01.png"))], [image("attachment/project/my%20proj/chat/branch/img-01.png")])
+
+    expect(paths).toEqual(["attachment/chat/parent/img-01.png", "attachment/project/my proj/chat/branch/img-01.png"])
+  })
+
+  it("leaves out a referenced file, whose name could be another upload of the chat", async () => {
+    const reference: Attachment = { ...image(""), url: "https://host/api/fileviewer/raw?path=%2Fimg-01.png", vaultPath: "/img-01.png" }
+
+    expect(await requestImages([], [reference])).toEqual([])
+  })
+
+  it("switches off only the sent one of two images of one name", () => {
+    const messages = [asked(image("attachment/chat/parent/img-01.png")), asked(image("attachment/chat/branch/img-01.png"))]
+
+    const after = deactivateSentImages(messages, ["attachment/chat/branch/img-01.png"])
+
+    expect(after.map((message) => message.attachments?.[0].active)).toEqual([true, false])
   })
 })

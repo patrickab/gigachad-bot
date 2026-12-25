@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addFindings, readFindings } from "memory-store/exploration";
-import { lastJsonBlock, objectAt } from "../populate/report-block.ts";
+import { lastJsonBlock, objectAt } from "../scouting/report-block.ts";
 import type { ResolvedStore } from "../store.ts";
 import { explorationPath, FINDINGS_FORM, findingsAt, openRunExploration } from "./findings.ts";
 

@@ -1,5 +1,6 @@
 // The two OMP services completions run through: `omp auth-broker` (holds the credentials) and `omp auth-gateway` (serves them).
-// - Both start on first use; a service already listening on its port is reused, never restarted and never stopped.
+// - Both start on first use; a service already listening on its port is reused, never stopped.
+// - A reused service can end with the process that started it: `restart` then starts what is missing.
 // - Their addresses come from the caller; `GENAI_HOST_OMP_BROKER_BIND` and `GENAI_HOST_OMP_GATEWAY_BIND` win over them.
 // - Consumes the `omp` binary and its credential store: `agent/agent.db` and `auth-gateway.token` (written by the gateway).
 import { existsSync } from "node:fs";
@@ -67,6 +68,12 @@ export class OmpServices {
     return this.gatewayToken;
   }
 
+  /** Start again after the gateway of `lostStart` went away; callers that lost the same start share one new start. */
+  restart(lostStart: Promise<string>): Promise<string> {
+    if (this.gatewayToken === lostStart) this.gatewayToken = undefined;
+    return this.start();
+  }
+
   /** Stop the services this instance started, a start in progress included. */
   stop(): void {
     this.isStopped = true;
@@ -80,6 +87,8 @@ export class OmpServices {
       OMP_AUTH_BROKER_URL: `http://${brokerBind}`,
       OMP_AUTH_BROKER_TOKEN: await this.brokerToken(),
     });
+    // Another process that shuts down ends both services at once: its broker can still have answered above and be gone now.
+    await this.ensureService("auth-broker", brokerBind, {});
     return (await Bun.file(gatewayTokenPath).text()).trim();
   }
 

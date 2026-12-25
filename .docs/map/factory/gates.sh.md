@@ -3,19 +3,20 @@
 The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory.
 Entry: Checks and tests, run by hand and by the factory
 
-Developers, the agent factory (which runs coding agents and merges their work) and pre-deploy checks all use this script, so they judge a change the same way. It decides which steps a change needs, runs them in parallel in a clean environment and prints a short verdict with the commands that repeat only what failed. The factory hands that output to the coding agent. Full runs also keep the time of every test.
+Developers, the agent factory (which runs coding agents and merges their work) and pre-deploy checks all use this script, so they judge a change the same way. It decides which steps a change needs, books processor cores for the whole run where the factory shares them out, runs the steps in a clean environment and prints a short verdict with the commands that repeat only what failed. The factory hands that output to the coding agent. Full runs also keep the time of every test.
 
 Consumes:
 - A .venv here or in the main checkout, and node_modules at the root, in src/frontend and in src/c4; missing ones of src/c4 are copied from the main checkout
 - The import graph of packages/memory-store/ts/repo_map, to find the tests a change affects
 - Docker with the postgres image compose.yaml names, for a PostgreSQL container per run; POSTGRES_TEST_DATABASE_URL replaces it
-- The factory's test slots and job limits, when the `factory` command offers them
+- `factory slot`, when the `factory` command has it: it runs the booked part and hands it FACTORY_TEST_JOBS and FACTORY_SLOT_HELD
 - factory/suite_times.py, which wraps the test command of a suite that runs in full and prints the --times report
 - The network, mise and the WebKitGTK headers, for the desktop build only
 - The caller's machine file, read through scripts/machine-settings.sh for the core count; not read when FACTORY_TEST_JOBS is set
 
 Provides:
 - Exit 0 for passed, 1 for a failed step, 75 for a broken environment, which the factory does not hand to the coder
+- At most one booking of cores per run, taken before its first step, and exactly the booked number of workers for each test runner
 - `rerun:` lines at the end of a failed run
 - Full logs of the last 20 runs, and of the last 20 runs with test times, under check-logs in the shared git directory
 - The time of every test of a suite that ran in full, beside its log, and a report of them with --times
@@ -29,34 +30,38 @@ Invariants:
 - A path no rule knows runs every step but desktop, and an unjudgeable import graph runs the reached steps in full
 - A step whose tests start reading files outside its paths needs a line in `set_reached_steps`, else --changed and --reuse skip it wrongly
 - A pass of a narrowed run never counts for the whole step under --reuse, and a narrowed suite records no test times
-- The time measurement sits inside `factory slot`, so waiting for a slot is not counted
+- A new global that a step reads and the selection sets must be added to the `declare -p` list in `run_booked_steps`, else the booked part does not see it
+- The booked command starts with `bash factory/gates.sh`: the core budget sizes a probe by these two words
+- The booked part must not signal the run's end (`end_run`): the outer run still reports from the temp folder
 - The main checkout's packages are never installed or changed here, only a worktree's own
-- Steps get a GIGACHAD_MACHINE_FILE that does not exist; `factory slot` itself gets the caller's, since it books cores by it, and hides it again from its command
+- Steps get a GIGACHAD_MACHINE_FILE that does not exist; `factory slot` and the booked part it starts get the caller's, and the booked part hides it again
 
 State:
-- A temp folder gates.<random> per run, the TMPDIR of its steps, which also carries the requests to the owner process
+- A temp folder gates.<random> per run, the TMPDIR of its steps, which also carries the requests to the owner process and, in a booked run, the selection and the steps' exit codes
 - Records of passed steps in check-passed in the shared git directory, named by a hash and holding the skipped lines of that run, kept seven days and used by --reuse
 - The hash of the installed lockfile inside a worktree's node_modules
 - A Cargo target directory in the shared git directory, used by every worktree
 
 Facts:
+- A booked part that ends without its exit codes file makes the run 75, also when `factory slot` answers 0
+- `factory slot` runs in the background under `wait`, so that a signal to the run ends it at once instead of after the steps
+- The booking is a `suite` when the run executes more than half of the test files of the Python tests, the frontend or packages/agent-factory, else a `probe`; lint, types, openapi and a dry run book nothing
+- Test steps run one after another, and so do the packages within their step; lint, types and openapi run beside them, desktop after all. `run_steps` alone holds the order of the steps
+- Named Python tests of a single file run without xdist, whose loadfile distribution could not spread them
 - Every process whose TMPDIR is the run's folder is killed when the run ends: a daemon that must outlive it needs another TMPDIR
 - The clean environment drops PI_CODING_AGENT_DIR and XDG_RUNTIME_DIR: a `factory slot` started from here uses the factory home below ~/.pi/agent, and agent-factory's tests that need a systemd user manager skip
 - Bun suites get a limit of 60 s per test here instead of bun's 5 s; a setDefaultTimeout in a preload or test file and a test's own limit win over it, so agent-factory keeps the limit of its preload
 - A plain `bun test` in a package has bun's 5 s limit and can fail on a loaded machine where this script passes
-- A suite runs on every core of the machine but one, at most 10, unless FACTORY_TEST_JOBS says otherwise
+- Without FACTORY_TEST_JOBS a suite runs on every core of the machine but one, at most 10
 - The packages suite records times only when every package runs in full
 - --affected is what blocks a merge; it leaves out lint. With FACTORY_OWN_TESTS=1 only the test files the change holds run
 - Without a merge base, --changed and --affected run every step including desktop and lint, although the header comment excludes desktop
-- Desktop starts after all other steps
-- The packages step runs agent-factory beside the other packages, which run one after the other
 - Failed pytest tests and failed bun test files run once more, alone; a pass then passes the step and prints a `flaky:` line
 - Without Docker or the postgres image the database tests skip and the step still passes, with `skipped:` lines below it; a container that does not come up is 75
 - Lint checks Python files against the merge base with origin/master only, since older code predates ruff's rules
 - Python files under packages/ are never linted: they are parser fixtures, some invalid on purpose
-- agent-factory's end-to-end scenarios run here only when named; the full, --changed and --affected runs leave them out
+- agent-factory's end-to-end scenarios run here only when named by file; the full, --changed and --affected runs and `packages/agent-factory:test` leave them out
 - Named tests print the last 200 lines of each step, not the full output the header comment promises
-- The step list in the header comment omits `packages`, which is a step and runs by default
 - A refused machine file ends every run that selected a step with 75, also one without tests such as lint, unless FACTORY_TEST_JOBS is set
 - The c4 step is 75 without the C4 packages, while the python step runs on and its two architecture tests skip
 - The c4 step records no test times: factory/suite_times.py does not know the suite

@@ -32,9 +32,8 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/repo_map/populate/overview-views.ts`](../populate/overview-views.ts.md)
+- [`packages/memory-store/ts/repo_map/cli/repository.ts`](repository.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/populate.ts`](../populate/populate.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/split.ts`](../populate/split.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/types.ts`](../populate/types.ts.md)
 
 ## Imported by
@@ -45,11 +44,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`run`](#interface-run) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/populate.ts:103-119` |
+| [`run`](#interface-run) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/populate.ts:126-143` |
 
 <a id="interface-run"></a>
 
-**`run`** · `packages/memory-store/ts/repo_map/cli/populate.ts:103-119` · function · ×0 files · ×0 uses
+**`run`** · `packages/memory-store/ts/repo_map/cli/populate.ts:126-143` · function · ×0 files · ×0 uses
 
 ```ts
 export async function run(argv: readonly string[]): Promise<number>

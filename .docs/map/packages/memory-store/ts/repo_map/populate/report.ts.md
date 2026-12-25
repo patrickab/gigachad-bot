@@ -42,8 +42,8 @@ Facts:
 - [`packages/memory-store/ts/repo_map/explore/types.ts`](../explore/types.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/overview-pass.ts`](overview-pass.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/overview-views.ts`](overview-views.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/types.ts`](types.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
 
 ## Imported by
 

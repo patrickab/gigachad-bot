@@ -291,6 +291,36 @@ describe("confirmNotes", () => {
   });
 });
 
+describe("a note another worktree wrote for its own content", () => {
+  /** `a.ts` noted as landed in the first checkout, then changed and noted anew in a second worktree of the same store. */
+  async function createWorldWithWorktree(): Promise<{ world: TestWorld; worktree: TestWorld }> {
+    const world = createWorld({ "a.ts": "// A.\n" });
+    await writeNote(await noteWrite(world, "a.ts", { summary: "Landed." }));
+    const worktreeDir = join(createTemporaryDirectory(), "worktree");
+    git(world.repositoryDir, "worktree", "add", "-q", "-b", "task", worktreeDir);
+    writeRepositoryFile(worktreeDir, "a.ts", "// A changed.\n");
+    const worktree = { repositoryDir: worktreeDir, root: world.root };
+    await writeNote(await noteWrite(worktree, "a.ts", { summary: "Unlanded." }));
+    return { world, worktree };
+  }
+
+  const updates: [string, string, (world: TestWorld) => Promise<unknown>][] = [
+    ["a confirm", "Landed.", (world) => confirmNotes({ ...world, paths: ["a.ts"], author: CONFIRMER })],
+    ["a rewrite with the text read", "Landed.", async (world) => writeNote(await noteWrite(world, "a.ts", { summary: "Landed.", author: CONFIRMER }))],
+    ["a rewrite with new text", "Reworded.", async (world) => writeNote(await noteWrite(world, "a.ts", { summary: "Reworded.", author: CONFIRMER }))],
+  ];
+
+  test.each(updates)("%s in the first checkout works on the version it reads and leaves the worktree's", async (_case, summary, update) => {
+    const { world, worktree } = await createWorldWithWorktree();
+    await update(world);
+
+    const read = await readNote(world.repositoryDir, "a.ts", { root: world.root });
+    expect(read).toMatchObject({ status: { state: "current" }, note: { summary, author: CONFIRMER } });
+    const worktreeRead = await readNote(worktree.repositoryDir, "a.ts", { root: world.root });
+    expect(worktreeRead).toMatchObject({ status: { state: "current" }, note: { summary: "Unlanded.", author: WRITER } });
+  });
+});
+
 describe("a carried note", () => {
   /** `old.ts` noted with text, then moved to `new.ts` with unchanged content and committed. */
   async function createMovedWorld(): Promise<TestWorld> {

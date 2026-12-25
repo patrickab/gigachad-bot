@@ -14,9 +14,9 @@ import { listWaves, planNameOf, storeDependencies } from "./wave-store.ts";
 
 export type ProofGate = { state: "passed" } | { state: "running"; id: string } | { state: "failed"; detail: string };
 
-/** Whether a wave's merge produced `commit`: its gates ran on that tree, so the commit is green without a proof. */
+/** Whether a wave's merge, however old, produced `commit`: its gates ran on that tree, so the commit is green without a proof. */
 export async function isWaveMerge(repo: string, commit: string): Promise<boolean> {
-  return (await listWaves({ repo })).some((wave) => wave.fold.merge?.to === commit);
+  return (await listWaves({ repo, scope: "all" })).some((wave) => wave.fold.merge?.to === commit);
 }
 
 /** Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed. */

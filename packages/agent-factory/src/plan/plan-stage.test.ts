@@ -11,7 +11,7 @@ import { callAction } from "../core.ts";
 import { git } from "../task/core-test-kit.ts";
 import { isPlanLanded } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
-import { appendPlanEvent, readPlanState } from "./plan-state.ts";
+import { appendPlanEvent, readPlanState, writeLandingIntent } from "./plan-state.ts";
 import { appendPoints, planPoints, type Point } from "./plan-points.ts";
 import { landFinishedPlan } from "./plan-stage.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
@@ -93,6 +93,20 @@ describe("landFinishedPlan and the plan's minor findings", () => {
 
     await land(waveId);
     expect((await readPlanState(store))!.landed).toEqual(landed);
+  });
+
+  test("an interrupted landing of a store that counts as landed is finished", async () => {
+    const { repo, store, waveId } = await endedPlan("interrupted");
+    const plan = (await readPlanState(store))!;
+    git(repo, "merge", "--quiet", "--ff-only", plan.branch);
+    const commit = git(repo, "rev-parse", "main");
+    const wavesReadAt = new Date().toISOString();
+    await writeLandingIntent(store, { commit, wavesReadAt, newlyCovered: [waveId], renderError: null });
+    await appendPlanEvent(store, { kind: "landed", target: "main", commit, wavesReadAt });
+    expect(await isPlanLanded(store)).toBe(true);
+    for (let run = 1; run <= 2; run++) await land(waveId);
+    const cards = (await readWave(waveId)).events.filter((event) => event.kind === "note" && event.by === "plan");
+    expect(cards).toHaveLength(1);
   });
 
   test("landing the last dependency declares the waiting plan's wave with no session involved", async () => {

@@ -9,6 +9,7 @@ Consumes:
 - The state directory shared by all backends of the host user, for the `created-threads` file
 
 Provides:
+- A notification to every worker of each registered, adopted or archived imported thread, sent by the write's own transaction, so a rolled back write announces nothing
 - One error, `ThreadNotOwned`, for unknown and foreign threads alike, so a thread's existence never leaks
 - The thread ids lists may show, without side questions and factory sessions
 - The ids of threads any backend of this host created, which adoption must skip
@@ -24,6 +25,8 @@ State:
 - `created-threads` in the state directory, one thread id per line, mode 0600
 
 Facts:
+- Side questions are notified too, though lists hide them: a listener must check `is_listed` before it tells a browser
+- Registering a thread its user already owns notifies nobody
 - Development and production have separate databases but share one engine and one Pi agent directory: without the file, one backend would adopt the other's threads as terminal sessions
 - A thread created before the file existed, or through a genai-host no backend drove, has no line and is adopted like a terminal session
 - The file is written inside the registration's transaction: a failed write also undoes the ownership record
@@ -46,6 +49,7 @@ Facts:
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
+- [`src/lib/decision_asks.py`](decision_asks.py.md)
 - [`src/lib/factory_sessions.py`](factory_sessions.py.md)
 - [`src/lib/thread_configs.py`](thread_configs.py.md)
 - [`src/lib/thread_secrets.py`](thread_secrets.py.md)
@@ -58,7 +62,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×8 | ×12 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:72-73` |
-| [`ThreadOwners`](#interface-ThreadOwners) | class | ×5 | ×17 | One user's view of thread ownership. | `src/lib/thread_owners.py:94-209` |
+| [`ThreadOwners`](#interface-ThreadOwners) | class | ×5 | ×18 | One user's view of thread ownership. | `src/lib/thread_owners.py:94-209` |
 | [`created_thread_ids`](#interface-created_thread_ids) | function | ×1 | ×1 | The ids in the record; empty when there is none yet, `OSError` when it exists but cannot be read. | `src/lib/thread_owners.py:53-58` |
 | [`CREATED_THREADS_FILE`](#interface-CREATED_THREADS_FILE) | constant | ×0 | ×0 |  | `src/lib/thread_owners.py:44` |
 | [`created_threads_path`](#interface-created_threads_path) | function | ×0 | ×0 | The record of every thread id a backend of this host created, in the state directory they all share. | `src/lib/thread_owners.py:48-50` |
@@ -77,7 +81,7 @@ The user does not own the thread, or no such thread is registered.
 
 <a id="interface-ThreadOwners"></a>
 
-**`ThreadOwners`** · `src/lib/thread_owners.py:94-209` · class · ×5 files · ×17 uses
+**`ThreadOwners`** · `src/lib/thread_owners.py:94-209` · class · ×5 files · ×18 uses
 
 ```python
 class ThreadOwners

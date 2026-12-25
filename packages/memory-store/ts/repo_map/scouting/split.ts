@@ -1,7 +1,8 @@
 /**
  * Pure split of measured files into scout groups near a token target.
  *
- * - Consumes SizedFile from ./types.ts (from measure.ts); provides Group[] to populate.ts and fan-out.ts
+ * - Consumes SizedFile from ./types.ts (from measure.ts); provides Group[] to the notes pass, the check of notes and the
+ *   decoupling pass
  * - Steps: parts from the directory tree (own files above the band cut into runs of at most the target),
  *   greedy sweep towards the aim, merge of groups below the band into their smaller neighbour, index 1..n
  * - Only a single file larger than the band makes a group above it
@@ -9,8 +10,6 @@
  *   (a directory's own files before its subdirectories, names by code unit); input order irrelevant
  */
 import type { Group, SizedFile } from "./types.ts";
-
-export const DEFAULT_TARGET_TOKENS = 40_000;
 
 const ROOT_LABEL = "./";
 const ROOT_OWN_FILES_LABEL = "./*";

@@ -160,7 +160,7 @@ async def _send_from(
 ) -> str:
     """Send with the notes of the *place* the turn runs in, None for a thread without a workspace; its worktree is synced first."""
     worktree = None if place is None or place.is_reading else place
-    is_moved = worktree is not None and await thread_workspaces.is_continuation_untold(pool, thread_id, worktree.workspace)
+    folder_note = await thread_workspaces.folder_note(pool, thread_id, place)
     # Under the folder's lock no other sync starts before the turn does.
     is_to_sync = worktree is not None and not worktree.is_running
     conflict = await thread_workspaces.conflict_to_tell(pool, thread_id, worktree.workspace) if is_to_sync else None
@@ -171,12 +171,8 @@ async def _send_from(
         message = f"{thread_workspaces.conflict_message(conflict)}\n\n{message}"
     if place is not None and place.request is not None:
         message = f"{_request_message(place.request)}\n\n{message}"
-    if place is not None and place.is_reading:
-        message = f"{thread_workspaces.reading_message(place)}\n\n{message}"
-    elif is_moved:
-        message = f"{thread_workspaces.continuation_message(worktree.workspace)}\n\n{message}"
-    elif worktree is not None and worktree.is_moved_back:
-        message = f"{thread_workspaces.returned_message(worktree.workspace)}\n\n{message}"
+    if folder_note is not None:
+        message = f"{folder_note}\n\n{message}"
     if skill_block is not None:
         message = f"{skill_block}\n\n{message}" if message else skill_block
     try:
@@ -190,7 +186,7 @@ async def _send_from(
         if conflict is not None:
             await thread_workspaces.untell_conflict(pool, thread_id)
         raise
-    if is_moved:
+    if worktree is not None and folder_note is not None:
         await thread_workspaces.mark_continuation_told(pool, thread_id, worktree.workspace)
     if place is not None and place.request is not None:
         await thread_workspaces.drop_worktree_request(pool, thread_id)

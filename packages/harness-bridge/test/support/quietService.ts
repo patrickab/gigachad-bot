@@ -10,11 +10,13 @@ import { join } from "node:path";
 import { connectService } from "../../src/pi/client";
 import { fakePiNativeCommand } from "./fakePi";
 
-/** Starts the service of `stateDir`; it sees a machine without processes. */
-export async function startQuietService({ agentDir, stateDir }: { agentDir: string; stateDir: string }): Promise<void> {
+type QuietServiceOptions = { agentDir: string; stateDir: string; piCommand?: string[] };
+
+/** Starts the service of `stateDir`, running Pi with `piCommand` (default: the fake Pi); it sees a machine without processes. */
+export async function startQuietService({ agentDir, stateDir, piCommand = fakePiNativeCommand() }: QuietServiceOptions): Promise<void> {
   const processDirectory = `${stateDir}-processes`;
   await mkdir(processDirectory, { recursive: true });
   await writeFile(join(processDirectory, "uptime"), "0 0");
-  const connection = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand(), processDirectory });
+  const connection = await connectService({ agentDir, stateDir, piCommand, processDirectory });
   await connection.close();
 }

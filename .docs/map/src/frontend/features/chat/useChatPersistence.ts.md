@@ -5,7 +5,7 @@ Saves a tab's chat to its history file: save-as, quick save and the save after e
 A chat without a history file is unsaved, and all saves but save-as do nothing for it. Save-as names the chat and gives the tab its file; from then on every answer that ends is saved there, also one that was already streaming when the chat was named. When another device continued the chat, a new turn is stored behind that device's turns and the tab shows both, while a changed earlier turn is refused.
 
 Consumes:
-- The tab's chat id, history file and title, and the chat's current messages and usage
+- The tab's id, chat id, history file and title, and the chat's current messages and usage
 - The shared guarded save, which alone decides whether a chat was continued elsewhere and answers what the file holds now
 - The chat as the tab loaded it, as the first base
 - The backend's 409 answer for a file that holds another chat
@@ -29,6 +29,7 @@ State:
 - The chain of pending saves, and per chat of the tab its file, title, base and the merges its saves led to, in refs
 
 Facts:
+- The composer's draft is kept by the chat's file, so a save-as moves it to the new file's key before the tab takes that file; else text and comments are lost
 - A merge keeps the tab's own message objects: undo of a removed attachment, a running reply and branching find messages by identity
 - A save-as has no base and is unguarded; its answer becomes the first base
 - A running turn keeps the save functions it was sent with, so they must not capture the history file
@@ -43,6 +44,7 @@ Facts:
 
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/chatStore.ts`](chatStore.ts.md)
+- [`src/frontend/features/chat/composer/useComposerDraft.ts`](composer/useComposerDraft.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/historyFile.ts`](../../lib/domain/historyFile.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
@@ -56,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useChatPersistence`](#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:36-134` |
+| [`useChatPersistence`](#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:37-137` |
 
 <a id="interface-useChatPersistence"></a>
 
-**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:36-134` · function · ×1 files · ×1 uses
+**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:37-137` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatPersistence({

@@ -30,14 +30,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServicePaths`](#interface-ServicePaths) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/paths.ts:17-26` |
+| [`ServicePaths`](#interface-ServicePaths) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/service/paths.ts:17-26` |
 | [`isInside`](#interface-isInside) | function | ×2 | ×3 | Whether `path` is `directory` or lies below it, by path alone (symlinks are not followed). | `packages/harness-bridge/src/pi/service/paths.ts:45-49` |
 | [`servicePaths`](#interface-servicePaths) | function | ×2 | ×5 |  | `packages/harness-bridge/src/pi/service/paths.ts:33-42` |
 | [`defaultStateDir`](#interface-defaultStateDir) | function | ×1 | ×1 | The state dir a Pi service uses for `agentDir` when the consumer names none. | `packages/harness-bridge/src/pi/service/paths.ts:29-31` |
 
 <a id="interface-ServicePaths"></a>
 
-**`ServicePaths`** · `packages/harness-bridge/src/pi/service/paths.ts:17-26` · type · ×2 files · ×2 uses
+**`ServicePaths`** · `packages/harness-bridge/src/pi/service/paths.ts:17-26` · type · ×2 files · ×3 uses
 
 ```ts
 export type ServicePaths

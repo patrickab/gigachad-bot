@@ -44,10 +44,12 @@ Facts:
 
 - [`src/backend/identity.py`](identity.py.md)
 - [`src/config.py`](../config.py.md)
+- [`src/lib/machine_settings.py`](../lib/machine_settings.py.md)
 
 ## Imported by
 
 - [`src/backend/identity.py`](identity.py.md)
+- [`src/backend/preview_gate.py`](preview_gate.py.md)
 - [`src/backend/routes/factory.py`](routes/factory.py.md)
 - [`src/backend/routes/file_watch.py`](routes/file_watch.py.md)
 - [`src/backend/routes/jupyter.py`](routes/jupyter.py.md)
@@ -55,22 +57,28 @@ Facts:
 - [`src/backend/routes/plugins.py`](routes/plugins.py.md)
 - [`src/backend/routes/terminal.py`](routes/terminal.py.md)
 - [`src/backend/routes/threads.py`](routes/threads.py.md)
+- [`src/backend/server.py`](server.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×7 | ×11 |  | `src/backend/websocket_origin.py:26` |
-| [`is_allowed_websocket`](#interface-is_allowed_websocket) | function | ×7 | ×8 | Whether *websocket* may be accepted: its `Origin` is trusted and, when given, the *identity* holds host access. | `src/backend/websocket_origin.py:56-58` |
-| [`require_trusted_request`](#interface-require_trusted_request) | function | ×2 | ×2 | Dependency answering 403 to a request that is not `is_trusted_request`. | `src/backend/websocket_origin.py:86-89` |
-| [`CROSS_SITE_REFUSED`](#interface-CROSS_SITE_REFUSED) | constant | ×1 | ×1 |  | `src/backend/websocket_origin.py:27` |
-| [`is_sent_by_another_site`](#interface-is_sent_by_another_site) | function | ×1 | ×1 | Whether a page outside the app sent the request; one without browser headers comes from a script or service and is not. | `src/backend/websocket_origin.py:77-83` |
-| [`is_trusted_origin`](#interface-is_trusted_origin) | function | ×0 | ×0 | Allow-listed origins, or loopback ones while CORS is the `*` default. | `src/backend/websocket_origin.py:41-53` |
-| [`is_trusted_request`](#interface-is_trusted_request) | function | ×0 | ×0 | Whether *request* comes from the app's own pages: a trusted `Origin`, or for a read without one a request no other site… | `src/backend/websocket_origin.py:61-69` |
+| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×7 | ×11 |  | `src/backend/websocket_origin.py:43` |
+| [`is_allowed_websocket`](#interface-is_allowed_websocket) | function | ×7 | ×8 | Whether *websocket* may be accepted: its `Origin` is trusted and, when given, the *identity* holds host access. | `src/backend/websocket_origin.py:147-149` |
+| [`KnownHostMiddleware`](#interface-KnownHostMiddleware) | class | ×2 | ×2 | Refuse every HTTP request (403) and WebSocket whose `Host` is not known, before anything reads its headers. | `src/backend/websocket_origin.py:90-114` |
+| [`require_trusted_request`](#interface-require_trusted_request) | function | ×2 | ×2 | Dependency answering 403 to a request that is not `is_trusted_request`. | `src/backend/websocket_origin.py:180-183` |
+| [`CROSS_SITE_REFUSED`](#interface-CROSS_SITE_REFUSED) | constant | ×1 | ×1 |  | `src/backend/websocket_origin.py:44` |
+| [`ForeignOriginMiddleware`](#interface-ForeignOriginMiddleware) | class | ×1 | ×1 | Answer 403 to every HTTP request whose `Origin` is present and not trusted, before it reaches a route. | `src/backend/websocket_origin.py:132-144` |
+| [`is_loopback_url`](#interface-is_loopback_url) | function | ×1 | ×1 | Whether *url* names this machine by a loopback name, on any port; a malformed one does not. | `src/backend/websocket_origin.py:66-68` |
+| [`is_sent_by_another_site`](#interface-is_sent_by_another_site) | function | ×1 | ×1 | Whether `Sec-Fetch-Site` names another site on a request without `Origin`. | `src/backend/websocket_origin.py:168-177` |
+| [`is_known_host`](#interface-is_known_host) | function | ×0 | ×0 | Whether a `Host` header names loopback, an address listed in `GIGACHAD_CORS_ORIGINS` or *machine_host*, on any port. | `src/backend/websocket_origin.py:71-77` |
+| [`is_trusted_origin`](#interface-is_trusted_origin) | function | ×0 | ×0 | Allow-listed origins, or loopback ones while CORS is the `*` default. | `src/backend/websocket_origin.py:117-129` |
+| [`is_trusted_request`](#interface-is_trusted_request) | function | ×0 | ×0 | Whether *request* comes from the app's own pages: a trusted `Origin`, or for a read without one a request no other site… | `src/backend/websocket_origin.py:152-160` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/websocket_origin.py:40` |
 
 <a id="interface-POLICY_VIOLATION"></a>
 
-**`POLICY_VIOLATION`** · `src/backend/websocket_origin.py:26` · constant · ×7 files · ×11 uses
+**`POLICY_VIOLATION`** · `src/backend/websocket_origin.py:43` · constant · ×7 files · ×11 uses
 
 ```python
 POLICY_VIOLATION
@@ -78,7 +86,7 @@ POLICY_VIOLATION
 
 <a id="interface-is_allowed_websocket"></a>
 
-**`is_allowed_websocket`** · `src/backend/websocket_origin.py:56-58` · function · ×7 files · ×8 uses
+**`is_allowed_websocket`** · `src/backend/websocket_origin.py:147-149` · function · ×7 files · ×8 uses
 
 ```python
 def is_allowed_websocket(websocket: WebSocket, identity: RequestIdentity | None = None) -> bool
@@ -86,9 +94,21 @@ def is_allowed_websocket(websocket: WebSocket, identity: RequestIdentity | None 
 
 Whether *websocket* may be accepted: its `Origin` is trusted and, when given, the *identity* holds host access.
 
+<a id="interface-KnownHostMiddleware"></a>
+
+**`KnownHostMiddleware`** · `src/backend/websocket_origin.py:90-114` · class · ×2 files · ×2 uses
+
+```python
+class KnownHostMiddleware
+```
+
+Refuse every HTTP request (403) and WebSocket whose `Host` is not known, before anything reads its headers.
+
+Learns this machine's Tailscale name when the server starts the app: the name is unknown while no lifespan ran.
+
 <a id="interface-require_trusted_request"></a>
 
-**`require_trusted_request`** · `src/backend/websocket_origin.py:86-89` · function · ×2 files · ×2 uses
+**`require_trusted_request`** · `src/backend/websocket_origin.py:180-183` · function · ×2 files · ×2 uses
 
 ```python
 def require_trusted_request(request: Request) -> None
@@ -98,25 +118,58 @@ Dependency answering 403 to a request that is not `is_trusted_request`.
 
 <a id="interface-CROSS_SITE_REFUSED"></a>
 
-**`CROSS_SITE_REFUSED`** · `src/backend/websocket_origin.py:27` · constant · ×1 files · ×1 uses
+**`CROSS_SITE_REFUSED`** · `src/backend/websocket_origin.py:44` · constant · ×1 files · ×1 uses
 
 ```python
 CROSS_SITE_REFUSED
 ```
 
+<a id="interface-ForeignOriginMiddleware"></a>
+
+**`ForeignOriginMiddleware`** · `src/backend/websocket_origin.py:132-144` · class · ×1 files · ×1 uses
+
+```python
+class ForeignOriginMiddleware
+```
+
+Answer 403 to every HTTP request whose `Origin` is present and not trusted, before it reaches a route.
+
+<a id="interface-is_loopback_url"></a>
+
+**`is_loopback_url`** · `src/backend/websocket_origin.py:66-68` · function · ×1 files · ×1 uses
+
+```python
+def is_loopback_url(url: str) -> bool
+```
+
+Whether *url* names this machine by a loopback name, on any port; a malformed one does not.
+
 <a id="interface-is_sent_by_another_site"></a>
 
-**`is_sent_by_another_site`** · `src/backend/websocket_origin.py:77-83` · function · ×1 files · ×1 uses
+**`is_sent_by_another_site`** · `src/backend/websocket_origin.py:168-177` · function · ×1 files · ×1 uses
 
 ```python
 def is_sent_by_another_site(connection: HTTPConnection) -> bool
 ```
 
-Whether a page outside the app sent the request; one without browser headers comes from a script or service and is not.
+Whether `Sec-Fetch-Site` names another site on a request without `Origin`.
+
+- With an `Origin`, `ForeignOriginMiddleware` or the socket's own check decides: the app's pages may be on another site
+- Without either header it comes from a script or service
+
+<a id="interface-is_known_host"></a>
+
+**`is_known_host`** · `src/backend/websocket_origin.py:71-77` · function · ×0 files · ×0 uses
+
+```python
+def is_known_host(host: str | None, machine_host: str | None) -> bool
+```
+
+Whether a `Host` header names loopback, an address listed in `GIGACHAD_CORS_ORIGINS` or *machine_host*, on any port.
 
 <a id="interface-is_trusted_origin"></a>
 
-**`is_trusted_origin`** · `src/backend/websocket_origin.py:41-53` · function · ×0 files · ×0 uses
+**`is_trusted_origin`** · `src/backend/websocket_origin.py:117-129` · function · ×0 files · ×0 uses
 
 ```python
 def is_trusted_origin(origin: str | None) -> bool
@@ -129,10 +182,18 @@ so any page a user visits must not be able to open one.
 
 <a id="interface-is_trusted_request"></a>
 
-**`is_trusted_request`** · `src/backend/websocket_origin.py:61-69` · function · ×0 files · ×0 uses
+**`is_trusted_request`** · `src/backend/websocket_origin.py:152-160` · function · ×0 files · ×0 uses
 
 ```python
 def is_trusted_request(request: Request) -> bool
 ```
 
 Whether *request* comes from the app's own pages: a trusted `Origin`, or for a read without one a request no other site sent.
+
+<a id="interface-log"></a>
+
+**`log`** · `src/backend/websocket_origin.py:40` · constant · ×0 files · ×0 uses
+
+```python
+log
+```

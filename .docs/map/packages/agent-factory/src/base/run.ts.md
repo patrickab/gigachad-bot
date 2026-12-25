@@ -61,6 +61,7 @@ Facts:
 - [`packages/agent-factory/src/pi/thread-supervisors.ts`](../pi/thread-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
@@ -111,12 +112,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×51 | ×237 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:187` |
-| [`Exec`](#interface-Exec) | type | ×17 | ×93 |  | `packages/agent-factory/src/base/run.ts:83` |
+| [`runCommand`](#interface-runCommand) | constant | ×51 | ×253 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:187` |
+| [`Exec`](#interface-Exec) | type | ×17 | ×96 |  | `packages/agent-factory/src/base/run.ts:83` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×6 | ×16 |  | `packages/agent-factory/src/base/run.ts:67-81` |
+| [`isSandboxCall`](#interface-isSandboxCall) | function | ×4 | ×4 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:33-35` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:189-219` |
 | [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:88-90` |
-| [`isSandboxCall`](#interface-isSandboxCall) | function | ×2 | ×2 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:33-35` |
 | [`runnerEnv`](#interface-runnerEnv) | function | ×2 | ×2 | The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in. | `packages/agent-factory/src/base/run.ts:46-49` |
 | [`timedOut`](#interface-timedOut) | function | ×2 | ×3 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:97-100` |
 | [`CommandOptions`](#interface-CommandOptions) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/run.ts:56-65` |
@@ -129,7 +130,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:187` · constant · ×51 files · ×237 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:187` · constant · ×51 files · ×253 uses
 
 ```ts
 export const runCommand: Exec
@@ -139,7 +140,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:83` · type · ×17 files · ×93 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:83` · type · ×17 files · ×96 uses
 
 ```ts
 export type Exec
@@ -152,6 +153,16 @@ export type Exec
 ```ts
 export interface CommandResult
 ```
+
+<a id="interface-isSandboxCall"></a>
+
+**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:33-35` · function · ×4 files · ×4 uses
+
+```ts
+export function isSandboxCall(): boolean
+```
+
+Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call.
 
 <a id="interface-CommandRunner"></a>
 
@@ -170,16 +181,6 @@ export function recordTimeoutsIn(record: (timeout: Timeout) => void): void
 ```
 
 Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner).
-
-<a id="interface-isSandboxCall"></a>
-
-**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:33-35` · function · ×2 files · ×2 uses
-
-```ts
-export function isSandboxCall(): boolean
-```
-
-Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call.
 
 <a id="interface-runnerEnv"></a>
 

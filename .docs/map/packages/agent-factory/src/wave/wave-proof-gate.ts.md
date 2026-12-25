@@ -19,9 +19,9 @@ Invariants:
 - Proving again works only while the wave's central branch is still empty
 
 Facts:
+- The look for a merge commit reads every wave on the machine, however old, before it narrows to the repository: its cost grows with the number of waves kept
 - Proving again reads the plan store's dependencies of now, not those stored on the wave's declaration
 - The new event carries no proof when the tip has no merge gates or a wave's merge produced it; a tip with a passed proof carries that proof
-- Only waves written to within 24 hours or still open are looked at for a merge commit
 
 ## Directory
 
@@ -49,7 +49,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isWaveMerge`](#interface-isWaveMerge) | function | ×3 | ×3 | Whether a wave's merge produced `commit`: its gates ran on that tree, so the commit is green without a proof. | `packages/agent-factory/src/wave/wave-proof-gate.ts:18-20` |
+| [`isWaveMerge`](#interface-isWaveMerge) | function | ×3 | ×3 | Whether a wave's merge, however old, produced `commit`: its gates ran on that tree, so the commit is green without a… | `packages/agent-factory/src/wave/wave-proof-gate.ts:18-20` |
 | [`proofGate`](#interface-proofGate) | function | ×2 | ×2 | Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed. | `packages/agent-factory/src/wave/wave-proof-gate.ts:23-32` |
 | [`reproveWave`](#interface-reproveWave) | function | ×1 | ×1 | `waves.retry` on a wave whose gate proof failed or was interrupted: its still empty branch moves to the target's tip,… | `packages/agent-factory/src/wave/wave-proof-gate.ts:38-50` |
 | [`ProofGate`](#interface-ProofGate) | type | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-proof-gate.ts:15` |
@@ -62,7 +62,7 @@ Facts:
 export async function isWaveMerge(repo: string, commit: string): Promise<boolean>
 ```
 
-Whether a wave's merge produced `commit`: its gates ran on that tree, so the commit is green without a proof.
+Whether a wave's merge, however old, produced `commit`: its gates ran on that tree, so the commit is green without a proof.
 
 <a id="interface-proofGate"></a>
 

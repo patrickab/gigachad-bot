@@ -5,10 +5,12 @@ Shared HTTP helpers of the backend: error mapping, event streams, image decoding
 Routes use it to turn library errors into HTTP answers and to stream model output to the browser. Its middleware wraps the whole app, so that JSON and text answers are compressed and revalidated without each route doing it.
 
 Consumes:
-- Model output from the completion library, read in a thread
+- Model output streamed by the completion library
+- sse-starlette closing the body generator when the client leaves
 
 Provides:
 - Completion and tool event streams that end with `done`, or with `error` when the turn failed; long-lived change streams send neither
+- A client that leaves a completion or tool stream ends the model call and the tool behind it
 - Middleware that inflates gzip request bodies, gzips whole JSON and text answers from 1 KB for clients that accept it, and adds ETag and 304 to those that answer a GET
 - The one sandbox policy for user files served on the API origin, used by the file viewer, asset and share-link routes
 
@@ -70,10 +72,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`http_errors`](#interface-http_errors) | function | ×23 | ×115 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:29-37` |
+| [`content_policy`](#interface-content_policy) | function | ×2 | ×3 | User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there. | `src/backend/http_plumbing.py:125-130` |
 | [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:94-96` |
 | [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event. | `src/backend/http_plumbing.py:74-81` |
 | [`REVALIDATE`](#interface-REVALIDATE) | constant | ×1 | ×2 |  | `src/backend/http_plumbing.py:100` |
-| [`TransferMiddleware`](#interface-TransferMiddleware) | class | ×1 | ×1 | Inflate gzip request bodies, validate and gzip whole JSON/text responses. | `src/backend/http_plumbing.py:176-236` |
+| [`TransferMiddleware`](#interface-TransferMiddleware) | class | ×1 | ×1 | Inflate gzip request bodies, validate and gzip whole JSON/text responses. | `src/backend/http_plumbing.py:184-244` |
 | [`decode_image`](#interface-decode_image) | function | ×1 | ×1 | Decode a raw or `data:image/...;base64,` string to bytes. | `src/backend/http_plumbing.py:40-47` |
 | [`not_modified`](#interface-not_modified) | function | ×1 | ×2 | A 304 carrying *etag* and *cache_control* when `If-None-Match` lists *etag* (weak comparison), else None. | `src/backend/http_plumbing.py:118-122` |
 | [`sse_tool_event_stream`](#interface-sse_tool_event_stream) | function | ×1 | ×1 | Forward a tool-loop event stream. `token` data stays raw text, everything else is JSON. | `src/backend/http_plumbing.py:84-91` |
@@ -89,6 +92,18 @@ def http_errors(*rules: Rule) -> Iterator[None]
 ```
 
 Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`.
+
+<a id="interface-content_policy"></a>
+
+**`content_policy`** · `src/backend/http_plumbing.py:125-130` · function · ×2 files · ×3 uses
+
+```python
+def content_policy(mime: str) -> dict[str, str]
+```
+
+User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there.
+
+PDFs stay unsandboxed: browsers refuse to show them in a sandboxed document, and their viewer runs apart from the page.
 
 <a id="interface-live_stream"></a>
 
@@ -120,7 +135,7 @@ REVALIDATE
 
 <a id="interface-TransferMiddleware"></a>
 
-**`TransferMiddleware`** · `src/backend/http_plumbing.py:176-236` · class · ×1 files · ×1 uses
+**`TransferMiddleware`** · `src/backend/http_plumbing.py:184-244` · class · ×1 files · ×1 uses
 
 ```python
 class TransferMiddleware

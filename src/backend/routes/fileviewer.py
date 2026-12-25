@@ -14,6 +14,7 @@ disk, and only after storage has been checked and found not to own the path.
 ``/raw`` revalidates on every open: an unchanged file answers 304 from its
 metadata alone, and a byte range (pdf.js fetches the pages it renders first)
 reads only that slice. ``assets.py`` serves its assets through ``StoredAsset`` too.
+Every answer with a file, 304 included, carries ``content_policy``: stored HTML must not run script on the API origin.
 Handlers are plain ``def``, so their blocking storage
 reads run in the threadpool instead of stalling the event loop.
 """
@@ -27,7 +28,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from backend.http_plumbing import REVALIDATE, http_errors, not_modified
+from backend.http_plumbing import REVALIDATE, content_policy, http_errors, not_modified
 from backend.routes.deps import get_asset_store, get_document_store, get_file_roots, resolve_allowed
 from backend.routes.schemas import FileContent
 from lib import document_library as lib_docs
@@ -121,9 +122,11 @@ class _StoredFile:
 
     def response(self, request: Request) -> Response:
         """The content, a range of it or a 304. Raises StorageNotFoundError when it was deleted since the metadata was read."""
+        policy = content_policy(self.media_type)
         if (unchanged := not_modified(request, self.etag)) is not None:
+            unchanged.headers.update(policy)
             return unchanged
-        headers = {"Content-Disposition": "inline", "Accept-Ranges": "bytes", "Cache-Control": REVALIDATE}
+        headers = {"Content-Disposition": "inline", "Accept-Ranges": "bytes", "Cache-Control": REVALIDATE, **policy}
         span = _byte_range(request, self.etag, self.size)
         if span is None:
             content, etag = self.read()
@@ -194,15 +197,18 @@ class _HostFile:
     def response(self, request: Request) -> Response:
         with http_errors((OSError, 404, "File not found")):
             stat = self.path.stat()
+        media_type = mime_for(self.path)
         # FileResponse serves ranges and sets ETag and Last-Modified, but never answers a matching ETag with 304.
-        response = FileResponse(
+        file_response = FileResponse(
             self.path,
-            media_type=mime_for(self.path),
+            media_type=media_type,
             content_disposition_type="inline",
             stat_result=stat,
             headers={"Cache-Control": REVALIDATE},
         )
-        return not_modified(request, response.headers["etag"]) or response
+        response = not_modified(request, file_response.headers["etag"]) or file_response
+        response.headers.update(content_policy(media_type))
+        return response
 
     def sha256(self) -> str:
         with http_errors((OSError, 404, "File not found")), self.path.open("rb") as file:

@@ -2,16 +2,17 @@
 
 Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff.
 
-When a workspace (a long-lived branch and folder for an agent outside the factory) lands, there is no factory coder to ask for a commit message. Where the user agreed to no message, or a changelog entry is missing, and the workspace's own thread gave none, this starts one fresh committer agent on the diff and returns its message, or nothing, in which case the caller falls back to a plain title.
+When a workspace (a long-lived branch and folder for an agent outside the factory) lands, there is no factory coder to ask for a commit message. Where the user agreed to no message, or a changelog entry is missing, and the workspace's own thread gave none, this starts one fresh committer agent on the diff and returns its message, or nothing when the run did not end clean, in which case the caller falls back to a plain title.
 
 Consumes:
 - A reading folder (a leased folder for read-only agents) the caller holds, already at a detached checkout of the change
 - The repository's resolved model settings: the committer runs on the scout role's tier, it has no setting of its own
 - The role-child runner for the agent record, the rerun after a rate limit and the thread revoke
+- The caller's fallback title, used when the answer holds no valid commit message
 
 Provides:
-- One committer run per call: a validated commit message or null, plus the launch and usage for cost accounting
-- The message carries the change's changelog entry when the agent wrote one below it
+- One committer run per call: a commit message or null, plus the launch and usage for cost accounting
+- The message carries the change's changelog entry when the agent wrote one below it, also when the message itself was invalid and the fallback title stands in
 
 Invariants:
 - A message is returned only from a run that settled, was not cancelled, edited no file and did not end on a rate limit
@@ -49,14 +50,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lastAssistantText`](#interface-lastAssistantText) | function | ×1 | ×1 | The last text an assistant message of a run holds, "" for none. | `packages/agent-factory/src/task/commit-writer.ts:82-85` |
-| [`writeCommitMessage`](#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:50-73` |
-| [`CommitWriterLaunch`](#interface-CommitWriterLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:28-40` |
-| [`CommitWriterRun`](#interface-CommitWriterRun) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:42-47` |
+| [`lastAssistantText`](#interface-lastAssistantText) | function | ×1 | ×1 | The last text an assistant message of a run holds, "" for none. | `packages/agent-factory/src/task/commit-writer.ts:85-88` |
+| [`writeCommitMessage`](#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:53-76` |
+| [`CommitWriterLaunch`](#interface-CommitWriterLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:29-43` |
+| [`CommitWriterRun`](#interface-CommitWriterRun) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:45-50` |
 
 <a id="interface-lastAssistantText"></a>
 
-**`lastAssistantText`** · `packages/agent-factory/src/task/commit-writer.ts:82-85` · function · ×1 files · ×1 uses
+**`lastAssistantText`** · `packages/agent-factory/src/task/commit-writer.ts:85-88` · function · ×1 files · ×1 uses
 
 ```ts
 export function lastAssistantText(events: readonly PiEvent[]): string
@@ -66,7 +67,7 @@ The last text an assistant message of a run holds, "" for none.
 
 <a id="interface-writeCommitMessage"></a>
 
-**`writeCommitMessage`** · `packages/agent-factory/src/task/commit-writer.ts:50-73` · function · ×1 files · ×1 uses
+**`writeCommitMessage`** · `packages/agent-factory/src/task/commit-writer.ts:53-76` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeCommitMessage(input: CommitWriterLaunch): Promise<CommitWriterRun>
@@ -76,7 +77,7 @@ One run of the committer on `input.diff`: its message, the launch it ran with an
 
 <a id="interface-CommitWriterLaunch"></a>
 
-**`CommitWriterLaunch`** · `packages/agent-factory/src/task/commit-writer.ts:28-40` · interface · ×0 files · ×0 uses
+**`CommitWriterLaunch`** · `packages/agent-factory/src/task/commit-writer.ts:29-43` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CommitWriterLaunch
@@ -84,7 +85,7 @@ export interface CommitWriterLaunch
 
 <a id="interface-CommitWriterRun"></a>
 
-**`CommitWriterRun`** · `packages/agent-factory/src/task/commit-writer.ts:42-47` · interface · ×0 files · ×0 uses
+**`CommitWriterRun`** · `packages/agent-factory/src/task/commit-writer.ts:45-50` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CommitWriterRun

@@ -152,7 +152,7 @@ async def test_uploads_of_a_merged_branch_stay_until_the_last_chat_showing_them_
     world.chat("root.json", "root", [])
     branch = world.chats.branch("root.json", 0)
     branch_id = branch["chat_id"]
-    shown = [f"attachment/chat/{branch_id}/{name}" for name in ("my notes.txt", "scan.pdf", "scan.md")]
+    shown = [f"attachment/chat/{branch_id}/{name}" for name in ("my notes.txt", "scan.pdf")]
     for key in (*shown, f"attachment/chat/{branch_id}/unused.txt"):
         world.assets.write("upload", key, b"content")
     question = {"role": "user", "content": "look", "attachments": [

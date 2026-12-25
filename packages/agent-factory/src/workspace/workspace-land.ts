@@ -244,14 +244,14 @@ const landingPrompt = (record: WorkspaceRecord, { paths }: TaskDiff): string =>
   `Your work in this worktree is being merged into ${record.target} as one commit. It changes these files:\n${paths.slice(0, PROMPT_MAX_PATHS).join("\n")}\n\n` +
   `Write the commit message of that change, not of work merged before, as your whole answer, and call no tool:\n${COMMIT_MESSAGE_FORMAT}`;
 
-/** The committer's message for `diff`, run at a snapshot commit of the worktree; the title's fallback when it gives none. */
+/** The committer's message for `diff`, run at a snapshot commit of the worktree; the workspace's title when it gives no valid one. */
 async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff: TaskDiff): Promise<CommitMessage> {
   const snapshot = await snapshotCommit(runCommand, root, "factory: the workspace's change for its commit message");
   const caller = workspaceCaller(record.id);
   const settings = resolveSettings([await loadSettings(record.repo)]);
   const slotRequest = { repo: record.repo, commit: snapshot, owner: caller, child: true, cancelled: () => false };
   const run = await withRoleSlot(slotRequest, (slot) =>
-    writeCommitMessage({ slot, dir: join(landsDir(), record.id, "committer"), caller, diff, settings, log: (text) => console.error(text), cancelled: () => false }),
+    writeCommitMessage({ slot, dir: join(landsDir(), record.id, "committer"), caller, diff, fallbackTitle: record.title, settings, log: (text) => console.error(text), cancelled: () => false }),
   );
   if (run === null) return commitMessageFallback(record.title);
   const cost = { role: "committer" as const, usd: run.usage.cost, at: new Date().toISOString() };

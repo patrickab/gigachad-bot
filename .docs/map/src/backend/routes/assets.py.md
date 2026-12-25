@@ -41,12 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_asset`](#interface-get_asset) | function | ×0 | ×0 |  | `src/backend/routes/assets.py:30-40` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/assets.py:16` |
+| [`get_asset`](#interface-get_asset) | function | ×0 | ×0 |  | `src/backend/routes/assets.py:31-41` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/assets.py:17` |
 
 <a id="interface-get_asset"></a>
 
-**`get_asset`** · `src/backend/routes/assets.py:30-40` · function · ×0 files · ×0 uses
+**`get_asset`** · `src/backend/routes/assets.py:31-41` · function · ×0 files · ×0 uses
 
 ```python
 def get_asset(
@@ -59,7 +59,7 @@ def get_asset(
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/assets.py:16` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/assets.py:17` · constant · ×0 files · ×0 uses
 
 ```python
 router

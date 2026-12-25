@@ -38,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCompletion`](#interface-runCompletion) | function | ×1 | ×1 | Run one chat completion on the model the request names. | `packages/completion-bridge/src/pi/completions.ts:26-38` |
+| [`runCompletion`](#interface-runCompletion) | function | ×1 | ×1 | Run one chat completion on the model the request names. | `packages/completion-bridge/src/pi/completions.ts:33-45` |
 
 <a id="interface-runCompletion"></a>
 
-**`runCompletion`** · `packages/completion-bridge/src/pi/completions.ts:26-38` · function · ×1 files · ×1 uses
+**`runCompletion`** · `packages/completion-bridge/src/pi/completions.ts:33-45` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runCompletion(models: Models, request: CompletionRequest, signal: AbortSignal): Promise<CompletionResult>

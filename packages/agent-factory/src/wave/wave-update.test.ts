@@ -72,6 +72,27 @@ describe("tasks.update", () => {
   });
 });
 
+describe("tasks.update of the order of tasks sharing a file", () => {
+  test("taking the order from two open tasks is refused and changes nothing; from a done one it is accepted", async () => {
+    const files = ["src/x.ts"];
+    const { id, ids } = await writtenWave(8, [{ ...spec("a"), files }, { ...spec("p", ["a"]), files }, spec("m", ["p"]), { ...spec("q", ["m"]), files }]);
+    const { repo } = (await readWave(id)).declaration;
+    const { sessionId } = await writeRestingTask(repo, "done", { id: ids.get("a") as string, wave: id });
+    await appendWaveEvent(id, { kind: "task", key: "a", taskId: ids.get("a") as string, sessionId });
+    const end = await fakeRunner(id);
+    try {
+      const { events } = await readWave(id);
+      // Also through a task between them that names no file.
+      for (const key of ["q", "m"]) await expectError(update({ wave: id, key, title: "feat: Other", after: [] }), "refused");
+      expect((await readWave(id)).events).toEqual(events);
+      expect((await update({ wave: id, key: "p", after: [] })).changed).toBe(true);
+      expect((await update({ wave: id, key: "q", after: ["p"] })).changed).toBe(true);
+    } finally {
+      await end();
+    }
+  });
+});
+
 describe("tasks.update of a started task", () => {
   const OLD_REQUEST = "KEEP-LINE\nOLD-LINE\nLAST-LINE";
   const NEW_REQUEST = "KEEP-LINE\nNEW-LINE\nLAST-LINE";

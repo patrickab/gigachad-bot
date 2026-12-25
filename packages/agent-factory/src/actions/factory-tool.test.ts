@@ -6,6 +6,8 @@ import { ACTIONS, type ActionName } from "../core.ts";
 import { AGENT_ROLES, type ToolRole } from "../agents/agent-roles.ts";
 import { caseDir, makeRepo, RUN, runnerHolding, until, useCoreFixture, writeRestingTask } from "../task/core-test-kit.ts";
 import { readDecisions } from "../notify/decisions.ts";
+import { agentError } from "../views/agent-view.ts";
+import { PARAM_DESCRIPTIONS } from "./action.ts";
 import { agentActions, callFactoryTool, hasView, offeredActions } from "./factory-tool.ts";
 import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { FactoryError } from "../base/util.ts";
@@ -58,6 +60,28 @@ const OFFERED_BY_ROLE: Record<string, ActionName[]> = {
 
 test.each([...AGENT_ROLES])("offeredActions(%s) is the role's declared list", (role) => {
   expect(offeredActions(role)).toEqual(OFFERED_BY_ROLE[role]!);
+});
+
+test.each(["supervisor", ...AGENT_ROLES] as ToolRole[])("every param the actions of %s describe differently has a shared description", (role) => {
+  const descriptionsByParam = new Map<string, Set<unknown>>();
+  for (const name of offeredActions(role)) {
+    for (const [param, { description }] of Object.entries(ACTIONS[name].params.properties)) {
+      descriptionsByParam.set(param, (descriptionsByParam.get(param) ?? new Set()).add(description));
+    }
+  }
+  const ambiguousParams = [...descriptionsByParam].filter(([, descriptions]) => descriptions.size > 1).map(([param]) => param);
+  expect(ambiguousParams.filter((param) => !Object.hasOwn(PARAM_DESCRIPTIONS, param))).toEqual([]);
+});
+
+test.each([
+  ["repository", "/srv/app is not inside a git repository"],
+  ["branch", "/srv/app has no local branch topic"],
+  ["model", "no model topic"],
+])("the hint for a missing %s names no action the tool answers with unknown", (_missing, message) => {
+  const hint = agentError({ code: "not_found", message }).split("next: ")[1];
+  const shellCommand = /`factory [^`]+`/g;
+  const toolCalls = Object.keys(ACTIONS).filter((name) => hint.replace(shellCommand, "").includes(name));
+  expect(toolCalls.filter((name) => !(agentActions("supervisor") as string[]).includes(name))).toEqual([]);
 });
 
 test("an orchestrator's tasks.retry acts on its own wave's task by key, and its decision is the declaring session's", async () => {

@@ -40,7 +40,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`delete_single_file`](#interface-delete_single_file) | function | ×0 | ×0 | Delete an upload with its sidecar, then its library PDF copy, extraction and annotations unless still used. | `src/backend/routes/files.py:52-66` |
+| [`delete_single_file`](#interface-delete_single_file) | function | ×0 | ×0 | Delete an upload, then its library PDF copy, extraction and annotations unless still used. | `src/backend/routes/files.py:52-66` |
 | [`parse_attachments`](#interface-parse_attachments) | function | ×0 | ×0 |  | `src/backend/routes/files.py:41-48` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/files.py:18` |
 | [`upload_file`](#interface-upload_file) | function | ×0 | ×0 |  | `src/backend/routes/files.py:25-37` |
@@ -59,7 +59,7 @@ def delete_single_file(
 ) -> dict[str, str]
 ```
 
-Delete an upload with its sidecar, then its library PDF copy, extraction and annotations unless still used.
+Delete an upload, then its library PDF copy, extraction and annotations unless still used.
 
 <a id="interface-parse_attachments"></a>
 

@@ -45,23 +45,45 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionOnDisk`](#interface-SessionOnDisk) | type | ×1 | ×1 | A session whose file exists, as the catalogue lists it: its id, file, header `cwd` and header timestamp. | `packages/harness-bridge/src/pi/service/writerLock.ts:23` |
-| [`SessionWriterLocks`](#interface-SessionWriterLocks) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/writerLock.ts:25-109` |
+| [`SessionWriterLocks`](#interface-SessionWriterLocks) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/writerLock.ts:32-118` |
+| [`WriterTarget`](#interface-WriterTarget) | type | ×1 | ×1 | What a writer names: only a `SessionOnDisk` is checked for an outside Pi, only a bare id leaves no own-write record. | `packages/harness-bridge/src/pi/service/writerLock.ts:30` |
+| [`RunUnderWay`](#interface-RunUnderWay) | type | ×0 | ×0 | A session whose Pi is already writing its file: too late to refuse, but the writes are the service's own. | `packages/harness-bridge/src/pi/service/writerLock.ts:27` |
+| [`SessionOnDisk`](#interface-SessionOnDisk) | type | ×0 | ×0 | A session whose file exists, as the catalogue lists it: its id, file, header `cwd` and header timestamp. | `packages/harness-bridge/src/pi/service/writerLock.ts:24` |
+
+<a id="interface-SessionWriterLocks"></a>
+
+**`SessionWriterLocks`** · `packages/harness-bridge/src/pi/service/writerLock.ts:32-118` · class · ×1 files · ×2 uses
+
+```ts
+export class SessionWriterLocks
+```
+
+<a id="interface-WriterTarget"></a>
+
+**`WriterTarget`** · `packages/harness-bridge/src/pi/service/writerLock.ts:30` · type · ×1 files · ×1 uses
+
+```ts
+export type WriterTarget
+```
+
+What a writer names: only a `SessionOnDisk` is checked for an outside Pi, only a bare id leaves no own-write record.
+
+<a id="interface-RunUnderWay"></a>
+
+**`RunUnderWay`** · `packages/harness-bridge/src/pi/service/writerLock.ts:27` · type · ×0 files · ×0 uses
+
+```ts
+export type RunUnderWay
+```
+
+A session whose Pi is already writing its file: too late to refuse, but the writes are the service's own.
 
 <a id="interface-SessionOnDisk"></a>
 
-**`SessionOnDisk`** · `packages/harness-bridge/src/pi/service/writerLock.ts:23` · type · ×1 files · ×1 uses
+**`SessionOnDisk`** · `packages/harness-bridge/src/pi/service/writerLock.ts:24` · type · ×0 files · ×0 uses
 
 ```ts
 export type SessionOnDisk
 ```
 
 A session whose file exists, as the catalogue lists it: its id, file, header `cwd` and header timestamp.
-
-<a id="interface-SessionWriterLocks"></a>
-
-**`SessionWriterLocks`** · `packages/harness-bridge/src/pi/service/writerLock.ts:25-109` · class · ×1 files · ×2 uses
-
-```ts
-export class SessionWriterLocks
-```

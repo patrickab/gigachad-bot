@@ -6,7 +6,7 @@ import { afterAll, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Json, SessionId, TranscriptItem } from "harness-bridge";
+import type { HarnessId, Json, SessionId, TranscriptItem } from "harness-bridge";
 
 import { encodeTurnId } from "../../src/pi/ids";
 import { activeBranch, parseSessionFile, type PiEntry, type PiMessage } from "../../src/pi/sessionFile";
@@ -86,8 +86,8 @@ class PiSessionWriter {
     return this.append("custom", { customType: STEER_MARK_TYPE, data: { timestamp: userTimestampMs } });
   }
 
-  customMessage(customType: string, content: Json, details: Json): string {
-    return this.append("custom_message", { customType, content, display: true, details });
+  customMessage(customType: string, content: Json, details: Json, display = true): string {
+    return this.append("custom_message", { customType, content, display, details });
   }
 
   injection(turnKey: string, text: string): string {
@@ -249,22 +249,9 @@ function growingVersions(message: PiMessage): PiMessage[] {
   });
 }
 
-test("messages fed live as growing stream messages give the stored items", async () => {
-  const writer = new PiSessionWriter();
-  writer.marker("first");
-  writer.user("go");
-  writer.assistant([{ type: "thinking", thinking: "plan" }, text("calling"), { type: "toolCall", id: "c1", name: "ls", arguments: {} }], "toolUse");
-  writer.toolResult("c1", [text("listing")]);
-  const steer = writer.user("steered");
-  writer.steerMark(writer.messageTimestampOf(steer));
-  writer.assistant([text("finished")]);
-  writer.marker("second");
-  writer.injection("second", "background result");
-  writer.assistant([text("noted")]);
-  const branch = await branchOf(writer);
-  const storedItems = readConversation(writer.sessionId, branch).items;
-
-  const live = new Conversation(writer.sessionId);
+/** Feeds `branch` as the live path does; answers its conversation and the last announced version of each item. */
+function feedLive(session: SessionId, branch: readonly PiEntry[]) {
+  const live = new Conversation(session);
   const announced = new Map<string, TranscriptItem>();
   const steerMarks = branch.filter((entry) => entry.type === "custom" && entry.customType === STEER_MARK_TYPE);
   for (const entry of branch) {
@@ -285,9 +272,56 @@ test("messages fed live as growing stream messages give the stored items", async
       for (const item of live.addMessage(message, entry.timestamp, null)) announced.set(item.id, item);
     }
   }
+  return { live, announced };
+}
+
+test("messages fed live as growing stream messages give the stored items", async () => {
+  const writer = new PiSessionWriter();
+  writer.marker("first");
+  writer.user("go");
+  writer.assistant([{ type: "thinking", thinking: "plan" }, text("calling"), { type: "toolCall", id: "c1", name: "ls", arguments: {} }], "toolUse");
+  writer.toolResult("c1", [text("listing")]);
+  const steer = writer.user("steered");
+  writer.steerMark(writer.messageTimestampOf(steer));
+  writer.assistant([text("finished")]);
+  writer.marker("second");
+  writer.injection("second", "background result");
+  writer.assistant([text("noted")]);
+  const branch = await branchOf(writer);
+  const storedItems = readConversation(writer.sessionId, branch).items;
+
+  const { live, announced } = feedLive(writer.sessionId, branch);
 
   expect(live.items).toEqual(storedItems);
   expect([...announced.values()]).toEqual([...storedItems]);
+});
+
+test("a displayed custom message gives the same native item live and stored; hidden and unresolved ones give none", async () => {
+  const writer = new PiSessionWriter();
+  writer.marker("first");
+  writer.user("go");
+  writer.assistant([text("done")]);
+  writer.customMessage("open-file", "The user opened /work/a.txt", { path: "/work/a.txt" });
+  writer.customMessage("hidden-note", "not shown", {}, false);
+  writer.customMessage("context-fold", "[folded nothing]", { folds: [] });
+  writer.customMessage(INJECTED_CONTEXT_TYPE, "without its details", {});
+  const branch = await branchOf(writer);
+
+  const storedItems = readConversation(writer.sessionId, branch).items;
+  const { live } = feedLive(writer.sessionId, branch);
+
+  expect(live.items).toEqual(storedItems);
+  expect(storedItems.slice(2)).toEqual([
+    {
+      id: expect.any(String),
+      turn: encodeTurnId(writer.sessionId, "first"),
+      at: expect.any(String),
+      type: "native",
+      harness: "pi" as HarnessId,
+      kind: "custom/open-file",
+      data: { content: "The user opened /work/a.txt", details: { path: "/work/a.txt" }, display: true },
+    },
+  ]);
 });
 
 test("turn results for stop, aborted, error and a turn without an end; context usage from the last counted usage", async () => {

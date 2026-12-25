@@ -13,9 +13,11 @@ Provides:
 
 Invariants:
 - Pure: no I/O
+- A hint words an action that no role is offered in its `factory` tool (repos.list, branches.list, models.get) as a shell command: the tool would answer it with unknown action
 
 Facts:
 - The way out of `not_found` and `refused` is picked by matching words in the message (repository, branch, model, wave), so rewording an error elsewhere can change the hint
+- The hint does not know the reader's role: `waves.list` is named to a coder too, whose tool lacks it
 - With `keepPaths` only the home directory and uuids are replaced; a repository path under a home then reads `~/…`, which the actions' `repo` param does not expand
 - A refusal whose detail carries `force: true` tells the agent to repeat the call with force
 
@@ -41,13 +43,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryToolError`](#interface-factoryToolError) | function | ×4 | ×5 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:52-55` |
-| [`agentError`](#interface-agentError) | function | ×2 | ×2 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:47-49` |
-| [`scrub`](#interface-scrub) | function | ×2 | ×6 | A home directory as `~`, any other absolute path as `&lt;path>`, a uuid (task, wave, session) as its short id. With… | `packages/agent-factory/src/views/agent-view.ts:18-21` |
+| [`factoryToolError`](#interface-factoryToolError) | function | ×4 | ×5 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:53-56` |
+| [`agentError`](#interface-agentError) | function | ×2 | ×2 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:48-50` |
+| [`scrub`](#interface-scrub) | function | ×2 | ×6 | A home directory as `~`, any other absolute path as `&lt;path>`, a uuid (task, wave, session) as its short id. With… | `packages/agent-factory/src/views/agent-view.ts:19-22` |
 
 <a id="interface-factoryToolError"></a>
 
-**`factoryToolError`** · `packages/agent-factory/src/views/agent-view.ts:52-55` · function · ×4 files · ×5 uses
+**`factoryToolError`** · `packages/agent-factory/src/views/agent-view.ts:53-56` · function · ×4 files · ×5 uses
 
 ```ts
 export function factoryToolError(error: unknown): string
@@ -57,7 +59,7 @@ A failed tool call as the agent's one line; an error that is not a `FactoryError
 
 <a id="interface-agentError"></a>
 
-**`agentError`** · `packages/agent-factory/src/views/agent-view.ts:47-49` · function · ×2 files · ×2 uses
+**`agentError`** · `packages/agent-factory/src/views/agent-view.ts:48-50` · function · ×2 files · ×2 uses
 
 ```ts
 export function agentError(error: { code: string; message: string; detail?: { force?: boolean } }): string
@@ -67,7 +69,7 @@ An error as one line: `code: message · next: the way out`.
 
 <a id="interface-scrub"></a>
 
-**`scrub`** · `packages/agent-factory/src/views/agent-view.ts:18-21` · function · ×2 files · ×6 uses
+**`scrub`** · `packages/agent-factory/src/views/agent-view.ts:19-22` · function · ×2 files · ×6 uses
 
 ```ts
 export function scrub(text: string, keepPaths = false): string

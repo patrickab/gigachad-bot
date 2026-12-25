@@ -55,19 +55,19 @@ A look starts when a notifier starts, once a minute, and when it sees that somet
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Notice`](notify/notify.ts.md#interface-Notice) | type | ×9 | ×15 | `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole… | `packages/agent-factory/src/notify/notify.ts:32` |
-| [`Cause`](notify/decisions.ts.md#interface-Cause) | type | ×2 | ×4 | What a decision answers: the notice key it settles, absent when it settles nothing open. | `packages/agent-factory/src/notify/decisions.ts:25` |
-| [`appendDecision`](notify/decisions.ts.md#interface-appendDecision) | function | ×2 | ×2 |  | `packages/agent-factory/src/notify/decisions.ts:102-104` |
-| [`scoutNoticeKey`](notify/notify.ts.md#interface-scoutNoticeKey) | function | ×2 | ×2 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:294-296` |
-| [`waveCause`](notify/decisions.ts.md#interface-waveCause) | function | ×2 | ×5 | The cause of an action on wave `id`. `stages`: only a wave in one of them is settled (null: not a decision). | `packages/agent-factory/src/notify/decisions.ts:66-71` |
+| [`Cause`](notify/decisions.ts.md#interface-Cause) | type | ×2 | ×4 | What a decision answers: the notice key it settles, absent when it settles nothing open. | `packages/agent-factory/src/notify/decisions.ts:28` |
+| [`appendDecision`](notify/decisions.ts.md#interface-appendDecision) | function | ×2 | ×2 |  | `packages/agent-factory/src/notify/decisions.ts:108-110` |
+| [`scoutNoticeKey`](notify/notify.ts.md#interface-scoutNoticeKey) | function | ×2 | ×2 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:307-309` |
+| [`waveCause`](notify/decisions.ts.md#interface-waveCause) | function | ×2 | ×5 | The cause of an action on wave `id`. `stages`: only a wave in one of them is settled (null: not a decision). | `packages/agent-factory/src/notify/decisions.ts:72-77` |
 | [`LookedItems`](notify/notify.ts.md#interface-LookedItems) | type | ×1 | ×1 | Items a look read, by the name of the namespace (or other reader) they are for. | `packages/agent-factory/src/notify/notify.ts:41` |
 | [`NamespaceNotices`](notify/notify.ts.md#interface-NamespaceNotices) | type | ×1 | ×1 | The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the… | `packages/agent-factory/src/notify/notify.ts:44` |
-| [`OnBehalf`](notify/decisions.ts.md#interface-OnBehalf) | type | ×1 | ×2 | A decision taken on the owner's behalf: what was decided, the option rejected, the record id it belongs to. | `packages/agent-factory/src/notify/decisions.ts:28` |
+| [`OnBehalf`](notify/decisions.ts.md#interface-OnBehalf) | type | ×1 | ×2 | A decision taken on the owner's behalf: what was decided, the option rejected, the record id it belongs to. | `packages/agent-factory/src/notify/decisions.ts:31` |
 | [`claimNotices`](notify/notified.ts.md#interface-claimNotices) | function | ×1 | ×1 | Records a sending of each of `notices` whose key was sent `sent` times so far (0 when unset: a first delivery) and… | `packages/agent-factory/src/notify/notified.ts:41-52` |
-| [`contractCause`](notify/decisions.ts.md#interface-contractCause) | function | ×1 | ×1 | The latest rejection or block among the waves of `plan` that list the contract `name`. | `packages/agent-factory/src/notify/decisions.ts:80-91` |
+| [`contractCause`](notify/decisions.ts.md#interface-contractCause) | function | ×1 | ×1 | The latest rejection or block among the waves of `plan` that list the contract `name`. | `packages/agent-factory/src/notify/decisions.ts:86-97` |
 | [`lookNotices`](notify/notice-look.ts.md#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:117-162` |
-| [`orchestratorQuestionCause`](notify/decisions.ts.md#interface-orchestratorQuestionCause) | function | ×1 | ×1 | The cause of `waves.message` on wave `id`: the orchestrator's open question. | `packages/agent-factory/src/notify/decisions.ts:74-77` |
-| [`readDecisions`](notify/decisions.ts.md#interface-readDecisions) | function | ×1 | ×1 | The decisions of `origin` in the order they were taken; none without a log. | `packages/agent-factory/src/notify/decisions.ts:107-116` |
-| [`taskCause`](notify/decisions.ts.md#interface-taskCause) | function | ×1 | ×4 | The cause of an action on task `id`. `asked`: only a task in `waiting_answer` or `blocked` is settled (null: not a… | `packages/agent-factory/src/notify/decisions.ts:57-63` |
+| [`orchestratorQuestionCause`](notify/decisions.ts.md#interface-orchestratorQuestionCause) | function | ×1 | ×1 | The cause of `waves.message` on wave `id`: the orchestrator's open question. | `packages/agent-factory/src/notify/decisions.ts:80-83` |
+| [`readDecisions`](notify/decisions.ts.md#interface-readDecisions) | function | ×1 | ×1 | The decisions of `origin` in the order they were taken; none without a log. | `packages/agent-factory/src/notify/decisions.ts:113-122` |
+| [`taskCause`](notify/decisions.ts.md#interface-taskCause) | function | ×1 | ×4 | The cause of an action on task `id`. `asked`: only a task in `waiting_answer` or `blocked` is settled (null: not a… | `packages/agent-factory/src/notify/decisions.ts:63-69` |
 
 **`Notice`** · `packages/agent-factory/src/notify/notify.ts:32` · type · ×9 files · ×15 uses
 
@@ -80,7 +80,7 @@ report as the agent's text and `card` the readable form (`cards.ts`): both for t
 context. `needsAnswer`: its task or wave needs attention as `tasks.wait` judges it.
 `at` and `plan` (null: no plan): set by the wave and task notices only, a feature's notice is never folded.
 
-**`Cause`** · `packages/agent-factory/src/notify/decisions.ts:25` · type · ×2 files · ×4 uses
+**`Cause`** · `packages/agent-factory/src/notify/decisions.ts:28` · type · ×2 files · ×4 uses
 
 ```ts
 export type Cause
@@ -88,13 +88,13 @@ export type Cause
 
 What a decision answers: the notice key it settles, absent when it settles nothing open.
 
-**`appendDecision`** · `packages/agent-factory/src/notify/decisions.ts:102-104` · function · ×2 files · ×2 uses
+**`appendDecision`** · `packages/agent-factory/src/notify/decisions.ts:108-110` · function · ×2 files · ×2 uses
 
 ```ts
 export async function appendDecision(origin: string, card: FactoryCard, onBehalf?: OnBehalf): Promise<void>
 ```
 
-**`scoutNoticeKey`** · `packages/agent-factory/src/notify/notify.ts:294-296` · function · ×2 files · ×2 uses
+**`scoutNoticeKey`** · `packages/agent-factory/src/notify/notify.ts:307-309` · function · ×2 files · ×2 uses
 
 ```ts
 export function scoutNoticeKey(id: string): string
@@ -102,7 +102,7 @@ export function scoutNoticeKey(id: string): string
 
 The one key of a scout's report, whoever delivers it.
 
-**`waveCause`** · `packages/agent-factory/src/notify/decisions.ts:66-71` · function · ×2 files · ×5 uses
+**`waveCause`** · `packages/agent-factory/src/notify/decisions.ts:72-77` · function · ×2 files · ×5 uses
 
 ```ts
 export async function waveCause(id: string, stages?: readonly WaveStage[]): Promise<Cause | null>
@@ -126,7 +126,7 @@ export type NamespaceNotices
 
 The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the namespaces.
 
-**`OnBehalf`** · `packages/agent-factory/src/notify/decisions.ts:28` · type · ×1 files · ×2 uses
+**`OnBehalf`** · `packages/agent-factory/src/notify/decisions.ts:31` · type · ×1 files · ×2 uses
 
 ```ts
 export type OnBehalf
@@ -144,7 +144,7 @@ Records a sending of each of `notices` whose key was sent `sent` times so far (0
 answers them, in order; one sent meanwhile by another session is left out. A notice's `covers` are first sendings
 claimed with its key: one of them sent already leaves the notice out.
 
-**`contractCause`** · `packages/agent-factory/src/notify/decisions.ts:80-91` · function · ×1 files · ×1 uses
+**`contractCause`** · `packages/agent-factory/src/notify/decisions.ts:86-97` · function · ×1 files · ×1 uses
 
 ```ts
 export async function contractCause(plan: string, name: string): Promise<Cause>
@@ -160,7 +160,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
 
 `notices.pending`: what is due to a session claimed, with what the plugin draws and watches.
 
-**`orchestratorQuestionCause`** · `packages/agent-factory/src/notify/decisions.ts:74-77` · function · ×1 files · ×1 uses
+**`orchestratorQuestionCause`** · `packages/agent-factory/src/notify/decisions.ts:80-83` · function · ×1 files · ×1 uses
 
 ```ts
 export async function orchestratorQuestionCause(id: string): Promise<Cause>
@@ -168,7 +168,7 @@ export async function orchestratorQuestionCause(id: string): Promise<Cause>
 
 The cause of `waves.message` on wave `id`: the orchestrator's open question.
 
-**`readDecisions`** · `packages/agent-factory/src/notify/decisions.ts:107-116` · function · ×1 files · ×1 uses
+**`readDecisions`** · `packages/agent-factory/src/notify/decisions.ts:113-122` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readDecisions(origin: string): Promise<DecisionEntry[]>
@@ -176,7 +176,7 @@ export async function readDecisions(origin: string): Promise<DecisionEntry[]>
 
 The decisions of `origin` in the order they were taken; none without a log.
 
-**`taskCause`** · `packages/agent-factory/src/notify/decisions.ts:57-63` · function · ×1 files · ×4 uses
+**`taskCause`** · `packages/agent-factory/src/notify/decisions.ts:63-69` · function · ×1 files · ×4 uses
 
 ```ts
 export async function taskCause(id: string, asked = false): Promise<Cause | null>

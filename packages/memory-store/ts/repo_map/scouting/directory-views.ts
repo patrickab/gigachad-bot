@@ -1,17 +1,16 @@
 /**
- * What the overviews pass knows about directories: which need an overview, the predicted candidates of a run,
- * the view text a writer is shown, its estimated tokens and the grouping by a token target.
+ * What a scout that writes or checks overviews is shown of a directory: its view text, the text's estimated tokens
+ * and the grouping of directories by a token target.
  *
  * - Consumes repo-map's package entry: `readRepository` (one whole read per call for views and their detail) and
  *   `directoryMapViewOf` + `renderMapViews` (repo-map's own rendering of a full directory view)
- * - Provides the candidates, view texts and groups ./overview-pass.ts and the dry run build on
+ * - Provides the view texts, sizes and groups, and the depth and parent of a directory path, to the overviews pass and
+ *   the check of overviews
  * - Directory paths are repo-map's: "" is the root, no leading "./", no trailing "/"
  * - Tokens are an estimate (characters / 4): this code has no tokenizer and calls none
  */
 import { directoryMapViewOf, readRepository, renderMapViews } from "../index.ts";
 import type { DirectoryMapView, DirectoryView, FileView, RepositorySnapshot } from "../index.ts";
-
-export const DEFAULT_OVERVIEW_TARGET_TOKENS = 25_000;
 
 const ROOT_DIRECTORY = "";
 const CHARACTERS_PER_TOKEN = 4;
@@ -22,59 +21,15 @@ export interface SizedDirectory {
   tokens: number;
 }
 
-/** One scout's directories: all of one depth, sorted by path. index: 1-based over the whole pass in run order. */
-export interface OverviewGroup {
-  index: number;
-  depth: number;
-  directories: SizedDirectory[];
-  tokens: number;
-}
-
-/** Whether the directory has no overview, a free-prose one (no summary), or a stale one. */
-export function needsOverview(directory: DirectoryView): boolean {
-  const { overview } = directory;
-  if (overview === null) return true;
-  const isFreeProse = overview.parts.summary === null;
-  const isStale = overview.stale.length > 0;
-  return isFreeProse || isStale;
-}
-
 /** The number of segments of a directory path; the root "" is 0. */
 export function depthOf(directoryPath: string): number {
   return directoryPath === ROOT_DIRECTORY ? 0 : directoryPath.split("/").length;
 }
 
 /** The directory holding `path`; the root "" for a top-level path. */
-function parentOf(path: string): string {
+export function parentOf(path: string): string {
   const lastSlash = path.lastIndexOf("/");
   return lastSlash === -1 ? ROOT_DIRECTORY : path.slice(0, lastSlash);
-}
-
-function ancestorsOf(directoryPath: string): string[] {
-  const ancestors: string[] = [];
-  for (let current = directoryPath; current !== ROOT_DIRECTORY; ) {
-    current = parentOf(current);
-    ancestors.push(current);
-  }
-  return ancestors;
-}
-
-/**
- * Pure: the directories a run will ask for, predicted from one snapshot, sorted by path.
- * Every directory that needs an overview and every ancestor of one (a written child makes its parent stale);
- * with isRewrite every directory.
- */
-export function predictedOverviewCandidates(directories: readonly DirectoryView[], isRewrite: boolean): string[] {
-  const directoryPaths = new Set(directories.map((directory) => directory.path));
-  const candidates = new Set<string>();
-  for (const directory of directories) {
-    if (!isRewrite && !needsOverview(directory)) continue;
-    candidates.add(directory.path);
-    for (const ancestor of ancestorsOf(directory.path)) {
-      if (directoryPaths.has(ancestor)) candidates.add(ancestor);
-    }
-  }
-  return [...candidates].sort();
 }
 
 function noteSection(title: string, lines: readonly string[]): string[] {

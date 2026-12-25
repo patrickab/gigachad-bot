@@ -13,7 +13,7 @@ import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { lockFile, lockHeld } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
-import type { State, ThinkingLevel, Tier } from "../answers.ts";
+import type { State, ThinkingLevel, Tier, WaveOverrides } from "../answers.ts";
 import type { NewWaveEvent, WaveEvent } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-store.ts";
 import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
@@ -35,9 +35,9 @@ const deps = { cancelled: () => false, signal: new AbortController().signal, log
 
 /**
  * A wave of the plan `plan` (default: its own) with goal `goal`, `events` in its log, declared `after` those waves; its
- * worktree a fresh repo whose base holds a file in each of `directories`.
+ * worktree a fresh repo whose base holds a file in each of `directories`; `overrides`: the settings stored with it.
  */
-async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: string, after?: string[], thinking?: ThinkingLevel, tag = "plan/w1", directories: string[] = []) {
+async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: string, after?: string[], thinking?: ThinkingLevel, tag = "plan/w1", directories: string[] = [], overrides: WaveOverrides = {}) {
   const id = crypto.randomUUID();
   const repo = makeRepo(true, `repo-${id}`);
   for (const directory of directories) {
@@ -50,7 +50,7 @@ async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: 
   git(repo, "branch", "main-plan-w1");
   const store = plan ?? `plan-${id}`;
   writeStore(join(caseDir, "stores"), store, { memories: {}, docs: {} });
-  await createWave({ id, repo, tag, plan: store, title: "feat: w", request: "r", goal, branch: "main-plan-w1", target: "main", base, origin: null, createdAt: new Date().toISOString(), overrides: {}, ...(after === undefined ? {} : { after }), ...(thinking === undefined ? {} : { thinking }) });
+  await createWave({ id, repo, tag, plan: store, title: "feat: w", request: "r", goal, branch: "main-plan-w1", target: "main", base, origin: null, createdAt: new Date().toISOString(), overrides, ...(after === undefined ? {} : { after }), ...(thinking === undefined ? {} : { thinking }) });
   for (const event of events) await appendWaveEvent(id, event);
   return { id, repo };
 }
@@ -318,8 +318,7 @@ test("a turn runs on the orchestrator role tier when the goal names a path of th
   expect(roleTier(defaults, "orchestrator")).toBe("big");
   const lastModel = () => noted<{ type: string; provider: string; modelId: string }>("rpc").findLast((command) => command.type === "set_model");
   for (const [goal, roles, tier] of cases) {
-    const { id, repo } = await orchestrateableWave(goal, [], undefined, undefined, undefined, "plan/w1", ["src/app"]);
-    if (roles.orchestrator !== undefined) commitSettings(repo, { roles: { orchestrator: roles.orchestrator } });
+    const { id, repo } = await orchestrateableWave(goal, [], undefined, undefined, undefined, "plan/w1", ["src/app"], { roles });
     const { fold } = await readWave(id);
     const planned = { ...fold, plan: fold.plan as string };
     await orchestrate(id, repo);
@@ -335,6 +334,13 @@ test("a turn runs on the orchestrator role tier when the goal names a path of th
     expect(`${launched?.provider}/${launched?.modelId}`).toBe(model);
   }
 }, 60_000);
+test("a wave declared with an own orchestrator tier and model launches its orchestrator on them, whatever the repository's settings say later", async () => {
+  const overrides: WaveOverrides = { roles: { orchestrator: "small" }, models: { small: "test/wave-orchestrator" } };
+  const { id, repo } = await orchestrateableWave("Change src/app/", [], undefined, undefined, undefined, "plan/w1", ["src/app"], overrides);
+  commitSettings(repo, { roles: { orchestrator: "big" } });
+  await orchestrate(id, repo);
+  expect((await launchesOf(id)).map(({ agent }) => [agent?.tier, agent?.model])).toEqual([["small", "test/wave-orchestrator"]]);
+}, 30_000);
 test("orchestrationClosing answers the last successful orchestration_done, missing lists (an older closing's limits and owner_notes too) as []", () => {
   const done = (details: object, isError = false) => ({ type: "tool_execution_end", toolName: ORCHESTRATION_DONE_TOOL, isError, result: { details } });
   const full = { summary: "s1", deviations: ["d"], owner_changes: ["o"], breaking: ["b"], follow_ups: ["f"], limits: ["l"], owner_notes: [{ section: "limits" as const, text: "l" }] };
@@ -365,12 +371,12 @@ test("an orchestrating turn as a thread ends with its closing handoff, its decis
     };
     const heldBy = join(caseDir, "answer-released");
     // A supervisor's message reaches the turn's prompt, so it carries the fake harness's script.
-    const { id, repo } = await orchestrateableWave("GOAL", [{ kind: "message", text: fakePiPrompt(reply(JSON.stringify(handoff)), outsideReply("- ASIDE-ENTRY", { heldBy })) }]);
+    const script = { kind: "message" as const, text: fakePiPrompt(reply(JSON.stringify(handoff)), outsideReply("- ASIDE-ENTRY", { heldBy })) };
+    // "GOAL" names no path of the map, so the turn runs on huge.
+    const { id, repo } = await orchestrateableWave("GOAL", [script], undefined, undefined, undefined, undefined, undefined, { models: { huge: FAKE_PI_MODEL_ID } });
     const { fold } = await readWave(id);
     // A plan's store, as `plans` declares it: its contracts live under run/.
     writeStore(join(caseDir, "stores"), fold.plan as string, { memories: {}, docs: {}, dirs: ["run"] });
-    // "GOAL" names no path of the map, so the turn runs on huge.
-    commitSettings(repo, { models: { huge: FAKE_PI_MODEL_ID } });
     const run = await orchestrate(id, repo);
 
     expect(run?.closing).toEqual({ summary: "THREAD-SUMMARY", deviations: ["INTERNAL-DEVIATION"], owner_changes: [], breaking: [], follow_ups: [], limits: ["OWNER-LIMIT"], owner_notes: [{ section: "limits", text: "OWNER-LIMIT" }] });

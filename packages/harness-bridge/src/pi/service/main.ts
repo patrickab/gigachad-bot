@@ -1,13 +1,19 @@
 // Entry of the detached Pi service process: `bun main.ts '<ServiceLaunch as JSON>'`, started by `client.ts`.
 // Registers the session methods with their operation groups (the built-in ones, then the launch's extra groups), then
-// the launch's extra service modules, and exits once the service stops (exit code 0 also when another service already
-// serves the state dir). SIGTERM and SIGINT stop it in order.
+// the launch's extra service modules, and exits once the service stops (exit code 0 also when another service still
+// owns the state dir, by which `client.ts` knows to start one again). SIGTERM and SIGINT stop it in order.
 // Session code joins the service as an operation group listed in `sessionMethods.ts`.
-import { PROTOCOL_VERSION } from "./protocol";
-import { runService, type ServiceLaunch } from "./server";
-import { loadExtraModules, sessionMethods } from "./sessionMethods";
+// The sources are fingerprinted before they are loaded, hence the imports below that line: when they change in between,
+// the service reports the older fingerprint and is replaced once more, instead of passing old code off as the new one.
+import type { ServiceLaunch } from "./server";
+import { readSourceFingerprint } from "./sourceFingerprint";
 
 const launch = JSON.parse(process.argv[2] ?? "") as ServiceLaunch;
+const sourceFingerprint = readSourceFingerprint(launch.extraModules);
+const { PROTOCOL_VERSION } = await import("./protocol");
+const { runService } = await import("./server");
+const { loadExtraModules, sessionMethods } = await import("./sessionMethods");
+
 const extras = await loadExtraModules(launch.extraModules ?? []);
 const { agentDir, stateDir, piCommand, processDirectory } = launch;
 const settings = { agentDir, stateDir, piCommand, processDirectory };
@@ -15,6 +21,7 @@ const service = await runService(
   settings,
   [sessionMethods(extras.groups), ...extras.modules],
   launch.protocolVersion ?? PROTOCOL_VERSION,
+  sourceFingerprint,
 );
 
 if (service === "already_running") {

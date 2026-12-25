@@ -7,21 +7,19 @@ Many agents and merges run tests on one machine at once; without a common budget
 Consumes:
 - The machine-settings package for the cores, the reserved cores, the size of a suite and how many suites run at once; read at every look
 - Recorded sizes for checks and probes; suites and measurements take the configured suite size
-- The number of live browsers, counted as units of the browser control group
 - The measured runner, which records the wait and enforces the cores through a systemd user scope; where none can be started, the command runs without a limit
 
 Provides:
 - A command run on its booked cores, with the core count in `FACTORY_TEST_JOBS`
-- The same for a command line on the caller's own streams, answering its exit code or 128 plus the signal
+- The same for a command line on the caller's own streams, answering its exit code or 128 plus the signal, with a line on stderr when the booked cores were not enforced
 - A pure decision on which waiters may start
-- A look at who holds cores, who waits and what browsers take
+- A look at who holds cores and who waits
 
 Invariants:
 - A booking gets its cores only under `budget.lock`, after the decision was made again there
 - All processes order the waiters alike (by id, then by turn), else two of the same age could each wait for the other
 - A command inside a booked one books nothing: waiting for cores its parent holds could deadlock
 - A measurement never runs beside another booked command
-- Browsers never take so many cores that one suite could not start
 
 State:
 - `<factory home>/core-budget/bookings/` holds one file per booking, waiting while its `gotAt` is null
@@ -30,11 +28,12 @@ Facts:
 - Turns: checks first, then merges, then agents, the oldest first within each; a waiter that cannot start lets the next ones pass
 - After 10 minutes of waiting, nothing younger may start where that would delay the waiter
 - A nested command (`FACTORY_SLOT_HELD` set) runs at once, without a limit of its own, and its usage figures are all null
+- The line about unenforced cores comes after the command ended, since a scope can start and still lack the quota; a run that captures output has it in no output, only `limited` tells
 - An invalid machine file makes waiting and new commands fail, not fall back to the defaults, which are the machine-settings package's
 - A request larger than the bookable cores is cut to them, so it does not wait forever
 - A booking belongs to a pid and its start time; whoever reads the bookings removes those of dead processes
 - A booking that starts at its first look is never seen as waiting: a waiter writes its file only after a look failed
-- A browser that starts later takes no cores back from running commands; it only shrinks what new ones can book
+- Browsers book nothing and take no cores from commands
 
 ## Directory
 

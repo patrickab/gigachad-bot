@@ -39,6 +39,7 @@ A read of the whole map takes the files from git, analyses their source and atta
 | [`pages/`](repo_map/pages.md)                        | Reads, checks and stores the overview of each directory, and decides when an overview is out of date. |
 | [`populate/`](repo_map/populate.md)                  | The `repo-map populate` command: has agents write and check a repository's map and, on request, explore its code. |
 | [`render/`](repo_map/render.md)                      | Writes a repository's map as linked markdown pages, by default into its `.docs` folder. |
+| [`scouting/`](repo_map/scouting.md)                  | The shared kit for giving work to scouts, the read-only agents that write, check and explore a repository's map. |
 | [`views/`](repo_map/views.md)                        | Computes what the map shows for the whole repository, a directory or a file, and formats it as text. |
 | [`visualize/`](repo_map/visualize.md)                | The map viewer: a web page for browsing repository maps, served locally or saved as a copy that opens from disk. |
 | [`DECISIONS.md`](repo_map/DECISIONS.md.md)           | Generated log of design decisions for the repository map, the memory store and the agent factory, with reasons. |

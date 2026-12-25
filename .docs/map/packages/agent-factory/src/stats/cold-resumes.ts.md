@@ -52,7 +52,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ColdResumeItem`](#interface-ColdResumeItem) | type | ×1 | ×1 |  | `packages/agent-factory/src/stats/cold-resumes.ts:128` |
-| [`readColdResumes`](#interface-readColdResumes) | function | ×1 | ×2 | The plan's cold resumes in the order added; none without a log. | `packages/agent-factory/src/stats/cold-resumes.ts:176-178` |
+| [`readColdResumes`](#interface-readColdResumes) | function | ×1 | ×1 | The plan's cold resumes in the order added; none without a log. | `packages/agent-factory/src/stats/cold-resumes.ts:176-178` |
 | [`recordColdResumes`](#interface-recordColdResumes) | function | ×1 | ×1 | Appends the cold resumes of every session of the plan `store` that its log does not hold yet. | `packages/agent-factory/src/stats/cold-resumes.ts:154-173` |
 | [`ColdResume`](#interface-ColdResume) | interface | ×0 | ×0 |  | `packages/agent-factory/src/stats/cold-resumes.ts:25-35` |
 | [`coldResumes`](#interface-coldResumes) | function | ×0 | ×0 | The cold resumes among the requests of one session file's entries, in file order; `waveEvents`: the log of the… | `packages/agent-factory/src/stats/cold-resumes.ts:73-105` |
@@ -67,7 +67,7 @@ export type ColdResumeItem
 
 <a id="interface-readColdResumes"></a>
 
-**`readColdResumes`** · `packages/agent-factory/src/stats/cold-resumes.ts:176-178` · function · ×1 files · ×2 uses
+**`readColdResumes`** · `packages/agent-factory/src/stats/cold-resumes.ts:176-178` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readColdResumes(store: string): Promise<ColdResumeItem[]>

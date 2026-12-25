@@ -8,16 +8,21 @@
 // - Answers are event streams: while a tool runs, a caller that sent a progress token gets a progress notification every
 //   `progressIntervalMs`. Clients end a silent request (Pi after 60 s) and restart that clock on progress, so a tool may
 //   take as long as it needs, while a server that died still times out
+// - `notifications/cancelled` (Pi's Stop) arrives as a request of its own, so the running calls are kept across requests
+//   (`RunningCalls`): it aborts the `signal` of the call with that request id, of the same token and session only.
+//   Clients count their ids anew, so two processes of one session can use the same id at once: then neither is aborted
 // - A tool's context reaches the server's `wake`, `status` and `notice` for the call's session, also after it returned
 // Only modules under src/tools/ may import the SDK, so the other entries never load it.
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import {
   CallToolRequestSchema,
+  CancelledNotificationSchema,
   ErrorCode,
   ListToolsRequestSchema,
   McpError,
   type CallToolResult,
+  type RequestId,
 } from "@modelcontextprotocol/sdk/types.js";
 import type { Json, Notice, SessionId } from "../contract";
 import type { ResolvedToken } from "./tokenStore";
@@ -30,6 +35,8 @@ const SERVER_VERSION = "1.0.0";
 
 export type McpCaller = {
   token: ResolvedToken;
+  /** The bearer token itself: tells the calls of two tokens apart. */
+  bearer: string;
   /** The `Harness-Bridge-Session` header of the request, when set. */
   sessionHeader: string | null;
   signal: AbortSignal;
@@ -52,7 +59,42 @@ export type McpServerSide = {
   /** Called once per tool that returned a result, before the result is answered. */
   onCallFinished(call: FinishedCall): void;
   progressIntervalMs: number;
+  runningCalls: RunningCalls;
 };
+
+/** The tool calls running on one tool server, by who may cancel them: token, session and JSON-RPC request id. */
+export class RunningCalls {
+  private readonly cancellations = new Map<string, Set<AbortController>>();
+
+  /** Runs `call` with a signal that aborts when `cancel` names it or `callerSignal` aborts. */
+  async run<Result>(key: string, callerSignal: AbortSignal, call: (signal: AbortSignal) => Promise<Result>): Promise<Result> {
+    const cancellation = new AbortController();
+    const calls = this.cancellations.get(key) ?? new Set();
+    this.cancellations.set(key, calls.add(cancellation));
+    const forget = () => {
+      calls.delete(cancellation);
+      if (calls.size === 0 && this.cancellations.get(key) === calls) this.cancellations.delete(key);
+    };
+    // A caller that left cancels nothing any more, and must not make the id of a live call ambiguous
+    callerSignal.addEventListener("abort", forget, { once: true });
+    try {
+      return await call(AbortSignal.any([callerSignal, cancellation.signal]));
+    } finally {
+      callerSignal.removeEventListener("abort", forget);
+      forget();
+    }
+  }
+
+  cancel(key: string): void {
+    const calls = this.cancellations.get(key);
+    if (calls?.size !== 1) return;
+    for (const cancellation of calls) cancellation.abort();
+  }
+}
+
+function callKey(caller: McpCaller, session: SessionId, request: RequestId): string {
+  return JSON.stringify([caller.bearer, session, request]);
+}
 
 type JsonObject = { [key: string]: Json };
 
@@ -83,10 +125,9 @@ function createMcpServer(caller: McpCaller, side: McpServerSide): Server {
     const tool = grantedTools.find((granted) => granted.name === name);
     if (tool === undefined) throw new McpError(ErrorCode.InvalidParams, `Tool ${name} is not available to this caller`);
     const session = callerSession(meta, caller);
-    const context: ToolContext = {
+    const context: Omit<ToolContext, "signal"> = {
       session,
       role: caller.token.role,
-      signal: AbortSignal.any([caller.signal, extra.signal]),
       wake: (line) => side.wake(session, line),
       status: (key, text) => side.status(session, key, text),
       notice: (notice) => side.notice(session, notice),
@@ -100,11 +141,20 @@ function createMcpServer(caller: McpCaller, side: McpServerSide): Server {
       extra.sendNotification({ method: "notifications/progress", params: { progressToken, progress, message: "" } }).catch(() => {});
     };
     const progressTimer = setInterval(reportProgress, side.progressIntervalMs);
-    const result = await runTool(tool, (request.params.arguments ?? {}) as JsonObject, context).finally(() => clearInterval(progressTimer));
+    const input = (request.params.arguments ?? {}) as JsonObject;
+    const callerSignal = AbortSignal.any([caller.signal, extra.signal]);
+    const result = await side.runningCalls
+      .run(callKey(caller, session, extra.requestId), callerSignal, (signal) => runTool(tool, input, { ...context, signal }))
+      .finally(() => clearInterval(progressTimer));
     const toolCallId = stringMeta(meta, TOOL_CALL_ID_META_KEY);
     side.onCallFinished({ tool: name, session, role: caller.token.role, toolCallId, result });
     const images = (result.images ?? []).map((image) => ({ type: "image" as const, data: image.data, mimeType: image.mimeType }));
     return { content: [{ type: "text" as const, text: result.text }, ...images], isError: result.isError ?? false };
+  });
+
+  server.setNotificationHandler(CancelledNotificationSchema, ({ params }) => {
+    if (params.requestId === undefined) return;
+    side.runningCalls.cancel(callKey(caller, callerSession(params._meta, caller), params.requestId));
   });
 
   return server;

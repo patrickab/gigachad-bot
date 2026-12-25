@@ -62,7 +62,7 @@ Central branches (contract central-branch): the one home of the concept, its ter
 | [`cleanUpCentral`](fork.ts.md#interface-cleanUpCentral) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/fork.ts | `packages/agent-factory/src/central/central.ts:156` |
 | [`proveCentral`](proof.ts.md#interface-proveCentral) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:170` |
 | [`syncCentral`](sync.ts.md#interface-syncCentral) | re-export | ×4 | ×5 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:183` |
-| [`tipOf`](sync.ts.md#interface-tipOf) | re-export | ×4 | ×8 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:189` |
+| [`tipOf`](sync.ts.md#interface-tipOf) | re-export | ×4 | ×9 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:189` |
 | [`CentralSync`](#interface-CentralSync) | interface | ×3 | ×7 |  | `packages/agent-factory/src/central/central.ts:143-154` |
 | [`affectedFiles`](sync.ts.md#interface-affectedFiles) | re-export | ×3 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:179` |
 | [`changedFiles`](sync.ts.md#interface-changedFiles) | re-export | ×3 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:180` |
@@ -168,7 +168,7 @@ Defined in [`packages/agent-factory/src/central/sync.ts`](sync.ts.md#interface-s
 
 <a id="interface-tipOf"></a>
 
-**`tipOf`** · `packages/agent-factory/src/central/central.ts:189` · re-export · ×4 files · ×8 uses
+**`tipOf`** · `packages/agent-factory/src/central/central.ts:189` · re-export · ×4 files · ×9 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](sync.ts.md#interface-tipOf)
 

@@ -158,7 +158,7 @@ function firstLine(text: string): string {
   return text.split("\n")[0] as string;
 }
 
-/** The own files of `directoryAt`, each noted one with its latest note and that note's state at the directory's commit. */
+/** The own files of `directoryAt`, each noted one with the note that matches its content, else its newest, and that note's state at the directory's commit. */
 async function filesWithNotes(repositoryDir: string, directoryAt: DirectoryAt, store: StoreOptions): Promise<PageFile[]> {
   const filePaths = directoryAt.files.map((file) => file.path);
   const entries = await readEntries(repositoryDir, filePaths, {

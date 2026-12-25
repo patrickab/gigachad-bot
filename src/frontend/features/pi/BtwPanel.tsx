@@ -25,7 +25,7 @@ export interface BtwActions {
 function Exchange({ question, answer, streaming, error, fileLinks }: { question: string; answer: string; streaming: boolean; error?: string; fileLinks?: FileLinks }) {
   return (
     <div className="flex flex-col gap-1">
-      <p className="break-words text-ink-muted">{question}</p>
+      <div className="break-words text-ink-muted"><LaTeXMarkdown content={question} /></div>
       {answer && <LaTeXMarkdown content={answer} streaming={streaming} fileLinks={fileLinks} />}
       {error && <p role="status" className="text-danger">{error}</p>}
     </div>

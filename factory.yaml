@@ -33,6 +33,9 @@ hooks:
     - [uv, sync, --locked]
     - [flock, .git/packages.lock, npm, install, --prefix, src/frontend, --no-save, --ignore-scripts, --prefer-offline, --no-audit, --no-fund]
     - [flock, .git/packages.lock, bun, install, --frozen-lockfile]
+# A task may not change the hooks, gates and agent instructions that judge it. The list replaces the factory's default
+# (`.factory/**` alone), so it names both.
+protected: [factory.yaml, ".factory/**"]
 # After every coder turn, and on a session's worktree before it lands, only the quick checks (lint, types) of what the
 # change reaches. --fix first repairs what ruff and eslint can in the changed files, so a coder gets back only the rest.
 # --reuse skips a step that passed on the same files.

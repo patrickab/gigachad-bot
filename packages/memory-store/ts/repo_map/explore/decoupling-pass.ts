@@ -3,7 +3,7 @@
  * bypassed, starting from the coupling facts; their findings land in the run's exploration.
  *
  * - Consumes ./coupling.ts (the facts), ./recorded-jobs.ts (scouts that survive an abort), ./findings.ts (rules and form
- *   of a finding), populate's splitting and part files, and `addFindings` of memory-store/exploration
+ *   of a finding), the splitting and part files of ../scouting, and `addFindings` of memory-store/exploration
  * - Provides `exploreDecoupling` and `planDecoupling` to `repo-map populate`
  * - Invariants:
  *   - Which folders are examined is read from the scout log only: those of every settled decoupling scout without a failure
@@ -17,12 +17,12 @@ import { mkdir } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { addFindings } from "memory-store/exploration";
 import { readDirectories } from "../notes/snapshot.ts";
-import { isInScope } from "../populate/measure.ts";
-import { writeParts } from "../populate/pack.ts";
-import { lastJsonBlock, objectAt, REPORT_SHAPE_RULES } from "../populate/report-block.ts";
-import type { ScoutRequest } from "../populate/scout-rounds.ts";
-import { splitIntoGroups } from "../populate/split.ts";
-import type { SizedFile } from "../populate/types.ts";
+import { isInScope } from "../scouting/measure.ts";
+import { writeParts } from "../scouting/pack.ts";
+import { lastJsonBlock, objectAt, REPORT_SHAPE_RULES } from "../scouting/report-block.ts";
+import type { ScoutRequest } from "../scouting/scout-rounds.ts";
+import { splitIntoGroups } from "../scouting/split.ts";
+import type { SizedFile } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { readCouplingFacts, type CoChange, type CouplingFacts, type FolderImports, type InternalImport } from "./coupling.ts";
 import { FINDING_RULES, FINDINGS_FORM, findingsAt, MAP_RULES } from "./findings.ts";

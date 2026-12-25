@@ -4,6 +4,7 @@
  *   `scouts.get` and a waited `scouts.start` answer the whole report
  * - `wait` on either action is the same wait (`waitForScout`): one process holds it until the scout ended
  * - `scouts.start` finds the scout's caller, plan and wave overrides (`scoutCallerOf`, `wave/scout-caller.ts`) and hands them to `sendScout`
+ * - A scout starts no scout: its id is in `SCOUT_ID_ENV`, where the command line puts it for a scout on Pi (`cli.ts`)
  */
 import { arr, bool, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { action, namespace, primaryOf, repoPath } from "./action.ts";

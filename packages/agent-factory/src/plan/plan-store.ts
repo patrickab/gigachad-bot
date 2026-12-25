@@ -8,12 +8,13 @@
  *   `plan-startable.ts` first refuses a foreign store or branch): what lies there without a plan log is then the rest of
  *   a creation that was cut off, and is replaced
  */
-import { basename } from "node:path";
+import { basename, join } from "node:path";
 import type { Item } from "memory-store";
 import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
-import { appendPlanEvent, readPlanState } from "./plan-state.ts";
-import { checkedOutBranch, primaryCheckout } from "../base/git.ts";
+import { appendPlanEvent, readLandingIntent, readPlanState, type LandingIntent } from "./plan-state.ts";
+import { checkedOutBranch, isAncestor, primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
+import { factoryHome } from "../base/settings.ts";
 import { create } from "../base/store.ts";
 import { FactoryError } from "../base/util.ts";
 import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.ts";
@@ -217,11 +218,30 @@ export function lastEndedWave(waves: WaveFile[]): WaveFile | undefined {
   return waves.toSorted((first, second) => endedAt(first).localeCompare(endedAt(second))).at(-1);
 }
 
-/** Whether `plan` landed and none of `waves`, all of its store, was declared since, which would reopen it; false for a store without a plan. */
+/**
+ * The `waves` of `plan` its last landing does not cover: those declared after it read the plan's waves. A landing waits
+ * for all of the plan's waves to be final, so it covers each wave declared until then.
+ */
+export function newlyCoveredWaves({ landed }: PlanState, waves: readonly WaveFile[]): WaveFile[] {
+  if (landed === null) return [...waves];
+  const coveredUntil = landed.wavesReadAt ?? landed.at;
+  return waves.filter((wave) => wave.declaration.createdAt > coveredUntil);
+}
+
+/** Whether `plan` landed and its landing covers all of `waves`, all of its store (a later one reopens it); false for a store without a plan. */
 export function isLandedWith(plan: PlanState | null, waves: readonly WaveFile[]): boolean {
-  if (plan?.landed == null) return false;
-  const landedAt = plan.landed.at;
-  return waves.every((wave) => wave.declaration.createdAt <= landedAt);
+  return plan !== null && plan.landed !== null && newlyCoveredWaves(plan, waves).length === 0;
+}
+
+/** The lock a landing of the plan store holds: one at a time, across processes. */
+export const landingLockPath = (store: string) => join(factoryHome(), "locks", `plan-${store.replaceAll("/", "-")}`);
+
+/** The landing of `plan` that moved the target but did not end: it runs (`landingLockPath` is held) or was interrupted. */
+export async function unfinishedLanding({ plan, repo, target }: PlanState): Promise<LandingIntent | null> {
+  const intent = await readLandingIntent(plan);
+  if (intent === null) return null;
+  const hasTargetMoved = await isAncestor(runCommand, repo, intent.commit, `refs/heads/${target}`);
+  return hasTargetMoved ? intent : null;
 }
 
 /** `isLandedWith` for a caller that has not read the store's waves: it reads every wave record. */

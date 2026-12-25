@@ -35,7 +35,7 @@ A check of notes or of overviews first collects the agents an aborted run left o
 - [`packages/memory-store/ts/repo_map/`](../repo_map.md)
 - [`packages/memory-store/ts/repo_map/explore/`](explore.md)
 - [`packages/memory-store/ts/repo_map/notes/`](notes.md)
-- [`packages/memory-store/ts/repo_map/populate/`](populate.md)
+- [`packages/memory-store/ts/repo_map/scouting/`](scouting.md)
 
 ## Imported by
 
