@@ -4,7 +4,7 @@
  * - A verdict counts only when it fits the stored map (`refusalOf`); a refused page gets the engine's one retry, unless
  *   its source changed, since no retry could be accepted then
  * - With an `exploration` the scouts also report findings about the code; a report without that list is unusable then
- * - Consumes the scout engine (../populate/scout-rounds.ts), populate's measuring, splitting, packing and grouping,
+ * - Consumes the scout engine and the measuring, splitting, packing and grouping of ../scouting,
  *   ./records.ts (what was checked, which scouts are open), ./verdicts.ts (the report's block), and for findings
  *   ../explore/findings.ts (their rules and form) and `memory-store/exploration` (where they are stored)
  * - Provides `checkNotes`, `checkOverviews` and `planCheck` to `repo-map populate`
@@ -28,13 +28,13 @@ import { FINDING_RULES, FINDINGS_FORM } from "../explore/findings.ts";
 import { noteStates } from "../notes/read.ts";
 import { noteLines } from "../notes/render.ts";
 import { readDirectories } from "../notes/snapshot.ts";
-import { isInScope, measureTokens } from "../populate/measure.ts";
-import { depthOf, estimatedTokens, groupDirectories, readDirectoryViewTexts } from "../populate/overview-views.ts";
-import { writeGroupPack, writeParts } from "../populate/pack.ts";
-import { REPORT_SHAPE_RULES } from "../populate/report-block.ts";
-import { awaitScout, mapWithConcurrency, MAX_CONCURRENT_SCOUTS, runScoutJobs, type ScoutPass, type ScoutRequest } from "../populate/scout-rounds.ts";
-import { splitIntoGroups } from "../populate/split.ts";
-import type { ScoutRun } from "../populate/types.ts";
+import { isInScope, measureTokens } from "../scouting/measure.ts";
+import { depthOf, estimatedTokens, groupDirectories, readDirectoryViewTexts } from "../scouting/directory-views.ts";
+import { writeGroupPack, writeParts } from "../scouting/pack.ts";
+import { REPORT_SHAPE_RULES } from "../scouting/report-block.ts";
+import { awaitScout, mapWithConcurrency, MAX_CONCURRENT_SCOUTS, runScoutJobs, type ScoutPass, type ScoutRequest } from "../scouting/scout-rounds.ts";
+import { splitIntoGroups } from "../scouting/split.ts";
+import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { isChecked, readCheckLog, readPageStates, recordStartedCheck, settleCheck } from "./records.ts";
 import {

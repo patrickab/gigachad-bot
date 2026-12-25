@@ -1,23 +1,27 @@
 /**
- * The notes pass's scouts: packs each group, runs one scout per group through the scout engine, checks the group's
- * files through repo-map, and gives every group with missed files exactly one retry for those files, unless its scout
- * may still run.
+ * The notes pass's files and scouts: tells which files need a note, packs each group, runs one scout per group through
+ * the scout engine, checks the group's files through repo-map, and gives every group with missed files exactly one
+ * retry for those files, unless its scout may still run.
  *
- * - Consumes `runScoutJobs` of ./scout-rounds.ts (factory call, concurrency, rounds), `writeGroupPack` of ./pack.ts,
- *   `needsNote` of ./measure.ts and `noteStates` of repo-map
- * - Provides `populateGroups` and `scoutConcern`, used by populate; re-exports MAX_CONCURRENT_SCOUTS
+ * - Consumes `runScoutJobs` of ../scouting/scout-rounds.ts (factory call, concurrency, rounds), `writeGroupPack` of
+ *   ../scouting/pack.ts and `noteStates` of repo-map
+ * - Provides `populationCandidates`, `populateGroups` and `scoutConcern`, used by populate; re-exports MAX_CONCURRENT_SCOUTS
+ * - Candidates are the snapshot's files without a note or with a stale one (`needsNote`): a header comment makes a file
+ *   `current` but stores no content hash, so only a note gives a staleness check; state `check` alone is no candidate.
+ *   Under `--rewrite` every file of the snapshot is one, whatever its state. The snapshot already leaves out test files
+ *   and `.repomapignore` paths
  * - Invariants: those of the engine; a group's pack goes to `<workDirectory>/group-<index>`, its retry's to `-retry`
  * - A file is missed while it needs a note or its note still has the version named in `replacedNoteVersions`
  *   (`--rewrite`: a rewritten file is current before its scout runs, so its state alone cannot show a skipped file)
  */
 import { join } from "node:path";
 import { noteStates, type FileEntry } from "../index.ts";
-import { needsNote } from "./measure.ts";
-import { writeGroupPack } from "./pack.ts";
-import { runScoutJobs, type ScoutPass } from "./scout-rounds.ts";
-import type { Group, GroupOutcome, GroupPack } from "./types.ts";
+import { writeGroupPack } from "../scouting/pack.ts";
+import { runScoutJobs, type ScoutPass } from "../scouting/scout-rounds.ts";
+import type { Group, GroupPack } from "../scouting/types.ts";
+import type { GroupOutcome } from "./types.ts";
 
-export { MAX_CONCURRENT_SCOUTS } from "./scout-rounds.ts";
+export { MAX_CONCURRENT_SCOUTS } from "../scouting/scout-rounds.ts";
 
 export interface FanOutOptions {
   repositoryDir: string;
@@ -26,6 +30,17 @@ export interface FanOutOptions {
   factoryCommand: string;
   /** path -> the note version a scout must replace; empty without `--rewrite`. */
   replacedNoteVersions: ReadonlyMap<string, string>;
+}
+
+/** Whether `file` lacks a note or its note is stale. */
+function needsNote(file: FileEntry): boolean {
+  return file.note === null || file.status.state === "stale";
+}
+
+/** Paths of the snapshot's files that need a note, or with isRewrite of all its files, sorted by code unit. */
+export function populationCandidates(files: readonly FileEntry[], isRewrite: boolean): string[] {
+  const candidates = isRewrite ? files : files.filter(needsNote);
+  return candidates.map((file) => file.path).sort();
 }
 
 /** Packs every group, runs one scout per group, checks, retries once per group with missed files, checks again. Outcomes in group order. */

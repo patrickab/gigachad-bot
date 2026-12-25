@@ -9,7 +9,7 @@ from pathlib import Path
 import subprocess
 from typing import Literal
 
-from lib.git import GitError, git_ok, git_text, repository_top, run_git
+from lib.git import GitError, git_text, repository_top, run_git
 
 MAX_DIFF_BYTES = 1_000_000
 
@@ -132,7 +132,7 @@ def file_patch(directory: Path, relative_path: str) -> tuple[ChangeStatus, str] 
     if change is None:
         return None
     target = directory / relative_path
-    if change.status == "untracked" or (change.status == "added" and not _has_head(directory)):
+    if change.status == "untracked" or (change.status == "added" and not head_commit(directory)):
         content = _read_text_candidate(target)
         if content is None:
             return None
@@ -147,13 +147,21 @@ def file_patch(directory: Path, relative_path: str) -> tuple[ChangeStatus, str] 
     return change.status, patch
 
 
-def file_stamp(directory: Path, relative_path: str) -> str:
-    """Modification fingerprint of a working file, empty when it is gone, lets clients spot content edits."""
+def head_commit(directory: Path) -> str:
+    """Commit id of HEAD, empty when the repository has no commit yet."""
+    try:
+        return git_text(directory, "rev-parse", "--verify", "HEAD").strip()
+    except GitError:
+        return ""
+
+
+def file_stamp(directory: Path, relative_path: str, head: str) -> str:
+    """Fingerprint of a file's patch against the commit *head*, lets clients spot content edits and a moved HEAD."""
     try:
         stat = (directory / relative_path).stat()
     except OSError:
-        return ""
-    return f"{stat.st_mtime_ns}-{stat.st_size}"
+        return head
+    return f"{head}-{stat.st_mtime_ns}-{stat.st_size}"
 
 
 def _parse_numstat(output: str) -> dict[str, tuple[int, int]]:
@@ -183,25 +191,23 @@ def _added_line_count(target: Path) -> tuple[int, int] | None:
     return content.count(b"\n") + (0 if not content or content.endswith(b"\n") else 1), 0
 
 
-def line_counts(directory: Path, files: list[ChangedFile]) -> dict[str, tuple[int, int]]:
-    """``{path: (added, removed)}`` of *files* against HEAD, one git call for all tracked files."""
-    has_head = _has_head(directory)
+def line_counts(directory: Path, files: list[ChangedFile], head: str) -> dict[str, tuple[int, int]]:
+    """``{path: (added, removed)}`` of *files* against HEAD, one git call for all tracked files.
+
+    *head* is the directory's `head_commit`, empty before the first commit.
+    """
     tracked: dict[str, tuple[int, int]] = {}
-    if has_head:
+    if head:
         with contextlib.suppress(GitError):
             output = git_text(directory, "diff", "--numstat", "-z", "--no-color", "--no-ext-diff", "--relative", "HEAD")
             tracked = _parse_numstat(output)
     counts: dict[str, tuple[int, int]] = {}
     for file in files:
-        is_new = file.status == "untracked" or (file.status == "added" and not has_head)
+        is_new = file.status == "untracked" or (file.status == "added" and not head)
         count = _added_line_count(directory / file.path) if is_new else tracked.get(file.path)
         if count is not None:
             counts[file.path] = count
     return counts
-
-
-def _has_head(directory: Path) -> bool:
-    return git_ok(directory, "rev-parse", "--verify", "HEAD")
 
 
 class UnsupportedDiffContent(ValueError):

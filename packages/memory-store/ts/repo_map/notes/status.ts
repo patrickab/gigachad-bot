@@ -18,7 +18,7 @@ export interface FileFacts {
 }
 
 /**
- * The state of a file from the baseline of its latest note (null: no note).
+ * The state of a file from the baseline of the note its read shows (null: no note).
  *
  * `contentHashes` maps each path of the baseline's and the current imports that has content now to its hash.
  */

@@ -1,10 +1,13 @@
+<<<<<<< feb2118f50971e32874fe0e4e8718a48d1da6d8b
 """Chat attachments: uploads with their parsed-markdown sidecars, mounted files and project PDFs as live references.
+=======
+"""Chat attachments: uploads, parsed to markdown on demand, and mounted files attached as live references.
+>>>>>>> 1f9ff38d479df0eb60b956172e033ec0d9079f48
 
 PDFs also go into the shared library (``attachment_materialize``), which caches their MinerU markdown.
 """
 
 import asyncio
-import hashlib
 import logging
 from pathlib import Path, PurePosixPath
 import tempfile
@@ -42,7 +45,7 @@ class AttachResult(BaseModel):
     path: str | None = None
     content: str | None = None
     parsedMd: str | None = None
-    # Set by file-root attaches only: the PDF has no markdown because its extraction failed recently
+    # The PDF has no markdown because its extraction failed, for a file-root attach recently
     extractionFailed: bool = False
 
 
@@ -118,12 +121,6 @@ def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult:
     return result
 
 
-def _sidecar_key(key: str) -> str:
-    """Parsed-markdown sibling of an attachment: ``a/foo.pdf`` -> ``a/foo.md``, as on disk."""
-    path = PurePosixPath(key)
-    return str(path.with_name(f"{path.stem}.md"))
-
-
 # A free name is found by listing the taken ones: uploads sent together must not find the same one
 _STORE_LOCK = threading.Lock()
 
@@ -180,11 +177,6 @@ class ChatUploads:
         else:
             name = self._free_name(filename)
         kind = kind_of(name, mime)
-        replaced = self._assets.stat(self._key(name)) if kind == "pdf" else None
-        # A replaced upload's text belongs to the old file, and goes first so a failed upload can be repeated.
-        # Without one, `<stem>.md` is a file of the user's own.
-        if replaced is not None and replaced.sha256 != hashlib.sha256(content).hexdigest():
-            self._assets.delete(_sidecar_key(self._key(name)))
         self._assets.write("upload", self._key(name), content, mime=mime)
         result = AttachResult(name=name, mime=mime)
         if kind == "text":
@@ -209,7 +201,7 @@ class ChatUploads:
         return results
 
     async def _parse_one(self, filename: str, work: Path) -> AttachResult:
-        """One upload with its markdown: a PDF's (cached or freshly extracted, stored as sidecar), a text file's content.
+        """One upload with its markdown: a PDF's (cached or freshly extracted), a text file's content.
 
         Store and file work runs in a worker thread, before and after the MinerU await.
         """
@@ -220,7 +212,7 @@ class ChatUploads:
             md_path, images_dir = await parse_pdf(read, work / "mineru")
         except Exception:
             log.exception("MinerU parse failed for %s", filename)
-            return AttachResult(name=filename, mime=mime_for(filename))
+            return AttachResult(name=filename, mime=mime_for(filename), extractionFailed=True)
         return await asyncio.to_thread(self._store_parsed, filename, read, md_path, images_dir)
 
     def _read_parsed(self, filename: str, work: Path) -> AttachResult | Path:
@@ -239,7 +231,7 @@ class ChatUploads:
         if is_library_pdf(self._assets, filename, content):
             parsed_md = materialize(filename, asset.sha256, self._assets, enqueue_on_miss=False)
         if parsed_md is not None:
-            return self._with_sidecar(filename, parsed_md)
+            return AttachResult(name=filename, mime=mime, parsedMd=parsed_md)
         pdf_path = work / Path(filename).name
         pdf_path.write_bytes(content)
         return pdf_path
@@ -247,16 +239,9 @@ class ChatUploads:
     def _store_parsed(self, filename: str, pdf_path: Path, md_path: Path, images_dir: Path) -> AttachResult:
         if is_library_pdf(self._assets, filename, pdf_path.read_bytes()):
             store_library_output(self._assets, pdf_path.stem, md_path, images_dir)
-        return self._with_sidecar(filename, md_path.read_text(encoding="utf-8"))
+        return AttachResult(name=filename, mime=mime_for(filename), parsedMd=md_path.read_text(encoding="utf-8"))
 
-    def _with_sidecar(self, filename: str, parsed_md: str) -> AttachResult:
-        """*filename* with its *parsed_md*, stored as the upload's markdown sidecar."""
-        self._assets.write("upload", _sidecar_key(self._key(filename)), parsed_md.encode("utf-8"), mime="text/markdown")
-        return AttachResult(name=filename, mime=mime_for(filename), parsedMd=parsed_md)
-
-    def stored_keys(self, filename: str) -> list[str]:
-        """Keys of an upload and its markdown sidecar, which deleting the upload removes. Empty when there is no such upload."""
+    def stored_key(self, filename: str) -> str | None:
+        """The storage key of an upload, `None` when there is no such upload."""
         key = self._key(filename)
-        if not any(asset.logical_path == key for asset in self._assets.list(key)):
-            return []
-        return [key, _sidecar_key(key)]
+        return key if self._assets.stat(key) else None

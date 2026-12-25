@@ -1,6 +1,7 @@
+from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 import pytest
 
 from backend import identity
@@ -34,8 +35,6 @@ def test_host_access_needs_the_granted_capability_except_for_the_local_dev_login
         pytest.param("POST", {"Origin": "http://127.0.0.1:8100", "Sec-Fetch-Site": "same-origin"}, 200, id="preview-behind-its-gate"),
         pytest.param("GET", {"Origin": "tauri://localhost", "Sec-Fetch-Site": "cross-site"}, 200, id="desktop-app"),
         pytest.param("GET", {"Sec-Fetch-Site": "same-origin"}, 200, id="read-of-the-tailnet-page"),
-        pytest.param("POST", {"Origin": "https://evil.example"}, 403, id="foreign-page"),
-        pytest.param("GET", {"Origin": "https://evil.example"}, 403, id="foreign-read"),
         pytest.param("POST", {"Sec-Fetch-Site": "cross-site"}, 403, id="foreign-change-without-origin"),
         pytest.param("GET", {"Sec-Fetch-Site": "same-site"}, 403, id="page-of-a-sibling-origin"),
     ],
@@ -53,6 +52,38 @@ def test_postgres_identity_requires_tailscale_login(postgres_identity):
         identity.get_request_identity(tailscale_login=None, capabilities_header=None, device_id=str(uuid4()))
 
     assert exc.value.status_code == 401
+
+
+LOCAL_HOSTS = ["localhost", "localhost:8001", "127.0.0.1:8100", "[::1]:8001"]
+FOREIGN_HOSTS = ["evil.example:8001", "localhost.evil.example", "192.168.1.5:8001", "[", ""]
+
+
+@pytest.fixture
+def host_client(monkeypatch):
+    """A client of a route that answers its login, on a development backend with the development login `me`."""
+    monkeypatch.setenv("GIGACHAD_ENV", "development")
+    monkeypatch.setenv("GIGACHAD_DEV_USER", "me")
+    monkeypatch.setattr(identity, "get_postgres_pool", lambda: None)
+    monkeypatch.setattr(identity, "resolve_user", lambda *_args: uuid4())
+    router = APIRouter()
+
+    @router.get("/login")
+    def get_login(signed_in: Annotated[identity.RequestIdentity, Depends(identity.get_request_identity)]) -> str:
+        return signed_in.login
+
+    return route_client(router)
+
+
+@pytest.mark.parametrize(("host", "status"), [*((host, 200) for host in LOCAL_HOSTS), *((host, 401) for host in FOREIGN_HOSTS)])
+def test_the_development_login_is_given_to_localhost_hosts_only(host_client, host, status):
+    assert host_client.get("/login", headers={"Host": host}).status_code == status
+
+
+@pytest.mark.parametrize("host", ["localhost:8001", "gigachad.tail.ts.net:8447"])
+def test_a_tailscale_login_works_on_any_host(host_client, host):
+    answer = host_client.get("/login", headers={"Host": host, "Tailscale-User-Login": "alice@example.test"})
+
+    assert answer.json() == "alice@example.test"
 
 
 def test_postgres_identity_requires_uuid_device_id(postgres_identity):

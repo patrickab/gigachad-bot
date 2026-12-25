@@ -66,6 +66,16 @@ def test_a_live_worktree_diffs_its_snapshot_and_stays_untouched(task, worktree):
     assert (_git(worktree, "status", "--porcelain"), index.read_bytes()) == (status, index_bytes)
 
 
+def test_the_patch_names_an_umlaut_file_by_the_path_of_the_file_list(task, worktree):
+    (worktree / "für.md").write_text("x\n")
+
+    diff = task_diff(task)
+
+    assert "für.md" in {file.path for file in diff.files}
+    assert "diff --git a/für.md b/für.md" in diff.diff.splitlines()
+    assert "+++ b/für.md" in diff.diff.splitlines()
+
+
 def test_a_folder_holding_another_branch_diffs_the_task_branch(task, worktree):
     _git(worktree, "switch", "-q", "-c", "other")
     _commit(worktree, "other", {"other.txt": "x\n"})

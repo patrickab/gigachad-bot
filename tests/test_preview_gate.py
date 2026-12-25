@@ -16,10 +16,19 @@ from lib.addresses import address, tailnet_port
 
 OWNER = "owner@example.com"
 GRANTED = f'{{"{HOST_CAPABILITY}":[{{}}]}}'
+MACHINE_FILE = "name: gigachad-backend\ntailnet: tail.ts.net\n"
 HOST = f"gigachad-backend.tail.ts.net:{tailnet_port('previewGate')}"
 GATE_PORT = address("shared", "previewGate").port
 BACKEND = address("development", "backend")
 TAILNET = {"host": HOST, "origin": f"https://{HOST}", "tailscale-user-login": OWNER, "tailscale-app-capabilities": GRANTED}
+
+
+@pytest.fixture(autouse=True)
+def machine_file(tmp_path, monkeypatch) -> None:
+    """A machine whose Tailscale name is the host of `HOST`."""
+    path = tmp_path / "machine.yaml"
+    path.write_text(MACHINE_FILE)
+    monkeypatch.setenv("GIGACHAD_MACHINE_FILE", str(path))
 
 
 class _StreamedBody(httpx.AsyncByteStream):
@@ -56,6 +65,21 @@ def test_refuses_tailnet_requests_without_a_host_login(upstream, dropped):
     assert upstream == []
 
 
+@pytest.mark.parametrize(
+    ("host", "status"),
+    [
+        (HOST, 200), (f"127.0.0.1:{GATE_PORT}", 200), (f"localhost:{GATE_PORT}", 200),
+        (f"evil.example:{GATE_PORT}", 403), ("other.tail.ts.net", 403),
+    ],
+)  # fmt: skip
+def test_only_known_hosts_reach_a_preview(upstream, host, status):
+    # A DNS rebinding page is same-origin with the name it was opened at and can forge both identity headers
+    response = _request("GET", "/preview/8101/", TAILNET | {"host": host, "origin": f"https://{host}"})
+
+    assert response.status_code == status
+    assert len(upstream) == (status == 200)
+
+
 def test_lets_the_local_dev_login_through_without_tailnet_headers(upstream, monkeypatch):
     monkeypatch.setenv("GIGACHAD_ENV", "development")
     monkeypatch.setenv("GIGACHAD_DEV_USER", "dev")
@@ -63,6 +87,9 @@ def test_lets_the_local_dev_login_through_without_tailnet_headers(upstream, monk
     assert _request("GET", "/preview/8101/", {"host": f"127.0.0.1:{GATE_PORT}"}).status_code == 200
     # DNS rebinding: a foreign name that resolves to loopback.
     assert _request("GET", "/preview/8101/", {"host": f"evil.example:{GATE_PORT}"}).status_code == 403
+
+    monkeypatch.setenv("GIGACHAD_DEV_USER", "")
+    assert _request("GET", "/preview/8101/", {"host": f"127.0.0.1:{GATE_PORT}"}).status_code == 403
 
 
 @pytest.mark.parametrize(
@@ -174,6 +201,28 @@ def test_refuses_websockets_without_a_host_login(echo_preview):
         pass
 
     assert refused.value.code == 1008
+
+
+def test_refuses_websockets_of_an_unknown_host_without_contacting_the_preview(echo_preview, monkeypatch):
+    contacted: list[str] = []
+
+    async def record(url: str, **_options: object) -> None:
+        contacted.append(url)
+        raise OSError
+
+    monkeypatch.setattr(preview_gate, "connect", record)
+    host = f"evil.example:{GATE_PORT}"
+    with (
+        TestClient(preview_gate.app) as client,
+        pytest.raises(WebSocketDisconnect) as refused,
+        client.websocket_connect(
+            f"/preview-api/{echo_preview}/api/terminal/session", headers=TAILNET | {"host": host, "origin": f"http://{host}"}
+        ),
+    ):
+        pass
+
+    assert refused.value.code == 1008
+    assert contacted == []
 
 
 @pytest.mark.parametrize("origin", ["https://evil.example", "null", None])

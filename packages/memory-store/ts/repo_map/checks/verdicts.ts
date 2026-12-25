@@ -5,11 +5,11 @@
  * - Refuses the whole block at its first fault, with an error naming the place, so nothing half read is recorded
  * - The block names the root overview "."; it is answered as "", the map's own path for it
  * - `findings` is null for a block without that list: whether one is required depends on the run, so the caller decides
- * - Consumes the shapes of ts/checks/types.ts, the block's readers of ts/populate/report-block.ts and the findings'
+ * - Consumes the shapes of ts/checks/types.ts, the block's readers of ts/scouting/report-block.ts and the findings'
  *   reader of ts/explore/findings.ts; provides `parseVerdicts` to the check pass
  */
 import { findingsAt } from "../explore/findings.ts";
-import { choiceAt, lastJsonBlock, listAt, objectAt, textAt, wrongValue } from "../populate/report-block.ts";
+import { choiceAt, lastJsonBlock, listAt, objectAt, textAt, wrongValue } from "../scouting/report-block.ts";
 import { ERROR_KINDS, type ErrorKind, type PageVerdict, type SourceLine, type Verdicts, type WrongDocumentation } from "./types.ts";
 
 const ROOT_IN_REPORT = ".";

@@ -12,13 +12,14 @@ Provides:
 - The lock that whoever checks a task's state and then starts a runner on it or removes it must hold; a message to a live runner goes to its inbox without it
 - The rules for tags, which group tasks by path-like prefixes
 - Reading only the records of known task ids, and finding a task by its id or unique prefix without parsing the others
+- A task's start command from either stored form: the record's own field, else the file `<id>.start` beside it; with neither, or only empty ones, an error that names the task and the file
 
 Invariants:
 - A spawned runner holds the task's lock until it exits
 - The id in a record must match its file name, and only UUID-shaped ids are read, so an id never holds a path separator
 
 State:
-- `<factoryHome>/tasks/` holds `<id>.json`, `<id>.log` for the runner's output and `<id>.lock`
+- `<factoryHome>/tasks/` holds `<id>.json`, `<id>.log` for the runner's output and `<id>.lock`; an `<id>.start` there is read but not written or removed by this file
 
 Facts:
 - Listing skips invalid records silently, while reading one by id throws

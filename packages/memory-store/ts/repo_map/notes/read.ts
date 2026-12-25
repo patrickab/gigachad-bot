@@ -17,6 +17,8 @@
  *   analyses give the interface rows, so the rows read and parse nothing more
  * - Parse cache: an analysis gets the directory of the store the read resolved; `readCurrentBaselines` resolves none
  *   and gets it from its caller, without one it neither reads nor writes a cache
+ * - A noted file shows the version `notesForContents` of ts/notes/versions.ts chooses for its content in the read's tree,
+ *   so a note written for another worktree's content does not make it stale here
  * - Carry-over: a file without own note whose content hash equals the latest baseline content of exactly one orphan
  *   note (stored under a path that is no file of the tree) shows that note, state current, `carriedFrom` its path;
  *   decided per file by content only, so every read gives the same entry
@@ -59,7 +61,7 @@ import type {
   NotesReadOptions,
   SnapshotDiagnostics,
 } from "./types.ts";
-import { latestNotes, noteVersions, orphanNotes, type NoteBaseline, type StoredNote } from "./versions.ts";
+import { noteVersions, notesForContents, orphanNotes, versionsOfNotes, type NoteBaseline, type StoredNote } from "./versions.ts";
 
 /** `tree`: the module tree of the read's tree (working tree, or `commit`) when the caller already read it. */
 export type TreeReadOptions = NotesReadOptions & { tree?: ModuleTree };
@@ -410,17 +412,19 @@ function headerCommentOf(read: TreeRead, path: string): string | null {
 /**
  * The entries of `paths` (files of the tree, sorted).
  *
- * - Read whole: the files analysed, then those hashed: noted files, the imports of noted files,
- *   and every file without own note when an orphan note may be carried; the rest only up to HEADER_READ_BYTES
+ * - Read whole: the files analysed, then those hashed: noted files and every file without own note when an orphan note
+ *   may be carried, then the imports of noted files, known once their note is chosen; the rest only up to HEADER_READ_BYTES
  */
 async function entriesOf(read: TreeRead, store: ResolvedStore, paths: readonly string[]): Promise<FileEntry[]> {
-  const notes = await latestNotes(store, paths);
-  const unnotedPaths = paths.filter((path) => !notes.has(path));
+  const versionsByPath = await versionsOfNotes(store, paths);
+  const unnotedPaths = paths.filter((path) => !versionsByPath.has(path));
   const orphans = await orphansFor(read, store, unnotedPaths);
   const importsByPath = await analyseImports(read, paths, store.directory);
-  const importsOfNoted = importsOfNotedFiles(notes, importsByPath);
   const carryCandidates = orphans.length === 0 ? [] : unnotedPaths;
-  await loadContents(read, [...notes.keys(), ...importsOfNoted, ...carryCandidates]);
+  await loadContents(read, [...versionsByPath.keys(), ...carryCandidates]);
+  const notes = notesForContents(versionsByPath, (path) => contentHashOf(read, path));
+  const importsOfNoted = importsOfNotedFiles(notes, importsByPath);
+  await loadContents(read, importsOfNoted);
   await loadHeads(read, paths);
 
   const carried = carriedNotesOf(read, orphans, carryCandidates);

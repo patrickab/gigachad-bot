@@ -7,8 +7,8 @@
  * - Consumes: a connected Pi `Engine` (`connectPi`), the threads store (`threadsStore.ts`), written only by `rename`
  * - Provides: `PiThreadsEngine`, the bridge's default connection (`index.ts`)
  *
- * Thread directory, read from the store on first use; the bridge builds a new engine when it reconnects, which reads
- * the store again, so a change to the store shows after a reconnect or restart:
+ * Thread directory, read from the store on first use and kept once it was read whole, so a later change to the store shows
+ * after a reconnect or restart (the bridge builds a new engine when it reconnects):
  * - A moved thread is served by its Pi session under its old id everywhere a session id appears, with the stored
  *   title until it is renamed; its summary keeps Pi's `harnessSessionId`, which is the Pi session id (how a caller learns it). The Pi
  *   session is never listed under its own id as well; once Pi no longer has it, calls answer Pi's `not_found`
@@ -18,10 +18,11 @@
  * - Every other Pi session is served under its own id
  *
  * Failures:
- * - Moved threads unreadable: every call rejects `unavailable` (ids cannot be told apart); the next call reads again
+ * - Moved threads unreadable: every call rejects `unavailable` (ids cannot be told apart)
  * - Frozen threads unreadable: `list`, `search` and `harnesses` answer Pi's part; an id Pi does not know rejects the
  *   store's `unavailable`. While the frozen index is missing, every call on a Pi-native thread costs one extra
  *   `getSession` (`requirePiSession`), `send` and `events` included
+ * - Either way the next call reads the store again; the same frozen failure is logged once, not per call
  *
  * Invariants:
  * - The store is only read, but for `rename`: it blanks a moved thread's stored title, so Pi's name shows from then on
@@ -78,20 +79,24 @@ type EventScope = Parameters<Engine["events"]>[0];
 type ThreadDirectory = {
   piSessionOfThread: ReadonlyMap<string, SessionId>;
   threadOfPiSession: ReadonlyMap<string, SessionId>;
-  movedTitles: Map<string, string>;
+  /** The engine's own titles, shared by every directory it loads. */
+  movedTitles: ReadonlyMap<string, string>;
   frozenThreads: ReadonlyMap<string, SessionSummary>;
   frozenHarnesses: FrozenHarness[];
   /** Why the frozen threads could not be read; undefined while they can. */
   frozenFailure: EngineError | undefined;
 };
 
-type Route = { engine: "pi"; session: SessionId } | { engine: "frozen"; thread: SessionSummary };
+type Route = { engine: "pi"; session: SessionId; directory: ThreadDirectory } | { engine: "frozen"; thread: SessionSummary };
 
 export class PiThreadsEngine implements Engine {
   readonly capabilities: ReadonlySet<Capability>;
   private readonly pi: Engine;
   private readonly store: ThreadsStore;
+  /** Kept across directory loads, so a rename also reaches event streams opened with an earlier directory. */
+  private readonly movedTitles = new Map<string, string>();
   private directoryLoad: Promise<ThreadDirectory> | undefined;
+  private loggedFrozenFailure: string | undefined;
 
   constructor(options: PiThreadsOptions) {
     this.pi = options.pi;
@@ -166,17 +171,17 @@ export class PiThreadsEngine implements Engine {
 
   /** A moved thread loses its stored title, which would hide the name Pi records. */
   rename(id: SessionId, title: string): Promise<void> {
-    return this.onPi(id, async (session, { movedTitles }) => {
-      const storedTitle = movedTitles.get(id);
+    return this.onPi(id, async (session) => {
+      const storedTitle = this.movedTitles.get(id);
       if (!storedTitle) return this.pi.rename(session, title);
       // Before Pi renames: the event it sends is mapped with this title
-      movedTitles.set(id, "");
+      this.movedTitles.set(id, "");
       try {
         await this.pi.rename(session, title);
         await this.store.recordMovedThread(id, { piSession: session, title: "" });
       } catch (error) {
         // Also when only the store failed: a retry then blanks it again
-        movedTitles.set(id, storedTitle);
+        this.movedTitles.set(id, storedTitle);
         throw error;
       }
     });
@@ -329,26 +334,38 @@ export class PiThreadsEngine implements Engine {
     return (await this.route(id)).engine === "frozen";
   }
 
-  /** The thread directory, loaded once; a failed load is tried again on the next call. */
+  /** The thread directory, loaded once; one that failed, wholly or for the frozen threads, is loaded again on the next call. */
   private directory(): Promise<ThreadDirectory> {
     if (this.directoryLoad !== undefined) return this.directoryLoad;
-    const load = loadDirectory(this.store);
+    const load = loadDirectory(this.store, this.movedTitles);
     this.directoryLoad = load;
-    load.catch(() => {
-      if (this.directoryLoad === load) this.directoryLoad = undefined;
-    });
+    const forgetLoad = () => {
+      this.directoryLoad = undefined;
+    };
+    load.then(({ frozenFailure }) => {
+      if (frozenFailure === undefined) return;
+      forgetLoad();
+      this.logFrozenFailure(frozenFailure);
+    }, forgetLoad);
     return load;
+  }
+
+  /** Log why the frozen threads are left out, once per reason: every call reads them again while they fail. */
+  private logFrozenFailure({ message }: EngineError): void {
+    if (message === this.loggedFrozenFailure) return;
+    this.loggedFrozenFailure = message;
+    console.warn(`genai-host: serving Pi's threads without the frozen ones: ${message}`);
   }
 
   /** Where `id` is served; with the frozen threads unreadable, an id Pi does not know rejects their `unavailable`. */
   private async route(id: SessionId): Promise<Route> {
     const directory = await this.directory();
     const piSession = directory.piSessionOfThread.get(id);
-    if (piSession !== undefined) return { engine: "pi", session: piSession };
+    if (piSession !== undefined) return { engine: "pi", session: piSession, directory };
     const frozenThread = directory.frozenThreads.get(id);
     if (frozenThread !== undefined) return { engine: "frozen", thread: frozenThread };
     if (directory.frozenFailure !== undefined) await this.requirePiSession(id, directory.frozenFailure);
-    return { engine: "pi", session: id };
+    return { engine: "pi", session: id, directory };
   }
 
   private async requirePiSession(id: SessionId, frozenFailure: EngineError): Promise<void> {
@@ -367,33 +384,36 @@ export class PiThreadsEngine implements Engine {
   ): Promise<Result> {
     const route = await this.route(id);
     if (route.engine === "frozen") return onFrozen(route.thread);
-    return onPi(route.session, await this.directory());
+    return onPi(route.session, route.directory);
   }
 
   /** Any other call: Pi's session of the thread; a frozen thread rejects `unsupported`. */
   private async onPi<Result>(id: SessionId, operation: (session: SessionId, directory: ThreadDirectory) => Promise<Result>): Promise<Result> {
     const route = await this.route(id);
     if (route.engine === "frozen") throw readOnlyError(route.thread);
-    return operation(route.session, await this.directory());
+    return operation(route.session, route.directory);
   }
 }
 
-/** The directory from the store; the frozen threads failing `unavailable` leaves them out and keeps the reason. */
-async function loadDirectory(store: ThreadsStore): Promise<ThreadDirectory> {
+/**
+ * The directory from the store; the frozen threads failing `unavailable` leaves them out and keeps the reason.
+ * Adds the titles `movedTitles` lacks; one it holds stays, as a rename under way is not in the store yet.
+ */
+async function loadDirectory(store: ThreadsStore, movedTitles: Map<string, string>): Promise<ThreadDirectory> {
   const movedThreads = Object.entries(await store.movedThreads());
+  for (const [thread, { title }] of movedThreads) if (!movedTitles.has(thread)) movedTitles.set(thread, title);
   let frozenIndex: FrozenIndex = { harnesses: [], threads: [] };
   let frozenFailure: EngineError | undefined;
   try {
     frozenIndex = await store.frozenIndex();
   } catch (error) {
     if (!(error instanceof EngineError) || error.code !== "unavailable") throw error;
-    console.warn(`genai-host: serving Pi's threads without the frozen ones: ${error.message}`);
     frozenFailure = error;
   }
   return {
     piSessionOfThread: new Map(movedThreads.map(([thread, moved]) => [thread, moved.piSession])),
     threadOfPiSession: new Map(movedThreads.map(([thread, moved]) => [moved.piSession, thread as SessionId])),
-    movedTitles: new Map(movedThreads.map(([thread, moved]) => [thread, moved.title])),
+    movedTitles,
     frozenThreads: new Map(frozenIndex.threads.map((thread) => [thread.id, frozenSummary(thread)])),
     frozenHarnesses: frozenIndex.harnesses,
     frozenFailure,

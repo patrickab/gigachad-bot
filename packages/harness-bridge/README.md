@@ -553,6 +553,7 @@ const engine = await connectPi({
 | `stateDir` | `<agentDir>/harness-bridge` | The service's own state: event log, session setups, catalogue index, running turns, `service.log`. Never inside `<agentDir>/sessions` |
 | `piCommand` | `["pi"]` | The argv that runs Pi, without Pi's own arguments |
 | `runningServiceOnly` | none: start and replace | `{ waitMs }`: this client never starts or replaces the service, neither now nor at a reconnect. While none runs, connecting and calls wait up to `waitMs` for one another process starts |
+| `replaceOutdatedSources` | `false` | Replaces an idle service started from other sources than this process, as long as this process's sources are still those on disk (see "Replacement" below). Set it in one client per state dir only: clients of different checkouts would replace each other's service in turns. Connect with it right at the process's start, when its own sources are recorded. Without effect beside `runningServiceOnly` |
 
 - Rejects `invalid_input` for an agent dir that is no directory, a state dir inside `<agentDir>/sessions`, an empty `piCommand`, or a running service of that state dir that serves another agent dir
 - Rejects `unavailable` when the service cannot be reached or started, or with `runningServiceOnly` when none came up within `waitMs`
@@ -560,11 +561,18 @@ const engine = await connectPi({
 **The service**
 - One long-lived process per state dir: it owns the Pi processes, one writer lock per session and the durable event log; clients talk to it over a unix socket (`<stateDir>/service.sock`, or `/tmp/harness-bridge-pi-<hash of the state dir>.sock` when that path is too long for a socket)
 - `connectPi` connects to the running service, or starts it detached with the client's own runtime (`process.execPath`); its output goes to `<stateDir>/service.log`
+- Exactly one serves a state dir, however many start at once: it holds a lock the kernel frees when its process dies (an abstract unix socket, so Linux only, and seen only within one network namespace), from its start until its shutdown is complete. The others exit at once
+- A client that needs a service while the previous one shuts down starts one again until it serves, for up to 15 s. A shutdown that hangs therefore blocks the state dir until its process is ended
 - Who starts it: it lives in the cgroup of the process that started it, and a systemd unit with `KillMode=control-group` ends it with that process. A consumer that restarts this way connects with `runningServiceOnly` and leaves the start to a long-lived process. In gigachad-bot that is the keeper `genai-host/src/engine/piService.ts`; genai-host itself only uses a running service
 - It outlives the client: `close()` closes this connection only; the service, its Pi processes and their turns keep running
 - It keeps the environment and `piCommand` of the client that started it: a later client's `piCommand` does not change a running service
 - Two consumers on one state dir see the same sessions and events
 - Replacement: a client that meets an older service (a lower protocol version, or a method missing that the client serves) asks it to stop and starts its own. A service with a running turn refuses and stays in use until it is idle (see "Limits"). A client with `runningServiceOnly` uses the older service as it is; the methods that service lacks reject `outdated`
+- Replacement after a code change: neither the protocol version nor the methods show a change inside the service, so without `replaceOutdatedSources` it keeps running the old code
+  - The service reports a fingerprint of the sources it was started from: this package's `src` and its extra service modules, not the installed packages
+  - A client with the option compares it, instead of version and methods, with the fingerprint of its own process; a differing or missing one counts as older
+  - A client whose own sources changed on disk replaces nothing and uses the running service on: during an update the tree may be incomplete or lack packages. So restart that client once the update is complete, packages included; it still starts a service when none runs
+  - It compares when it connects, so a busy service is replaced by a later connect, once idle
 - Pi processes: one per session while it works; an idle one is closed 30 minutes after it started or its last turn ended (Pi's cache warming window: Pi warms an idle session's prompt cache only in its living process), and at once by `setAgent`. The next turn starts a new one from the session file, with the session's current setup, extensions, settings and context files
 
 **Durability**

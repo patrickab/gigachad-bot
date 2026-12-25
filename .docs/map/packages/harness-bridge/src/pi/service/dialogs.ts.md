@@ -55,7 +55,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DIALOG_METHODS`](#interface-DIALOG_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operations of the same name; inputs `{ id }` and `{ requestId, answer }`. | `packages/harness-bridge/src/pi/service/dialogs.ts:43-46` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/dialogs.ts:83` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/dialogs.ts:82` |
 
 <a id="interface-DIALOG_METHODS"></a>
 
@@ -69,4 +69,4 @@ The service methods of the `Engine` operations of the same name; inputs `{ id }`
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/dialogs.ts:83` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/dialogs.ts:82` · unknown · ×1 files · ×1 uses

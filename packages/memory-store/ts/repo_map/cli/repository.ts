@@ -1,5 +1,6 @@
 /**
- * The repository argument of the commands `repo-map [<name>|<path>]` and `repo-map render <name or path>`.
+ * The repository argument of the viewer `repo-map [<name>|<path>]` and of the commands `render`, `affected-tests` and
+ * `populate`.
  *
  * - A known name (listRepositories) first, so it works from any working directory and wins over a directory of the
  *   same name (`./<dir>` names the directory); else an existing directory, whose repository `resolveStore` records;

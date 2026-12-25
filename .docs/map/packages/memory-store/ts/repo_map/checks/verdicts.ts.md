@@ -25,7 +25,7 @@ Facts:
 
 - [`packages/memory-store/ts/repo_map/checks/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/findings.ts`](../explore/findings.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/report-block.ts`](../populate/report-block.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/report-block.ts`](../scouting/report-block.ts.md)
 
 ## Imported by
 

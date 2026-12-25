@@ -1,5 +1,5 @@
 /**
- * Tests of ./overview-views.ts: overview need and candidates, view texts and grouping.
+ * Tests of ./directory-views.ts: view texts and grouping.
  *
  * - Temp git repositories with notes and overviews written through repo-map; MEMORY_STORE_ROOT points at a temp directory
  * - An overview's staleness baseline holds its children's overviews, so a test writes children before their parents
@@ -8,15 +8,13 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { readNote, readRepository, repoStoreName, writeNote, writeOverview } from "../index.ts";
+import { readNote, repoStoreName, writeNote, writeOverview } from "../index.ts";
 import type { NoteText, Overview } from "../index.ts";
 import {
   groupDirectories,
-  needsOverview,
-  predictedOverviewCandidates,
   readDirectoryViewTexts,
   type SizedDirectory,
-} from "./overview-views.ts";
+} from "./directory-views.ts";
 
 const AUTHOR = { role: "coder", id: "test" };
 
@@ -47,7 +45,7 @@ function commitAll(repositoryDir: string): void {
 
 /** A committed repository holding `files` (path -> content). */
 function createRepository(files: Record<string, string>): string {
-  const repositoryDir = createTemporaryDirectory("repo-map-populate-overview-views-repo-");
+  const repositoryDir = createTemporaryDirectory("repo-map-scouting-directory-views-repo-");
   git(repositoryDir, "init", "-q");
   git(repositoryDir, "config", "user.name", "Test");
   git(repositoryDir, "config", "user.email", "test@example.com");
@@ -70,59 +68,15 @@ async function writeStructuredOverview(repositoryDir: string, directory: string,
   return result.overview;
 }
 
-async function writeProseOverview(repositoryDir: string, directory: string): Promise<void> {
-  const store = await repoStoreName(repositoryDir);
-  const result = await writeOverview({ store, repositoryDir, directory, base: null, author: AUTHOR, text: "Free prose." });
-  if (!result.ok) throw new Error(`overview of "${directory}" not written`);
-}
-
 beforeEach(() => {
   originalStoreRoot = process.env.MEMORY_STORE_ROOT;
-  process.env.MEMORY_STORE_ROOT = createTemporaryDirectory("repo-map-populate-overview-views-store-");
+  process.env.MEMORY_STORE_ROOT = createTemporaryDirectory("repo-map-scouting-directory-views-store-");
 });
 
 afterEach(() => {
   if (originalStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
   else process.env.MEMORY_STORE_ROOT = originalStoreRoot;
   for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { recursive: true, force: true });
-});
-
-test("needsOverview: true without an overview, with free prose or a stale one; false for a current structured one", async () => {
-  const repositoryDir = createRepository({
-    "missing/a.ts": "export const a = 1;\n",
-    "prose/b.ts": "export const b = 1;\n",
-    "stale/c.ts": "export const c = 1;\n",
-    "current/d.ts": "export const d = 1;\n",
-  });
-  await writeProseOverview(repositoryDir, "prose");
-  await writeStructuredOverview(repositoryDir, "stale");
-  await writeStructuredOverview(repositoryDir, "current");
-  writeRepositoryFile(repositoryDir, "stale/added.ts", "export const e = 1;\n");
-  commitAll(repositoryDir);
-
-  const { directories } = await readRepository(repositoryDir);
-  const needByDirectory = Object.fromEntries(directories.map((directory) => [directory.path, needsOverview(directory)]));
-
-  expect(needByDirectory).toMatchObject({ missing: true, prose: true, stale: true, current: false });
-});
-
-test("predictedOverviewCandidates: directories needing an overview and their ancestors; every directory under rewrite", async () => {
-  const repositoryDir = createRepository({
-    "top.ts": "export const top = 1;\n",
-    "current/a.ts": "export const a = 1;\n",
-    "current/inner/b.ts": "export const b = 1;\n",
-    "deep/c.ts": "export const c = 1;\n",
-    "deep/a/d.ts": "export const d = 1;\n",
-    "deep/a/b/e.ts": "export const e = 1;\n",
-  });
-  for (const directory of ["current/inner", "current", "deep/a", "deep", ""]) {
-    await writeStructuredOverview(repositoryDir, directory);
-  }
-
-  const { directories } = await readRepository(repositoryDir);
-
-  expect(predictedOverviewCandidates(directories, false)).toEqual(["", "deep", "deep/a", "deep/a/b"]);
-  expect(predictedOverviewCandidates(directories, true)).toEqual(directories.map((directory) => directory.path).sort());
 });
 
 test("groupDirectories keeps path order, opens a run before exceeding the target and leaves an oversized directory alone", () => {

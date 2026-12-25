@@ -2,7 +2,9 @@
 // Provides `connectPi` only.
 // It connects to the long-lived Pi service of the state dir (`client.ts`). By default the caller's process starts it
 // (detached, in the caller's cgroup) when none runs and replaces an older idle one; with `runningServiceOnly` it does
-// neither and relies on another process to do it.
+// neither and relies on another process to do it. With `replaceOutdatedSources` a service started from other sources
+// than this process counts as older, while this process itself is current: for one client per state dir, since two from
+// different checkouts would replace each other's.
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 
@@ -33,6 +35,14 @@ export async function connectPi(
      * starts, and use an older one as it is. Default: start and replace.
      */
     runningServiceOnly?: RunningServiceOnly;
+    /**
+     * Replace an idle service started from other sources than this process, but nothing once this process's sources
+     * changed on disk: a process started after the change replaces the service then. Set it in one client of a state
+     * dir only (clients of different checkouts would replace each other's service in turns) and connect with it right
+     * at the process's start, when its own sources are recorded. Default: false. Without effect beside
+     * `runningServiceOnly`.
+     */
+    replaceOutdatedSources?: boolean;
   } = {},
 ): Promise<Engine> {
   const agentDir = resolve(options.agentDir ?? piAgentDir());
@@ -44,7 +54,8 @@ export async function connectPi(
   }
   if (piCommand.length === 0) throw new EngineError("invalid_input", "piCommand must name the program that runs Pi");
 
-  const connection = await connectService({ agentDir, stateDir, piCommand }, options.runningServiceOnly);
+  const launch = { agentDir, stateDir, piCommand };
+  const connection = await connectService(launch, options.runningServiceOnly, options.replaceOutdatedSources);
   return new PiEngine(connection);
 }
 

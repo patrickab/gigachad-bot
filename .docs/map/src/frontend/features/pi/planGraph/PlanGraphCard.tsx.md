@@ -23,6 +23,7 @@ Facts:
 - The line on what goes on gets a second line through a container query on the height a one-line title leaves free, so its box must keep a definite height
 - An issue below the card takes the border and a sign of its own; the state keeps its place
 - At the smallest level of detail the open control is left out, as it would be a target of a few pixels
+- At the smallest level of detail a closed card that is blocked or needs the owner is tinted, as its sign shrinks to a few pixels near the smallest zoom; an open one shows it by border and sign only
 - A card reports being reached only for a visible keyboard focus, not for a mouse press
 
 ## Directory

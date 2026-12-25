@@ -396,7 +396,40 @@ describe("repo-map populate", () => {
     const result = await runCli([createTemporaryDirectory()]);
 
     expect(result.exitCode).toBe(EXIT_USAGE);
-    expect(result.stderr).toContain("no git repository");
+    expect(result.stderr).toContain("not a git repository");
+  }, TEST_TIMEOUT_MS);
+
+  test("run from a subdirectory with ., it covers the whole repository and renders at its root", async () => {
+    const subdirectory = join(repositoryDir, "src");
+
+    const result = await runCommandInProcess(["populate", "."], subdirectory, commandEnvironment());
+
+    expect(result.exitCode).toBe(0);
+    expect(await unwrittenPaths()).toEqual([]);
+    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual([]);
+    expect(untrackedOrChangedPaths()).toEqual([".docs/"]);
+  }, TEST_TIMEOUT_MS);
+
+  test("a known name wins over a folder of that name", async () => {
+    const { store: name } = await resolveStore(repositoryDir);
+    const folderOfThatName = join(world, name);
+    mkdirSync(folderOfThatName);
+    git(folderOfThatName, "init", "-q");
+
+    const result = await runCli([name]);
+
+    expect(result.exitCode).toBe(0);
+    expect(await unwrittenPaths()).toEqual([]);
+    expect(existsSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH))).toBe(true);
+    expect(readdirSync(folderOfThatName)).toEqual([".git"]);
+  }, TEST_TIMEOUT_MS);
+
+  test("an argument that names nothing is a usage error and starts no scout", async () => {
+    const result = await runCli(["unknown"]);
+
+    expect(result.exitCode).toBe(EXIT_USAGE);
+    expect(factoryCalls).toEqual([]);
+    expect(readdirSync(systemTempDirectory)).toEqual([]);
   }, TEST_TIMEOUT_MS);
 
   test("a known repository whose folder is gone is refused before any scout starts", async () => {
@@ -406,7 +439,7 @@ describe("repo-map populate", () => {
     const result = await runCli([name]);
 
     expect(result.exitCode).toBe(EXIT_USAGE);
-    expect(result.stderr).toContain(`${name} is not available at ${repositoryDir}`);
+    for (const part of [name, "is not available", repositoryDir]) expect(result.stderr).toContain(part);
     expect(factoryCalls).toEqual([]);
     expect(readdirSync(systemTempDirectory)).toEqual([]);
   }, TEST_TIMEOUT_MS);

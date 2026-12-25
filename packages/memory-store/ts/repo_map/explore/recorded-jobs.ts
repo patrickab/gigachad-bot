@@ -3,7 +3,7 @@
  * report was accepted or refused, so a later run of the same exploration collects what an aborted one left open.
  *
  * - Knows nothing of workflows or findings beyond the job shapes: a pass supplies the request, the job and what a report is worth
- * - Consumes the scout engine (../populate/scout-rounds.ts), which gives missed paths one retry, and ./records.ts
+ * - Consumes the scout engine (../scouting/scout-rounds.ts), which gives missed paths one retry, and ./records.ts
  * - Provides `runRecordedJobs`, `collectOpenJobs` and `pathsOfJob` to the workflow, decoupling and judge passes
  * - Invariants:
  *   - A report is accepted before its scout is settled: an abort in between repeats the acceptance and loses nothing
@@ -14,8 +14,8 @@
  *     exploration to it: its results still belong to the first one
  */
 import { MemoryStoreError } from "../../plugin-kit.ts";
-import { awaitScout, mapWithConcurrency, MAX_CONCURRENT_SCOUTS, runScoutJobs, type ScoutJob, type ScoutPass } from "../populate/scout-rounds.ts";
-import type { ScoutRun } from "../populate/types.ts";
+import { awaitScout, mapWithConcurrency, MAX_CONCURRENT_SCOUTS, runScoutJobs, type ScoutJob, type ScoutPass } from "../scouting/scout-rounds.ts";
+import type { ScoutRun } from "../scouting/types.ts";
 import { isScoutRecorded, readScoutLog, recordStartedScout, settleScout } from "./records.ts";
 import type { AcceptedReport, ExplorationJob, RecordedOutcome, RecordedPass } from "./types.ts";
 

@@ -36,6 +36,7 @@ class ChatRequest(BaseModel):
     system_prompt: str = ""
     reasoning_effort: str | None = None
     img_paths: list[str] = []
+    """Storage keys of chat uploads (`attachment/...`). A bare file name is an upload of this chat, as older clients send it."""
     downscale_images: bool = True
     messages: list[dict[str, str]] = []
     project_slug: str | None = None

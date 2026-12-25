@@ -33,7 +33,7 @@ def client(database_url, monkeypatch):
         connection.execute(TRUNCATE_ALL)
     # The lifespan is skipped on purpose: it starts the MinerU queue and the LISTEN broker,
     # neither of which this gate needs.
-    yield TestClient(app)
+    yield TestClient(app, headers={"Host": "localhost"})
     postgres_pool.close_postgres_pool()
 
 

@@ -31,10 +31,10 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/measure.ts`](measure.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/pack.ts`](pack.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/scout-rounds.ts`](scout-rounds.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/types.ts`](types.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/pack.ts`](../scouting/pack.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
 
 ## Imported by
 
@@ -44,14 +44,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`populateGroups`](#interface-populateGroups) | function | ×1 | ×1 | Packs every group, runs one scout per group, checks, retries once per group with missed files, checks again. Outcomes… | `packages/memory-store/ts/repo_map/populate/fan-out.ts:32-47` |
-| [`FanOutOptions`](#interface-FanOutOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/fan-out.ts:22-29` |
-| [`MAX_CONCURRENT_SCOUTS`](scout-rounds.ts.md#interface-MAX_CONCURRENT_SCOUTS) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/populate/scout-rounds.ts | `packages/memory-store/ts/repo_map/populate/fan-out.ts:20` |
-| [`scoutConcern`](#interface-scoutConcern) | function | ×0 | ×0 | The whole text a scout gets; isRewrite: some of the files have notes the scout must replace. | `packages/memory-store/ts/repo_map/populate/fan-out.ts:50-68` |
+| [`populateGroups`](#interface-populateGroups) | function | ×1 | ×1 | Packs every group, runs one scout per group, checks, retries once per group with missed files, checks again. Outcomes… | `packages/memory-store/ts/repo_map/populate/fan-out.ts:47-62` |
+| [`populationCandidates`](#interface-populationCandidates) | function | ×1 | ×1 | Paths of the snapshot's files that need a note, or with isRewrite of all its files, sorted by code unit. | `packages/memory-store/ts/repo_map/populate/fan-out.ts:41-44` |
+| [`FanOutOptions`](#interface-FanOutOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/fan-out.ts:26-33` |
+| [`MAX_CONCURRENT_SCOUTS`](../scouting/scout-rounds.ts.md#interface-MAX_CONCURRENT_SCOUTS) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/scouting/scout-rounds.ts | `packages/memory-store/ts/repo_map/populate/fan-out.ts:24` |
+| [`scoutConcern`](#interface-scoutConcern) | function | ×0 | ×0 | The whole text a scout gets; isRewrite: some of the files have notes the scout must replace. | `packages/memory-store/ts/repo_map/populate/fan-out.ts:65-83` |
 
 <a id="interface-populateGroups"></a>
 
-**`populateGroups`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:32-47` · function · ×1 files · ×1 uses
+**`populateGroups`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:47-62` · function · ×1 files · ×1 uses
 
 ```ts
 export async function populateGroups(options: FanOutOptions): Promise<GroupOutcome[]>
@@ -59,9 +60,19 @@ export async function populateGroups(options: FanOutOptions): Promise<GroupOutco
 
 Packs every group, runs one scout per group, checks, retries once per group with missed files, checks again. Outcomes in group order.
 
+<a id="interface-populationCandidates"></a>
+
+**`populationCandidates`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:41-44` · function · ×1 files · ×1 uses
+
+```ts
+export function populationCandidates(files: readonly FileEntry[], isRewrite: boolean): string[]
+```
+
+Paths of the snapshot's files that need a note, or with isRewrite of all its files, sorted by code unit.
+
 <a id="interface-FanOutOptions"></a>
 
-**`FanOutOptions`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:22-29` · interface · ×0 files · ×0 uses
+**`FanOutOptions`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:26-33` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FanOutOptions
@@ -69,13 +80,13 @@ export interface FanOutOptions
 
 <a id="interface-MAX_CONCURRENT_SCOUTS"></a>
 
-**`MAX_CONCURRENT_SCOUTS`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:20` · re-export · ×0 files · ×0 uses
+**`MAX_CONCURRENT_SCOUTS`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:24` · re-export · ×0 files · ×0 uses
 
-Defined in [`packages/memory-store/ts/repo_map/populate/scout-rounds.ts`](scout-rounds.ts.md#interface-MAX_CONCURRENT_SCOUTS)
+Defined in [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md#interface-MAX_CONCURRENT_SCOUTS)
 
 <a id="interface-scoutConcern"></a>
 
-**`scoutConcern`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:50-68` · function · ×0 files · ×0 uses
+**`scoutConcern`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:65-83` · function · ×0 files · ×0 uses
 
 ```ts
 export function scoutConcern(paths: readonly string[], pack: GroupPack, isRewrite: boolean): string

@@ -8,6 +8,7 @@ import { fakeToolDeps, startToolServer, type TestToolServer } from "../support/t
 const ALPHA = "session-alpha" as SessionId;
 const BETA = "session-beta" as SessionId;
 const TERMINAL = "terminal-pi" as SessionId;
+const REPLY_HINT = /action: "reply", messageId: "([^"]+)"/;
 
 const NOW = new Date().toISOString();
 const LONG_AGO = "2020-01-01T00:00:00.000Z";
@@ -37,6 +38,13 @@ async function startIntercomAmong(engineSessions: KnownSession[], ...sessions: S
   const clients = await Promise.all(sessions.map((session) => startToolServer({ tools, session })));
   servers.push(...clients);
   return { deps, clients };
+}
+
+/** The message id that a wake line or `read` tells the recipient to reply with. */
+function repliedMessageId(text: string): string {
+  const messageId = REPLY_HINT.exec(text)?.[1];
+  if (messageId === undefined) throw new Error(`No reply hint with a message id in: ${text}`);
+  return messageId;
 }
 
 describe("intercom", () => {
@@ -183,5 +191,51 @@ describe("intercom", () => {
 
     expect(replied.isError).toBe(false);
     expect(deps.wakes[2]!.line).toContain(secondId);
+  });
+
+  test("a reply to an ask that ended does not reach a second asker", async () => {
+    const { deps, clients: [alpha, beta, terminal] } = await startIntercom(ALPHA, BETA, TERMINAL);
+    await alpha!.callTool("intercom", { action: "ask", to: BETA, message: "Delete the branch?" });
+    const endedAskId = repliedMessageId(deps.wakes[0]!.line);
+    await beta!.callTool("intercom", { action: "reply", messageId: endedAskId, message: "Yes, delete" });
+    await terminal!.callTool("intercom", { action: "ask", to: BETA, message: "Force-push master?" });
+
+    const lateReply = await beta!.callTool("intercom", { action: "reply", messageId: endedAskId, message: "Yes, delete" });
+
+    expect(lateReply.isError).toBe(true);
+    expect(lateReply.text).toContain(endedAskId);
+    expect(deps.wakes.map((wake) => wake.session)).toEqual([BETA, ALPHA, BETA]);
+  });
+
+  test("a reply by id reaches its asker while two asks wait", async () => {
+    const { deps, clients: [alpha, beta, terminal] } = await startIntercom(ALPHA, BETA, TERMINAL);
+    await alpha!.callTool("intercom", { action: "ask", to: BETA, message: "Which port?" });
+    await terminal!.callTool("intercom", { action: "ask", to: BETA, message: "Which host?" });
+    const [firstAskId, secondAskId] = deps.wakes.map((wake) => repliedMessageId(wake.line));
+
+    await beta!.callTool("intercom", { action: "reply", messageId: secondAskId!, message: "localhost" });
+    await beta!.callTool("intercom", { action: "reply", messageId: firstAskId!, message: "8320" });
+
+    const [toTerminal, toAlpha] = deps.wakes.slice(2);
+    expect(toTerminal!.session).toBe(TERMINAL);
+    expect(toTerminal!.line).toContain("localhost");
+    expect(toAlpha!.session).toBe(ALPHA);
+    expect(toAlpha!.line).toContain("8320");
+  });
+
+  test("the wake line and read of a long ask both name the id to reply to", async () => {
+    const longSession = `terminal-${"s".repeat(600)}` as SessionId;
+    const { deps, clients: [asker, beta] } = await startIntercom(longSession, BETA);
+    await asker!.callTool("intercom", { action: "ask", to: BETA, message: "x".repeat(2000) });
+    const { line } = deps.wakes[0]!;
+    const askId = repliedMessageId(line);
+
+    const read = await beta!.callTool("intercom", { action: "read", messageId: askId });
+    const replied = await beta!.callTool("intercom", { action: "reply", messageId: askId, message: "Done" });
+
+    expect(line.length).toBeLessThanOrEqual(500);
+    expect(repliedMessageId(read.text)).toBe(askId);
+    expect(replied.isError).toBe(false);
+    expect(deps.wakes[1]!.session).toBe(longSession);
   });
 });

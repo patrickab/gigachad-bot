@@ -427,7 +427,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Single File
-         * @description Delete an upload with its sidecar, then its library PDF copy, extraction and annotations unless still used.
+         * @description Delete an upload, then its library PDF copy, extraction and annotations unless still used.
          */
         delete: operations["delete_single_file_api_files_chat__chat_id__att__filename__delete"];
         options?: never;

@@ -43,12 +43,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`applyRecordedChange`](#interface-applyRecordedChange) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:27-43` |
-| [`RecordedChange`](#interface-RecordedChange) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:21-25` |
+| [`applyRecordedChange`](#interface-applyRecordedChange) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:31-45` |
+| [`RecordedChange`](#interface-RecordedChange) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:24-29` |
 
 <a id="interface-applyRecordedChange"></a>
 
-**`applyRecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:27-43` · function · ×2 files · ×2 uses
+**`applyRecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:31-45` · function · ×2 files · ×2 uses
 
 ```ts
 export async function applyRecordedChange(
@@ -60,7 +60,7 @@ export async function applyRecordedChange(
 
 <a id="interface-RecordedChange"></a>
 
-**`RecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:21-25` · type · ×1 files · ×1 uses
+**`RecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:24-29` · type · ×1 files · ×1 uses
 
 ```ts
 export type RecordedChange

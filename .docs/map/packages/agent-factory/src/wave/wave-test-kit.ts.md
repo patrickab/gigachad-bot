@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - A fresh case directory and environment per test, with every wave, task and slot process stopped after it
-- A repository per test with the wave's and its tasks' branches, copied from one built once per file for each config and set of branches
+- A repository per test with the wave's and its tasks' branches, copied from one built once per process for each config and set of branches
 - A way to hold the runner's lock during a test, so a poke leaves its marker and starts no runner
 
 Invariants:

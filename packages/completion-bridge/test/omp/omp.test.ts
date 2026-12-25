@@ -81,6 +81,35 @@ test("an upstream error that is not JSON keeps its status and carries no body", 
   expect(await rejectionOf(completer, REQUEST)).toMatchObject({ status: 502, message: "bad gateway", body: undefined });
 });
 
+test("an answer with an error status is not repeated", async () => {
+  let requestCount = 0;
+  const { completer } = gatewayAnswering(() => {
+    requestCount += 1;
+    return new Response("unavailable", { status: 503 });
+  });
+  expect(await rejectionOf(completer, REQUEST)).toMatchObject({ status: 503 });
+  expect(requestCount).toBe(1);
+});
+
+test("an aborted request is not repeated", async () => {
+  const abort = new AbortController();
+  const callerLeft = new Error("caller left");
+  let requestCount = 0;
+  const { completer } = gatewayAnswering(() => {
+    requestCount += 1;
+    abort.abort(callerLeft);
+    return new Promise<Response>(() => {});
+  });
+  expect(await completer.complete(REQUEST, abort.signal).catch((error: unknown) => error)).toBe(callerLeft);
+  // A completion after it shows that nothing else reached the gateway in between.
+  const laterAbort = new AbortController();
+  const later = completer.complete(REQUEST, laterAbort.signal).catch(() => undefined);
+  while (requestCount < 2) await Bun.sleep(5);
+  laterAbort.abort();
+  await later;
+  expect(requestCount).toBe(2);
+});
+
 test("frames split across reads arrive whole", async () => {
   const bytes = new TextEncoder().encode(frame(chunkSaying("first")) + frame(chunkSaying("grün")) + frame("[DONE]"));
   const middleOfUmlaut = bytes.indexOf(0xc3) + 1;
@@ -181,6 +210,10 @@ function pidOf(home: OmpHome, service: string): number {
   return pid;
 }
 
+/** The pids of every start of a service, in order. */
+const startedPids = (home: OmpHome, service: string) =>
+  readFileSync(join(home.directory, `${service}.starts`), "utf8").trim().split("\n").map(Number);
+
 /** Waits for the processes to end; the test's own timeout is the limit. */
 async function untilEnded(pids: number[]): Promise<void> {
   while (pids.some(isRunning)) await Bun.sleep(5);
@@ -251,6 +284,35 @@ test("listening services are reused and survive close", async () => {
   expect(await owner.completer.complete(REQUEST, NO_ABORT)).toEqual(OWN_ANSWER);
 
   owner.completer.close();
+  await untilEnded(pids);
+});
+
+test("a bridge whose services ended with the bridge that started them starts them again, once for all its requests", async () => {
+  const owner = bridgeStartingOmp();
+  await owner.completer.complete(REQUEST, NO_ABORT);
+  const ownerPids = [pidOf(owner.home, "auth-broker"), pidOf(owner.home, "auth-gateway")];
+  const guest = createOmpBridge(owner.home)!;
+  cleanups.push(() => guest.close());
+  await guest.complete(REQUEST, NO_ABORT);
+  owner.completer.close();
+  await untilEnded(ownerPids);
+
+  const answers = await Promise.all([1, 2, 3].map(() => guest.complete(REQUEST, NO_ABORT)));
+  const guestPids = [pidOf(owner.home, "auth-broker"), pidOf(owner.home, "auth-gateway")];
+  expect(answers).toEqual([OWN_ANSWER, OWN_ANSWER, OWN_ANSWER]);
+  expect(startedPids(owner.home, "auth-broker")).toEqual([ownerPids[0]!, guestPids[0]!]);
+  expect(startedPids(owner.home, "auth-gateway")).toEqual([ownerPids[1]!, guestPids[1]!]);
+  guest.close();
+  await untilEnded(guestPids);
+});
+
+test("a broker that ends while the gateway starts is started again", async () => {
+  const { completer, home } = bridgeStartingOmp();
+  writeFileSync(join(home.directory, "auth-broker.leaves"), "");
+  expect(await completer.complete(REQUEST, NO_ABORT)).toEqual(OWN_ANSWER);
+  const pids = [pidOf(home, "auth-broker"), pidOf(home, "auth-gateway")];
+  expect(await isAnswering(home.addresses.broker)).toBe(true);
+  completer.close();
   await untilEnded(pids);
 });
 

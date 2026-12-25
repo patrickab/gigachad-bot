@@ -1,12 +1,13 @@
 /**
- * The run of `repo-map populate`: resolves the repository, checks the preflight, runs the notes pass (measure -> split -> fan
+ * The run of `repo-map populate` on one repository: checks the preflight, runs the notes pass (measure -> split -> fan
  * out), the check of the notes, the overviews pass (./overview-pass.ts), the check of the overviews, in an exploring run the
  * workflow, decoupling and judge passes, then the render and the report.
  *
- * - Consumes ./measure.ts, ./split.ts, ./fan-out.ts, ./overview-pass.ts, ./report.ts, the check pass
+ * - Consumes ../scouting/measure.ts, ../scouting/split.ts, ./fan-out.ts, ./overview-pass.ts, ./report.ts, the check pass
  *   (../checks/check-pass.ts), the exploring passes and the run's exploration (../explore/), `renderReport` of
- *   `memory-store/exploration` and repo-map's `readRepository`, `renderMap`, `headCommit` and `listRepositories`
- * - Provides `populate`, `PreflightError` and `EXPLORING_PASSES`, used by ../cli/populate.ts
+ *   `memory-store/exploration` and repo-map's `readRepository`, `renderMap` and `headCommit`
+ * - Provides `populate`, `PreflightError`, `EXPLORING_PASSES` and the default group sizes, used by
+ *   ../cli/populate.ts, which resolves the repository argument
  * - `scope` limits every pass to the given paths, the overviews of their ancestors are left alone; `pages` limits the check
  *   to exactly these pages
  * - With `explorationName` the checks record findings too, and the exploring passes run; the exploration is started before the
@@ -28,9 +29,9 @@
  *   - `repomix` is required on PATH only when the notes pass or the check runs, `factory` unless the run is a dry run
  *   - Usage and preflight problems throw PreflightError before any work starts; other errors are failures underway
  */
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { renderReport } from "memory-store/exploration";
 import { checkNotes, checkOverviews, planCheck } from "../checks/check-pass.ts";
 import type { CheckPassOptions, CheckPlan, PageKind } from "../checks/types.ts";
@@ -41,7 +42,6 @@ import type { ExplorePassOptions } from "../explore/types.ts";
 import { exploreWorkflows, planWorkflows } from "../explore/workflow-pass.ts";
 import {
   headCommit,
-  listRepositories,
   readRepository,
   renderMap,
   resolveStore,
@@ -49,8 +49,10 @@ import {
   type FileView,
   type ResolvedStore,
 } from "../index.ts";
-import { populateGroups } from "./fan-out.ts";
-import { isInScope, measureTokens, populationCandidates } from "./measure.ts";
+import { isInScope, measureTokens } from "../scouting/measure.ts";
+import { splitIntoGroups } from "../scouting/split.ts";
+import type { Group, ScoutRun, SizedFile } from "../scouting/types.ts";
+import { populateGroups, populationCandidates } from "./fan-out.ts";
 import { predictOverviewGroups, writeOverviews, type OverviewGroupOutcome } from "./overview-pass.ts";
 import {
   dryRunListing,
@@ -61,17 +63,17 @@ import {
   type RunSummary,
   type TimedOutcome,
 } from "./report.ts";
-import { splitIntoGroups } from "./split.ts";
-import type { Group, GroupOutcome, PassName, ScoutRun, SizedFile } from "./types.ts";
+import type { GroupOutcome, PassName } from "./types.ts";
 
 const WORK_DIRECTORY_PREFIX = "repo-map-populate-";
 const MILLISECONDS_PER_SECOND = 1000;
 /** The passes that run only with an exploration, in run order. */
 export const EXPLORING_PASSES: readonly PassName[] = ["workflows", "decoupling", "judge"];
 
+export const DEFAULT_TARGET_TOKENS = 40_000;
+export const DEFAULT_OVERVIEW_TARGET_TOKENS = 25_000;
+
 export interface PopulateOptions {
-  /** A repository path, or the name of a repository repo-map knows. */
-  repository: string;
   /** Tokens per group of notes, written or checked. */
   targetTokens: number;
   /** Estimated tokens of view text per group of overviews, written or checked. */
@@ -125,9 +127,10 @@ interface NotesPlan {
   tooLarge: SizedFile[];
 }
 
-export async function populate(options: PopulateOptions): Promise<PopulateResult> {
+/** Populate the map of the repository whose worktree has the top level `repositoryDir` (absolute). */
+export async function populate(repositoryDir: string, options: PopulateOptions): Promise<PopulateResult> {
   const startedAt = performance.now();
-  const repositoryDir = await resolveRepository(options.repository);
+  await refuseWithoutCommit(repositoryDir);
   const factoryCommand = preflight(options);
   const exploration = options.explorationName === null ? null : await locateExploration(repositoryDir, options.explorationName);
   const workDirectory = await mkdtemp(join(tmpdir(), WORK_DIRECTORY_PREFIX));
@@ -144,30 +147,12 @@ export async function populate(options: PopulateOptions): Promise<PopulateResult
   }
 }
 
-/** The directory as given when it exists, else the checkout of the repository repo-map knows by that name. */
-async function resolveRepository(repository: string): Promise<string> {
-  const repositoryDir = (await isDirectory(repository)) ? resolve(repository) : await knownCheckoutDir(repository);
+async function refuseWithoutCommit(repositoryDir: string): Promise<void> {
   try {
     await headCommit(repositoryDir);
   } catch (error) {
     throw new PreflightError(`${repositoryDir} is no git repository with a commit: ${(error as Error).message}`);
   }
-  return repositoryDir;
-}
-
-async function isDirectory(path: string): Promise<boolean> {
-  try {
-    return (await stat(path)).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-async function knownCheckoutDir(name: string): Promise<string> {
-  const known = (await listRepositories()).find((repository) => repository.name === name);
-  if (known === undefined) throw new PreflightError(`${name} is neither a directory nor a repository repo-map knows`);
-  if (!known.isAvailable) throw new PreflightError(`repository ${name} is not available at ${known.checkoutDir}`);
-  return known.checkoutDir;
 }
 
 async function locateExploration(repositoryDir: string, name: string): Promise<RunExploration> {

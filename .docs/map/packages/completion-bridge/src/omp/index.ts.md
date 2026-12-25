@@ -36,19 +36,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OmpAddresses`](services.ts.md#interface-OmpAddresses) | re-export | ×0 | ×0 | from packages/completion-bridge/src/omp/services.ts | `packages/completion-bridge/src/omp/index.ts:11` |
-| [`OmpBridgeOptions`](#interface-OmpBridgeOptions) | type | ×0 | ×0 |  | `packages/completion-bridge/src/omp/index.ts:13-18` |
-| [`createOmpBridge`](#interface-createOmpBridge) | function | ×0 | ×0 | Completions through the OMP gateway, or undefined when `omp` or its credential store is missing or… | `packages/completion-bridge/src/omp/index.ts:50-72` |
+| [`OmpAddresses`](services.ts.md#interface-OmpAddresses) | re-export | ×0 | ×0 | from packages/completion-bridge/src/omp/services.ts | `packages/completion-bridge/src/omp/index.ts:13` |
+| [`OmpBridgeOptions`](#interface-OmpBridgeOptions) | type | ×0 | ×0 |  | `packages/completion-bridge/src/omp/index.ts:15-20` |
+| [`createOmpBridge`](#interface-createOmpBridge) | function | ×0 | ×0 | Completions through the OMP gateway, or undefined when `omp` or its credential store is missing or… | `packages/completion-bridge/src/omp/index.ts:56-85` |
 
 <a id="interface-OmpAddresses"></a>
 
-**`OmpAddresses`** · `packages/completion-bridge/src/omp/index.ts:11` · re-export · ×0 files · ×0 uses
+**`OmpAddresses`** · `packages/completion-bridge/src/omp/index.ts:13` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/completion-bridge/src/omp/services.ts`](services.ts.md#interface-OmpAddresses)
 
 <a id="interface-OmpBridgeOptions"></a>
 
-**`OmpBridgeOptions`** · `packages/completion-bridge/src/omp/index.ts:13-18` · type · ×0 files · ×0 uses
+**`OmpBridgeOptions`** · `packages/completion-bridge/src/omp/index.ts:15-20` · type · ×0 files · ×0 uses
 
 ```ts
 export type OmpBridgeOptions
@@ -56,7 +56,7 @@ export type OmpBridgeOptions
 
 <a id="interface-createOmpBridge"></a>
 
-**`createOmpBridge`** · `packages/completion-bridge/src/omp/index.ts:50-72` · function · ×0 files · ×0 uses
+**`createOmpBridge`** · `packages/completion-bridge/src/omp/index.ts:56-85` · function · ×0 files · ×0 uses
 
 ```ts
 export function createOmpBridge({ addresses, environment = process.env }: OmpBridgeOptions): Completer | undefined

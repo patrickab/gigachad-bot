@@ -56,11 +56,11 @@ def delete_single_file(
     assets: AssetStore = Depends(get_asset_store),
     references: References = Depends(get_references),
 ) -> dict[str, str]:
-    """Delete an upload with its sidecar, then its library PDF copy, extraction and annotations unless still used."""
+    """Delete an upload, then its library PDF copy, extraction and annotations unless still used."""
     uploads = ChatUploads(assets, chat_id, slug)
     with http_errors(_INVALID_FILENAME):
-        keys = uploads.stored_keys(filename)
-    if not keys:
+        key = uploads.stored_key(filename)
+    if key is None:
         raise HTTPException(status_code=404, detail="File not found")
-    references.release(Released(owned=set(keys)))
+    references.release(Released(owned={key}))
     return {"status": "ok"}

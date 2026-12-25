@@ -31,11 +31,11 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/measure.ts`](measure.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/overview-views.ts`](overview-views.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/pack.ts`](pack.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/scout-rounds.ts`](scout-rounds.ts.md)
-- [`packages/memory-store/ts/repo_map/populate/types.ts`](types.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/directory-views.ts`](../scouting/directory-views.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/measure.ts`](../scouting/measure.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/pack.ts`](../scouting/pack.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
 
 ## Imported by
 
@@ -46,14 +46,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OverviewGroupOutcome`](#interface-OverviewGroupOutcome) | interface | ×2 | ×3 | written: the group's directories with a structured, current overview after the pass (under isRewrite: also a new… | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:46-51` |
-| [`predictOverviewGroups`](#interface-predictOverviewGroups) | function | ×1 | ×1 | The groups a run would start, estimated from the map as it is now (for --dry-run); deepest depth first. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:77-93` |
-| [`writeOverviews`](#interface-writeOverviews) | function | ×1 | ×1 | Runs the pass, deepest depth first; outcomes in run order. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:54-74` |
-| [`OverviewPassOptions`](#interface-OverviewPassOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:35-43` |
+| [`OverviewGroupOutcome`](#interface-OverviewGroupOutcome) | interface | ×2 | ×3 | written: the group's directories with a structured, current overview after the pass (under isRewrite: also a new… | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:53-58` |
+| [`OverviewGroup`](#interface-OverviewGroup) | interface | ×1 | ×2 | One scout's directories: all of one depth, sorted by path. index: 1-based over the whole pass in run order. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:45-50` |
+| [`predictOverviewGroups`](#interface-predictOverviewGroups) | function | ×1 | ×1 | The groups a run would start, estimated from the map as it is now (for --dry-run); deepest depth first. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:120-136` |
+| [`writeOverviews`](#interface-writeOverviews) | function | ×1 | ×1 | Runs the pass, deepest depth first; outcomes in run order. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:97-117` |
+| [`OverviewPassOptions`](#interface-OverviewPassOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:34-42` |
+| [`needsOverview`](#interface-needsOverview) | function | ×0 | ×0 | Whether the directory has no overview, a free-prose one (no summary), or a stale one. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:61-67` |
+| [`predictedOverviewCandidates`](#interface-predictedOverviewCandidates) | function | ×0 | ×0 | Pure: the directories a run will ask for, predicted from one snapshot, sorted by path. Every directory that needs an… | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:83-94` |
 
 <a id="interface-OverviewGroupOutcome"></a>
 
-**`OverviewGroupOutcome`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:46-51` · interface · ×2 files · ×3 uses
+**`OverviewGroupOutcome`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:53-58` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface OverviewGroupOutcome
@@ -61,9 +64,19 @@ export interface OverviewGroupOutcome
 
 written: the group's directories with a structured, current overview after the pass (under isRewrite: also a new version); missed: the others.
 
+<a id="interface-OverviewGroup"></a>
+
+**`OverviewGroup`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:45-50` · interface · ×1 files · ×2 uses
+
+```ts
+export interface OverviewGroup
+```
+
+One scout's directories: all of one depth, sorted by path. index: 1-based over the whole pass in run order.
+
 <a id="interface-predictOverviewGroups"></a>
 
-**`predictOverviewGroups`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:77-93` · function · ×1 files · ×1 uses
+**`predictOverviewGroups`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:120-136` · function · ×1 files · ×1 uses
 
 ```ts
 export async function predictOverviewGroups(
@@ -78,7 +91,7 @@ The groups a run would start, estimated from the map as it is now (for --dry-run
 
 <a id="interface-writeOverviews"></a>
 
-**`writeOverviews`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:54-74` · function · ×1 files · ×1 uses
+**`writeOverviews`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:97-117` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeOverviews(options: OverviewPassOptions): Promise<OverviewGroupOutcome[]>
@@ -88,8 +101,30 @@ Runs the pass, deepest depth first; outcomes in run order.
 
 <a id="interface-OverviewPassOptions"></a>
 
-**`OverviewPassOptions`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:35-43` · interface · ×0 files · ×0 uses
+**`OverviewPassOptions`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:34-42` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface OverviewPassOptions
 ```
+
+<a id="interface-needsOverview"></a>
+
+**`needsOverview`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:61-67` · function · ×0 files · ×0 uses
+
+```ts
+export function needsOverview(directory: DirectoryView): boolean
+```
+
+Whether the directory has no overview, a free-prose one (no summary), or a stale one.
+
+<a id="interface-predictedOverviewCandidates"></a>
+
+**`predictedOverviewCandidates`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:83-94` · function · ×0 files · ×0 uses
+
+```ts
+export function predictedOverviewCandidates(directories: readonly DirectoryView[], isRewrite: boolean): string[]
+```
+
+Pure: the directories a run will ask for, predicted from one snapshot, sorted by path.
+Every directory that needs an overview and every ancestor of one (a written child makes its parent stale);
+with isRewrite every directory.
