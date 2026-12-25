@@ -70,7 +70,8 @@ async function checkOutFolder(repo: string, dir: string, checkout: SlotCheckout,
   await assertCheckoutExists(repo, checkout);
   const isNewFolder = !(await isRegisteredWorktree(repo, dir));
   if (isNewFolder) {
-    await step("remove leftover directory", () => rm(dir, { recursive: true, force: true }));
+    // Also git's note of a folder that is gone, which would refuse the `worktree add`.
+    await step("remove leftover directory", () => removeWorktree(runCommand, repo, dir));
     await step("git worktree add", () => git(runCommand, repo, ["worktree", "add", "--quiet", ...checkoutArgs(checkout), dir, checkoutRef(checkout)]));
     await step("copy submodule files", () => copySubmoduleFiles(repo, dir));
   } else {
@@ -138,7 +139,7 @@ async function assertCheckoutExists(repo: string, checkout: SlotCheckout): Promi
   if (result.exitCode !== 0) throw new FactoryError("not_found", `${checkoutRef(checkout)} is no ${"branch" in checkout ? "branch" : "commit"} of ${repo}`);
 }
 
-async function isRegisteredWorktree(repo: string, dir: string): Promise<boolean> {
+export async function isRegisteredWorktree(repo: string, dir: string): Promise<boolean> {
   if (!existsSync(dir)) return false;
   const listing = await step("git worktree list", () => git(runCommand, repo, ["worktree", "list", "--porcelain"]));
   const folder = realpathSync(dir);

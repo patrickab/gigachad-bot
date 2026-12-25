@@ -3,7 +3,7 @@
  * A test about a scout's own run starts a real one on the fake `pi`; the others start idle ones (`scout-test-kit.ts`).
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction, type TaskView } from "../core.ts";
 import { caseDir, commitSettings, fakeRecord, git, ID_1, ID_2, makeRepo, until, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
@@ -172,6 +172,20 @@ describe("scouts.start", () => {
     await start({ concern: "a", writes: ["src"], wait: true }, repo, "s");
     const { directories } = await readDirectories(repo, { store: MAP_STORE });
     expect(directories.find(({ path }) => path === "src")?.overview).toMatchObject({ stale: [] });
+  });
+
+  test("a session's scout works at a commit that lists a file deleted only on disk, not one removed with git rm", async () => {
+    useIdleScouts();
+    const repo = makeRepo();
+    writeFileSync(join(repo, "deleted.txt"), "d\n");
+    writeFileSync(join(repo, "removed.txt"), "r\n");
+    git(repo, "add", "-A");
+    git(repo, "commit", "-qm", "two files");
+    rmSync(join(repo, "deleted.txt"));
+    git(repo, "rm", "--quiet", "removed.txt");
+    await start({ concern: "a", writes: ["src"] }, repo, "s");
+    const { commit } = (await readScout((await scoutDirs())[0])).declaration;
+    expect(git(repo, "ls-tree", "--name-only", commit).split("\n")).toEqual(["a.txt", "deleted.txt", "factory.yaml"]);
   });
 
   test("an overview a task's scout writes is not stale at the full snapshot of the task's folder, its untracked file included", async () => {

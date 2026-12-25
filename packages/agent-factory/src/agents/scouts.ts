@@ -55,9 +55,12 @@ export const SCOUT_COMMIT_ENV = "FACTORY_SCOUT_COMMIT";
 /** The store of the plan the scout was sent for; unset without a plan. */
 export const SCOUT_PLAN_ENV = ROLES.scout.planValue;
 
+/** Where the refs of the scouts' snapshots are: each is deleted when its scout ends. */
+export const SCOUT_SNAPSHOT_REFS = "refs/factory/scouts/";
+
 /** The ref that keeps a scout's snapshot of its caller's folder alive while the scout runs. */
 export function scoutSnapshotRef(id: string): string {
-  return `refs/factory/scouts/${id}`;
+  return `${SCOUT_SNAPSHOT_REFS}${id}`;
 }
 
 
@@ -441,7 +444,7 @@ export type ScoutRequest = {
 /**
  * The commit a scout's map tools work at: what the caller's own check of the map reads, so that an overview the scout
  * writes is current there. A task's check reads its folder's full snapshot (`folderSnapshot`), every other caller's
- * the tracked files of its working tree, which leaves untracked files out.
+ * the files of its index as the working tree has them, which leaves untracked files out.
  */
 async function mapSnapshot(caller: AgentCaller, toplevel: string, folderSnapshot: string): Promise<string> {
   if (caller.kind === "task") return folderSnapshot;

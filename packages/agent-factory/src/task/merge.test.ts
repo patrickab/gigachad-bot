@@ -117,6 +117,28 @@ describe("taskGit and the task's diff", () => {
     expect(gitIn(worktree, "show", `${tree}:README.md`)).toBe("README");
   });
 
+  test("a tracked-only snapshot takes a checkout mid merge whose unmerged paths are gone from disk", async () => {
+    const worktree = addWorktree("task-u");
+    writeFileSync(join(worktree, "modified.txt"), "base\n");
+    gitIn(worktree, "add", "modified.txt");
+    gitIn(worktree, "commit", "--quiet", "-m", "base");
+    gitIn(worktree, "branch", "theirs");
+    gitIn(worktree, "mv", "README.md", "ours.md");
+    writeFileSync(join(worktree, "modified.txt"), "ours\n");
+    gitIn(worktree, "commit", "--quiet", "-am", "ours");
+    gitIn(worktree, "checkout", "--quiet", "theirs");
+    gitIn(worktree, "mv", "README.md", "theirs.md");
+    gitIn(worktree, "rm", "--quiet", "modified.txt");
+    gitIn(worktree, "commit", "--quiet", "-m", "theirs");
+    gitIn(worktree, "checkout", "--quiet", "task-u");
+    expect(() => gitIn(worktree, "merge", "--quiet", "theirs")).toThrow();
+    rmSync(join(worktree, "modified.txt"));
+
+    const tree = await snapshotTree(runner.run, worktree, { trackedOnly: true });
+
+    expect(gitIn(worktree, "ls-tree", "--name-only", tree).split("\n")).toEqual(["factory.yaml", "ours.md", "theirs.md"]);
+  });
+
   test("abortLeftoverRebase puts a worktree a killed process left mid-rebase back on its branch", async () => {
     const worktree = addWorktree("task-m");
     writeFileSync(join(repo(), "README.md"), "main version\n");

@@ -138,6 +138,25 @@ for (const [kind, writeWork] of ownWorkOnlyTheTreeShows) {
   });
 }
 
+/** A land hook `origin` declared, held by this process as by its live runner. */
+async function runningLandHookOf(origin: string): Promise<void> {
+  const declaration = { repo: caseDir, branch: "main", commit: "0".repeat(40), plan: null, origin, commands: [["true"]], pushError: null };
+  mkdirSync(landHooksDir(), { recursive: true });
+  writeFileSync(join(landHooksDir(), `${taskId(1)}.json`), JSON.stringify(declaration));
+  await lockFile(join(landHooksDir(), `${taskId(1)}.runner.lock`), "held by the test");
+}
+
+const landHookOwners: [string, string, boolean][] = [
+  ["the session's own is", ORIGIN, true],
+  ["another session's is not", "session-b", false],
+];
+for (const [owner, origin, isOpenWork] of landHookOwners) {
+  test(`a running land hook of ${owner} open work`, async () => {
+    await runningLandHookOf(origin);
+    expect((await lookAt(BLOCKED_AT)).hasOpenWork).toBe(isOpenWork);
+  });
+}
+
 type Look = Awaited<ReturnType<typeof lookNotices>>;
 
 /** What a look answers whether or not it builds the tree; a claim's ids are its own. */

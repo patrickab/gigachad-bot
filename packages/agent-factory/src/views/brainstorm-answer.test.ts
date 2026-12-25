@@ -1,5 +1,5 @@
 /** The brainstorm answer of waves.list and brainstorm.get (`brainstorm-answer.ts`), over the fixture of `core-test-kit.ts`. */
-import { describe, expect } from "bun:test";
+import { describe, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { json, line, Log, record as logRecord } from "memory-store";
@@ -12,6 +12,7 @@ import { appendPlanEvent } from "../plan/plan-state.ts";
 import type { BrainstormAnswer, BrainstormGraph, FactoryTree } from "../answers.ts";
 import { factoryHome } from "../base/settings.ts";
 import { removeTask, taskLockPath, writeTask } from "../task/tasks.ts";
+import * as taskViews from "../task/task-views.ts";
 import { appendWaveEvent, createWave, RECENT_WAVES_MS, waveLockPath } from "../wave/wave-store.ts";
 
 useCoreFixture();
@@ -175,6 +176,20 @@ describe("waves", () => {
     expect(brainstorm.graph.roots).toContain("idea-1");
     expect(brainstorm.graph.roots).not.toContain(task.id);
     expect(brainstorm).toEqual((await callAction("brainstorm.get", { repo })) as typeof brainstorm);
+  });
+
+  test("a standalone task from an idea is looked at once per answer", async () => {
+    const repo = makeRepo();
+    await openBrainstorm(repo);
+    await callAction("brainstorm.call", { repo, record: "idea", op: "add", data: { title: "an idea", text: "t", priority: 1 } }, { origin: "view-session" });
+    await writeTask({ ...fakeRecord(taskId(1), repo), from: ["idea-1"] });
+    const looks = spyOn(taskViews, "taskLook");
+    try {
+      await callAction("brainstorm.get", { repo });
+      expect(looks.mock.calls.map(([record]) => record.id)).toEqual([taskId(1)]);
+    } finally {
+      looks.mockRestore();
+    }
   });
 
   test("the brainstorm graph shows the waves of a plan in another repository, linked by factory_plans: landed whatever the wave's age, building once started", async () => {

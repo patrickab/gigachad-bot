@@ -28,7 +28,9 @@
  * - No git step leaves a checkout half merged: uncommitted changes that do not apply back after a move or a rebase
  *   reset the checkout to its commit before the step, the changes restored, no stash entry left; the step fails
  * - Reports the step that cannot be undone (`intent`) right before it, so a resume can tell whether it happened
- * - `saveDeadTaskWork` is what the pi-slot pool runs (`acquireSlot`) on the folder of a task that died holding it
+ * - `saveDeadTaskWork` is what the pi-slot pool runs (`acquireSlot`) on the folder of a task that died holding it. Work
+ *   not to be committed (checkout not ready, no task entry) is kept under `refs/factory/tasks/<task id>/unsaved/<commit>`;
+ *   a commit or a keeping that throws keeps the folder
  * - The factory's own commits run no commit hooks and are not signed (`--no-verify --no-gpg-sign`)
  * - Its gate runs are recorded for `recordAs`; a landed merge of a task (`recordAs.taskId` set) records one merge fact
  *   (contract run-facts) with the per-file lines of the one numstat its changed files come from
@@ -41,7 +43,7 @@
  *   With `keepCommits` the render is a child commit, so the pinned tip stays reachable; else it replaces the tip
  */
 import { existsSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { defaultBranch } from "harness-bridge";
@@ -66,6 +68,7 @@ import {
   nulList,
   primaryCheckout,
   rebaseInProgress,
+  snapshotCommit,
   targetMoved,
   stackBase,
   stackInHistory,
@@ -76,11 +79,13 @@ import {
 import { STACK_SUBJECT } from "./launch.ts";
 import { pool } from "../pool/pool.ts";
 import { withBorrowedFolder } from "../pool/borrowed-folder.ts";
+import { isRegisteredWorktree } from "../pool/pi-slots-folder.ts";
 import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
 import { withLock } from "../base/lock.ts";
 import { runCommand, timedOut, type CommandResult, type Exec } from "../base/run.ts";
 import type { MergeData } from "../answers.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
+import { SCOUT_SNAPSHOT_REFS } from "../agents/scouts.ts";
 import { passed, rebuild, type GateData, type MergeIntentData, type Task } from "./state.ts";
 import { readTask } from "./tasks.ts";
 import { ERROR_TAIL_CHARS, errorText, FactoryError, outputTail } from "../base/util.ts";
@@ -231,7 +236,7 @@ export async function prepareTaskBranch(exec: Exec, root: string, task: MergedTa
 
 /**
  * Commits a stopped task's work in `root` on its branch, but its protected paths. Null when committed or nothing to
- * commit; the reason, and no commit, when the checkout is not ready: such a folder is left for the next run.
+ * commit; the reason, and no commit, when the checkout is not ready: what becomes of its work is the caller's to say.
  */
 export async function commitRestingWork(exec: Exec, root: string, task: MergedTask): Promise<string | null> {
   try {
@@ -244,24 +249,59 @@ export async function commitRestingWork(exec: Exec, root: string, task: MergedTa
   return null;
 }
 
+/** `commitRestingWork` for the task `taskId` as its session records it; why nothing was committed, else null. */
+async function commitDeadTaskWork(root: string, taskId: string): Promise<string | null> {
+  const record = await readTask(taskId).catch(() => undefined);
+  const session = record === undefined ? null : await sessionFile({ dir: record.sessionDir, id: record.sessionId });
+  const task = rebuild(await sessionEntries(session, "factory-task"))?.task;
+  if (task === undefined) return `no factory-task entry of task ${taskId}`;
+  return await commitRestingWork(runCommand, root, task);
+}
+
+/** Where a rebase or merge holds the uncommitted changes it stashed, under the git dir. */
+const AUTOSTASH_PATHS = ["rebase-merge/autostash", "rebase-apply/autostash", "MERGE_AUTOSTASH"];
+
 /**
- * Commits a dead task holder's work on its branch (contract task-branch) before the pool resets or removes its folder.
- * A missing task, session or entry, or a checkout not ready, is logged and the changes stay uncommitted.
+ * Keeps what a reset of `root` would lose (uncommitted changes, autostashes, commits only HEAD holds) as commits under
+ * refs of the task's own, without touching branch, index or files; the refs, none when nothing would be lost.
+ */
+async function keepUnsavedWork(exec: Exec, root: string, taskId: string): Promise<string[]> {
+  const gitPathArgs = AUTOSTASH_PATHS.flatMap((path) => ["--git-path", path]);
+  const autostashFiles = (await git(exec, root, ["rev-parse", "--path-format=absolute", ...gitPathArgs])).split("\n").filter(existsSync);
+  const commits = await Promise.all(autostashFiles.map(async (file) => (await readFile(file, "utf8")).trim()));
+  const hasUncommittedChanges = await worktreeChanges(exec, root, true);
+  const refsHoldingHead = (await git(exec, root, ["for-each-ref", "--format=%(refname)", "--contains", "HEAD"])).split("\n");
+  // A scout's ref does not count: it goes when the scout ends.
+  const isHeadKept = refsHoldingHead.some((ref) => ref !== "" && !ref.startsWith(SCOUT_SNAPSHOT_REFS));
+  if (hasUncommittedChanges || !isHeadKept) commits.push(await snapshotCommit(exec, root, `chore: the unsaved work of task ${taskId}`));
+
+  const refs: string[] = [];
+  for (const commit of commits) {
+    // Named by its commit, so no later save overwrites it.
+    const ref = `refs/factory/tasks/${taskId}/unsaved/${commit}`;
+    await git(exec, root, ["update-ref", "-m", "factory: the unsaved work of a dead task", ref, commit]);
+    refs.push(ref);
+  }
+  return refs;
+}
+
+/**
+ * Saves a dead task holder's work before the pool resets or removes its folder: committed on its branch (contract
+ * task-branch), or kept under a ref (`keepUnsavedWork`) when there is a reason not to commit. Throws, so the folder is
+ * kept, when the commit or the keeping fails.
  */
 export async function saveDeadTaskWork(slot: PiSlot, deadHolder: SlotOwner): Promise<void> {
   if (deadHolder.kind !== "task") return;
+  // A holder that died while its folder was prepared left no worktree, and so no work.
+  const isWorktree = existsSync(join(slot.dir, ".git")) && (await isRegisteredWorktree(slot.repo, slot.dir));
+  if (!isWorktree) return;
   try {
-    const record = await readTask(deadHolder.id).catch(() => undefined);
-    const session = record === undefined ? null : await sessionFile({ dir: record.sessionDir, id: record.sessionId });
-    const task = rebuild(await sessionEntries(session, "factory-task"))?.task;
-    if (task === undefined) {
-      console.error(`pi-slot ${slot.id}: no factory-task entry of task ${deadHolder.id}; its work stays uncommitted`);
-      return;
-    }
-    const reason = await commitRestingWork(runCommand, slot.dir, task);
-    if (reason !== null) console.error(`pi-slot ${slot.id}: the work of task ${deadHolder.id} stays uncommitted: ${reason}`);
+    const reason = await commitDeadTaskWork(slot.dir, deadHolder.id);
+    if (reason === null) return;
+    const refs = await keepUnsavedWork(runCommand, slot.dir, deadHolder.id);
+    if (refs.length > 0) console.error(`pi-slot ${slot.id}: the work of task ${deadHolder.id} is kept under ${refs.join(", ")}, not on its branch: ${reason}`);
   } catch (error) {
-    throw new FactoryError("failed", `pi-slot folder, commit the dead task holder's work: ${errorText(error)}`);
+    throw new FactoryError("failed", `pi-slot folder, save the dead task holder's work: ${errorText(error)}`);
   }
 }
 

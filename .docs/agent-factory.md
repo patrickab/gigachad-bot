@@ -173,7 +173,7 @@ flowchart LR
       took about 20 percent longer on 8 booked cores (figures: the header of `factory/gates.sh`)
   - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
   - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
-    with the target. Docs alone run nothing, Python files alone no TypeScript type check. A path outside the known projects runs everything.
+    with the target, type checks also in the packages that depend on a changed one. Docs alone run nothing, Python files alone no TypeScript type check. A path outside the known projects runs everything.
   - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
     A path the graph cannot judge (configuration, SQL, fixtures, shell scripts, `conftest.py`, a deleted file) runs its
     steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.

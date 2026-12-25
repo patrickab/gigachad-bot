@@ -52,7 +52,8 @@
 # - --changed: the change is the diff from the merge base with the target branch (the repo's default branch, origin's
 #   HEAD, else local `main`, else `master`) to the working tree, untracked files included. Paths map to steps
 #   (`set_reached_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
-#   change reaches: `types` the TypeScript projects and packages it touches (none for Python alone), `lint` eslint on the changed
+#   change reaches: `types` the TypeScript projects and packages it touches (none for Python alone) and the packages that
+#   depend on those (`with_dependent_packages`), `lint` eslint on the changed
 #   frontend files (all of them when eslint's config or the packages changed), both ty and the import rules for a Python file of src/ (see below), vitest the
 #   tests the changed files import (`vitest --changed`, all when a package or config file changed)
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
@@ -345,6 +346,21 @@ reached_package_dirs() {
     done < <(grep -oE '^packages/[^/]+' <<<"$paths" | sort -u)
 }
 
+# The package folders $@ and every package that depends on one of them (`workspace:` in its package.json), through others too.
+with_dependent_packages() {
+    local dirs=("$@") index name manifest dependent
+    for ((index = 0; index < ${#dirs[@]}; index++)); do
+        [[ -f ${dirs[index]}package.json ]] || continue
+        name="$(sed -n '/"name"/{s/.*"name": *"\([^"]*\)".*/\1/p;q}' "${dirs[index]}package.json")"
+        for manifest in packages/*/package.json; do
+            dependent="${manifest%package.json}"
+            grep -qF "\"$name\": \"workspace:" "$manifest" || continue
+            [[ " ${dirs[*]} " == *" $dependent "* ]] || dirs+=("$dependent")
+        done
+    done
+    [[ ${#dirs[@]} -eq 0 ]] || printf '%s\n' "${dirs[@]}"
+}
+
 has_path_of_no_part() {
     [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
 }
@@ -394,7 +410,7 @@ if [[ $changed_mode -eq 1 ]]; then
         # vitest follows imports, not packages or config: a change to those runs every frontend test.
         grep -qE '^src/frontend/([^/]+\.(json|ts|mjs|js)|packages/)' <<<"$paths" || frontend_all=0
         mapfile -t package_dirs < <(reached_package_dirs <<<"$paths")
-        type_package_dirs=("${package_dirs[@]}")
+        mapfile -t type_package_dirs < <(with_dependent_packages "${package_dirs[@]}")
         # A path of no known part (a step's "every step" rule) keeps every project and every file.
         if ! has_path_of_no_part "$paths"; then
             type_projects=()

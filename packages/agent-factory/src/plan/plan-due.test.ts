@@ -162,6 +162,67 @@ test("a cut-off architect turn is started again up to the limit, not while it li
   }
 });
 
+test("a cut-off architect of a store without waves is started again beside another store's merged wave", async () => {
+  const { repo, plan } = await plannedRepo();
+  const otherRepo = join(caseDir, "other-repo");
+  mkdirSync(otherRepo);
+  git(otherRepo, "init", "--quiet", "-b", "main");
+  commit(otherRepo, "factory.yaml", "gates: []\n", "init");
+  // A plan name of its own: the file's tests share the folder their central worktrees are made in.
+  const id = await plan("split");
+  const { logs } = await openBrainstorm(repo);
+  await logs.specification.add({ plan_name: "split", title: "feat: other", requirements: ["REQ"], repo: otherRepo }, "user");
+  const { plan: mergedStore } = await createPlanStore(repo, "split", repo, undefined);
+  const { plan: cutOffStore } = await createPlanStore(otherRepo, "split", repo, undefined);
+  await logs.plan.edit(id, { factory_plans: [mergedStore, cutOffStore], architect: "yes" }, "factory", (await logs.plan.get(id))!.seq);
+  await appendArchitectEvent(mergedStore, { kind: "turn", id: "done", origin: null });
+  await appendArchitectEvent(mergedStore, { kind: "end", id: "done", state: "done", decisions: [], specifications: [] });
+  const [specification] = await logs.specification.query((item) => item.title === "feat: split");
+  const waveId = crypto.randomUUID();
+  await createWave(declaration(waveId, { repo, plan: mergedStore, tag: "split/w", specifications: [] }));
+  await appendWaveEvent(waveId, { kind: "update", specifications: [specification!.id] });
+  await appendWaveEvent(waveId, { kind: "stage", stage: "merged", reason: null });
+  await appendArchitectEvent(cutOffStore, { kind: "turn", id: "cut-off", origin: null });
+  const startArchitect = spyOn(architect, "startArchitect").mockResolvedValue(true);
+  try {
+    const { lock } = architectJob.files(cutOffStore);
+    expect(await withLock(lock, "the architect is busy", 0, () => startDuePlans(repo, {}))).toEqual({ due: [] });
+
+    expect(await startDuePlans(repo, {})).toEqual({ due: [{ plan: "split", declared: [], error: null }] });
+    expect(startArchitect.mock.calls.map(([store]) => store)).toEqual([cutOffStore]);
+    expect(await listWaves({ plan: mergedStore })).toHaveLength(1);
+
+    await appendArchitectEvent(cutOffStore, { kind: "end", id: "cut-off", state: "failed", error: "no answer" });
+    expect(await startDuePlans(repo, {})).toEqual({ due: [] });
+  } finally {
+    startArchitect.mockRestore();
+  }
+});
+
+test("a plan is woken once the blocked wave beside its merged one was removed", async () => {
+  const { repo, startedPlan } = await plannedRepo();
+  const { logs } = await openBrainstorm(repo);
+  const { store, waveId } = await startedPlan("p", "merged");
+  const [specification] = await logs.specification.query((item) => item.plan_name === "p");
+  await appendWaveEvent(waveId, { kind: "update", specifications: [specification!.id] });
+  const blocked = crypto.randomUUID();
+  await createWave(declaration(blocked, { repo, plan: store, tag: "p/blocked", specifications: [] }));
+  await appendWaveEvent(blocked, { kind: "stage", stage: "blocked", reason: "gates" });
+
+  const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+  try {
+    await startDuePlans(repo, {});
+    expect(pokeWave).not.toHaveBeenCalled();
+
+    await callAction("waves.remove", { id: blocked }, { cwd: repo });
+    pokeWave.mockClear();
+    await startDuePlans(repo, {});
+    expect(pokeWave.mock.calls.map(([woken]) => woken)).toEqual([waveId]);
+  } finally {
+    pokeWave.mockRestore();
+  }
+});
+
 test("a landed plan whose store has no waves is not started again", async () => {
   const { repo, startedPlan } = await plannedRepo();
   const { store } = await startedPlan("landed", null);

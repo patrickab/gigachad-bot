@@ -204,8 +204,8 @@ export async function pushPlanCentral(repo: string, branch: string, target: stri
   return { line, error };
 }
 
-/** The ended hooks `origin` declared. */
-export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]> {
+/** The hooks `origin` declared, read once: a hook that ends meanwhile cannot be missed by both answers. */
+export async function landHooksOf(origin: string): Promise<{ ended: LandHookEnd[]; isRunning: boolean }> {
   const jobs = await jobsOf(landHookKind, origin);
   const ended: LandHookEnd[] = [];
   for (const { id, record, state } of jobs) {
@@ -215,7 +215,12 @@ export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]> {
     const tail = output.trimEnd().split("\n").slice(-TAIL_LINES).join("\n");
     ended.push({ ...hook, origin, id, exitCode: exitCode as number, tail, log: logPath(id) });
   }
-  return ended;
+  return { ended, isRunning: jobs.some((job) => job.state === "running") };
+}
+
+/** The ended hooks `origin` declared. */
+export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]> {
+  return (await landHooksOf(origin)).ended;
 }
 
 /** Runs the commands with the runner's stdio (the log file); the exit code of the first that fails, else 0. */

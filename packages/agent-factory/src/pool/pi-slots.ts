@@ -12,7 +12,8 @@
  * - A pin never consults the queue: it may take a just-freed slot ahead of acquirers already queued
  * - A release that leaves more slots than the cap and nobody queued removes the freed slot, back down to the cap
  * - Before a slot's folder is reset or removed, the work its dead holder left is saved by the acquirer's
- *   `saveDeadHolderWork` (a task's: `saveDeadTaskWork` of `task/merge.ts`), so every acquirer of a pi-slot passes it
+ *   `saveDeadHolderWork` (a task's: `saveDeadTaskWork` of `task/merge.ts`, which commits it on the task's branch, or
+ *   keeps it under a ref when the checkout is not ready or the task has no entry), so every acquirer of a pi-slot passes it
  * - A save that fails keeps the folder, its work and its dead holder in `slot.json` and fails the acquire, naming the
  *   folder; the next lease of the slot saves again. A preparation that fails after the save removes the slot
  * - A holder that could not save its own work gives the lease up with `releaseWithUnsavedWork`: the slot is then a dead
@@ -57,7 +58,7 @@ export interface SlotLease {
   release(): Promise<void>;
   /**
    * Gives the lease up as a dead holder leaves it: `owner` stays named, so the next lease runs its `saveDeadHolderWork`
-   * before it resets the folder. What that cannot save (a task's checkout off its branch or in a rebase or merge) is lost.
+   * before it resets the folder, and keeps the folder when that throws.
    */
   releaseWithUnsavedWork(): Promise<void>;
 }

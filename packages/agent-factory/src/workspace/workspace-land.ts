@@ -7,6 +7,8 @@
  *   cannot repair refuses nothing. The empty and marker checks run before them and again on the tree they leave
  * - The merge is `landCentral` under the rules of a chat's central branch (`central/central.ts`), then `followLanding`: the
  *   push and `hooks.after_land`, their end a notice to the session of the record's `thread`; without one nobody is told
+ * - The runner leaves that thread a delivery record (`recordDelivery`) unless a living process holds one, so the tool
+ *   server delivers the notice once the recording process is gone
  * - `skipsGates` lands at once: no gate runs and the merge takes no turn in the merge queue. The conflict and marker checks,
  *   the protected paths check, the push and `hooks.after_land` stay. The record keeps the choice, so a resumed job lands the same way
  * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
@@ -29,10 +31,12 @@ import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import type { WorkspaceView } from "../answers.ts";
 import { withRoleSlot } from "../agents/role-child.ts";
+import { readDeliveryRecord, recordDelivery } from "../agents/tool-server.ts";
 import { loadTaskFiles, protectedPaths, type FactoryConfig } from "../base/config.ts";
 import { connectEngine } from "../base/engine.ts";
 import { conflictMarkerFiles, git, isAncestor, snapshotCommit, snapshotTree, treeDiff, type TaskDiff } from "../base/git.ts";
 import { readJob, startJob, type JobKind } from "../base/job.ts";
+import { procAlive } from "../base/lock.ts";
 import { isSandboxCall, runCommand } from "../base/run.ts";
 import { factoryHome, loadSettings, resolveSettings } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
@@ -268,7 +272,20 @@ async function finishLanding(record: WorkspaceRecord, commit: string, config: Fa
   } catch (error) {
     console.error(`workspace ${short(record.id)}: after its landing at ${commit}: ${errorText(error)}`);
   }
+  // After the hook is declared: a look of the thread's Pi from now on counts it as open work and keeps a record.
+  if (record.thread !== undefined) {
+    await leaveDeliveryRecord(record.thread).catch((error: unknown) => {
+      console.error(`workspace ${short(record.id)}: no delivery record for the thread ${record.thread}: ${errorText(error)}`);
+    });
+  }
   await releaseLanded(record.id, commit);
+}
+
+/** Records this runner as the thread's deliverer unless a living process is: the tool server takes over once it is gone. */
+async function leaveDeliveryRecord(thread: string): Promise<void> {
+  const recorded = await readDeliveryRecord(thread);
+  if (recorded !== null && (await procAlive(recorded.pid, recorded.start))) return;
+  await recordDelivery(thread);
 }
 
 /** Back to `open` (or `conflict`) with `outcome`; a refusal that checked the markers for other reasons than a conflict found none left. */

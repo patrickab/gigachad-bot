@@ -9,7 +9,7 @@
  *   the transcript's, never the model's context
  * - `FactoryCard.cost` is in cents, every other cost in unrounded dollars. A card has no undefined field and no empty list: it survives a JSON round trip unchanged
  */
-import { scrub } from "./agent-view.ts";
+import { scrub, scrubAround } from "./agent-view.ts";
 import type { ContractChange } from "../wave/contracts.ts";
 import type { Notice } from "../notify/notify.ts";
 import type { TaskView } from "../task/task-views.ts";
@@ -989,7 +989,7 @@ export function cardLine(built: FactoryCard): string {
 
 /**
  * The card `build` makes (the first of several: the others are its subjects, `tasks.wait`'s) and the agent's text of
- * them, scrubbed (`keepPaths`: see `scrub`). A build that throws is a quiet card titled `fallback`, and that its text.
+ * them, scrubbed (`keepPaths`: see `scrub`); the file of a log or report row always stays whole. A build that throws is a quiet card titled `fallback`, and that its text.
  * The text leaves out the card's text and rows that are one of `sent` (the request or message the agent sent): the card
  * shows it to people, the agent holds it already.
  */
@@ -998,7 +998,8 @@ export function present(build: () => FactoryCard | FactoryCard[], fallback: stri
     const [first, ...more] = [build()].flat();
     const receipt = { ...first, text: sent.includes(first.text) ? undefined : first.text, rows: first.rows?.filter((row) => !sent.includes(row.text)) };
     const nested = more.map((subject) => cardText(subject).replace(/^/gm, "  "));
-    return { card: first, text: scrub([cardText(receipt), ...nested].join("\n"), keepPaths) };
+    const text = [cardText(receipt), ...nested].join("\n");
+    return { card: first, text: keepPaths ? scrub(text, true) : scrubAround(text, [first, ...more].flatMap(filesOf)) };
   } catch {
     return { card: card("action", "quiet", fallback), text: fallback };
   }
@@ -1023,9 +1024,15 @@ function failingLine(output: string): string | undefined {
   return output.split("\n").find((line) => ERROR_LINE.test(line));
 }
 
+/** The files a card names for the agent to open: its log and report rows. */
+function filesOf({ rows = [] }: FactoryCard): string[] {
+  return rows.filter((row) => row.label === "log" || row.label === "report").map((row) => row.text);
+}
+
 /** Where the agent reads what a card's brief leaves out: its log or report file, else the action that shows its subject. */
-function detailsOf({ kind, id, rows = [] }: FactoryCard): string | undefined {
-  const file = rows.find((row) => row.label === "log" || row.label === "report")?.text;
+function detailsOf(built: FactoryCard): string | undefined {
+  const { kind, id } = built;
+  const [file] = filesOf(built);
   if (file !== undefined) return file;
   if (id === undefined) return undefined;
   if (kind === "task") return `tasks.get id=${id}`;

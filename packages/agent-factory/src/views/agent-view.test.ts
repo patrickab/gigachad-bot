@@ -1,6 +1,8 @@
-/** What `scrub` (`agent-view.ts`) leaves of paths and uuids in an agent's text, with paths kept and hidden. */
+/** What an agent's text keeps of paths and uuids, and the way out its errors name (`agent-view.ts`). */
 import { describe, expect, test } from "bun:test";
-import { scrub } from "./agent-view.ts";
+import { card } from "../base/card.ts";
+import { agentError, scrub } from "./agent-view.ts";
+import { present } from "./cards.ts";
 
 const SESSION = "019a1b2c-2208-4461-87f9-2046f315cff7";
 const SCOUT = "d3ebd927-52eb-4cbb-b62f-3f50949c11d2";
@@ -14,5 +16,31 @@ describe("scrub", () => {
 
   test("a hidden path stays hidden and every uuid is shortened", () => {
     expect(scrub(`scout ${SCOUT} · report: /var/${REPORT}`)).toBe("scout d3ebd927 · report: <path>");
+  });
+});
+
+describe("the text of a card", () => {
+  test.each(["report", "log"])("keeps the uuids of its %s file whole and scrubs everything else", (label) => {
+    const rows = [
+      { label, text: `/var/${REPORT}` },
+      { label: "path", text: `/var/worktrees/${SCOUT} ${SCOUT}` },
+    ];
+
+    const { text } = present(() => card("scout", "quiet", "scout reported", { rows }), "scout");
+
+    expect(text).toContain(`${label}: /var/${REPORT}\n`);
+    expect(text).toContain("path: <path> d3ebd927");
+  });
+});
+
+describe("the way out of an error", () => {
+  test.each([
+    ["not_found", "no wave has this id", "`factory waves.list` in a shell"],
+    ["not_found", "no task has this id", "`factory tasks.list` in a shell"],
+    ["busy", "the task runs", "`factory tasks.wait` in a shell"],
+    ["refused", "the wave landed", "`factory waves.get` in a shell"],
+    ["refused", "the task is merged", "`factory tasks.get` in a shell"],
+  ])("%s (%s) names a shell command", (code, message, command) => {
+    expect(agentError({ code, message })).toContain(command);
   });
 });

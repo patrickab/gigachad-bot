@@ -10,7 +10,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { WaveView, WorkspaceView } from "../answers.ts";
 import { needsAttention, rests, tasksIn, type TaskView } from "../task/task-views.ts";
-import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
+import { tagInGroup, tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { FactoryError } from "../base/util.ts";
 import { findProof, proofNeedsAttention, proofRests, proofView, type ProofView } from "../central/central.ts";
 import type { WaveFile } from "./wave-record.ts";
@@ -99,5 +99,15 @@ export function watchedWave(waveId: string): Watched {
 
 /** The tasks and waves under `tag`. */
 export function watchedTag(tag: string): Watched {
-  return async () => ({ records: await tasksIn(undefined, tag), waves: await listWaves({ tag }) });
+  // A wave's tag never changes: one of another tag is read once per wait.
+  const otherTagIds = new Set<string>();
+  return async () => {
+    const records = await tasksIn(undefined, tag);
+    const waves: WaveFile[] = [];
+    for (const wave of await listWaves({ skipIds: otherTagIds })) {
+      if (tagInGroup(wave.declaration.tag, tag)) waves.push(wave);
+      else otherTagIds.add(wave.declaration.id);
+    }
+    return { records, waves };
+  };
 }

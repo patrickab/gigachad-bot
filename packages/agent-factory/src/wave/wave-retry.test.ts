@@ -2,15 +2,16 @@
 import { expect } from "bun:test";
 import { join } from "node:path";
 import type { WaveReason, WaveStage, WaveView } from "../answers.ts";
-import type { ProofState } from "../central/central.ts";
+import { proofRests, proofsOfCommit, proofView, proveBranch, type ProofState } from "../central/central.ts";
 import { callAction } from "../core.ts";
-import { expectError, git } from "../task/core-test-kit.ts";
+import { appendPlanEvent } from "../plan/plan-state.ts";
+import { expectError, git, until } from "../task/core-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { conflictTask } from "./wave-fixes.ts";
 import { isRetryDue } from "./wave-retry.ts";
-import { appendWaveEvent, readWave } from "./wave-store.ts";
+import { appendWaveEvent, appendWaveEvents, createWave, readWave } from "./wave-store.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
-import { BRANCH, caseDir, commit, getWave, useWaveFixture, WAVE, waveCommit, waveRepo } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, declaration, eachWave, getWave, useWaveFixture, uuid, WAVE, waveCommit, waveRepo } from "./wave-test-kit.ts";
 
 const runners = useInProcessRunners();
 const test = useWaveFixture();
@@ -95,4 +96,52 @@ test("a retry lands what someone merged by hand after the conflict task was canc
   await callAction("waves.retry", { id: WAVE() });
   await runners.ended();
   expect(git(repo, "show", "main:a.txt")).toBe("both");
+});
+
+const proofRested = (id: string) => until(async () => proofRests(await proofView(id)));
+
+/** A wave blocked by the failed gate proof of its base; `main` has moved to a new unproven tip since. */
+async function waveWithFailedBaseProof() {
+  const repo = await eachWave(["a"]);
+  commit(repo, "factory.yaml", 'gates: []\nmerge_gates: [["false"]]\nrender_map: false\n', "chore: a gate that fails");
+  const base = git(repo, "rev-parse", "main");
+  const { id: failed } = await proveBranch(repo, "main", null, process.env);
+  await proofRested(failed);
+  await appendWaveEvent(WAVE(), { kind: "proof", base, proof: failed });
+  await appendWaveEvent(WAVE(), { kind: "stage", stage: "blocked", reason: "gates" });
+  const tip = commit(repo, "x.txt", "x\n", "main: move on");
+  return { repo, tip };
+}
+
+/** Records that a plan of `repo`, found through its merged wave, landed `commit`. */
+async function landPlanCommit(repo: string, commit: string): Promise<void> {
+  const plan = `repo/plan-${WAVE()}`;
+  await appendPlanEvent(plan, { kind: "declared", repo, planName: "plan", branch: "plan", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+  const planWave = uuid(1);
+  await createWave(declaration(planWave, { repo, tag: "plan/w1", plan }));
+  await appendWaveEvents(planWave, [
+    { kind: "merge", from: "base", to: "merged" },
+    { kind: "stage", stage: "merged", reason: null },
+  ]);
+  await appendPlanEvent(plan, { kind: "landed", target: "main", commit });
+}
+
+/** The gate proofs of `tip` after a retry of the wave, each at rest. */
+async function proofsAfterRetry(repo: string, tip: string) {
+  await callAction("waves.retry", { id: WAVE() });
+  const proofs = await proofsOfCommit(repo, tip);
+  for (const { id } of proofs) await proofRested(id);
+  await runners.ended();
+  return proofs;
+}
+
+test("a retry of a wave blocked by its failed base proof starts no proof of a tip a plan landed", async () => {
+  const { repo, tip } = await waveWithFailedBaseProof();
+  await landPlanCommit(repo, tip);
+  expect(await proofsAfterRetry(repo, tip)).toEqual([]);
+});
+
+test("a retry of a wave blocked by its failed base proof proves another unproven tip", async () => {
+  const { repo, tip } = await waveWithFailedBaseProof();
+  expect(await proofsAfterRetry(repo, tip)).toHaveLength(1);
 });

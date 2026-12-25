@@ -9,8 +9,8 @@
  *   or a new inbox line (`taskNewsStamp`), Pi's answer and the turns and runs (`STATE_EVENTS`), never on streamed content;
  *   every `CHECK_INTERVAL_MS` in case one was missed
  * - Commits the task's work on its branch (`commitRestingWork`) before it releases the lease; when that fails, the slot
- *   keeps the task as its holder and its next lease tries again (`releaseWithUnsavedWork`). Work in a checkout off the
- *   task's branch or in the middle of a rebase or merge is not saved then either: that lease logs it and resets the folder
+ *   keeps the task as its holder and its next lease tries again (`releaseWithUnsavedWork`). A checkout that is not
+ *   ready then either (off the branch, mid rebase or merge) has its work kept under a ref (`saveDeadTaskWork`)
  * - Inbox lines go to Pi as follow-ups; how far it was sent is stored before the send, so no line goes out twice. A line
  *   that came after the run closed is the sender's to deliver (`messageTask`)
  * - Inbox and session reads: `session-inbox.ts`

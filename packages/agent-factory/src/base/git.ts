@@ -150,8 +150,19 @@ export async function addAllArgs(exec: Exec, root: string, env?: Record<string, 
 }
 
 /**
+ * `git add -u` arguments that leave out files deleted only on disk, so that they stay staged as they are. An unmerged
+ * one has nothing staged: it is added, else `write-tree` fails on it.
+ */
+async function addTrackedArgs(exec: Exec, root: string, env: Record<string, string>): Promise<string[]> {
+  const deleted = nulList(await git(exec, root, ["ls-files", "--deleted", "-z"], env));
+  const unmerged = new Set(nulList(await git(exec, root, ["diff-files", "--diff-filter=U", "--name-only", "--relative", "-z"], env)));
+  const kept = deleted.filter((path) => !unmerged.has(path));
+  return ["add", "-u", "--", ".", ...kept.map((path) => `:(exclude,literal)${path}`)];
+}
+
+/**
  * Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out; under
- * `trackedOnly` only the files of its index. Staged in a scratch copy of its index: the checkout's own index stays as it is.
+ * `trackedOnly` exactly the files of its index, one deleted only on disk as staged. Staged in a scratch copy of its index: the checkout's own index stays as it is.
  */
 export async function snapshotTree(exec: Exec, root: string, { trackedOnly = false } = {}): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "factory-index-"));
@@ -165,7 +176,7 @@ export async function snapshotTree(exec: Exec, root: string, { trackedOnly = fal
       const { atime, mtime } = await stat(index);
       await utimes(env.GIT_INDEX_FILE, atime, mtime);
     }
-    const addArgs = trackedOnly ? ["add", "-u", "--", "."] : await addAllArgs(exec, root, env);
+    const addArgs = trackedOnly ? await addTrackedArgs(exec, root, env) : await addAllArgs(exec, root, env);
     await git(exec, root, addArgs, env);
     return await git(exec, root, ["write-tree"], env);
   } finally {
