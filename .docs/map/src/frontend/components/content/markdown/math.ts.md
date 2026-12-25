@@ -10,16 +10,14 @@ Consumes:
 Provides:
 - The rule which dollar closes a single-dollar formula, used by the message box's live math too
 - Escaping of single dollars that do not open or close a formula; `$$` is left to the math parser
-- `\( \)` and `\[ \]` outside code rewritten to dollar delimiters
+- `\( \)` and `\[ \]` rewritten to dollar delimiters
 - Dollar math inside raw HTML, such as table cells from document OCR, marked as code that KaTeX renders
 
 Invariants:
 - Dollar escaping must run before the delimiter rewrite, or the rewritten formulas would be judged again
-- Both text steps share one pattern of what code is: inline code, backtick and `~~~` fences, and closed verbatim HTML elements; an open fence reaches to the end of the text
+- Code spans, fences and verbatim HTML tags stay untouched by the dollar steps; the delimiter rewrite skips only code spans and closed backtick fences
 
 Facts:
-- Only the dollar step also skips lone HTML tags: in the delimiter rewrite that pattern would swallow `<y\) and \(z>` of `\(x<y\) and \(z>0\)`
-- Inline code may break a line but not span a blank line, so a stray backtick shields no later paragraph
 - A closing dollar must not be followed by a letter, digit or `_`, stricter than Pandoc, so `"$HOME" "$PATH"` stays text
 - A shell variable followed by a real formula in the same paragraph still pairs with that formula's closing dollar
 - Text between two HTML tags is skipped by the escaping, because the raw HTML plugin owns it

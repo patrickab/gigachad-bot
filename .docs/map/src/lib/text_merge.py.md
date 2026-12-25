@@ -1,18 +1,17 @@
 # `src/lib/text_merge.py`
 
-Merges two edited versions of a text with their common original; on a conflict the other side wins or it is refused.
+Merges two edited versions of a text with their common original; on a conflict the other side wins.
 
 Consumes:
 - The git command on the host, which needs no repository for this
 
 Provides:
-- A merged text without conflict markers, from a merge that settles conflicts for the other side or from one that raises on them
-- One error type when git is missing, fails or exceeds 10 s, apart from the one for a conflict
+- A merged text without conflict markers
+- One error type when git is missing, fails or exceeds 10 s
 
 Facts:
-- In the merge that settles conflicts the argument order decides who wins: conflicting parts of the first edited version are lost without notice
-- Non-empty texts gain a final newline before the merge; the settling merge keeps it, the refusing one restores the final newline or its absence from the side that changed it
-- Changes to neighbouring lines count as a conflict
+- The argument order decides who wins: conflicting parts of the first edited version are lost without notice
+- Non-empty texts gain a final newline before the merge, so the result can differ from the input by one
 
 ## Directory
 

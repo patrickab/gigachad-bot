@@ -1,31 +1,23 @@
 # `packages/memory-store/ts/repo_map/module-map/test-support.ts`
 
-Test helpers for repo-map: throwaway git repositories, temporary directories and commands played within the test.
-
-Starting processes was most of the CPU time of repo-map's tests. The helpers therefore let a test answer a command such as `factory` itself, and answer repeated git reads of an unchanged temporary repository from memory.
+Test helpers that create throwaway git repositories and temporary directories for repo-map's tests.
 
 Consumes:
 - A `git` executable and the Bun runtime
-- That the code under test starts commands through `Bun.spawn`, which the helpers replace while a test world exists
 
 Provides:
 - Real temporary repositories with a test identity, file writing and committing
-- Commands that a function of the test answers instead of a process
-- One cleanup that removes the directories, the played commands and the remembered git answers, and restores `Bun.spawn`
+- One cleanup that removes every directory the helpers created
 
 Invariants:
-- A test must call the cleanup itself: nothing removes the directories or restores `Bun.spawn` automatically
+- A test must call the cleanup itself: nothing removes the directories automatically
 - Every test gets its own copy of a repository, so changing one never reaches another test
-- A remembered git read has all it depends on in its key: directory, arguments, and for `ls-files` the bytes of the index and of the exclude files
-- Only `rev-parse --show-toplevel`, `rev-parse --git-common-dir` and `ls-files` with `--stage` or `-i` are remembered, only from a directory holding `.git`, without an own environment and with exit code 0
 
 State:
-- The list of created directories, the played commands and the remembered git answers, in module memory until the cleanup
+- The list of created directories, in module memory
 - The content of each distinct starting repository, in module memory: git builds it once per process, later ones are written from memory
 
 Facts:
-- A played command is reached only from the test's own process: a child process finds a placeholder script that fails
-- A command removed from disk or missing on PATH goes to the real `Bun.spawn` and fails there
 - Its name matches no test file pattern, so it appears in the map although only tests use it
 - Copies of the same starting repository share their commit sha
 - The repositories hold no git hooks directory

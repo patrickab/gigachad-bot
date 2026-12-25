@@ -2,33 +2,28 @@
 
 Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one.
 
-The session picker searches across threads and hands the picked hit over here; the opened thread view then scrolls to it and shows a hit bar. The search engine reports only a thread's first match, by message and position, while the rendered transcript marks only whole turns (a prompt with its answers), so this file finds the other matches itself and translates each into its turn.
+The session picker searches across threads and hands the picked hit over here; the opened thread view then scrolls to it and shows a hit bar. The search engine reports a hit by message and position, while the rendered transcript marks only whole turns (a prompt with its answers), so this file translates one into the other.
 
 Consumes:
-- The picked hit of `GET /api/threads/search`: item id, ordinal of the match inside that item's whole text, snippet
-- The thread's loaded items, in which the matches to step over are found
+- Search hits of `GET /api/threads/search`: item id, ordinal of the match inside that item, snippet
 - The turn marker `data-turn-key` that the conversation column puts on each turn
 
 Provides:
 - The thread view's `search` prop: what to reveal, the scroll container and the hit bar as header
 - Enter and Shift+Enter step, Escape clears, while the tab is active and a search is set
-- A hit whose match is not found in the rendered text scrolls to the start of its turn
 
 Invariants:
 - Turn keys computed here must equal the transcript's: the prompt's item id, or `before-<first item id>` for items before the first prompt
-- Matches are looked for case-insensitive, non-overlapping, and in user and assistant text only
-- A hit's ordinal counts the skill file a prompt opens with; the ordinal within a turn leaves those matches out, as the transcript folds the file away
+- Matches are looked for as the engine does, case-insensitive and in user and assistant text only; they are counted here, non-overlapping, as the engine answers only a thread's first match
 - `seq` rises on every jump, so the transcript scrolls once per jump and not on every render
 
 State:
-- One module-wide focus (thread, query, known hits, current index): only one thread shows a search at a time, and it is lost on reload
+- One module-wide focus (thread, query, hits, current index): only one thread shows a search at a time, and it is lost on reload
 
 Facts:
-- A match in a skill file is neither counted nor stepped to; picked, it has no position in the bar and stepping goes on from its place in the thread
-- Matches in link targets and math source are counted although they are not rendered, which can shift the later ordinals of their turn
-- A skill fold the user opened adds its matches to the rendered text and shifts the painted hit of that turn
 - The keys act only from the page body or the transcript, never from a field, button or editable element, so typing is not hijacked
-- Before the thread's items are loaded there is no reveal and the bar counts the hits the search listed; the jump happens once the items arrive
+- A picked hit that is missing from the listed hits is put in front of them
+- Before the thread's items are loaded there is no reveal; the jump happens once they arrive
 
 ## Directory
 

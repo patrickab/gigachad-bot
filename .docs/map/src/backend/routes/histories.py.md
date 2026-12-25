@@ -7,8 +7,7 @@ Consumes:
 - Chat cleanup: purges uploads and sandbox state of deleted chats.
 
 Provides:
-- Loaded and saved chats carry a revision; a save that names the one it expects answers 412 when the stored chat has another or is gone, a save without one overwrites.
-- 409 answers a save under another chat's id.
+- Loaded and saved chats carry a revision, but a save does not compare it, so the last writer wins; 409 answers a save the store rejects, such as one under another chat's id.
 - Search over question and answer text, newest first.
 - Merging a branch into its parent deletes the branch, or answers 409 when the parent diverged.
 

@@ -4,7 +4,7 @@ Reads, checks and stores the overview of each directory, and decides when an ove
 
 An overview explains what a directory is for and how its parts fit together. A directory's page combines it with the directory's files, their notes and its subdirectories.
 
-A write names the version its writer read and is validated against the tree of a commit, HEAD unless the caller names another. It is then stored with a fingerprint of the directory: its files, their header comments and the overviews of its subdirectories. The version is compared under the lock of that directory's log, so of two writers working from the same version one is refused and gets the newer text. A later read takes the fingerprint again and lists every difference as a reason why the overview is stale, so a replaced child overview also makes its parent stale.
+A write names the version its writer read and is validated against the tree of a commit, HEAD unless the caller names another. It is then stored with a fingerprint of the directory: its files, their header comments and the overviews of its subdirectories. A later read takes the fingerprint again and shows the newest version that matches it, else the newest of all with every difference as a reason why it is stale. So an overview one worktree writes for changed code leaves the overview in other checkouts as it is. The choice runs from the deepest directories upwards, because the text chosen for a child is part of its parent's fingerprint. A write is accepted when its version is the one this choice gives for the writer's tree, compared under the lock of that directory's log; of two writers in one tree working from the same version one is refused and gets the other's text.
 
 ## Boundaries
 
@@ -15,6 +15,7 @@ A write names the version its writer read and is validated against the tree of a
 
 - Add or limit a part of a directory overview: `packages/memory-store/ts/repo_map/pages/overviews.ts`, `packages/memory-store/ts/repo_map/pages/page.ts`
 - Change what makes an overview stale: `packages/memory-store/ts/repo_map/pages/staleness.ts`
+- Change which stored version of an overview a reader gets: `packages/memory-store/ts/repo_map/pages/overviews.ts`, `packages/memory-store/ts/repo_map/pages/page.ts`
 
 ## Parent
 

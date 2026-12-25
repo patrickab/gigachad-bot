@@ -15,15 +15,13 @@ Provides:
 Invariants:
 - A canvas selection carries its owning scope: a project slug, or an empty string for loose notes
 - The pending scratch write must be flushed on unmount, since unmounting cancels the debounce
-- A tab writes the scratch only while its canvas differs from the one it last loaded or stored, else closing it would overwrite newer work of another tab
 
 State:
 - The scratch canvas lives in component state and, 500 ms after the last change, in local storage
-- A ref holds the canvas this tab last loaded or stored; a write that storage refuses leaves it unchanged, so the next save retries
 
 Facts:
 - Scratch writes are debounced because serializing the whole canvas into synchronous storage would stall drawing
-- All tabs and projects share one scratch storage key and a mounted tab does not reread it: of two tabs that both draw, the last writer wins
+- All tabs and projects share one scratch storage key, so the last writer wins
 - After a successful save the scratch is emptied; on failure, a taken name included, dialog, name and drawing stay and the reason is shown
 
 ## Directory
