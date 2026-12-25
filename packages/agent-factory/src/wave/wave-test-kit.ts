@@ -71,7 +71,7 @@ export function taskRecord(repo: string, key: string, n: number): TaskRecord {
   return { id: taskId(n), repo, branch, title: `feat: Task ${key}`, sessionId: `session-${RUN}-${caseSerial()}-${key}`, sessionDir: join(caseDir, "sessions"), createdAt: `2026-01-01T00:00:0${n}.000Z`, tag: TAG, plan: null, wave: WAVE(), origin: null, start: "" };
 }
 
-/** Every task of the wave has a review of its own. A repo on `main` with `factory.yaml` (`config`) and the wave's branch off it; `onBranch` commits there before the wave is declared with `specs`, the `n`th with id `taskId(n)`. */
+/** Every task of the wave has a review of its own. A repo on `main` with `factory.yaml` (`config`) and the wave's central branch off it; `onBranch` commits there before the wave is declared with `specs`, the `n`th with id `taskId(n)`. */
 async function declareWave(config: string, specs: { key: string; after: string[] }[], overrides: Overrides, onBranch: (work: string) => void = () => {}, plan: string | null = null, goal?: string): Promise<string> {
   const repo = join(caseDir, "repo");
   mkdirSync(repo);
@@ -99,7 +99,7 @@ async function addTask(record: TaskRecord, key: string, state: string): Promise<
 }
 
 /**
- * A wave whose tasks' runs are over: the wave's branch holds one commit per task (a adds b.txt, then b after a adds
+ * A wave whose tasks' runs are over: the wave's central branch holds one commit per task (a adds b.txt, then b after a adds
  * c.txt), the tasks' sessions rest in `state`; with `goal` it is orchestrated. Returns the repo.
  */
 export async function waveRepo(config = 'gates:\n  - ["true"]\n', state = "done", overrides: Overrides = {}, plan: string | null = null, goal?: string): Promise<string> {
@@ -133,7 +133,7 @@ export function branchFolder(record: TaskRecord): string {
   return work;
 }
 
-/** A wave whose tasks `keys` each rest in `state` on a branch off the wave's branch with `<key>.txt` committed, as commit-on-rest leaves it. */
+/** A wave whose tasks `keys` each rest in `state` on a task branch off the wave's central branch with `<key>.txt` committed, as commit-on-rest leaves it. */
 export async function eachWave(keys: string[], state = "reviewing", plan: string | null = null): Promise<string> {
   const repo = await declareWave('gates:\n  - ["true"]\n', keys.map((key) => ({ key, after: [] })), {}, undefined, plan);
   for (const [index, key] of keys.entries()) {
@@ -147,7 +147,7 @@ export async function eachWave(keys: string[], state = "reviewing", plan: string
   return repo;
 }
 
-/** A commit on the wave's branch, made in a worktree of its own. */
+/** A commit on the wave's central branch, made in a worktree of its own. */
 export function waveCommit(repo: string, file: string, text: string, message: string): void {
   const work = join(caseDir, "work-extra");
   git(repo, "worktree", "add", "--quiet", work, BRANCH);

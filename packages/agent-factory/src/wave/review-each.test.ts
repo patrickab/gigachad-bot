@@ -271,7 +271,7 @@ describe("the UI check is the final review's", () => {
   }
   const uiTestNames = ["task a, src/a.tsx: a shows", "task b, src/b.tsx: b shows"];
 
-  test("the final review of a user-visible wave runs with the wave branch's preview and is given every task's ui test; its prompt holds the earlier verdicts as text", async () => {
+  test("the final review of a user-visible wave runs with the preview of the wave's central branch and is given every task's ui test; its prompt holds the earlier verdicts as text", async () => {
     const { run, prompt } = await finalReview(`echo ${server.url.href}`);
     expect(previewLines()).toEqual([`start ${WAVE()}`, `stop ${WAVE()}`]);
     expect([prompt.includes(server.url.href), ...uiTestNames.map((name) => prompt.includes(name))]).toEqual([true, true, true]);

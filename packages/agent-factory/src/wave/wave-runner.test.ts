@@ -1,6 +1,6 @@
 /**
  * The wave runner over real git repos in a temp dir: the wave's tasks are records whose sessions say `done`, their
- * work commits on the wave's branch, and the reviewer is a fake `pi` on PATH (`--mode json`, an approving `submit_verdict`
+ * work commits on the wave's central branch, and the reviewer is a fake `pi` on PATH (`--mode json`, an approving `submit_verdict`
  * call). `runWave` runs in this process; the poke tests start real detached runners.
  */
 import { describe, expect, spyOn } from "bun:test";
@@ -125,7 +125,7 @@ describe("a task after one that passed its review", () => {
   };
   const startStep = () => holding(() => startWaveTasks(WAVE()));
 
-  test("starts on a stack commit of a's reviewed change; the wave's branch stays", async () => {
+  test("starts on a stack commit of a's reviewed change; the wave's central branch stays", async () => {
     const repo = await approvedA();
     const tip = git(repo, "rev-parse", BRANCH);
     expect(await startStep()).toEqual(["c"]);
@@ -138,7 +138,7 @@ describe("a task after one that passed its review", () => {
     expect((await getWave()).tasks.find((task) => task.key === "a")?.state).toBe("reviewing");
   }, 30_000);
 
-  test("stays pending while a's change conflicts with the wave's branch", async () => {
+  test("stays pending while a's change conflicts with the wave's central branch", async () => {
     const repo = await approvedA();
     const work = join(caseDir, "work-extra");
     git(repo, "worktree", "add", "--quiet", work, BRANCH);

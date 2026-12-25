@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { WaveReason, WaveStage } from "../answers.ts";
-import type { ProofState } from "./gates-prove.ts";
+import type { ProofState } from "../central/central.ts";
 import { isRetryDue } from "./wave-retry.ts";
 
 const BLOCKED_AT = "2026-12-22T10:00:00.000Z";

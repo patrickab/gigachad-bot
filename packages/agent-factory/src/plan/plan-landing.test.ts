@@ -6,7 +6,7 @@ import type { PlanState, WaveStage } from "../answers.ts";
 import { callAction } from "../core.ts";
 import { PLAN_FIX_WAVES } from "./plan-landing.ts";
 import { planNameOf } from "../wave/wave-store.ts";
-import { proofsDir, proofView } from "../wave/gates-prove.ts";
+import { proofsDir, proofView } from "../central/central.ts";
 import { readPlanState } from "./plan-state.ts";
 import { liveWaveRunners, appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
 
@@ -61,7 +61,7 @@ describe("plans.finish on a landing stop", () => {
     expect(git(plan.repo, "show", `${markers}:a.txt`)).toContain("<<<<<<<");
   });
 
-  test("conflicting uncommitted changes of the plan's worktree are kept under their ref and merged onto the synced tip", async () => {
+  test("conflicting uncommitted changes of the plan's central worktree are kept under their ref and merged onto the synced tip", async () => {
     const { plan } = await approvedPlanStore(await registeredRepo());
     commit(plan.worktree, "planned.txt", "planned\n");
     await endedWave(plan, "w1", "merged");

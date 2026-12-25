@@ -40,7 +40,7 @@ import {
   taskGit,
   treeDiff,
 } from "../base/git.ts";
-import { pokeDependents } from "./target-moved.ts";
+import { targetMoved } from "../central/central.ts";
 import { pushLanded, startLandHook } from "./land-hook.ts";
 import { confirmCarriedNotes, mapGaps } from "./map-gaps.ts";
 import { mergeTask, prepareTaskBranch, rebaseWorktree, type MergeRecord } from "./merge.ts";
@@ -94,7 +94,7 @@ export interface OpsDeps {
   contextSession(): { dir: string; id: string };
   /**
    * The wave this task belongs to, null outside a wave, and why the task's merge must not land now (its wave's review
-   * began: invariant 2), null when it may. A wave's task merges into the wave's branch with `gates` and `task_gates`
+   * began: invariant 2), null when it may. A wave's task merges into the wave's central branch with `gates` and `task_gates`
    * (`task_gates` only when `gates_at_task_merge` is false; env `FACTORY_BASE` and `FACTORY_CHANGED`, contract
    * task-gate-env), not `merge_gates`: the wave runs those.
    */
@@ -284,8 +284,8 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       const changelog = [{ title: message.title, text: changelogText(message), origin: "Factory task" }];
       const render = wave === null && renderFailed ? { renderFailed, changelog } : {};
       const outcome = await mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, intent, status: mergeStatus, message, stop: () => runner.cancelled, ...gates, ...render });
-      // No worktree but the wave's own lands on a wave branch.
-      if (wave === null && outcome.result.kind === "merged") await pokeDependents(root, task.mainBranch);
+      // No worktree but the wave's own lands on a wave's central branch.
+      if (wave === null && outcome.result.kind === "merged") await targetMoved(root, task.mainBranch);
       return outcome;
     },
     mainCheckoutChanges: async () => {
@@ -541,7 +541,7 @@ export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
 /**
  * The wave reviewer's verdict on this task (`/factory reviewed {round, review}`, `review-each.ts`): applied only while
  * the task rests `reviewing` in that round, so a verdict delivered twice changes nothing. Approved: the merge starts
- * (`task_gates`, commit, merge into the wave's branch); a blocker or major finding: the next round, its feedback
+ * (`task_gates`, commit, merge into the wave's central branch); a blocker or major finding: the next round, its feedback
  * starts the coder; out of rounds or no verdict: `blocked` (`reviewedDrafts`). `review` null: the task gets no review
  * and merges.
  */

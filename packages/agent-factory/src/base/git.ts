@@ -18,6 +18,8 @@ const GIT_STDOUT_MAX_CHARS = 4_000_000;
 const PATCH_KEEP_CHARS = 1_000_000;
 /** `git patch-id` prints the id (40 hex), a space and a commit id. */
 const PATCH_ID_CHARS = 40;
+/** How many commit subjects `commitSubjects` names. */
+const SUBJECTS_SHOWN = 20;
 
 /** Lockfiles: their bodies are noise in a review and go last in a patch. A change to one makes a merge run `hooks.after_merge`. */
 export const LOCKFILES = ["uv.lock", "package-lock.json", "bun.lock", "bun.lockb"];
@@ -155,6 +157,14 @@ export async function taskGit(exec: Exec, cwd: string, target: string): Promise<
   }
   if (branch === target) throw new Error(`the worktree is on ${target} itself: a task works on a branch of its own`);
   return { branch, mainBranch: target, baseSha };
+}
+
+/** The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_SHOWN`. */
+export async function commitSubjects(exec: Exec, repo: string, base: string, tip: string, files: readonly string[]): Promise<string> {
+  const lines = (await git(exec, repo, ["log", "--no-merges", "--format=%s", `${base}..${tip}`, "--", ...files])).split("\n").filter(Boolean);
+  const shown = lines.slice(0, SUBJECTS_SHOWN).map((subject) => `- ${subject}`);
+  if (lines.length > SUBJECTS_SHOWN) shown.push(`- and ${lines.length - SUBJECTS_SHOWN} more`);
+  return shown.length === 0 ? "- (none on these files)" : shown.join("\n");
 }
 
 /** Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. */

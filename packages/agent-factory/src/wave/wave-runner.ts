@@ -5,7 +5,7 @@
  *   stage (`step`: `build` for orchestrating and building, `review`, `merge`)
  * - Resumable from the log: a stopping runner records no stage change, the next one runs that step again from its start
  * - Never rests while a background job (an orchestrator turn, a task review) runs, and awaits them before it ends
- * - A started wave not yet final syncs its repository's target down every forked branch each step (`syncTarget`); a
+ * - A started wave not yet final syncs its repository's target down every forked branch each step (`syncDependents`); a
  *   failing sync is only logged, it never stops the wave's own step
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
  *   proof's end pokes it
@@ -22,14 +22,14 @@ import { awaitsWaveRuling, waveRests, waveFinal, waveTasksMerged, type WaveFold 
 import { clearPoke, lockWave, waveLockPath, wavePokePath, appendWaveEvents, readWave } from "./wave-store.ts";
 import { unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
-import { pokeDependents } from "../task/target-moved.ts";
+import { syncDependents, targetMoved } from "../central/central.ts";
 import { MARKER_POLL_MS, type Next, runner, stopping, stopRunner, log, choice, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
 import { build, findingLine, recordChangelog, rule } from "./wave-build.ts";
 import { suiteRulingDetail, review, merge } from "./wave-review.ts";
 import { landFinishedPlan, wavePlanDocument } from "../plan/plan-stage.ts";
 import { closingMinorsTask, recordWavePoints } from "../plan/plan-points.ts";
 import { readPlanState } from "../plan/plan-state.ts";
-import { syncTarget } from "../plan/target-sync.ts";
+import { planAndWaveSyncs } from "../plan/sync-facts.ts";
 import { waveRetryBase } from "../plan/plan-store.ts";
 import { retryOnGreenTarget } from "./wave-retry.ts";
 import { writePlanReport } from "../stats/plan-report.ts";
@@ -122,23 +122,23 @@ async function step(id: string): Promise<Next> {
   if (chosen?.to === "merged") {
     await rewritePlanReport(id);
     // After its `merge` event: that is what makes the landed commit green without a proof.
-    await pokeDependents(fold.repo, fold.target);
+    await targetMoved(fold.repo, fold.target);
   }
   // The review folder is released unless the wave goes on to merge, also when the runner is stopping.
   if (chosen?.to !== "merging") await releaseReviewSlot();
   return "again";
 }
 
-/** The repository target the wave's branch descends from: its plan's target, else its own. */
+/** The repository target the wave's central branch descends from: its plan's target, else its own. */
 async function repositoryTarget(fold: WaveFold): Promise<string> {
   const plan = fold.plan === null ? null : await readPlanState(fold.plan);
   return plan?.target ?? fold.target;
 }
 
-/** Syncs the repository target the wave's branch descends from; a failure is only logged. */
+/** Syncs the repository target the wave's central branch descends from; a failure is only logged. */
 async function syncRepositoryTarget(fold: WaveFold): Promise<void> {
   try {
-    await syncTarget(fold.repo, await repositoryTarget(fold), fold.origin, process.env);
+    await syncDependents(fold.repo, await repositoryTarget(fold), process.env, { ...planAndWaveSyncs, origin: fold.origin });
   } catch (error) {
     log(fold.id, `syncing the target: ${errorText(error)}`);
   }

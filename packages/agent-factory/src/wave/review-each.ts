@@ -35,7 +35,7 @@ import { recordMapUse } from "../agents/map-use.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { readFile } from "node:fs/promises";
 import { contractsByStability, readContract, stampOf, type ContractFacts } from "./contracts.ts";
-import { proofView } from "./gates-prove.ts";
+import { proofView } from "../central/central.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { changeId, git, taskBase, treeDiff, type TaskDiff } from "../base/git.ts";
 import { liveRunners, messageTask, type RunnerEnv } from "../task/launch.ts";
@@ -258,7 +258,7 @@ export type FinalReviewRun = Omit<WaveReviewerRun, "uiChecks"> & { uiChecks: UiC
 /**
  * The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and
  * on how all tasks fit together, the wave's whole change at `commit`
- * (`diff`, against the target) behind `read_diff`; with the preview of the wave branch and the wave's UI checks when
+ * (`diff`, against the target) behind `read_diff`; with the preview of the wave's central branch and the wave's UI checks when
  * its change is user-visible. Null when cut short.
  */
 export async function reviewFit(fold: WaveFold, input: { commit: string; round: number; diff: TaskDiff }, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
@@ -308,7 +308,7 @@ export async function reviewFit(fold: WaveFold, input: { commit: string; round: 
 export function fitFix(round: number, findings: readonly Finding[]): { title: string; request: string } {
   return {
     title: `fix: findings of the wave's review round ${round}`,
-    request: ["The wave's final review found:", "", rejectingLines(findings), "", "Fix them on the wave's branch; the wave is reviewed again afterwards."].join("\n"),
+    request: ["The wave's final review found:", "", rejectingLines(findings), "", "Fix them on the wave's central branch; the wave is reviewed again afterwards."].join("\n"),
   };
 }
 

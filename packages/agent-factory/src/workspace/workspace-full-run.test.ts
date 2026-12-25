@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { modelsPath } from "../base/models.ts";
-import { failingLogPath } from "../wave/gates-prove.ts";
+import { failingLogPath } from "../central/central.ts";
 import { caseDir, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { listTasks } from "../task/tasks.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";

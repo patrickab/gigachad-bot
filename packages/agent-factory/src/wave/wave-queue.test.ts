@@ -157,7 +157,7 @@ describe("waves", () => {
 
     const listedWaves = async (repo: string) => ((await callAction("waves.list", {}, { cwd: repo })) as { waves: WaveView[] }).waves;
 
-    test("waves.start under a cancelled wave's tag frees its empty branch; waves.remove of the cancelled wave keeps the new wave's branch", async () => {
+    test("waves.start under a cancelled wave's tag frees its empty branch; waves.remove of the cancelled wave keeps the new wave's central branch", async () => {
       const repo = await registeredRepo();
       await predecessor(repo, "factory/p1", 1);
       const cancelled = await startWave(repo, [spec("a")], { tag: "factory/w3", after: ["factory/p1"] });

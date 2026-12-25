@@ -1,0 +1,165 @@
+/**
+ * Lands a central branch on its target (contract central-branch) through `mergeTask` of `task/merge.ts`, and does what
+ * follows a landing: tells what lands on the target, pushes it and starts `hooks.after_land`.
+ * - How a kind lands is read from its rules (`landsAs`, `landingGates`, `rendersMap`, `publishesOn`); what only the kind
+ *   knows (its commit message, its changelog entries, whom it records the gates for) comes with the call
+ * - A conflict, a failing gate and a refused move are answered as values, the target unmoved
+ * - A kind records its landing between the two steps: the dependents may only hear of a commit that is recorded as landed
+ * - Map notes are never checked here: a wave's tasks were at their own merges, a chat's agent has no map tools to
+ *   refresh them
+ */
+import { defaultBranch } from "harness-bridge";
+import type { MergeData } from "../answers.ts";
+import type { FactoryConfig } from "../base/config.ts";
+import { runCommand, type Exec } from "../base/run.ts";
+import type { RunnerEnv } from "../base/spawn.ts";
+import { errorText, FactoryError } from "../base/util.ts";
+import type { CommitMessage } from "../task/commitmsg.ts";
+import type { GateRecord } from "../task/gates.ts";
+import { pushLanded, startLandHook, type PushOutcome } from "../task/land-hook.ts";
+import { mergeTask, type ChangelogEntry, type MergeInput, type MergeOutcome, type MergeResult, type SquashLanding } from "../task/merge.ts";
+import type { MergeIntentData } from "../task/state.ts";
+import type { CentralBranch } from "./central.ts";
+import { targetMoved } from "./sync.ts";
+
+/** What a kind supplies for one landing. */
+export interface CentralLanding {
+  /** The folder the landing runs in, the central branch checked out. Default: the central worktree. */
+  root?: string;
+  /** The commit the central branch was forked from, or its merge base with the target. */
+  base: string;
+  config: FactoryConfig;
+  /** Whom the landing's gate runs are recorded for. */
+  recordAs: GateRecord;
+  /** The landing commit's message; required by `committed-worktree`. */
+  message?: CommitMessage;
+  /** The landing commit's message and the ref that keeps the squashed commits; required by `squashed-branch`. */
+  squash?: SquashLanding;
+  /** Changelog entries, oldest first; dropped unless the target is the repository's default branch. */
+  changelog?: readonly ChangelogEntry[];
+  /** Test files that prove the branch but do not stay: removed before the gates. */
+  acceptanceTests?: readonly string[];
+  /** The commit the merge gates passed on already: they do not run again on it. */
+  provenCommit?: string | null;
+  /** Lands at once, without gates or a turn in the merge queue; refused for `merge-gates`. */
+  skipsGates?: boolean;
+  /** Called right before each try to move the target, which waits for it: a resume can then tell whether it happened. */
+  beforeMove?: (move: MergeIntentData) => void | Promise<void>;
+  /** Called with why the map or changelog was not rendered or logged; the landing goes on. Default: logged. */
+  renderFailed?: (reason: string) => void;
+  /** Called with what the landing does next. */
+  status?: (text: string) => void;
+  /** Runs the commands a cancel may stop. */
+  exec?: Exec;
+  /** Runs the commands a cancel must not stop. */
+  cleanup?: Exec;
+  /** Ends the waits for the merge queue and for cores. */
+  stop?: () => boolean;
+}
+
+/** How a landing ended: as a merge does (`MergeResult`), `merged` with the commit the target moved to. */
+export interface LandingOutcome {
+  gates: MergeOutcome["gates"];
+  result: { kind: "merged"; merge: MergeData & { commit: string } } | Exclude<MergeResult, { kind: "merged" }>;
+}
+
+/** Lands `central` on its target. */
+export async function landCentral(central: CentralBranch, landing: CentralLanding): Promise<LandingOutcome> {
+  const { branch, target, rules } = central;
+  const root = landing.root ?? central.worktree;
+  if (root === null) throw new Error(`${branch} has no central worktree: its landing needs a folder`);
+  const { base, config, recordAs, changelog, acceptanceTests, provenCommit, beforeMove, status, stop } = landing;
+  const renderFailed = landing.renderFailed ?? ((reason: string) => console.error(`${branch}: ${reason}`));
+  const outcome = await mergeTask({
+    recordAs: { ...recordAs, taskId: null },
+    exec: landing.exec ?? runCommand,
+    cleanup: landing.cleanup ?? runCommand,
+    root,
+    round: 0,
+    task: { title: `merge ${branch}`, request: "", settings: { branch: target, maxRounds: 1 }, branch, mainBranch: target, baseSha: base },
+    config,
+    intent: beforeMove ?? (() => undefined),
+    status,
+    stop,
+    changelog,
+    acceptanceTests,
+    gated: provenCommit,
+    ignoreStaleNotes: true,
+    ...commitOptions(central, landing),
+    ...gateOptions(central, landing),
+    ...(rules.rendersMap ? { renderFailed } : {}),
+  });
+  // `merged` always carries the landed commit; `MergeData` types it for every outcome.
+  return outcome as LandingOutcome;
+}
+
+function commitOptions({ branch, rules }: CentralBranch, { message, squash }: CentralLanding): Partial<MergeInput> {
+  switch (rules.landsAs) {
+    case "kept-commits":
+      return { asIs: true, keepCommits: true };
+    case "squashed-branch":
+      if (squash === undefined) throw new Error(`${branch} lands squashed: its landing needs \`squash\``);
+      return { asIs: true, squash };
+    case "committed-worktree":
+      if (message === undefined) throw new Error(`${branch} lands as one new commit: its landing needs \`message\``);
+      return { message };
+  }
+}
+
+function gateOptions({ branch, rules }: CentralBranch, { config, skipsGates = false }: CentralLanding): Partial<MergeInput> {
+  if (rules.landingGates === "merge-gates") {
+    if (skipsGates) throw new Error(`${branch} never lands without its merge gates: no later run would prove the commit`);
+    return {};
+  }
+  return {
+    gates: skipsGates ? [] : blockingGates(config),
+    skipsQueue: skipsGates,
+    // No earlier run of these gates counts.
+    roundGates: [],
+    baseEnv: true,
+  };
+}
+
+/** The gates of a lone task's merge: `task_gates` alone where the repository keeps `gates` out of it and has any. */
+function blockingGates(config: FactoryConfig): string[][] {
+  const isTaskGatesAlone = !config.gates_at_task_merge && config.task_gates.length > 0;
+  return isTaskGatesAlone ? config.task_gates : [...config.gates, ...config.task_gates];
+}
+
+/** Whom the landing belongs to, for `hooks.after_land` and the notice of its end. */
+export interface LandingFollowUp {
+  config: FactoryConfig;
+  env: RunnerEnv;
+  /** The plan's store for a plan's landing. */
+  plan?: string | null;
+  /** The declaring session, told of the hook's end and of a refused push. */
+  origin?: string | null;
+}
+
+/**
+ * What follows the landing of `central` at `commit`, once the kind recorded it. Answers what the push did; null when
+ * nothing was to be pushed. Throws when the hook does not start; the landing stands.
+ */
+export async function followLanding(central: CentralBranch, commit: string, { config, env, plan = null, origin = null }: LandingFollowUp): Promise<PushOutcome | null> {
+  const { repo, branch, target, rules } = central;
+  if (rules.landingGates === "merge-gates") await targetMoved(repo, target, env);
+  if (!(await isPublished(central))) return null;
+  const push = await pushLanded(repo, target, commit, config);
+  try {
+    await startLandHook({ repo, branch: target, commit, plan, origin, commands: config.hooks.after_land, pushError: push?.error ?? null }, env);
+  } catch (error) {
+    throw new FactoryError("failed", `${branch} landed on ${target} at ${commit} (${push?.line ?? "push: false"}), but hooks.after_land did not start: ${errorText(error)}`);
+  }
+  return push;
+}
+
+async function isPublished({ repo, target, rules }: CentralBranch): Promise<boolean> {
+  switch (rules.publishesOn) {
+    case "every-target":
+      return true;
+    case "default-branch":
+      return (await defaultBranch(repo))?.branch === target;
+    case "none":
+      return false;
+  }
+}

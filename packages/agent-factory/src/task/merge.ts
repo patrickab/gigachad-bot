@@ -1,7 +1,7 @@
 /**
  * The merge step of a passed task or wave: commit, bring the target in, merge gates, then the target's guarded move
  * (`moveBranch`: under the merge lock, the fast-forward where the target is checked out, else a compare-and-swap
- * `update-ref`). A plan's sync of its central branch (`plan-store.ts`) moves that branch the same way.
+ * `update-ref`). A sync of a central branch (`central/sync.ts`) moves that branch the same way.
  * - `integrateTarget` brings the target in, here and before a wave's review: a branch holding the target lands as it is;
  *   one with merge commits of its own gets a moved target merged in (`mergeCommit`, as the plan's sync), never rebased:
  *   a rebase drops the merges and their resolved conflicts return. Any other branch is rebased
@@ -22,7 +22,7 @@
  *   naming them (`checkoutCollides`): a plan's landing waits on it, other callers fail as on any refused move; a target
  *   that moved on each of the `MERGE_ATTEMPTS` is a `failed` result marked `movedEveryAttempt`
  * - Stale notes are checked after each rebase, before the merge gates (contract map-notes), unless `ignoreStaleNotes`
- *   (a workspace's landing); a throw of that check fails the merge
+ *   (a central branch's landing, `central/land.ts`); a throw of that check fails the merge
  * - No change whose added lines hold a merge's conflict markers lands (`conflict_markers`), whoever made the merge
  * - No git step leaves a checkout half merged: uncommitted changes that do not apply back after a move or a rebase
  *   reset the checkout to its commit before the step, the changes restored, no stash entry left; the step fails
@@ -128,13 +128,13 @@ export interface MergeInput {
   config: FactoryConfig;
   /** Called with the intent right before the merge's irreversible step, which waits for it. */
   intent: (data: MergeIntentData) => void | Promise<void>;
-  /** Land whatever the map's notes say: a workspace's outside agent has no map tools to refresh them. */
+  /** Land whatever the map's notes say (a central branch's landing, `central/land.ts` says why). */
   ignoreStaleNotes?: boolean;
   /** Called with what the merge does next. */
   status?: (text: string) => void;
   /** The merge commit's message. Default: the task title. */
   message?: CommitMessage;
-  /** Merge the branch's commits as they are: no commit, no squash, the worktree must be clean (a wave's branch). */
+  /** Merge the branch's commits as they are: no commit, no squash, the worktree must be clean (a wave's central branch). */
   asIs?: boolean;
   /** Merge a moved target in, never rebase: every commit of the branch stays reachable from the target (a plan's landing). */
   keepCommits?: boolean;

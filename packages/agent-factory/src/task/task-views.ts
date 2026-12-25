@@ -381,7 +381,7 @@ async function silentSince(sessionPath: string, turnEnded: string | null): Promi
  * Why the task refuses `action`, null when it takes it: the one check of each task action, which its handler throws and
  * `TaskView.actions` lists. `wave`: what it reads of its wave. A task of a wave that left `building` takes no
  * more work but the answer to its question (invariant 2): from its review on, the gates and the reviewer have seen the
- * wave's branch, and a commit of the task would reach it unseen (or, once merged, be lost). A done task its wave still
+ * wave's central branch, and a commit of the task would reach it unseen (or, once merged, be lost). A done task its wave still
  * counts on (neither merged, cancelled nor removed) is not removed: removed, it would count as cancelled and strand the
  * tasks waiting for it; `waves.remove` removes it with its wave (`wave` null).
  */

@@ -4,19 +4,20 @@
  * one; an edit of a specification whose wave reviews, merges or merged is refused (`requireSpecificationEditable`).
  * What refuses a start is `plan-startable.ts`; whether the plans it waits for have landed is `plan-standing.ts`.
  * - A plan starts by naming its stores in its record (`claimPlanStart`), under the lock that writes of links and approvals
- *   take, before anything of the start exists: a call that finds a claimed store, wave branch or wave runner missing or
- *   half made completes it
+ *   take, before anything of the start exists: a call that finds a claimed store, a wave's central branch or its runner
+ *   missing or half made completes it
  * - Run after each brainstorm write of a plan or specification (`brainstorm.call` through `performUserCall`, the
  *   brainstorm session), after an architect's done turn (`architect-runner.ts`), after a landing (`plan-landing.ts`) and
  *   after every final plan wave (the wave runner's plan stage, `landFinishedPlan` in `plan-stage.ts`)
  * - It runs whole in the current release, as `plans.start` there when this process runs another one (`startInRelease`,
  *   contract release-starts): the waves it declares keep the dependencies `waves.start` has no param for
  * - A store whose architect is pending gets no wave yet: its architect starts and runs the approval again
- * - A specification building on one of another repository starts once that wave merged into its plan branch; its wave
- *   gets that repository's commit as a dependency (`waveDependencies`, contract dependency-checkouts), fixed at declaration
+ * - A specification building on one of another repository starts once that wave merged into its plan's central branch;
+ *   its wave gets that repository's commit as a dependency (`waveDependencies`, contract dependency-checkouts), fixed at
+ *   declaration
  * - Its goal names each dependency's `.deps/` path, commit and pushed ref (`waveGoal`), rendered from the wave's fixed
- *   dependencies alike at declaration and update so an unchanged plan updates none; the dependency's plan branch is
- *   pushed to its repository's upstream once per commit (`pushedPlanBranch`)
+ *   dependencies alike at declaration and update so an unchanged plan updates none; the central branch of the
+ *   dependency's plan is pushed to its repository's upstream once per commit (`pushedPlanCentral`)
  * - A plan stuck with specifications no wave can start for, and nothing running, notes the supervisor once per stuck
  *   state on its most recently ended wave (`noteStuckPlan`)
  * - A store it creates records its spec inputs (contract run-facts `PlanSpecInputs`); a failure to measure them is a
@@ -37,18 +38,19 @@ import { currentFactoryRoot, factoryHome } from "../base/settings.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { errorText, FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
 import type { BrainstormRecordName, PlanState, SpecificationContracts, WaveDependency, WaveStage } from "../answers.ts";
-import { pushPlanBranch } from "../task/land-hook.ts";
+import { removeLeftover, RULES } from "../central/central.ts";
+import { pushPlanCentral } from "../task/land-hook.ts";
 import { localBranchExists, type RunnerEnv } from "../task/launch.ts";
 import { waveClosed, waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave, storeDependencies } from "../wave/wave-store.ts";
-import { declareWave, waveBranchName } from "../wave/wave-declare.ts";
+import { declareWave, waveCentralBranchName } from "../wave/wave-declare.ts";
 import { updateWave } from "../wave/wave-update.ts";
 import { architectContracts, architectPending, startArchitect } from "./architect.ts";
 import { findBrainstorm, lookBrainstorm, sessionsOf, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
 import { planStandings, planStoreWaves } from "./plan-standing.ts";
 import { approvedSpecifications, requireStartable, storeOf, type ApprovedPlan, type ApprovedSpecification } from "./plan-startable.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
-import { createPlanStore, lastEndedWave, removeLeftoverBranch, specificationMarkdown, specificationRepo, WAVE_PLAN_STEPS } from "./plan-store.ts";
+import { createPlanStore, lastEndedWave, specificationMarkdown, specificationRepo, WAVE_PLAN_STEPS } from "./plan-store.ts";
 
 const USER_ROLE = "user";
 
@@ -178,7 +180,7 @@ export async function requireSpecificationEditable(brainstorm: Brainstorm, id: s
   throw new FactoryError("refused", `${id}'s wave ${wave.tag} is ${wave.stage} and takes no new goal: add a new specification for the change`);
 }
 
-/** Whether the wave of a specification another one builds on lets it start: same repository by `after`, else merged into its plan branch. */
+/** Whether the wave of a specification another one builds on lets it start: same repository by `after`, else merged into the central branch of its plan. */
 function isDependencyReady(dependency: WaveFold | undefined, repo: string): boolean {
   if (dependency === undefined) return false;
   if (dependency.repo === repo) return dependency.stage !== "cancelled";
@@ -226,15 +228,15 @@ function crossRepoDependencyMarkdown(dependency: ApprovedSpecification, commit: 
 }
 
 /**
- * Pushes `plan`'s branch at `commit` to its repository's upstream once (`pushPlanBranch`), with the factory.yaml of the
- * plan branch; answers its outcome, kept in the plan store so every later goal render reads it instead of pushing again.
+ * Pushes `plan`'s central branch at `commit` to its repository's upstream once (`pushPlanCentral`), with that branch's
+ * factory.yaml; answers its outcome, kept in the plan store so every later goal render reads it instead of pushing again.
  */
-async function pushedPlanBranch(plan: PlanState, commit: string): Promise<string> {
+async function pushedPlanCentral(plan: PlanState, commit: string): Promise<string> {
   const kept = join(runDir(plan.plan), "pushes", commit);
   const outcome = await ifMissing(readFile(kept, "utf8"), null);
   if (outcome !== null) return outcome;
   const { config } = await loadTaskFiles(runCommand, plan.repo, plan.branch);
-  const pushed = await pushPlanBranch(plan.repo, plan.branch, plan.target, commit, config);
+  const pushed = await pushPlanCentral(plan.repo, plan.branch, plan.target, commit, config);
   await writeAtomic(kept, pushed);
   return pushed;
 }
@@ -257,7 +259,7 @@ async function waveGoal(
     // The approval created every store of the plan before any wave.
     const plan = (await readPlanState(storeOf(dependency.repo, planName)))!;
     // A wave declared before dependencies were recorded has no commit for it.
-    const pushed = commit === undefined ? "not pushed: no commit" : await pushedPlanBranch(plan, commit);
+    const pushed = commit === undefined ? "not pushed: no commit" : await pushedPlanCentral(plan, commit);
     bullets.push(crossRepoDependencyMarkdown(dependency, commit, pushed));
   }
   const markdown = specificationMarkdown(specification);
@@ -313,15 +315,16 @@ async function noteUnlinkedSpecifications(planName: string, specification: Appro
   await noteToSupervisor(waveId, `${title} in ${specification.repo}: ${named}. ${advice}`, null, "plan", noteCard);
 }
 
-/** Removes the branch of the wave `tag` when a declaration that was cut off left it without a wave. */
+/** Removes the central branch of the wave `tag` when a declaration that was cut off left it without a wave. */
 async function removeWavelessBranch(store: string, tag: string): Promise<void> {
   // The approval created every store of the plan before any wave.
-  const { repo, branch: planBranch } = (await readPlanState(store))!;
-  const branch = waveBranchName(planBranch, tag);
+  const { repo, branch: planCentralBranch } = (await readPlanState(store))!;
+  const branch = waveCentralBranchName(planCentralBranch, tag);
   if (!(await localBranchExists(repo, branch))) return;
   const waves = await listWaves({ repo, scope: "all" });
   if (waves.some(({ fold }) => fold.branch === branch)) return;
-  await removeLeftoverBranch(repo, branch, planBranch);
+  // Cut off before its record was written, the wave has no id.
+  await removeLeftover({ kind: "wave", id: "", repo, branch, target: planCentralBranch, worktree: null, rules: RULES.wave });
 }
 
 /** Starts a runner for each wave of the plan that recorded nothing since its declaration and has none: its start was cut off. */

@@ -20,18 +20,16 @@
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { defaultBranch } from "harness-bridge";
-import { machineSettings } from "machine-settings";
 import type { WorkspaceState, WorkspaceView } from "../answers.ts";
-import { git, snapshotTree } from "../base/git.ts";
+import { git } from "../base/git.ts";
 import { lockHeld, withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome, registeredRepos, repoDirName } from "../base/settings.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
-import { pinSlot, unpinSlot, type SlotOwner } from "../pool/pi-slots.ts";
+import { cleanUpCentral, forkCentral, isHeldByTarget, RULES, type CentralBranch } from "../central/central.ts";
 import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
 
 export type FullRun = NonNullable<WorkspaceView["fullRun"]>;
 
@@ -86,8 +84,10 @@ export const fixTaskLockPath = (repo: string): string => join(workspacesDir(), `
 /** Holds one lock per session whose turn runs in the workspace. */
 export const turnsDir = (id: string): string => join(workspacesDir(), `${id}.turns`);
 export const turnLockPath = (id: string, session: string): string => join(turnsDir(id), `${encodeURIComponent(session)}.lock`);
-const slotOwner = (id: string): SlotOwner => ({ kind: "workspace", id });
 const isEnded = (record: WorkspaceRecord): boolean => ENDED_STATES.includes(record.state);
+
+/** The workspace's central branch as the shared code of `central/` takes it. */
+export const workspaceCentral = ({ id, repo, branch, target, path }: WorkspaceRecord): CentralBranch => ({ kind: "chat", id, repo, branch, target, worktree: path, rules: RULES.chat });
 
 async function readRecord(id: string): Promise<WorkspaceRecord> {
   return JSON.parse(await readFile(recordPath(id), "utf8")) as WorkspaceRecord;
@@ -237,13 +237,7 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
   const earlier = input.from === undefined ? null : await releasedWorkspace(input.from, repo);
   const id = crypto.randomUUID();
   const { branch, start } = await continuedBranch(earlier, { branch: `workspace-${short(id)}`, start: `refs/heads/${target}` });
-  if (start !== null) await git(runCommand, repo, ["branch", branch, start]);
-  try {
-    const slot = await pinSlot({ repo, checkout: { branch }, owner: slotOwner(id), saveDeadHolderWork: saveDeadTaskWork });
-    if (slot === null) {
-      const { agentSlots } = machineSettings();
-      throw new FactoryError("busy", `no free pi-slot within the machine's cap of ${agentSlots}: open the workspace again once a task, wave or workspace frees one`);
-    }
+  return forkCentral({ kind: "chat", id, repo, branch, target, base: start, rules: RULES.chat }, async ({ worktree }) => {
     const now = new Date().toISOString();
     const record: WorkspaceRecord = {
       id,
@@ -252,7 +246,7 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
       owner: input.owner ?? null,
       branch,
       target,
-      path: slot.dir,
+      path: worktree,
       state: "open",
       conflict: null,
       lastLand: null,
@@ -265,11 +259,7 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
     };
     await withRecordLock(id, () => writeAtomic(recordPath(id), JSON.stringify(record)));
     return record;
-  } catch (error) {
-    await unpinSlot(slotOwner(id));
-    if (start !== null) await git(runCommand, repo, ["branch", "-D", branch]);
-    throw error;
-  }
+  });
 }
 
 async function releasedWorkspace(id: string, repo: string): Promise<WorkspaceRecord> {
@@ -292,7 +282,7 @@ async function continuedBranch(earlier: WorkspaceRecord | null, fresh: { branch:
   if (!(await localBranchExists(earlier.repo, earlier.branch))) {
     const { repo, target, releasedTip } = earlier;
     const isKept = releasedTip !== undefined && (await runCommand(["git", "cat-file", "-e", `${releasedTip}^{commit}`], { cwd: repo })).exitCode === 0;
-    return isKept && !(await isHeldByTarget({ repo, target, tip: releasedTip })) ? { branch: fresh.branch, start: releasedTip } : fresh;
+    return isKept && !(await isHeldByTarget({ repo, target }, releasedTip)) ? { branch: fresh.branch, start: releasedTip } : fresh;
   }
   const worktree = await git(runCommand, earlier.repo, ["for-each-ref", "--format=%(worktreepath)", `refs/heads/${earlier.branch}`]);
   return worktree === "" ? { branch: earlier.branch, start: null } : { branch: fresh.branch, start: `refs/heads/${earlier.branch}` };
@@ -309,19 +299,17 @@ export async function releaseWorkspace(id: string): Promise<WorkspaceRecord> {
     if (record.state === "landing") throw new FactoryError("refused", `workspace ${short(record.id)} is landing: release it once the land ended (tasks.wait)`);
     if (record.path === null) return record;
     await requireNoTurn(record.id);
-    if (record.state !== "landed") await commitOpenWork(record.repo, record.path, record.branch);
-    await unpinSlot(slotOwner(record.id));
-    const releasedTip = await git(runCommand, record.repo, ["rev-parse", `refs/heads/${record.branch}`]);
-    if (await isHeldByTarget({ ...record, tip: releasedTip })) await git(runCommand, record.repo, ["branch", "-D", record.branch]);
-    return save({ ...record, releasedTip, path: null, state: record.state === "landed" ? "landed" : "released" });
+    const isLanded = record.state === "landed";
+    const { tip } = await cleanUpCentral(workspaceCentral(record), { isLanded, openWorkMessage: OPEN_WORK_MESSAGE });
+    return save({ ...record, ...(tip === null ? {} : { releasedTip: tip }), path: null, state: isLanded ? "landed" : "released" });
   });
 }
 
 /**
- * Renames the workspace's branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed (both
+ * Renames the workspace's central branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed (both
  * jobs read the branch), once it ended, for a name git refuses and for a branch that exists. Under the record's lock.
  */
-export async function renameWorkspaceBranch(id: string, branch: string): Promise<WorkspaceRecord> {
+export async function renameCentralBranch(id: string, branch: string): Promise<WorkspaceRecord> {
   const { id: exactId } = await findWorkspace(id);
   return withWorkspace(exactId, async (record, save) => {
     if (branch === record.branch) return record;
@@ -367,18 +355,3 @@ export async function storeChangelog(id: string, { text, thread }: { text?: stri
   });
 }
 
-/** The working tree as a commit on the branch's tip, without touching index or files; nothing when it matches the tip. */
-async function commitOpenWork(repo: string, path: string, branch: string): Promise<void> {
-  const branchRef = `refs/heads/${branch}`;
-  const tip = await git(runCommand, repo, ["rev-parse", branchRef]);
-  const tree = await snapshotTree(runCommand, path);
-  if (tree === (await git(runCommand, repo, ["rev-parse", `${tip}^{tree}`]))) return;
-  const commit = await git(runCommand, repo, ["commit-tree", "--no-gpg-sign", tree, "-p", tip, "-m", OPEN_WORK_MESSAGE]);
-  await git(runCommand, repo, ["update-ref", "-m", "factory: workspace release", branchRef, commit, tip]);
-}
-
-/** Whether the target holds `tip` and every commit before it; a deleted target holds none. */
-async function isHeldByTarget({ repo, target, tip }: { repo: string; target: string; tip: string }): Promise<boolean> {
-  if (!(await localBranchExists(repo, target))) return false;
-  return (await git(runCommand, repo, ["rev-list", "--count", `refs/heads/${target}..${tip}`])) === "0";
-}

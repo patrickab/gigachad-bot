@@ -3,15 +3,15 @@
  * can be lost.
  * - Holds the wave runner's lock for the whole removal: no poke starts a runner meanwhile
  * - Every refusal comes before anything is deleted; a task is removed as `tasks.remove` removes it (`droppedWork`)
- * - Deletes only a branch the target has all of and no open wave holds
+ * - The wave's central branch goes through `cleanUpCentral`, which keeps one with commits the target lacks. It stays as
+ *   well while an open wave holds it, and that of a wave that started and did not merge
  */
-import { deleteTask, localBranchExists } from "../task/launch.ts";
+import { cleanUpCentral, detachOrphanedBranch, RULES } from "../central/central.ts";
+import { deleteTask } from "../task/launch.ts";
 import { unlockFile } from "../base/lock.ts";
-import { runCommand } from "../base/run.ts";
 import { droppedWork } from "../task/task-steps.ts";
 import { refusal, type TaskView } from "../task/task-views.ts";
-import { FactoryError, isBusy, oneLine, short } from "../base/util.ts";
-import { detachOrphanedBranch } from "./wave-cancel.ts";
+import { FactoryError, isBusy, short } from "../base/util.ts";
 import { findWave, liveWaveRunners, listWaves, lockWave, readWave, removeWave, waveLockPath, waveRecords } from "./wave-store.ts";
 import { withTaskLock } from "./wave-task-steps.ts";
 import { removalBlockers, taskView } from "./wave-views.ts";
@@ -63,17 +63,10 @@ export async function removeWaveWithTasks(waveId: string, force: boolean): Promi
         },
       );
     }
-    // Before the branch: `git branch -D` refuses a branch a worktree has checked out.
-    await detachOrphanedBranch(repo, declaration.branch);
-    // Only a branch the target has all of: a merged wave's (its runner deleted it already, its commits stay
-    // under their ref, which the factory never deletes), or an empty one of a wave that never started. Any other
-    // branch may hold work nobody merged.
-    const empty = async () => (await runCommand(["git", "merge-base", "--is-ancestor", branch, target], { cwd: repo })).exitCode === 0;
     const isHeldByOpenWave = (await listWaves({ repo, scope: "open" })).some(({ fold }) => fold.id !== id && fold.branch === branch && fold.stage !== "merged" && fold.stage !== "cancelled");
-    if (!isHeldByOpenWave && (await localBranchExists(repo, branch)) && (stage === "merged" || (!started && (await empty())))) {
-      const deleted = await runCommand(["git", "branch", "-D", branch], { cwd: repo });
-      if (deleted.exitCode !== 0) throw new FactoryError("failed", `wave ${shown}: deleting its branch ${branch} failed: ${oneLine(deleted.output)}`);
-    }
+    const isMerged = stage === "merged";
+    if (isHeldByOpenWave || (started && !isMerged)) await detachOrphanedBranch(repo, branch);
+    else await cleanUpCentral({ kind: "wave", id, repo, branch, target, worktree: null, rules: RULES.wave }, { isLanded: isMerged });
     await removeWave(id);
     return { removed: id };
   } finally {

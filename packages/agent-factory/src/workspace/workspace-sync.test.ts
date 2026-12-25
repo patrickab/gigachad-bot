@@ -9,8 +9,7 @@ import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { registerRepo } from "../base/settings.ts";
 import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { proofsOfCommit, proofView } from "../wave/gates-prove.ts";
-import { targetGate } from "../plan/sync-facts.ts";
+import { proofsOfCommit, proofView, targetGate } from "../central/central.ts";
 
 useCoreFixture();
 

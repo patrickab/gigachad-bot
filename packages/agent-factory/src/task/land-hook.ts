@@ -1,8 +1,8 @@
 /**
- * What follows a landing once a target branch fast-forwarded: a plan's landing (`plans.finish`) and a lone task's merge
- * (`ops.ts`), never a merge into a wave's or plan's branch.
+ * What follows a landing once a target branch fast-forwarded: a plan's landing (`plans.finish`), a workspace's on the
+ * default branch (`central/land.ts`) and a lone task's merge (`ops.ts`), never a merge into a wave's or plan's central branch.
  * - `pushLanded`: the push of the target to its upstream (unless `push: false`), at once, so its outcome is recorded
- * - `pushPlanBranch`: the same push of a plan branch at a merged commit to the remote of its target's upstream, so
+ * - `pushPlanCentral`: the same push of a plan's central branch at a merged commit to the remote of its target's upstream, so
  *   another repository's plan can pin it by git (`plan-approval.ts`)
  * - `startLandHook`: `hooks.after_land` (contract after-land-hook), detached in the main checkout, so it may outlive its
  *   caller; it also carries a refused push, so the declaring session hears of both once (`plans` notices). Its files in
@@ -154,7 +154,7 @@ export async function pushLanded(repo: string, branch: string, commit: string, c
  * Pushes `commit` as `refs/heads/<branch>` to the remote of `target`'s upstream; answers the pushed ref
  * (`<remote>/<branch> at <commit>`) or why it was not pushed.
  */
-export async function pushPlanBranch(repo: string, branch: string, target: string, commit: string, config: FactoryConfig): Promise<string> {
+export async function pushPlanCentral(repo: string, branch: string, target: string, commit: string, config: FactoryConfig): Promise<string> {
   if (!config.push) return "not pushed: push: false";
   const upstream = await upstreamOf(repo, target);
   if (upstream === null) return `not pushed: ${target} has no upstream`;

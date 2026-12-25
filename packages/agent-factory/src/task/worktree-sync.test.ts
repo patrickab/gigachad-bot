@@ -1,6 +1,6 @@
 /**
- * The sync of a coder's worktree (`worktree-sync.ts`) against throwaway git repos in a temp dir: what the coder has in
- * its working tree after its mainBranch's tip was merged in, and the task's base that follows.
+ * When a coder's worktree is synced (`worktree-sync.ts`), against throwaway git repos in a temp dir. The merge itself is
+ * tested in `central/sync.test.ts`.
  */
 import { afterAll, beforeEach, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
@@ -10,7 +10,8 @@ import { join } from "node:path";
 import { runCommand } from "../base/run.ts";
 import { restoreEnv } from "./core-test-kit.ts";
 import { stackCommit } from "./launch.ts";
-import { boundarySync, type SyncFacts, syncWorktree } from "./worktree-sync.ts";
+import type { SyncRecords } from "../central/central.ts";
+import { boundarySync } from "./worktree-sync.ts";
 
 const savedEnv = { ...process.env };
 process.env.GIT_CONFIG_GLOBAL = "/dev/null";
@@ -53,65 +54,8 @@ function commitOnMain(file: string, content: string): string {
   return gitIn(repo, "rev-parse", "main");
 }
 
-test("the merge keeps uncommitted work the synced commit does not touch, and brings in what it changes", async () => {
-  writeFileSync(join(worktree, "README.md"), "task readme\n");
-  writeFileSync(join(worktree, "new.txt"), "new\n");
-  const tip = commitOnMain("other.txt", "main other\n");
-
-  const sync = await syncWorktree(runCommand, worktree, TASK, tip);
-
-  expect(sync?.conflicts).toEqual([]);
-  expect(readFileSync(join(worktree, "other.txt"), "utf8")).toBe("main other\n");
-  expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
-  expect(gitIn(worktree, "diff", "--name-only", "HEAD")).toBe("README.md");
-  expect(gitIn(worktree, "ls-files", "--others")).toBe("new.txt");
-});
-
-test("a file both sides changed holds conflict markers and is listed", async () => {
-  writeFileSync(join(worktree, "README.md"), "task readme\n");
-  const tip = commitOnMain("README.md", "main readme\n");
-
-  const sync = await syncWorktree(runCommand, worktree, TASK, tip);
-
-  expect(sync?.conflicts).toEqual(["README.md"]);
-  const readme = readFileSync(join(worktree, "README.md"), "utf8");
-  expect(readme).toContain("<<<<<<<");
-  expect(readme).toContain("task readme");
-  expect(readme).toContain("main readme");
-});
-
-test("the task's base becomes the synced commit", async () => {
-  const before = gitIn(repo, "rev-parse", "main");
-  const tip = commitOnMain("other.txt", "main other\n");
-
-  const sync = await syncWorktree(runCommand, worktree, TASK, tip);
-
-  expect(sync).toMatchObject({ from: before, to: tip });
-  expect(gitIn(worktree, "merge-base", "HEAD", "main")).toBe(tip);
-  expect(gitIn(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task");
-});
-
-test("a HEAD that conflicts with the synced commit is left as it is: no commit holds markers", async () => {
-  writeFileSync(join(worktree, "README.md"), "task readme\n");
-  gitIn(worktree, "commit", "--quiet", "-am", "task's round");
-  const head = gitIn(worktree, "rev-parse", "HEAD");
-  const tip = commitOnMain("README.md", "main readme\n");
-
-  const sync = await syncWorktree(runCommand, worktree, TASK, tip);
-
-  expect(sync).toBeNull();
-  expect(gitIn(worktree, "rev-parse", "HEAD")).toBe(head);
-  expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
-});
-
 test("a task on a stack commit is not synced when its predecessor lands: the landed form of what it edits is no conflict", async () => {
-  const facts: SyncFacts = {
-    targetGate: async () => ({ state: "green" }),
-    changedFiles: async () => [],
-    touchedFiles: async () => [],
-    affectedFiles: async () => [],
-    syncMessage: async ({ conflicts }) => `conflicts: ${conflicts.join(", ")}`,
-  };
+  const records: SyncRecords = { landed: { isWaveMerge: async () => false, isPlanLanding: async () => true }, servedSpecifications: async () => [] };
   const base = gitIn(repo, "rev-parse", "main");
   const landed = commitOnMain("other.txt", "predecessor\n");
   gitIn(repo, "reset", "--quiet", "--hard", base);
@@ -120,7 +64,7 @@ test("a task on a stack commit is not synced when its predecessor lands: the lan
   writeFileSync(join(worktree, "other.txt"), "edited by the task\n");
   gitIn(repo, "reset", "--quiet", "--hard", landed);
 
-  const notice = await boundarySync(runCommand, worktree, { ...TASK, baseSha }, { wave: "w", repo, origin: null }, facts);
+  const notice = await boundarySync(runCommand, worktree, { ...TASK, baseSha }, { wave: "w", repo, origin: null }, records);
 
   expect(notice).toBeNull();
   expect(readFileSync(join(worktree, "other.txt"), "utf8")).toBe("edited by the task\n");

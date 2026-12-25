@@ -14,7 +14,7 @@ import { basename, join } from "node:path";
 import { callerKey } from "../agents/agent-runs.ts";
 import { notice as buildNotice } from "../views/cards.ts";
 import { card } from "../base/card.ts";
-import { proofsDir, proofsOf } from "../wave/gates-prove.ts";
+import { proofsDir, proofsOf } from "../central/central.ts";
 import { endedLandHooksOf, landHooksDir } from "../task/land-hook.ts";
 import { claimNotices, readDelivered, type Sending } from "./notified.ts";
 import { foldedNotices, groupBlockedTasks, isFoldable, openWork, peerNotices, pendingNotices, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";

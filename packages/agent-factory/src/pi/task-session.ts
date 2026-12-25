@@ -44,7 +44,7 @@ import { obj, oneOf, opt, str, type Static } from "@earendil-works/pi-schema";
 import type { State } from "../answers.ts";
 import { withContractsLock } from "../wave/contracts.ts";
 import { snapshotCommit } from "../base/git.ts";
-import * as syncFacts from "../plan/sync-facts.ts";
+import { syncRecords } from "../plan/sync-facts.ts";
 import { boundarySync, SYNC_MESSAGE_TYPE, worktreeRefusal } from "../task/worktree-sync.ts";
 import { DONE_REFUSAL } from "../task/launch.ts";
 import { dueTelling, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, tellingDraft } from "../task/output-limits.ts";
@@ -118,8 +118,8 @@ export const NOTE_PARAMS = obj({
 
 /**
  * The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now
- * (`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits onto the wave's branch that
- * its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
+ * (`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits
+ * onto the wave's central branch that its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
  * no path (an action, a `/factory` command typed into the session, a resume) gets past it. A task outside a wave
  * merges as before. `testFiles`: the test files the wave's task names now, read at every call so a `tasks.update`
  * holds for the next round. `key` (null when the wave lists no such task) and `plan` name the task's gate runs and merge
@@ -259,7 +259,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   const syncedMessage = async (ctx: ExtensionContext): Promise<CustomMessageEntryDraft | undefined> => {
     const current = session.snapshot;
     if (current?.state !== "running") return;
-    const content = await boundarySync(session.runner.run, ctx.cwd, current.task, await sessionRecord(ctx), syncFacts);
+    const content = await boundarySync(session.runner.run, ctx.cwd, current.task, await sessionRecord(ctx), syncRecords);
     if (content === null) return;
     return { type: "custom_message", customType: SYNC_MESSAGE_TYPE, content, display: true };
   };

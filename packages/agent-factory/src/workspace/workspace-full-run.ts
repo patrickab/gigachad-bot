@@ -5,23 +5,20 @@
  *   still `running` without that lock reads as `error` (`workspaceView`)
  * - The record says `running` before the landing starts, so no reader sees `landed` without its run; the view shows it
  *   from `landed` on
- * - A proof of the commit another caller started meanwhile is followed instead of a second one (`sharedProof`). Its pass
+ * - A proof of the commit another caller started meanwhile is followed instead of a second one (`proveCentral`). Its pass
  *   syncs what lands on the target; without `merge_gates` the landing itself does
  * - Never changes the landing: what breaks here ends as `error` in the record, a failed task start in the runner's log
  * - Fix tasks carry the tag `FIX_TASK_TAG`: one of the repository not done nor cancelled is unfinished, and a further
  *   failing run names it. The repository's lock makes the look and the start one step
  * - None for a target other than the default branch: its merge would push that branch, which a workspace's landing never does
  */
-import { loadTaskFiles } from "../base/config.ts";
 import { withLock } from "../base/lock.ts";
-import { runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, short } from "../base/util.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { isFinal } from "../task/state.ts";
-import { pokeDependents } from "../task/target-moved.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
-import { proofRests, proofView, sharedProof, type ProofView } from "../wave/gates-prove.ts";
+import { proofRests, proofView, proveCentral, targetMoved, type ProofView } from "../central/central.ts";
 import { startLoneTask } from "../wave/wave-task-steps.ts";
 import { findWorkspace, fixTaskLockPath, fullRunLockPath, isPublishedTarget, updateWorkspace, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
 
@@ -60,12 +57,11 @@ const brokenRun = (proof: string, failing: string): FullRun => ({ proof, state: 
 /** The ended full run of `commit`; null when the repository has no `merge_gates`. */
 async function fullRun(record: WorkspaceRecord, commit: string, announced: string, env: RunnerEnv): Promise<FullRun | null> {
   const { repo, target } = record;
-  const { config } = await loadTaskFiles(runCommand, repo, commit);
-  if (config.merge_gates.length === 0) {
-    await pokeDependents(repo, target, env);
+  const proof = await proveCentral(repo, target, commit, null, env, { id: announced });
+  if (proof === null) {
+    await targetMoved(repo, target, env);
     return null;
   }
-  const proof = await sharedProof(repo, target, commit, null, null, env, announced);
   if (proof !== announced) await recordFullRun(record.id, { proof, state: "running", failing: null, fixTask: null });
   const { interrupted, failing } = await restedProof(proof);
   if (interrupted) return brokenRun(proof, "the proof's runner was interrupted");

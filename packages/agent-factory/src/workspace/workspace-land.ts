@@ -5,8 +5,8 @@
  *   freed or the landing failed (`workspace-turns.ts`). The question to the thread below is no turn
  * - The repository's `gates` run on the uncommitted worktree first, so what they repair lands with the change; what they
  *   cannot repair refuses nothing. The empty and marker checks run before them and again on the tree they leave
- * - The merge is `mergeTask` on the blocking gates (`blockingGates`) with the task-gate env, the module map rendered,
- *   then the push and `hooks.after_land`; stale map notes never refuse it (no map tools outside)
+ * - The merge is `landCentral` under the rules of a chat's central branch (`central/central.ts`), then `followLanding`: the
+ *   push and `hooks.after_land`
  * - `skipsGates` lands at once: no gate runs and the merge takes no turn in the merge queue. The conflict and marker checks,
  *   the push and `hooks.after_land` stay. The record keeps the choice, so a resumed job lands the same way
  * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
@@ -35,14 +35,14 @@ import { isSandboxCall, runCommand } from "../base/run.ts";
 import { factoryHome, loadSettings, resolveSettings } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
+import { followLanding, landCentral } from "../central/central.ts";
 import { writeCommitMessage } from "../task/commit-writer.ts";
 import { agreedCommitMessage, changelogText, COMMIT_MESSAGE_FORMAT, commitMessageFallback, parseCommitMessage, type CommitMessage } from "../task/commitmsg.ts";
-import { pushLanded, startLandHook } from "../task/land-hook.ts";
 import { runGates } from "../task/gates.ts";
-import { mergeTask, type MergedTask, type MergeResult } from "../task/merge.ts";
+import type { MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { resumeReview } from "./workspace-review.ts";
-import { isPublishedTarget, findWorkspace, listWorkspaces, releaseWorkspace, requireNoTurn, requireTargetBranch, restingState, updateWorkspace, withWorkspace, type WorkspaceRecord } from "./workspaces.ts";
+import { isPublishedTarget, findWorkspace, listWorkspaces, releaseWorkspace, requireNoTurn, requireTargetBranch, restingState, updateWorkspace, withWorkspace, workspaceCentral, type WorkspaceRecord } from "./workspaces.ts";
 
 type LandOutcome = NonNullable<WorkspaceView["lastLand"]>;
 type Refusal = Extract<LandOutcome, { ok: false }>;
@@ -168,32 +168,21 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   const written = agreed === null || isEntryMissing ? ((await askedCommitMessage(record, repaired)) ?? (await writtenCommitMessage(record, root, repaired))) : null;
   const message = agreed ?? (written as CommitMessage);
   const entry = { title: message.title, text: record.changelog ?? changelogText({ ...message, changelog: written?.changelog }), origin: "Interactive session" };
-  const task: MergedTask = { title: record.title, request: "", settings: { branch: record.target, maxRounds: 1 }, branch: record.branch, mainBranch: record.target, baseSha: base };
   const log = (text: string) => console.error(`workspace ${short(record.id)}: ${text}`);
-  const { result } = await mergeTask({
-    recordAs: { kind: "merge", wave: null, plan: null, task: null, taskId: null },
-    exec: runCommand,
-    cleanup: runCommand,
-    root,
-    round: 0,
-    task,
+  const { result } = await landCentral(workspaceCentral(record), {
+    recordAs: { kind: "merge", wave: null, plan: null, task: null },
+    base,
     config,
-    intent: (intent) => recordLandIntent(record.id, intent),
-    status: log,
     message,
-    gates: skipsGates ? [] : blockingGates(config),
-    skipsQueue: skipsGates,
-    // None counts as passed: the repairing run's verdict is ignored.
-    roundGates: [],
-    baseEnv: true,
-    ignoreStaleNotes: true,
+    skipsGates,
+    beforeMove: (move) => recordLandIntent(record.id, move),
+    status: log,
     renderFailed: log,
     changelog: [entry],
   });
   if (result.kind !== "merged") return endRefused(record.id, refusalOf(result, record));
   if (result.merge.error !== null) log(result.merge.error);
-  // `merged` always carries the landed commit; `MergeData` types it for every outcome.
-  await finishLanding(record, result.merge.commit as string, config, env);
+  await finishLanding(record, result.merge.commit, config, env);
 }
 
 /** The worktree's change against `base` as it is now, or why it cannot land. */
@@ -219,12 +208,6 @@ async function repairWithGates(root: string, base: string, config: FactoryConfig
     stop: () => false,
   });
   if (failing !== null) console.error(`the gate ${failing.argv.join(" ")} failed before the commit, the landing goes on:\n${failing.outputTail}`);
-}
-
-/** The gates that refuse a landing: `task_gates` alone where the repository keeps `gates` out of a task's merge and has any. */
-function blockingGates(config: FactoryConfig): string[][] {
-  const isTaskGatesAlone = !config.gates_at_task_merge && config.task_gates.length > 0;
-  return isTaskGatesAlone ? config.task_gates : [...config.gates, ...config.task_gates];
 }
 
 /**
@@ -271,18 +254,14 @@ async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff:
   return run.message ?? commitMessageFallback(record.title);
 }
 
-/** Push and `hooks.after_land` as a landing of a task outside a wave starts them, only for the default branch; then `landed` and the release. */
+/** What follows the landing (`followLanding`), then `landed` and the release. */
 async function finishLanding(record: WorkspaceRecord, commit: string, config: FactoryConfig, env: RunnerEnv): Promise<void> {
-  const { repo, target } = record;
-  // Neither undoes the landing: a failure is only logged.
+  // A failure does not undo the landing: it is only logged.
   try {
-    if (await isPublishedTarget(record)) {
-      const push = await pushLanded(repo, target, commit, config);
-      if (push !== null) console.error(push.line);
-      await startLandHook({ repo, branch: target, commit, plan: null, origin: null, commands: config.hooks.after_land, pushError: push?.error ?? null }, env);
-    }
+    const push = await followLanding(workspaceCentral(record), commit, { config, env });
+    if (push !== null) console.error(push.line);
   } catch (error) {
-    console.error(`workspace ${short(record.id)}: hooks.after_land did not start for the landed commit ${commit}: ${errorText(error)}`);
+    console.error(`workspace ${short(record.id)}: after its landing at ${commit}: ${errorText(error)}`);
   }
   await updateWorkspace(record.id, (current) => ({ ...current, state: "landed", conflict: null, lastLand: { ok: true, commit } }));
   await releaseWorkspace(record.id);
@@ -314,7 +293,7 @@ function refusalOf(result: Exclude<MergeResult, { kind: "merged" }>, record: Wor
       if (result.checkoutCollides) return refusal("failed", `${error}: commit or stash ${result.checkoutCollides.join(", ")} in the primary checkout ${repo}, ${landAgain}`);
       return refusal("failed", `${error}; ${landAgain} once that is fixed`);
     }
-    // Neither occurs for a workspace: its branch is committed by the merge and stale notes are ignored.
+    // Neither occurs for a workspace: its landing commits the worktree and checks no notes.
     case "dirty":
     case "stale_notes":
       return refusal("failed", `the merge ended ${result.kind}; ${landAgain}`);

@@ -12,7 +12,7 @@ import type { WaveView, WorkspaceView } from "../answers.ts";
 import { needsAttention, rests, tasksIn, type TaskView } from "../task/task-views.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { FactoryError } from "../base/util.ts";
-import { findProof, proofNeedsAttention, proofRests, proofView, type ProofView } from "./gates-prove.ts";
+import { findProof, proofNeedsAttention, proofRests, proofView, type ProofView } from "../central/central.ts";
 import type { WaveFile } from "./wave-record.ts";
 import { listWaves, readWave } from "./wave-store.ts";
 import { findTask } from "./wave-task-steps.ts";

@@ -69,7 +69,7 @@ test("only the due plans start, as their own session, and one failing start leav
   mkdirSync(failingRepo);
   git(failingRepo, "init", "--quiet", "-b", "main");
   commit(failingRepo, "factory.yaml", "gates: []\n", "init");
-  // Git keeps no branch `failing` beside `failing/part`: only creating the plan's branch fails, no check before it.
+  // Git keeps no branch `failing` beside `failing/part`: only creating the plan's central branch fails, no check before it.
   git(failingRepo, "branch", "failing/part");
   await plan("failing", { after: [landed.id] }, { repo: failingRepo });
   await plan("behind-landed", { after: [landed.id] });

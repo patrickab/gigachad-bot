@@ -13,7 +13,7 @@ import { scrub } from "./agent-view.ts";
 import type { ContractChange } from "../wave/contracts.ts";
 import type { Notice } from "../notify/notify.ts";
 import type { TaskView } from "../task/task-views.ts";
-import type { ProofView } from "../wave/gates-prove.ts";
+import type { ProofView } from "../central/central.ts";
 import type { Promotion, ReleaseStatus } from "../wave/release-promotion.ts";
 import {
   CONTEXT_PART_KINDS,

@@ -14,7 +14,7 @@ import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, setState
 import { writeTask } from "../task/tasks.ts";
 import { announceSession } from "../workspace/workspace-turns.ts";
 import { findWorkspace } from "../workspace/workspaces.ts";
-import { proofsOfCommit } from "./gates-prove.ts";
+import { proofsOfCommit } from "../central/central.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { registerRepo } from "../base/settings.ts";
 import { memoryStoreRoot } from "../base/store.ts";
@@ -27,7 +27,7 @@ import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 const runners = useInProcessRunners();
 const test = useWaveFixture();
 
-/** Records an approving final review of the wave's branch: a test of what comes after it needs no reviewer. */
+/** Records an approving final review of the wave's central branch: a test of what comes after it needs no reviewer. */
 async function approveBranch(repo: string): Promise<void> {
   await appendWaveEvent(WAVE(), { kind: "review", round: 1, commit: git(repo, "rev-parse", BRANCH), sessionId: null, agent: { tier: "big", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 0 });
 }
@@ -215,7 +215,7 @@ describe("the wave runner", () => {
 
   describe("a wave given one task gets a final review exactly when its UI check is due", () => {
     // Without review_preview: "a wave given one task merges with no review event and no fit-pass slot".
-    /** The wave branch's factory.yaml: `review_preview` with the `userVisible` glob; its start fails. */
+    /** The factory.yaml of the wave's central branch: `review_preview` with the `userVisible` glob; its start fails. */
     const config = (userVisible: string) => `gates:\n  - ["true"]\nreview_preview:\n  start: ["sh", "-c", "exit 1"]\n  stop: ["true"]\n  user_visible: ["${userVisible}"]\n`;
     const notChecked: UiCheck[] = [{ check: "the change's user-visible behaviour", result: "not_checked", detail: expect.stringContaining("exited 1") }];
     const cases: [string, string, boolean, (UiCheck[] | undefined)[]][] = [
@@ -376,7 +376,7 @@ describe("the review folder is a pi-slot", () => {
     return { repo, run, openReview: () => writeFileSync(reviewGate, "") };
   }
 
-  test("none is held on the wave's branch while the reviewer runs; the suite then runs in one, on the branch at the reviewed commit", async () => {
+  test("none is held on the wave's central branch while the reviewer runs; the suite then runs in one, on the branch at the reviewed commit", async () => {
     const { repo, run, openReview } = await waveInReview();
     const headsWhileReviewing = (await waveHeldSlots()).map((dir) => git(dir, "rev-parse", "--abbrev-ref", "HEAD"));
     openReview();

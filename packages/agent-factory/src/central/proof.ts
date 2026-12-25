@@ -1,6 +1,6 @@
 /**
- * The gate proof: `merge_gates` of a branch's `factory.yaml` run on its tip in a worktree of its own, in the background,
- * so the supervisor learns whether the target holds before it declares a wave on it.
+ * The gate proof of a central branch or a target: `merge_gates` of the branch's `factory.yaml` run on its tip in a
+ * worktree of its own, in the background, so it is known whether the branch holds before work builds on it.
  * - The record `proofs/<id>.jsonl` is a `Log`: an `add` of the declaration, then one `end` event with the `GateStep`s
  *   (`ProofView.steps` maps them to `ProofStep`). Its lifecycle is a detached job (`proofKind`, `src/base/job.ts`): without
  *   an `end` it is `running` while its runner holds `<id>.runner.lock`, else `interrupted`
@@ -9,9 +9,11 @@
  * - A failing end is a gate's or the environment's (`failureCause`), read from the stored steps: proofs of older
  *   releases tell it too
  * - The worktree is removed (forced: gate output is scratch) before the `end` is written
- * - Its end, failing too, pokes the ended wave of a plan on its branch: a landing waits for it (`landPlan`)
- * - A passing end pokes the repository's waves blocked by gates: their runner retries one whose target tip it proved
- * - A passing end syncs the worktrees that land on its branch (`pokeDependents`)
+ * - Its process entry is `wave/gates-prove-runner.ts`, started by path: it wakes whom the end concerns
+ * - A commit the factory's own landing produced is green without a proof. The records that tell lie in higher areas, so
+ *   the caller hands that knowledge in (`LandedCommits`); without it such a commit is proven like any other
+ * - The target gate (contract target-sync): whether a target's commit may be merged into the branches below it. A
+ *   commit whose proof failed stays failing there and is never proven again
  * - A proof of a plan's central branch records the plan's cross-repository dependencies with its declaration and links
  *   them into its worktree before the gates (contract dependency-checkouts); a proof without them links none
  */
@@ -19,21 +21,18 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadTaskFiles, runAfterCreate } from "../base/config.ts";
-import { runGates, type GateStep } from "../task/gates.ts";
+import { gateStepPassed, runGates, type GateStep } from "../task/gates.ts";
 import { git, removeWorktree, worktreePath } from "../base/git.ts";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
 import { CommandRunner, runCommand, type CommandResult, type Exec } from "../base/run.ts";
 import { withLock } from "../base/lock.ts";
 import { factoryHome, repoDirName } from "../base/settings.ts";
-import { jobsOf, readJob, runJob, startJob, type Job, type JobKind } from "../base/job.ts";
+import { jobsOf, readJob, startJob, type Job, type JobKind } from "../base/job.ts";
 import { json, line, Log, record } from "memory-store";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { requireTarget } from "../task/launch.ts";
-import { pokeDependents } from "../task/target-moved.ts";
 import { INFRA_EXIT } from "../task/state.ts";
-import { gateStepPassed, isBlockedByGates, waveFinal, type WaveFile } from "./wave-record.ts";
-import { pokeWave, listWaves } from "./wave-store.ts";
 import { byId, errorText, FactoryError, ifMissing, outputTail } from "../base/util.ts";
 
 export type ProofState = "running" | "passed" | "flaky" | "failing";
@@ -72,6 +71,23 @@ export interface ProofView extends ProofDeclaration {
   interrupted: boolean;
 }
 
+/** Which commits the factory's own landings produced, read from records of higher areas. */
+export interface LandedCommits {
+  /** A wave's merge produced it: it needs no proof, but one that failed counts. */
+  isWaveMerge(repo: string, commit: string): Promise<boolean>;
+  /** A plan landed it: green whatever its proofs say. */
+  isPlanLanding(repo: string, commit: string): Promise<boolean>;
+}
+
+export interface ProofOptions {
+  /** Linked into the proof's worktree; none by default. */
+  dependencies?: SlotDependencies | null;
+  /** The id of a new proof, for a caller that names it before it starts. */
+  id?: string;
+  /** Absent: a wave's merge is proven like any other commit. */
+  isWaveMerge?: LandedCommits["isWaveMerge"];
+}
+
 type End = { state: Exclude<ProofState, "running">; at: string; steps: GateStep[]; step?: string; tail?: string; log?: string };
 
 export function proofsDir(): string {
@@ -105,12 +121,15 @@ async function proofIds(): Promise<string[]> {
   return names.filter((name) => name.endsWith(".jsonl")).map((name) => name.slice(0, -".jsonl".length));
 }
 
+/** What `runProof` answers of the proof it ended. */
+export type EndedProof = Pick<ProofDeclaration, "id" | "repo" | "branch"> & { state: End["state"] };
+
 type ProofRecord = { declaration: ProofDeclaration; dependencies: SlotDependencies | null; end: End | undefined };
 
-/** A proof as a detached job: its runner is this module. */
-const proofKind: JobKind<ProofRecord> = {
+/** A proof as a detached job. */
+export const proofKind: JobKind<ProofRecord> = {
   name: "proof",
-  runner: join(import.meta.dirname, "gates-prove.ts"),
+  runner: join(import.meta.dirname, "..", "wave", "gates-prove-runner.ts"),
   files: (id) => ({ lock: join(proofsDir(), `${id}.runner.lock`), log: join(proofsDir(), `${id}.log`) }),
   ids: proofIds,
   read: readProof,
@@ -180,11 +199,8 @@ async function removeLeftovers(repo: string): Promise<void> {
   }
 }
 
-/**
- * Starts a proof of `branch`'s tip `commit` in `repo` whose worktree links `dependencies` (null: none); its runner pokes
- * the waves waiting for it when it ends. A caller that names the proof before it starts gives its `id`.
- */
-export async function startProof(repo: string, branch: string, commit: string, origin: string | null, dependencies: SlotDependencies | null, env: RunnerEnv, id: string = crypto.randomUUID()): Promise<string> {
+/** Starts a proof of `branch`'s tip `commit` in `repo`, whatever proofs of it exist; answers its id. */
+async function startProof(repo: string, branch: string, commit: string, origin: string | null, env: RunnerEnv, { dependencies = null, id = crypto.randomUUID() }: ProofOptions = {}): Promise<string> {
   await removeLeftovers(repo);
   let isDeclared = false;
   const declare = async () => {
@@ -200,39 +216,34 @@ export async function startProof(repo: string, branch: string, commit: string, o
   return id;
 }
 
-/** `gates.prove`: a proof of `branch`'s tip in `repo` started; answers its view. */
+/** `gates.prove`: a new proof of `branch`'s tip in `repo` started, whatever proofs of it exist; answers its view. */
 export async function proveBranch(repo: string, branch: string, origin: string | null, env: RunnerEnv): Promise<ProofView> {
   await requireTarget(repo, branch);
   const commit = await git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${branch}^{commit}`]);
-  return proofView(await startProof(repo, branch, commit, origin, null, env));
+  return proofView(await startProof(repo, branch, commit, origin, env));
 }
 
 /**
- * The proof the tasks of a wave on `commit` wait for, null when the tip is known green without one: it has no
- * `merge_gates`, or a wave's merge produced it. A passed, flaky or running proof of the tip is reused, else one starts
- * with `dependencies` linked into its worktree (null: none).
+ * The id of the proof of `branch`'s tip `commit`; null when it is green without one (`needsProof`).
+ * - A passed, flaky or running proof of the commit is reused, else a new one starts, its end told to session `origin`
+ * - One lock per commit, so callers at the same moment share the proof
  */
-export async function baseProof(repo: string, branch: string, commit: string, origin: string | null, dependencies: SlotDependencies | null, env: RunnerEnv): Promise<string | null> {
-  if (!(await needsProof(repo, commit))) return null;
-  return sharedProof(repo, branch, commit, origin, dependencies, env);
-}
-
-/** The passed, flaky or running proof of `commit`, else a new one (`startProof`); one lock per commit, so callers at the same moment share it. */
-export async function sharedProof(...[repo, branch, commit, ...start]: Parameters<typeof startProof>): Promise<string> {
+export async function proveCentral(repo: string, branch: string, commit: string, origin: string | null, env: RunnerEnv, options: ProofOptions = {}): Promise<string | null> {
+  if (!(await needsProof(repo, commit, options.isWaveMerge))) return null;
   await mkdir(proofsDir(), { recursive: true });
   const lock = join(proofsDir(), `${repoDirName(repo)}.${commit}.start.lock`);
-  return withLock(lock, `a proof of ${commit} is starting`, Infinity, async () => (await usableProof(repo, commit)) ?? startProof(repo, branch, commit, ...start));
+  return withLock(lock, `a proof of ${commit} is starting`, Infinity, async () => (await usableProof(repo, commit)) ?? startProof(repo, branch, commit, origin, env, options));
 }
 
 /** Whether only a proof tells that `commit` is green: it has `merge_gates` and no wave's merge produced it. */
-export async function needsProof(repo: string, commit: string): Promise<boolean> {
+async function needsProof(repo: string, commit: string, isWaveMerge?: LandedCommits["isWaveMerge"]): Promise<boolean> {
   const { config } = await loadTaskFiles(runCommand, repo, commit);
   if (config.merge_gates.length === 0) return false;
-  return !(await listWaves({ repo })).some((wave) => wave.fold.merge?.to === commit);
+  return isWaveMerge === undefined || !(await isWaveMerge(repo, commit));
 }
 
 /** A passed, flaky or running proof of `commit`; null when there is none. */
-export async function usableProof(repo: string, commit: string): Promise<string | null> {
+async function usableProof(repo: string, commit: string): Promise<string | null> {
   for (const id of await proofIds()) {
     const view = await proofView(id).catch(() => undefined);
     if (view?.repo === repo && view.commit === commit && view.state !== "failing" && !view.interrupted) return id;
@@ -255,11 +266,46 @@ export async function failingProof(repo: string, commit: string): Promise<ProofV
   return latestFailing(await proofsOfCommit(repo, commit));
 }
 
-/** The latest failing proof of `commit` in `repo` while no proof of it passed or runs (`baseProof` would start one). */
+/** The latest failing proof of `commit` in `repo` while no proof of it passed or runs (`proveCentral` would start one). */
 export async function redProof(repo: string, commit: string): Promise<ProofView | undefined> {
   const proofs = await proofsOfCommit(repo, commit);
   const isGreenOrRunning = proofs.some((view) => view.state !== "failing" && !view.interrupted);
   return isGreenOrRunning ? undefined : latestFailing(proofs);
+}
+
+// ---- the target gate ----
+
+export type TargetGate = { state: "green" } | { state: "pending"; proof: string } | { state: "failing"; proof: string; step: string };
+
+const GREEN: TargetGate = { state: "green" };
+
+/**
+ * Whether `commit` of `target` may be merged into the branches below it. One that no landing produced is proven
+ * (`proveCentral`) with `fallbackOrigin` told of its end: every commit the factory authored is green already, so the
+ * author of an unproven commit is outside it.
+ */
+export async function targetGate(repo: string, target: string, commit: string, fallbackOrigin: string | null, env: RunnerEnv, landed: Partial<LandedCommits> = {}): Promise<TargetGate> {
+  const recorded = await recordedTargetGate(repo, commit, landed);
+  if (recorded !== null) return recorded;
+  const proofId = await proveCentral(repo, target, commit, fallbackOrigin, env, { isWaveMerge: landed.isWaveMerge });
+  return proofId === null ? GREEN : gateOfProof(proofId);
+}
+
+/** `targetGate` from what is recorded, starting nothing; null when only a new proof can tell. */
+export async function recordedTargetGate(repo: string, commit: string, landed: Partial<LandedCommits> = {}): Promise<TargetGate | null> {
+  if (await landed.isPlanLanding?.(repo, commit)) return GREEN;
+  const red = await redProof(repo, commit);
+  if (red !== undefined) return { state: "failing", proof: red.id, step: red.failing?.step ?? "" };
+  if (!(await needsProof(repo, commit, landed.isWaveMerge))) return GREEN;
+  const proofId = await usableProof(repo, commit);
+  return proofId === null ? null : gateOfProof(proofId);
+}
+
+async function gateOfProof(proofId: string): Promise<TargetGate> {
+  const proof = await proofView(proofId);
+  if (proof.state === "running") return { state: "pending", proof: proofId };
+  if (proof.state === "failing") return { state: "failing", proof: proofId, step: proof.failing?.step ?? "" };
+  return GREEN;
 }
 
 // ---- the runner ----
@@ -269,10 +315,10 @@ function log(id: string, text: string): void {
 }
 
 /**
- * Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end. A runner
- * stopped by a signal records no end: the proof reads as interrupted.
+ * Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end, which it
+ * answers. A runner stopped by a signal records no end and answers null: the proof reads as interrupted.
  */
-export async function runProof(id: string): Promise<void> {
+export async function runProof(id: string): Promise<EndedProof | null> {
   const { declaration, dependencies } = await readProof(id);
   const runner = new CommandRunner();
   let stopping = false;
@@ -319,41 +365,11 @@ export async function runProof(id: string): Promise<void> {
   } finally {
     await removeWorktree(runner.cleanup, declaration.repo, path).catch((error: unknown) => log(id, `the worktree stays: ${errorText(error)}`));
   }
-  if (stopping) return log(id, "stopped: no end is recorded");
+  if (stopping) {
+    log(id, "stopped: no end is recorded");
+    return null;
+  }
   await proofLog(id).event({ ...end, steps }, "factory");
   log(id, end.state);
-  const waves = await listWaves({ repo: declaration.repo });
-  const isPassed = end.state !== "failing";
-  for (const wave of waves) {
-    const waitsForProof = !waveFinal(wave.fold.stage) && wave.fold.proof === id;
-    // Which of them descends from the proven branch only its runner knows: a plan's target lies above wave.
-    const mayBeCured = isPassed && isBlockedByGates(wave.fold);
-    if (waitsForProof || mayBeCured) await pokeFromProof(id, wave.fold.id);
-  }
-  await pokeEndedPlans(id, declaration.branch, waves);
-  if (isPassed) await pokeDependents(declaration.repo, declaration.branch);
-}
-
-/**
- * One ended wave per plan whose central branch is `branch`: its runner lands the plan whose landing waited for this
- * proof, or declares the plan's fix wave when it failed. A plan's wave targets the plan's central branch (`declareWave`).
- */
-async function pokeEndedPlans(id: string, branch: string, waves: WaveFile[]): Promise<void> {
-  const pokedPlans = new Set<string>();
-  for (const wave of waves) {
-    const store = wave.declaration.plan;
-    if (!store || pokedPlans.has(store) || !waveFinal(wave.fold.stage)) continue;
-    if (wave.declaration.target !== branch) continue;
-    pokedPlans.add(store);
-    await pokeFromProof(id, wave.fold.id);
-  }
-}
-
-async function pokeFromProof(id: string, waveId: string): Promise<void> {
-  await pokeWave(waveId).catch((error: unknown) => log(id, `poking wave ${waveId.slice(0, 8)} failed: ${errorText(error)}`));
-}
-
-if (import.meta.main) {
-  const id = process.argv[2] ?? "";
-  await runJob(proofKind, id, () => runProof(id));
+  return { id, repo: declaration.repo, branch: declaration.branch, state: end.state };
 }
