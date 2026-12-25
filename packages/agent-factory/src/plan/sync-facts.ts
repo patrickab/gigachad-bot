@@ -39,9 +39,9 @@ async function openPlanCentrals(repo: string, waves: readonly WaveFile[]): Promi
   return branches;
 }
 
-/** Whether a plan of `repo`'s waves landed `commit` last. */
+/** Whether a plan of `repo`'s waves, however old, landed `commit` last. */
 async function isPlanLanding(repo: string, commit: string): Promise<boolean> {
-  for (const store of planStoresOf(await listWaves({ repo }))) {
+  for (const store of planStoresOf(await listWaves({ repo, scope: "all" }))) {
     if ((await readPlanState(store))?.landed?.commit === commit) return true;
   }
   return false;

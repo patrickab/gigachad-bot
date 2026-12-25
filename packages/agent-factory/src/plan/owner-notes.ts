@@ -25,7 +25,7 @@ const SECTIONS = Object.keys(SECTION_HEADINGS) as OwnerNoteSection[];
 export const ownerNotesPath = (store: string) => join(memoryStoreRoot(), store, "owner-notes.md");
 
 /** The owner entries of the wave's closing; [] without one or written before entries carried an audience. */
-function waveOwnerNotes(wave: WaveFile): OwnerNote[] {
+export function waveOwnerNotes(wave: WaveFile): OwnerNote[] {
   const closing = wave.events.findLast((event) => event.kind === "orchestrated");
   if (closing?.kind !== "orchestrated") return [];
   return closing.owner_notes ?? [];

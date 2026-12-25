@@ -70,7 +70,7 @@ Facts:
 | [`declareWave`](#interface-declareWave) | function | ×3 | ×3 | Declares a wave (`waves.start`) and pokes its runner; answers its view. | `packages/agent-factory/src/wave/wave-declare.ts:120-201` |
 | [`WavePlanSteps`](#interface-WavePlanSteps) | type | ×2 | ×2 | The plan steps of declaring or updating a plan's wave (`WAVE_PLAN_STEPS` in `plan-store.ts`), run where its checks… | `packages/agent-factory/src/wave/wave-declare.ts:110-117` |
 | [`waveCentralBranchName`](#interface-waveCentralBranchName) | function | ×2 | ×2 | The name of the central branch of a wave `tag` on `target`: `&lt;target>-&lt;tag with "/" as "-">`. | `packages/agent-factory/src/wave/wave-declare.ts:33-35` |
-| [`addWaveTasks`](#interface-addWaveTasks) | function | ×1 | ×1 | Adds `tasks` (`waves.add`'s, unchecked specs) to the wave `waveId` names and pokes its runner; answers its view. | `packages/agent-factory/src/wave/wave-declare.ts:204-246` |
+| [`addWaveTasks`](#interface-addWaveTasks) | function | ×1 | ×1 | Adds `tasks` (`waves.add`'s, unchecked specs) to the wave `waveId` names and pokes its runner; answers its view. | `packages/agent-factory/src/wave/wave-declare.ts:204-250` |
 | [`specificationIds`](#interface-specificationIds) | function | ×1 | ×1 | A `specifications` param: specification ids, duplicates dropped, order kept; undefined when not given. | `packages/agent-factory/src/wave/wave-declare.ts:81-86` |
 | [`DeclareContext`](#interface-DeclareContext) | type | ×0 | ×0 | Who declares: `cwd` names the target of a wave without a plan (its checked-out branch). | `packages/agent-factory/src/wave/wave-declare.ts:107` |
 | [`WaveInput`](#interface-WaveInput) | interface | ×0 | ×0 | What a wave is declared from: `waves.start`'s params, checked by its schema, its tag checked and its repo the primary… | `packages/agent-factory/src/wave/wave-declare.ts:89-104` |
@@ -107,7 +107,7 @@ The name of the central branch of a wave `tag` on `target`: `<target>-<tag with 
 
 <a id="interface-addWaveTasks"></a>
 
-**`addWaveTasks`** · `packages/agent-factory/src/wave/wave-declare.ts:204-246` · function · ×1 files · ×1 uses
+**`addWaveTasks`** · `packages/agent-factory/src/wave/wave-declare.ts:204-250` · function · ×1 files · ×1 uses
 
 ```ts
 export async function addWaveTasks(waveId: string, tasks: unknown[], env: RunnerEnv | undefined)

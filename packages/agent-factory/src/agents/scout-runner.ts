@@ -69,7 +69,7 @@ export async function scoutBrief(declaration: ScoutDeclaration, root: string): P
   const questions = declaration.questions.map((question, index) => `${index + 1}. ${question}`).join("\n");
   const overviews = declaration.writes.length === 0 ? "no overview" : `only the overviews of: ${declaration.writes.map(mapEntryName).join(", ")}`;
   const writable = `You write the note of every file you read, wherever it lies, and ${overviews}.`;
-  const paths = `${writable} Your folder holds your caller's folder as it is: commit ${declaration.commit} plus its uncommitted and new files; your map tools read and write the map at that commit.`;
+  const paths = `${writable} Your folder holds your caller's folder as it is, with its uncommitted and new files; your map tools read and write the map at commit ${declaration.commit}, which may lack files git does not track there.`;
   const map = await taskMap(root, declaration.writes, declaration.commit);
   const inputs = { ...map.inputs, paths, concern: declaration.concern, questions, budget: SCOUT_REPORT_BUDGETS[declaration.length] };
   return { ...composedPrompt(await compose("scout", { root, ...inputs })), delivered: map.delivered };

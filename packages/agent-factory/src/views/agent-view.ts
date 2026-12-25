@@ -4,7 +4,8 @@
  *
  * - `scrub`: never a path, a home or a full uuid in an agent's text. A home directory becomes `~`, any other absolute
  *   path `<path>` (`withoutPaths`, also the rule of a wave's stage details), a uuid its short id
- * - `agentError`: an error as one line with the way out (`factoryToolError`: a thrown one)
+ * - `agentError`: an error as one line with the way out (`factoryToolError`: a thrown one). An action no role is offered
+ *   in its `factory` tool is named as a shell command: the tool answers it with unknown
  */
 import { errorText, FactoryError, withoutPaths } from "../base/util.ts";
 
@@ -28,9 +29,9 @@ function wayOut(error: { code: string; message: string; detail?: { force?: boole
     case "invalid":
       return "fix the params (factory actions {name} lists them)";
     case "not_found":
-      if (/registered|git repository|repositor/.test(message)) return "repos.list";
-      if (/branch/.test(message)) return "branches.list";
-      if (/model/.test(message)) return "models.get";
+      if (/registered|git repository|repositor/.test(message)) return "`factory repos.list` in a shell";
+      if (/branch/.test(message)) return "`factory branches.list` in a shell";
+      if (/model/.test(message)) return "`factory models.get` in a shell";
       if (/wave/.test(message)) return "waves.list";
       return "tasks.list";
     case "busy":

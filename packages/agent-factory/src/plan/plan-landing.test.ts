@@ -1,14 +1,20 @@
-/** A plan's landing by `plans.finish` (`plan-landing.ts`): what refuses it, what stops it and its fix waves, over real git repos. */
+/**
+ * A plan's landing by `plans.finish` (`plan-landing.ts`): what refuses it, what stops it, its fix waves, and how one whose
+ * process was killed is finished, over real git repos.
+ */
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { approvedPlanStore, expectError, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { approvedPlanStore, caseDir, expectError, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import type { PlanState, WaveStage } from "../answers.ts";
 import { callAction } from "../core.ts";
 import { PLAN_FIX_WAVES } from "./plan-landing.ts";
+import { taskMarkdown } from "../task/task-shape.ts";
 import { planNameOf } from "../wave/wave-store.ts";
 import { proofsDir, proofView } from "../central/central.ts";
-import { readPlanState } from "./plan-state.ts";
+import { ownerNotesPath } from "./owner-notes.ts";
+import { readPlanState, runDir } from "./plan-state.ts";
+import { isPlanLanded } from "./plan-store.ts";
 import { liveWaveRunners, appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
 
 useCoreFixture();
@@ -31,6 +37,7 @@ describe("plans.finish on a landing stop", () => {
   };
   const finish = (plan: PlanState) => callAction("plans.finish", { plan: plan.plan }, { cwd: plan.repo }) as Promise<{ commit: string; proof?: string; checkoutCollides?: string[]; fixWave?: { id: string; tag: string } }>;
   const fixWavesOf = async (plan: PlanState) => (await listWaves({ repo: plan.repo })).filter((wave) => wave.declaration.tag.startsWith(`${planNameOf(plan.plan)}/fix-`) && wave.fold.stage !== "cancelled");
+  const fixRequestOf = async (plan: PlanState) => taskMarkdown((await fixWavesOf(plan))[0].fold.tasks[0]);
   const headOf = (plan: PlanState, ref: string) => git(plan.repo, "rev-parse", ref);
 
   /** A plan with one merged wave whose central branch and target both changed `a.txt`. */
@@ -90,6 +97,62 @@ describe("plans.finish on a landing stop", () => {
     expect(git(plan.repo, "rev-list", "--parents", "-n", "1", markers)).toBe(`${markers} ${synced}`);
     expect(headOf(plan, `${synced}^2`)).toBe(targetTip);
     expect(git(plan.repo, "show", `${markers}:a.txt`)).toContain("<<<<<<<");
+  });
+
+  const configOf = (mergeBatch: number, protectedGlob = "unused.txt") => `gates: []\nmerge_batch: ${mergeBatch}\nprotected: [${protectedGlob}]\n`;
+
+  test("a target conflicting in factory.yaml too declares the fix wave on the target's factory.yaml whole, its request naming the plan's version", async () => {
+    const plan = await conflictingPlan();
+    const mergeBase = headOf(plan, `${plan.branch}^`);
+    const centralBefore = commit(plan.worktree, "factory.yaml", configOf(2));
+    commit(plan.repo, "factory.yaml", configOf(3));
+    await expectFixWave(plan, await finish(plan));
+    expect(git(plan.repo, "show", `${plan.branch}:factory.yaml`)).toBe(configOf(3).trim());
+    expect(git(plan.repo, "show", `${plan.branch}:a.txt`)).toContain("<<<<<<<");
+    const request = await fixRequestOf(plan);
+    expect(request).toContain(`${centralBefore}:factory.yaml`);
+    expect(request).toContain(`${mergeBase}:factory.yaml`);
+  });
+
+  test.each(["factory.yaml", "a.txt"])("a conflict in %s that the target protects fails the landing naming it, central unmoved, without a fix wave", async (file) => {
+    const plan = await conflictingPlan();
+    const centralBefore = commit(plan.worktree, "factory.yaml", configOf(2));
+    commit(plan.repo, "factory.yaml", configOf(3, file));
+    await expectError(finish(plan), "failed");
+    expect((await readPlanState(plan.plan))!.landingFailure?.reason).toContain(`protects ${file}`);
+    expect(headOf(plan, plan.branch)).toBe(centralBefore);
+    expect(await fixWavesOf(plan)).toEqual([]);
+  });
+
+  /** A plan whose central worktree holds uncommitted changes of `a.txt` and `factory.yaml` that conflict with the target, which protects `protectedGlob`. */
+  async function planWithUncommittedConfig(protectedGlob?: string): Promise<PlanState> {
+    const { plan } = await approvedPlanStore(await registeredRepo());
+    commit(plan.worktree, "planned.txt", "planned\n");
+    await endedWave(plan, "w1", "merged");
+    writeFileSync(join(plan.worktree, "a.txt"), "uncommitted\n");
+    writeFileSync(join(plan.worktree, "factory.yaml"), configOf(2));
+    commit(plan.repo, "a.txt", "landed\n");
+    commit(plan.repo, "factory.yaml", configOf(3, protectedGlob));
+    return plan;
+  }
+
+  test("an uncommitted factory.yaml that conflicts leaves the synced one whole on the fix wave's commit, its request naming the kept one", async () => {
+    const plan = await planWithUncommittedConfig();
+    await expectFixWave(plan, await finish(plan));
+    expect(git(plan.repo, "show", `${plan.branch}:factory.yaml`)).toBe(configOf(3).trim());
+    expect(git(plan.repo, "show", `${plan.branch}:a.txt`)).toContain("<<<<<<<");
+    const kept = headOf(plan, `refs/factory/plans/${planNameOf(plan.plan)}/worktree-1`);
+    expect(await fixRequestOf(plan)).toContain(`${kept}:factory.yaml`);
+  });
+
+  test("an uncommitted change that conflicts in a protected file fails the landing naming it, central and the change untouched", async () => {
+    const plan = await planWithUncommittedConfig("factory.yaml");
+    const centralBefore = headOf(plan, plan.branch);
+    await expectError(finish(plan), "failed");
+    expect((await readPlanState(plan.plan))!.landingFailure?.reason).toContain("protects factory.yaml");
+    expect(headOf(plan, plan.branch)).toBe(centralBefore);
+    expect(readFileSync(join(plan.worktree, "factory.yaml"), "utf8")).toBe(configOf(2));
+    expect(await fixWavesOf(plan)).toEqual([]);
   });
 
   test("a tip whose proof failed declares the fix wave once the proof's runner pokes the plan, central unmoved", async () => {
@@ -155,6 +218,73 @@ describe("plans.finish on a landing stop", () => {
     const entries = (await markdownOf()).match(/ENTRY-w\d/g);
     expect(entries).toEqual(["ENTRY-w4", "ENTRY-w1", "ENTRY-w2"]);
   });
+
+  // The hook's parent is `flock` or git, whose parent is the process that lands.
+  const KILL_LANDING = "kill -9 $(ps -o ppid= -p $PPID)";
+  const interruptions = [
+    { at: "in its after_merge hook, before it is recorded", afterMerge: [["bash", "-c", KILL_LANDING]], prePush: null },
+    { at: "at its push, after it is recorded", afterMerge: [], prePush: `#!/bin/bash\nrm "$0"\n${KILL_LANDING}\n` },
+  ];
+  test.each(interruptions)("a landing killed $at is finished by the next plans.finish, each step once", async ({ afterMerge, prePush }) => {
+    const repo = await registeredRepo();
+    const hookRuns = join(caseDir, "after-land-runs");
+    writeFileSync(join(repo, "factory.yaml"), Bun.YAML.stringify({ gates: [], hooks: { after_merge: afterMerge, after_land: [["bash", "-c", `echo "$FACTORY_COMMIT" >> ${hookRuns}`]] } }));
+    git(repo, "commit", "-qam", "feat: hooks");
+    const { plan } = await approvedPlanStore(repo);
+    const upstream = join(caseDir, "upstream.git");
+    git(repo, "init", "--quiet", "--bare", upstream);
+    git(repo, "remote", "add", "origin", upstream);
+    git(repo, "push", "--quiet", "-u", "origin", plan.target);
+    if (prePush !== null) writeFileSync(join(repo, ".git", "hooks", "pre-push"), prePush, { mode: 0o755 });
+    // Only a change of a lockfile runs `hooks.after_merge`.
+    const tip = commit(plan.worktree, "bun.lock", "{}\n");
+    const wave = await endedWave(plan, "w1", "merged");
+    const ownerNote = { audience: "owner", section: "can_do", text: "NOTE-w1" };
+    await appendWaveEvent(wave, { kind: "orchestrated", deviations: [], decisions: [], owner_notes: [ownerNote] } as unknown as Parameters<typeof appendWaveEvent>[1]);
+
+    const cli = join(import.meta.dir, "..", "cli.ts");
+    const killed = Bun.spawnSync(["bun", cli, "plans.finish", JSON.stringify({ plan: plan.plan })], { cwd: repo, env: process.env });
+    expect(killed.signalCode).toBe("SIGKILL");
+    expect(git(upstream, "rev-parse", plan.target)).not.toBe(headOf(plan, plan.target));
+
+    for (let attempt = 1; attempt <= 2; attempt++) await finish(plan);
+
+    const landed = headOf(plan, plan.target);
+    git(repo, "merge-base", "--is-ancestor", tip, landed);
+    expect(git(upstream, "rev-parse", plan.target)).toBe(landed);
+    await until(() => existsSync(hookRuns));
+    expect(readFileSync(hookRuns, "utf8")).toBe(`${landed}\n`);
+    expect((await readPlanState(plan.plan))!.landed?.commit).toBe(landed);
+    expect(existsSync(join(runDir(plan.plan), "report.md"))).toBe(true);
+    expect(readFileSync(ownerNotesPath(plan.plan), "utf8").match(/NOTE-w1/g)).toHaveLength(1);
+    const cards = (await readWave(wave)).events.filter((event) => event.kind === "note" && event.by === "plan");
+    expect(cards).toHaveLength(1);
+  }, 60_000);
+
+  test("a wave declared while a landing runs leaves the plan not landed, and the next landing covers it", async () => {
+    const repo = await registeredRepo();
+    const [started, release] = [join(caseDir, "started"), join(caseDir, "release")];
+    const holdLanding = `touch ${started}; while [ ! -e ${release} ]; do sleep 0.05; done`;
+    writeFileSync(join(repo, "factory.yaml"), Bun.YAML.stringify({ gates: [], hooks: { after_merge: [["bash", "-c", holdLanding]] } }));
+    git(repo, "commit", "-qam", "feat: hooks");
+    const { plan } = await approvedPlanStore(repo);
+    commit(plan.worktree, "bun.lock", "{}\n");
+    await endedWave(plan, "w1", "merged");
+
+    const landing = finish(plan);
+    await until(() => existsSync(started));
+    const lateWave = await endedWave(plan, "w2", "merged");
+    writeFileSync(release, "");
+    await landing;
+    expect((await readPlanState(plan.plan))!.landed).not.toBeNull();
+    expect(await isPlanLanded(plan.plan)).toBe(false);
+
+    commit(plan.worktree, "late.txt", "late\n");
+    await appendWaveEvent(lateWave, { kind: "changelog", text: "- ENTRY-late" });
+    await finish(plan);
+    expect(await isPlanLanded(plan.plan)).toBe(true);
+    expect((await callAction("repos.changelog", { repo })).markdown).toContain("ENTRY-late");
+  }, 60_000);
 
   test("past PLAN_FIX_WAVES a stop fails the landing as before", async () => {
     const plan = await conflictingPlan();

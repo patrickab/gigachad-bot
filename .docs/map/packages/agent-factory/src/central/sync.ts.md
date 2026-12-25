@@ -33,7 +33,7 @@ How a central branch follows its target (contracts central-branch and target-syn
 | [`SyncHooks`](#interface-SyncHooks) | interface | ×5 | ×4 | What a kind hands in for its central branches. | `packages/agent-factory/src/central/sync.ts:185-198` |
 | [`SyncRecords`](#interface-SyncRecords) | interface | ×5 | ×7 | What only the records of waves and plans tell of commits; they lie in higher areas, so the caller hands it in. | `packages/agent-factory/src/central/sync.ts:287-291` |
 | [`syncCentral`](#interface-syncCentral) | function | ×5 | ×5 | Merges the target's tip, or `sourceCommit` of it, into the central branch. | `packages/agent-factory/src/central/sync.ts:57-59` |
-| [`tipOf`](#interface-tipOf) | function | ×5 | ×8 | The commit `branch` of `repo` points at. | `packages/agent-factory/src/central/sync.ts:37-39` |
+| [`tipOf`](#interface-tipOf) | function | ×5 | ×9 | The commit `branch` of `repo` points at. | `packages/agent-factory/src/central/sync.ts:37-39` |
 | [`affectedFiles`](#interface-affectedFiles) | function | ×4 | ×4 | The changed files that matter to the touched ones, sorted: changed ∩ touched, plus each changed file a touched file… | `packages/agent-factory/src/central/sync.ts:307-314` |
 | [`changedFiles`](#interface-changedFiles) | function | ×4 | ×4 | Files `from..to` changes, sorted. | `packages/agent-factory/src/central/sync.ts:294-296` |
 | [`syncMessage`](#interface-syncMessage) | function | ×4 | ×3 | The message of an affected sync: `conflicts` first (resolving them comes before one's own work), the waves merged in… | `packages/agent-factory/src/central/sync.ts:329-341` |
@@ -94,7 +94,7 @@ Merges the target's tip, or `sourceCommit` of it, into the central branch.
 
 <a id="interface-tipOf"></a>
 
-**`tipOf`** · `packages/agent-factory/src/central/sync.ts:37-39` · function · ×5 files · ×8 uses
+**`tipOf`** · `packages/agent-factory/src/central/sync.ts:37-39` · function · ×5 files · ×9 uses
 
 ```ts
 export function tipOf(repo: string, branch: string): Promise<string>

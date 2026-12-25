@@ -108,6 +108,30 @@ export async function mergeCommit(exec: Exec, cwd: string, ours: string, theirs:
   return { commit: await git(exec, cwd, ["commit-tree", "--no-gpg-sign", tree, "-p", ours, "-p", theirs, "-m", message]), conflicts: [] };
 }
 
+/**
+ * `tree` with the file `path` as `source` (a commit or tree) holds it, without the file when `source` has none. Built
+ * in a scratch index: no worktree, index or branch is touched.
+ */
+export async function treeWithFileOf(exec: Exec, repo: string, tree: string, source: string, path: string): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "factory-index-"));
+  try {
+    const env = { GIT_INDEX_FILE: join(dir, "index") };
+    await git(exec, repo, ["read-tree", tree], env);
+    const entry = await git(exec, repo, ["ls-tree", source, "--", path]);
+    const [mode, , object] = entry.split(/\s/);
+    const staging = entry === "" ? ["--force-remove", "--", path] : ["--add", "--cacheinfo", `${mode},${object},${path}`];
+    await git(exec, repo, ["update-index", ...staging], env);
+    return await git(exec, repo, ["write-tree"], env);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** Whether `source` (a commit or tree) holds the file `path`. */
+export async function holdsFile(exec: Exec, repo: string, source: string, path: string): Promise<boolean> {
+  return (await exec(["git", "cat-file", "-e", `${source}:${path}`], { cwd: repo })).exitCode === 0;
+}
+
 export type TaskGit = { branch: string; mainBranch: string; baseSha: string };
 
 /** Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). */
@@ -126,10 +150,10 @@ export async function addAllArgs(exec: Exec, root: string, env?: Record<string, 
 }
 
 /**
- * Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out. Staged in a
- * scratch copy of its index: the checkout's own index stays as it is.
+ * Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out; under
+ * `trackedOnly` only the files of its index. Staged in a scratch copy of its index: the checkout's own index stays as it is.
  */
-export async function snapshotTree(exec: Exec, root: string): Promise<string> {
+export async function snapshotTree(exec: Exec, root: string, { trackedOnly = false } = {}): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "factory-index-"));
   try {
     const index = await git(exec, root, ["rev-parse", "--path-format=absolute", "--git-path", "index"]);
@@ -141,7 +165,8 @@ export async function snapshotTree(exec: Exec, root: string): Promise<string> {
       const { atime, mtime } = await stat(index);
       await utimes(env.GIT_INDEX_FILE, atime, mtime);
     }
-    await git(exec, root, await addAllArgs(exec, root, env), env);
+    const addArgs = trackedOnly ? ["add", "-u", "--", "."] : await addAllArgs(exec, root, env);
+    await git(exec, root, addArgs, env);
     return await git(exec, root, ["write-tree"], env);
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -149,8 +174,8 @@ export async function snapshotTree(exec: Exec, root: string): Promise<string> {
 }
 
 /** The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched. */
-export async function snapshotCommit(exec: Exec, root: string, message: string): Promise<string> {
-  const tree = await snapshotTree(exec, root);
+export async function snapshotCommit(exec: Exec, root: string, message: string, options?: { trackedOnly: boolean }): Promise<string> {
+  const tree = await snapshotTree(exec, root, options);
   const head = await git(exec, root, ["rev-parse", "HEAD"]);
   return await git(exec, root, ["commit-tree", "--no-gpg-sign", tree, "-p", head, "-m", message]);
 }
@@ -309,7 +334,7 @@ export async function treeDiff(exec: Exec, root: string, base: string, tree: str
 }
 
 /** The paths that differ between `base` and `tree`, in git's (byte-sorted) order. A rename lists both of its paths. */
-async function diffPaths(exec: Exec, root: string, base: string, tree: string): Promise<string[]> {
+export async function diffPaths(exec: Exec, root: string, base: string, tree: string): Promise<string[]> {
   return nulList(await git(exec, root, ["diff", "--no-renames", "--name-only", "-z", base, tree]));
 }
 

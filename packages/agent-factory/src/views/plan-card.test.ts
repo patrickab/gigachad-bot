@@ -10,7 +10,7 @@ import { planCard } from "./plan-card.ts";
 import { decisionsFactText, waveContractName, writePlanContract } from "../wave/contracts.ts";
 import { appendPoints } from "../plan/plan-points.ts";
 import { appendOwnerNotes, ownerNotesPath } from "../plan/owner-notes.ts";
-import { newlyCoveredWaves } from "../plan/plan-landing.ts";
+import { newlyCoveredWaves } from "../plan/plan-store.ts";
 import { appendPlanEvent, readPlanState } from "../plan/plan-state.ts";
 import { appendWaveEvent, createWave, listWaves } from "../wave/wave-store.ts";
 

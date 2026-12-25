@@ -6,7 +6,9 @@
  * - An action declares how its cause is read (`action.ts` `decides`): a `Cause` makes the action a
  *   decision, null leaves it an action
  * - The keys are those of `notify.ts`, computed by its own functions: an answer names exactly the notice it settles
- * - A task of a wave that does not build answers its wave's notice (the wave's speaks for it then)
+ * - A coder's question in an orchestrated wave answers the orchestrator's note that passed it on: the supervisor got no
+ *   notice of the task itself
+ * - Any other task of a wave that does not build answers its wave's notice (the wave's speaks for it then)
  */
 import { join } from "node:path";
 import type { FactoryCard } from "../base/card.ts";
@@ -14,11 +16,12 @@ import { findTaskOrPending, isPending } from "../wave/wave-task-steps.ts";
 import type { TaskView } from "../task/task-views.ts";
 import { lookWave, taskView } from "../wave/wave-views.ts";
 import { Log, record } from "memory-store";
-import { orchestratorQuestionKey, taskNotice, waveNotice } from "./notify.ts";
+import { asksOrchestrator, orchestratorQuestionKey, passedOnQuestionKey, taskNotice, waveNotice } from "./notify.ts";
 import { factoryHome } from "../base/settings.ts";
 import type { WaveStage } from "../answers.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
 import { listWaves, findWave } from "../wave/wave-store.ts";
+import { startsTasks } from "../wave/wave-tasks.ts";
 import { FactoryError } from "../base/util.ts";
 
 /** What a decision answers: the notice key it settles, absent when it settles nothing open. */
@@ -40,10 +43,13 @@ async function waveKey(file: WaveFile, stages?: readonly WaveStage[]): Promise<s
   return notice !== null && notice.card.tone === "attention" ? notice.key : undefined;
 }
 
-/** The task's open notice; a task of a wave that does not build: its wave's. */
+/** The open notice that speaks for the task: its own, the orchestrator's note that passed its question on, or its wave's once that does not build. */
 async function taskKey(view: TaskView): Promise<string | undefined> {
   if (view.wave !== null) {
     const file = await findWave(view.wave).catch(() => undefined);
+    if (file !== undefined && startsTasks(file.fold.stage) && asksOrchestrator(view, file.fold.goal !== undefined)) {
+      return passedOnQuestionKey(file.declaration.id, view, file.events);
+    }
     if (file !== undefined && file.fold.stage !== "building") return waveKey(file);
   }
   const notice = taskNotice(view, "");

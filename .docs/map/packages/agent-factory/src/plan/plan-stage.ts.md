@@ -53,12 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`landFinishedPlan`](#interface-landFinishedPlan) | function | ×1 | ×1 | Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the… | `packages/agent-factory/src/plan/plan-stage.ts:40-49` |
-| [`wavePlanDocument`](#interface-wavePlanDocument) | function | ×1 | ×1 | The wave's plan as one document (`plans.get`'s full card text); null for a store without a plan record. | `packages/agent-factory/src/plan/plan-stage.ts:99-107` |
+| [`landFinishedPlan`](#interface-landFinishedPlan) | function | ×1 | ×1 | Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the… | `packages/agent-factory/src/plan/plan-stage.ts:42-51` |
+| [`wavePlanDocument`](#interface-wavePlanDocument) | function | ×1 | ×1 | The wave's plan as one document (`plans.get`'s full card text); null for a store without a plan record. | `packages/agent-factory/src/plan/plan-stage.ts:130-138` |
 
 <a id="interface-landFinishedPlan"></a>
 
-**`landFinishedPlan`** · `packages/agent-factory/src/plan/plan-stage.ts:40-49` · function · ×1 files · ×1 uses
+**`landFinishedPlan`** · `packages/agent-factory/src/plan/plan-stage.ts:42-51` · function · ×1 files · ×1 uses
 
 ```ts
 export async function landFinishedPlan(fold: WaveFold, callTool: FactoryToolCall): Promise<boolean>
@@ -78,7 +78,7 @@ tries again.
 
 <a id="interface-wavePlanDocument"></a>
 
-**`wavePlanDocument`** · `packages/agent-factory/src/plan/plan-stage.ts:99-107` · function · ×1 files · ×1 uses
+**`wavePlanDocument`** · `packages/agent-factory/src/plan/plan-stage.ts:130-138` · function · ×1 files · ×1 uses
 
 ```ts
 export async function wavePlanDocument(fold: WaveFold, callTool: FactoryToolCall): Promise<string | null>

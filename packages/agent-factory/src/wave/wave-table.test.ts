@@ -57,6 +57,20 @@ test("a round's gates written together at its end count their summed time as gat
   expect(chain.notCodingMs.gates).toBe(70_000);
 });
 
+test("two gates written one millisecond apart both count as gate time in the wave's flow", async () => {
+  await waveRepo();
+  const startMs = Date.now() + 3_600_000;
+  const at = (ms: number) => new Date(startMs + ms).toISOString();
+  const gate = (ms: number, durationMs: number) => ({ type: "custom", customType: "factory-gate", timestamp: at(ms), data: { round: 1, phase: "gates", argv: ["true"], exitCode: 0, killed: false, durationMs, outputTail: "" } });
+  const done = { type: "custom", customType: "factory-state", timestamp: at(120_001), data: { state: "done", round: 1, reason: "" } };
+  writeJsonl(sessionPath("a"), [{ type: "session", version: 3, id: "a", cwd: caseDir }, { ...TASK_ENTRY, timestamp: at(0) }, gate(120_000, 60_000), gate(120_001, 10_000), done]);
+  await appendWaveEvent(WAVE(), { at: at(200_000), kind: "stage", stage: "merged", reason: null });
+
+  const chain = (await waveTable(WAVE())).flow.longestChain!;
+  expect(chain.codingMs).toBe(50_001);
+  expect(chain.notCodingMs.gates).toBe(70_000);
+});
+
 test("a task's time waiting for an answer is not coding, in the wave's flow", async () => {
   await waveRepo();
   const startMs = Date.now() + 3_600_000;

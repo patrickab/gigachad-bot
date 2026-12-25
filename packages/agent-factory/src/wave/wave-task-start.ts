@@ -24,7 +24,7 @@ import { proofGate } from "./wave-proof-gate.ts";
 /**
  * The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through
  * `launchTask` with the wave's central branch as target; a stacked task on a `stackCommit` of its stack's reviewed changes
- * (skipped this step when they conflict), the others on the central branch's tip; its tag, plan and id, and records a `task` event for each. Only the wave's runner calls
+ * (skipped this step when they conflict: it stays pending, no `launch` event), the others on the central branch's tip; its tag, plan and id, and records a `task` event for each. Only the wave's runner calls
  * it, holding the runner's lock: no task starts twice. A pending task that has a record already (a runner
  * died between the launch and its `task` event) has it adopted instead of a second launch.
  * Nothing starts unless the wave is `building`. The launches run together; resolves with the started keys, or, once all
@@ -56,9 +56,6 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
       launches.push({ key, launch: async () => orphan });
       continue;
     }
-    // Launched with its spec as the log holds it now (`tasks.update` may have changed it since the fold above).
-    const spec = await launchSpec(id, key, found.after);
-    if (spec === null) continue;
     // A conflict task: the wave's central branch on the target's tip, its task worktree the wave's change merged onto it.
     const conflict = fold.conflicts.find((candidate) => candidate.key === key);
     const stack = stackOf(fold, key, states);
@@ -68,9 +65,13 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
       const reviews = stack.map((stackedKey) => passedReview(fold, fold.tasks.find((task) => task.key === stackedKey)!, states, rounds)!);
       const stackTip = await stackCommit(runCommand, declaration.repo, fold.branch, reviews);
       // The reviewed changes conflict: a later step tries again, at the latest once the stack is merged.
+      // Before `launchSpec`, whose `launch` event would lock the waiting task against `tasks.cancel` and `tasks.update`.
       if (stackTip === null) continue;
       base = stackTip;
     }
+    // Launched with its spec as the log holds it now (`tasks.update` may have changed it since the fold above).
+    const spec = await launchSpec(id, key, found.after);
+    if (spec === null) continue;
     let conflictStart = {};
     try {
       if (conflict !== undefined) {

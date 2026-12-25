@@ -2,11 +2,13 @@
 import { describe, expect } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caseDir, caseTests, fakeRecord, getWave, git, makeRepo, prompts, spec, taskEntry, taskId, taskOf, until, useCoreFixture, waveId } from "../task/core-test-kit.ts";
+import { caseDir, caseTests, fakeRecord, getWave, git, makeRepo, prompts, spec, taskEntry, taskId, taskOf, until, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
+import { callAction } from "../core.ts";
+import { unlockFile } from "../base/lock.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
-import { appendWaveEvent, createWave, readWave } from "./wave-store.ts";
+import { appendWaveEvent, createWave, lockWave, readWave, waveLockPath } from "./wave-store.ts";
 
 useCoreFixture();
 
@@ -67,5 +69,39 @@ describe("waves", () => {
     expect(git(repo, "branch", "--format=%(refname:short)")).toBe("main\nmain-factory-w9");
     expect((await readWave(id)).fold.tasks.map((task) => task.started)).toEqual([false, false]);
     expect(prompts()).toEqual([]);
+  });
+
+  test("a task whose passed predecessors conflict stays pending: repeated starts record no launch, and tasks.cancel works", async () => {
+    const repo = makeRepo();
+    const base = git(repo, "rev-parse", "main");
+    git(repo, "branch", "main-factory-w9");
+    const id = waveId(2, 7);
+    await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch: "main-factory-w9", target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    const predecessors = [
+      { key: "a", taskId: taskId(1) },
+      { key: "b", taskId: taskId(2) },
+    ];
+    await appendWaveEvent(id, { kind: "tasks", tasks: [...predecessors.map(({ key, taskId }) => ({ ...spec(key), id: taskId })), taskEntry("c", ["a", "b"])] });
+    for (const { key, taskId } of predecessors) {
+      const record = await writeRestingTask(repo, "reviewing", { id: taskId, wave: id });
+      await appendWaveEvent(id, { kind: "task", key, taskId, sessionId: record.sessionId });
+      // Each predecessor changes the same line of a.txt its own way.
+      git(repo, "switch", "--quiet", record.branch);
+      writeFileSync(join(repo, "a.txt"), `${key} changed it\n`);
+      git(repo, "commit", "--quiet", "-am", `feat: ${key}`);
+      await appendWaveEvent(id, { kind: "task_pass", key, taskId, round: 1, tree: git(repo, "rev-parse", "HEAD^{tree}"), base });
+    }
+    git(repo, "switch", "--quiet", "main");
+    // The runner's lock, as `startWaveTasks` is called: the cancel's poke starts no runner.
+    await lockWave(id);
+    try {
+      const { events } = await readWave(id);
+      for (let look = 0; look < 3; look++) expect(await startWaveTasks(id)).toEqual([]);
+      expect((await readWave(id)).events).toEqual(events);
+      await callAction("tasks.cancel", { wave: id, key: "c" });
+      expect(taskOf(await getWave(id), "c").state).toBe("cancelled");
+    } finally {
+      await unlockFile(waveLockPath(id));
+    }
   });
 });

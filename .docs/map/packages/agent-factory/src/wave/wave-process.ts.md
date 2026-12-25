@@ -62,7 +62,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`choice`](#interface-choice) | function | ×3 | ×29 |  | `packages/agent-factory/src/wave/wave-process.ts:55-57` |
+| [`choice`](#interface-choice) | function | ×3 | ×30 |  | `packages/agent-factory/src/wave/wave-process.ts:55-57` |
 | [`log`](#interface-log) | function | ×3 | ×31 |  | `packages/agent-factory/src/wave/wave-process.ts:39-41` |
 | [`runner`](#interface-runner) | constant | ×3 | ×21 |  | `packages/agent-factory/src/wave/wave-process.ts:29` |
 | [`stopping`](#interface-stopping) | constant | ×3 | ×8 |  | `packages/agent-factory/src/wave/wave-process.ts:31` |
@@ -73,7 +73,7 @@ Facts:
 | [`releaseReviewSlot`](#interface-releaseReviewSlot) | function | ×2 | ×4 | Releases the held review folder, its HEAD detached so the central branch is free; idempotent. | `packages/agent-factory/src/wave/wave-process.ts:130-134` |
 | [`reviewEachDeps`](#interface-reviewEachDeps) | constant | ×2 | ×2 | The review queue's process-wide part (`review-each.ts`). | `packages/agent-factory/src/wave/wave-process.ts:183-188` |
 | [`targetConfig`](#interface-targetConfig) | function | ×2 | ×3 | The rules of the target's tip. | `packages/agent-factory/src/wave/wave-process.ts:110-113` |
-| [`FactoryToolCall`](#interface-FactoryToolCall) | type | ×1 | ×3 | The `factory` tool (`callFactoryTool`) called as the supervisor by the wave's modules (plan stage: `plans.finish`,… | `packages/agent-factory/src/wave/wave-process.ts:50` |
+| [`FactoryToolCall`](#interface-FactoryToolCall) | type | ×1 | ×5 | The `factory` tool (`callFactoryTool`) called as the supervisor by the wave's modules (plan stage: `plans.finish`,… | `packages/agent-factory/src/wave/wave-process.ts:50` |
 | [`MARKER_POLL_MS`](#interface-MARKER_POLL_MS) | constant | ×1 | ×1 | How often the wait looks for the poke marker. | `packages/agent-factory/src/wave/wave-process.ts:24` |
 | [`StageChoice`](#interface-StageChoice) | type | ×1 | ×1 | A stage change: where to, why, and the events that go before its `stage` event. | `packages/agent-factory/src/wave/wave-process.ts:44` |
 | [`holdReviewSlot`](#interface-holdReviewSlot) | function | ×1 | ×3 | The review folder: the pi-slot this process holds for the wave, else one leased on the wave's central branch. Null when… | `packages/agent-factory/src/wave/wave-process.ts:120-127` |
@@ -86,7 +86,7 @@ Facts:
 
 <a id="interface-choice"></a>
 
-**`choice`** · `packages/agent-factory/src/wave/wave-process.ts:55-57` · function · ×3 files · ×29 uses
+**`choice`** · `packages/agent-factory/src/wave/wave-process.ts:55-57` · function · ×3 files · ×30 uses
 
 ```ts
 export function choice(to: WaveStage, reason: WaveReason | null, detail: string | null = null, events: NewWaveEvent[] = []): Chooser
@@ -193,7 +193,7 @@ The rules of the target's tip.
 
 <a id="interface-FactoryToolCall"></a>
 
-**`FactoryToolCall`** · `packages/agent-factory/src/wave/wave-process.ts:50` · type · ×1 files · ×3 uses
+**`FactoryToolCall`** · `packages/agent-factory/src/wave/wave-process.ts:50` · type · ×1 files · ×5 uses
 
 ```ts
 export type FactoryToolCall

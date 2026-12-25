@@ -5,7 +5,7 @@
  *   round passed (`COMMIT_MESSAGE_PROMPT`); its answer is checked by `parseCommitMessage`, an invalid one falls back to
  *   the task title (`commitMessageFallback`)
  * - The committer role (`commit-writer.ts`) is asked for the same format (`COMMIT_MESSAGE_FORMAT`) for a change no
- *   coder made
+ *   coder made; an invalid answer of it falls back to the title its caller gives
  * - Both also write the change's changelog entry below the message (`CHANGELOG_HEADING`): it goes to the changelog, never
  *   into the commit. A missing entry falls back to the body's bullets (`changelogText`)
  * - A message the user agreed to (`workspaces.commitMessage`) is only checked for what a commit takes
@@ -79,10 +79,10 @@ function answerParts(answer: string): { message: string; changelog?: string } {
   return { message: lines.slice(0, at).join("\n").trim(), ...(changelog === "" ? {} : { changelog }) };
 }
 
-/** The message of an answer that holds no valid one: `taskTitle`, with the answer's changelog entry when it has one. */
-export function commitAnswerMessage(answer: string, taskTitle: string): CommitMessage {
+/** The answer's message; without a valid one `fallbackTitle`, with the answer's changelog entry when it has one. */
+export function commitAnswerMessage(answer: string, fallbackTitle: string): CommitMessage {
   const { changelog } = answerParts(answer);
-  return parseCommitMessage(answer) ?? { ...commitMessageFallback(taskTitle), ...(changelog === undefined ? {} : { changelog }) };
+  return parseCommitMessage(answer) ?? { ...commitMessageFallback(fallbackTitle), ...(changelog === undefined ? {} : { changelog }) };
 }
 
 /** The changelog entry of a change committed with `message`: the one written for it, else its body. */

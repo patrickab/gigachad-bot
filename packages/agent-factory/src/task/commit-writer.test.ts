@@ -18,7 +18,7 @@ beforeEach(() => {
 async function runCommitter(): Promise<CommitWriterRun | null> {
   const request = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: TASK, child: false, cancelled: () => false };
   const diff = { paths: ["a.txt"], patch: "diff --git a/a.txt b/a.txt\n+a\n" };
-  return withRoleSlot(request, (slot) => writeCommitMessage({ slot, dir: join(caseDir, "committer"), caller: TASK, diff, settings: resolveSettings([]), log: () => {}, cancelled: () => false }));
+  return withRoleSlot(request, (slot) => writeCommitMessage({ slot, dir: join(caseDir, "committer"), caller: TASK, diff, fallbackTitle: "Fix the cart", settings: resolveSettings([]), log: () => {}, cancelled: () => false }));
 }
 
 test(
@@ -36,13 +36,19 @@ test(
   HOST_TEST_TIMEOUT_MS,
 );
 
-test.each([
-  ["an answer that is no conventional message", { FAKE_COMMIT_ANSWER: "I changed a.txt." }],
-  ["a failed run", { FAKE_PI_EXIT: "1" }],
-])(
-  "%s gives no message",
-  async (_case, env) => {
-    Object.assign(process.env, env);
+test(
+  "an answer with an invalid title and a valid changelog section yields the fallback title and that section",
+  async () => {
+    process.env.FAKE_COMMIT_ANSWER = `fix(cart): ${"x".repeat(80)}\n\n- the total is rounded\n\n## Changelog\n- Totals are exact`;
+    expect((await runCommitter())?.message).toEqual({ title: "Fix the cart", body: "", changelog: "- Totals are exact" });
+  },
+  HOST_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a failed run gives no message",
+  async () => {
+    process.env.FAKE_PI_EXIT = "1";
     expect((await runCommitter())?.message).toBeNull();
   },
   HOST_TEST_TIMEOUT_MS,

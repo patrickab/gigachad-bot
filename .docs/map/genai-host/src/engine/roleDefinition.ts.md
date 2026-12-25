@@ -6,8 +6,8 @@ A thread is started with little more than a role name. What it really runs on (m
 
 Consumes:
 - harness-bridge's place resolution over the user's global place file, the role file and the project's place file
+- harness-bridge's completion of the Pi extras: absolute extension paths and the files copied from the user's Pi agent directory
 - Role files in the repository's roles folder, picked by name
-- The user's Pi agent directory, for files a role wants copied into the thread
 - The backend's answer whether a project has a plugin
 
 Provides:
@@ -27,8 +27,7 @@ Facts:
 - Plugin tools are left out unless the project has a plugin; with one the version gets a suffix, so running threads pick them up at their next turn
 - A failed plugin lookup counts as no plugin, so that a silent backend does not block thread starts
 - A listed folder of skills is replaced by the skills in it, because Claude accepts only folders with a SKILL.md
-- A relative extension path is resolved against the folder of the file that listed it
-- A missing file to copy from the agent directory is skipped, any other read error fails the resolution, at a thread's start and at its refresh
+- A file to copy that cannot be read, other than a missing one, fails the resolution, at a thread's start and at its refresh
 
 ## Directory
 

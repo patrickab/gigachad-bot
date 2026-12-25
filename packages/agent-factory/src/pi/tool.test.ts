@@ -6,13 +6,15 @@ import { beforeEach, expect, test } from "bun:test";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../core.ts";
-import { caseDir, commitSettings, fakeRecord, ID_1, makeRepo, runnerHolding, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { assignAgentValues, caseDir, commitSettings, fakeRecord, ID_1, makeRepo, runnerHolding, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { factoryToolError } from "../views/agent-view.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { taskLockPath, writeTask } from "../task/tasks.ts";
 import type { TaskView } from "../task/task-views.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
+import { SCOUT_ID_ENV } from "../agents/scouts.ts";
+import { callCli } from "../base/release-call.ts";
 import { FactoryError } from "../base/util.ts";
 import { factoryCall, registerFactoryTool } from "./tool.ts";
 
@@ -72,6 +74,19 @@ test("an abort ends a waiting call", async () => {
   expect((await waiting).isError).toBe(true);
   expect(abort.signal.aborted).toBe(true);
 }, 20_000);
+
+test("scouts.start through the command is refused when only the assignment file names a scout", async () => {
+  const unassign = assignAgentValues({ [SCOUT_ID_ENV]: "scout-1" });
+  try {
+    expect(process.env[SCOUT_ID_ENV]).toBeUndefined();
+    const packageRoot = join(import.meta.dirname, "../..");
+    // `caseDir` is no git repository, so a call that is not refused starts no scout either.
+    const call = callCli(packageRoot, "scouts.start", { concern: "where is a.txt" }, { cwd: caseDir, env: { ...process.env } });
+    await expect(call).rejects.toMatchObject({ code: "refused" });
+  } finally {
+    unassign();
+  }
+});
 
 test("factoryCall answers an action's result, and a refused action throws a FactoryError with the core's code", async () => {
   const repo = makeRepo();

@@ -219,6 +219,24 @@ describe("refreshSlotPackages with stand-ins of the agent-subvol CLI", () => {
 });
 
 describe("prepareSlotFolder with stand-ins of the agent-subvol CLI", () => {
+  test("a slot prepared again after the primary lost a package directory's node_modules no longer holds it", async () => {
+    withFakeAgentSubvol();
+    const { repo } = packagesRepo();
+    mkdirSync(join(repo, "member"));
+    writeFileSync(join(repo, "member", "bun.lock"), "m1\n");
+    const commit = commitAll(repo, "member");
+    mkdirSync(join(repo, "member", "node_modules"));
+    const dir = slotDir();
+    await prepareSlotFolder(repo, dir, { commit });
+    expect(existsSync(join(dir, "member", "node_modules"))).toBe(true);
+
+    rmSync(join(repo, "member", "node_modules"), { recursive: true });
+    await prepareSlotFolder(repo, dir, { commit });
+
+    expect(existsSync(join(dir, "member", "node_modules"))).toBe(false);
+    expect(existsSync(join(dir, "node_modules"))).toBe(true);
+  });
+
   test("node_modules follow the lockfile, after_create runs after each clone and not on a reused folder", async () => {
     withFakeAgentSubvol();
     const repo = makeRepo(false);
