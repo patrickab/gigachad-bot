@@ -334,6 +334,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── land-hook.ts                  Does what follows a landing on a target branch: pushes it upstream and runs the repository's after-landing commands.
 │   │   │   │   ├── launch.ts                     Starts factory tasks in the background, sends messages to their agents, and stops or deletes them.
 │   │   │   │   ├── map-gaps.ts                   Finds where a change left the repository's map outdated: missing file headers, stale overviews, stale file notes.
+│   │   │   │   ├── merge-batch.ts                Batches of the merge queue (`merge.ts`): the merge whose turn it is tests itself and the merges waiting behind it as…
 │   │   │   │   ├── merge.ts                      Merges finished work into its target branch: commit, bring the target in, run merge gates, move the branch safely.
 │   │   │   │   ├── move-target.sh                Shell step that moves a target branch to a finished commit without losing uncommitted work in its checkout.
 │   │   │   │   ├── ops.ts                        Carries out what happens to one factory task: start, retry, cancel, take a message, end a round, merge.

@@ -4,13 +4,13 @@ Defines the agent factory's commands and the one tool through which agents call 
 
 An action is one command of the factory, such as starting a task or landing a plan. The command line, the agents' tool and other programs such as gigachad's backend all call actions here, so a command's parameters, help text, execution and the card shown to people are declared once. The work itself is done by the factory's domains (tasks, waves of tasks, plans, workspaces); an action checks the parameters, hands over and shapes the answer.
 
-A call names an action and passes JSON to the dispatcher in `namespaces.ts`, which checks the parameters, runs the action and returns plain JSON or fails with the factory's own error type. For agents, `factory-tool.ts` sits in front: it offers the actions of the agent's role, keeps a wave's orchestrator to its own wave, turns the result into text and a card, and logs a call that settles a question, a rejection or a block as a decision. Long work such as gate proofs, workspace landings and reviews goes on in the background after the call has answered. The action modules build notices of how such work ended, which the Pi plugin fetches for the session through `actions-notices.ts`; a caller that gets no notices blocks on the wait action in `actions-tasks.ts` instead.
+A call names an action and passes JSON to the dispatcher in `namespaces.ts`, which checks the parameters, runs the action and returns plain JSON or fails with the factory's own error type. For agents, `factory-tool.ts` sits in front: it offers the actions of the agent's role, keeps a wave's orchestrator to its own wave, turns the result into text and a card, and, when the call has a session, logs decisions: each retry, cancellation or change of a task, wave or contract and each message to an orchestrator, but a message to a task or tasks added to a wave only when they answer a question or a block. Long work such as gate proofs, workspace landings and reviews goes on in the background after the call has answered. The action modules build the notices of ended gate proofs, scouts, architect turns and after-landing commands, which the Pi plugin, or the factory's tool server for a supervisor thread of another program, fetches for the session through `actions-notices.ts`; the end of a workspace landing or review makes no notice. A caller that gets none can block on the wait action in `actions-tasks.ts`, which watches tasks, waves, gate proofs and workspaces.
 
 ## Boundaries
 
 - Only `namespaces.ts` and tests import the action modules; the help and notices modules get the action table and the notices handed in, so none imports back
 - The Pi plugin must not import `factory-tool.ts`: it reads the tool's description and schema from the command line
-- An action without a view is never offered to an agent: actions that run in the user's name or serve a host program stay without one
+- An action without a view is never offered to an agent: the brainstorm actions that run in the user's name, the access grants and the notices stay without one. A view alone offers nothing: `config.write` has one, but no role lists it
 
 ## Where to change
 

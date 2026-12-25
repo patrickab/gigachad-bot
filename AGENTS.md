@@ -21,6 +21,7 @@
 - `packages/completion-bridge` runs genai-host's chat completions, model catalogue and provider quota, with one adapter for Pi and one for OMP; genai-host keeps only the HTTP routes. Read its README before changing either side.
 - The root `package.json` is a bun workspace of `genai-host` and `packages/*`: one `bun.lock` and one `node_modules` at the root (`bun install` there). A package under `packages/` keeps its own README, types and tests; genai-host imports it as `workspace:*`.
 - `packages/machine-settings` is the home of every value that differs per machine: its README describes the one optional file, `scripts/machine-settings.sh` prints the effective settings. Never repeat a default or read the file elsewhere.
+- Two TypeScripts, on purpose: type checks run 7 as `node_modules/typescript-7/bin/tsc`; `typescript` stays 5.9 for `next build` and for ESLint, `openapi-typescript` and tests that need the compiler API 7 lacks. Never call plain `tsc`: which version it is depends on the install order.
 - Keep the `package.json` overrides `@jupyter/web-components` and `@jupyter/react-components` at `^0.17.1`: without them the page freezes.
 - No patch-package: production installs with `npm ci --ignore-scripts`. Library fixes go into the `turbopack` block of `next.config.mjs`.
 

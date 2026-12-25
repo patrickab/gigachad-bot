@@ -2,16 +2,16 @@
 
 Decides what news of background factory work each supervising session is told, and ties its decisions to that news.
 
-A supervisor is the session that starts factory work and then goes on with other things. This directory turns the state of its tasks and waves (groups of tasks built together) into the few messages it needs, such as a question, a block, a merge or a long silence, and makes sure each event is told only once across sessions, processes and restarts.
+A supervisor is the session that starts factory work and then goes on with other things. This directory turns the state of its tasks and waves (groups of tasks built together) into the few messages it needs, such as a question, a block, a merge or a long silence, and makes sure each notice is sent at most once across sessions, processes and restarts.
 
-A look starts when the factory's Pi plugin sees that something may have changed. `notice-look.ts` gathers the stored work and has `notify.ts` compute every notice the current state gives. It then claims the due ones through `notified.ts`, which records each in a log shared by all sessions before it is sent, so a crash can lose one sending but never doubles it. The claimed notices go back to the plugin, which delivers them; if the look finds interrupted work, it returns only the retries and the plugin looks again. When the supervisor later acts, `decisions.ts` works out which open notice that action settles and appends it to the session's decision log.
+A look starts when a notifier starts, once a minute, and when it sees that something may have changed; notifiers run in the factory's Pi plugin and, for supervisors that are engine threads, in the factory's tool server. `notice-look.ts` gathers the stored work and has `notify.ts` compute the notices that work gives. It then claims the due ones through `notified.ts`, which records each in a log shared by all sessions before it is sent, so a crash can lose the notices already claimed but never sends one twice. The claimed notices go back to the notifier, which delivers them; if the look finds interrupted work whose one automatic retry was not claimed before, it returns the retries and no notices, and the notifier makes them and looks again. When the supervisor later settles something through the `factory` tool, the tool has `decisions.ts` work out which open notice the action answers before it runs, and append the decision to the session's decision log afterwards.
 
 ## Boundaries
 
-- The notice rules in `notify.ts` do no I/O: the look reads the state and claims, the Pi plugin delivers
+- The notice rules in `notify.ts` do no I/O: the look reads the state and claims, a notifier in the Pi plugin or the tool server delivers
 - Notices of other areas, such as scouts and gate proofs, are handed in by the actions tier through a function; the rules do not compute them
-- Notice keys are computed only by the notification rules; the decision log uses those keys and never rebuilds them
-- gigachad-bot reads the stored decision log, so its line format changes only by additions
+- Notice keys are computed by the notification rules, for retries by the look and for other areas by the actions tier; the decision log uses the keys of the rules and never rebuilds them
+- gigachad-bot reads the stored decisions through the action `decisions.list`, which hands on their cards as stored, so the shape of a stored decision changes only by additions
 
 ## Where to change
 

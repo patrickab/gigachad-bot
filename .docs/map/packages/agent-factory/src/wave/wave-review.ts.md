@@ -2,18 +2,19 @@
 
 Takes a built wave through its final checks and review and lands it on the target branch as one commit
 
-When all tasks of a wave (a group of coding tasks sharing one branch) are done, its runner process comes here. The target is brought into the branch, a reviewer judges the change as a whole where that adds something, the full test suite runs on the approved commit, and the target then moves forward to a single commit. A conflict or rejection sends the wave back to building with a repair task; other failures block it.
+When all tasks of a wave (a group of coding tasks sharing one branch) are done, its runner process comes here. The target is brought into the branch, a reviewer judges the change as a whole where that adds something, the full test suite runs on the approved commit, and the target then moves forward to a single commit. A conflict or rejection sends the wave back to building with a repair task; other failures block it. Once the runner recorded the landing, it comes here again for what follows one.
 
 Consumes:
 - The wave's review folder, held while the target is brought in, released while the reviewer runs, taken again for the suite and the merge
 - The merge step's rule for bringing the target into the branch: a rebase, or a merge when the branch has merge commits of its own
 - The gates and review preview settings of the repository's factory configuration
-- The shared landing and clean-up of central branches (`central/central.ts`), under a wave's rules
+- The shared landing, its follow-up and the clean-up of central branches (`central/central.ts`), under a wave's rules
 - The plan's steps, handed down by the runner entry: a closing task for minor findings, and recording a merged wave's points
 
 Provides:
 - The stage change that follows a review or a merge, for the runner to record
 - The landed commit's message and the git ref that keeps the wave's individual task commits
+- What follows a recorded landing: the branches below the target are told, and on the default branch the push and the after-landing commands run
 - The changelog entry of a wave without a plan; a plan's waves are entered when the plan lands
 - The failing tests and the path of the full output of a failed suite, for whoever rules on it
 
@@ -26,6 +27,7 @@ Invariants:
 - A landing that already happened is recognised from git and finished instead of made again, as long as the target's tip is still that landing
 - The merge skips its gates on the exact commit they passed on after the review; where the repository's merge_gates equal its gates, also while base and tree are those the merge began with or last passed on
 - A landed merge is recorded, and the landed branch deleted, even while the runner stops
+- What follows a landing runs only after the merge event is recorded: that event makes the landed commit green without a proof
 - An empty diff counts as merged unless a conflict had moved the branch and tasks are done: then the change was lost and the wave blocks
 
 State:
@@ -40,7 +42,9 @@ Facts:
 - A reviewer that edited its worktree voids its own verdict and the wave blocks
 - Changing the commit message format breaks recognising an earlier landing of several commits, which compares the message exactly
 - The review folder must be released before the branch is deleted: git refuses a checked-out branch; a failed deletion is only logged
-- Failing to record the wave's points only notifies the supervisor; the landing stands
+- Failing to record the wave's points, to render the module map or to start the after-landing commands only notifies the supervisor; the landing stands
+- The follow-up reads the factory configuration of the commit before the landing: the landed one can hold a configuration that does not parse
+- A runner that dies between the merge event and the follow-up leaves the landing without push and after-landing commands: no later runner repeats it
 
 ## Directory
 

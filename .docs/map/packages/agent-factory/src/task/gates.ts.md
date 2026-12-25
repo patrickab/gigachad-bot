@@ -49,6 +49,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/task/merge-batch.ts`](merge-batch.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
 - [`packages/agent-factory/src/task/pipeline.ts`](pipeline.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](state.ts.md)
@@ -64,25 +65,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runGates`](#interface-runGates) | function | ×5 | ×5 | Runs the gates of `list` on `tree` up to the first failing one; a run with a step leaves its gate fact. | `packages/agent-factory/src/task/gates.ts:205-215` |
+| [`runGates`](#interface-runGates) | function | ×5 | ×6 | Runs the gates of `list` on `tree` up to the first failing one; a run with a step leaves its gate fact. | `packages/agent-factory/src/task/gates.ts:208-218` |
 | [`GateStep`](#interface-GateStep) | interface | ×4 | ×10 |  | `packages/agent-factory/src/task/gates.ts:31-43` |
 | [`TestSelection`](#interface-TestSelection) | type | ×3 | ×3 | What a step said it ran: `selected` of `total` test files, or every test for `all`, the reason. | `packages/agent-factory/src/task/gates.ts:46` |
 | [`selectionText`](#interface-selectionText) | function | ×3 | ×3 | A selection for reading: `12/103` or `all: &lt;reason>`. | `packages/agent-factory/src/task/gates.ts:70-72` |
-| [`GateRecord`](#interface-GateRecord) | type | ×2 | ×3 | Whose gate run it is, as its gate fact names it (contract run-facts). | `packages/agent-factory/src/task/gates.ts:82` |
-| [`failingTests`](#interface-failingTests) | function | ×2 | ×2 | The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:137-148` |
-| [`GateRun`](#interface-GateRun) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/gates.ts:74-79` |
-| [`GateTree`](#interface-GateTree) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/gates.ts:84-100` |
-| [`gateStep`](#interface-gateStep) | function | ×1 | ×1 | A command's result as a gate step (`flaky` null: it did not pass on a rerun). | `packages/agent-factory/src/task/gates.ts:238-242` |
-| [`innerReruns`](#interface-innerReruns) | function | ×1 | ×1 | What the output's last line, its trailer (`rerunsTrailer`), says the step reran: `flaky` (passed then), `failing`… | `packages/agent-factory/src/task/gates.ts:114-128` |
+| [`GateRecord`](#interface-GateRecord) | type | ×2 | ×3 | Whose gate run it is, as its gate fact names it (contract run-facts). With `merges` (a batch) `kind` stays that of the… | `packages/agent-factory/src/task/gates.ts:85` |
+| [`GateRun`](#interface-GateRun) | interface | ×2 | ×6 |  | `packages/agent-factory/src/task/gates.ts:74-79` |
+| [`GateTree`](#interface-GateTree) | interface | ×2 | ×2 |  | `packages/agent-factory/src/task/gates.ts:87-103` |
+| [`failingTests`](#interface-failingTests) | function | ×2 | ×2 | The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:140-151` |
+| [`gateStep`](#interface-gateStep) | function | ×1 | ×1 | A command's result as a gate step (`flaky` null: it did not pass on a rerun). | `packages/agent-factory/src/task/gates.ts:241-245` |
+| [`innerReruns`](#interface-innerReruns) | function | ×1 | ×1 | What the output's last line, its trailer (`rerunsTrailer`), says the step reran: `flaky` (passed then), `failing`… | `packages/agent-factory/src/task/gates.ts:117-131` |
 | [`GateVerdict`](#interface-GateVerdict) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/gates.ts:29` |
-| [`RERUNS_MARK`](#interface-RERUNS_MARK) | constant | ×0 | ×0 | The trailer `gate-reruns: {"flaky": [...], "reran": [...]}`: names the step reran itself, passing then (`flaky`) or… | `packages/agent-factory/src/task/gates.ts:103` |
-| [`rerunsTrailer`](#interface-rerunsTrailer) | function | ×0 | ×0 | The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran… | `packages/agent-factory/src/task/gates.ts:106-108` |
-| [`testCounts`](#interface-testCounts) | function | ×0 | ×0 | The tests the last summary line of `output` counts; null without one. | `packages/agent-factory/src/task/gates.ts:158-173` |
+| [`RERUNS_MARK`](#interface-RERUNS_MARK) | constant | ×0 | ×0 | The trailer `gate-reruns: {"flaky": [...], "reran": [...]}`: names the step reran itself, passing then (`flaky`) or… | `packages/agent-factory/src/task/gates.ts:106` |
+| [`rerunsTrailer`](#interface-rerunsTrailer) | function | ×0 | ×0 | The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran… | `packages/agent-factory/src/task/gates.ts:109-111` |
+| [`testCounts`](#interface-testCounts) | function | ×0 | ×0 | The tests the last summary line of `output` counts; null without one. | `packages/agent-factory/src/task/gates.ts:161-176` |
 | [`testSelection`](#interface-testSelection) | function | ×0 | ×0 | The last valid selection line of `output`; null without one. | `packages/agent-factory/src/task/gates.ts:52-67` |
 
 <a id="interface-runGates"></a>
 
-**`runGates`** · `packages/agent-factory/src/task/gates.ts:205-215` · function · ×5 files · ×5 uses
+**`runGates`** · `packages/agent-factory/src/task/gates.ts:208-218` · function · ×5 files · ×6 uses
 
 ```ts
 export async function runGates(list: readonly string[][], tree: GateTree): Promise<GateRun>
@@ -120,27 +121,18 @@ A selection for reading: `12/103` or `all: <reason>`.
 
 <a id="interface-GateRecord"></a>
 
-**`GateRecord`** · `packages/agent-factory/src/task/gates.ts:82` · type · ×2 files · ×3 uses
+**`GateRecord`** · `packages/agent-factory/src/task/gates.ts:85` · type · ×2 files · ×3 uses
 
 ```ts
 export type GateRecord
 ```
 
-Whose gate run it is, as its gate fact names it (contract run-facts).
-
-<a id="interface-failingTests"></a>
-
-**`failingTests`** · `packages/agent-factory/src/task/gates.ts:137-148` · function · ×2 files · ×2 uses
-
-```ts
-export function failingTests(output: string): string[]
-```
-
-The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats.
+Whose gate run it is, as its gate fact names it (contract run-facts). With `merges` (a batch) `kind` stays that of
+the merge running it, which decides the cores it books; the fact says `merge_batch`.
 
 <a id="interface-GateRun"></a>
 
-**`GateRun`** · `packages/agent-factory/src/task/gates.ts:74-79` · interface · ×1 files · ×2 uses
+**`GateRun`** · `packages/agent-factory/src/task/gates.ts:74-79` · interface · ×2 files · ×6 uses
 
 ```ts
 export interface GateRun
@@ -148,15 +140,25 @@ export interface GateRun
 
 <a id="interface-GateTree"></a>
 
-**`GateTree`** · `packages/agent-factory/src/task/gates.ts:84-100` · interface · ×1 files · ×1 uses
+**`GateTree`** · `packages/agent-factory/src/task/gates.ts:87-103` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface GateTree
 ```
 
+<a id="interface-failingTests"></a>
+
+**`failingTests`** · `packages/agent-factory/src/task/gates.ts:140-151` · function · ×2 files · ×2 uses
+
+```ts
+export function failingTests(output: string): string[]
+```
+
+The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats.
+
 <a id="interface-gateStep"></a>
 
-**`gateStep`** · `packages/agent-factory/src/task/gates.ts:238-242` · function · ×1 files · ×1 uses
+**`gateStep`** · `packages/agent-factory/src/task/gates.ts:241-245` · function · ×1 files · ×1 uses
 
 ```ts
 export function gateStep(argv: string[], result: CommandResult, flaky: string[] | null = null): GateStep
@@ -166,7 +168,7 @@ A command's result as a gate step (`flaky` null: it did not pass on a rerun).
 
 <a id="interface-innerReruns"></a>
 
-**`innerReruns`** · `packages/agent-factory/src/task/gates.ts:114-128` · function · ×1 files · ×1 uses
+**`innerReruns`** · `packages/agent-factory/src/task/gates.ts:117-131` · function · ×1 files · ×1 uses
 
 ```ts
 export function innerReruns(output: string): { flaky: string[]; failing: string[]; reran: boolean }
@@ -185,7 +187,7 @@ export type GateVerdict
 
 <a id="interface-RERUNS_MARK"></a>
 
-**`RERUNS_MARK`** · `packages/agent-factory/src/task/gates.ts:103` · constant · ×0 files · ×0 uses
+**`RERUNS_MARK`** · `packages/agent-factory/src/task/gates.ts:106` · constant · ×0 files · ×0 uses
 
 ```ts
 export const RERUNS_MARK
@@ -195,7 +197,7 @@ The trailer `gate-reruns: {"flaky": [...], "reran": [...]}`: names the step rera
 
 <a id="interface-rerunsTrailer"></a>
 
-**`rerunsTrailer`** · `packages/agent-factory/src/task/gates.ts:106-108` · function · ×0 files · ×0 uses
+**`rerunsTrailer`** · `packages/agent-factory/src/task/gates.ts:109-111` · function · ×0 files · ×0 uses
 
 ```ts
 export function rerunsTrailer(flaky: readonly string[], reran: readonly string[]): string | null
@@ -205,7 +207,7 @@ The trailer line of a step that reran `flaky` (passed then) and `reran` (failed 
 
 <a id="interface-testCounts"></a>
 
-**`testCounts`** · `packages/agent-factory/src/task/gates.ts:158-173` · function · ×0 files · ×0 uses
+**`testCounts`** · `packages/agent-factory/src/task/gates.ts:161-176` · function · ×0 files · ×0 uses
 
 ```ts
 export function testCounts(output: string): { run: number; failed: number } | null

@@ -37,14 +37,28 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
+- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/wave/review-preview.ts`](../wave/review-preview.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`withBorrowedFolder`](#interface-withBorrowedFolder) | function | ×2 | ×2 | Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. | `packages/agent-factory/src/pool/borrowed-folder.ts:19-31` |
 | [`runInBorrowedFolder`](#interface-runInBorrowedFolder) | function | ×1 | ×1 | Runs `argv` booked as a probe, in a folder borrowed at the HEAD commit of `cwd`'s worktree, in the same relative… | `packages/agent-factory/src/pool/borrowed-folder.ts:34-46` |
-| [`withBorrowedFolder`](#interface-withBorrowedFolder) | function | ×1 | ×1 | Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. | `packages/agent-factory/src/pool/borrowed-folder.ts:19-31` |
+
+<a id="interface-withBorrowedFolder"></a>
+
+**`withBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:19-31` · function · ×2 files · ×2 uses
+
+```ts
+export async function withBorrowedFolder<T>(
+  input: { repo: string; commit: string; dependencies?: SlotDependencies; owner: SlotOwner; saveDeadHolderWork: SaveDeadHolderWork },
+  run: (folder: string) => Promise<T>,
+): Promise<T>
+```
+
+Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only.
 
 <a id="interface-runInBorrowedFolder"></a>
 
@@ -58,16 +72,3 @@ export async function runInBorrowedFolder(
 ```
 
 Runs `argv` booked as a probe, in a folder borrowed at the HEAD commit of `cwd`'s worktree, in the same relative directory and with the same `.deps` links; its exit code.
-
-<a id="interface-withBorrowedFolder"></a>
-
-**`withBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:19-31` · function · ×1 files · ×1 uses
-
-```ts
-export async function withBorrowedFolder<T>(
-  input: { repo: string; commit: string; dependencies?: SlotDependencies; owner: SlotOwner; saveDeadHolderWork: SaveDeadHolderWork },
-  run: (folder: string) => Promise<T>,
-): Promise<T>
-```
-
-Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only.

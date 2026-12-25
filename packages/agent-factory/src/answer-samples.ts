@@ -3413,6 +3413,7 @@ export const ANSWER_SAMPLES: {
             "gates": {
               "task": {
                 "runs": 1,
+                "failed": 0,
                 "queueMs": 60000,
                 "runMs": 60000
               }
@@ -3480,6 +3481,7 @@ export const ANSWER_SAMPLES: {
         "gates": {
           "task": {
             "runs": 1,
+            "failed": 0,
             "queueMs": 60000,
             "runMs": 60000
           }

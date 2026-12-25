@@ -22,6 +22,7 @@ State:
 - The current case directory and a counter of waves, as module variables; files in a temporary directory removed after the test file
 
 Facts:
+- The repository's factory.yaml turns the module map's render off, so a landed wave holds its own files only; a config handed in must end with a newline and not set `render_map` itself
 - The first 8 characters of a wave's id name its home, so the ids read counts up differ there; the ready-made wave's are the same in every test, each of which has a factory home of its own
 - The sessions' recorded folder does not exist on purpose, as an earlier run would have left it: the runner moves the session to its own folder
 

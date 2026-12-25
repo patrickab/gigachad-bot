@@ -364,6 +364,9 @@ One per target branch, shared by every task's session through ticket files in
    - The target moved anyway (a merge outside the queue): rebase and retry, 3 attempts.
    - The merged branch moved during its gates: neither their pass nor their failure counts. It is gated again within the
      same 3 attempts; when it moved in the last one too, the merge fails.
+   - With `merge_batch` above 1 it runs its gates on itself and the next waiting merges with the same gates, stacked in a
+     borrowed folder. Passed: each still lands itself on its turn and skips its gates while its files are the tested
+     ones. Failed: each tests alone. Only the whole stack is tested, so a merge can land that needs a later one of its batch.
 5. Leave the queue. After a merge that changed a lockfile, `hooks.after_merge` run in the main checkout.
 
 - A ticket whose Pi process ended is dropped by the next reader: a crashed session cannot block the queue.

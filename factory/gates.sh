@@ -704,11 +704,11 @@ step_types() {
     for project in "${type_projects[@]}"; do
         case "$project" in
             frontend) need_node_modules src/frontend || return
-                (cd src/frontend && run node_modules/.bin/tsc --noEmit -p .) || status=1 ;;
+                (cd src/frontend && run node_modules/typescript-7/bin/tsc --noEmit -p .) || status=1 ;;
             genai-host) need_node_modules . || return
-                (cd genai-host && run ../node_modules/.bin/tsc --noEmit) || status=1 ;;
+                (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit) || status=1 ;;
             pi-extensions) need_node_modules . || return
-                (cd genai-host && run ../node_modules/.bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
+                (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
         esac
     done
     printf 'checked: %s\n' "${type_projects[*]:-nothing}"

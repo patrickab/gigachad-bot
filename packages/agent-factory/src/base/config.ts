@@ -50,6 +50,8 @@ export interface FactoryConfig {
    * A workspace's landing is refused by `task_gates` only with `false`, by `gates` too with `true` or without `task_gates`.
    */
   gates_at_task_merge: boolean;
+  /** How many waiting merges into one target share a gate run at most (`task/merge-batch.ts`); 1: each runs its own. */
+  merge_batch: number;
   /** How a reviewer's browser preview starts and stops, for tasks whose changed paths match `user_visible`; absent when undeclared. */
   review_preview?: ReviewPreview;
   /** The apps agents may claim (`pool/app-claims.ts`): present when `app_slots` names the command and `preview.apps` an app. */
@@ -101,7 +103,7 @@ async function afterCreateHooks(worktree: string): Promise<string[][]> {
 const KNOWN_HOOKS = ["after_create", "after_merge", "after_land"];
 
 /** The top-level keys of `factory.yaml`; any other is an error (a misspelt `task_gates` must not pass unnoticed). `preview` belongs to the backend. */
-const KNOWN_KEYS = ["hooks", "gates", "merge_gates", "task_gates", "protected", "push", "render_map", "changelog", "gates_at_task_merge", "preview", "review_preview", "app_slots", "settings"];
+const KNOWN_KEYS = ["hooks", "gates", "merge_gates", "task_gates", "protected", "push", "render_map", "changelog", "gates_at_task_merge", "merge_batch", "preview", "review_preview", "app_slots", "settings"];
 
 function isArgv(value: unknown): value is string[] {
   return Array.isArray(value) && value.length > 0 && value.every((part) => typeof part === "string" && part !== "");
@@ -148,7 +150,7 @@ function argvList(value: unknown, key: string): string[][] {
 /** `raw` is the parsed YAML document. A missing or empty file (`undefined`, `null`) means no hooks and no gates. */
 export function parseFactoryConfig(raw: unknown): FactoryConfig {
   if (raw === undefined || raw === null) {
-    return { hooks: { after_create: [], after_merge: [], after_land: [] }, gates: [], merge_gates: [], task_gates: [], protected: DEFAULT_PROTECTED, push: true, render_map: true, changelog: false, gates_at_task_merge: true };
+    return { hooks: { after_create: [], after_merge: [], after_land: [] }, gates: [], merge_gates: [], task_gates: [], protected: DEFAULT_PROTECTED, push: true, render_map: true, changelog: false, gates_at_task_merge: true, merge_batch: 1 };
   }
   if (!isRecord(raw)) throw new Error("factory.yaml: the document must be a mapping");
   const unknown = Object.keys(raw).filter((key) => !KNOWN_KEYS.includes(key));
@@ -171,6 +173,8 @@ export function parseFactoryConfig(raw: unknown): FactoryConfig {
   if (typeof changelog !== "boolean") throw new Error("factory.yaml: changelog must be true or false");
   const gatesAtTaskMerge = raw.gates_at_task_merge ?? true;
   if (typeof gatesAtTaskMerge !== "boolean") throw new Error("factory.yaml: gates_at_task_merge must be true or false");
+  const mergeBatch = raw.merge_batch ?? 1;
+  if (typeof mergeBatch !== "number" || !Number.isInteger(mergeBatch) || mergeBatch < 1) throw new Error("factory.yaml: merge_batch must be a whole number from 1");
   checkSettings(raw.settings, "factory.yaml: settings");
   return {
     hooks: {
@@ -186,6 +190,7 @@ export function parseFactoryConfig(raw: unknown): FactoryConfig {
     render_map: renderMap,
     changelog,
     gates_at_task_merge: gatesAtTaskMerge,
+    merge_batch: mergeBatch,
     ...(raw.review_preview === undefined ? {} : { review_preview: parseReviewPreview(raw.review_preview) }),
     ...(raw.app_slots === undefined ? {} : { app_slots: parseAppSlots(raw.app_slots, raw.preview) }),
   };

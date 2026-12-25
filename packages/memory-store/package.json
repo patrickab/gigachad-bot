@@ -15,7 +15,7 @@
   },
   "scripts": {
     "test": "bun test",
-    "types": "tsc --noEmit"
+    "types": "../../node_modules/typescript-7/bin/tsc --noEmit"
   },
   "devDependencies": {
     "@types/bun": "latest",
