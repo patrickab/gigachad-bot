@@ -2,23 +2,24 @@
 
 The background service that runs Pi agent sessions and serves them to applications over a local socket.
 
-Pi is a coding agent whose sessions each run in a Pi process. This service owns those processes in a detached process of its own, one service per state directory, so sessions keep running when the application that started them goes away and a client that reconnects misses nothing. The harness-bridge client for Pi launches it and calls its methods.
+Pi is a coding agent whose running sessions each have a Pi process. This service owns those processes in a detached process of its own, so sessions keep running when the application that started them goes away, unless a stop of that application's systemd unit ends all the unit's processes, and a client that reconnects with the cursor of its last event gets the stored events it missed. The harness-bridge client for Pi launches it and calls its methods; a second service for the same state directory gives way to the one that owns it, until that one's shutdown is complete.
 
-The server offers shared basics (an event log on disk, a writer lock per session), and each feature, such as forking, search or side questions, is an operation group that registers its methods there. A message goes through turn control to the shared session state, which takes the writer lock, gets a Pi process and sends the turn; the live session turns Pi's event stream into transcript events, which the event log stores and replays. Conversations live only in Pi's session files; agent setups, marks, tool gates and running turns are files in the state directory, while pending messages and open dialogs are held in memory and lost on a restart. After a crash, `lifecycle.ts` ends every turn that was cut off before any client is answered.
+The server holds the shared basics (an event log on disk, a writer lock per session), and each feature, such as forking, search or side questions, is an operation group that registers its methods there. A message that starts a turn goes through turn control, which holds what the agent has not read yet, to the shared session state, which takes the writer lock, gets a Pi process and sends the turn; a steer read during a running turn goes from turn control straight to the Pi process; the live session turns Pi's event stream into transcript events, which the event log stores and replays. Conversations are read from Pi's session files, or from the live session while a turn runs, and the event log keeps their items as events too; agent setups, archive and pin marks, tool gates and the list of running turns are files in the state directory, while pending messages, open dialogs and unread injected context are held in memory and lost on a restart. After a crash of the service, `lifecycle.ts` ends the turns recorded as running before any client is answered; a turn whose start never reached the session file gets no end event.
 
 ## Boundaries
 
 - The service writes a session file only inside that session's writer lock or through the Pi process that already has the session open
 - The writer lock is not reentrant; it refuses a session that a Pi outside the service holds, except for callers that lock by bare session id
-- Clients reach the service only through the socket protocol, whose three core methods never change shape
-- The server knows nothing of sessions: session features register with it, never the other way round
-- Only the Pi part of harness-bridge imports from this directory
+- Clients reach the service through the socket protocol, whose three core methods never change shape
+- The server holds no session logic: session features register with it, never the other way round
+- Only the Pi part of harness-bridge and its tests import from this directory
 
 ## Where to change
 
 - Add a new session operation or capability: `packages/harness-bridge/src/pi/service/sessionMethods.ts`
 - Change the shape of an existing method or message, which needs a protocol version raise: `packages/harness-bridge/src/pi/service/protocol.ts`
 - Change when a turn starts, ends or counts as failed: `packages/harness-bridge/src/pi/service/lifecycle.ts`, `packages/harness-bridge/src/pi/service/liveSession.ts`, `packages/harness-bridge/src/pi/service/sessions.ts`
+- Change what happens to messages and injected context when a turn ends or is interrupted: `packages/harness-bridge/src/pi/service/injectedContext.ts`, `packages/harness-bridge/src/pi/service/turnControl.ts`
 - Change how a session open in a terminal Pi is detected and refused: `packages/harness-bridge/src/pi/service/outsideWriters.ts`, `packages/harness-bridge/src/pi/service/writerLock.ts`
 
 ## Parent
@@ -113,7 +114,7 @@ The server offers shared basics (an event log on disk, a writer lock per session
 | [`NextCallInput`](service/toolHooks.ts.md#interface-NextCallInput) | type | ×1 | ×1 | `deciding`: the request ids of the calls the caller is deciding now, which it is not offered again. | `packages/harness-bridge/src/pi/service/toolHooks.ts:59` |
 | [`PI_BARE_CAPABILITIES`](service/sessionMethods.ts.md#interface-PI_BARE_CAPABILITIES) | constant | ×1 | ×1 | The capabilities of `pi-bare` as the built-in operation groups declare them. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:89` |
 | [`PROTOCOL_VERSION`](service/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×1 | ×1 | Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new… | `packages/harness-bridge/src/pi/service/protocol.ts:27` |
-| [`PendingInput`](service/turnControl.ts.md#interface-PendingInput) | type | ×1 | ×2 | `message`: the id of a pending message. | `packages/harness-bridge/src/pi/service/turnControl.ts:84` |
+| [`PendingInput`](service/turnControl.ts.md#interface-PendingInput) | type | ×1 | ×2 | `message`: the id of a pending message. | `packages/harness-bridge/src/pi/service/turnControl.ts:85` |
 | [`PinInput`](service/marks.ts.md#interface-PinInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/marks.ts:20` |
 | [`RUN_USAGE_METHODS`](service/runUsage.ts.md#interface-RUN_USAGE_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/runUsage.ts:33` |
 | [`RemoveTurnInput`](service/checkpoints.ts.md#interface-RemoveTurnInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:45` |
@@ -125,13 +126,13 @@ The server offers shared basics (an event log on disk, a writer lock per session
 | [`SESSION_DELETION_METHODS`](service/sessionDeletion.ts.md#interface-SESSION_DELETION_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/sessionDeletion.ts:20-22` |
 | [`SET_AGENT_METHODS`](service/setAgent.ts.md#interface-SET_AGENT_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, agent }`. | `packages/harness-bridge/src/pi/service/setAgent.ts:20-22` |
 | [`SearchInput`](service/search.ts.md#interface-SearchInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/search.ts:38` |
-| [`SendInput`](service/turnControl.ts.md#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:75-81` |
+| [`SendInput`](service/turnControl.ts.md#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:76-82` |
 | [`ServiceFrame`](service/protocol.ts.md#interface-ServiceFrame) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/protocol.ts:74-77` |
 | [`ServiceInfo`](service/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×4 |  | `packages/harness-bridge/src/pi/service/protocol.ts:52-58` |
 | [`ServiceLaunch`](service/server.ts.md#interface-ServiceLaunch) | type | ×1 | ×3 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/service/server.ts:47-55` |
 | [`ServicePaths`](service/paths.ts.md#interface-ServicePaths) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/paths.ts:17-26` |
 | [`TOOL_HOOK_METHODS`](service/toolHooks.ts.md#interface-TOOL_HOOK_METHODS) | constant | ×1 | ×4 | The service methods `runHooks.ts` calls for `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:50-54` |
-| [`TURN_CONTROL_METHODS`](service/turnControl.ts.md#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×7 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:61-69` |
+| [`TURN_CONTROL_METHODS`](service/turnControl.ts.md#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×7 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:62-70` |
 | [`USAGE_METER_METHODS`](service/usageMeters.ts.md#interface-USAGE_METER_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/usageMeters.ts:12-14` |
 | [`UsageInput`](service/usageMeters.ts.md#interface-UsageInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/usageMeters.ts:16` |
 | [`WireHarness`](service/sessionMethods.ts.md#interface-WireHarness) | type | ×1 | ×1 | A harness as it crosses the wire: its capabilities as an array. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:92` |
@@ -370,7 +371,7 @@ export const PROTOCOL_VERSION
 Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new
 method needs no raise.
 
-**`PendingInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:84` · type · ×1 files · ×2 uses
+**`PendingInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:85` · type · ×1 files · ×2 uses
 
 ```ts
 export type PendingInput
@@ -454,7 +455,7 @@ The service method of the `Engine` operation of the same name; input `{ id, agen
 export type SearchInput
 ```
 
-**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:75-81` · type · ×1 files · ×1 uses
+**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:76-82` · type · ×1 files · ×1 uses
 
 ```ts
 export type SendInput
@@ -494,7 +495,7 @@ export const TOOL_HOOK_METHODS
 
 The service methods `runHooks.ts` calls for `beforeTool`.
 
-**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:61-69` · constant · ×1 files · ×7 uses
+**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:62-70` · constant · ×1 files · ×7 uses
 
 ```ts
 export const TURN_CONTROL_METHODS

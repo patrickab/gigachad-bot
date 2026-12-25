@@ -2,9 +2,9 @@
 
 The frontend's HTTP access to the backend: typed requests, file downloads, streamed replies and the device id.
 
-Every backend request of the data layer passes through here, so a backend restart or a stale connection does not surface as a failure in each feature. A call gets the id of this installation attached, which lets the feed of changes tell its own writes from those of other devices. If the backend is unreachable, requests that are safe to repeat wait up to 30 seconds for it; any refused request ends in one uniform error with status, code and detail.
+Every backend request of the data layer passes through here, except the live connections of the neighbouring `streams` directory, so a backend restart or a stale connection does not surface as a failure in each feature. A call gets the id of this installation attached, which lets the feed of changes tell its own writes from those of other devices. If the backend is unreachable, requests that are safe to repeat wait up to 30 seconds for it; any refused request ends in one uniform error with its status, and with a code and detail where the backend's answer names them.
 
-Chat replies and text recognition come back as event streams from a POST request, which the browser's own EventSource cannot send. `request.ts` starts the stream, `sse.ts` splits it into events, and for chat `streaming.ts` folds each event into the message being shown. A broken stream is not resumed: reading it throws, and the tool calls the turn left open have to be settled as errors.
+Chat replies and text recognition come back as event streams from a POST request, which the browser's own EventSource cannot send. `request.ts` starts the stream, `sse.ts` splits it into events, and for chat `streaming.ts` decodes each event and folds tool calls into the message being shown, while the chat turn that reads the stream appends the text and the text of an error. A broken stream is not resumed: reading it throws, and the tool calls the turn left open have to be settled as errors.
 
 ## Boundaries
 
@@ -28,7 +28,7 @@ Chat replies and text recognition come back as event streams from a POST request
 | [`deviceId.ts`](http/deviceId.ts.md)   | Creates and keeps the id that identifies this installation to the backend. |
 | [`request.ts`](http/request.ts.md)     | The data layer's one HTTP client to the backend, with typed calls, retries while it restarts and uniform errors. |
 | [`sse.ts`](http/sse.ts.md)             | Reads a server-sent event stream from a POST request, for chat replies and text recognition. |
-| [`streaming.ts`](http/streaming.ts.md) | Turns the chat reply stream into the assistant message being shown, with its tool calls and errors. |
+| [`streaming.ts`](http/streaming.ts.md) | Decodes the chat reply stream and folds its text and tool calls into the assistant message being shown. |
 
 ## Imports from
 
@@ -46,9 +46,9 @@ Chat replies and text recognition come back as event streams from a POST request
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×20 | ×155 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
-| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×20 | ×153 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
-| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×16 | ×19 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
+| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×20 | ×157 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×20 | ×155 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×17 | ×20 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:207-212` |
 | [`currentConnectionPool`](http/request.ts.md#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
@@ -65,7 +65,7 @@ Chat replies and text recognition come back as event streams from a POST request
 | [`request`](http/request.ts.md#interface-request) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/request.ts:178-180` |
 | [`settleRunningToolCalls`](http/streaming.ts.md#interface-settleRunningToolCalls) | function | ×1 | ×1 | Terminal sweep for tool records the turn never resolved (abort, transport failure, SSE error or stream end). Marked… | `src/frontend/lib/client/http/streaming.ts:93-111` |
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×155 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×157 uses
 
 ```ts
 export const apiClient
@@ -73,7 +73,7 @@ export const apiClient
 
 The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`.
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×153 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×155 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -81,7 +81,7 @@ export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
 
 The body of a 2xx answer; any other status rejects with ApiError.
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×16 files · ×19 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×17 files · ×20 uses
 
 ```ts
 export class ApiError extends Error

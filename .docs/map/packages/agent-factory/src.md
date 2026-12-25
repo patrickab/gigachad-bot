@@ -2,14 +2,14 @@
 
 Source of the agent factory, which has coding agents build changes in the background, checks them and merges them.
 
-People, supervising agent sessions and other apps hand work to the factory and get back reviewed, merged changes. Work comes in three sizes: a task is one agent's change on its own branch, a wave is a group of tasks that lands together, and a plan is several waves built in parallel. The files at the top level are the ways in, the published answer types and the release script.
+People, supervising agent sessions and other apps hand work to the factory and get back checked, merged changes. Work comes in three sizes: a task is one agent's change on its own branch, a wave is a group of tasks that is reviewed and lands together, and a plan is a set of specifications built as waves, in parallel unless one builds on another, that lands as a whole. Agents outside the factory can also get a workspace, a long-lived branch and folder of their own that lands through the same merge step. The files at the top level are the ways in, the published answer types with samples of them, the release script and the test setup.
 
-A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or a tool call of an agent thread (`agent-call.ts`). The first two run it through the shared table of commands in `actions/`, which checks the parameters and hands over to `task/`, `wave/`, `plan/` or `workspace/`. Those start detached background processes that lease a work folder from `pool/`, run agents through `agents/` and land the result after its checks. Progress lives in logs and records on disk, not in a process, so work whose process died can be picked up or reported from there. `notify/` then tells the session that started the work what happened, and `views/` words it the same way for every surface.
+A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or a tool call of an agent thread (`agent-call.ts`). The first two run it, except `factory slot` and `factory borrow`, through the table of commands in `actions/`, which checks the parameters and hands over to the directory that does the work, mostly `task/`, `wave/`, `plan/` or `workspace/`; a thread's call runs a tool from the tables of its role instead, and its `factory` tool goes back through the shell command. Long work goes on in detached background processes, whose coding agents work in folders leased from `pool/`. Plans, waves and workspaces each collect their work on a branch of their own; `central/` holds what these branches share: creating them, keeping them up with their target, proving, landing and removing them. `plan/`, `wave/` and `workspace/` call it and add what only they know, and `task/` holds the merge step that moves the target branch. Progress lives in logs and records on disk, not in a process, so work whose process died can be repeated, picked up or reported as blocked. `notify/` works out what the session that started the work must be told, or for a plan's wave that names no session every supervising session of its repository; the factory's plugin in `pi/` delivers it, or the factory's tool server in `agents/` when the supervisor is a thread of an agent engine.
 
 ## Boundaries
 
-- Outside programs import only `core.ts` and the answer types in `answers.ts`, which itself imports nothing
-- Removing or retyping a field of a published answer requires a raised version of that answer
+- Programs outside the factory run actions through `core.ts` or the `factory` command and take the answer types from `answers.ts`, which itself imports nothing
+- Removing or retyping a field of a versioned answer requires a raised version of that answer
 - The machine runs the promoted release, not this source: a landed change takes effect only after a promotion
 
 ## Where to change
@@ -17,8 +17,9 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 - Add or change a factory command: `packages/agent-factory/src/actions`
 - Change the data other apps read from the factory: `packages/agent-factory/src/answers.ts`, `packages/agent-factory/src/views`
 - Change what is checked before or after a merge: `packages/agent-factory/src/task`
+- Change how the branches of plans, waves and workspaces follow their target or land: `packages/agent-factory/src/central`
 - Change which tools or prompts an agent role gets: `packages/agent-factory/src/agents`, `packages/agent-factory/src/pi`
-- Change how a new factory version is put into use or rolled back: `packages/agent-factory/src/release.ts`
+- Change how a new factory version is put into use or rolled back: `packages/agent-factory/src/release.ts`, `packages/agent-factory/src/wave`
 
 ## Parent
 
@@ -28,18 +29,18 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
-| [`actions/`](src/actions.md)                      | Defines every command of the agent factory, and the single tool through which agents call those offered to their role. |
+| [`actions/`](src/actions.md)                      | Defines the agent factory's commands and the one tool through which agents call those offered to their role. |
 | [`agents/`](src/agents.md)                        | Prepares, runs and records the factory's agents: their prompts, tools and scouts, and what each one cost. |
 | [`base/`](src/base.md)                            | Shared groundwork of the whole factory: running commands, git, locks, background processes, settings and stored facts. |
 | [`notify/`](src/notify.md)                        | Decides what news of background factory work each supervising session is told, and ties its decisions to that news. |
 | [`pi/`](src/pi.md)                                | Connects the agent factory to Pi, the coding agent it runs on: the tools, hooks and terminal views of its sessions. |
 | [`plan/`](src/plan.md)                            | Carries a plan from its brainstorm through approval and building to landing on the repository's target branch. |
 | [`pool/`](src/pool.md)                            | Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps. |
-| [`scenarios/`](src/scenarios.md)                  | Test support for running the whole agent factory end to end with real git and Pi, and only the language model faked. |
+| [`scenarios/`](src/scenarios.md)                  | Test support for running the whole agent factory end to end with real git and Pi, and the language model faked. |
 | [`stats/`](src/stats.md)                          | Measures the factory's work: cost, time, machine use and failures per role, task and plan, as statistics and reports. |
 | [`task/`](src/task.md)                            | Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch. |
 | [`views/`](src/views.md)                          | Turns the factory's recorded state into what people and agents see: answers, cards, the work tree and agents table. |
-| [`wave/`](src/wave.md)                            | Runs waves: groups of coding tasks that share one branch and are planned, built, reviewed and landed together. |
+| [`wave/`](src/wave.md)                            | Runs waves: groups of coding tasks that share one central branch and are planned, built, reviewed and landed together. |
 | [`workspace/`](src/workspace.md)                  | Gives agents outside the factory a long-lived branch and folder, keeps it current, reviews it and lands it. |
 | [`agent-call.ts`](src/agent-call.ts.md)           | Command that runs one factory tool call for an agent thread, in a process of its own, and prints the result. |
 | [`answer-samples.ts`](src/answer-samples.ts.md)   | Generated sample answers of the factory's published read actions, type-checked against the answer contract. |

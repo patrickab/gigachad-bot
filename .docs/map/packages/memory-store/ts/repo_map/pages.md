@@ -4,11 +4,11 @@ Reads, checks and stores the overview of each directory, and decides when an ove
 
 An overview explains what a directory is for and how its parts fit together. A directory's page combines it with the directory's files, their notes and its subdirectories.
 
-A write names the version its writer read and is validated against the committed tree. It is then stored with a fingerprint of the directory: its files, their header comments and the overviews of its subdirectories. The version is compared under the lock of that directory's log, so of two writers working from the same version one is refused and gets the newer text. A later read takes the fingerprint again and lists every difference as a reason why the overview is stale, so a replaced child overview also makes its parent stale.
+A write names the version its writer read and is validated against the tree of a commit, HEAD unless the caller names another. It is then stored with a fingerprint of the directory: its files, their header comments and the overviews of its subdirectories. The version is compared under the lock of that directory's log, so of two writers working from the same version one is refused and gets the newer text. A later read takes the fingerprint again and lists every difference as a reason why the overview is stale, so a replaced child overview also makes its parent stale.
 
 ## Boundaries
 
-- Reads a commit, never the working tree: uncommitted files are not on a page and cannot be named in an overview
+- Reads a commit, never the working tree: a file missing from that commit is not on a page and cannot be named in a where-to-change row; for a coder the agent factory passes a snapshot commit that holds its uncommitted files
 - The staleness rule and the page rendering stay pure, without file access
 
 ## Where to change

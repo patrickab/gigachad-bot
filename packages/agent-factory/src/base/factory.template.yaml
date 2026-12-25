@@ -49,6 +49,9 @@ task_gates: []
 # run in full at the wave's end). A task outside a wave is unaffected. A
 # workspace's landing then runs task_gates alone too, so gates cannot refuse it.
 # gates_at_task_merge: true
+# merge_batch: 4 lets up to four merges waiting for the same target share one gate run; a batch that fails falls
+# back to a run each. Pays off when merges queue up and few fail.
+# merge_batch: 1
 # A runner without a related mode (bun test, pytest): run the test files repo-map selects. Its answer is one path
 # per line, nothing (no test reached) or `all` and a reason; pass the lines of $FACTORY_CHANGED as extra arguments
 # to name the change instead of diffing FACTORY_BASE against the task worktree.

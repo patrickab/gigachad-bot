@@ -586,7 +586,8 @@ export interface RoleInsight {
 /** Every kind of part in an agent's first context. */
 export const CONTEXT_PART_KINDS = ["systemPrompt", "brief", "map", "contracts", "other"] as const;
 export type ContextPartKind = (typeof CONTEXT_PART_KINDS)[number];
-export const GATE_KINDS = ["task", "merge", "plan", "landing", "proof"] as const;
+/** `merge_batch`: one run for several merges of the queue, recorded for the merge that ran it. */
+export const GATE_KINDS = ["task", "merge", "merge_batch", "plan", "landing", "proof"] as const;
 export type GateKind = (typeof GATE_KINDS)[number];
 export const PROVIDER_EVENT_KINDS = ["provider_error", "rate_limit", "overload", "retry", "stop_reason", "slow_response"] as const;
 export type ProviderEventKind = (typeof PROVIDER_EVENT_KINDS)[number];
@@ -609,8 +610,8 @@ export type RoleContext = {
 /** A wave's wall time split so that every instant counts in exactly one part, in this precedence; parts sum to `wallMs`. */
 export const RUNTIME_PARTS = ["landing", "gateRun", "orchestrating", "agents", "gateQueue", "reviewWait", "answerWait", "slotWait", "unaccounted"] as const;
 export type RuntimePart = (typeof RUNTIME_PARTS)[number];
-/** Summed over gate facts; parallel gates overlap, so not part of the partition. */
-export type GateTime = { runs: number; queueMs: number; runMs: number };
+/** Summed over gate facts; parallel gates overlap, so not part of the partition. `failed`: runs a check failed, not those killed or on a broken environment. */
+export type GateTime = { runs: number; failed: number; queueMs: number; runMs: number };
 export type RuntimeBreakdown = {
   wallMs: number;
   parts: Record<RuntimePart, TimeShare>;
@@ -1020,8 +1021,11 @@ export type WorkspaceView = {
   behind: number;
   /** Set while the worktree holds conflict markers from a sync, or the branch's commits conflict with `target`. */
   conflict: WorkspaceConflict | null;
-  /** `failed`: any other refusal (a git operation in progress, the primary checkout's files collide); `detail` says what and the way out. */
-  lastLand: { ok: true; commit: string } | { ok: false; reason: "conflict" | "gates" | "empty" | "moved" | "failed"; detail: string } | null;
+  /**
+   * `failed`: any other refusal (a git operation in progress, uncommitted protected paths, the primary checkout's files
+   * collide); `detail` says what and the way out. After a landing `detail` is set only when `branch` stays with work that did not land.
+   */
+  lastLand: { ok: true; commit: string; detail?: string } | { ok: false; reason: "conflict" | "gates" | "empty" | "moved" | "failed"; detail: string } | null;
   /** `brief`: the user's intent as the outside agent wrote it for this review; absent when it gave none. */
   review: { state: "running"; brief?: string } | { state: "done"; verdict: "approve" | "changes"; findings: string[]; brief?: string } | null;
   /** The message the user agreed to, committed as it is by the landing; absent while none is stored. */

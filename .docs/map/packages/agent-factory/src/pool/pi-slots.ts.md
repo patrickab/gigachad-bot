@@ -93,9 +93,9 @@ Facts:
 | [`leaseFolder`](#interface-leaseFolder) | function | ×1 | ×1 | `acquireSlot` for any pool of folders. | `packages/agent-factory/src/pool/pi-slots.ts:155-162` |
 | [`lookFolders`](#interface-lookFolders) | function | ×1 | ×1 | `lookPiSlots` for any pool of folders. | `packages/agent-factory/src/pool/pi-slots.ts:330-341` |
 | [`pinSlot`](#interface-pinSlot) | function | ×1 | ×1 | Leases a slot of `repo` at `checkout` at once and pins it to `owner`; null when no slot is free or evictable within the… | `packages/agent-factory/src/pool/pi-slots.ts:165-181` |
+| [`pinnedSlot`](#interface-pinnedSlot) | function | ×1 | ×1 | The slot pinned to `owner`; null when none. | `packages/agent-factory/src/pool/pi-slots.ts:184-187` |
 | [`unpinSlot`](#interface-unpinSlot) | function | ×1 | ×2 | Frees the slot pinned to `owner` as a lease's release does (checkout detached, owner cleared, shrink to the cap);… | `packages/agent-factory/src/pool/pi-slots.ts:190-193` |
 | [`FolderRequest`](#interface-FolderRequest) | interface | ×0 | ×0 | What a lease asks for; `acquireSlot` explains the fields. | `packages/agent-factory/src/pool/pi-slots.ts:88-97` |
-| [`pinnedSlot`](#interface-pinnedSlot) | function | ×0 | ×0 | The slot pinned to `owner`; null when none. | `packages/agent-factory/src/pool/pi-slots.ts:184-187` |
 
 <a id="interface-lookPiSlots"></a>
 
@@ -208,6 +208,16 @@ export async function pinSlot(input: {
 
 Leases a slot of `repo` at `checkout` at once and pins it to `owner`; null when no slot is free or evictable within the cap (never queues, never above the cap).
 
+<a id="interface-pinnedSlot"></a>
+
+**`pinnedSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:184-187` · function · ×1 files · ×1 uses
+
+```ts
+export async function pinnedSlot(owner: SlotOwner): Promise<PiSlot | null>
+```
+
+The slot pinned to `owner`; null when none.
+
 <a id="interface-unpinSlot"></a>
 
 **`unpinSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:190-193` · function · ×1 files · ×2 uses
@@ -227,13 +237,3 @@ export interface FolderRequest
 ```
 
 What a lease asks for; `acquireSlot` explains the fields.
-
-<a id="interface-pinnedSlot"></a>
-
-**`pinnedSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:184-187` · function · ×0 files · ×0 uses
-
-```ts
-export async function pinnedSlot(owner: SlotOwner): Promise<PiSlot | null>
-```
-
-The slot pinned to `owner`; null when none.

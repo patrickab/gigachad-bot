@@ -10,13 +10,14 @@ Consumes:
 
 Provides:
 - A transcript that survives failed reads, with the error beside it
+- No read for an empty session id; the first read follows once the id is known
 
 Invariants:
-- The session id is fixed at mount: an owner that changes it must remount
+- Once known the session id stays the same: an owner that changes it to another session must remount, or the old transcript stays until the new read
 - The change check must cover every way a transcript can change: a tool result fills an existing item, so answered calls are counted separately
 
 State:
-- The mark of the last shown read lives in the reader created at mount
+- The mark of the last shown read lives in the reader, which is created per session id
 
 Facts:
 - A read asked for while one is pending is dropped, not queued
@@ -39,16 +40,17 @@ Facts:
 
 - [`src/frontend/features/factory/AgentWindow.tsx`](AgentWindow.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](TaskView.tsx.md)
+- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../mobile/factory/TaskScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTaskSession`](#interface-useTaskSession) | function | ×2 | ×2 | The transcript of the session `sessionId`, null until the first read. | `src/frontend/features/factory/useTaskSession.ts:64-74` |
+| [`useTaskSession`](#interface-useTaskSession) | function | ×3 | ×3 | The transcript of the session `sessionId`, null until the first read. | `src/frontend/features/factory/useTaskSession.ts:64-74` |
 
 <a id="interface-useTaskSession"></a>
 
-**`useTaskSession`** · `src/frontend/features/factory/useTaskSession.ts:64-74` · function · ×2 files · ×2 uses
+**`useTaskSession`** · `src/frontend/features/factory/useTaskSession.ts:64-74` · function · ×3 files · ×3 uses
 
 ```ts
 export function useTaskSession(sessionId: string, revision: string, running: boolean): { transcript: Transcript | null; error: string }

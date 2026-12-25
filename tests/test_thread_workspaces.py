@@ -434,6 +434,18 @@ def test_an_ended_workspace_is_told_once_and_takes_commands_only_after_a_landing
         assert (shell.json()["output"].strip(), command.status_code) == (str(folders[0]), 204)
 
 
+def test_the_end_notice_of_a_landing_names_the_work_that_stayed_on_the_branch(client, folders, factory, pool):
+    thread_id = _start(client, folders)
+    factory.end("landed")
+    detail = "the branch ws/work stays: it holds work that did not land on master"
+    factory.view["lastLand"]["detail"] = detail
+
+    client.get(f"/api/threads/{thread_id}/workspace")
+
+    [notice] = _notices(pool, thread_id)
+    assert detail in notice
+
+
 def _send(client, thread_id: str, text: str):
     return client.post(f"/api/threads/{thread_id}/send", json={"text": text})
 

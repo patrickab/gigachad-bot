@@ -11,6 +11,7 @@
  * - A cancel ends the wait for the merge lock or the merge queue, never the update
  * - The merge queue is a one-slot pool (`pool.ts`) per target branch under the git common dir: one merge at a time runs
  *   its gates, moves that target and runs its hooks; merges into different targets do not wait for each other
+ * - With `merge_batch` above 1 the merge whose turn it is may test those behind it too (`merge-batch.ts`)
  * - Two locks (`flock`) for the whole repository: `factory-merge.lock` for a move alone, `factory-after-merge.lock` for
  *   an `after_merge` hook, so a long install holds up no move
  * - The commit that lands is the gated one, or its render or squash, never the merged branch's newest: that branch may
@@ -47,15 +48,19 @@ import { recordLandings, withLandings, type Landing } from "memory-store/changel
 import { isRenderedPath, renderMap, repoStoreName } from "memory-store/repo-map";
 import { commitMessageFallback, commitText, type CommitMessage } from "./commitmsg.ts";
 import { hookTimeoutMs, loadTaskFiles, type FactoryConfig } from "../base/config.ts";
-import { gateStep, runGates, type GateRecord, type GateRun } from "./gates.ts";
+import { gateStep, runGates, type GateRecord, type GateRun, type GateTree } from "./gates.ts";
 import { recordRunFact, type MergeFact } from "../base/run-facts.ts";
 import { staleNotes } from "./map-gaps.ts";
+import { isTestedInBatch, testBatch, type QueuedMerge } from "./merge-batch.ts";
+import { linkedDependencies } from "../base/dependency-checkouts.ts";
 import {
   addAllArgs,
   assertCheckoutReady,
+  CHANGELOG_FILE,
   conflictMarkerFiles,
   git,
   LOCKFILES,
+  mergeCommit,
   mergeTrees,
   nulList,
   primaryCheckout,
@@ -69,6 +74,7 @@ import {
 } from "../base/git.ts";
 import { STACK_SUBJECT } from "./launch.ts";
 import { pool } from "../pool/pool.ts";
+import { withBorrowedFolder } from "../pool/borrowed-folder.ts";
 import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
 import { runCommand, timedOut, type CommandResult, type Exec } from "../base/run.ts";
 import type { MergeData } from "../answers.ts";
@@ -284,17 +290,6 @@ export async function rebaseWorktree(exec: Exec, cleanup: Exec, root: string, ma
 }
 
 /**
- * The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting
- * paths. `mergeBase` (a commit or tree) replaces the merge base git finds.
- */
-export async function mergeCommit(exec: Exec, cwd: string, ours: string, theirs: string, message: string, mergeBase?: string): Promise<{ commit: string | null; conflicts: string[] }> {
-  const base = mergeBase ?? (await git(exec, cwd, ["merge-base", ours, theirs]));
-  const { tree, conflicts } = await mergeTrees(exec, cwd, base, ours, theirs);
-  if (conflicts.length > 0) return { commit: null, conflicts };
-  return { commit: await git(exec, cwd, ["commit-tree", "--no-gpg-sign", tree, "-p", ours, "-p", theirs, "-m", message]), conflicts: [] };
-}
-
-/**
  * Brings the target into the branch of `root`; the conflicting files, else null.
  * - A branch holding the target stays as it is
  * - One to keep (`keepCommits`) or with merge commits of its own gets the target merged in
@@ -446,7 +441,6 @@ async function deleteAcceptanceTests(exec: Exec, root: string, onto: string, acc
 }
 
 const RENDERED_DIR = ".docs";
-const CHANGELOG_FILE = "CHANGELOG.md";
 /** The message of a plan landing's render commit on top of its central tip. */
 const RENDER_COMMIT_MESSAGE = "docs: render the module map and changelog";
 
@@ -604,6 +598,19 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     }
   };
 
+  // Encoded: a branch name's slashes would nest one target's queue in another's.
+  const queueDir = join(gitDir, MERGE_QUEUES_DIR, encodeURIComponent(task.mainBranch));
+  const queue = pool<QueuedMerge>({ dir: queueDir, size: 1, pollMs: QUEUE_POLL_MS });
+  // Linked checkouts of other repositories are this merge's own: a shared run would test the others against them.
+  const sharesGates = !input.skipsQueue && mergeGates.length > 0 && (await linkedDependencies(root)) === undefined;
+  /** This merge in its queue; the id is unique per merge: two merges of one process queue as two takers. */
+  const queued: QueuedMerge = {
+    id: crypto.randomUUID(),
+    branch: task.branch,
+    gates: sharesGates ? JSON.stringify([mergeGates, input.baseEnv === true, input.ownTests === true]) : null,
+    dropped: input.acceptanceTests ?? [],
+  };
+
   /** Whether the merged branch left `head`: a merge into it, a sync of it or a commit of its owner arrived. */
   const branchMovedFrom = async (head: string): Promise<boolean> => (await git(cleanup, root, ["rev-parse", "HEAD"])) !== head;
 
@@ -637,9 +644,9 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
       const tree = await treeOf(head);
       // Merge gates that are the round's gates, on the base and the tree the round passed them on, would only repeat that run.
       const isRoundTree = onto === gatedOn.onto && tree === gatedOn.tree && sameGates;
-      const skip = isRoundTree || (input.gated != null && head === input.gated);
-      if (!skip && mergeGates.length > 0) status("merge gates");
-      const gateRun = await runGates(skip ? [] : mergeGates, {
+      const batch = { exec, root, queueDir, self: queued, head };
+      const skip = isRoundTree || (input.gated != null && head === input.gated) || (await isTestedInBatch(batch));
+      const gateTree = (root: string): GateTree => ({
         root,
         exec,
         cleanup,
@@ -651,6 +658,16 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
         clean: asIs,
         stop: input.stop ?? (() => false),
       });
+      // In a borrowed folder: this merge's own may be a workspace somebody works in, and a crash must not leave it on the stack.
+      const runStack = (commit: string, merges: number): Promise<GateRun> =>
+        withBorrowedFolder({ repo: primary, commit, owner: { kind: "wave", id: `merge-batch-${queued.id}` }, saveDeadHolderWork: saveDeadTaskWork }, (folder) => {
+          const tree = gateTree(folder);
+          return runGates(mergeGates, { ...tree, recordAs: { ...tree.recordAs, merges } });
+        });
+      const waiting = skip || !sharesGates ? [] : (await queue.look()).map((waiter) => waiter.owner);
+      const batchRun = await testBatch({ ...batch, waiting, size: config.merge_batch, run: runStack, status });
+      if (!skip && batchRun === null && mergeGates.length > 0) status("merge gates");
+      const gateRun = batchRun ?? (await runGates(skip ? [] : mergeGates, gateTree(root)));
       gates.push(...gateRun.steps.map((step): GateData => ({ ...step, round, phase: "merge_gates" })));
       // The gates of a branch that moved under them ran on no commit's tree: neither their pass nor their failure counts.
       const isMovedInGates = await branchMovedFrom(head);
@@ -715,16 +732,11 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
   };
 
   if (input.skipsQueue) return turn();
-  // Owners are unique per merge: two merges of one process queue as two takers.
-  // Encoded: a branch name's slashes would nest one target's queue in another's.
-  const queueDir = join(gitDir, MERGE_QUEUES_DIR, encodeURIComponent(task.mainBranch));
-  const queue = pool<string>({ dir: queueDir, size: 1, pollMs: QUEUE_POLL_MS });
-  const owner = crypto.randomUUID();
   let queuedConflict: MergeResult | null = null;
   /** Between looks: report the place, sleep (a cancelled `exec` ends it), bring in a merge ahead that landed. */
   const waitInQueue = async (): Promise<boolean> => {
     const waiters = await queue.look();
-    const waitersAhead = waiters.findIndex((waiter) => waiter.owner === owner);
+    const waitersAhead = waiters.findIndex((waiter) => waiter.owner.id === queued.id);
     const holders = (await queue.isHeld(MERGE_SLOT)) ? 1 : 0;
     status(`queued for merge, ${waitersAhead + holders} ahead`);
     if ((await exec(["sleep", String(QUEUE_POLL_MS / 1000)], { cwd: root })).killed) return true;
@@ -734,7 +746,7 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     queuedConflict = await bringTargetIn();
     return queuedConflict !== null;
   };
-  const slot = await queue.take(owner, { choose: () => queue.holdFree(), stop: input.stop ?? (() => false), wait: waitInQueue });
+  const slot = await queue.take(queued, { choose: () => queue.holdFree(), stop: input.stop ?? (() => false), wait: waitInQueue });
   if (slot === null) return queuedConflict ?? fail("cancelled while queued for merge");
   try {
     return await turn();

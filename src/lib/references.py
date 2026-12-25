@@ -6,6 +6,10 @@ Holders of references, read from `documents.meta` so no body is scanned per dele
 - canvases: frame and attachment paths, nested inline canvases included (written by `CanvasMutationStore`).
   Notes canvases always hold theirs, project canvases only while a chat, project or held canvas references them
 - chat uploads: a PDF upload holds its library copy
+- chat uploads are held by every chat whose messages show them: a branch copies its parent's messages, a merge the branch's.
+  They are compared by chat ID and file name (`upload_id`), as URLs keep the project slug and server of upload time.
+  While a stored chat cannot be read, or shows an attachment of that name without telling where it lies, an upload stays
+- sandbox files are held by every chat whose messages show them, and by sandbox records: `SandboxService` deletes them
 
 Derived data, deleted once unused: library PDFs `PDFs/<name>`, PDF annotation canvases `pdf-annotation/<sha256>.canvas`
 (their mutation log and share rows follow by foreign key) and project documents `project/<slug>/document/...`. MinerU
@@ -55,6 +59,7 @@ from lib.storage_namespace import (
     parse_sandbox_key,
     pdf_annotations,
     sandbox_asset,
+    upload_id,
 )
 from lib.workbench import KINDS
 from lib.workbench.links import SessionLinks
@@ -161,7 +166,7 @@ def annotation_canvas(docs: DataStore, sha256: str, host: str | None = None) -> 
         return key
     # Read the hash first: meta written against it is dropped when the canvas changed since.
     content_sha256 = docs.sha256(key)
-    meta = JsonDocs(docs).list_meta(PDF_ANNOTATION, lambda found: found == key, canvas_meta, require="refs").get(key) or {}
+    meta = JsonDocs(docs).list_meta(PDF_ANNOTATION, lambda found: found == key, canvas_meta, require=("refs",)).get(key) or {}
     hosts = meta.get("hosts", [])
     if host not in hosts:
         docs.write_meta({key: ({**meta, "hosts": sorted({*hosts, host})}, content_sha256)})
@@ -172,18 +177,24 @@ def annotation_canvas(docs: DataStore, sha256: str, host: str | None = None) -> 
 class Released:
     """What a delete let go of, cleaned up by `References.release` once the delete committed.
 
-    `owned` keys are the deleted item's own data and always go, `refs` only once nothing uses them,
-    `chats` are deleted chats `(chat_id, project slug)` whose uploads go with them.
+    - `owned` keys are the deleted item's own data and go, except an upload another chat shows
+    - `refs` go only once nothing uses them
+    - `chats` are deleted chats `(chat_id, project slug)`, whose uploads go unless a stored chat shows them
+    - `uploads` are what the deleted chats showed (`upload_id`), gone once no chat shows them and their own chat is gone too
+    - `sandbox_assets` are the SHA-256 of the sandbox files the deleted chats showed, released by `ChatCleanup`
     """
 
     owned: set[str] = field(default_factory=set)
     refs: set[str] = field(default_factory=set)
     chats: list[tuple[str, str | None]] = field(default_factory=list)
+    uploads: set[str] = field(default_factory=set)
+    sandbox_assets: set[str] = field(default_factory=set)
 
-    def chat(self, chat_id: str, slug: str | None, refs: Iterable[str]) -> None:
-        """Record a deleted chat and the references its attachments held."""
+    def chat(self, chat_id: str, slug: str | None, refs: Iterable[str], uploads: Iterable[str] = ()) -> None:
+        """Record a deleted chat, the references its attachments held and the uploads it showed."""
         self.chats.append((chat_id, slug))
         self.refs.update(refs)
+        self.uploads.update(uploads)
 
 
 @dataclass
@@ -214,15 +225,48 @@ class _Holders:
         self._docs, self._json, self._chats, self._assets = docs, JsonDocs(docs), chats, assets
 
     @cached_property
+    def chat_metas(self) -> list[Meta | None]:
+        """The meta of every stored chat, None for an unreadable one."""
+        return list(self._chats.tree_metas().values())
+
+    @cached_property
     def roots(self) -> set[str]:
         """What chats and projects reference."""
-        projects = self._json.list_meta(CHAT, _is_project_json, _project_meta, require="refs")
-        return {ref for meta in (*self._chats.tree_metas().values(), *projects.values()) if meta for ref in meta["refs"]}
+        projects = self._json.list_meta(CHAT, _is_project_json, _project_meta, require=("refs",))
+        return {ref for meta in (*self.chat_metas, *projects.values()) if meta for ref in meta["refs"]}
+
+    @cached_property
+    def chat_ids(self) -> set[str]:
+        """The IDs of the stored chats."""
+        return {meta["chat_id"] for meta in self.chat_metas if meta and meta["chat_id"]}
+
+    @cached_property
+    def _chats_showing(self) -> dict[str, list[str | None]]:
+        """The IDs of the stored chats showing each upload, once per chat file."""
+        showing: dict[str, list[str | None]] = {}
+        for meta in self.chat_metas:
+            for upload in meta["uploads"] if meta else ():
+                showing.setdefault(upload, []).append(meta["chat_id"])
+        return showing
+
+    def shows_upload(self, key: str, *, beside_own_chat: bool = False) -> bool:
+        """Whether a stored chat shows the upload at *key*, or cannot be ruled out.
+
+        *beside_own_chat* leaves out the one chat it was uploaded in: that chat is saved without the attachment only later.
+        """
+        upload = upload_id(key)
+        if upload is None:
+            return False
+        if None in self.chat_metas:
+            return True
+        chats = [*self._chats_showing.get(upload, ()), *self._chats_showing.get(_name(key), ())]
+        own_chat = upload.split("/")[0]
+        return bool(chats) and not (beside_own_chat and chats == [own_chat])
 
     @cached_property
     def canvases(self) -> dict[str, list[str]]:
         """The references of every notes and project canvas."""
-        metas = [self._json.list_meta(prefix, _is_canvas, canvas_meta, require="refs") for prefix in (NOTE, PROJECT)]
+        metas = [self._json.list_meta(prefix, _is_canvas, canvas_meta, require=("refs",)) for prefix in (NOTE, PROJECT)]
         return {key: meta["refs"] if meta else [] for found in metas for key, meta in found.items()}
 
     @cached_property
@@ -257,6 +301,8 @@ class References:
     def release(self, released: Released) -> list[str]:
         """Delete the owned keys, the deleted chats' uploads, then each released key nothing uses any more, returning the deleted keys.
 
+        An upload a stored chat still shows stays.
+
         Callers run it after their delete committed, so a failed delete never loses shared data. A failing owned
         delete raises before anything else goes. Later failures are logged, not raised: the item itself is gone,
         and the dry-run report lists what stayed behind.
@@ -265,13 +311,14 @@ class References:
         holders = _Holders(self._docs, self._chats, self._assets)
         pending = set(released.refs)
         for key in sorted(released.owned):
+            if holders.shows_upload(key, beside_own_chat=True):
+                continue
             pending |= self._derived(key)
             self._remove(key, gone, dry_run=False)
         try:
-            for chat_id, slug in released.chats:
-                for asset in self._assets.list(chat_upload_prefix(chat_id, slug)):
-                    pending |= self._derived(asset.logical_path)
-                    self._remove(asset.logical_path, gone, dry_run=False)
+            for key in self._released_uploads(released, holders):
+                pending |= self._derived(key)
+                self._remove(key, gone, dry_run=False)
             self._sweep(pending, gone, holders, dry_run=False)
         except Exception:
             log.exception("Releasing the data of a deleted item failed")
@@ -280,6 +327,17 @@ class References:
         except Exception:
             log.exception("Deleting the workbench folder of a deleted document failed")
         return sorted(gone)
+
+    def _released_uploads(self, released: Released, holders: _Holders) -> list[str]:
+        """The uploads of the deleted chats, and those they showed of chats deleted before, that no stored chat shows."""
+        prefixes = [chat_upload_prefix(chat_id, slug) for chat_id, slug in released.chats]
+        candidates = {asset.logical_path for prefix in prefixes for asset in self._assets.list(prefix)}
+        if released.uploads:
+            candidates |= {
+                asset.logical_path for asset in holders.uploads
+                if upload_id(asset.logical_path) in released.uploads and _upload_chat_id(asset.logical_path) not in holders.chat_ids
+            }
+        return sorted(key for key in candidates if not holders.shows_upload(key))
 
     def _drop_workbench_folders(self, refs: Iterable[str], gone: set[str], holders: _Holders) -> None:
         """Delete the workbench document folder of each released host path, with its chat link.
@@ -312,9 +370,12 @@ class References:
         return sorted(gone)
 
     def orphan_uploads(self) -> list[Asset]:
-        """Chat uploads whose chat is not stored, such as uploads of chats never saved."""
-        chat_ids = {meta["chat_id"] for meta in self._chats.tree_metas().values() if meta}
-        return [asset for asset in self._assets.list(ATTACHMENT) if _upload_chat_id(asset.logical_path) not in chat_ids]
+        """Chat uploads whose chat is not stored and that no stored chat shows, such as uploads of chats never saved."""
+        holders = _Holders(self._docs, self._chats, self._assets)
+        return [
+            asset for asset in self._assets.list(ATTACHMENT)
+            if _upload_chat_id(asset.logical_path) not in holders.chat_ids and not holders.shows_upload(asset.logical_path)
+        ]
 
     def orphan_sandbox_chats(self) -> list[str]:
         """Chats with sandbox records but no stored chat, such as chats never saved."""
@@ -454,12 +515,8 @@ class References:
 
 def _upload_chat_id(key: str) -> str | None:
     """The chat ID of an upload `attachment/chat/<id>/...` or `attachment/project/<slug>/chat/<id>/...`."""
-    parts = key.split("/")
-    if len(parts) > 3 and parts[1] == "chat":
-        return parts[2]
-    if len(parts) > 5 and parts[1] == "project" and parts[3] == "chat":
-        return parts[4]
-    return None
+    upload = upload_id(key)
+    return upload.split("/")[0] if upload else None
 
 
 def _megabytes(size: int) -> str:

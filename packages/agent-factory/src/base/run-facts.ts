@@ -61,6 +61,8 @@ export type GateFact = OnMachine & {
   passed: boolean;
   tests: { run: number; failed: number } | null;
   flaky: string[];
+  /** On a `merge_batch`: how many merges it tested together. */
+  merges?: number;
 };
 
 export type ProviderEvent = OnMachine & { at: string; agent: string; role: AgentType; wave: string | null; plan: string | null; model: string | null; provider: string | null; kind: ProviderEventKind; message: string; latencyMs: number | null };

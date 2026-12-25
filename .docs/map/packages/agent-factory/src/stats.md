@@ -2,9 +2,9 @@
 
 Measures the factory's work: cost, time, machine use and failures per role, task and plan, as statistics and reports.
 
-The figures show where money, time and the machine's capacity go when agents build a plan, which tools and model providers fail, and how well estimates held. They come in two forms: the insights answer, over all finished waves (batches of tasks built and merged together) or a single one, and the report of one plan.
+The figures show where money, time and the machine's capacity go when agents build a plan, which tools and model providers fail, and how well estimates held. They come in two forms: the insights answer, over all finished waves (batches of tasks built and merged together) with a kept record or over a single wave, and the report of one plan. An unknown cost or time is null and not 0, but a model call that reports no cost counts as 0.
 
-While agents run, `tool-failures.ts` logs each failed tool call into the plan's store, or into the factory home when there is no plan. For the insights answer, `insights.ts` reads the waves' kept records, the recorded run facts and those logs once, and passes them to the `insights-*` files, which each compute one section. `plan-report.ts` computes a plan's figures from its waves and tasks and takes its machine use and task times from the insights core; when a wave merges or the plan lands, it also scans for cold resumes (requests sent after the model's prompt cache expired) and rewrites `run/report.md` in the plan's store. An unknown figure is null and never 0.
+While agents run, `tool-failures.ts` logs failed tool calls into the plan's store, or into the factory home when there is no plan; agents that run as engine threads are not covered. For the insights answer, `insights.ts` reads the waves' records, the recorded run facts and the failure logs of the waves' plans (the factory home's for a single wave without a plan), and passes them to the `insights-*` files, which each compute one or more sections. `plan-report.ts` computes a plan's figures from its waves and tasks and takes machine use and task times from the same insights core. When a wave merges or the plan lands, it also scans for cold resumes (requests sent after the model's prompt cache expired) and rewrites `run/report.md` in the plan's store.
 
 ## Where to change
 
@@ -12,6 +12,7 @@ While agents run, `tool-failures.ts` logs each failed tool call into the plan's 
 - Change what the plan's report document shows: `packages/agent-factory/src/stats/plan-report.ts`
 - Change which activity a moment of a wave is counted as: `packages/agent-factory/src/stats/insights-runtime.ts`
 - Change how a request is judged to have lost its prompt cache, or its extra cost: `packages/agent-factory/src/stats/cold-resumes.ts`
+- Change which failed tool calls are recorded: `packages/agent-factory/src/stats/tool-failures.ts`
 
 ## Parent
 

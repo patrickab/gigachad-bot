@@ -1,4 +1,4 @@
-"""Dictation: a browser recording is transcribed by the host's voxtype, which uses the host's own (GPU) transcription setup."""
+"""Dictation: a login's browser recording is transcribed by the host's voxtype, which uses the host's own (GPU) transcription setup."""
 
 import asyncio
 from pathlib import Path
@@ -7,10 +7,12 @@ import shutil
 import tempfile
 from typing import Annotated
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/api", tags=["dictation"])
+from backend.identity import get_request_identity
+
+router = APIRouter(prefix="/api", tags=["dictation"], dependencies=[Depends(get_request_identity)])
 
 # 16 kHz mono 16-bit WAV is 32 KB/s: about ten minutes of speech
 MAX_DICTATION_BYTES = 20 * 1024 * 1024

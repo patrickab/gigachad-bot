@@ -1,8 +1,8 @@
 # `src/lib/attachments.py`
 
-Handles files attached to chats: uploads, their parsed text, and files referenced from mounted folders.
+Handles files attached to chats: uploads, their parsed text, and mounted files and project PDFs referenced in place.
 
-Uploads belong to one chat; a file from a mounted folder is attached as a live reference that is read again later. PDFs also go into the user's shared library, where their extracted markdown is cached.
+Uploads belong to one chat; a file from a mounted folder or a PDF stored in a project is attached as a live reference that is read again later. PDFs also go into the user's shared library, where their extracted markdown is cached.
 
 Consumes:
 - The user's asset store for uploads
@@ -14,17 +14,19 @@ Provides:
 - One result shape for every attached file: name, type, inline text or parsed markdown
 - For a PDF attached as a reference, whether its extraction failed recently or is still to come
 - Upload names not yet taken in the chat: `img-NN` for images, `stem (N)` for the rest, unless overwriting is asked for; two uploads at the same moment can get the same name
-- The storage keys that deleting an upload has to remove, its markdown included
+- The storage keys that deleting an upload has to remove, its markdown included; none when it is not stored
 
 Invariants:
 - A filename that would escape the chat's folder is refused
+- A mounted or project PDF is synced into the library before its markdown is looked up there, since the library is keyed by name alone
 - Store and file work of a parse runs off the event loop, except creating and removing its temporary folder
 
 Facts:
-- `extractionFailed` is set only by the two reference attaches; uploads and their parse always answer false, also after a failed parse
+- `extractionFailed` is set only by the three reference attaches; uploads and their parse always answer false, also after a failed parse
 - Another chat can replace the library PDF of the same name: an upload then gets its own parse, which is not stored in the library
 - The parsed markdown is stored as `<stem>.md` beside the upload, the same key an uploaded `<stem>.md` has
-- A failed or missing parse returns the attachment without text instead of raising; a cancel ends the batch with the results so far
+- A failed or missing parse returns the attachment without text instead of raising
+- A cancel ends the batch with the results so far
 - A library key `PDFs/<name>` is still accepted because older chats stored it
 
 ## Directory
@@ -52,20 +54,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sync_pdf`](#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/attachments.py:76-82` |
-| [`AttachResult`](#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:37-45` |
-| [`kind_of`](#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:64-73` |
-| [`ChatUploads`](#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/attachments.py:119-246` |
-| [`attach_host_file`](#interface-attach_host_file) | function | ×1 | ×1 | A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text. | `src/lib/attachments.py:91-98` |
-| [`attach_library_pdf`](#interface-attach_library_pdf) | function | ×1 | ×1 | A library PDF key (`PDFs/&lt;name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError. | `src/lib/attachments.py:101-110` |
-| [`read_text_or_none`](#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:56-61` |
-| [`AttachmentKind`](#interface-AttachmentKind) | constant | ×0 | ×0 |  | `src/lib/attachments.py:32` |
-| [`decode_text`](#interface-decode_text) | function | ×0 | ×0 | The UTF-8 text of *content*, `None` when it is not valid UTF-8. | `src/lib/attachments.py:48-53` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/attachments.py:30` |
+| [`sync_pdf`](#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/attachments.py:77-83` |
+| [`AttachResult`](#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:38-46` |
+| [`kind_of`](#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:65-74` |
+| [`ChatUploads`](#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/attachments.py:124-255` |
+| [`attach_host_file`](#interface-attach_host_file) | function | ×1 | ×1 | A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text. | `src/lib/attachments.py:92-99` |
+| [`attach_library_pdf`](#interface-attach_library_pdf) | function | ×1 | ×1 | A library PDF key (`PDFs/&lt;name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError. | `src/lib/attachments.py:102-111` |
+| [`read_text_or_none`](#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:57-62` |
+| [`AttachmentKind`](#interface-AttachmentKind) | constant | ×0 | ×0 |  | `src/lib/attachments.py:33` |
+| [`decode_text`](#interface-decode_text) | function | ×0 | ×0 | The UTF-8 text of *content*, `None` when it is not valid UTF-8. | `src/lib/attachments.py:49-54` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/attachments.py:31` |
 
 <a id="interface-sync_pdf"></a>
 
-**`sync_pdf`** · `src/lib/attachments.py:76-82` · function · ×3 files · ×4 uses
+**`sync_pdf`** · `src/lib/attachments.py:77-83` · function · ×3 files · ×4 uses
 
 ```python
 def sync_pdf(assets: AssetStore, name: str, content: bytes, on_markdown: OnMarkdown | None = None) -> str | None
@@ -77,7 +79,7 @@ Sync a PDF into the shared library and queue its extraction, returning the parse
 
 <a id="interface-AttachResult"></a>
 
-**`AttachResult`** · `src/lib/attachments.py:37-45` · class · ×2 files · ×6 uses
+**`AttachResult`** · `src/lib/attachments.py:38-46` · class · ×2 files · ×6 uses
 
 ```python
 class AttachResult(BaseModel)
@@ -85,7 +87,7 @@ class AttachResult(BaseModel)
 
 <a id="interface-kind_of"></a>
 
-**`kind_of`** · `src/lib/attachments.py:64-73` · function · ×2 files · ×4 uses
+**`kind_of`** · `src/lib/attachments.py:65-74` · function · ×2 files · ×4 uses
 
 ```python
 def kind_of(name: str, mime: str = "") -> AttachmentKind
@@ -95,7 +97,7 @@ What an attachment is, by *mime* when given, else by the suffix of *name* alone.
 
 <a id="interface-ChatUploads"></a>
 
-**`ChatUploads`** · `src/lib/attachments.py:119-246` · class · ×1 files · ×3 uses
+**`ChatUploads`** · `src/lib/attachments.py:124-255` · class · ×1 files · ×3 uses
 
 ```python
 class ChatUploads
@@ -105,7 +107,7 @@ The files uploaded into one chat. A filename that would escape the chat's prefix
 
 <a id="interface-attach_host_file"></a>
 
-**`attach_host_file`** · `src/lib/attachments.py:91-98` · function · ×1 files · ×1 uses
+**`attach_host_file`** · `src/lib/attachments.py:92-99` · function · ×1 files · ×1 uses
 
 ```python
 def attach_host_file(assets: AssetStore, file: Path) -> AttachResult
@@ -115,7 +117,7 @@ A mounted *file* as a live reference: a PDF with its cached markdown, anything e
 
 <a id="interface-attach_library_pdf"></a>
 
-**`attach_library_pdf`** · `src/lib/attachments.py:101-110` · function · ×1 files · ×1 uses
+**`attach_library_pdf`** · `src/lib/attachments.py:102-111` · function · ×1 files · ×1 uses
 
 ```python
 def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult
@@ -125,7 +127,7 @@ A library PDF key (`PDFs/<name>`, what older chats stored) with its cached markd
 
 <a id="interface-read_text_or_none"></a>
 
-**`read_text_or_none`** · `src/lib/attachments.py:56-61` · function · ×1 files · ×1 uses
+**`read_text_or_none`** · `src/lib/attachments.py:57-62` · function · ×1 files · ×1 uses
 
 ```python
 def read_text_or_none(path: Path) -> str | None
@@ -135,7 +137,7 @@ The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8
 
 <a id="interface-AttachmentKind"></a>
 
-**`AttachmentKind`** · `src/lib/attachments.py:32` · constant · ×0 files · ×0 uses
+**`AttachmentKind`** · `src/lib/attachments.py:33` · constant · ×0 files · ×0 uses
 
 ```python
 AttachmentKind
@@ -143,7 +145,7 @@ AttachmentKind
 
 <a id="interface-decode_text"></a>
 
-**`decode_text`** · `src/lib/attachments.py:48-53` · function · ×0 files · ×0 uses
+**`decode_text`** · `src/lib/attachments.py:49-54` · function · ×0 files · ×0 uses
 
 ```python
 def decode_text(content: bytes) -> str | None
@@ -153,7 +155,7 @@ The UTF-8 text of *content*, `None` when it is not valid UTF-8.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/attachments.py:30` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/attachments.py:31` · constant · ×0 files · ×0 uses
 
 ```python
 log

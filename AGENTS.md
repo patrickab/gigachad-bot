@@ -5,10 +5,11 @@
 
 ## Testing
 
-- `factory/gates.sh [lint|types|python|frontend|genai-host|packages|openapi]` is the one pipeline: local runs, factory gates (`factory.yaml`) and before a redeploy. Exit 75 means a broken environment, not a failed test.
+- `factory/gates.sh [lint|types|python|frontend|genai-host|packages|openapi|c4]` is the one pipeline: local runs, factory gates (`factory.yaml`) and before a redeploy. Exit 75 means a broken environment, not a failed test.
 - Before you call work done: `factory/gates.sh --changed --fix lint types` (repairs what ruff and eslint can, in the changed files), then only the tests of what you changed. Leave `factory/gates.sh --affected` to the merge, which runs it by itself; the full run comes after it (`.docs/agent-factory.md`, "Checks").
 - A backend change that alters the API schema needs `npm --prefix src/frontend run openapi:generate`: the `openapi` step fails while `src/frontend/lib/client/generated/openapi.ts` lags behind. The pre-commit hook `.githooks/pre-commit` refuses such a commit; `run.sh` activates it, by hand: `git config core.hooksPath .githooks`.
-- One test: `factory/gates.sh tests/test_x.py::test_name` (a pytest node id, or a test file under `tests/`, `src/frontend/`, `genai-host/` or `packages/`), same hermetic run and throwaway database. One script of a package: `factory/gates.sh packages/harness-bridge:types`.
+- One test: `factory/gates.sh tests/test_x.py::test_name` (a pytest node id, or a test file under `tests/`, `src/frontend/`, `genai-host/`, `packages/` or `src/c4/`), same hermetic run and throwaway database. One script of a package: `factory/gates.sh packages/harness-bridge:types`.
+- A `skipped:` line below a step names the tests that did not run and why: they prove nothing.
 - A failed run ends with a `rerun: factory/gates.sh ...` line per failed step: run it as printed to repeat only what failed.
 - A run owns its temp folder, processes and PostgreSQL container (in RAM, from `compose.yaml`'s image) and removes them however it ends, also when killed. Without Docker or the image the Postgres-backed tests skip; it never touches the dev or production server.
 - It is hermetic (`env -i`). Never rely on variables from your shell in tests: `tests/__init__.py` strips the host's `GIGACHAD_*`, `PI_*` and similar for plain `pytest` too.
@@ -21,6 +22,7 @@
 - `packages/completion-bridge` runs genai-host's chat completions, model catalogue and provider quota, with one adapter for Pi and one for OMP; genai-host keeps only the HTTP routes. Read its README before changing either side.
 - The root `package.json` is a bun workspace of `genai-host` and `packages/*`: one `bun.lock` and one `node_modules` at the root (`bun install` there). A package under `packages/` keeps its own README, types and tests; genai-host imports it as `workspace:*`.
 - `packages/machine-settings` is the home of every value that differs per machine: its README describes the one optional file, `scripts/machine-settings.sh` prints the effective settings. Never repeat a default or read the file elsewhere.
+- Two TypeScripts, on purpose: type checks run 7 as `node_modules/typescript-7/bin/tsc`; `typescript` stays 5.9 for `next build` and for ESLint, `openapi-typescript` and tests that need the compiler API 7 lacks. Never call plain `tsc`: which version it is depends on the install order.
 - Keep the `package.json` overrides `@jupyter/web-components` and `@jupyter/react-components` at `^0.17.1`: without them the page freezes.
 - No patch-package: production installs with `npm ci --ignore-scripts`. Library fixes go into the `turbopack` block of `next.config.mjs`.
 

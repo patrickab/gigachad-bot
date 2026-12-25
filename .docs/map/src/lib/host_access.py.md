@@ -2,7 +2,7 @@
 
 Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets.
 
-Some logins may already run commands as the host user. For them this is no confinement: it keeps credentials from being handed out through the file APIs. It also lets such a login browse the host's folders to pick one to mount.
+Some logins may already run commands as the host user. For them this is no confinement: it keeps credentials, the app's own included, from being handed out through the file APIs. It also lets such a login browse the host's folders to pick one to mount.
 
 Consumes:
 - Paths already resolved by the caller; symlinks are not followed in the check itself
@@ -16,7 +16,9 @@ Invariants:
 - The may-be-opened answer is yes only inside the home directory and outside its credential stores; the linked worktree lookup applies neither limit, and diff views admit such a worktree anywhere on the host
 
 Facts:
-- Secrets are recognized by a fixed list of names; a new tool's credential file is readable until it is added here
+- Secrets are recognized by a fixed list of names; a new token file of the app or credential file of a tool is readable until it is added here
+- The app's token files count anywhere below a folder `gigachad-bot`, its environment file and the backups beside it only directly in one
+- A secret file moved to another place by an environment variable is recognized only while its name and folder match the list
 - Folder names match case-sensitively, file names in lower case
 - Every `.env` and `.env.*` file counts as a secret, example files included
 - Folder browsing covers the whole host and does not apply the secret check
@@ -39,14 +41,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`host_readable`](#interface-host_readable) | function | ×1 | ×2 | Whether host access may open the resolved *target* outside the roots: under the home directory and no credential store. | `src/lib/host_access.py:52-54` |
-| [`linked_worktree_of`](#interface-linked_worktree_of) | function | ×1 | ×1 | The linked git worktree holding *target*: the nearest directory with a `.git` marker, when that marker points at a… | `src/lib/host_access.py:66-72` |
-| [`list_directories`](#interface-list_directories) | function | ×1 | ×1 | Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones included. | `src/lib/host_access.py:75-86` |
-| [`is_secret_path`](#interface-is_secret_path) | function | ×0 | ×0 | Whether the resolved *path* is a credential store: SSH/GPG/cloud keys, browser profiles, token files, env files, omp/Pi… | `src/lib/host_access.py:37-49` |
+| [`host_readable`](#interface-host_readable) | function | ×1 | ×3 | Whether host access may open the resolved *target* outside the roots: under the home directory and no credential store. | `src/lib/host_access.py:58-60` |
+| [`linked_worktree_of`](#interface-linked_worktree_of) | function | ×1 | ×1 | The linked git worktree holding *target*: the nearest directory with a `.git` marker, when that marker points at a… | `src/lib/host_access.py:72-78` |
+| [`list_directories`](#interface-list_directories) | function | ×1 | ×1 | Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones included. | `src/lib/host_access.py:81-92` |
+| [`is_secret_path`](#interface-is_secret_path) | function | ×0 | ×0 | Whether the resolved *path* is a credential store: SSH/GPG/cloud keys, browser profiles, token files, env files, omp/Pi… | `src/lib/host_access.py:39-55` |
 
 <a id="interface-host_readable"></a>
 
-**`host_readable`** · `src/lib/host_access.py:52-54` · function · ×1 files · ×2 uses
+**`host_readable`** · `src/lib/host_access.py:58-60` · function · ×1 files · ×3 uses
 
 ```python
 def host_readable(target: Path) -> bool
@@ -56,7 +58,7 @@ Whether host access may open the resolved *target* outside the roots: under the 
 
 <a id="interface-linked_worktree_of"></a>
 
-**`linked_worktree_of`** · `src/lib/host_access.py:66-72` · function · ×1 files · ×1 uses
+**`linked_worktree_of`** · `src/lib/host_access.py:72-78` · function · ×1 files · ×1 uses
 
 ```python
 def linked_worktree_of(target: Path) -> Path | None
@@ -66,7 +68,7 @@ The linked git worktree holding *target*: the nearest directory with a `.git` ma
 
 <a id="interface-list_directories"></a>
 
-**`list_directories`** · `src/lib/host_access.py:75-86` · function · ×1 files · ×1 uses
+**`list_directories`** · `src/lib/host_access.py:81-92` · function · ×1 files · ×1 uses
 
 ```python
 def list_directories(path: str) -> tuple[Path, list[str]]
@@ -79,7 +81,7 @@ Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones inclu
 
 <a id="interface-is_secret_path"></a>
 
-**`is_secret_path`** · `src/lib/host_access.py:37-49` · function · ×0 files · ×0 uses
+**`is_secret_path`** · `src/lib/host_access.py:39-55` · function · ×0 files · ×0 uses
 
 ```python
 def is_secret_path(path: Path) -> bool

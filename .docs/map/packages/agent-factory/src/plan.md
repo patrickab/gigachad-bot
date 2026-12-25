@@ -2,22 +2,22 @@
 
 Carries a plan from its brainstorm through approval and building to landing on the repository's target branch.
 
-A plan groups specifications that are built in parallel as waves (batches of tasks built and merged together) and land as a whole, possibly across several repositories. Per repository it has a store and a central branch, so unfinished work stays off the target branch until all of it is merged and checked. The brainstorm, the repository's shared planning records, is where the user and the supervising agent decide what to build and which plans wait for others.
+A plan groups specifications that are built as waves (batches of tasks built and merged together), in parallel unless one builds on another, and land once all are merged, one repository after another when there are several; a `plans.finish` called by hand checks its own repository alone. Per repository it has a store and a central branch, so unfinished work stays off the target branch until the plan's waves are finished and checked. The brainstorm, the repository's shared planning records, is where the user and the supervising agent decide what to build and which plans wait for others.
 
-An approved plan starts once every plan it is linked to has landed. `plan-standing.ts` alone judges whether a plan waits, may start, runs, landed or is stuck; the start, the owner's notes and the answers read it there. `plan-approval.ts` then creates the plan's stores and declares a wave for each specification that may start; it is safe to repeat and runs again whenever something may have become possible. A plan that asks for an architect first gets one agent turn that writes the contracts between its specifications. When a wave ends, the wave runner calls `plan-stage.ts`, which runs the approval again and, once every wave is final and every specification has a merged one, has `plan-landing.ts` merge each repository's central branch into its target; a conflict or failing check there becomes a fix wave where possible, and otherwise fails the landing. After a landing or a wave's end, and on the backend's regular sweep, `plan-due.ts` starts the waiting plans that became free and tells the owner once about those that stay behind. Meanwhile `target-sync.ts` merges target commits with passed checks into open plan branches, and those into the waves still building. State lives in the plan store's event log and in the brainstorm's record logs.
+`plan-standing.ts` judges from the records, and before a start also from the repositories' branches, whether an approved plan waits for others, may start, runs, landed, was cancelled or is stuck; `plan-approval.ts` then creates the plan's stores and declares a wave for each specification that may start, after an architect agent has written the contracts between them if the plan asks for one. When a wave ends, `plan-stage.ts` repeats the approval, which is safe to run again, and once every wave is final and every specification has a merged one, `plan-landing.ts` merges each repository's central branch into its target; a conflict or failing check there becomes a fix wave where possible and otherwise fails the landing. `plan-due.ts` starts waiting plans that became free, after a landing, after a wave's end and on the backend's regular sweep. When a target moved, the shared sync of `central/` brings its checked tip into the plans' branches in a background run and skips one on conflict; `sync-facts.ts` tells that sync which plans are open, found through waves open or written to within the last day, and which commits a plan landed. State lives in each plan store's event log, in the brainstorm's record logs and, for the architect's turns, in a log per plan store in the factory home.
 
 ## Boundaries
 
-- May import base, pool, agents, task and wave; those must not import it, except runner entries
-- The architect, landing and wave-end steps get what they need from the tiers above (pi, actions, reports) passed in by their callers
+- May import base, central, pool, agents, task and wave; code of the tiers above (stats, views, actions, pi) is passed in by the callers of the architect, landing and wave-end steps
+- The architect, landing and wave-end files must not import pi or actions themselves; the architect's background runner is where the pi check is handed in
 
 ## Where to change
 
-- Change what refuses a plan's start, or when a plan counts as waiting, stuck or landed: `packages/agent-factory/src/plan/plan-standing.ts`, `packages/agent-factory/src/plan/plan-startable.ts`
+- Change what refuses a plan's start, or when a plan counts as waiting, stuck or landed: `packages/agent-factory/src/plan/plan-standing.ts`, `packages/agent-factory/src/plan/plan-startable.ts`, `packages/agent-factory/src/plan/plan-store.ts`
 - Change when a specification's wave may start: `packages/agent-factory/src/plan/plan-approval.ts`
 - Add or change a field of ideas, questions, decisions, plans or specifications: `packages/agent-factory/src/plan/brainstorm.ts`
-- Change how a source branch is merged into a plan or wave branch, or the goal text a wave gets from its specification: `packages/agent-factory/src/plan/plan-approval.ts`, `packages/agent-factory/src/plan/plan-store.ts`, `packages/agent-factory/src/plan/target-sync.ts`
-- Change what counts as a green target commit or as a change that affects running work: `packages/agent-factory/src/plan/sync-facts.ts`
+- Change the goal text a wave gets from its specification: `packages/agent-factory/src/plan/plan-approval.ts`, `packages/agent-factory/src/plan/plan-store.ts`
+- Change which plans follow their target, or which commits count as a plan's landing: `packages/agent-factory/src/plan/sync-facts.ts`
 - Change what happens to minor review findings after a wave merges: `packages/agent-factory/src/plan/plan-points.ts`
 
 ## Parent
@@ -43,9 +43,9 @@ An approved plan starts once every plan it is linked to has landed. `plan-standi
 | [`plan-standing.ts`](plan/plan-standing.ts.md)       | Decides where each plan stands: draft, waiting, ready, running, landed, cancelled or stuck, and why |
 | [`plan-startable.ts`](plan/plan-startable.ts.md)     | Checks whether an approved plan may start, and says why not before anything is created for it |
 | [`plan-state.ts`](plan/plan-state.ts.md)             | Records what happened to a plan (declared, landed, failed to land) and answers its current state. |
-| [`plan-store.ts`](plan/plan-store.ts.md)             | Creates and reads a plan's store, branch and specifications, and merges the target branch into the plan's branch. |
+| [`plan-store.ts`](plan/plan-store.ts.md)             | Creates and reads a plan's store, branch and specifications, and brings the target into the plan's branch on demand. |
 | [`plan-views.ts`](plan/plan-views.ts.md)             | Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost. |
-| [`sync-facts.ts`](plan/sync-facts.ts.md)             | Works out which files of a target's new commits matter to running work, and what to tell the agent about them. |
+| [`sync-facts.ts`](plan/sync-facts.ts.md)             | Tells the shared branch sync what only plan and wave records know: open branches, landed commits, specifications served. |
 | [`target-sync.ts`](plan/target-sync.ts.md)           | Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks. |
 | [`work-graph.ts`](plan/work-graph.ts.md)             | Builds the graph of a brainstorm's plans, waves and tasks: the state of each, what it waits for and its progress |
 

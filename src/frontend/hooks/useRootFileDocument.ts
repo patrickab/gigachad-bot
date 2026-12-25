@@ -1,5 +1,6 @@
 // Load, edit, save and follow one file the backend serves, through a codec for its text.
 // - Saves are chained; any load failure but a tolerated 404 leaves the value null, so a blank never overwrites the file
+// - An edit no save has stored yet is never replaced, also when it was made while a save or a read ran
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
@@ -45,68 +46,84 @@ export function loadFailureOf(error: unknown): FileLoadFailure {
  * Load, edit and save one file the backend serves, as `codec` reads its text.
  *
  * - Saves are chained so an earlier slow write can never resolve after, and clobber, a newer one, and a followed disk change is read behind them, so the echo of an own write is recognised
- * - `dirty` while the value is not the one last loaded or saved
- * - Follows the file: a change of an absolute `path` on disk (by anyone) and a remote change event of a stored key reload the value only when clean
- * - The caller starts the first load, `reload()` in an effect
- * - Any load failure except a tolerated 404 leaves `value` null, so nothing can save a blank document over the stored file
+ * - Follows the file: a change of an absolute `path` on disk (by anyone) and a remote change event of a stored key reload the value unless it holds an unsaved edit
+ * - The caller starts the first load, `reload()` in an effect. One that calls `setValue` is mounted once per path: an edit belongs to the file it was made in
+ * - Any failure of the first load except a tolerated 404 leaves `value` null, so nothing can save a blank document over the stored file
+ * - While `loadError` is set the caller must not save: `value` may be older than what the file holds now
  */
 export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>) {
   const [value, setValueState] = useState<T | null>(null)
   const [loadedPath, setLoadedPath] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<FileLoadFailure | null>(null)
-  const [dirty, setDirtyState] = useState(false)
-  // Mirrors `dirty` synchronously, so a remote change arriving before the next commit still sees an edit.
-  const dirtyRef = useRef(false)
-  const setDirty = useCallback((next: boolean) => {
-    dirtyRef.current = next
-    setDirtyState(next)
-  }, [])
+  // The last `setValue`, null when the shown value came from the file. A ref, so a change arriving before the next commit still sees it.
+  const editRef = useRef<{ value: T } | null>(null)
   const savedRef = useRef<{ value: T | null; text: string }>({ value: null, text: "" })
   // The file's text as last read or written, which a codec may have normalized in `savedRef`.
   const diskTextRef = useRef<string | null>(null)
 
+  const hasUnsavedEdit = useCallback(() => editRef.current !== null && editRef.current.value !== savedRef.current.value, [])
+  const showStored = useCallback((stored: T | null) => {
+    editRef.current = null
+    setValueState(stored)
+  }, [])
+
   const apply = useCallback((text: string) => {
     const loaded = codec.parse(text)
     setLoadError(null)
-    setValueState(loaded)
+    showStored(loaded)
     setLoadedPath(path)
     savedRef.current = { value: loaded, text: codec.serialize(loaded) }
     diskTextRef.current = text
-  }, [path, codec])
+  }, [path, codec, showStored])
 
-  const reload = useCallback(() => {
-    // After the change feed holds its head, so a change racing this read still arrives as an event.
-    return syncCursorReady().then(() => loadFileViewerText(path)).then(apply).catch((error: unknown) => {
+  const reload = useCallback(async () => {
+    try {
+      // After the change feed holds its head, so a change racing this read still arrives as an event.
+      await syncCursorReady()
+      const text = await loadFileViewerText(path)
+      if (!hasUnsavedEdit()) apply(text)
+    } catch (error) {
+      if (hasUnsavedEdit()) return
       const failure = loadFailureOf(error)
       if (failure === "missing" && blankWhenMissing) apply("")
       else setLoadError(failure)
-    })
-  }, [path, blankWhenMissing, apply])
+    }
+  }, [path, blankWhenMissing, apply, hasUnsavedEdit])
 
   const setValue = useCallback((next: T) => {
+    editRef.current = { value: next }
     setValueState(next)
-    setDirty(next !== savedRef.current.value)
-  }, [setDirty])
-
-  // Stored keys follow their change events (`resource_key` may be a path suffix), absolute paths follow the disk below.
-  const reloadOnRemoteChange = useEffectEvent((event: ChangeEvent) => {
-    if (dirtyRef.current || isDiskPath(path) || event.resource_kind !== "document") return
-    if (event.resource_key !== path && !path.endsWith(`/${event.resource_key}`)) return
-    reload()
-  })
-  useEffect(() => subscribeToChanges((event) => reloadOnRemoteChange(event)), [])
+  }, [])
 
   // Saves and followed reads run one at a time: a read after a write sees the text that write recorded, so its echo is ignored.
   const saveChain = useRef(Promise.resolve())
 
+  // Stored keys follow their change events (`resource_key` may be a path suffix), absolute paths follow the disk below.
+  const reloadOnRemoteChange = useEffectEvent((event: ChangeEvent) => {
+    if (isDiskPath(path) || event.resource_kind !== "document") return
+    if (event.resource_key !== path && !path.endsWith(`/${event.resource_key}`)) return
+    saveChain.current = saveChain.current.then(reload)
+  })
+  useEffect(() => subscribeToChanges((event) => reloadOnRemoteChange(event)), [])
+
   // A read still running when the path changes must not land on the new document.
   const pathRef = useRef(path)
   useEffect(() => { pathRef.current = path }, [path])
+  const applyFollowed = (text: string) => {
+    try {
+      apply(text)
+    } catch {
+      // An editor that merges disk changes itself goes on without this one; any other would save its older value over it
+      if (onFollowed) return
+      diskTextRef.current = text
+      setLoadError("failed")
+    }
+  }
   useFollowFiles(isDiskPath(path) ? [path] : [], (changed) => {
     saveChain.current = saveChain.current.then(() => loadFileViewerText(changed)).then((text) => {
       if (changed !== pathRef.current || text === diskTextRef.current) return
       onFollowed?.(text, changed, savedRef.current.value)
-      if (!dirtyRef.current) apply(text)
+      if (!hasUnsavedEdit()) applyFollowed(text)
     }).catch(() => {})
   })
 
@@ -114,18 +131,17 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
     await write(text)
     savedRef.current = { value: next, text }
     diskTextRef.current = text
-    setDirty(false)
     if (readBackAfterSave) {
       const stored = await loadFileViewerText(path).catch(() => text)
       if (stored !== text) {
         const parsed = codec.parse(stored)
-        setValueState(parsed)
+        if (!hasUnsavedEdit()) showStored(parsed)
         savedRef.current = { value: parsed, text: stored }
         diskTextRef.current = stored
       }
     }
     onSaved?.(text)
-  }, [write, path, codec, readBackAfterSave, onSaved, setDirty])
+  }, [write, path, codec, readBackAfterSave, onSaved, hasUnsavedEdit, showStored])
 
   /** The value as last loaded or saved, null before the first load. */
   const saved = useCallback(() => savedRef.current.value, [])
@@ -149,12 +165,13 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
   }, [codec, persistFrom])
 
 
-  /** Neovim owns the text while it runs: persist `text`, then show and return what was stored. */
+  /** Neovim owns the text while it runs: persist `text`, then show what was stored, unless `setValue` ran meanwhile, and return it. */
   const saveFromNeovim = useCallback(async (text: string) => {
+    editRef.current = null
     await persist(codec.parse(text))
-    setValueState(savedRef.current.value)
+    if (!hasUnsavedEdit()) showStored(savedRef.current.value)
     return savedRef.current.text
-  }, [codec, persist])
+  }, [codec, persist, hasUnsavedEdit, showStored])
 
-  return { value, loadedPath, loadError, dirty, reload, setValue, persist, persistFrom, saved, saveFromNeovim }
+  return { value, loadedPath, loadError, reload, setValue, persist, persistFrom, saved, saveFromNeovim }
 }

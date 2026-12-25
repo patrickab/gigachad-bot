@@ -7,10 +7,10 @@ Provides:
 
 Invariants:
 - The undo check must come before the redo check: redo also matches the physical Y key, which is labelled Z on QWERTZ keyboards
+- Presses inside inputs, textareas and contenteditable elements stay with that field
 
 Facts:
-- Presses inside text fields are taken over too unless the caller asks to skip editable targets
-- The listener is on the window, so several enabled users at once all react
+- The listener is on the window, so several enabled users at once all react unless each passes a check that accepts only its own event targets
 
 ## Directory
 

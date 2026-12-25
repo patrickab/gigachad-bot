@@ -46,15 +46,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`sendToThread`](#interface-sendToThread) | function | ×6 | ×7 |  | `src/frontend/lib/client/api/threads.ts:123-125` |
 | [`fetchThreadItems`](#interface-fetchThreadItems) | function | ×5 | ×5 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:80-84` |
-| [`sendToThread`](#interface-sendToThread) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/threads.ts:123-125` |
 | [`archiveThread`](#interface-archiveThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:148-150` |
 | [`fetchThreadHistory`](#interface-fetchThreadHistory) | function | ×3 | ×3 | An imported thread's history before the import, read from its original file (contract imported-threads). | `src/frontend/lib/client/api/threads.ts:117-121` |
 | [`ThreadListFilter`](#interface-ThreadListFilter) | interface | ×2 | ×5 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
 | [`deleteThread`](#interface-deleteThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:152-154` |
 | [`fetchLegacySessionItems`](#interface-fetchLegacySessionItems) | function | ×2 | ×2 | The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). | `src/frontend/lib/client/api/threads.ts:110-114` |
+| [`fetchThreadBranches`](#interface-fetchThreadBranches) | function | ×2 | ×4 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:58-60` |
+| [`fetchThreadDefaults`](#interface-fetchThreadDefaults) | function | ×2 | ×3 | The harness, model and thinking a new coding thread in `cwd` starts on when created without a model. | `src/frontend/lib/client/api/threads.ts:53-55` |
 | [`interruptThread`](#interface-interruptThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:136-138` |
 | [`pinThread`](#interface-pinThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:144-146` |
+| [`reportWidgetError`](#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent, with the next message. | `src/frontend/lib/client/api/threads.ts:295-298` |
 | [`searchThreads`](#interface-searchThreads) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:71-73` |
 | [`LegacySessionItems`](#interface-LegacySessionItems) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:86-90` |
 | [`NewThread`](#interface-NewThread) | type | ×1 | ×1 | A new thread; `role` names a role file, absent for a plain coding thread. | `src/frontend/lib/client/api/threads.ts:23` |
@@ -66,12 +69,10 @@ Facts:
 | [`fetchSideQuestions`](#interface-fetchSideQuestions) | function | ×1 | ×1 | The thread's side-question forks, oldest first. | `src/frontend/lib/client/api/threads.ts:240-243` |
 | [`fetchSkills`](#interface-fetchSkills) | function | ×1 | ×1 | The user's skill library; it belongs to no thread. | `src/frontend/lib/client/api/threads.ts:163-165` |
 | [`fetchThread`](#interface-fetchThread) | function | ×1 | ×2 |  | `src/frontend/lib/client/api/threads.ts:75-77` |
-| [`fetchThreadBranches`](#interface-fetchThreadBranches) | function | ×1 | ×2 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:58-60` |
 | [`fetchThreadCheckpoints`](#interface-fetchThreadCheckpoints) | function | ×1 | ×1 | The turns the thread can return to, one checkpoint per completed turn, oldest first. | `src/frontend/lib/client/api/threads.ts:176-178` |
 | [`fetchThreadCommands`](#interface-fetchThreadCommands) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:156-160` |
 | [`fetchThreadContextBreakdown`](#interface-fetchThreadContextBreakdown) | function | ×1 | ×1 | Where the thread's context tokens go; 409 when the harness cannot tell. | `src/frontend/lib/client/api/threads.ts:215-217` |
 | [`fetchThreadContextUsage`](#interface-fetchThreadContextUsage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:256-259` |
-| [`fetchThreadDefaults`](#interface-fetchThreadDefaults) | function | ×1 | ×1 | The harness, model and thinking a new coding thread in `cwd` starts on when created without a model. | `src/frontend/lib/client/api/threads.ts:53-55` |
 | [`fetchThreadPending`](#interface-fetchThreadPending) | function | ×1 | ×1 | The messages waiting for delivery, oldest first; 409 when the harness has neither steer nor queue. | `src/frontend/lib/client/api/threads.ts:199-201` |
 | [`fetchThreadSecrets`](#interface-fetchThreadSecrets) | function | ×1 | ×1 | The thread's open secret requests, oldest first. | `src/frontend/lib/client/api/threads.ts:262-266` |
 | [`fetchThreadToolStatus`](#interface-fetchThreadToolStatus) | function | ×1 | ×1 | The tool-server status lines set now on the thread. | `src/frontend/lib/client/api/threads.ts:220-225` |
@@ -84,7 +85,6 @@ Facts:
 | [`postThread`](#interface-postThread) | function | ×1 | ×1 | Start a thread, registered to the current user. | `src/frontend/lib/client/api/threads.ts:67-69` |
 | [`putThreadModel`](#interface-putThreadModel) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:140-142` |
 | [`removeThreadTurn`](#interface-removeThreadTurn) | function | ×1 | ×1 | Remove `turn` and every later turn; answers them, oldest first. The engine emits no item removal, so after a non-dry… | `src/frontend/lib/client/api/threads.ts:191-196` |
-| [`reportWidgetError`](#interface-reportWidgetError) | function | ×1 | ×1 | Hand a script error of a shown widget to the thread's agent, with the next message. | `src/frontend/lib/client/api/threads.ts:295-298` |
 | [`runThreadCommand`](#interface-runThreadCommand) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:167-169` |
 | [`runThreadShell`](#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next… | `src/frontend/lib/client/api/threads.ts:131-134` |
 | [`steerThreadMessage`](#interface-steerThreadMessage) | function | ×1 | ×1 | Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`. | `src/frontend/lib/client/api/threads.ts:210-212` |
@@ -92,6 +92,14 @@ Facts:
 | [`threadImageUrl`](#interface-threadImageUrl) | function | ×1 | ×1 | URL of an image a transcript item refers to, usable as an `&lt;img>` src; the backend serves it as the ref's type. | `src/frontend/lib/client/api/threads.ts:43-46` |
 | [`ThreadShellRun`](#interface-ThreadShellRun) | type | ×0 | ×0 | A finished `!`/`!!` command; `exitCode` is null when it was killed for its timeout. | `src/frontend/lib/client/api/threads.ts:128` |
 | [`withImagesOnApiBase`](#interface-withImagesOnApiBase) | function | ×0 | ×0 | Items with their image URLs on `getApiBase()`: the backend answers bare `/api/...` paths, the desktop app's origin… | `src/frontend/lib/client/api/threads.ts:99-107` |
+
+<a id="interface-sendToThread"></a>
+
+**`sendToThread`** · `src/frontend/lib/client/api/threads.ts:123-125` · function · ×6 files · ×7 uses
+
+```ts
+export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void>
+```
 
 <a id="interface-fetchThreadItems"></a>
 
@@ -102,14 +110,6 @@ export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal)
 ```
 
 The whole persisted transcript, oldest first.
-
-<a id="interface-sendToThread"></a>
-
-**`sendToThread`** · `src/frontend/lib/client/api/threads.ts:123-125` · function · ×4 files · ×5 uses
-
-```ts
-export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void>
-```
 
 <a id="interface-archiveThread"></a>
 
@@ -155,6 +155,26 @@ export async function fetchLegacySessionItems(sessionId: string, signal?: AbortS
 
 The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript).
 
+<a id="interface-fetchThreadBranches"></a>
+
+**`fetchThreadBranches`** · `src/frontend/lib/client/api/threads.ts:58-60` · function · ×2 files · ×4 uses
+
+```ts
+export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<ThreadBranches | null>
+```
+
+The branches a new thread in `cwd` can start from; null when it gets no workspace of its own.
+
+<a id="interface-fetchThreadDefaults"></a>
+
+**`fetchThreadDefaults`** · `src/frontend/lib/client/api/threads.ts:53-55` · function · ×2 files · ×3 uses
+
+```ts
+export function fetchThreadDefaults(cwd: string, signal?: AbortSignal): Promise<ThreadDefaults>
+```
+
+The harness, model and thinking a new coding thread in `cwd` starts on when created without a model.
+
 <a id="interface-interruptThread"></a>
 
 **`interruptThread`** · `src/frontend/lib/client/api/threads.ts:136-138` · function · ×2 files · ×2 uses
@@ -170,6 +190,16 @@ export function interruptThread(threadId: ThreadId): Promise<void>
 ```ts
 export function pinThread(threadId: ThreadId, pinned: boolean): Promise<void>
 ```
+
+<a id="interface-reportWidgetError"></a>
+
+**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:295-298` · function · ×2 files · ×2 uses
+
+```ts
+export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void>
+```
+
+Hand a script error of a shown widget to the thread's agent, with the next message.
 
 <a id="interface-searchThreads"></a>
 
@@ -267,16 +297,6 @@ The user's skill library; it belongs to no thread.
 export function fetchThread(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary>
 ```
 
-<a id="interface-fetchThreadBranches"></a>
-
-**`fetchThreadBranches`** · `src/frontend/lib/client/api/threads.ts:58-60` · function · ×1 files · ×2 uses
-
-```ts
-export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<ThreadBranches | null>
-```
-
-The branches a new thread in `cwd` can start from; null when it gets no workspace of its own.
-
 <a id="interface-fetchThreadCheckpoints"></a>
 
 **`fetchThreadCheckpoints`** · `src/frontend/lib/client/api/threads.ts:176-178` · function · ×1 files · ×1 uses
@@ -312,16 +332,6 @@ Where the thread's context tokens go; 409 when the harness cannot tell.
 ```ts
 export async function fetchThreadContextUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ContextUsage>
 ```
-
-<a id="interface-fetchThreadDefaults"></a>
-
-**`fetchThreadDefaults`** · `src/frontend/lib/client/api/threads.ts:53-55` · function · ×1 files · ×1 uses
-
-```ts
-export function fetchThreadDefaults(cwd: string, signal?: AbortSignal): Promise<ThreadDefaults>
-```
-
-The harness, model and thinking a new coding thread in `cwd` starts on when created without a model.
 
 <a id="interface-fetchThreadPending"></a>
 
@@ -441,16 +451,6 @@ export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { dryRu
 
 Remove `turn` and every later turn; answers them, oldest first. The engine emits no item removal, so after a
 non-dry run the caller re-reads the items. 409 while a turn runs.
-
-<a id="interface-reportWidgetError"></a>
-
-**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:295-298` · function · ×1 files · ×1 uses
-
-```ts
-export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void>
-```
-
-Hand a script error of a shown widget to the thread's agent, with the next message.
 
 <a id="interface-runThreadCommand"></a>
 

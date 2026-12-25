@@ -127,6 +127,7 @@ Facts:
 - [`packages/agent-factory/src/task/commitmsg.ts`](../task/commitmsg.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
+- [`packages/agent-factory/src/task/merge-batch.ts`](../task/merge-batch.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
 - [`packages/agent-factory/src/task/output-limits.ts`](../task/output-limits.ts.md)
@@ -197,9 +198,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×90 | ×316 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×68 | ×149 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`errorText`](#interface-errorText) | function | ×69 | ×151 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×39 | ×180 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:116-118` |
-| [`writeAtomic`](#interface-writeAtomic) | re-export | ×28 | ×34 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`writeAtomic`](#interface-writeAtomic) | re-export | ×29 | ×35 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×27 | ×57 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×22 | ×61 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×17 | ×32 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:98-100` |
@@ -241,7 +242,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×68 files · ×149 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×69 files · ×151 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -259,7 +260,7 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×28 files · ×34 uses
+**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×29 files · ×35 uses
 
 <a id="interface-ifMissing"></a>
 

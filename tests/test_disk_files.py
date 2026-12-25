@@ -1,4 +1,8 @@
-"""Tests of creating and naming files on disk inside the mounts."""
+"""Tests of creating, overwriting and naming files on disk inside the mounts."""
+
+from contextlib import contextmanager
+import resource
+import stat
 
 import pytest
 
@@ -31,6 +35,55 @@ def test_creating_is_exclusive_and_records_one_change_keyed_by_the_resolved_path
         {"kind": "document", "key": str(created), "operation": "write"},
         {"kind": "document", "key": str(image), "operation": "write"},
     ]
+
+
+@contextmanager
+def full_disk(free_bytes: int):
+    """Let every file write of this process fail once the file holds *free_bytes*."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (free_bytes, hard))
+    try:
+        yield
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, (soft, hard))
+
+
+def test_a_write_that_fails_halfway_leaves_the_old_file_whole_and_records_nothing(vault):
+    scope = RecordingScope()
+    note = vault / "note.md"
+    note.write_text("old")
+
+    with full_disk(free_bytes=1024), pytest.raises(OSError, match="File too large"):
+        DiskFiles(mounted_roots(vault), scope).write(str(note), "new" * 100_000)
+
+    assert note.read_text() == "old"
+    assert [path.name for path in vault.iterdir()] == ["note.md"]
+    assert scope.changes == []
+
+
+def test_a_write_keeps_the_mode_and_a_symlink(vault):
+    script = vault / "script.sh"
+    script.write_text("old")
+    script.chmod(0o750)
+    link = vault / "link.sh"
+    link.symlink_to(script)
+
+    DiskFiles(mounted_roots(vault), RecordingScope()).write(str(link), "new")
+
+    assert link.is_symlink() and link.resolve() == script
+    assert script.read_text() == "new"
+    assert stat.S_IMODE(script.stat().st_mode) == 0o750
+
+
+def test_a_write_protected_file_is_refused(vault):
+    note = vault / "note.md"
+    note.write_text("old")
+    note.chmod(0o444)
+
+    with pytest.raises(PermissionError):
+        DiskFiles(mounted_roots(vault), RecordingScope()).write(str(note), "new")
+
+    assert note.read_text() == "old"
 
 
 def test_creating_outside_the_roots_raises_and_leaves_no_file_or_change(tmp_path, vault):

@@ -11,21 +11,23 @@ Consumes:
 
 Provides:
 - One observable state per thread, shared by all its views
-- A re-read on request, which a caller needs after a rewind because the engine announces no removed items
+- A re-read on request, which a caller needs after a rewind because the engine announces no removed items; it resolves after its first attempt, also when that failed
 - A revision that counts loads and ended turns, on which derived reads such as the context breakdown are read again
 - The thread's usage sums are told of each ended turn, each later load and each reconnect
 
 Invariants:
-- Events that arrive during a reload are held and applied after it, so none is lost or doubled
+- Events that arrive during a reload, or while a failed one waits for its retry, are held and applied after it, so none is lost or doubled
 - Each kind of read has a generation counter, and an outdated answer is dropped
 - An ended turn is counted into the usage sums when it arrives, not with its batch, so it is never added to sums read after it
+- A waiting retry ends with a newer reload and with the last release, so no timer outlives the holders
 
 State:
 - A module-level registry of threads; entries stay registered after release, with their state reset
 
 Facts:
 - An open dialog is neither read nor kept by a reload: only a dialog event sets it again
-- After a failed reload the thread stays unloaded and holds its events until another reload succeeds
+- A reload that failed with a 5xx or without a connection is tried again after 0.5 s, doubled per failure up to 15 s; after a 4xx the thread stays unloaded until another reload succeeds
+- A failed read of UI parts or tool status does not fail the reload: it only sets `error` and is not retried by itself
 - A summary read clears `error` only after a socket error; the error of any other failed read stays until a reload succeeds
 - Events are applied in one batch per display frame, so a burst of deltas renders once
 - 409 from checkpoints or pending messages means the harness lacks them and reads as none; a failed context-usage read is ignored
@@ -61,7 +63,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×17 | ×39 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
+| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×18 | ×44 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
 | [`liveThread`](#interface-liveThread) | function | ×10 | ×11 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:84-91` |
 | [`LiveNotice`](#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:45-50` |
 | [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:65-71` |
@@ -71,7 +73,7 @@ Facts:
 
 <a id="interface-LiveThreadState"></a>
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×17 files · ×39 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×18 files · ×44 uses
 
 ```ts
 export interface LiveThreadState

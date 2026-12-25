@@ -4,7 +4,7 @@ The desktop app's shell: starts the app and joins sidebar, tabs, chats and edito
 
 The features (chat, canvas, documents, agent sessions, factory and others) are built elsewhere. This is where they are put together: what is shared by the whole app, what belongs to one tab, and which view a tab shows.
 
-`AppEntry.tsx` first decides whether the app may start: a desktop app without a server address asks for one, and no request is sent before that. `App.tsx` then loads the shared data, and `AppShell.tsx` holds the tabs and turns every request to open something, from the sidebar, a picker, a link or a notification, into a tab switch, a new tab or a change of the current tab. Inside a tab, `TabContent.tsx` runs the chat through `useTabChat.ts` and hands it to `WorkspaceSurface.tsx`, which picks the view and top bar for the open item. The chat keeps running while its tab shows something else, and messages stay in the tab so that a streamed reply does not redraw the rest of the app.
+`AppEntry.tsx` first decides whether the app may start: a desktop app without a server address asks for one, and no request is sent before that. `App.tsx` then mounts the providers that load the shared data, and `AppShell.tsx` connects the tabs, which the navigation feature's tab manager holds, with the rest: through it a request to open something from the sidebar, a picker, a link or a notification becomes a tab switch, a new tab or a change of the current tab. Some requests do not pass it: the tab picker switches tabs itself, a view can change what its own tab shows, and a file picked in an empty chat can open on top of the tab. Inside a tab, `TabContent.tsx` runs the chat through `useTabChat.ts` and hands it to `WorkspaceSurface.tsx`, which picks the view and top bar for the open item. The chat keeps running while its tab shows something else, and messages stay in the tab so that a streamed reply does not redraw the rest of the app.
 
 ## Boundaries
 
@@ -14,8 +14,8 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 
 ## Where to change
 
-- Let a tab show a new kind of item: `src/frontend/app/_components/AppShell.tsx`, `src/frontend/app/_components/WorkspaceSurface.tsx`
-- Change which tab opens when a project, chat or file is chosen: `src/frontend/app/_components/AppShell.tsx`
+- Let a tab show a new kind of item: `src/frontend/app/_components/WorkspaceSurface.tsx`
+- Change which tab opens when a project is chosen: `src/frontend/app/_components/AppShell.tsx`
 - Add a dialog or picker that stays open over every tab: `src/frontend/app/_components/AppChrome.tsx`
 - Change how a new chat starts an agent session in a folder: `src/frontend/app/_components/TabContent.tsx`
 - Change a chat's shortcuts, saving or loading: `src/frontend/app/_components/useTabChat.ts`

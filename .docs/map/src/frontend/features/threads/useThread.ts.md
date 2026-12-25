@@ -38,9 +38,10 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/app/m/thread/page.tsx`](../../app/m/thread/page.tsx.md)
+- [`src/frontend/features/mobile/thread/ShownView.tsx`](../mobile/thread/ShownView.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](../mobile/thread/ThreadConversation.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadRequests.tsx`](../mobile/thread/ThreadRequests.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../mobile/thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/mobile/thread/TranscriptList.tsx`](../mobile/thread/TranscriptList.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
@@ -49,11 +50,11 @@ Facts:
 - [`src/frontend/features/pi/searchFocus.ts`](../pi/searchFocus.ts.md)
 - [`src/frontend/features/pi/useThreadBrowser.tsx`](../pi/useThreadBrowser.tsx.md)
 - [`src/frontend/features/pi/useThreadContextBreakdown.ts`](../pi/useThreadContextBreakdown.ts.md)
-- [`src/frontend/features/pi/useThreadFactory.tsx`](../pi/useThreadFactory.tsx.md)
 - [`src/frontend/features/pi/useThreadRoster.tsx`](../pi/useThreadRoster.tsx.md)
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../pi/useThreadSideQuestion.tsx.md)
 - [`src/frontend/features/pi/useThreadSubagents.ts`](../pi/useThreadSubagents.ts.md)
 - [`src/frontend/features/pi/useThreadTurnActions.ts`](../pi/useThreadTurnActions.ts.md)
+- [`src/frontend/features/pi/useThreadWork.ts`](../pi/useThreadWork.ts.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/threads/PendingMessages.tsx`](PendingMessages.tsx.md)
 
@@ -61,7 +62,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](#interface-useThreadSelector) | function | ×17 | ×38 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:94-99` |
+| [`useThreadSelector`](#interface-useThreadSelector) | function | ×18 | ×44 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:94-99` |
 | [`useThreadActions`](#interface-useThreadActions) | function | ×6 | ×6 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:102-105` |
 | [`useThreadCapabilities`](#interface-useThreadCapabilities) | function | ×2 | ×2 | The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read. | `src/frontend/features/threads/useThread.ts:111-118` |
 | [`ThreadActions`](#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:17-37` |
@@ -69,7 +70,7 @@ Facts:
 
 <a id="interface-useThreadSelector"></a>
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:94-99` · function · ×17 files · ×38 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:94-99` · function · ×18 files · ×44 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T

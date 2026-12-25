@@ -22,5 +22,3 @@ The address names the agent session by its id, and the page takes its title from
 
 - [`src/frontend/features/mobile/`](../../features/mobile.md)
 - [`src/frontend/features/mobile/thread/`](../../features/mobile/thread.md)
-- [`src/frontend/features/threads/`](../../features/threads.md)
-- [`src/frontend/lib/client/`](../../lib/client.md)

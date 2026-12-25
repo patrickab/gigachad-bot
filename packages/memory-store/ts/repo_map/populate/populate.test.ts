@@ -399,6 +399,18 @@ describe("repo-map populate", () => {
     expect(result.stderr).toContain("no git repository");
   }, TEST_TIMEOUT_MS);
 
+  test("a known repository whose folder is gone is refused before any scout starts", async () => {
+    const { store: name } = await resolveStore(repositoryDir);
+    rmSync(repositoryDir, { recursive: true, force: true });
+
+    const result = await runCli([name]);
+
+    expect(result.exitCode).toBe(EXIT_USAGE);
+    expect(result.stderr).toContain(`${name} is not available at ${repositoryDir}`);
+    expect(factoryCalls).toEqual([]);
+    expect(readdirSync(systemTempDirectory)).toEqual([]);
+  }, TEST_TIMEOUT_MS);
+
   test("--path limits both passes to the given directory", async () => {
     const result = await runCli([repositoryDir, "--path", "src/"]);
 

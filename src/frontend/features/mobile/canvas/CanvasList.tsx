@@ -4,15 +4,15 @@
 // - Archived projects are left out, as in the desktop sidebar; a project without canvases shows no group
 "use client"
 
-import Link from "next/link"
 import { useEffect } from "react"
-import { ChevronRight, Shapes } from "lucide-react"
+import { Shapes } from "lucide-react"
 import { notesResource, projectDocumentsResource, projectsResource, watchDocumentLists } from "@/lib/client"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { canvasHref } from "../routes"
+import { EmptyNote, LinkRow, SectionHeading } from "../ui"
 
 const CANVAS_EXTENSION = ".canvas"
 
@@ -32,10 +32,11 @@ export function CanvasList() {
   const activeProjects = projects.value?.filter((project) => !project.archived) ?? []
   useEffect(() => watchDocumentLists(), [])
   return (
-    <div className="flex flex-col gap-4 py-3">
+    <div className="flex flex-col py-1">
       <GlobalCanvases />
       {projects.error && <ErrorText className="px-4">{projects.error}</ErrorText>}
       {activeProjects.map((project) => <ProjectCanvases key={project.slug} project={project} />)}
+      <div className="hidden only:block"><EmptyNote>No canvases yet</EmptyNote></div>
     </div>
   )
 }
@@ -59,18 +60,8 @@ function CanvasGroup({ title, documents }: { title: string; documents: ProjectDo
   if (canvases.length === 0) return null
   return (
     <section aria-label={title}>
-      <h2 className="px-4 pb-1 text-xs font-medium uppercase tracking-wide text-ink-faint">{title}</h2>
-      <ul>
-        {canvases.map((canvas) => (
-          <li key={canvas.path}>
-            <Link href={canvasHref(canvas.path)} className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm active:bg-hover">
-              <Shapes className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">{canvasName(canvas.name)}</span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <SectionHeading>{title}</SectionHeading>
+      {canvases.map((canvas) => <LinkRow key={canvas.path} href={canvasHref(canvas.path)} icon={Shapes} label={canvasName(canvas.name)} />)}
     </section>
   )
 }

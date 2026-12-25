@@ -282,6 +282,21 @@ describe("FactorySettingsDialog", () => {
     expect(core.setSettings).toHaveBeenCalledWith(REPO, { ...STORED, fixMinors: true })
   })
 
+  it("neither shows nor writes a legacy models.reviewer", async () => {
+    const legacyModels = { big: "old-model", reviewer: "legacy-reviewer-model" } as Partial<FactoryTierModels>
+    core.getSettings.mockResolvedValue(settings({ ...STORED_WITHOUT_MODELS, models: legacyModels }))
+    const onClose = vi.fn()
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
+    expect(await view.findByLabelText("Reviewer")).toHaveTextContent("Default (big)")
+    expect(document.body).not.toHaveTextContent("legacy-reviewer-model")
+
+    const save = view.getByRole("button", { name: "Save" })
+    await waitFor(() => expect(save).toBeEnabled())
+    fireEvent.click(save)
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(core.setSettings).toHaveBeenCalledWith(REPO, STORED)
+  })
+
   it("keeps Save disabled until the actions are loaded and shows their load failure", async () => {
     let failActions: (cause: Error) => void = () => {}
     api.getFactoryActions.mockReturnValue(new Promise((_, reject) => { failActions = reject }))

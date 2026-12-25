@@ -2,15 +2,15 @@
 
 Shared viewers for content anywhere in the app: markdown, PDFs, untrusted HTML, charts and a small assistant chat.
 
-Chats, documents, canvases, the phone UI and plugins all show the same kinds of content, much of it written by models. These components give each kind one look and behaviour, and keep the hard parts in one place: isolating foreign HTML from the user's session, loading heavy PDF and chart libraries only when needed, and replacing a missing file with a clear notice.
+Chats, documents, canvases, the phone UI and plugins show the same kinds of content, much of it written by models. These components give each kind one look and behaviour, and keep the hard parts in one place: isolating foreign HTML from the user's session, loading heavy PDF and chart libraries only when needed, and replacing a missing file with a clear notice.
 
-Most components work on their own; markdown and PDF are assembled from parts. The markdown component (`LaTeXMarkdown.tsx`) cleans and draws text with the helpers in `markdown/`, and when its host accepts changes it hands back the whole source with each edit applied. The PDF viewer is reached only through `LazyPdfViewer.tsx`. It uses `pdf/` to draw just the pages near the visible area, and loads a rebuilt document hidden until its pages are ready to take over.
+Most components work on their own; markdown and PDF are assembled from parts. The markdown component (`LaTeXMarkdown.tsx`) cleans and draws text with the helpers in `markdown/`, and when its host accepts changes it hands back the whole source with each edit applied. The PDF viewer (`PdfViewer.tsx`), which most surfaces load on demand through `LazyPdfViewer.tsx`, uses `pdf/` to draw just the pages near the visible area. When its host names the document with a stable key, it loads a rebuilt version, which comes under a new address, hidden until the pages near the visible area have drawn or failed to; a rebuilt document that cannot be loaded replaces the shown one with its error. Without that key a new address starts over.
 
 ## Boundaries
 
-- Depends on shared UI, contexts, hooks and libraries, never on `src/frontend/features`, which build on it
-- The PDF viewer and page preview are imported only through `LazyPdfViewer.tsx`; a static import pulls the PDF libraries into the server bundle
-- Untrusted HTML is shown only in `HtmlFrame.tsx`, whose sandbox must never allow same-origin access
+- Depends on shared UI, contexts, hooks, libraries and the chat-ui package, not on `src/frontend/features`, which build on it
+- Code that is not itself loaded on demand imports the PDF viewer and page preview through `LazyPdfViewer.tsx`; a static import pulls the PDF libraries into its server bundle
+- An HTML document from an agent or a plugin that the app shows from its text goes through `HtmlFrame.tsx`, whose sandbox must not allow same-origin access; raw HTML inside markdown is sanitized instead
 
 ## Where to change
 
@@ -18,6 +18,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 - Change PDF scrolling, zooming or the swap to a rebuilt file: `src/frontend/components/content/PdfViewer.tsx`, `src/frontend/components/content/pdf`
 - Change what agent-written or plugin HTML may do or load: `src/frontend/components/content/HtmlFrame.tsx`
 - Change which chart styles a model may override: `src/frontend/components/content/plotTheme.ts`
+- Change how fast streamed text appears in the small assistants: `src/frontend/components/content/AssistantChat.tsx`
 
 ## Parent
 
@@ -50,6 +51,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 ## Imported by
 
+- [`src/frontend/components/ui/composerEditor/`](ui/composerEditor.md)
 - [`src/frontend/features/chat/`](../features/chat.md)
 - [`src/frontend/features/chat/messages/`](../features/chat/messages.md)
 - [`src/frontend/features/chat/preview/`](../features/chat/preview.md)
@@ -61,6 +63,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 - [`src/frontend/features/latex/`](../features/latex.md)
 - [`src/frontend/features/latex/present/`](../features/latex/present.md)
 - [`src/frontend/features/mobile/canvas/`](../features/mobile/canvas.md)
+- [`src/frontend/features/mobile/factory/`](../features/mobile/factory.md)
 - [`src/frontend/features/mobile/files/`](../features/mobile/files.md)
 - [`src/frontend/features/mobile/thread/`](../features/mobile/thread.md)
 - [`src/frontend/features/notebook/`](../features/notebook.md)
@@ -72,13 +75,13 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×37 | ×60 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
+| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×39 | ×63 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
 | [`FileLinks`](content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×19 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
 | [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×6 | ×7 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:83-219` |
 | [`FileImage`](content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
+| [`HtmlFrame`](content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
 | [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
 | [`PdfDocument`](content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
-| [`HtmlFrame`](content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×3 | ×3 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
 | [`MissingFile`](content/MissingFile.tsx.md#interface-MissingFile) | function | ×3 | ×3 | Says that the file `name` is missing, in place of its content. | `src/frontend/components/content/MissingFile.tsx:16-27` |
 | [`useLoadFailure`](content/MissingFile.tsx.md#interface-useLoadFailure) | function | ×3 | ×3 | Whether loading `source` failed, as reported through `onError`. | `src/frontend/components/content/MissingFile.tsx:35-41` |
 | [`AssistantChat`](content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies.… | `src/frontend/components/content/AssistantChat.tsx:177-235` |
@@ -100,8 +103,9 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`createFlush`](content/AssistantChat.tsx.md#interface-createFlush) | function | ×1 | ×1 | Throttle flushes to one per FLUSH_MS. `final` runs a pending flush at once, without one it does nothing. | `src/frontend/components/content/AssistantChat.tsx:43-59` |
 | [`followAnchorLink`](content/markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
 | [`readPageAspects`](content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
+| [`singleDollarEnd`](content/markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:41-50` |
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:276` · constant · ×37 files · ×60 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:276` · constant · ×39 files · ×63 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -135,6 +139,12 @@ export function FileImage({ src, name, missingClassName, alt = name, ...props }:
 
 An `<img>` that shows `MissingFile` once its source fails to load.
 
+**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:95-136` · function · ×4 files · ×4 uses
+
+```tsx
+export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false, bridge, onScriptError }: HtmlFrameProps)
+```
+
 **`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:10-13` · constant · ×4 files · ×4 uses
 
 ```tsx
@@ -151,12 +161,6 @@ server bundle.
 
 ```ts
 export type PdfDocument
-```
-
-**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:95-136` · function · ×3 files · ×3 uses
-
-```tsx
-export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false, bridge, onScriptError }: HtmlFrameProps)
 ```
 
 **`MissingFile`** · `src/frontend/components/content/MissingFile.tsx:16-27` · function · ×3 files · ×3 uses
@@ -375,3 +379,11 @@ export async function readPageAspects(pdf: PdfDocument, fallback: number): Promi
 ```
 
 Every page's height / width, `fallback` for pages that fail to load.
+
+**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:41-50` · function · ×1 files · ×1 uses
+
+```ts
+export function singleDollarEnd(text: string, open: number): number
+```
+
+Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar.

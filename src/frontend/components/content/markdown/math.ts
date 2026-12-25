@@ -1,6 +1,7 @@
 // Pandoc-style dollar math for the markdown renderer: which `$` open math, `\( \)` delimiters, math inside raw HTML.
 // - `escapeCurrencyDollars` escapes every non-math `$` before remark-math, which would otherwise pair any two dollars
 // - The closing rule is stricter than pandoc: no letter, digit or `_` after it, so `"$HOME" "$PATH"` stays text
+// - `singleDollarEnd` is that rule, also for the message box's live math (components/ui/composerEditor/liveMath.ts)
 
 const CODE_SEGMENT = /(<(code|pre|kbd|samp|script|style)\b[\s\S]*?<\/\2>|<[a-zA-Z\/][^>\n]*>|```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`)/g
 const isWordChar = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}_]/u.test(c)
@@ -37,7 +38,7 @@ function escapeTextDollars(text: string): string {
 }
 
 /** Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. */
-function singleDollarEnd(text: string, open: number): number {
+export function singleDollarEnd(text: string, open: number): number {
   if (isSpace(text[open + 1])) return -1
   for (let j = open + 1; j < text.length; j++) {
     const c = text[j]

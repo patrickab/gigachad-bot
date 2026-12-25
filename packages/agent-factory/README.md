@@ -123,7 +123,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a central branch with
 
 - `open {repo, title, owner?, target?}`: `owner` an opaque handle; `target` (of `targets {repo}`) the default branch, else landings stay local: no push, `after_land`, fix task
 - Synced as above by the Pi extension; `targetMoved`: others moved a branch. `sync`: the host's call at a turn boundary. Markers set state `conflict`. A changed lockfile reinstalls
-- `land`: detached; `gates` repair the worktree; the stored `commitMessage`, else the `committer`'s (`scout` tier) from the diff; one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason`) keeps work and message, state `open`
+- `land`: detached; `gates` repair the worktree; the stored `commitMessage`, else the `committer`'s (`scout` tier) from the diff; one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason`) keeps work and message, state `open`. Uncommitted `protected` paths refuse it; edits made while it lands stay on the branch, told in `lastLand.detail`
 - `land` and `release` answer `busy` and change nothing while a session's turn runs in the worktree, the caller's own included. From `landing` until the folder is freed the Pi extension ends every run that starts there; after a failed landing turns begin again
 - Then `merge_gates` run on the commit (`fullRun`); a failure starts a fix task
 - `review {id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof. An approval holds until the worktree or the target changes: until then no new review starts, whatever the `brief`
@@ -152,6 +152,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `gates` | fast checks (types, lint): after every coder turn of a wave's task and every task's merge |
 | `task_gates` | extra commands at every task's merge, after `gates` |
 | `gates_at_task_merge` | `false`: a wave task's or workspace's merge runs `task_gates` only (default `true`) |
+| `merge_batch` | How many merges waiting for the same target, with the same gates, share one gate run at most (default `1`: each runs its own). A failed batch falls back to a run each |
 | `merge_gates` | every check and suite: once per wave, after its review approved (default: `gates`) |
 | `protected` | globs the coder must not touch (default `.factory/**`) |
 | `push` | push a landed target upstream, on the same landings as `after_land` (default `true`) |
@@ -208,8 +209,13 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
 | `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/` |
+<<<<<<< 8a094338705a2355d0194d73e9825c62fb05e530
 | repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.lock` (an `after_merge` hook), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch); refs `refs/factory/...` |
 | `<repo>/../worktrees/<repo>/` | worktrees of pi-slots (`slot-<n>`) and reading folders (`read-<n>`), gate proofs, plans' central worktrees |
+=======
+| repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.lock` (an `after_merge` hook), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch; `batch.json` in it: what its last batch passed or failed); refs `refs/factory/...` |
+| `<repo>/../worktrees/<repo>/` | worktrees of pi-slots (`slot-<n>`) and reading folders (`read-<n>`), gate proofs, central branches |
+>>>>>>> d5e765b3edb7f91442e48ce3980bcfbe05f3445d
 
 **Machine facts** (`<home>/run-facts/machine/`, written and read only by `src/base/run-facts.ts`):
 - `waves/<wave>.jsonl`, `unscoped.jsonl`: per measured command its use, core booking, CPU, memory and processes; per agent launch readings of the same figures

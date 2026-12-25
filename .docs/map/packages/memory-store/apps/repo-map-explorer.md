@@ -2,7 +2,7 @@
 
 Linux desktop app that shows the repository map explorer of a chosen server in a window of its own.
 
-The explorer, a web page for browsing repository maps, is delivered by a repo-map server; this Tauri app (a Rust program around a web view) contains only the window and a page asking for the server's address.
+The explorer, a web page for browsing repository maps, is delivered by a repo-map server; this Tauri app (a Rust program around a web view) contains only the window, a page asking for the server's address and a zoom script for the pages it shows.
 
 `mise run install` bundles the page and the zoom script into `dist/`, builds the Rust program that embeds them and installs the binary and an AppImage; running it again is the update. At start the bundled page takes the stored address or asks for one, checks that the server is reachable and then gives way to the server's explorer page. Because that page comes from the network, the native program keeps only its own page and the chosen server in the window and grants each app command separately. Address, zoom and window placement are stored as text files in the app's data directory.
 

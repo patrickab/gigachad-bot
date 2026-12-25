@@ -1,0 +1,53 @@
+# `src/frontend/features/mobile/new/NewSession.tsx`
+
+The phone's new-session screen (`/m/new`): begin an agent session, a chat or a factory task from one composer.
+
+## Directory
+
+- [`src/frontend/features/mobile/new/`](../new.md)
+
+## Imports
+
+- [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/features/factory/requestImages.tsx`](../../factory/requestImages.tsx.md)
+- [`src/frontend/features/factory/useFactoryTasks.ts`](../../factory/useFactoryTasks.ts.md)
+- [`src/frontend/features/mobile/MobileComposer.tsx`](../MobileComposer.tsx.md)
+- [`src/frontend/features/mobile/MobileScreen.tsx`](../MobileScreen.tsx.md)
+- [`src/frontend/features/mobile/chat/ChatModelPicker.tsx`](../chat/ChatModelPicker.tsx.md)
+- [`src/frontend/features/mobile/chat/newChat.ts`](../chat/newChat.ts.md)
+- [`src/frontend/features/mobile/composerFiles.ts`](../composerFiles.ts.md)
+- [`src/frontend/features/mobile/drafts.ts`](../drafts.ts.md)
+- [`src/frontend/features/mobile/factory/FactoryHome.tsx`](../factory/FactoryHome.tsx.md)
+- [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
+- [`src/frontend/features/mobile/screenTrail.ts`](../screenTrail.ts.md)
+- [`src/frontend/features/mobile/thread/ThreadModelPicker.tsx`](../thread/ThreadModelPicker.tsx.md)
+- [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
+- [`src/frontend/features/pi/piModels.ts`](../../pi/piModels.ts.md)
+- [`src/frontend/features/pi/usePiSidebar.tsx`](../../pi/usePiSidebar.tsx.md)
+- [`src/frontend/features/threads/threadLists.ts`](../../threads/threadLists.ts.md)
+- [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
+- [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)
+- [`src/frontend/hooks/useResource.ts`](../../../hooks/useResource.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
+- [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
+- [`src/frontend/lib/settings/userSettings.ts`](../../../lib/settings/userSettings.ts.md)
+- [`src/frontend/lib/storage.ts`](../../../lib/storage.ts.md)
+
+## Imported by
+
+- [`src/frontend/app/m/new/page.tsx`](../../../app/m/new/page.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`NewSession`](#interface-NewSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/new/NewSession.tsx:62-83` |
+
+<a id="interface-NewSession"></a>
+
+**`NewSession`** · `src/frontend/features/mobile/new/NewSession.tsx:62-83` · function · ×1 files · ×1 uses
+
+```tsx
+export function NewSession({ kind: firstKind, repo, text }: NewSessionProps)
+```

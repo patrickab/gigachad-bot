@@ -6,10 +6,12 @@ Turns a tab's message list into the turns of the shared conversation column and 
 
 Consumes:
 - The chat's messages, streaming state and callbacks from the tab
+- Whether the saved history is missing, and why its load failed
 - A reveal request naming a chat, a pair and optionally a search match
 
 Provides:
 - The complete chat surface of a tab
+- A failed history load told in the column, with a retry
 - The contract for revealing a pair or a search hit in a chat
 
 Invariants:
@@ -22,8 +24,10 @@ State:
 - Open preview, wide mode and the settled reveal in component state; wide mode is held here because the column remounts per chat
 
 Facts:
+- While the history is missing the composer is disabled and refuses a send
+- While attachments are prepared the composer blocks the send but its editor stays enabled: a disabled editor loses the focus, and every send passes through that state
 - The backend counts hits in the raw answer: a query that matches the `<thought>` tags themselves gets ordinals the rendered text does not have
-- An edit is not possible while a reply streams
+- An edit is not possible while a reply streams or attachments are prepared
 - An edit closes the preview of an attachment whose message it removes
 - A send the caller refuses with `false` leaves the text in the composer and does not scroll
 - A loading history keeps the composer at the bottom, since its empty message list must not show the empty state
@@ -61,7 +65,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ChatReveal`](#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:34-39` |
-| [`ChatRevealHit`](#interface-ChatRevealHit) | interface | ×4 | ×4 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:24-28` |
+| [`ChatRevealHit`](#interface-ChatRevealHit) | interface | ×3 | ×3 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:24-28` |
 | [`ChatContainer`](#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:133-321` |
 | [`ChatContainerProps`](#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:65-98` |
 | [`AttachmentActions`](#interface-AttachmentActions) | interface | ×0 | ×0 | What the chat does with its attachments: composer chips and the previews of message attachments. | `src/frontend/features/chat/ChatContainer.tsx:57-63` |
@@ -79,7 +83,7 @@ With a `hit` it scrolls to the match and paints the query's matches until a reve
 
 <a id="interface-ChatRevealHit"></a>
 
-**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:24-28` · interface · ×4 files · ×4 uses
+**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:24-28` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface ChatRevealHit

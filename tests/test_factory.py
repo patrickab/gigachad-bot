@@ -186,7 +186,7 @@ def _git(repo: Path, *args: str) -> str:
 def _repo_with_merged_task(tmp_path: Path) -> tuple[Path, str]:
     repo = tmp_path / "repo"
     repo.mkdir()
-    _git(repo, "init", "-q")
+    _git(repo, "init", "-q", "-b", "main")
     _git(repo, "config", "user.email", "t@t")
     _git(repo, "config", "user.name", "t")
     (repo / "a.txt").write_text("base\n")
@@ -225,6 +225,130 @@ def test_a_failed_revert_keeps_the_task(client, host, stopped_previews, tmp_path
     assert TASK_ID in host.tasks
     assert (repo / "feature.txt").read_text() == "changed later\n"
     assert _git(repo, "status", "--porcelain") == ""
+
+
+def _check_out_foreign_branch(repo: Path) -> None:
+    _git(repo, "checkout", "-q", "-b", "foreign")
+
+
+def _change_reverted_file(repo: Path) -> None:
+    (repo / "feature.txt").write_text("the owner's work\n")
+
+
+def _stage_unrelated_change(repo: Path) -> None:
+    (repo / "a.txt").write_text("the owner's work\n")
+    _git(repo, "add", "a.txt")
+
+
+def _put_ignored_file_in_the_way(repo: Path) -> None:
+    """The task deleted a file; the owner has an ignored one at its path, which the revert would write over."""
+    _git(repo, "rm", "-q", "a.txt")
+    _git(repo, "commit", "-q", "--amend", "-m", "task")
+    (repo / ".git" / "info" / "exclude").write_text("a.txt\n")
+    (repo / "a.txt").write_text("the owner's work\n")
+
+
+def _commit_other_file(repo: Path) -> None:
+    (repo / "other.txt").write_text("other\n")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "other")
+
+
+def _open_revert(repo: Path) -> None:
+    _commit_other_file(repo)
+    _git(repo, "revert", "--no-commit", "HEAD")
+
+
+def _open_revert_without_changes(repo: Path) -> None:
+    """The owner resolved a revert to no change: nothing staged tells of it, only its state in the git directory."""
+    _open_revert(repo)
+    _git(repo, "checkout", "-q", "HEAD", "--", "other.txt")
+
+
+def _open_merge(repo: Path) -> None:
+    _git(repo, "checkout", "-q", "-b", "side")
+    _commit_other_file(repo)
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "merge", "-q", "--no-ff", "--no-commit", "side")
+
+
+def _open_rebase(repo: Path) -> None:
+    _commit_other_file(repo)
+    _git(repo, "-c", "sequence.editor=sed -i 1ibreak", "rebase", "-q", "-i", "HEAD^")
+
+
+def _repository_state(repo: Path) -> dict[str, bytes]:
+    """HEAD, branch tips, staged content, what an open operation keeps, and every file of the checkout."""
+    git_dir = repo / ".git"
+    operation_files = [path for pattern in ("*_HEAD", "sequencer/*", "rebase-merge/*") for path in git_dir.glob(pattern)]
+    checkout_files = [path for path in repo.rglob("*") if git_dir not in path.parents]
+    files = [git_dir / "HEAD", *operation_files, *checkout_files]
+    refs_and_index = _git(repo, "show-ref") + _git(repo, "ls-files", "--stage")
+    return {str(path): path.read_bytes() for path in files if path.is_file()} | {"refs and index": refs_and_index.encode()}
+
+
+@pytest.mark.parametrize(("occupy_checkout", "reason"), [
+    (_check_out_foreign_branch, "main is not checked out"),
+    (_change_reverted_file, "uncommitted changes"),
+    (_put_ignored_file_in_the_way, "overwrite the ignored file a.txt"),
+    (_stage_unrelated_change, "staged changes"),
+    (_open_revert, "a revert is in progress"),
+    (_open_revert_without_changes, "a revert is in progress"),
+    (_open_merge, "a merge is in progress"),
+    (_open_rebase, "a rebase is in progress"),
+])
+def test_a_checkout_the_revert_cannot_use_keeps_the_task_and_stays_untouched(
+    client, host, stopped_previews, tmp_path, occupy_checkout, reason,
+):
+    repo, _ = _repo_with_merged_task(tmp_path)
+    occupy_checkout(repo)
+    _merged_host(host, repo, _git(repo, "log", "--all", "--grep=^task$", "--format=%H", "-1"))
+    state_before = _repository_state(repo)
+
+    response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
+
+    assert (response.status_code, response.json()["detail"]["code"]) == (409, "refused")
+    assert reason in response.json()["detail"]["message"]
+    assert [action for action, _ in host.calls] == ["tasks.get"]
+    assert stopped_previews == []
+    assert _repository_state(repo) == state_before
+
+
+def test_uncommitted_changes_beside_the_revert_survive_it(client, host, stopped_previews, tmp_path):
+    repo, commit = _repo_with_merged_task(tmp_path)
+    (repo / "a.txt").write_text("the owner's work\n")
+    _merged_host(host, repo, commit)
+
+    response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
+
+    assert response.status_code == 200, response.text
+    assert not (repo / "feature.txt").exists()
+    assert (repo / "a.txt").read_text() == "the owner's work\n"
+
+
+def test_a_revert_opened_while_the_task_is_removed_is_not_aborted(client, host, stopped_previews, tmp_path, monkeypatch):
+    repo, commit = _repo_with_merged_task(tmp_path)
+    _merged_host(host, repo, commit)
+    # The preview stops between the removal and the revert.
+    monkeypatch.setattr(factory_preview, "stop_preview", lambda _task_id: _open_revert(repo))
+
+    response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
+
+    assert (response.status_code, response.json()["detail"]["code"]) == (409, "failed")
+    assert (repo / ".git" / "REVERT_HEAD").exists()
+
+
+def test_a_task_whose_change_is_gone_already_is_removed_without_a_revert(client, host, stopped_previews, tmp_path):
+    repo, commit = _repo_with_merged_task(tmp_path)
+    _git(repo, "rm", "-q", "feature.txt")
+    _git(repo, "commit", "-qm", "drop the feature by hand")
+    _merged_host(host, repo, commit)
+    head = _git(repo, "rev-parse", "HEAD")
+
+    response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
+
+    assert response.status_code == 200, response.text
+    assert _git(repo, "rev-parse", "HEAD") == head
 
 
 def test_a_task_that_merged_nothing_is_removed_without_a_revert(client, host, stopped_previews, tmp_path):

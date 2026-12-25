@@ -21,12 +21,14 @@ _SECRET_SUBDIRECTORIES = frozenset({
     ("share", "keyrings"),
 })
 _SECRET_NAMES = frozenset({
-    ".netrc", ".git-credentials", ".pgpass", ".npmrc", ".pypirc",
+    "secrets.env", ".netrc", ".git-credentials", ".pgpass", ".npmrc", ".pypirc",
     ".bash_history", ".zsh_history", ".psql_history", ".python_history",
 })
 _OMP_SECRET_NAMES = ("agent.db", "models.yml")
-_PI_SECRET_NAMES = frozenset({"auth.json", "auth.json.lock"})
-_GIGACHAD_SECRET_NAMES = frozenset({"env", "genai-host.token"})
+# `web-search.json` holds the search providers' API keys.
+_PI_SECRET_NAMES = frozenset({"auth.json", "auth.json.lock", "web-search.json"})
+# Tokens anywhere below the app's state folder: production's tool server and each preview keep theirs in subfolders.
+_GIGACHAD_TOKEN_NAMES = frozenset({"genai-host.token", "pi-gateway.token", "tool-server.json", "factory-grants.json"})
 
 
 def _is_in_pi_folder(path: Path) -> bool:
@@ -42,7 +44,11 @@ def is_secret_path(path: Path) -> bool:
         return True
     if name in _SECRET_NAMES or name == ".env" or name.startswith(".env."):
         return True
-    if name in _GIGACHAD_SECRET_NAMES and path.parent.name == "gigachad-bot":
+    # `env.<suffix>`: backups the owner keeps beside the environment file
+    is_environment_file = name == "env" or name.startswith("env.")
+    if is_environment_file and path.parent.name == "gigachad-bot":
+        return True
+    if name in _GIGACHAD_TOKEN_NAMES and "gigachad-bot" in path.parts:
         return True
     if name in _PI_SECRET_NAMES and _is_in_pi_folder(path):
         return True

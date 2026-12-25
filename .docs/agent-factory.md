@@ -169,7 +169,9 @@ flowchart LR
   - Output: a passed step is one line, a failed one a summary (at most 50 lines) and the path of its full log
     (`<git common dir>/check-logs/`, last 20 runs and the last 20 with test times). A failed run ends with one `rerun:` command per failed step that
     repeats only what failed. That is all the coder gets back.
-  - Test times: every suite that runs in full leaves the time of each test, its duration, CPU time and load average with
+  - Skipped tests: a `skipped:` line below the step names them, with the reason where the runner knows it, also when
+    `--reuse` repeats an earlier pass.
+  - Test times: every suite but `c4` that runs in full leaves the time of each test, its duration, CPU time and load average with
     its logs. `factory/gates.sh --times [RUN]` prints them slowest first (default: the newest run that has them) and runs
     no test. Compare two runs by CPU time: the duration depends on what else loads the machine.
   - What makes a test expensive, and what to do instead:
@@ -183,7 +185,7 @@ flowchart LR
     ends, also when the factory kills its process group. A daemon a step starts for longer needs a `TMPDIR` of its own.
   - Without Docker or the `postgres` image of `compose.yaml` the Postgres-backed tests skip; nothing is downloaded.
   - Exit 75: missing packages or tools, an empty submodule, a refused machine file, a PostgreSQL container that does not come up. Before failing it waits for `node_modules` still being
-    copied and refills an empty submodule from the main checkout.
+    copied and refills an empty submodule and missing `src/c4/node_modules` from the main checkout.
 - **`factory.yaml` is read from the target's commit**, never from the tree the coder edits. It and `.factory/**` are
   protected: a coder that changes them gets a round to restore them. An invalid file, or an unknown key in it, blocks
   as `infra`.
@@ -251,9 +253,10 @@ Deeper behavior from here on.
   service variables; a backend restart loses a call in flight (`.docs/deployment.md`). Its own parts:
   - a `tasks.start` without `tag` gets the requesting login as its tag (the core would fall back to the host's system
     user), each character the core refuses in a tag replaced by `-`
-  - reverting a done task's `merged` commit on `tasks.remove` (`lib/factory_revert.py`: a dry run first refuses a
-    conflicting revert, or a commit that is not on the checkout's branch: a task of a wave, whose code reached
-    the target only in the wave's one commit; then, once the core removed the task, `git revert` in the repo's
+  - reverting a done task's `merged` commit on `tasks.remove` (`lib/factory_revert.py`: a dry run first refuses
+    when the task's target is not checked out; when the commit is not on it (a task of a wave, whose code reached the
+    target only in the wave's one commit); when a revert, merge or rebase is open; and when the revert conflicts with
+    later commits or uncommitted changes. A task that merged more than once has only its last commit reverted. Then, once the core removed the task, `git revert` in the repo's
     checkout; last, because the revert reloads the dev server)
   - a task's code read by gigachad (`lib/factory_task_code.py`, `GET /api/factory/tasks/{id}/diff`): the landed commit of
     a done task, else the task worktree while it still holds the task's branch, else the branch; nothing is written
@@ -368,6 +371,9 @@ One per target branch, shared by every task's session through ticket files in
    - The target moved anyway (a merge outside the queue): rebase and retry, 3 attempts.
    - The merged branch moved during its gates: neither their pass nor their failure counts. It is gated again within the
      same 3 attempts; when it moved in the last one too, the merge fails.
+   - With `merge_batch` above 1 it runs its gates on itself and the next waiting merges with the same gates, stacked in a
+     borrowed folder. Passed: each still lands itself on its turn and skips its gates while its files are the tested
+     ones. Failed: each tests alone. Only the whole stack is tested, so a merge can land that needs a later one of its batch.
 5. Leave the queue. After a merge that changed a lockfile, `hooks.after_merge` run in the main checkout.
 
 - A ticket whose Pi process ended is dropped by the next reader: a crashed session cannot block the queue.

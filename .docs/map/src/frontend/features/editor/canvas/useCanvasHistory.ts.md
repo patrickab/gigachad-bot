@@ -1,8 +1,8 @@
 # `src/frontend/features/editor/canvas/useCanvasHistory.ts`
 
-Undo and redo for one canvas, built so that undoing spares the edits other people make after the undone step.
+Undo and redo for one canvas, built so that undoing spares the edits other people make during or after the step.
 
-Each local gesture (a stroke, a drag, a text edit) becomes one entry holding the document before and after it. Undo replays only the difference between the two on the live document, so changes made remotely after the gesture stay; those that arrive while a gesture is open can become part of its difference and be undone with it. All local document writes of the editor pass through here.
+Each local gesture (a stroke, a drag, a text edit) becomes one entry holding the document before and after it. Undo replays only the difference between the two on the live document, so changes made remotely after the gesture stay; those that arrive while it is open are moved into its start document and so drop out of the difference. All local document writes of the editor pass through here.
 
 Consumes:
 - The domain's diff and restore functions for canvas documents
@@ -14,6 +14,7 @@ Provides:
 
 Invariants:
 - Writes must go through this hook: it updates the live reference in the same tick, so a second write before the next render builds on the first
+- During a gesture a live document that is not the gesture's latest write counts as changed from outside
 - The document before a gesture must be read outside state updaters, which run after the live reference already holds the change
 
 State:
@@ -21,6 +22,8 @@ State:
 - The open gesture in a ref
 
 Facts:
+- When another client changes the entity a gesture is editing, only the fields it changed enter the start document, so undoing a drag keeps text typed elsewhere
+- An entity changed by another client after the gesture's last write is skipped by undo and redo as a whole
 - A gesture enters the undo stack only with its first write, so a click that changes nothing leaves no empty step
 - A write while no gesture is open is applied without an undo step; window state and titles rely on that
 - Opening a gesture clears the redo stack

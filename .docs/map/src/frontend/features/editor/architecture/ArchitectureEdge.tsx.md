@@ -5,10 +5,12 @@ Draws one connection of the architecture diagram and lets the user bend and labe
 Consumes:
 - Shared edge geometry from a React context the surface fills: card rectangles, attachment points, libavoid routes and the allowed edits
 - The line, its label placement and its pressable width from the shared diagram line
+- Which cards are selected, from React Flow's store
 
 Provides:
 - The context contract through which the surface places connections and permits edits; no `edit` in it means read-only
 - A bend preview during a drag and one saved bend when it ends, if the pointer moved the bend
+- The connections of a selected card are lit
 
 Invariants:
 - A bend is the offset from the midpoint between the card centres along the normal of the line joining them, with or without a route, angled or curved
@@ -19,6 +21,7 @@ State:
 
 Facts:
 - While a connection has no route, a bent one is drawn as an elbow through its bend point that may cross cards
+- Zoomed out, a label is cut to one line: it is drawn larger there, and a second line would reach the card above
 - An arrow key moves the bend only across the connection; one pressed along it changes nothing
 - The label input stops double clicks from bubbling, else selecting a word would restart the edit and drop the draft
 

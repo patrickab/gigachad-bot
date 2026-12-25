@@ -43,14 +43,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SandboxStore`](#interface-SandboxStore) | class | ×2 | ×5 |  | `src/lib/sandbox_store.py:86-173` |
+| [`SandboxStore`](#interface-SandboxStore) | class | ×2 | ×6 |  | `src/lib/sandbox_store.py:86-173` |
 | [`RunRecord`](#interface-RunRecord) | class | ×1 | ×3 |  | `src/lib/sandbox_store.py:41-47` |
 | [`ActivePointer`](#interface-ActivePointer) | class | ×0 | ×0 |  | `src/lib/sandbox_store.py:33-37` |
 | [`manifest_asset_shas`](#interface-manifest_asset_shas) | function | ×0 | ×0 | Return Gigachad-owned asset hashes referenced by a native manifest. | `src/lib/sandbox_store.py:68-77` |
 
 <a id="interface-SandboxStore"></a>
 
-**`SandboxStore`** · `src/lib/sandbox_store.py:86-173` · class · ×2 files · ×5 uses
+**`SandboxStore`** · `src/lib/sandbox_store.py:86-173` · class · ×2 files · ×6 uses
 
 ```python
 class SandboxStore

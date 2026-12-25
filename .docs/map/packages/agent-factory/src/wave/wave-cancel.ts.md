@@ -18,8 +18,7 @@ Facts:
 - The clean-up recognises an undo blocked by a worktree by the words "checked out" in the text from wave-fixes.ts: rewording that text hides the failure
 - A clean-up failure is thrown only after the wave is cancelled and its record kept: the error does not mean the cancel failed
 - A waiting wave that already started is only poked; one still queued gets the reason it can never start recorded
-- The wave's branch stays after a cancel
-- The freeing of a branch from a dead runner's folder is only passed on from `central/fork.ts`, for the declaration of a wave
+- The wave's central branch stays after a cancel
 
 ## Directory
 

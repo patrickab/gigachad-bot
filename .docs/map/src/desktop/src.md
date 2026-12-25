@@ -2,7 +2,7 @@
 
 The native program of the Linux desktop app: one window around the web frontend, with app updates and a dev/prod mode.
 
-The program is a thin shell: the web frontend owns all behaviour and calls the few native commands registered here through its platform module. `main.rs` starts the app and opens its window, and `mode.rs` decides what that window loads. In prod mode this is the frontend shipped with the app; in dev mode it is the page of a server the owner entered, shown only after the server answered with HTML. The choice is kept in `desktop-settings.json` in the app's config directory, and every change to it restarts the app. If the server check fails, an error page leads back to prod; a failed update leaves the running version untouched.
+The program is a thin shell: the web frontend owns the app's behaviour and calls the few native commands registered here through its platform module. `main.rs` starts the app, and `mode.rs` opens its window and decides what that window loads. In prod mode this is the frontend shipped with the app; in dev mode it is the page of a server the owner entered, shown only after the server answered with HTML. The choice is kept in `desktop-settings.json` in the app's config directory, and every change to it restarts the app. If the server check fails, an error page leads back to prod; a failed update leaves the running version untouched.
 
 ## Boundaries
 

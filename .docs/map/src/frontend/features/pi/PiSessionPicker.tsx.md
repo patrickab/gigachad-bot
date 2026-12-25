@@ -13,18 +13,20 @@ Consumes:
 Provides:
 - The session picker panel, which hands the chosen thread to its owner as a tab item
 - A search focus for the picked hit, set before the thread opens
+- The result of an archive, restore or delete, written into the shared list of all sessions before its re-read answers
 
 Invariants:
 - Archived sessions show only at the Archive stop of the project filter; picking one there restores it first
 - Previews are read only for the highlighted row and its neighbours once the highlight rests, and a read is aborted when its row leaves that set
 - Delete acts only on its second press on the same row; any other key disarms it, except Tab and Shift+Tab, which switch the project filter
+- A row is hidden only while its own archive, restore or delete request runs; afterwards the shared list alone decides where it shows
 
 State:
 - Read previews with their row version, in a module-level map that outlives the panel and is never emptied
-- Rows being removed, the armed row, the query and the last action error, per mounted picker
+- Keys of the rows with a running archive, restore or delete, the armed row, the query and the last action error, per mounted picker
 
 Facts:
-- Rows being removed are hidden at once under key plus archived state, so a restored row still shows in its new list unless this mounted picker had archived it before; a failed removal brings the row back
+- The shared list must hold an action's result before its row is unhidden, else the row flashes in its old list until the re-read answers; a failed action brings the row back unchanged
 - A preview read in progress finishes before a newer version is read, else a running thread's preview would never arrive
 - The preview of an open thread is a snapshot per row version, it does not stream
 - A failed preview is not read again until it is retried or its row was left
@@ -42,9 +44,9 @@ Facts:
 - [`src/frontend/components/ui/CommandPicker.tsx`](../../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/SessionCard.tsx`](../../components/ui/SessionCard.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
-- [`src/frontend/features/pi/SessionCard.tsx`](SessionCard.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/searchFocus.ts`](searchFocus.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](usePiSidebar.tsx.md)
@@ -64,11 +66,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:144-269` |
+| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:149-274` |
 
 <a id="interface-PiSessionPicker"></a>
 
-**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:144-269` · function · ×1 files · ×1 uses
+**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:149-274` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void })

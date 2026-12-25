@@ -2,9 +2,9 @@
 
 The web addresses of the phone UI under `/m`: one page per phone screen, installable to the home screen.
 
-The pages only give the phone's screens their addresses; the screens themselves are built in the frontend's mobile feature, `src/frontend/features/mobile`.
+The pages give the phone's screens their addresses, and the page of a single item also reads from its address what to show and answers an address that names nothing with a notice; the screens themselves are built in the frontend's mobile feature, `src/frontend/features/mobile`.
 
-Opening `/m` forwards to the sessions list, the start screen, from which a saved chat or an agent session opens on its own page. Drawing canvases and workbench documents each have a list page that leads to a page for the single item. What a page shows is named in its address, and its back button leads to a list. The shared frame (`layout.tsx`) lets the screens reach under the phone's notch and carries what a phone needs to install the UI as an app.
+Opening `/m` forwards to the sessions list, the start screen, from which a saved chat or an agent session opens on its own page. Drawing canvases and workbench documents each have a list page that leads to a page for the single item. What the page of a single item shows is named in its address, and its back button leads to a list. The shared frame (`layout.tsx`) lets the screens reach under the phone's notch and carries what a phone needs to install the UI as an app.
 
 ## Boundaries
 
@@ -26,13 +26,18 @@ Opening `/m` forwards to the sessions list, the start screen, from which a saved
 | Name                            | Description |
 | ------------------------------- | --- |
 | [`canvas/`](m/canvas.md)        | The phone page `/m/canvas`: shows one drawing canvas full screen, read-only. |
-| [`canvases/`](m/canvases.md)    | The phone page `/m/canvases`: lists the global and per-project drawing canvases to open. |
+| [`canvases/`](m/canvases.md)    | The phone page `/m/canvases`: lists the global drawing canvases and those of active projects to open. |
 | [`chat/`](m/chat.md)            | The phone page `/m/chat`: shows one saved chat as a conversation. |
 | [`document/`](m/document.md)    | The phone page `/m/document`: shows one Markdown or LaTeX document rendered, together with its chat. |
-| [`file/`](m/file.md)            | The phone page `/m/file`: shows a file attached to a canvas full screen, as Markdown, PDF or diagram. |
+| [`factory/`](m/factory.md)      | ? |
+| [`file/`](m/file.md)            | The phone page `/m/file`: shows a file attached to a canvas full screen, as Markdown, plot, PDF or diagram. |
+| [`files/`](m/files.md)          | ? |
+| [`new/`](m/new.md)              | ? |
 | [`sessions/`](m/sessions.md)    | The phone page `/m/sessions`: the phone UI's start screen, listing agent sessions and chats together, with search. |
+| [`task/`](m/task.md)            | ? |
 | [`thread/`](m/thread.md)        | The phone page `/m/thread`: shows one agent session as a live conversation. |
-| [`workbench/`](m/workbench.md)  | The phone page `/m/workbench`: lists each project's Markdown and LaTeX documents to open. |
+| [`wave/`](m/wave.md)            | ? |
+| [`workbench/`](m/workbench.md)  | The phone page `/m/workbench`: lists each active project's Markdown and LaTeX documents to open. |
 | [`layout.tsx`](m/layout.tsx.md) | The frame of the phone UI under `/m`: an edge-to-edge viewport and what installs it to the home screen. |
 | [`page.tsx`](m/page.tsx.md)     | The phone UI's start page `/m`, which forwards to the list of sessions. |
 
@@ -46,10 +51,10 @@ Opening `/m` forwards to the sessions list, the start screen, from which a saved
 - [`src/frontend/features/mobile/`](../features/mobile.md)
 - [`src/frontend/features/mobile/canvas/`](../features/mobile/canvas.md)
 - [`src/frontend/features/mobile/chat/`](../features/mobile/chat.md)
+- [`src/frontend/features/mobile/factory/`](../features/mobile/factory.md)
 - [`src/frontend/features/mobile/files/`](../features/mobile/files.md)
+- [`src/frontend/features/mobile/new/`](../features/mobile/new.md)
 - [`src/frontend/features/mobile/sessions/`](../features/mobile/sessions.md)
 - [`src/frontend/features/mobile/thread/`](../features/mobile/thread.md)
 - [`src/frontend/features/mobile/workbench/`](../features/mobile/workbench.md)
-- [`src/frontend/features/threads/`](../features/threads.md)
 - [`src/frontend/lib/`](../lib.md)
-- [`src/frontend/lib/client/`](../lib/client.md)

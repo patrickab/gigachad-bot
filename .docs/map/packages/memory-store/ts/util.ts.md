@@ -38,7 +38,7 @@ Facts:
 | [`MemoryStoreError`](#interface-MemoryStoreError) | class | ×20 | ×103 | The library's only error: one sentence with a code. | `packages/memory-store/ts/util.ts:12-19` |
 | [`ifMissing`](#interface-ifMissing) | function | ×9 | ×15 | `promise`'s value, `missing` when it rejects with ENOENT; every other error is rethrown. | `packages/memory-store/ts/util.ts:27-32` |
 | [`writeAtomic`](#interface-writeAtomic) | function | ×5 | ×6 | Writes `text` to `path` through a temp file and a rename; `mode` sets the exact permission bits. | `packages/memory-store/ts/util.ts:51-62` |
-| [`isBusy`](#interface-isBusy) | function | ×3 | ×2 | Whether `error` is the `busy` MemoryStoreError: another holds the lock. | `packages/memory-store/ts/util.ts:22-24` |
+| [`isBusy`](#interface-isBusy) | function | ×3 | ×3 | Whether `error` is the `busy` MemoryStoreError: another holds the lock. | `packages/memory-store/ts/util.ts:22-24` |
 | [`ErrorCode`](#interface-ErrorCode) | type | ×2 | ×1 | Store codes, log codes and the codes of both. | `packages/memory-store/ts/util.ts:6-9` |
 | [`jsonLines`](#interface-jsonLines) | function | ×2 | ×2 | The JSON objects of `text`, one per line; blank, torn and non-object lines are skipped. | `packages/memory-store/ts/util.ts:39-48` |
 
@@ -74,7 +74,7 @@ Writes `text` to `path` through a temp file and a rename; `mode` sets the exact 
 
 <a id="interface-isBusy"></a>
 
-**`isBusy`** · `packages/memory-store/ts/util.ts:22-24` · function · ×3 files · ×2 uses
+**`isBusy`** · `packages/memory-store/ts/util.ts:22-24` · function · ×3 files · ×3 uses
 
 ```ts
 export function isBusy(error: unknown): boolean

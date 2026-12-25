@@ -36,6 +36,7 @@ Facts:
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
 - [`src/frontend/features/pi/VideoPreview.tsx`](VideoPreview.tsx.md)
 - [`src/frontend/features/pi/composerInput.ts`](composerInput.ts.md)
+- [`src/frontend/features/pi/piModels.ts`](piModels.ts.md)
 - [`src/frontend/features/pi/renderers.ts`](renderers.ts.md)
 - [`src/frontend/features/pi/useSkillCommands.ts`](useSkillCommands.ts.md)
 

@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from urllib.parse import quote
 from uuid import uuid4
 
 import pytest
@@ -14,9 +15,11 @@ from lib.document_service import DocumentScope
 from lib.postgres_data_store import PostgresDataStore
 from lib.project_store import ProjectStore
 from lib.references import References, Released, annotation_canvas
+from lib.sandbox_service import SandboxRuntimeState, SandboxService
 from lib.sandbox_store import RunRecord, SandboxStore
 from lib.storage_namespace import pdf_annotations
 from tests.conftest import CountingScope
+from tests.fakes import FakeSandboxRunner
 
 PDF = b"%PDF-1.7 paper"
 EMPTY_CANVAS = {"version": 1, "frames": [], "strokes": [], "attachments": [], "texts": []}
@@ -74,6 +77,13 @@ class World:
     def mineru_kept(self, name: str) -> bool:
         stem = name.removesuffix(".pdf")
         return self.has(f"Mineru/{stem}.md") and self.has(f"Mineru/images/{stem}/{stem}_0.png")
+
+
+def uploaded(chat_id: str, name: str, *, slug: str | None = None, mime: str = "text/plain") -> dict:
+    """An uploaded attachment as a stored message holds it: an absolute URL of the server and project of upload time."""
+    place = f"project/{slug}/chat" if slug else "chat"
+    url = f"http://old-host:8001/api/assets/attachment/{place}/{chat_id}/{quote(name)}"
+    return {"name": name, "mime": mime, "url": url, "active": True}
 
 
 def pdf_attachment(name: str) -> dict:
@@ -136,6 +146,139 @@ async def test_cascade_delete_releases_every_branch(world: World) -> None:
     assert world.assets.list("attachment") == []
     assert not world.library_left("paper.pdf") and world.mineru_kept("paper.pdf")
     assert sorted(world.sandbox.deleted) == sorted(["root", child["chat_id"]])
+
+
+async def test_uploads_of_a_merged_branch_stay_until_the_last_chat_showing_them_is_deleted(world: World) -> None:
+    world.chat("root.json", "root", [])
+    branch = world.chats.branch("root.json", 0)
+    branch_id = branch["chat_id"]
+    shown = [f"attachment/chat/{branch_id}/{name}" for name in ("my notes.txt", "scan.pdf", "scan.md")]
+    for key in (*shown, f"attachment/chat/{branch_id}/unused.txt"):
+        world.assets.write("upload", key, b"content")
+    question = {"role": "user", "content": "look", "attachments": [
+        uploaded(branch_id, "my notes.txt"), uploaded(branch_id, "scan.pdf", mime="application/pdf"),
+    ]}
+    first_pair = world.chats.load(branch["child_file"])["messages"]
+    world.chats.save(branch["child_file"], {"messages": [*first_pair, question]})
+
+    await world.cleanup.after(lambda released: world.chats.merge(branch["child_file"], released=released))
+
+    assert sorted(asset.logical_path for asset in world.assets.list("attachment")) == sorted(shown)
+    assert world.references.orphan_uploads() == []
+
+    await world.cleanup.after(lambda released: world.chats.delete("root.json", released=released))
+
+    assert world.assets.list("attachment") == []
+
+
+@pytest.mark.parametrize("holder", ["branch", "chat of a renamed project", "chat with an attachment without a URL", "unreadable chat"])
+async def test_an_upload_stays_while_another_chat_may_show_it(world: World, holder: str) -> None:
+    key = "attachment/project/new/chat/c1/a.txt"
+    world.assets.write("upload", key, b"a")
+    if holder == "unreadable chat":
+        world.docs.write_bytes("chat/two.json", b"{cut off")
+    else:
+        attachment = {
+            "branch": uploaded("c1", "a.txt", slug="new"),
+            "chat of a renamed project": uploaded("c1", "a.txt", slug="old"),
+            "chat with an attachment without a URL": {"name": "a.txt", "mime": "text/plain", "url": ""},
+        }[holder]
+        world.chat("two.json", "c2", [attachment])
+
+    world.references.release(Released(owned={key}))
+    world.references.release(Released(chats=[("c1", "new")]))
+    assert world.has(key)
+
+    world.docs.delete("chat/two.json")
+    world.references.release(Released(chats=[("c1", "new")]))
+    assert not world.has(key)
+
+
+@pytest.fixture
+def sandbox(world: World) -> SandboxService:
+    """The real sandbox service on the world's stores, cleaning up its deleted chats."""
+    service = SandboxService(
+        data_store=world.docs, asset_store=world.assets, runner=FakeSandboxRunner(),
+        runtime_state=SandboxRuntimeState(), model="test-model",
+    )
+    world.cleanup = ChatCleanup(world.references, service)
+    return service
+
+
+async def sandbox_answer(sandbox: SandboxService, chat_id: str) -> tuple[dict, str]:
+    """An answer showing the output of a sandbox run in *chat_id*, as a chat stores it, and the output's asset key."""
+    result = await sandbox.invoke(chat_id=chat_id, tool_call_id="t1", prompt="Plot it")
+    call = {"id": "t1", "name": "workspace_agent", "status": "done", "sandbox": result.chat_payload()}
+    return {"role": "assistant", "content": "a", "toolCalls": [call]}, result.outputs[0].mime_bundle["text/plain"]["asset_path"]
+
+
+async def test_a_plot_of_a_merged_branch_stays_until_the_last_chat_showing_it_is_deleted(
+    world: World, sandbox: SandboxService
+) -> None:
+    world.chat("root.json", "root", [])
+    branch = world.chats.branch("root.json", 0)
+    answer, plot = await sandbox_answer(sandbox, branch["chat_id"])
+    question = world.chats.load(branch["child_file"])["messages"][0]
+    world.chats.save(branch["child_file"], {"messages": [question, answer]})
+
+    await world.cleanup.after(lambda released: world.chats.merge(branch["child_file"], released=released))
+
+    # The workspace snapshot, which no message shows, went with the branch.
+    assert [asset.logical_path for asset in world.assets.list("sandbox")] == [plot]
+
+    await world.cleanup.after(lambda released: world.chats.delete("root.json", released=released))
+
+    assert world.assets.list("sandbox") == []
+
+
+@pytest.mark.parametrize("stored_before_the_field", [False, True])
+async def test_a_plot_of_a_deleted_parent_stays_while_its_branch_shows_it(
+    world: World, sandbox: SandboxService, stored_before_the_field: bool
+) -> None:
+    answer, plot = await sandbox_answer(sandbox, "root")
+    world.chats.save("root.json", {"messages": [{"role": "user", "content": "q"}, answer], "chat_id": "root"})
+    world.chats.branch("root.json", 0)
+    if stored_before_the_field:
+        with world.docs._scope.connection() as connection:
+            connection.execute("UPDATE documents SET meta = meta - 'sandbox_assets' WHERE key LIKE 'chat/%'")
+
+    await world.cleanup.after(lambda released: world.chats.delete("root.json", released=released))
+
+    assert [asset.logical_path for asset in world.assets.list("sandbox")] == [plot]
+
+
+async def test_a_plot_stays_while_an_unreadable_chat_may_show_it(world: World, sandbox: SandboxService) -> None:
+    answer, plot = await sandbox_answer(sandbox, "root")
+    world.chats.save("root.json", {"messages": [{"role": "user", "content": "q"}, answer], "chat_id": "root"})
+    world.docs.write_bytes("chat/broken.json", b"{cut off")
+
+    await world.cleanup.after(lambda released: world.chats.delete("root.json", released=released))
+
+    assert world.has(plot)
+
+
+def test_a_removed_attachment_goes_though_its_own_chat_is_not_saved_without_it_yet(world: World) -> None:
+    key = "attachment/chat/c1/a.txt"
+    world.assets.write("upload", key, b"a")
+    world.chat("one.json", "c1", [uploaded("c1", "a.txt")])
+
+    world.references.release(Released(owned={key}))
+
+    assert not world.has(key)
+
+
+async def test_an_upload_shown_by_a_chat_stored_before_uploads_were_recorded_stays(world: World) -> None:
+    shown, unused = "attachment/chat/c1/a.txt", "attachment/chat/c1/b.txt"
+    for key in (shown, unused):
+        world.assets.write("upload", key, b"a")
+    world.chat("one.json", "c1", [uploaded("c1", "a.txt")])
+    world.chat("two.json", "c2", [uploaded("c1", "a.txt")])
+    with world.docs._scope.connection() as connection:
+        connection.execute("UPDATE documents SET meta = meta - 'uploads' WHERE key LIKE 'chat/%'")
+
+    await world.cleanup.after(lambda released: world.chats.delete("one.json", released=released))
+
+    assert world.has(shown) and not world.has(unused)
 
 
 async def test_a_failed_delete_releases_nothing(world: World) -> None:

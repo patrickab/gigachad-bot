@@ -8,11 +8,12 @@ Consumes:
 - The repository's stored settings and registration, and the caller's overrides
 - For a wave of a plan: the plan's target, specifications and cross-repository dependencies
 - The gate proof of the target's tip, for a wave that waits for no other
+- The shared fork of central branches (`central/fork.ts`), which deletes the new branch again when the record, the tasks or the runner's start fails, and the shared clean-up, which decides whether a cancelled wave's branch may be deleted
 
 Provides:
 - A wave declared in full or not at all once its record is written: a later failure removes runner, tasks, record and branch
 - Adding tasks, optionally replacing unfinished ones, whose successors then wait for the replacement; pending successors of a task that was already cancelled are dropped instead
-- The naming rule of a wave's branch: target, a dash, and the tag with slashes as dashes
+- The naming rule of a wave's central branch: target, a dash, and the tag with slashes as dashes
 
 Invariants:
 - Rounds, models and roles are resolved once at declaration for the wave's tasks; its reviewer and orchestrator take their model from the repository's stored settings at each launch

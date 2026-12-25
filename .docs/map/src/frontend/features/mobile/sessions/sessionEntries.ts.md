@@ -32,7 +32,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionEntry`](#interface-SessionEntry) | type | ×1 | ×2 |  | `src/frontend/features/mobile/sessions/sessionEntries.ts:19-21` |
+| [`SessionEntry`](#interface-SessionEntry) | type | ×1 | ×5 |  | `src/frontend/features/mobile/sessions/sessionEntries.ts:19-21` |
 | [`matchedEntries`](#interface-matchedEntries) | function | ×1 | ×1 | The listed agent sessions a search found, with the chats it found, newest first. | `src/frontend/features/mobile/sessions/sessionEntries.ts:43-48` |
 | [`searchSessions`](#interface-searchSessions) | function | ×1 | ×1 | Threads and chats whose content holds `query`, asked of both server searches at once. | `src/frontend/features/mobile/sessions/sessionEntries.ts:51-57` |
 | [`sessionEntries`](#interface-sessionEntries) | function | ×1 | ×1 | Agent sessions and chats as one list, newest first. | `src/frontend/features/mobile/sessions/sessionEntries.ts:38-40` |
@@ -40,7 +40,7 @@ Facts:
 
 <a id="interface-SessionEntry"></a>
 
-**`SessionEntry`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:19-21` · type · ×1 files · ×2 uses
+**`SessionEntry`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:19-21` · type · ×1 files · ×5 uses
 
 ```ts
 export type SessionEntry

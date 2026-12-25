@@ -20,7 +20,10 @@
  *   id (a moved thread) binds with `engineSession` and records it; a grant of such a thread recorded without it is
  *   not its latest bound one, so the refresh binds a new grant. A thread whose ids are equal binds and records as before
  * - The token never reaches a log or an error message
- * - Only sessions with a recorded grant are revoked on deletion: other threads never run the CLI. The record persists
+ * - Only sessions with a recorded grant are revoked on deletion: other threads never run the CLI. A deleted thread's
+ *   grants stay recorded, marked `isThreadDeleted`, until their revocation succeeded; the next deletion of a granted
+ *   thread tries them again
+ * - The record persists
  *   in `statePath` (a `jsonFileRecord` of `../json.ts`); without one it lives in memory and a restart forgets it.
  *   The record belongs beside the tool server's `tool-server.json` (`server.ts`), since each genai-host (development,
  *   production) has its own tool state dir and grants
@@ -55,15 +58,26 @@ export type FactoryGrants = {
    * undefined when none with its entry is recorded.
    */
   latestBound(session: SessionId, engineSession?: SessionId): Promise<{ mcpServer: McpServer; tools: readonly string[] } | undefined>;
-  /** Revoke the grants of a deleted `session` if one is recorded; a failure is logged, the deletion stands. */
+  /**
+   * Revoke the grants of a deleted `session` if one is recorded, then those whose revocation failed at an earlier
+   * deletion; a failure is logged and leaves them recorded for the next one, the deletion stands.
+   */
   revokeSession(session: SessionId): Promise<void>;
 };
 
 /**
  * A factory grant bound to a session. `mcpServer` holds its token, so the refresh can hand the thread the same grant
  * again; absent in grants recorded before entries were kept. `engineSession` only when it differs from `session`.
+ * `isThreadDeleted` only once the thread was deleted: the grant is still to be revoked.
  */
-type BoundGrant = { grant: string; session: SessionId; engineSession?: SessionId; tools: string[]; mcpServer?: McpServer };
+type BoundGrant = {
+  grant: string;
+  session: SessionId;
+  engineSession?: SessionId;
+  tools: string[];
+  mcpServer?: McpServer;
+  isThreadDeleted?: true;
+};
 
 /** Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one). */
 export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePath?: string): FactoryGrants {
@@ -85,7 +99,8 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
         },
         async revoke() {
           await runCli("grants.revoke", { grant });
-          await keepOnly((bound) => bound.grant !== grant);
+          // The CLI drops only an unbound grant by its id: a deleted thread's is still to be revoked by session
+          await keepOnly((bound) => bound.grant !== grant || bound.isThreadDeleted === true);
         },
       };
     },
@@ -96,13 +111,18 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
       return bound && { mcpServer: bound.mcpServer!, tools: bound.tools };
     },
     async revokeSession(session) {
-      const isGranted = (await record.value()).some((bound) => bound.session === session);
-      if (!isGranted) return;
+      const deletedGrants = (await record.value()).filter((bound) => bound.session === session);
+      if (deletedGrants.length === 0) return;
       try {
-        await keepOnly((bound) => bound.session !== session);
-        await runCli("grants.revoke", { session });
+        await record.change(() => deletedGrants.forEach((bound) => (bound.isThreadDeleted = true)));
+        const deletedSessions = (await record.value()).filter((bound) => bound.isThreadDeleted).map((bound) => bound.session);
+        // This thread first, and the first failure ends the round: a hanging CLI holds a deletion for one timeout only
+        for (const deleted of new Set([session, ...deletedSessions])) {
+          await runCli("grants.revoke", { session: deleted });
+          await keepOnly((bound) => bound.session !== deleted);
+        }
       } catch (error) {
-        console.warn(`deleted ${session}: factory grants.revoke failed`, error);
+        console.warn(`deleted ${session}: factory grants.revoke failed, tried again at the next deletion`, error);
       }
     },
   };

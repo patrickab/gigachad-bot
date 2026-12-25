@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - The first message, its attachments, model and thinking level handed to the Pi tab when a folder is picked
 - Tab activity marks when the composer sends a message and when its chat turn ends; an edited question sent again sets none
+- One notice at the composer: a refused first message, else a failed turn, else a canvas or architecture that could not be attached
 
 Invariants:
 - Only the inner chat component subscribes to the messages, so a streamed token renders nothing above it
@@ -20,7 +21,7 @@ Invariants:
 - The surface's parent is the main area and the main area's parent is the tab's root: `WorkspaceSurface.tsx` measures both to run a canvas under the sidebars
 
 State:
-- The picked folder and the launch waiting for the Pi tab, in component state
+- The picked folder, the launch waiting for the Pi tab and the notice of a refused first message, in component state
 
 Facts:
 - The messages on screen can lag behind the chat store in a hidden tab: code that needs the current ones reads the store
@@ -69,12 +70,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts. Memoized on this… | `src/frontend/app/_components/TabContent.tsx:48-50` |
-| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. | `src/frontend/app/_components/TabContent.tsx:57-63` |
+| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts. Memoized on this… | `src/frontend/app/_components/TabContent.tsx:49-51` |
+| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. | `src/frontend/app/_components/TabContent.tsx:58-64` |
 
 <a id="interface-TabContent"></a>
 
-**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:48-50` · constant · ×1 files · ×1 uses
+**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:49-51` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const TabContent
@@ -85,7 +86,7 @@ Memoized on this hook-free wrapper (see `AppSidebar`), so a tab switch or a hist
 
 <a id="interface-TabChat"></a>
 
-**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:57-63` · function · ×0 files · ×0 uses
+**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:58-64` · function · ×0 files · ×0 uses
 
 ```tsx
 export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatContainerProps, "messages" | "isStreaming" | "onCancel">)

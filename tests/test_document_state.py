@@ -105,6 +105,59 @@ def test_writing_a_project_document_registers_it_in_database(alice, documents_ro
     assert written_files(documents_root) == []
 
 
+def create_document(alice, slug, name, content=""):
+    """`POST /api/documents/write` as a creation."""
+    request = route.WriteDocumentRequest(slug=slug, name=name, content=content, create=True)
+    return route.write_document(request, alice.projects, alice.docs, alice.assets)
+
+
+@pytest.mark.parametrize("in_project", [True, False], ids=["project", "notes"])
+def test_a_creation_under_a_taken_name_is_refused_while_a_save_overwrites(alice, in_project):
+    slug = alice.projects.create_project("Thesis")["slug"] if in_project else ""
+    key = create_document(alice, slug, "board.canvas", "drawing").path
+
+    assert status_of(lambda: create_document(alice, slug, "board.canvas")) == 409
+    assert alice.docs.read_bytes(key)[0] == b"drawing"
+
+    write_project_document(alice, slug, "board.canvas", "more drawing")
+    assert alice.docs.read_bytes(key)[0] == b"more drawing"
+
+
+def test_a_creation_is_refused_under_a_name_another_project_file_is_shown_under(alice, tmp_path):
+    _folder, mounted = mounted_file(tmp_path)
+    slug = alice.projects.create_project("Thesis")["slug"]
+    alice.projects.add_file(slug, str(mounted))
+
+    assert status_of(lambda: create_document(alice, slug, "Notes.md")) == 409
+
+    assert alice.projects.list_files(slug) == [str(mounted)]
+
+
+def test_a_creation_its_project_cannot_list_leaves_the_name_free(alice, monkeypatch):
+    slug = alice.projects.create_project("Thesis")["slug"]
+
+    def refuse(*_args):
+        raise StorageConflictError("project kept changing")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(alice.projects, "add_file", refuse)
+        with pytest.raises(StorageConflictError):
+            create_document(alice, slug, "spec.md", "first try")
+
+    meta = create_document(alice, slug, "spec.md", "second try")
+    assert alice.docs.read_bytes(meta.path)[0] == b"second try"
+
+
+def test_a_creation_leaves_chat_uploads_of_that_name_alone(alice):
+    slug = alice.projects.create_project("Thesis")["slug"]
+    upload = f"attachment/project/{slug}/chat/chat-1/spec.md"
+    alice.assets.write("upload", upload, b"uploaded")
+
+    create_document(alice, slug, "spec.md")
+
+    assert alice.assets.read(upload).content == b"uploaded"
+
+
 def test_writing_a_document_refreshes_the_chat_upload_copies(alice):
     slug = alice.projects.create_project("Thesis")["slug"]
     alice.assets.write("upload", f"attachment/project/{slug}/chat/chat-1/spec.md", b"stale")

@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/components/ui/PillTabs.tsx`](../components/ui/PillTabs.tsx.md)
 - [`src/frontend/components/ui/PopoverSelector.tsx`](../components/ui/PopoverSelector.tsx.md)
 - [`src/frontend/components/ui/SaveAsModal.tsx`](../components/ui/SaveAsModal.tsx.md)
+- [`src/frontend/components/ui/SessionCard.tsx`](../components/ui/SessionCard.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/Skeleton.tsx`](../components/ui/Skeleton.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../components/ui/StatusDot.tsx.md)
@@ -66,7 +67,9 @@ Facts:
 - [`src/frontend/features/chat/composer/useDraftAttachments.ts`](../features/chat/composer/useDraftAttachments.ts.md)
 - [`src/frontend/features/chat/messages/MessageAttachments.tsx`](../features/chat/messages/MessageAttachments.tsx.md)
 - [`src/frontend/features/chat/toolRenderers.tsx`](../features/chat/toolRenderers.tsx.md)
+- [`src/frontend/features/chat/useChatPersistence.ts`](../features/chat/useChatPersistence.ts.md)
 - [`src/frontend/features/chat/useChatPicker.ts`](../features/chat/useChatPicker.ts.md)
+- [`src/frontend/features/chat/useChatTurns.ts`](../features/chat/useChatTurns.ts.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../features/chat/useProjectDocuments.ts.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
 - [`src/frontend/features/conversation/TurnRail.tsx`](../features/conversation/TurnRail.tsx.md)
@@ -133,14 +136,30 @@ Facts:
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../features/mobile/MobileScreen.tsx.md)
 - [`src/frontend/features/mobile/canvas/useCanvasDocument.ts`](../features/mobile/canvas/useCanvasDocument.ts.md)
 - [`src/frontend/features/mobile/chat/useChatSession.ts`](../features/mobile/chat/useChatSession.ts.md)
+- [`src/frontend/features/mobile/drafts.ts`](../features/mobile/drafts.ts.md)
+- [`src/frontend/features/mobile/factory/FactoryHome.tsx`](../features/mobile/factory/FactoryHome.tsx.md)
+- [`src/frontend/features/mobile/factory/FactoryRows.tsx`](../features/mobile/factory/FactoryRows.tsx.md)
+- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../features/mobile/factory/TaskScreen.tsx.md)
+- [`src/frontend/features/mobile/factory/WaveScreen.tsx`](../features/mobile/factory/WaveScreen.tsx.md)
 - [`src/frontend/features/mobile/files/ArchitectureFileView.tsx`](../features/mobile/files/ArchitectureFileView.tsx.md)
+- [`src/frontend/features/mobile/files/FileBrowser.tsx`](../features/mobile/files/FileBrowser.tsx.md)
 - [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../features/mobile/files/MarkdownFileView.tsx.md)
+- [`src/frontend/features/mobile/files/SourceEditor.tsx`](../features/mobile/files/SourceEditor.tsx.md)
+- [`src/frontend/features/mobile/review/DiffView.tsx`](../features/mobile/review/DiffView.tsx.md)
+- [`src/frontend/features/mobile/sessions/OpenAsks.tsx`](../features/mobile/sessions/OpenAsks.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionActions.tsx`](../features/mobile/sessions/SessionActions.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionList.tsx`](../features/mobile/sessions/SessionList.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../features/mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](../features/mobile/thread/ThreadConversation.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadRequests.tsx`](../features/mobile/thread/ThreadRequests.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../features/mobile/thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../features/mobile/thread/transcriptParts.tsx.md)
+- [`src/frontend/features/mobile/thread/transcriptRows.ts`](../features/mobile/thread/transcriptRows.ts.md)
+- [`src/frontend/features/mobile/ui.tsx`](../features/mobile/ui.tsx.md)
 - [`src/frontend/features/mobile/workbench/DocumentChatSheet.tsx`](../features/mobile/workbench/DocumentChatSheet.tsx.md)
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](../features/mobile/workbench/DocumentScreen.tsx.md)
+- [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../features/mobile/workbench/WorkbenchList.tsx.md)
+- [`src/frontend/features/mobile/workbench/WorkbenchTabs.tsx`](../features/mobile/workbench/WorkbenchTabs.tsx.md)
 - [`src/frontend/features/navigation/ChatBranchPreview.tsx`](../features/navigation/ChatBranchPreview.tsx.md)
 - [`src/frontend/features/navigation/FileMountPicker.tsx`](../features/navigation/FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../features/navigation/ProviderUsage.tsx.md)
@@ -174,7 +193,6 @@ Facts:
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/pi/PlanTree.tsx`](../features/pi/PlanTree.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
-- [`src/frontend/features/pi/SessionCard.tsx`](../features/pi/SessionCard.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/ShellNotices.tsx`](../features/pi/ShellNotices.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](../features/pi/SubagentMessages.tsx.md)
@@ -234,21 +252,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×112 | ×302 |  | `src/frontend/lib/utils.ts:8-10` |
-| [`errorMessage`](#interface-errorMessage) | function | ×53 | ×75 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
-| [`describeError`](#interface-describeError) | function | ×29 | ×39 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
-| [`isRecord`](#interface-isRecord) | function | ×17 | ×67 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
+| [`cn`](#interface-cn) | function | ×119 | ×319 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`errorMessage`](#interface-errorMessage) | function | ×56 | ×78 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
+| [`describeError`](#interface-describeError) | function | ×40 | ×52 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
+| [`isRecord`](#interface-isRecord) | function | ×18 | ×66 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:28-32` |
-| [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:45-51` |
 | [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×5 | ×5 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:13-15` |
+| [`compactElapsed`](#interface-compactElapsed) | function | ×4 | ×5 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:45-51` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:66-73` |
 | [`isAltOnly`](#interface-isAltOnly) | function | ×3 | ×4 | True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A). | `src/frontend/lib/utils.ts:40-42` |
 | [`toggled`](#interface-toggled) | function | ×1 | ×2 | Copy of `set` with `value` removed when present, added otherwise. | `src/frontend/lib/utils.ts:54-58` |
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×112 files · ×302 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×119 files · ×319 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -256,7 +274,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:23-25` · function · ×53 files · ×75 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:23-25` · function · ×56 files · ×78 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -266,7 +284,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×29 files · ×39 uses
+**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×40 files · ×52 uses
 
 ```ts
 export function describeError(error: unknown): string
@@ -276,7 +294,7 @@ Message of an `Error`, else the string form of `error`.
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `src/frontend/lib/utils.ts:61-63` · function · ×17 files · ×67 uses
+**`isRecord`** · `src/frontend/lib/utils.ts:61-63` · function · ×18 files · ×66 uses
 
 ```ts
 export function isRecord<V = unknown>(value: unknown): value is Record<string, V>
@@ -304,16 +322,6 @@ export function isEditableTarget(target: EventTarget | null, { includeSelect = f
 
 True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`.
 
-<a id="interface-compactElapsed"></a>
-
-**`compactElapsed`** · `src/frontend/lib/utils.ts:45-51` · function · ×5 files · ×6 uses
-
-```ts
-export function compactElapsed(thenMs: number, nowMs: number): string
-```
-
-Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d".
-
 <a id="interface-isTerminalKeyEvent"></a>
 
 **`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:13-15` · function · ×5 files · ×5 uses
@@ -323,6 +331,16 @@ export function isTerminalKeyEvent(event: Event): boolean
 ```
 
 True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused.
+
+<a id="interface-compactElapsed"></a>
+
+**`compactElapsed`** · `src/frontend/lib/utils.ts:45-51` · function · ×4 files · ×5 uses
+
+```ts
+export function compactElapsed(thenMs: number, nowMs: number): string
+```
+
+Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d".
 
 <a id="interface-blobToDataUrl"></a>
 

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadTaskFiles } from "../base/config.ts";
 import { landHooksDir, type LandHook } from "./land-hook.ts";
-import { applyReviewed, askSupervisor, cancelTask, finishMerge, openRun, newTaskSession, pipelineSteps, record, resumeAnswered, resumeTask, routeMessage, startTask, type CoderMessage, type OpsDeps } from "./ops.ts";
+import { applyReviewed, askSupervisor, cancelTask, endRound, finishMerge, openRun, newTaskSession, pipelineSteps, record, resumeAnswered, resumeTask, routeMessage, startTask, type CoderMessage, type OpsDeps } from "./ops.ts";
 import { CommandRunner } from "../base/run.ts";
 import { runRound } from "./pipeline.ts";
 import { readAgentContexts, recordContext } from "../agents/agent-contexts.ts";
@@ -129,6 +129,27 @@ describe("startTask", () => {
     const firstParts = launch!.parts.slice(1);
     expect(firstParts.every((part) => !part.stable)).toBe(true);
     expect(firstParts.map((part) => part.text).join("\n\n")).toBe(pi.userMessages[0]!);
+  });
+});
+
+describe("the main checkout check", () => {
+  test("reports the paths that changed since the task's start, not those dirty before it nor the worktree's own", async () => {
+    writeFileSync(join(repo, "tracked.txt"), "base\n");
+    gitIn(repo, "add", "-A");
+    gitIn(repo, "commit", "--quiet", "-m", "tracked file");
+    const worktree = addTaskWorktree();
+    writeFileSync(join(repo, "factory.yaml"), "gates: []\n# edited by the user\n");
+    writeFileSync(join(repo, "user-notes.txt"), "untracked before\n");
+    const pi = fake(worktree);
+    expect(await startTask(pi.deps, payload())).toEqual({ ok: true });
+    const steps = pipelineSteps(pi.deps, pi.deps.session.snapshot!.task, await pi.deps.session.files!, false);
+    expect(await steps.mainCheckoutChanges()).toEqual([]);
+
+    writeFileSync(join(worktree, "task.txt"), "work\n");
+    writeFileSync(join(repo, "tracked.txt"), "misplaced work\n");
+    writeFileSync(join(repo, "misplaced.txt"), "misplaced work\n");
+
+    expect((await steps.mainCheckoutChanges()).sort()).toEqual(["misplaced.txt", "tracked.txt"]);
   });
 });
 
@@ -267,14 +288,65 @@ describe("resumeTask of a task the session went down under while merging", () =>
     expect(state).toStartWith(`blocked/infra: git merge-base --is-ancestor ${unknownCommit}`);
   });
 
+  /** Commits work in `worktree` as the merge does before it moves the target. */
+  const taskCommit = (worktree: string) => {
+    writeFileSync(join(worktree, "task.txt"), "work\n");
+    gitIn(worktree, "add", "-A");
+    gitIn(worktree, "commit", "--quiet", "-m", "task work");
+    return gitIn(worktree, "rev-parse", "HEAD");
+  };
+
   test("an intent commit that is not on the target ends blocked/interrupted", async () => {
-    const taskCommit = (worktree: string) => {
-      writeFileSync(join(worktree, "task.txt"), "work\n");
-      gitIn(worktree, "add", "-A");
-      gitIn(worktree, "commit", "--quiet", "-m", "task work");
-      return gitIn(worktree, "rev-parse", "HEAD");
-    };
     expect(await resumedMerge(taskCommit)).toBe("blocked/interrupted");
+  });
+
+  test("an intent commit that landed is recorded as the task's merge, also with the target moved on, and starts no coder", async () => {
+    const worktree = addTaskWorktree();
+    const pi = fake(worktree);
+    pi.holdTask("merging");
+    const before = gitIn(repo, "rev-parse", "main");
+    const commit = taskCommit(worktree);
+    record(pi.deps, "factory-merge-intent", { commit, before });
+    gitIn(repo, "merge", "--quiet", "--ff-only", commit);
+    gitIn(repo, "commit", "--quiet", "--allow-empty", "-m", "a later landing");
+
+    await resumeTask(pi.deps, pi.deps.session.snapshot!);
+
+    expect(pi.states()).toEqual(["merging/test", "done/merged"]);
+    expect(pi.entries.filter((entry) => entry.customType === "factory-merge").map((entry) => entry.data)).toEqual([{ ok: true, commit, error: null, depsSynced: false }]);
+    expect([...pi.userMessages, ...pi.coderMessages]).toEqual([]);
+  });
+});
+
+describe("an unexpected error blocks the task with its text", () => {
+  test.each([
+    ["its steps start", undefined],
+    ["the coder answers the commit message ask", { passedInto: "merging", tree: "0".repeat(40) }],
+  ] as const)("while a round ends, as %s: neither running nor merging", async (_name, asked) => {
+    // No git repository: the first git command of the round's end fails.
+    const pi = fake(dir);
+    pi.holdTask("running");
+
+    const { result, commitAsk } = await endRound(pi.deps, pi.deps.session.snapshot!, { stopReason: null, answer: "feat: add task file" }, asked);
+
+    expect(result.entries).toEqual([expect.objectContaining({ customType: "factory-state", data: { state: "blocked", round: 1, reason: expect.stringMatching(/^pipeline_error: .*not a git repository/s) } })]);
+    expect([result.continue, commitAsk]).toEqual([false, undefined]);
+  });
+
+  test("while a merge finishes: nothing is merged and no coder starts", async () => {
+    const worktree = addTaskWorktree();
+    writeFileSync(join(worktree, "task.txt"), "work\n");
+    const main = gitIn(repo, "rev-parse", "main");
+    const pi = fake(worktree);
+    pi.holdTask("merging");
+    pi.deps.wave = async () => Promise.reject(new Error("the wave's log is unreadable"));
+
+    await finishMerge(pi.deps, pi.deps.session.snapshot!);
+
+    expect(pi.states()).toEqual(["merging/test", "blocked/pipeline_error: the wave's log is unreadable"]);
+    expect(pi.entries.map((entry) => entry.customType)).not.toContain("factory-merge");
+    expect(gitIn(repo, "rev-parse", "main")).toBe(main);
+    expect([...pi.userMessages, ...pi.coderMessages]).toEqual([]);
   });
 });
 

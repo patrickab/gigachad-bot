@@ -2,7 +2,7 @@
 
 Finds the installed OMP tool and starts and stops its two local services: credential broker and gateway.
 
-Completions through OMP need a broker that holds the credentials and a gateway that serves them. Both are started on the first completion, or reused when something already listens on their address.
+Completions through OMP need a broker that holds the credentials and a gateway that serves them. Both are started on the first completion, or reused when something already listens on their address, and started again when the adapter reports the gateway gone.
 
 Consumes:
 - The `omp` binary on `PATH` and its credential store `agent/agent.db` under `PI_CONFIG_DIR` (default `~/.omp`)
@@ -10,16 +10,19 @@ Consumes:
 
 Provides:
 - The gateway's bearer token once both services answer
+- A new start after a lost one, which starts only the services that no longer listen
 
 Invariants:
-- Only services this instance started are stopped; ones already listening are reused and never restarted
+- Only services this instance started are stopped; ones already listening are reused
 - The broker is up before the gateway starts, which gets the broker's address and token through its environment
 - A failed start is forgotten, so the next call tries again; concurrent calls share one start
+- A restart names the start whose gateway was lost: only the first caller to report it discards it, the others join the new start
 
 State:
 - The started child processes and the pending or resolved token, in memory per instance
 
 Facts:
+- The broker is checked again after the gateway answers: a process shutting down ends both services at once, and its broker can still answer the first check
 - The port is probed after the check for an exited child: a racing instance that won the port makes the own child exit, which is no failure
 - Whatever listens on the address is taken for the OMP service; nothing verifies it
 - A service gets 120 seconds to answer before its start fails; when its process exits sooner and nothing answers on the address, the start fails at once

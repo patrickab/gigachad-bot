@@ -9,11 +9,12 @@ Consumes:
 - `compilerOptions.paths` and `baseUrl` of the nearest `tsconfig.json` or `jsconfig.json`; in the same directory `tsconfig.json` wins
 
 Provides:
-- Candidate files for an aliased import or one starting with `./` or `../` (a bare `.` or `..` gives none), tried as written, with an added extension, as the TypeScript source of a JavaScript extension, then as an index file
+- Candidate files for an aliased or relative import, tried as written, with an added extension, as the TypeScript source of a JavaScript extension, then as an index file
+- A relative import ending in `.`, `..` or `/` gives only the index files of that directory, the repository root included; a path outside the repository gives none
 - A stand-in text for two valid TypeScript forms the grammar cannot read: `typeof import()` as first type argument and `export type * from`
 
 Invariants:
-- VERSION must be bumped with any change to the queries or functions, else the parse cache keeps serving old results
+- VERSION must be bumped with any change to the queries or functions that alters what is extracted, else the parse cache keeps serving old results; a change to import resolution needs no bump, since it is not cached
 - A query naming a TypeScript-only node must stay out of the JavaScript dialect
 - A stand-in text is exactly as long as the original, else positions shift and parsing throws
 

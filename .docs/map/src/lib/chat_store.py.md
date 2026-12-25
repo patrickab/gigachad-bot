@@ -12,7 +12,7 @@ Provides:
 - Tree operations whose writes and deletes commit in one transaction
 - Lists and tree metadata without reading chat bodies, except those whose stored metadata is missing or outdated
 - Case-insensitive text search, newest chats first, read in batches until enough matched
-- A record of what deleted chats referenced, for the caller to clean up
+- A record of what deleted chats referenced and which uploads and sandbox files they showed, for the caller to clean up
 
 Invariants:
 - Uploads and derived data of deleted chats are released by the caller after the commit, never before
@@ -23,14 +23,18 @@ State:
 - An index from chat id to storage key, built on first use, kept per store instance and updated after each commit
 
 Facts:
-- Saves and tree operations are not revision-checked: the last writer wins
+- A save that names the revision it was read at is refused when the stored chat has another one or is gone; every other write of a chat file is unchecked, the last writer wins
+- The `project.json` a delete rewrites is guarded too, and the delete is staged again on fresh state when it changed
+- A save under another chat's id is refused as a mismatch before the revision is compared
 - Saving merges over the stored chat, so empty messages, titles or usage never clear what is there
-- Branching copies the branch-point pair into the child, and merging appends the child's messages from that same pair on: a parent that still holds the pair ends up with it twice
+- A merge finds what both histories share by comparing role and text from the start, and appends only the child's messages after that
 - A merge is refused once the parent has pairs beyond the branch point
 - Reading tree metadata also removes links to missing children from the chat files
 - Loading returns nothing for any failed read, a missing chat and a storage error alike; a filename that is no valid key raises
 - Files starting with `_` are left out of lists and search but count as histories; folders starting with `_` are hidden from all three
 - Legacy chats are bare message lists and are still read
+- A delete leaves an unreadable `project.json` as it is instead of replacing it
+- Chat metadata lists the sandbox files a chat's messages name (`sandbox_assets`), found by storage key anywhere in the messages; metadata stored without the field is derived again
 
 ## Directory
 
@@ -49,21 +53,23 @@ Facts:
 - [`src/backend/routes/histories.py`](../backend/routes/histories.py.md)
 - [`src/lib/project_store.py`](project_store.py.md)
 - [`src/lib/references.py`](references.py.md)
+- [`src/lib/sandbox_service.py`](sandbox_service.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatStore`](#interface-ChatStore) | class | ×4 | ×18 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:70-509` |
-| [`ParentDiverged`](#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/chat_store.py:22-23` |
-| [`Chat`](#interface-Chat) | class | ×0 | ×0 | A stored chat in its canonical fields. Legacy files hold a bare message list. | `src/lib/chat_store.py:27-59` |
-| [`ChatTxn`](#interface-ChatTxn) | class | ×0 | ×0 | The writes and deletes of one tree operation, committed together. | `src/lib/chat_store.py:63-67` |
-| [`SEARCH_MATCH_CAP`](#interface-SEARCH_MATCH_CAP) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:567` |
-| [`SNIPPET_CONTEXT`](#interface-SNIPPET_CONTEXT) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:568` |
+| [`ChatStore`](#interface-ChatStore) | class | ×5 | ×19 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:83-544` |
+| [`GUARDED_ATTEMPTS`](#interface-GUARDED_ATTEMPTS) | constant | ×1 | ×1 |  | `src/lib/chat_store.py:31` |
+| [`ParentDiverged`](#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/chat_store.py:34-35` |
+| [`Chat`](#interface-Chat) | class | ×0 | ×0 | A stored chat in its canonical fields. Legacy files hold a bare message list. | `src/lib/chat_store.py:39-71` |
+| [`ChatTxn`](#interface-ChatTxn) | class | ×0 | ×0 | The writes and deletes of one tree operation, committed together. A write with an `expected` revision is guarded by it. | `src/lib/chat_store.py:75-80` |
+| [`SEARCH_MATCH_CAP`](#interface-SEARCH_MATCH_CAP) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:669` |
+| [`SNIPPET_CONTEXT`](#interface-SNIPPET_CONTEXT) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:670` |
 
 <a id="interface-ChatStore"></a>
 
-**`ChatStore`** · `src/lib/chat_store.py:70-509` · class · ×4 files · ×18 uses
+**`ChatStore`** · `src/lib/chat_store.py:83-544` · class · ×5 files · ×19 uses
 
 ```python
 class ChatStore
@@ -71,9 +77,17 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
+<a id="interface-GUARDED_ATTEMPTS"></a>
+
+**`GUARDED_ATTEMPTS`** · `src/lib/chat_store.py:31` · constant · ×1 files · ×1 uses
+
+```python
+GUARDED_ATTEMPTS
+```
+
 <a id="interface-ParentDiverged"></a>
 
-**`ParentDiverged`** · `src/lib/chat_store.py:22-23` · class · ×1 files · ×1 uses
+**`ParentDiverged`** · `src/lib/chat_store.py:34-35` · class · ×1 files · ×1 uses
 
 ```python
 class ParentDiverged(ValueError)
@@ -83,7 +97,7 @@ The parent chat gained pairs after the branch point, so a merge would interleave
 
 <a id="interface-Chat"></a>
 
-**`Chat`** · `src/lib/chat_store.py:27-59` · class · ×0 files · ×0 uses
+**`Chat`** · `src/lib/chat_store.py:39-71` · class · ×0 files · ×0 uses
 
 ```python
 class Chat
@@ -93,17 +107,17 @@ A stored chat in its canonical fields. Legacy files hold a bare message list.
 
 <a id="interface-ChatTxn"></a>
 
-**`ChatTxn`** · `src/lib/chat_store.py:63-67` · class · ×0 files · ×0 uses
+**`ChatTxn`** · `src/lib/chat_store.py:75-80` · class · ×0 files · ×0 uses
 
 ```python
 class ChatTxn
 ```
 
-The writes and deletes of one tree operation, committed together.
+The writes and deletes of one tree operation, committed together. A write with an `expected` revision is guarded by it.
 
 <a id="interface-SEARCH_MATCH_CAP"></a>
 
-**`SEARCH_MATCH_CAP`** · `src/lib/chat_store.py:567` · constant · ×0 files · ×0 uses
+**`SEARCH_MATCH_CAP`** · `src/lib/chat_store.py:669` · constant · ×0 files · ×0 uses
 
 ```python
 SEARCH_MATCH_CAP
@@ -111,7 +125,7 @@ SEARCH_MATCH_CAP
 
 <a id="interface-SNIPPET_CONTEXT"></a>
 
-**`SNIPPET_CONTEXT`** · `src/lib/chat_store.py:568` · constant · ×0 files · ×0 uses
+**`SNIPPET_CONTEXT`** · `src/lib/chat_store.py:670` · constant · ×0 files · ×0 uses
 
 ```python
 SNIPPET_CONTEXT

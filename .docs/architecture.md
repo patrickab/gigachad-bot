@@ -83,6 +83,10 @@ change log + SSE                    |-- /v1 completion gateway
 - Tool rows render through registries: `features/conversation/tools/renderers.ts` for tool calls, `features/threads/renderers.ts` for extension items. Registration is a side effect of importing the registering module.
 - `features/pi` never imports `features/factory`; shapes both need live in `lib/domain/factory.ts`. Features never import harness-bridge types.
 - `/m` is the phone UI (`app/m`, `features/mobile`): its own screens on the same data layer. It does not use the thread renderer registry: a new item also needs a case in `features/mobile/thread/transcriptParts.tsx`.
+  - What a session shows (widget, file, app preview) opens above the chat as the `show` parameter of the thread's address: Back closes it and the chat keeps its place.
+  - Rules both UIs need (workspace states, factory states and actions) come from the desktop feature that owns them, never copied. Lint allows `features/mobile` to import only the features listed for it in `eslint.config.mjs`.
+  - What the user typed is kept on the device until sent or saved: composer drafts in `drafts.ts`, unsaved file edits in `files/SourceEditor`.
+  - `drafts.ts` also carries every send, outside the screens: a screen left during a send neither loses nor repeats the message. Never hold a draft or a sending state in a component.
 - A new kind of tab needs an entry in `ITEM_KINDS` (`features/navigation/itemKinds.ts`), one in `SURFACE_OF` (`contexts/TabContext.tsx`) and a case in `WorkspaceSurface`.
 
 ### Settings
@@ -101,13 +105,15 @@ A new setting goes into exactly one registry:
 - **Host access** is the capability `gigachad.local/cap/host`. It guards everything that runs code or reaches the host: agent threads, factory, decisions, plugins, Neovim, shell, notebooks, workbench, LaTeX builds, mounting, redeploy.
 - `X-Device-Id` attributes writes and suppresses echoes. It is never authorization.
 - Agent threads need host access (403) and ownership (`lib/thread_owners.py`). Unknown and foreign threads answer the same 404, so existence never leaks.
+- Every host route also refuses a request another site sent: an untrusted `Origin`, or `Sec-Fetch-Site` naming another site (`host_access_only`). Without both headers it is a script or service and passes. The app's images, frames and links carry no `Origin` and may be cross-site, so their few GET addresses are exempt (`_EMBEDDED_PATHS` in `backend/websocket_origin.py`); a new one belongs there.
+- Every route demands a right or stands in the written-out list of `tests/test_route_access.py`.
 - CORS does not protect WebSockets: every browser socket of the backend checks its origin itself (`backend/websocket_origin.py`). The preview gate takes sockets and requests only from its own origin, lets other sites do no more than navigate to a preview, and then replaces the origin with the preview's own. Production `GIGACHAD_CORS_ORIGINS` must be explicit.
 - `/api/internal/tools` is authenticated only by genai-host's full token and has no user identity.
 
 | File access | Policy |
 | --- | --- |
 | Everyone | The user's mounted roots and the worktrees of a mounted clone, always through `lib/file_roots.py` |
-| Host access | Also the service user's home, except credential stores and env files (`lib/host_access.py`) |
+| Host access | Also the service user's home, except credential stores, env files and the app's own secret files (`lib/host_access.py`) |
 | Mounted root | Readable in full, credentials included. That is why mounting is a host action |
 | Listings | Honor layered `.gitignore`, hide LaTeX build output, never follow directory symlinks |
 | Text | Non-UTF-8 is refused (415) instead of overwritten with loss |
@@ -143,9 +149,9 @@ Three folders in the home directory are shared by several programs. Each can be 
 - `completion-bridge` imports no harness-bridge and uses `getAgentDir` of the Pi SDK.
 
 - Stores are scoped to the authenticated user at construction. No store operation takes a user id.
-- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture. Chats, notes, project documents and assets are unguarded: the last writer wins.
+- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture. Chats, notes, project documents and assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/atomic_write.py`), also unguarded.
 - `DataStore.apply(writes, deletes)` is atomic: one stale revision aborts the batch.
-- `documents.meta` caches chat tree metadata and outgoing references, so listings and delete cleanup never read bodies. Missing or stale meta is rebuilt from the body, except `hosts` of an annotation canvas (the files opened with it): losing it lets cleanup delete annotations still in use.
+- `documents.meta` caches chat tree metadata, outgoing references and the uploads a chat shows, so listings and delete cleanup never read bodies. Missing or stale meta is rebuilt from the body, except `hosts` of an annotation canvas (the files opened with it): losing it lets cleanup delete annotations still in use.
 - Development and production have separate databases but share the document mirror, the workbench folder, user memory, plugins, the Pi engine, genai-host's Pi agent directory and threads store, and the factory.
 - `db/schema/` holds numbered steps with recorded checksums. An applied step is frozen: a change is always a new file.
 - Setup, credentials and recovery: [database setup](database-setup.md).
@@ -175,12 +181,13 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - `lib/project_rename.py` rewrites every exact reference and the key in one transaction, change records included. Only a rename within a folder records the new key, so other devices' tabs follow it. After a project rename or a move only the acting device moves its tabs.
 - A project rename also moves its workbench folders on disk before the transaction. A failed transaction moves them back; a crash in between is not recovered.
 - Renaming a file of a LaTeX project rewrites its references in `.tex` and `.bib` (`lib/latex_references.py`). A failure there is logged and keeps the rename.
-- Card, tab and file changes of `project.json` go through `ProjectStore`'s reread-and-reapply loop: devices edit it concurrently. Deleting a chat rewrites its tab list unguarded (`ChatStore`).
+- Card, tab and file changes of `project.json` go through `ProjectStore`'s reread-and-reapply loop: devices edit it concurrently. Deleting a chat rewrites its tab list in the same commit, guarded and retried the same way (`ChatStore`).
 - A name in use is refused, never overwritten.
 
 ### Deletion
 
 - `lib/references.py` is the one model of what references what. A delete commits first and then releases derived data nobody else references, so a failed delete never loses shared data. It sees only references of the same user in the same database, while workbench folders are shared more widely.
+- A chat can show uploads stored under another chat's ID, as branches copy messages and merges move them: an upload stays while any stored chat shows it. Sandbox files stay likewise, and while a sandbox record names them.
 - Released: uploads, stored project documents, library PDFs, annotation canvases, sandbox state, workbench folders. Never deleted: MinerU output, mounted files, the mirror.
 - A workbench document's whole folder goes from disk. That is final once the deferred delete has fired.
 - Nothing purges orphans automatically: `python -m lib.references --dry-run` (from `src/`) lists them.
@@ -327,7 +334,7 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 
 - **CLI**: `lib/factory_cli.py` runs `factory <action>` once per call and passes the core's JSON through. Equal list reads at one time share a run. The command is resolved per call, so a newly promoted release serves the next call without a restart.
 - **Refusals** keep the core's code: `invalid` 400, `not_found` 404, `busy` and `refused` 409, `failed` 500. No CLI: 503 `factory_plugin_missing`.
-- **Own behaviour**: deleting a merged task reverts its commit in the checkout, after a dry run that refuses conflicts. The revert comes last because it rewrites files a dev server watches.
+- **Own behaviour**: deleting a merged task reverts its commit in the checkout, after a dry run that refuses another checked-out branch, an open revert, merge or rebase, and conflicts with later commits or uncommitted changes. The revert comes last because it rewrites files a dev server watches.
 - **Task diffs** are computed in the backend (`lib/factory_task_code.py`). The task's folder counts only while git shows it on the task's branch, because the factory reuses folders; else the branch or the merged commit does.
 - **Answer types** in `src/frontend/lib/factory-answers/` are committed copies from the installed release, so builds without a release pass. `scripts/sync-factory-answers.sh` writes them; never edit them.
 - **Decisions** (`lib/decision_asks.py`): an answer is stored first, then delivered to the asking task, else its wave. An ask of a plain session has no channel and stays pending. A failed delivery keeps the answer.

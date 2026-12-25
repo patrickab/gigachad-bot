@@ -1,5 +1,6 @@
 // One tab's chat: history, turns, attachments and shortcuts, run in every mode so the chat survives mode switches.
 // - Backend reads and writes go through `@/lib/client`; the chat itself lives in a `ChatStore` (`features/chat/chatStore.ts`)
+// - The backend branches the history file, and the branch replaces the chat in the tab: unsaved messages are written first
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FolderOpen, Library } from "lucide-react"
 import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
@@ -10,13 +11,13 @@ import { shownItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { createChatStore } from "@/features/chat/chatStore"
 import { useChatConfig } from "@/features/chat/useChatConfig"
 import { useChatPersistence } from "@/features/chat/useChatPersistence"
-import { useChatTurns } from "@/features/chat/useChatTurns"
+import { chatUnsaved, useChatTurns } from "@/features/chat/useChatTurns"
 import { useFilePicker } from "@/features/chat/useFilePicker"
 import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
 import { loadChatHistory } from "@/lib/client"
 import { liveReferencePaths, normalizeMessageAttachments } from "@/features/chat/attachments"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
-import { isTerminalKeyEvent } from "@/lib/utils"
+import { describeError, isTerminalKeyEvent } from "@/lib/utils"
 import { useBusyCount } from "@/hooks/useBusyCount"
 import { useStore } from "@/hooks/useStore"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -59,9 +60,9 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     reasoningEffort,
     prompts,
     save: persistence.handleSave,
-    autosave: persistence.handleAutosave,
+    saveUnfinished: persistence.handleSaveUnfinished,
   })
-  const { syncReferences } = turns
+  const { syncReferences, setTurnError } = turns
 
   // A new tab has a blank selectedModel (DEFAULT_TAB_CONFIG). Seed it from the user's
   // most recently used model. Never hardcode a fallback name here.
@@ -102,7 +103,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     if (isTerminalKeyEvent(e)) return
     if (e.altKey && e.key === "s") {
       e.preventDefault()
-      if (persistence.isTitled) persistence.handleQuickSave()
+      if (persistence.isTitled) persistence.handleQuickSave().then(() => setTurnError(null), (reason) => setTurnError(chatUnsaved(reason)))
       else setNaming(true)
     }
     if (e.altKey && e.key === "r") {
@@ -130,12 +131,25 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     ...(handleAttachArchitecture ? [{ label: "Architecture", icon: ArchitectureIcon, onClick: () => void handleAttachArchitecture() }] : []),
   ], [filesEnabled, filePicker.openFilePicker, projectSlug, docs.openDocuments, handleAttachArchitecture])
 
-  const handleBranch = useCallback((qaIndex: number) => {
+  const { handleSave } = persistence
+  /** Save the messages only this tab holds, such as an answer whose save failed. A file as long or longer stays: another device may have continued the chat. */
+  const saveUnsavedMessages = useCallback(async (historyFile: string) => {
+    const saved = await loadChatHistory(historyFile)
+    const { messages, usage } = chat.get()
+    if (messages.length > saved.messages.length) await handleSave(messages, usage)
+  }, [chat, handleSave])
+
+  const handleBranch = useCallback(async (qaIndex: number) => {
     if (!tab.historyFile) return
-    createBranch(tab.historyFile, qaIndex).then(({ childFile }) => {
+    setTurnError(null)
+    try {
+      await saveUnsavedMessages(tab.historyFile)
+      const { childFile } = await createBranch(tab.historyFile, qaIndex)
       onOpenChat(childFile)
-    })
-  }, [tab.historyFile, createBranch, onOpenChat])
+    } catch (reason) {
+      setTurnError(`The chat could not be branched: ${describeError(reason)}`)
+    }
+  }, [tab.historyFile, saveUnsavedMessages, createBranch, onOpenChat, setTurnError])
 
   // A send that failed after the cut keeps the edited text: it goes into the composer, ahead of any draft there. A cut that
   // failed leaves the pair, and `turns.turnError` says why
@@ -146,11 +160,19 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     })
   }, [handleEditPair])
 
+  /** Save the chat under `name`; a failure is told beside the composer, behind the dialog, so that closes either way. */
+  const saveAsNamed = async (name: string) => {
+    // Cleared first: a reply that ends meanwhile may report its own failed save
+    setTurnError(null)
+    await persistence.handleSaveSubmit(name).catch((reason) => setTurnError(describeError(reason)))
+    setNaming(false)
+  }
+
   return {
     chat, hasMessages, isStreaming, chatConfig, chatId, branchMessageIdx, historyLoading, extracting, chatInputRef, reasoningLevels, reasoningEffort,
     filePicker, docs, turns, attachmentActions, attachMenuItems, onEditPair,
     onBranch: tab.historyFile ? handleBranch : undefined,
     // The Save As dialog: the name saves the messages of that moment, adopted by this tab
-    saveAs: { open: naming, onClose: () => setNaming(false), onSave: (name: string) => void persistence.handleSaveSubmit(name).then(() => setNaming(false)) },
+    saveAs: { open: naming, onClose: () => setNaming(false), onSave: (name: string) => void saveAsNamed(name) },
   }
 }

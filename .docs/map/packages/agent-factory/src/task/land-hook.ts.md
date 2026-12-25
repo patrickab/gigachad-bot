@@ -2,7 +2,7 @@
 
 Does what follows a landing on a target branch: pushes it upstream and runs the repository's after-landing commands.
 
-Once a plan, a lone task or a workspace has landed, the target is pushed, unless `push: false` is set or it has no upstream, and the commands of `hooks.after_land` run in a detached process, so they may outlive whoever landed; a workspace triggers this only on the repository's default branch. Merges into a wave's or plan's own branch trigger none of this. The session that declared a plan's or task's landing is told of the hook's end and of a refused push in one notice; a workspace's landing names no session, so nobody is told.
+Once a plan, a lone task, a wave or a workspace has landed, the target is pushed, unless `push: false` is set or it has no upstream, and the commands of `hooks.after_land` run in a detached process, so they may outlive whoever landed; a wave or workspace triggers this only on the repository's default branch. Merges into a wave's or plan's own branch trigger none of this. The session that declared a plan's, wave's or task's landing is told of the hook's end and of a refused push in one notice; a workspace's landing names no session, so nobody is told.
 
 Consumes:
 - The repository's factory config: `push` and the after-land commands
@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - A push outcome worded for the task record and plan result; a refused push is reported, never thrown
-- A push of a plan branch to the target's remote, so another repository's plan can pin its commit
+- A push of a plan's central branch to the target's remote, so another repository's plan can pin its commit
 - At most one hook run per landing, also across restarts
 - The ended hooks of a session with exit code and last output lines, for its notices
 
@@ -23,7 +23,7 @@ State:
 - `land-hooks/` in the factory home: `<id>.json` the declaration, `<id>.log` the output, `<id>.exit` the exit code
 
 Facts:
-- A landing's push sends the landed commit, not the branch by name, so an unchecked commit made on the branch meanwhile stays local; a plan branch is pushed at its exact commit too
+- A landing's push sends the landed commit, not the branch by name, so an unchecked commit made on the branch meanwhile stays local; a plan's central branch is pushed at its exact commit too
 - Git refuses the push of a commit older than the upstream's; when the tracking ref already holds the commit, a later landing took it along and the outcome is pushed, not refused
 - The push takes no merge lock
 - The file is also the runner process: started directly with a hook id it runs that hook's commands
@@ -59,29 +59,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`pushLanded`](#interface-pushLanded) | function | ×3 | ×3 | Pushes `branch`, landed at `commit`, to its upstream; null with `push: false`. | `packages/agent-factory/src/task/land-hook.ts:144-151` |
-| [`startLandHook`](#interface-startLandHook) | function | ×3 | ×3 | Starts the detached runner of `hook` in its repository with `env` plus `landHookEnv`, once per landing. Nothing to run… | `packages/agent-factory/src/task/land-hook.ts:114-125` |
-| [`LandHookEnd`](#interface-LandHookEnd) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/land-hook.ts:48-55` |
-| [`endedLandHooksOf`](#interface-endedLandHooksOf) | function | ×1 | ×1 | The ended hooks `origin` declared. | `packages/agent-factory/src/task/land-hook.ts:166-177` |
-| [`landHooksDir`](#interface-landHooksDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/land-hook.ts:66` |
-| [`pushPlanBranch`](#interface-pushPlanBranch) | function | ×1 | ×1 | Pushes `commit` as `refs/heads/&lt;branch>` to the remote of `target`'s upstream; answers the pushed ref… | `packages/agent-factory/src/task/land-hook.ts:157-163` |
-| [`LandHook`](#interface-LandHook) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/land-hook.ts:26-38` |
-| [`PushOutcome`](#interface-PushOutcome) | interface | ×0 | ×0 | What a landing's push did. | `packages/agent-factory/src/task/land-hook.ts:41-46` |
-| [`landHookEnv`](#interface-landHookEnv) | function | ×0 | ×0 | The variables the hook's commands get on top of the caller's environment. | `packages/agent-factory/src/task/land-hook.ts:90-93` |
+| [`pushLanded`](#interface-pushLanded) | function | ×3 | ×3 | Pushes `commit`, landed on `branch`, to the branch's upstream; null with `push: false`. | `packages/agent-factory/src/task/land-hook.ts:159-168` |
+| [`startLandHook`](#interface-startLandHook) | function | ×3 | ×3 | Starts the detached runner of `hook` in its repository with `env` plus `landHookEnv`, once per landing. Nothing to run… | `packages/agent-factory/src/task/land-hook.ts:115-126` |
+| [`LandHookEnd`](#interface-LandHookEnd) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/land-hook.ts:49-56` |
+| [`endedLandHooksOf`](#interface-endedLandHooksOf) | function | ×1 | ×1 | The ended hooks `origin` declared. | `packages/agent-factory/src/task/land-hook.ts:183-194` |
+| [`landHooksDir`](#interface-landHooksDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/land-hook.ts:67` |
+| [`pushPlanBranch`](#interface-pushPlanBranch) | function | ×1 | ×1 | Pushes `commit` as `refs/heads/&lt;branch>` to the remote of `target`'s upstream; answers the pushed ref… | `packages/agent-factory/src/task/land-hook.ts:174-180` |
+| [`LandHook`](#interface-LandHook) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/land-hook.ts:27-39` |
+| [`PushOutcome`](#interface-PushOutcome) | interface | ×0 | ×0 | What a landing's push did. | `packages/agent-factory/src/task/land-hook.ts:42-47` |
+| [`landHookEnv`](#interface-landHookEnv) | function | ×0 | ×0 | The variables the hook's commands get on top of the caller's environment. | `packages/agent-factory/src/task/land-hook.ts:91-94` |
 
 <a id="interface-pushLanded"></a>
 
-**`pushLanded`** · `packages/agent-factory/src/task/land-hook.ts:144-151` · function · ×3 files · ×3 uses
+**`pushLanded`** · `packages/agent-factory/src/task/land-hook.ts:159-168` · function · ×3 files · ×3 uses
 
 ```ts
 export async function pushLanded(repo: string, branch: string, commit: string, config: FactoryConfig): Promise<PushOutcome | null>
 ```
 
-Pushes `branch`, landed at `commit`, to its upstream; null with `push: false`.
+Pushes `commit`, landed on `branch`, to the branch's upstream; null with `push: false`.
 
 <a id="interface-startLandHook"></a>
 
-**`startLandHook`** · `packages/agent-factory/src/task/land-hook.ts:114-125` · function · ×3 files · ×3 uses
+**`startLandHook`** · `packages/agent-factory/src/task/land-hook.ts:115-126` · function · ×3 files · ×3 uses
 
 ```ts
 export async function startLandHook(hook: LandHook, env: RunnerEnv): Promise<void>
@@ -92,7 +92,7 @@ run or tell (no commands, no refused push): no start.
 
 <a id="interface-LandHookEnd"></a>
 
-**`LandHookEnd`** · `packages/agent-factory/src/task/land-hook.ts:48-55` · interface · ×1 files · ×2 uses
+**`LandHookEnd`** · `packages/agent-factory/src/task/land-hook.ts:49-56` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface LandHookEnd extends LandHook
@@ -100,7 +100,7 @@ export interface LandHookEnd extends LandHook
 
 <a id="interface-endedLandHooksOf"></a>
 
-**`endedLandHooksOf`** · `packages/agent-factory/src/task/land-hook.ts:166-177` · function · ×1 files · ×1 uses
+**`endedLandHooksOf`** · `packages/agent-factory/src/task/land-hook.ts:183-194` · function · ×1 files · ×1 uses
 
 ```ts
 export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]>
@@ -110,7 +110,7 @@ The ended hooks `origin` declared.
 
 <a id="interface-landHooksDir"></a>
 
-**`landHooksDir`** · `packages/agent-factory/src/task/land-hook.ts:66` · constant · ×1 files · ×1 uses
+**`landHooksDir`** · `packages/agent-factory/src/task/land-hook.ts:67` · constant · ×1 files · ×1 uses
 
 ```ts
 export const landHooksDir
@@ -118,7 +118,7 @@ export const landHooksDir
 
 <a id="interface-pushPlanBranch"></a>
 
-**`pushPlanBranch`** · `packages/agent-factory/src/task/land-hook.ts:157-163` · function · ×1 files · ×1 uses
+**`pushPlanBranch`** · `packages/agent-factory/src/task/land-hook.ts:174-180` · function · ×1 files · ×1 uses
 
 ```ts
 export async function pushPlanBranch(repo: string, branch: string, target: string, commit: string, config: FactoryConfig): Promise<string>
@@ -129,7 +129,7 @@ Pushes `commit` as `refs/heads/<branch>` to the remote of `target`'s upstream; a
 
 <a id="interface-LandHook"></a>
 
-**`LandHook`** · `packages/agent-factory/src/task/land-hook.ts:26-38` · interface · ×0 files · ×0 uses
+**`LandHook`** · `packages/agent-factory/src/task/land-hook.ts:27-39` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface LandHook
@@ -137,7 +137,7 @@ export interface LandHook
 
 <a id="interface-PushOutcome"></a>
 
-**`PushOutcome`** · `packages/agent-factory/src/task/land-hook.ts:41-46` · interface · ×0 files · ×0 uses
+**`PushOutcome`** · `packages/agent-factory/src/task/land-hook.ts:42-47` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PushOutcome
@@ -147,7 +147,7 @@ What a landing's push did.
 
 <a id="interface-landHookEnv"></a>
 
-**`landHookEnv`** · `packages/agent-factory/src/task/land-hook.ts:90-93` · function · ×0 files · ×0 uses
+**`landHookEnv`** · `packages/agent-factory/src/task/land-hook.ts:91-94` · function · ×0 files · ×0 uses
 
 ```ts
 export function landHookEnv(hook: LandHook): Record<string, string>

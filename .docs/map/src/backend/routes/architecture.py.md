@@ -10,14 +10,14 @@ Consumes:
 - Architecture service: runs read, C4 service and commit, up to three times when another edit changed a file this one rewrites; new and deleted files are not checked for that.
 
 Provides:
-- Every endpoint answers the full model after the change, so a client needs no second read.
+- Every endpoint that succeeds answers the full model after the change, so a client needs no second read.
 - `created` lists per operation the element id, file path or view id it made, null when it made none.
 - A project without an architecture yet reads as an empty model, not as an error.
 
 Invariants:
 - Operations in one request are applied all or nothing.
 - Source writes, additions and deletions are strict: sources that do not parse are never saved.
-- Overwriting or deleting source also drops every connection and view entry that names an element the model does not have, a mistyped name included.
+- Overwriting or deleting source drops the connections, view entries, scoped views and `extend` blocks naming an element that change removed; any other unresolved name, such as a typo, refuses it.
 
 Facts:
 - Reading checks that the project exists; operations and adding a source check it only while the architecture has no sources yet; overwriting and deleting source do not.

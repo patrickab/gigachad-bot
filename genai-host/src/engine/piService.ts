@@ -12,24 +12,46 @@
 //   ordered after the unit, finds the service up
 // - A failed connect is logged and tried again, never an exit: an exit would only restart the unit. Ending this
 //   process leaves the service running (the unit's `KillMode=process`)
+// Runs only as the main module; `piService.test.ts` imports `keepServiceUp` and drives its rounds with a fake connection and pause.
 // Uses harness-bridge only through `harness-bridge/pi`'s `connectPi` and the `Engine` it returns.
+import type { Engine } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
 const CONNECT_INTERVAL_MS = 2_000;
 
-// systemd's readiness socket is this process's alone: a service started from here must not inherit it.
-const systemdNotifySocket = process.env.NOTIFY_SOCKET;
-delete process.env.NOTIFY_SOCKET;
-let isReadyReported = false;
-while (true) {
-  if (await reachService()) reportReadyOnce();
-  await Bun.sleep(CONNECT_INTERVAL_MS);
+export type KeeperOptions = {
+  /** Reaches the service, starting it when none runs. */
+  connect: () => Promise<Pick<Engine, "close">>;
+  /** Waits between two rounds. */
+  pause: (milliseconds: number) => Promise<void>;
+  /** Called once, after the first successful connect. */
+  reportReady: () => void;
+};
+
+if (import.meta.main) {
+  // systemd's readiness socket is this process's alone: a service started from here must not inherit it.
+  const systemdNotifySocket = process.env.NOTIFY_SOCKET;
+  delete process.env.NOTIFY_SOCKET;
+  await keepServiceUp({ connect: connectPi, pause: Bun.sleep, reportReady: () => reportReady(systemdNotifySocket) });
+}
+
+/** Connects afresh every round, for as long as `pause` resolves: a failed connect only waits for the next round. */
+export async function keepServiceUp({ connect, pause, reportReady }: KeeperOptions): Promise<never> {
+  let isReadyReported = false;
+  while (true) {
+    const isServiceUp = await reachService(connect);
+    if (isServiceUp && !isReadyReported) {
+      isReadyReported = true;
+      reportReady();
+    }
+    await pause(CONNECT_INTERVAL_MS);
+  }
 }
 
 /** Connects to the service (starting or replacing it as `connectPi` does); false when that failed. */
-async function reachService(): Promise<boolean> {
+async function reachService(connect: KeeperOptions["connect"]): Promise<boolean> {
   try {
-    const engine = await connectPi();
+    const engine = await connect();
     await engine.close();
     return true;
   } catch (error) {
@@ -38,9 +60,7 @@ async function reachService(): Promise<boolean> {
   }
 }
 
-function reportReadyOnce(): void {
-  if (isReadyReported) return;
-  isReadyReported = true;
+function reportReady(systemdNotifySocket: string | undefined): void {
   console.error("The Pi engine service is up");
   if (systemdNotifySocket === undefined) return;
   Bun.spawnSync(["systemd-notify", "--ready"], { env: { ...process.env, NOTIFY_SOCKET: systemdNotifySocket } });

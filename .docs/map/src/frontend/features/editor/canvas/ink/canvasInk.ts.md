@@ -49,7 +49,7 @@ Facts:
 | [`HIGHLIGHT_COLORS`](#interface-HIGHLIGHT_COLORS) | constant | ×1 | ×2 | Highlighter presets, the first is the default. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:14-19` |
 | [`InkTool`](#interface-InkTool) | type | ×1 | ×4 | Selected ink tool. None selected: the stylus writes with the pen, the mouse keeps its default (pan, read). | `src/frontend/features/editor/canvas/ink/canvasInk.ts:22` |
 | [`PRESET_COLORS`](#interface-PRESET_COLORS) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:6-11` |
-| [`StrokeSize`](#interface-StrokeSize) | type | ×1 | ×3 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:24` |
+| [`StrokeSize`](#interface-StrokeSize) | type | ×1 | ×4 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:24` |
 | [`strokeWidth`](#interface-strokeWidth) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:28-30` |
 | [`appendStrokePoint`](#interface-appendStrokePoint) | function | ×0 | ×0 | Preserve the latest position supplied by either coalesced input or pointerup. A captured pen can cross a child or… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:39-43` |
 
@@ -159,7 +159,7 @@ export const PRESET_COLORS
 
 <a id="interface-StrokeSize"></a>
 
-**`StrokeSize`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:24` · type · ×1 files · ×3 uses
+**`StrokeSize`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:24` · type · ×1 files · ×4 uses
 
 ```ts
 export type StrokeSize

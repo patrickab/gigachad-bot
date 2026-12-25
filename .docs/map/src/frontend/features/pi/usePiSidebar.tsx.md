@@ -44,44 +44,46 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/mobile/factory/FactoryHome.tsx`](../mobile/factory/FactoryHome.tsx.md)
+- [`src/frontend/features/mobile/new/NewSession.tsx`](../mobile/new/NewSession.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../navigation/TabPicker.tsx.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../navigation/useCodeMounts.ts.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](RepoWiki.tsx.md)
-- [`src/frontend/features/pi/SessionCard.tsx`](SessionCard.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](SessionInbox.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePiRepositories`](#interface-usePiRepositories) | function | ×7 | ×8 | The checkouts under `~/git` (`/api/pi/repos`), empty until read. | `src/frontend/features/pi/usePiSidebar.tsx:31-33` |
-| [`piSessionRepository`](#interface-piSessionRepository) | function | ×4 | ×4 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/pi/usePiSidebar.tsx:41-49` |
-| [`piSessionFolder`](#interface-piSessionFolder) | function | ×3 | ×4 | The folder a session is shown under: the main checkout for one in a worktree, else its cwd. | `src/frontend/features/pi/usePiSidebar.tsx:66-69` |
-| [`PiStatusDot`](#interface-PiStatusDot) | function | ×1 | ×1 | The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does. | `src/frontend/features/pi/usePiSidebar.tsx:105-107` |
-| [`piSessionWorktree`](#interface-piSessionWorktree) | function | ×1 | ×1 | Branch folder of a session that ran in a worktree of its own name, else null. | `src/frontend/features/pi/usePiSidebar.tsx:60-63` |
-| [`piSessionsInside`](#interface-piSessionsInside) | function | ×1 | ×1 | Rows belonging to `directory`: those whose checkout (worktrees under their main checkout) lies inside it. | `src/frontend/features/pi/usePiSidebar.tsx:77-79` |
-| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5). | `src/frontend/features/pi/usePiSidebar.tsx:136-221` |
-| [`usePiThreadUnread`](#interface-usePiThreadUnread) | function | ×1 | ×1 | Whether thread `threadId` changed since the user last read it; false for null. | `src/frontend/features/pi/usePiSidebar.tsx:110-112` |
-| [`PiSessionsDot`](#interface-PiSessionsDot) | function | ×0 | ×0 | The most pressing dot of `statuses` (`sessionGroupMark`), e.g. on a Sessions section. | `src/frontend/features/pi/usePiSidebar.tsx:115-117` |
-| [`PiWorkspaceGroup`](#interface-PiWorkspaceGroup) | interface | ×0 | ×0 |  | `src/frontend/features/pi/usePiSidebar.tsx:81-85` |
-| [`unmountedPiWorkspaces`](#interface-unmountedPiWorkspaces) | function | ×0 | ×0 | Checkouts holding sessions outside every mount, by name. Sessions outside every checkout cannot reopen and are left out. | `src/frontend/features/pi/usePiSidebar.tsx:88-98` |
+| [`usePiRepositories`](#interface-usePiRepositories) | function | ×8 | ×9 | The checkouts under `~/git`, empty until read. | `src/frontend/features/pi/usePiSidebar.tsx:37-39` |
+| [`piSessionRepository`](#interface-piSessionRepository) | function | ×6 | ×7 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/pi/usePiSidebar.tsx:47-55` |
+| [`PiStatusDot`](#interface-PiStatusDot) | function | ×2 | ×2 | The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does. | `src/frontend/features/pi/usePiSidebar.tsx:111-113` |
+| [`piSessionFolder`](#interface-piSessionFolder) | function | ×2 | ×3 | The folder a session is shown under: the main checkout for one in a worktree, else its cwd. | `src/frontend/features/pi/usePiSidebar.tsx:72-75` |
+| [`piSessionWorktree`](#interface-piSessionWorktree) | function | ×1 | ×1 | Branch folder of a session that ran in a worktree of its own name, else null. | `src/frontend/features/pi/usePiSidebar.tsx:66-69` |
+| [`piSessionsInside`](#interface-piSessionsInside) | function | ×1 | ×1 | Rows belonging to `directory`: those whose checkout (worktrees under their main checkout) lies inside it. | `src/frontend/features/pi/usePiSidebar.tsx:83-85` |
+| [`usePiRepositoriesRead`](#interface-usePiRepositoriesRead) | function | ×1 | ×1 | The checkouts under `~/git` (`/api/pi/repos`), empty until read; `isSettled` once a read answered or failed. | `src/frontend/features/pi/usePiSidebar.tsx:31-34` |
+| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5). | `src/frontend/features/pi/usePiSidebar.tsx:142-227` |
+| [`usePiThreadUnread`](#interface-usePiThreadUnread) | function | ×1 | ×1 | Whether thread `threadId` changed since the user last read it; false for null. | `src/frontend/features/pi/usePiSidebar.tsx:116-118` |
+| [`PiSessionsDot`](#interface-PiSessionsDot) | function | ×0 | ×0 | The most pressing dot of `statuses` (`sessionGroupMark`), e.g. on a Sessions section. | `src/frontend/features/pi/usePiSidebar.tsx:121-123` |
+| [`PiWorkspaceGroup`](#interface-PiWorkspaceGroup) | interface | ×0 | ×0 |  | `src/frontend/features/pi/usePiSidebar.tsx:87-91` |
+| [`unmountedPiWorkspaces`](#interface-unmountedPiWorkspaces) | function | ×0 | ×0 | Checkouts holding sessions outside every mount, by name. Sessions outside every checkout cannot reopen and are left out. | `src/frontend/features/pi/usePiSidebar.tsx:94-104` |
 
 <a id="interface-usePiRepositories"></a>
 
-**`usePiRepositories`** · `src/frontend/features/pi/usePiSidebar.tsx:31-33` · function · ×7 files · ×8 uses
+**`usePiRepositories`** · `src/frontend/features/pi/usePiSidebar.tsx:37-39` · function · ×8 files · ×9 uses
 
 ```tsx
 export function usePiRepositories(): PiRepository[]
 ```
 
-The checkouts under `~/git` (`/api/pi/repos`), empty until read.
+The checkouts under `~/git`, empty until read.
 
 <a id="interface-piSessionRepository"></a>
 
-**`piSessionRepository`** · `src/frontend/features/pi/usePiSidebar.tsx:41-49` · function · ×4 files · ×4 uses
+**`piSessionRepository`** · `src/frontend/features/pi/usePiSidebar.tsx:47-55` · function · ×6 files · ×7 uses
 
 ```tsx
 export function piSessionRepository(session: { cwd: string }, repositories: readonly PiRepository[]): PiRepository | undefined
@@ -89,19 +91,9 @@ export function piSessionRepository(session: { cwd: string }, repositories: read
 
 The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows `~/git/x`).
 
-<a id="interface-piSessionFolder"></a>
-
-**`piSessionFolder`** · `src/frontend/features/pi/usePiSidebar.tsx:66-69` · function · ×3 files · ×4 uses
-
-```tsx
-export function piSessionFolder(session: { cwd: string }, repositories: readonly PiRepository[]): string
-```
-
-The folder a session is shown under: the main checkout for one in a worktree, else its cwd.
-
 <a id="interface-PiStatusDot"></a>
 
-**`PiStatusDot`** · `src/frontend/features/pi/usePiSidebar.tsx:105-107` · function · ×1 files · ×1 uses
+**`PiStatusDot`** · `src/frontend/features/pi/usePiSidebar.tsx:111-113` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PiStatusDot({ status }: { status: SessionStatus })
@@ -109,9 +101,19 @@ export function PiStatusDot({ status }: { status: SessionStatus })
 
 The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does.
 
+<a id="interface-piSessionFolder"></a>
+
+**`piSessionFolder`** · `src/frontend/features/pi/usePiSidebar.tsx:72-75` · function · ×2 files · ×3 uses
+
+```tsx
+export function piSessionFolder(session: { cwd: string }, repositories: readonly PiRepository[]): string
+```
+
+The folder a session is shown under: the main checkout for one in a worktree, else its cwd.
+
 <a id="interface-piSessionWorktree"></a>
 
-**`piSessionWorktree`** · `src/frontend/features/pi/usePiSidebar.tsx:60-63` · function · ×1 files · ×1 uses
+**`piSessionWorktree`** · `src/frontend/features/pi/usePiSidebar.tsx:66-69` · function · ×1 files · ×1 uses
 
 ```tsx
 export function piSessionWorktree(session: { cwd: string }, repository: PiRepository | undefined): string | null
@@ -121,7 +123,7 @@ Branch folder of a session that ran in a worktree of its own name, else null.
 
 <a id="interface-piSessionsInside"></a>
 
-**`piSessionsInside`** · `src/frontend/features/pi/usePiSidebar.tsx:77-79` · function · ×1 files · ×1 uses
+**`piSessionsInside`** · `src/frontend/features/pi/usePiSidebar.tsx:83-85` · function · ×1 files · ×1 uses
 
 ```tsx
 export function piSessionsInside(rows: readonly SessionRow[], directory: string, repositories: readonly PiRepository[]): SessionRow[]
@@ -129,9 +131,19 @@ export function piSessionsInside(rows: readonly SessionRow[], directory: string,
 
 Rows belonging to `directory`: those whose checkout (worktrees under their main checkout) lies inside it.
 
+<a id="interface-usePiRepositoriesRead"></a>
+
+**`usePiRepositoriesRead`** · `src/frontend/features/pi/usePiSidebar.tsx:31-34` · function · ×1 files · ×1 uses
+
+```tsx
+export function usePiRepositoriesRead(): { repositories: PiRepository[]; isSettled: boolean }
+```
+
+The checkouts under `~/git` (`/api/pi/repos`), empty until read; `isSettled` once a read answered or failed.
+
 <a id="interface-usePiSidebar"></a>
 
-**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:136-221` · function · ×1 files · ×1 uses
+**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:142-227` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePiSidebar({ onOpen, workspaceActions }: {
@@ -150,7 +162,7 @@ Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their 
 
 <a id="interface-usePiThreadUnread"></a>
 
-**`usePiThreadUnread`** · `src/frontend/features/pi/usePiSidebar.tsx:110-112` · function · ×1 files · ×1 uses
+**`usePiThreadUnread`** · `src/frontend/features/pi/usePiSidebar.tsx:116-118` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePiThreadUnread(threadId: string | null): boolean
@@ -160,7 +172,7 @@ Whether thread `threadId` changed since the user last read it; false for null.
 
 <a id="interface-PiSessionsDot"></a>
 
-**`PiSessionsDot`** · `src/frontend/features/pi/usePiSidebar.tsx:115-117` · function · ×0 files · ×0 uses
+**`PiSessionsDot`** · `src/frontend/features/pi/usePiSidebar.tsx:121-123` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[] })
@@ -170,7 +182,7 @@ The most pressing dot of `statuses` (`sessionGroupMark`), e.g. on a Sessions sec
 
 <a id="interface-PiWorkspaceGroup"></a>
 
-**`PiWorkspaceGroup`** · `src/frontend/features/pi/usePiSidebar.tsx:81-85` · interface · ×0 files · ×0 uses
+**`PiWorkspaceGroup`** · `src/frontend/features/pi/usePiSidebar.tsx:87-91` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PiWorkspaceGroup
@@ -178,7 +190,7 @@ export interface PiWorkspaceGroup
 
 <a id="interface-unmountedPiWorkspaces"></a>
 
-**`unmountedPiWorkspaces`** · `src/frontend/features/pi/usePiSidebar.tsx:88-98` · function · ×0 files · ×0 uses
+**`unmountedPiWorkspaces`** · `src/frontend/features/pi/usePiSidebar.tsx:94-104` · function · ×0 files · ×0 uses
 
 ```tsx
 export function unmountedPiWorkspaces(rows: readonly SessionRow[], repositoryOf: (row: SessionRow) => PiRepository | undefined, mounts: readonly string[]): PiWorkspaceGroup[]

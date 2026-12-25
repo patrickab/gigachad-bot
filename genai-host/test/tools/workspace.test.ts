@@ -46,6 +46,15 @@ test.each([
   expect(sessions).toEqual([TEST_SESSION]);
 });
 
+test("merge_now merges the calling thread's workspace and no other, whatever session the input names", async () => {
+  const merges: unknown[] = [];
+  const { callTool } = await start({ mergeNow: async (...call) => void merges.push(call) });
+  const answer = await callTool("merge_now", { changelog: " - A form. ", session: "session-other" });
+  expect(answer.isError).toBeFalsy();
+  expect(answer.text).toStartWith("The merge starts once your turn ends");
+  expect(merges).toEqual([[TEST_SESSION, "- A form."]]);
+});
+
 test("merge_now answers a refusal of the backend as an error", async () => {
   const { callTool } = await start({ mergeNow: () => Promise.reject(new BackendError(409, "still busy")) });
   expect(await callTool("merge_now")).toEqual({ isError: true, text: "still busy" });

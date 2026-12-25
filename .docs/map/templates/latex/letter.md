@@ -2,7 +2,7 @@
 
 LaTeX template for German business letters (DIN 5008) with the sender's details already filled in.
 
-A new letter starts from the skeleton, which holds only the content: recipient, subject, greeting and text. The design and the sender are two separate files copied beside it, so either can change alone. The skeleton loads the standard DIN positions first, then the design, then the sender, so the design can override the standard. It does not build when one of the two files is missing. Because each letter has its own copies, a change here reaches only letters created afterwards.
+A new letter starts from the skeleton, which holds the content (recipient, subject, greeting and text) and also sets the font size, paragraph spacing, text margins and language. The design and the sender are two separate files copied beside it, so either can change alone. The skeleton loads the standard DIN positions first, then the design, then the sender, so the design can override the standard. It does not build when one of the two files is missing. Because each letter has its own copies, a change here reaches only letters created afterwards.
 
 ## Where to change
 

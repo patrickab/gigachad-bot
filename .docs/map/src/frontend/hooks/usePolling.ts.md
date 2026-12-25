@@ -25,6 +25,7 @@ Facts:
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../features/editor/pdf/PdfAssistant.tsx.md)
 - [`src/frontend/features/factory/useTaskSession.ts`](../features/factory/useTaskSession.ts.md)
 - [`src/frontend/features/factory/useTaskTimeline.ts`](../features/factory/useTaskTimeline.ts.md)
+- [`src/frontend/features/mobile/sessions/OpenAsks.tsx`](../features/mobile/sessions/OpenAsks.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../features/navigation/ProviderUsage.tsx.md)
 - [`src/frontend/features/navigation/SidebarBody.tsx`](../features/navigation/SidebarBody.tsx.md)
 - [`src/frontend/features/pi/FactoryRelease.tsx`](../features/pi/FactoryRelease.tsx.md)
@@ -37,7 +38,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`usePolling`](#interface-usePolling) | function | ×8 | ×8 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
-| [`usePageVisible`](#interface-usePageVisible) | function | ×2 | ×2 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
+| [`usePageVisible`](#interface-usePageVisible) | function | ×3 | ×3 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 
 <a id="interface-usePolling"></a>
 
@@ -55,7 +56,7 @@ Run `load` at once and then every `intervalMs` while polling, never twice at the
 
 <a id="interface-usePageVisible"></a>
 
-**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×2 files · ×2 uses
+**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×3 files · ×3 uses
 
 ```ts
 export function usePageVisible(): boolean

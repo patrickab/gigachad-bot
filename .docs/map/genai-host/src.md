@@ -2,13 +2,15 @@
 
 Source of genai-host, the local service that gives the Python backend models, agent threads, agent tools and memory.
 
-The Python backend cannot run models or agents itself, so it calls this service over the local machine.
+The Python backend reaches language models and coding agents through this service instead of running them itself. It is also where agent threads get the app's own tools, such as browser, terminal and web search.
 
-At start, `server.ts` loads two access tokens, opens the tool server on a port of its own and connects it with the agent engine; it exits when Pi, the coding agent program, cannot be run or the tool server cannot open. From then on every request passes one check in `auth.ts`, which refuses browser origins and wrong tokens, and goes on to `gateway/`, `engine/`, `memory/` or `tools/`. Sandboxed agents and containers get only the weaker token, which opens the model gateway and nothing else. Small records, such as tool grants and applied thread setups, are kept in files written through `json.ts`, so they survive a restart.
+At start, `server.ts` loads two access tokens, opens the tool server on a port of its own and connects it with the agent engine; it exits when Pi, the coding agent program, cannot be run or the tool server cannot open. From then on every request to the main port passes one check in `auth.ts`, which refuses browser origins and wrong tokens, and goes on to `gateway/`, `engine/`, `memory/` or `tools/`. The agent engine's Pi processes and the backend's web research are handed only the weaker token, which opens the model gateway and nothing else. The agent engine is kept running by a separate process, so a restart of genai-host does not end running agent turns. Small records, such as factory grants and applied thread setups, lie in files and survive that restart too.
 
 ## Boundaries
 
-- Only local programs holding a token may call it; any request from a web page is refused, even with a valid token
+- Only programs holding a token may call the main port; a request with a browser origin is refused, even with a valid token
+- It listens on the local machine only, unless `GENAI_HOST_BIND_HOST` names another address
+- Running completions belongs to the completion-bridge package, and the memory's rules and storage to memory-store; this directory adds the HTTP side
 
 ## Where to change
 

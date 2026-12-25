@@ -1,8 +1,16 @@
 /**
+<<<<<<< 8a094338705a2355d0194d73e9825c62fb05e530
  * What follows a landing once a target branch fast-forwarded: a plan's landing, a wave's or workspace's on the default
  * branch (`central/land.ts`) and a lone task's merge (`ops.ts`), never a merge into a wave's or plan's central branch.
  * - `pushLanded`: the push of the target to its upstream (unless `push: false`), at once, so its outcome is recorded
  * - `pushPlanCentral`: the same push of a plan's central branch at a merged commit to the remote of its target's upstream, so
+=======
+ * What follows a landing once a target branch fast-forwarded: a plan's landing (`plans.finish`) and a lone task's merge
+ * (`ops.ts`), never a merge into a wave's or plan's branch.
+ * - `pushLanded`: the push of the landed commit to its target's upstream (unless `push: false`), at once, so its outcome is
+ *   recorded. Never the branch by name: a commit made on it after the landing is unchecked
+ * - `pushPlanBranch`: the same push of a plan branch at a merged commit to the remote of its target's upstream, so
+>>>>>>> d5e765b3edb7f91442e48ce3980bcfbe05f3445d
  *   another repository's plan can pin it by git (`plan-approval.ts`)
  * - `startLandHook`: `hooks.after_land` (contract after-land-hook), detached in the main checkout, so it may outlive its
  *   caller; it also carries a refused push, so the declaring session hears of both once (`plans` notices). Its files in
@@ -124,11 +132,25 @@ export async function startLandHook(hook: LandHook, env: RunnerEnv): Promise<voi
   }
 }
 
-/** The upstream of `branch` in `repo` (its tracking remote and the ref there), null when it tracks none. */
-async function upstreamOf(repo: string, branch: string): Promise<{ remote: string; ref: string } | null> {
-  const tracking = await git(runCommand, repo, ["for-each-ref", "--format=%(upstream:remotename)%00%(upstream:remoteref)", `refs/heads/${branch}`]);
-  const [remote, ref] = tracking.split("\0");
-  return remote && ref ? { remote, ref } : null;
+interface Upstream {
+  remote: string;
+  /** The branch's ref on the remote. */
+  ref: string;
+  /** The local ref that follows it, moved by a push too; empty when the remote's fetch settings map none. */
+  trackingRef: string;
+}
+
+/** The upstream of `branch` in `repo`, null when it tracks none. */
+async function upstreamOf(repo: string, branch: string): Promise<Upstream | null> {
+  const format = "--format=%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream)";
+  const [remote, ref, trackingRef] = (await git(runCommand, repo, ["for-each-ref", format, `refs/heads/${branch}`])).split("\0");
+  return remote && ref ? { remote, ref, trackingRef } : null;
+}
+
+/** Whether the upstream, as last pushed or fetched, holds `commit`. */
+async function isHeldByUpstream(repo: string, { trackingRef }: Upstream, commit: string): Promise<boolean> {
+  if (trackingRef === "") return false;
+  return (await git(runCommand, repo, ["for-each-ref", "--contains", commit, trackingRef])) !== "";
 }
 
 /** Pushes `refspec` to `remote`; null when it was pushed, else git's error line. */
@@ -140,13 +162,15 @@ async function pushRefused(repo: string, remote: string, refspec: string): Promi
   return lines.find((line) => /^(error|fatal):|^! /.test(line)) ?? (result.timedOut ? `git push timed out after ${hookTimeoutMs()} ms` : `git push exited ${result.exitCode}`);
 }
 
-/** Pushes `branch`, landed at `commit`, to its upstream; null with `push: false`. */
+/** Pushes `commit`, landed on `branch`, to the branch's upstream; null with `push: false`. */
 export async function pushLanded(repo: string, branch: string, commit: string, config: FactoryConfig): Promise<PushOutcome | null> {
   if (!config.push) return null;
   const upstream = await upstreamOf(repo, branch);
   if (upstream === null) return { line: "not pushed: no upstream", error: null };
-  const error = await pushRefused(repo, upstream.remote, `refs/heads/${branch}:${upstream.ref}`);
-  if (error === null) return { line: `pushed ${branch} to ${upstream.remote} at ${short(commit)}`, error: null };
+  const error = await pushRefused(repo, upstream.remote, `${commit}:${upstream.ref}`);
+  // Git refuses a commit older than the upstream's: a later landing's push took this one along.
+  const isPushed = error === null || (await isHeldByUpstream(repo, upstream, commit));
+  if (isPushed) return { line: `pushed ${branch} to ${upstream.remote} at ${short(commit)}`, error: null };
   return { line: `push refused: ${error}`, error };
 }
 

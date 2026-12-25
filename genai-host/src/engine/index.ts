@@ -25,8 +25,8 @@
  *
  * Tool server (contract gigachad-tool-server, "Threads get their tools"): once `serveTools` named genai-host's tool server,
  * `createSession` with a place listing `serverTools` issues the thread's grant, binds it to the new session or revokes
- * it when `createSession` fails; `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection
- * as an `Engine` for the tool server and its tools: no second connection. It also serves `image` and `setAgent`,
+ * it when `createSession` fails; a failed bind also deletes the new session, which would run without its tools.
+ * `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection as an `Engine` for the tool server and its tools: no second connection. It also serves `image` and `setAgent`,
  * which `POST /engine/call` refuses.
  *
  * Factory grants (contract thread-supervisor, section 3): a place listing `serverTools.factory` gets agent-factory's grant
@@ -316,7 +316,7 @@ export function createEngineBridge({
     }
   }
 
-  /** The session `start` creates, with `grants` bound to it; when `start` or a bind fails they are revoked. */
+  /** The session `start` creates, with `grants` bound to it; when `start` or a bind fails they are revoked and no session stays. */
   async function grantedSession(grants: readonly ThreadGrant[], start: () => Promise<unknown>): Promise<SessionSummary> {
     let session: SessionSummary;
     try {
@@ -325,14 +325,24 @@ export function createEngineBridge({
       await Promise.all(grants.map((grant) => grant.revoke()));
       throw error;
     }
+    const engineSession = session.harnessSessionId as SessionId | undefined;
+    // All settled before the cleanup, so no bind still under way outlives it
+    const binds = await Promise.allSettled(grants.map((grant) => grant.bind(session.id, engineSession)));
+    const failedBind = binds.find((bind) => bind.status === "rejected");
+    if (failedBind === undefined) return session;
+    // Deleted first: that revokes the bound grants by session, `revoke` drops the unbound ones
+    await deleteUngrantedSession(session.id);
+    await Promise.allSettled(grants.map((grant) => grant.revoke()));
+    throw failedBind.reason;
+  }
+
+  /** Delete a new session that got no tools; a failure is logged, the caller learns why the start failed. */
+  async function deleteUngrantedSession(session: SessionId): Promise<void> {
     try {
-      const engineSession = session.harnessSessionId as SessionId | undefined;
-      await Promise.all(grants.map((grant) => grant.bind(session.id, engineSession)));
+      await callEngine("deleteSession", [session]);
     } catch (error) {
-      await Promise.allSettled(grants.map((grant) => grant.revoke()));
-      throw error;
+      console.error(`genai-host: deleting thread ${session}, started without its tools, failed: ${String(error)}`);
     }
-    return session;
   }
 
   /** `POST /engine/resolve`: the place of a thread with `role` and `deviations` in `workspace`, read-only. */

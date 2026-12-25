@@ -171,6 +171,41 @@ describe("full-page screenshots", () => {
   });
 });
 
+describe("a command that would leave the thread's browser", () => {
+  test.each([
+    "open example.com --session other",
+    "open example.com --session=other",
+    "open example.com '--session' other",
+    "open example.com --session-name other",
+    "open example.com --namespace other",
+    "open example.com --profile Default",
+    "open example.com --profile=/home/user/chrome",
+    "open example.com --state auth.json",
+    "open example.com --restore other",
+    "open example.com --config other.json",
+    "open example.com --cdp 9222",
+    "open example.com --auto-connect",
+    "open example.com --provider browserbase",
+    "open example.com -p browserbase",
+    "agent-browser --session other open example.com",
+    "screenshot --session other",
+    "close --all",
+    "connect 9222",
+    "--debug connect 9222",
+    "--color-scheme dark connect 9222",
+  ])("is refused before agent-browser starts: %s", async (command) => {
+    const result = await callBrowser({ command });
+    expect(result.isError).toBe(true);
+    expect(agentBrowser.commands).toEqual([]);
+  });
+
+  test("text after `--` that looks like a flag is passed on", async () => {
+    const result = await callBrowser({ command: "fill @e1 -- --session" });
+    expect(result.isError).toBe(false);
+    expect(agentBrowser.commands).toContainEqual(["fill", "@e1", "--", "--session"]);
+  });
+});
+
 describe("while a human holds control", () => {
   beforeEach(() => sessions.takeControl(TEST_SESSION, "panel-socket"));
 

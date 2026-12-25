@@ -4,12 +4,12 @@ Starting templates for the LaTeX documents users create in the app: draft talks,
 
 Each subdirectory is a template set: a skeleton document plus the theme or design files a new document is started from. A talk can begin in the draft set, where only the content counts, and move to the presentation set once its story is settled; letters stand on their own.
 
-The app finds the sets by folder convention and gives every new document its own copy of the theme files, so a later fix here never reaches existing documents. For sets with ready-made slide patterns, a developer runs the build script by hand after a change; it cuts the patterns into the skeleton and produces the example deck that agents copy from and the preview images shown in the app's slide picker. If that build fails, the example's new source is left beside the old PDF.
+The app finds the sets by folder convention and gives each document created from a set its own copy of the theme or design files, so a later fix to those files does not reach the copies in existing documents; the style guides and slide patterns are read from here, so a change to them also reaches existing decks. For sets with ready-made slide patterns, a developer runs the build script by hand after a change; it cuts the patterns into the skeleton and produces the example deck that agents copy from and the preview images shown in the app's slide picker. If LaTeX fails to compile that deck, the example's new source is left beside the old PDF.
 
 ## Boundaries
 
 - The folder layout and `template.toml` format are a contract with `src/lib/latex_templates.py`, which reads the sets for the app and the build script
-- Slide rules shared by all themes belong in `templates/workbench/latex.md`; a set's `STYLE.md` holds only that theme's own rules
+- Slide rules shared by all themes belong in `templates/workbench/latex.md`; a set's `STYLE.md` adds that theme's own rules and repeats some shared ones, such as the source right under what it backs
 - Generated examples and previews are never edited by hand, only rebuilt
 
 ## Where to change

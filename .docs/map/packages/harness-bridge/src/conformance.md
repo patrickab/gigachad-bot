@@ -4,11 +4,11 @@ Shared test kit that every engine adapter must pass to prove it runs coding agen
 
 An engine adapter connects a coding agent, called a harness, to harness-bridge. The kit holds all adapters to the same behaviour, so that applications can rely on it whichever harness runs a session.
 
-An adapter's own tests pass in a subject: how to connect, which harness and model to use, and messages that make the harness, typically a fake one, play a given turn such as a slow reply or a failing tool call. The kit then registers one suite per topic, each with its own engine connection. Suites run only for the capabilities the harness declares, and one suite checks that operations behind missing capabilities are refused. A passing run therefore proves only what the harness declares. A missing optional scenario makes some suites fail and others skip silently.
+An adapter's own tests pass in a subject: how to connect, which harness and model to use, and messages that make the harness, typically a fake one, play a given turn such as a slow reply or a failing tool call. The kit then registers one suite per topic, each with engine connections of its own. Suites check a feature that has a capability only where the harness declares it, except notices, which are checked wherever the subject has their scenario, and one suite checks that operations behind missing capabilities are refused. When a declared capability's optional scenario is missing from the subject, some suites fail and others skip silently, so a passing run does not prove every declared capability.
 
 ## Boundaries
 
-- Knows no adapter: suites reach one only through the subject it supplies
+- Imports no adapter: suites reach one only through the subject it supplies, whose `readsPiExtras` turns on the checks of Pi's own `extras`
 - Suites keep to the engine contract; only the tool server suite also uses role running and the tool server kit
 
 ## Where to change

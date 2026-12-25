@@ -22,7 +22,7 @@ import { git, removeUntracked, worktreeChangedPaths } from "../base/git.ts";
 import { recordRunFact, type GateFact } from "../base/run-facts.ts";
 import type { CommandResult, Exec } from "../base/run.ts";
 import type { CoreBooking } from "../answers.ts";
-import { INFRA_EXIT, OUTPUT_TAIL_CHARS, passed } from "./state.ts";
+import { INFRA_EXIT, KILLED_EXIT, OUTPUT_TAIL_CHARS, passed } from "./state.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { runBooked, type CoreRequest } from "../pool/core-budget.ts";
 
@@ -78,8 +78,11 @@ export interface GateRun {
   failing: (GateStep & { output: string }) | null;
 }
 
-/** Whose gate run it is, as its gate fact names it (contract run-facts). */
-export type GateRecord = Pick<GateFact, "kind" | "wave" | "plan" | "task">;
+/**
+ * Whose gate run it is, as its gate fact names it (contract run-facts). With `merges` (a batch) `kind` stays that of
+ * the merge running it, which decides the cores it books; the fact says `merge_batch`.
+ */
+export type GateRecord = Pick<GateFact, "kind" | "wave" | "plan" | "task" | "merges">;
 
 export interface GateTree {
   /** The worktree the steps run in. */
@@ -172,8 +175,6 @@ export function testCounts(output: string): { run: number; failed: number } | nu
   return counts;
 }
 
-/** A gate fact's exit of a step a signal ended (`GateStep.exitCode` null). */
-const KILLED_EXIT = -1;
 
 /** The gate fact of `run`, ended now. */
 function gateFact(recordAs: GateRecord, run: GateRun, queuedAt: string, startedAt: string | null): GateFact {
@@ -181,7 +182,8 @@ function gateFact(recordAs: GateRecord, run: GateRun, queuedAt: string, startedA
   const counted = run.steps.flatMap((step) => testCounts(step.outputTail) ?? []);
   const tests = counted.length === 0 ? null : { run: counted.reduce((sum, counts) => sum + counts.run, 0), failed: counted.reduce((sum, counts) => sum + counts.failed, 0) };
   return {
-    kind: recordAs.kind,
+    // A batch's own kind: its failure is not that of the merge that ran it.
+    kind: recordAs.merges === undefined ? recordAs.kind : "merge_batch",
     wave: recordAs.wave,
     plan: recordAs.plan,
     task: recordAs.task,
@@ -189,10 +191,11 @@ function gateFact(recordAs: GateRecord, run: GateRun, queuedAt: string, startedA
     // Never started: a run cut short while it waited, whose whole time was the wait.
     startedAt: startedAt ?? endedAt,
     endedAt,
-    steps: run.steps.map((step) => ({ name: step.argv.join(" "), durationMs: step.durationMs, exit: step.exitCode ?? KILLED_EXIT })),
+    steps: run.steps.map((step) => ({ name: step.argv.join(" "), durationMs: step.durationMs, exit: step.killed ? KILLED_EXIT : (step.exitCode ?? KILLED_EXIT) })),
     passed: run.failing === null,
     tests,
     flaky: [...new Set(run.steps.flatMap((step) => step.flaky ?? []))],
+    ...(recordAs.merges === undefined ? {} : { merges: recordAs.merges }),
   };
 }
 

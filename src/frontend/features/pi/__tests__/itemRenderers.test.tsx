@@ -30,6 +30,14 @@ describe("Pi custom message renderers as thread item renderers", () => {
     expect(container).not.toBeEmptyDOMElement()
   })
 
+  it("shows which agents a settled background run had, how they ended and what it reported", () => {
+    const details = { runs: [{ agent: "scout", status: "completed" }, { agent: "reviewer", status: "failed" }] }
+    render(<>{renderHarnessItem({ ...SUBAGENT_NOTIFY, payload: { content: "Found **two** callers", details } }, () => <p>{FALLBACK_TEXT}</p>)}</>)
+    expect(screen.getByText("scout, reviewer")).toBeTruthy()
+    expect(screen.getByText("completed, failed")).toBeTruthy()
+    expect(screen.getByText("two").closest("details")).toHaveTextContent("Found two callers")
+  })
+
   it("leaves an item of another harness to the fallback", () => {
     render(<>{renderHarnessItem({ ...SUBAGENT_NOTIFY, harness: "codex" }, () => <p>{FALLBACK_TEXT}</p>)}</>)
     expect(screen.getByText(FALLBACK_TEXT)).toBeTruthy()

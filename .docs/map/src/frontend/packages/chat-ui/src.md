@@ -2,9 +2,9 @@
 
 Shared display library for conversations: code blocks, diagrams, answer cards, markdown styles, list typing and copying.
 
-Chat, agent threads, the editor and the factory views all show model output, and they take its look and behavior from here so that it is the same everywhere. It also holds the app's color palette and the keyboard labels that let a user click anything by typing letters.
+Chat, agent threads, the editor and the factory views all show model output, and they take the look and behavior of its rendered markdown from here so that it is alike in them. It also holds the app's color palette and the keyboard labels that let a user activate visible, enabled controls by typing letters.
 
-A host view assembles a card for one question and its answer and keeps the open or closed state itself. Code first shows as plain text, while the syntax highlighter (Shiki) and the rules of the block's language load on first use, and is then replaced with colored lines; text still streaming in is colored line by line. Mermaid and markmap fences are drawn as diagrams and fall back to a code block when drawing fails. Code blocks and diagrams leave their language or source in the page as attributes, from which copying a selection rebuilds the original markdown.
+A host view assembles a card for one question and its answer and keeps the open or closed state itself. Code first shows as plain text, while the syntax highlighter (Shiki) and the rules of the block's language load on first use, and is then replaced with colored lines, except text-drawn diagrams and languages the library has no rules for, which stay uncolored; text still streaming in is colored line by line. Mermaid and markmap fences are drawn as diagrams and fall back to a code block when drawing fails. Code blocks and diagrams leave their language or source in the page as attributes, from which copying a selection rebuilds their markdown fences; a mind map that failed to draw is copied as a `markdown` block, not as a markmap one.
 
 ## Boundaries
 
@@ -16,7 +16,7 @@ A host view assembles a card for one question and its answer and keeps the open 
 ## Where to change
 
 - Support another programming language in highlighted code: `src/frontend/packages/chat-ui/src/grammars`, `src/frontend/packages/chat-ui/src/shikiBundle.ts`
-- Change the app's colors, including the hand-made copy that diagrams use: `src/frontend/packages/chat-ui/src/diagramPalette.ts`, `src/frontend/packages/chat-ui/src/palette.css`
+- Change the app's colors, including the hand-made copies that diagrams use: `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`, `src/frontend/packages/chat-ui/src/diagramPalette.ts`, `src/frontend/packages/chat-ui/src/palette.css`
 - Change the default colors of code tokens and markdown accents: `src/frontend/packages/chat-ui/src/scheme.css`, `src/frontend/packages/chat-ui/src/schemeTheme.ts`
 - Resize or respace the action buttons of a card, whose sizes are stated twice: `src/frontend/packages/chat-ui/src/Turn.tsx`, `src/frontend/packages/chat-ui/src/turn.css`
 - Render a new kind of block so that it still copies as markdown: `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx`, `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`

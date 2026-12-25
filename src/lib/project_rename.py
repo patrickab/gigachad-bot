@@ -2,13 +2,14 @@
 
 A project rename also moves the project's workbench folders (`lib.workbench`) and rewrites absolute paths into them.
 Only documents and canvas log values whose stored text holds the old key or slug (the needle) are fetched, so a new
-kind of reference must name it literally.
+kind of reference must name it literally or percent-encoded.
 """
 from __future__ import annotations
 
 from pathlib import Path, PurePosixPath
 import re
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator
+from urllib.parse import quote
 
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
@@ -43,6 +44,8 @@ SLUG_FIELDS = {"project_slug", "projectSlug", "slug"}
 HISTORY_FIELDS = {"history_file", "historyFile", "parent_file", "filename"}
 # App namespaces whose documents may link into a project; others (e.g. `model/`) are never interpreted.
 CONTENT_NAMESPACES = {CHAT, PROJECT, NOTE, GRAPH, SANDBOX, PROMPT, WORKBENCH}
+# What may follow a project's slug in a reference; any other character makes it a similarly named project.
+SLUG_END = r"(?=/|[?#\s)\]\"']|$)"
 JSON_SUFFIXES = (".json", ".canvas", ".snap")
 TEXT_SUFFIXES = (".md", ".txt", ".c4")
 # The documents `_rewrite_content` may change: in Python `rewritable`, in SQL over `key` `REWRITABLE_SQL` with `REWRITABLE_PARAMS`.
@@ -58,6 +61,7 @@ class ProjectReferences:
     """Map keys, JSON fields and app-relative links of project `old` to project `new`.
 
     - Owned namespaces: `chat/`, `project/`, `graph/`, `attachment/project/`
+    - Asset URLs `/api/assets/attachment/project/<old>/...`, root-relative or with any http(s) origin, follow too
     - Absolute paths under a moved directory of `directories` (`(old, new)` pairs) follow it, also as JSON object keys
     - Prose, other absolute disk paths and similarly named projects stay unchanged
     """
@@ -66,10 +70,15 @@ class ProjectReferences:
         self.old, self.new = old, new
         self._namespaces = [f"{prefix}/" for prefix in (CHAT, PROJECT, GRAPH, f"{ATTACHMENT}/project")]
         sources = "|".join(re.escape(namespace + old) for namespace in self._namespaces)
-        self._link = re.compile(rf"(?<![\w/.-])({sources})(?=/|[?#\s)\]\"']|$)")
+        self._link = re.compile(rf"(?<![\w/.-])({sources}){SLUG_END}")
+        # `~` and `:` before the root mark a disk path (`~/api/...`, `host:/api/...`), not a root-relative URL.
+        self._asset_url = re.compile(
+            rf"(?<![\w/.~:-])((?:https?://[^\s\"'<>()?#]+?)?/api/assets/{ATTACHMENT}/project/)"
+            rf"(?:{re.escape(old)}|{re.escape(quote(old))}){SLUG_END}"
+        )
         self._directories = dict(directories)
         moved = "|".join(re.escape(directory) for directory in self._directories)
-        self._path = re.compile(rf"(?<![\w/.-])({moved})(?=/|[?#\s)\]\"']|$)") if moved else None
+        self._path = re.compile(rf"(?<![\w/.-])({moved}){SLUG_END}") if moved else None
 
     def key(self, value: str) -> str:
         for namespace in self._namespaces:
@@ -83,7 +92,9 @@ class ProjectReferences:
         return self._path.sub(lambda match: self._directories[match.group(1)], value) if self._path else value
 
     def text(self, value: str) -> str:
-        return self.path(self._link.sub(lambda match: self.key(match.group(1)), value))
+        with_new_links = self._link.sub(lambda match: self.key(match.group(1)), value)
+        with_new_asset_urls = self._asset_url.sub(lambda match: match.group(1) + quote(self.new), with_new_links)
+        return self.path(with_new_asset_urls)
 
     def value(self, value: Any, field: str = "") -> Any:  # noqa: ANN401 - any stored JSON value
         if isinstance(value, dict):
@@ -161,13 +172,14 @@ def _documents_naming(needle: str) -> tuple[str, tuple[Any, ...]]:
 def _rewrite_canvas_mutations(connection: Connection, user_id: UUID, value: Callable[[Any], Any], needle: str) -> None:
     """Apply *value* to the stored canvas mutation values naming *needle*, so replaying a canvas log yields rewritten references.
 
-    - Only values whose jsonb text holds *needle* (the old key or slug) are read, every value when jsonb text escapes it
+    - Only values whose jsonb text holds *needle* (the old key or slug), plain or percent-encoded, are read
+    - Every value is read when jsonb text escapes *needle*
     """
     escaped = _is_escaped_in_json(needle)
     mutations = connection.execute(
         "SELECT mutation_id, value FROM canvas_mutations WHERE user_id = %s AND value IS NOT NULL"
-        f"{'' if escaped else ' AND strpos(value::text, %s) > 0'} FOR UPDATE",
-        (user_id,) if escaped else (user_id, needle),
+        f"{'' if escaped else ' AND (strpos(value::text, %s) > 0 OR strpos(value::text, %s) > 0)'} FOR UPDATE",
+        (user_id,) if escaped else (user_id, needle, quote(needle)),
     ).fetchall()
     for mutation_id, stored in mutations:
         updated = value(stored)

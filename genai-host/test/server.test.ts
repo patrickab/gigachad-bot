@@ -1,12 +1,15 @@
 /**
  * `server.ts`: the event-loop watch, the log of slow engine calls (on a clock the fake engine advances), and the one websocket handler serving engine event and browser stream sockets
  * behind the full token, over a failing engine and browser sessions that never start a browser.
+ * Access: what the gateway token opens and that a request with an Origin is refused, with every fake behind the routes seeing no call.
  */
-import { expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { EngineError, type Engine, type SessionId } from "harness-bridge";
-import { createEngineBridge, EVENTS_PATH } from "../src/engine/index.ts";
+import { CALL_PATH, createEngineBridge, EVENTS_PATH } from "../src/engine/index.ts";
+import { completionBridge } from "../src/gateway/completionBridge.ts";
 import { startServer, watchEventLoop } from "../src/server.ts";
 import { BROWSER_STREAM_PATH, type BrowserStreamSessions } from "../src/tools/browserStream.ts";
+import type { ToolHost } from "../src/tools/host.ts";
 
 const TOKENS = { full: "full-token", gateway: "gateway-token" };
 
@@ -27,8 +30,8 @@ const idleSessions: BrowserStreamSessions = {
 const HeaderWebSocket = WebSocket as unknown as new (url: string, options: Bun.WebSocketOptions) => WebSocket;
 
 /** The first message of a socket to `path`, or how it closed without one. */
-async function firstMessage(address: string, path: string, token: string): Promise<unknown> {
-  const socket = new HeaderWebSocket(`${address}${path}`, { headers: { authorization: `Bearer ${token}` } });
+async function firstMessage(address: string, path: string, token: string, headers: Record<string, string> = {}): Promise<unknown> {
+  const socket = new HeaderWebSocket(`${address}${path}`, { headers: { authorization: `Bearer ${token}`, ...headers } });
   try {
     return await new Promise((resolve) => {
       socket.onmessage = (event) => resolve(JSON.parse(String(event.data)));
@@ -54,6 +57,103 @@ test("one websocket handler serves engine event sockets and browser stream socke
   } finally {
     server.stop(true);
   }
+});
+
+describe("access", () => {
+  const ROUTES_BEHIND_THE_FULL_TOKEN = [
+    ["GET", "/health"],
+    ["GET", "/usage"],
+    ["POST", CALL_PATH],
+    ["GET", "/memory/tree"],
+    ["PUT", "/tools/secret-values/request-1"],
+    ["GET", "/v1"],
+  ] as const;
+  const SOCKET_PATHS = [`${EVENTS_PATH}?session=thread-1`, `${BROWSER_STREAM_PATH}?session=thread-1`];
+
+  /** What ran behind the routes, by name. */
+  let reached: string[];
+  let server: ReturnType<typeof startServer>;
+  let restoreCompletions: () => void;
+
+  beforeEach(() => {
+    reached = [];
+    const models = spyOn(completionBridge, "models").mockImplementation(async () => {
+      reached.push("models");
+      return [];
+    });
+    const usage = spyOn(completionBridge, "usage").mockImplementation(async () => {
+      reached.push("usage");
+      throw new Error("no quota in tests");
+    });
+    restoreCompletions = () => {
+      models.mockRestore();
+      usage.mockRestore();
+    };
+    const engine = createEngineBridge({
+      connect: async () => {
+        reached.push("engine");
+        throw new EngineError("unavailable", "no engine");
+      },
+    });
+    const toolHost = {
+      handle: async () => {
+        reached.push("tools");
+        return new Response(null, { status: 204 });
+      },
+    } as unknown as ToolHost;
+    const watchedSessions: BrowserStreamSessions = {
+      ...idleSessions,
+      viewerOpened: () => void reached.push("browser"),
+    };
+    server = startServer({
+      hostname: "127.0.0.1", port: 0, tokens: TOKENS, health: { ok: true, piVersion: "0" },
+      engine, tools: toolHost, browserSessions: watchedSessions,
+    });
+  });
+
+  afterEach(() => {
+    server.stop(true);
+    restoreCompletions();
+  });
+
+  function call(method: string, path: string, headers: Record<string, string>): Promise<Response> {
+    const body = method === "GET" ? undefined : JSON.stringify({ method: "transcript", args: ["thread-1"] });
+    return fetch(`http://127.0.0.1:${server.port}${path}`, { method, headers, body });
+  }
+
+  test("the gateway token opens /v1", async () => {
+    const response = await call("GET", "/v1/models", { authorization: `Bearer ${TOKENS.gateway}` });
+    expect(response.status).toBe(200);
+    expect(reached).toEqual(["models"]);
+  });
+
+  test.each(ROUTES_BEHIND_THE_FULL_TOKEN)("the gateway token does not open %s %s", async (method, path) => {
+    const response = await call(method, path, { authorization: `Bearer ${TOKENS.gateway}` });
+    expect(response.status).toBe(401);
+    expect(reached).toEqual([]);
+  });
+
+  test.each(SOCKET_PATHS)("the gateway token does not open the socket %s", async (path) => {
+    expect(await firstMessage(`ws://127.0.0.1:${server.port}`, path, TOKENS.gateway)).toBe("closed");
+    expect(reached).toEqual([]);
+  });
+
+  test.each([
+    ["full", "GET", "/v1/models", "http://localhost:2999"],
+    ["gateway", "GET", "/v1/models", "http://localhost:2999"],
+    ["full", "POST", CALL_PATH, "https://evil.example"],
+    ["full", "PUT", "/tools/secret-values/request-1", "null"],
+  ] as const)("the %s token with an Origin is refused: %s %s from %s", async (token, method, path, origin) => {
+    const response = await call(method, path, { authorization: `Bearer ${TOKENS[token]}`, origin });
+    expect(response.status).toBe(403);
+    expect(reached).toEqual([]);
+  });
+
+  test.each(SOCKET_PATHS)("the full token with an Origin does not open the socket %s", async (path) => {
+    const message = await firstMessage(`ws://127.0.0.1:${server.port}`, path, TOKENS.full, { origin: "https://evil.example" });
+    expect(message).toBe("closed");
+    expect(reached).toEqual([]);
+  });
 });
 
 test("a slow engine call is logged once by its method, never with arguments; awaitTurn is not", async () => {

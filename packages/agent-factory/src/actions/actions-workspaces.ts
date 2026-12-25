@@ -133,7 +133,7 @@ export const WORKSPACES = namespace({
       summary: "Land the workspace's work on its target: gates for their repairs, commit, sync, blocking gates, one fast-forward, after_land, then release",
       help: [
         "- Answers the WorkspaceView in state landing at once; tasks.wait {workspaces} waits for the outcome in `lastLand`",
-        "- Landed: state landed and the workspace released; refused: state open again, the worktree as before but for the repairs of `gates`, `lastLand.reason` conflict, gates, empty, moved or failed with its detail",
+        "- Landed: state landed and the workspace released, `lastLand.detail` only when the branch stays with work edited meanwhile; uncommitted changes to protected paths refuse it; refused: state open again, the worktree as before but for the repairs of `gates`, `lastLand.reason` conflict, gates, empty, moved or failed with its detail",
         "- Commits the message workspaces.commitMessage stored; without one the committer writes it from the diff",
         "- `skipGates`: land at once, without any gate and ahead of the merge queue; merges at their gates bring the moved target in and run them again. A conflict still refuses",
         "- Refused unless the workspace is open; busy, with nothing changed: a session's turn runs in the worktree, the caller's own included. Try again once it ended",

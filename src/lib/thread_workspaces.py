@@ -15,8 +15,9 @@
 - A follow-up (contract workspace-follow-ups) is what the backend still does by itself after a review or merge was asked
   for: at most one per workspace (a unique index), on the row of the thread that asked. This module stores it and moves
   its step by a conditional UPDATE that one caller wins; `lib.workspace_follow_ups` decides and runs the steps
-  - `follow_up_lock` tells a step at work from one whose worker died: whoever is in a claimed step holds it. All locks
-    a process holds share one pooled connection, taken off the event loop, however many steps are at work
+  - `follow_up_lock` tells a step at work from one whose worker died: whoever is in a claimed step holds it. In step
+    `answering` that is the thread's continuation lock instead. All locks a process holds share one pooled connection,
+    taken off the event loop, however many steps are at work
   - `start_review` stores one to hand the review's result to the agent. Once a review approved, the merge follows by
     itself (`merge_after_review`), with the gates
   - `merge_now` (the agent's tool) and `land` (a click) merge without review and gates
@@ -34,7 +35,8 @@
   change. The engine holds that fact (`ThreadSummary.is_read_only`), nothing here stores it
   - `place_for_turn` decides where the turn of a message, a command or a wake runs and moves the idle session there. It
     holds the thread's continuation lock until the turn started, so no other send or read moves the session meanwhile.
-    The lock is not re-entrant: a read of the ended workspace under it (`_return_to_repository`) skips its own move
+    Taking a queued message back holds it too (`kept_in_place`). The lock is not re-entrant: a read of the ended
+    workspace under it (`_return_to_repository`) skips its own move
   - Reading: while the merge starts or runs and after the landing. A reading turn neither pauses nor delays the merge
   - `worktree_for_agent` is the same for work the backend gives the agent by itself: never waits, never reads
   - Locks are taken in the order continuation, folder; whoever holds the folder's first only tries the other
@@ -44,8 +46,9 @@
 - The agent may start `MAX_REVIEWS` reviews (`review_rounds`) before the user has a say again: a click, a held merge or a
   message after the last one counts from zero
 - A message only pauses a merge that did not start yet (`pause_merge`, step `answering`): it waits for the turn the message
-  starts (`resume_merge`). The agent, told so with each message, holds it when the user objects (`hold_merge`). A worker that
-  dies between the two leaves it paused: nothing merges until the next message resumes it
+  starts (`resume_merge`). The agent, told so with each message, holds it when the user objects (`hold_merge`). Whoever
+  pauses a merge holds the continuation lock until it is resumed: a merge in `answering` without the lock is one whose
+  worker died, which `lib.workspace_follow_ups` ends with a notice
 - `MergeUnderway` refuses only what would run in the folder of a starting or running merge, which the landing deletes: a
   message to a turn still at work there, or a Review click
 - Deleting or archiving the opener releases the worktree (`release_opened`): refused while another bound session works
@@ -260,7 +263,8 @@ class _RecordedConflict(WorkspaceConflict):
 
 
 class WorkspaceLanding(BaseModel):
-    """The outcome of the workspace's last landing; `reason` and `detail` say why one failed."""
+    """The outcome of the workspace's last landing: `reason` and `detail` say why one failed, `detail` of a successful one
+    what stayed on the branch."""
 
     ok: bool
     commit: str | None
@@ -775,6 +779,21 @@ def continuation_lock(pool: ConnectionPool, thread_id: str) -> AbstractAsyncCont
     return follow_up_lock(pool, f"{thread_id}{_CONTINUATION_LOCK_SUFFIX}")
 
 
+@asynccontextmanager
+async def kept_in_place(pool: ConnectionPool, thread_id: str) -> AsyncIterator[None]:
+    """Hold the continuation lock while the body takes a message of the thread back; no lock without a workspace.
+
+    `SessionBusy` when another still holds it after `CONTINUATION_WAIT_SECONDS`.
+    """
+    if await asyncio.to_thread(_binding_of, pool, thread_id) is None:
+        yield
+        return
+    async with _awaited_lock(pool, f"{thread_id}{_CONTINUATION_LOCK_SUFFIX}") as is_locked:
+        if not is_locked:
+            raise SessionBusy("This session is busy, so the message was not taken back. Try again in a moment.")
+        yield
+
+
 def folder_lock(pool: ConnectionPool, workspace_id: str) -> AbstractAsyncContextManager[bool]:
     """The same lock for what the backend starts by itself (a landing, a conflict, parking): never waits, False when held."""
     return follow_up_lock(pool, f"{_FOLDER_LOCK_PREFIX}{workspace_id}")
@@ -1032,7 +1051,7 @@ async def _require_landable(pool: ConnectionPool, thread_id: str) -> None:
 async def pause_merge(pool: ConnectionPool, thread_id: str) -> bool:
     """Keep a scheduled merge from starting while a user's message is sent; whether a merge is to follow by itself.
 
-    `resume_merge` must follow. `MergeUnderway` when the merge started meanwhile.
+    `resume_merge` must follow, both under the thread's continuation lock. `MergeUnderway` when the merge started meanwhile.
     """
     follow_up = await asyncio.to_thread(_pause_merge, pool, thread_id)
     if follow_up is None:
@@ -1478,9 +1497,10 @@ def _shown_follow_up(workspace: ThreadWorkspace, stored: PendingFollowUp | None)
 
 def _end_reason(workspace: ThreadWorkspace) -> str:
     if workspace.state == "landed":
-        commit = workspace.last_land.commit if workspace.last_land is not None else None
-        landed_as = f" as commit {commit}" if commit else ""
-        return f"The work of this session landed on `{workspace.target}`{landed_as}; its workspace has ended."
+        landing = workspace.last_land
+        landed_as = f" as commit {landing.commit}" if landing is not None and landing.commit else ""
+        left_behind = f" However, {landing.detail}." if landing is not None and landing.detail else ""
+        return f"The work of this session landed on `{workspace.target}`{landed_as}; its workspace has ended.{left_behind}"
     return f"This session's workspace was released; its work stays on branch `{workspace.branch}`."
 
 

@@ -1,16 +1,16 @@
 # `packages/agent-factory/src/wave`
 
-Runs waves: groups of coding tasks that share one branch and are planned, built, reviewed and landed together.
+Runs waves: groups of coding tasks that share one central branch and are planned, built, reviewed and landed together.
 
-Related tasks are judged as a whole here and reach the target branch as one commit. A supervisor or an approved plan declares a wave, either with ready tasks or with a goal that an orchestrator, the agent that writes the tasks and steers their coders, breaks down. The area also holds the contracts (agreed facts the coders work by), the gate that holds a wave's tasks back until its base is proven to pass its checks, the process that runs such proofs, and the promotion of the factory's own release.
+Related tasks are judged as a whole here and reach the target branch as one commit. A supervisor or an approved plan declares a wave with ready tasks, with a goal that an orchestrator, the agent that writes the tasks and steers their coders, breaks down, or with both. The wave's tasks merge into its central branch, a long-lived branch below the target that is forked, kept up with the target, landed and removed. The area also holds the contracts (agreed facts the coders work by), the process that runs a gate proof (a run of a branch tip's merge checks that shows whether it is a sound base) and the promotion of the factory's own release.
 
-Declaring a wave writes its event log and pokes it, which starts one detached runner process per wave (`wave-runner.ts`) or wakes the live one. The runner reads the state folded from the log and runs the step its stage asks for: wait for earlier waves and the proof of the base, let the orchestrator plan while tasks start and are reviewed (`wave-build.ts`), then bring the target into the wave's branch (a rebase, or a merge when the branch has merge commits of its own), review, test and land (`wave-review.ts`). A merge conflict or a rejected review sends the wave back to building with a repair task; other failures block it until a retry, a ruling or a target branch that passes its checks again. All progress lives in the log, so a new runner repeats the step a dead one left unfinished. When a wave ends, its agent runs and figures are saved in the log, and the waves waiting for it are poked.
+Declaring a wave forks its central branch, writes its event log and pokes it, which starts one detached runner process per wave (`wave-runner.ts`) or wakes the live one. The runner reads the state folded from that log and runs the step its stage asks for: wait until the tasks of the waves it is set to come after, if any, are merged into their central branches, let the orchestrator of a wave with a goal plan while tasks start, once the gate proof of their base passed where the wave has one, and those that ask for their own review get it (`wave-build.ts`), then bring the target into the central branch, review where a final review is due, test and land (`wave-review.ts`). A merge conflict or a rejected final review sends the wave back to building with a repair task until the limit for such tasks is reached; most other failures block it until a retry, added tasks or a changed goal, and a wave blocked by its checks is also retried once a target branch it descends from passes a gate proof. Progress lives in the log, so a new runner repeats the step a dead one left unfinished. When a wave ends, its agent runs and figures are saved in the log, so its statistics table needs no session files afterwards; showing the wave itself still reads them.
 
 ## Boundaries
 
-- Only the runner entry imports from the plan, stats, Pi and actions areas above; it hands their functions to the stage modules as parameters
-- Other areas change a wave only through its log's locked append and then poke it; only the wave's runner, holding its lock, starts tasks
-- The shared runner state in wave-process.ts is only for modules inside the runner process; imported elsewhere it is a separate, unrelated state
+- The plan, stats, Pi and actions areas lie above this one: the runner entry calls them and hands their functions to the stage modules, which must not import them
+- Other areas change a wave's log through its locked append and poke the wave when its runner has to act; target syncs go without that lock into a file of their own beside the log; launching a wave's pending tasks is left to its runner, which holds the wave's lock
+- The shared runner state in wave-process.ts is for modules inside the runner process; imported elsewhere it is a separate, unrelated state
 - contracts.ts is loaded by the task runner, so it imports only Bun, node: and plain plugin modules
 
 ## Where to change
@@ -19,7 +19,7 @@ Declaring a wave writes its event log and pokes it, which starts one detached ru
 - Change when the orchestrator is woken, what it is told or what it may rule on: `packages/agent-factory/src/wave/orchestrator.ts`, `packages/agent-factory/src/wave/wave-build.ts`, `packages/agent-factory/src/wave/wave-record.ts`
 - Change when a task may start and which commit it starts from: `packages/agent-factory/src/wave/wave-proof-gate.ts`, `packages/agent-factory/src/wave/wave-task-start.ts`, `packages/agent-factory/src/wave/wave-tasks.ts`
 - Change what reviewers see, when a review is skipped or what a rejection leads to: `packages/agent-factory/src/wave/review-each.ts`, `packages/agent-factory/src/wave/wave-fixes.ts`, `packages/agent-factory/src/wave/wave-review.ts`
-- Change which actions a wave offers or when it counts as needing attention: `packages/agent-factory/src/wave/wave-record.ts`, `packages/agent-factory/src/wave/wave-views.ts`
+- Show clients a new field of a wave, or change its allowed actions or when it needs attention: `packages/agent-factory/src/wave/wave-record.ts`, `packages/agent-factory/src/wave/wave-views.ts`
 - Add a figure to a wave's statistics table or to the record kept after it ends: `packages/agent-factory/src/wave/role-figures.ts`, `packages/agent-factory/src/wave/wave-kept.ts`, `packages/agent-factory/src/wave/wave-table.ts`
 
 ## Parent

@@ -290,6 +290,28 @@ describe("interrupted work", () => {
     // No `pi` to start: the one retry fails, and is not repeated.
     expect(errors).toHaveLength(1);
   });
+
+  test("a wave found interrupted is retried exactly once, across looks and a restart, and its interrupted task with it", async () => {
+    await waveOf(1, "sess-A", [{ kind: "stage", stage: "building", reason: null }]);
+    await taskOf(2, "sess-A", "running", { wave: ID(1) });
+    const retried: { action: string; params: unknown }[] = [];
+    // The retry itself would start a runner: it is only noted, so the wave stays interrupted for the later looks.
+    const callWithoutRetry = (async (action, params, options) => {
+      if (!action.endsWith(".retry")) return callInProcess(action, params, options);
+      retried.push({ action, params });
+      // A second retry would be followed by endless ones: the notifiers stop, so the test fails instead of hanging.
+      if (retried.length > 1) for (const stop of stops) stop();
+      return {};
+    }) as FactoryCall;
+    spyOn(cliCalls, "factoryCall").mockImplementation(callWithoutRetry);
+    const session = notifierOf("sess-A");
+    await session.look();
+    await session.look();
+    const restarted = notifierOf("sess-A");
+    await restarted.look();
+
+    expect(retried).toEqual([{ action: "waves.retry", params: { id: ID(1) } }]);
+  });
 });
 
 describe("gate proofs", () => {

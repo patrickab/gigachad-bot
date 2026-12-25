@@ -2,7 +2,7 @@
 
 Replaces a file on disk in one step, so readers never see half-written content.
 
-The content goes to a temporary file beside the target, which is then renamed over it. A linked repository's architecture files, Jupyter, previews, Pi model settings and mirrored assets are written this way.
+The content goes to a temporary file beside the target, which is then renamed over it. Mounted files, a linked repository's architecture files, Jupyter, previews, Pi model settings and mirrored assets are written this way.
 
 Consumes:
 - A target directory that already exists
@@ -30,6 +30,7 @@ Facts:
 - [`src/lib/architecture_workspace.py`](architecture_workspace.py.md)
 - [`src/lib/asset_store.py`](asset_store.py.md)
 - [`src/lib/factory_preview.py`](factory_preview.py.md)
+- [`src/lib/file_roots.py`](file_roots.py.md)
 - [`src/lib/jupyter.py`](jupyter.py.md)
 - [`src/lib/pi_models_json.py`](pi_models_json.py.md)
 
@@ -37,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`write_atomically`](#interface-write_atomically) | function | ×5 | ×5 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/atomic_write.py:22-44` |
+| [`write_atomically`](#interface-write_atomically) | function | ×6 | ×6 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/atomic_write.py:22-44` |
 
 <a id="interface-write_atomically"></a>
 
-**`write_atomically`** · `src/lib/atomic_write.py:22-44` · function · ×5 files · ×5 uses
+**`write_atomically`** · `src/lib/atomic_write.py:22-44` · function · ×6 files · ×6 uses
 
 ```python
 def write_atomically(

@@ -5,7 +5,7 @@ Plain code editor with inline AI edits: Ctrl+I on a selection opens an edit pane
 The browser text editor used where Neovim is not: by the text document editor when Neovim is off, and by the OCR panel. It adds the AI edit step to the bare code editor; without a model it is plain editing.
 
 Consumes:
-- The line height and padding constants of the bare code editor, to size the lower slice in pixels; the height of the upper slice, and so the panel's place, comes with its edit request
+- The bare code editor's content-high mode and its one rendered `.line` element per text line, to find the selection's first line
 - The inline edit panel, which streams the replacement text from the model
 
 Provides:
@@ -14,13 +14,15 @@ Provides:
 
 Invariants:
 - The selection's offsets are applied to the value as it is on apply: a value the parent changes while the panel is open puts the replacement in the wrong place
+- Opening the panel scrolls in a layout effect, before the panel focuses its input: the browser would otherwise centre the input and push a tall selection out of view
 
 State:
-- The open inline edit request (text, offsets, pixel position), local to the component
+- The open inline edit request (text, offsets, scroll position), local to the component
 
 Facts:
 - While the panel is open the text is two read-only editors, above and below it, so the text cannot be typed into until it closes
-- The lower slice needs an explicit pixel height, else the scroll viewport does not know its true extent
+- Both parts take their height from their text: the frame's scrollbar can rewrap it, so a pixel position from before the split does not hold
+- A selection that ends with a newline ends on the line of that newline, not on the next one
 - A parent drops an open inline edit by remounting the component with a new key
 
 ## Directory

@@ -2,14 +2,15 @@
 # The test pipeline: one entry for local runs, the factory's gates (factory.yaml) and checks before a redeploy.
 #
 #   factory/gates.sh                      every step but desktop
-#   factory/gates.sh STEP...              some of: lint types python frontend genai-host openapi desktop
+#   factory/gates.sh STEP...              some of: lint types python frontend genai-host packages openapi c4 desktop
 #   factory/gates.sh --changed [STEP...]  only the steps (and frontend tests) the change since the target branch reaches,
 #                                         desktop included when no step is named
 #   factory/gates.sh --affected           the type checks, openapi and only the tests the change affects: what blocks a merge
 #                                         (of a wave's task, FACTORY_OWN_TESTS=1: only the test files it changed)
 #   factory/gates.sh TEST...              only these tests, paths from the repository root: `tests/*.py` or a pytest node
 #                                         id in one (with the throwaway database), `src/frontend/**` (vitest),
-#                                         `genai-host/**` and `packages/**` (bun test). Prints each step's full output
+#                                         `genai-host/**` and `packages/**` (bun test), `src/c4/*` (node --test). Prints each
+#                                         step's full output
 #   factory/gates.sh packages/NAME:SCRIPT one package.json script of a package (`packages/harness-bridge:types`)
 #   factory/gates.sh --fix ...            ruff and eslint first repair the changed files, then `lint` checks what is left
 #   factory/gates.sh --reuse ...          skip a step that passed on the same files before (the factory's gates)
@@ -28,7 +29,10 @@
 #   (`summary`: failing tests with their error, type and lint errors), at most 50 lines, and the path of its full log, kept in
 #   `<git common dir>/check-logs/` (the last 20 runs, and the last 20 with test times). The factory hands this output to
 #   the coder
-# - A suite that runs in full leaves its test times beside the logs (`measure_suite`, factory/suite_times.py): the runner's
+# - Skipped tests: below a step, passed or failed, one `skipped:` line per reason with the number of tests and their names
+#   (`skipped_tests`). pytest and node tell the reason, bun and vitest only the names. A step `--reuse` skips repeats the lines
+#   of its recorded pass
+# - A suite that runs in full (but c4) leaves its test times beside the logs (`measure_suite`, factory/suite_times.py): the runner's
 #   JUnit report, the duration, the CPU time and the load average. No record, or a broken one, fails no run
 # - The last lines of a failed run name per failed step the command that reruns only what failed (`rerun: ...`). A
 #   failure no test or script can be named for, or too many to name in the output the factory keeps, reruns its whole step
@@ -69,6 +73,9 @@
 #   copy is still running) are waited for, an empty submodule is copied from the main checkout. A worktree whose
 #   lockfile (bun.lock at the root, src/frontend/package-lock.json) differs from the one its node_modules came from installs
 #   its own (frozen, the lockfile untouched; HOME holds bun's cache and the ssh key of git packages); a failed install is 75
+# - c4 runs the diagram service's own tests (src/c4). Its node_modules, which only a started app installs, are copied from the
+#   main checkout when missing (`need_c4_packages`), for the python step too: tests/test_postgres_mode_end_to_end.py starts
+#   the service. Without them there the c4 step is 75, the Python tests skip
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
 # - desktop builds the app as .docs/desktop.md does: the static export (`npm run build`, needs the network for the
@@ -90,7 +97,7 @@ set -euo pipefail
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # What a run without step names runs; desktop, slow, only when named or a --changed change reaches it.
-all_steps=(lint types python frontend genai-host packages openapi)
+all_steps=(lint types python frontend genai-host packages openapi c4)
 known_steps=("${all_steps[@]}" desktop)
 INFRA=75
 cd -- "$root"
@@ -199,7 +206,7 @@ if [[ $affected_mode -eq 1 && ${FACTORY_OWN_TESTS:-} == 1 && -f ${FACTORY_CHANGE
         case "$path" in
             # The end-to-end scenarios are the release's check, no gate runs them (`run_package_tests`).
             packages/agent-factory/src/scenarios/*) ;;
-            tests/test_*.py|tests/*/test_*.py|src/frontend/*.test.*|genai-host/*.test.*|packages/*.test.*)
+            tests/test_*.py|tests/*/test_*.py|src/frontend/*.test.*|genai-host/*.test.*|packages/*.test.*|src/c4/*.test.*)
                 [[ ! -f $path ]] || own_tests+=("$path") ;;
         esac
     done <"$FACTORY_CHANGED"
@@ -218,6 +225,7 @@ step_of() {
         tests/*.py|tests/*.py::*) [[ -f ${1%%::*} ]] && echo python ;;
         src/frontend/*) [[ -f $1 ]] && echo frontend ;;
         genai-host/*) [[ -f $1 ]] && echo genai-host ;;
+        src/c4/*.test.*) [[ -f $1 ]] && echo c4 ;;
         packages/*.test.*) [[ -f $1 ]] && echo packages ;;
         packages/*:*) grep -qs "^ *\"${1##*:}\":" "${1%:*}/package.json" && echo packages ;;
         *) [[ " ${known_steps[*]} " == *" $1 "* ]] && echo "$1" ;;
@@ -225,12 +233,12 @@ step_of() {
 }
 
 # Arguments that are not a step's name narrow the step that owns them to what they name.
-steps=() python_tests=() frontend_files=() genai_host_files=() package_targets=()
+steps=() python_tests=() frontend_files=() genai_host_files=() package_targets=() c4_files=()
 # The packages the packages step checks in full: every one unless --changed or --affected narrows it.
 package_dirs=(packages/*/)
 for arg in "$@"; do
     step="$(step_of "$arg")" || {
-        printf 'unknown step or test %s (steps: %s; tests are under tests/, src/frontend/, genai-host/ or packages/)\n' "$arg" "${known_steps[*]}" >&2
+        printf 'unknown step or test %s (steps: %s; tests are under tests/, src/frontend/, genai-host/, packages/ or src/c4/)\n' "$arg" "${known_steps[*]}" >&2
         exit 2
     }
     case "$arg" in
@@ -238,10 +246,11 @@ for arg in "$@"; do
         src/frontend/*) frontend_files+=("${arg#src/frontend/}") ;;
         genai-host/*) genai_host_files+=("$arg") ;;
         packages/*) package_targets+=("$arg") ;;
+        src/c4/*) c4_files+=("${arg#src/c4/}") ;;
     esac
     [[ " ${steps[*]} " == *" $step "* ]] || steps+=("$step")
 done
-named_tests=$((${#python_tests[@]} + ${#frontend_files[@]} + ${#genai_host_files[@]} + ${#package_targets[@]}))
+named_tests=$((${#python_tests[@]} + ${#frontend_files[@]} + ${#genai_host_files[@]} + ${#package_targets[@]} + ${#c4_files[@]}))
 if [[ $affected_mode -eq 1 && $named_tests -gt 0 ]]; then
     printf -- '--affected selects the tests itself: name none\n' >&2
     exit 2
@@ -284,6 +293,8 @@ set_reached_steps() {
         # The Python tests read the settings through scripts/machine-settings.sh, whose own change reaches every step.
         packages/machine-settings/*) reached_steps="packages types genai-host python" ;;
         packages/*) reached_steps="packages types genai-host" ;;
+        # tests/test_postgres_mode_end_to_end.py starts the service.
+        src/c4/*) reached_steps="c4 python" ;;
         src/*.py) reached_steps="lint types python openapi" ;;
         tests/*.py) reached_steps="lint python" ;;
         db/*) reached_steps="python" ;;
@@ -315,7 +326,7 @@ reached_package_dirs() {
 }
 
 has_path_of_no_part() {
-    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$)' <<<"$1"
+    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$)' <<<"$1"
 }
 
 base=""
@@ -395,11 +406,27 @@ adopt_root_workspace() {
     fi
 }
 
-declare -A lockfiles=([.]=bun.lock [src/frontend]=package-lock.json)
+# Waits for a parallel step that does the same, then copies the C4 service's packages from the main checkout when they are
+# missing and brings them in line with the worktree's lockfile.
+need_c4_packages() {
+    local stage="$root.c4.node_modules"
+    [[ $dry_run -eq 1 ]] && return 0
+    (
+        flock 9
+        [[ ! -d src/c4/node_modules && -d $primary/src/c4/node_modules ]] || exit 0
+        rm -rf "$stage"
+        cp -a --reflink=auto "$primary/src/c4/node_modules" "$stage" && mv "$stage" src/c4/node_modules
+    ) 9>"$(git rev-parse --git-dir)/gates-copy-c4.lock"
+    [[ -d src/c4/node_modules ]] || { infra "src/c4/node_modules is missing, run 'npm ci --ignore-scripts' in the main checkout's src/c4"; return; }
+    sync_node_modules src/c4
+}
+
+declare -A lockfiles=([.]=bun.lock [src/frontend]=package-lock.json [src/c4]=package-lock.json)
 # Installs that follow the lockfile and never write it.
 declare -A install_commands=(
     [.]="bun install --frozen-lockfile"
     [src/frontend]="npm ci --ignore-scripts --no-audit --no-fund"
+    [src/c4]="npm ci --ignore-scripts --no-audit --no-fund"
 )
 # In node_modules: the hash of the lockfile a sync installed them from.
 installed_stamp=.gates-installed-lockfile
@@ -704,11 +731,11 @@ step_types() {
     for project in "${type_projects[@]}"; do
         case "$project" in
             frontend) need_node_modules src/frontend || return
-                (cd src/frontend && run node_modules/.bin/tsc --noEmit -p .) || status=1 ;;
+                (cd src/frontend && run node_modules/typescript-7/bin/tsc --noEmit -p .) || status=1 ;;
             genai-host) need_node_modules . || return
-                (cd genai-host && run ../node_modules/.bin/tsc --noEmit) || status=1 ;;
+                (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit) || status=1 ;;
             pi-extensions) need_node_modules . || return
-                (cd genai-host && run ../node_modules/.bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
+                (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
         esac
     done
     printf 'checked: %s\n' "${type_projects[*]:-nothing}"
@@ -742,14 +769,18 @@ step_python() {
     if [[ -z $url && $dry_run -eq 0 ]]; then
         url="$(postgres_url)" || { printf '%s\n' "$url"; return "$INFRA"; }
     fi
+    # Without them the tests that start the C4 service skip.
+    need_c4_packages || true
     cache="$(mktemp -d)"
     # Each worker has a database of its own (tests/conftest.py).
     selection=("${python_tests[@]}")
     [[ $named_tests -gt 0 ]] || selection+=(-n "$worker_count" --dist loadfile)
     measure_suite python
+    : "${junit_report:=$TMPDIR/python-tests.xml}"
     # xunit1 names each test's file.
-    [[ -z $junit_report ]] || selection+=(--junitxml="$junit_report" -o junit_family=xunit1)
+    selection+=(--junitxml="$junit_report" -o junit_family=xunit1)
     slot_run "${measured[@]}" env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" "${selection[@]}" || status=$?
+    print_junit_skips python "$junit_report"
     # Exit 1 is failed tests: those run once more, alone. Anything else (collection, usage) is not flaky.
     if [[ $status -eq 1 ]]; then
         printf '\n-- rerunning the failed tests once\n'
@@ -766,7 +797,7 @@ step_python() {
 }
 
 step_frontend() {
-    local args=(run --retry=1) measured junit_report
+    local args=(run --retry=1) status=0 measured junit_report
     has_no_affected_test frontend ${#frontend_files[@]} && return
     need_node_modules src/frontend || return
     if [[ ${#frontend_files[@]} -gt 0 ]]; then
@@ -776,8 +807,30 @@ step_frontend() {
     fi
     args+=(--maxWorkers="$worker_count")
     measure_suite frontend
-    [[ -z $junit_report ]] || args+=(--reporter=default --reporter=junit --outputFile.junit="$junit_report")
-    (cd src/frontend && slot_run "${measured[@]}" node_modules/.bin/vitest "${args[@]}")
+    : "${junit_report:=$TMPDIR/frontend-tests.xml}"
+    args+=(--reporter=default --reporter=junit --outputFile.junit="$junit_report")
+    (cd src/frontend && slot_run "${measured[@]}" node_modules/.bin/vitest "${args[@]}") || status=$?
+    print_junit_skips frontend "$junit_report"
+    return "$status"
+}
+
+# A line per skipped test in JUnit report $2 of step $1, read by `skipped_tests`: its reason, a tab and its name. The
+# runners' own output only counts them (vitest) or names no test (pytest). A run that broke off wrote no report.
+print_junit_skips() {
+    [[ $dry_run -eq 0 && -f $2 ]] || return 0
+    PYTHONPATH=factory "$python" -c '
+import sys
+import xml.etree.ElementTree as ElementTree
+from suite_times import read_test
+step, report = sys.argv[1:]
+for case in ElementTree.parse(report).iter("testcase"):
+    skipped = case.find("skipped")
+    if skipped is None or skipped.get("type") == "pytest.xfail":
+        continue
+    reason = " ".join(skipped.get("message", "").split())
+    test = read_test(case, step)
+    print(f"skipped test: {reason}\t{test.file} > {test.name}")
+' "$1" "$2" || true
 }
 
 step_genai_host() {
@@ -950,6 +1003,13 @@ step_packages() {
     fi
 }
 
+# The tests of the diagram service. The reporter is named because Node's default depends on its version.
+step_c4() {
+    [[ $dry_run -eq 1 ]] || command -v node >/dev/null || { infra 'node is missing, the C4 service runs on it'; return; }
+    need_c4_packages || return
+    (cd src/c4 && slot_run node --test --test-reporter=spec "${c4_files[@]}")
+}
+
 # The generated API types match what the backend's schema generates now.
 step_openapi() {
     local fix='npm --prefix src/frontend run openapi:generate'
@@ -1009,6 +1069,7 @@ step_scope() {
         frontend) printf '%s\n' "${frontend_files[@]}"; [[ $frontend_all -eq 1 ]] || printf 'since %s\n' "$base" ;;
         genai-host) printf '%s\n' "${genai_host_files[@]}" ;;
         packages) printf '%s\n' "${package_dirs[@]}" "${package_targets[@]}" "${package_tests[@]}" ;;
+        c4) printf '%s\n' "${c4_files[@]}" ;;
     esac
 }
 
@@ -1058,9 +1119,47 @@ summary() {
         lint) pattern='^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
         genai-host|packages) pattern='^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
         openapi) pattern='^Traceback|Error|not up-to-date|openapi\.ts is not' ;;
+        c4) pattern='^test at |^ *✖ |^ +[A-Za-z]*Error|^ℹ fail ' ;;
         desktop) pattern='^error|^ +--> |Failed to compile|Type error|Error:' ;;
     esac
     { grep -E "$pattern" "$2" || tail -n 30 "$2"; } | awk '!seen[$0]++' | head -n 50
+}
+
+# How many names a `skipped:` line holds: without a database hundreds of tests skip for one reason.
+MAX_SKIPPED_NAMES=20
+
+# The tests that step $1 skipped by its log $2, a `skipped:` line per reason. A test that ran again counts once.
+skipped_tests() {
+    case "$1" in
+        python|frontend) sed -n 's/^skipped test: //p' "$2" ;;
+        genai-host|packages) skipped_bun_tests "$1" <"$2" ;;
+        c4) sed -nE 's/^ *﹣ (.*) \([0-9.]+ms\) # (.*)$/\2\t\1/p' "$2" | sed 's/^SKIP\t/\t/' ;;
+    esac | awk -F '\t' -v max_names="$MAX_SKIPPED_NAMES" '
+        seen[$0]++ { next }
+        !($1 in count) { reasons[++reason_count] = $1 }
+        ++count[$1] <= max_names { names[$1] = names[$1] (count[$1] > 1 ? ", " : "") $2 }
+        END {
+            for (i = 1; i <= reason_count; i++) {
+                reason = reasons[i]
+                printf "skipped: %d test%s", count[reason], (count[reason] > 1 ? "s" : "")
+                if (reason != "") printf " (%s)", reason
+                printf ": %s", names[reason]
+                if (count[reason] > max_names) printf " and %d more", count[reason] - max_names
+                print ""
+            }
+        }
+    '
+}
+
+# The skipped tests in the log on stdin of `bun test` runs, $1 the folder they start in: a tab, the file and the name. bun
+# may list them again, without files, at the end.
+skipped_bun_tests() {
+    awk -v folder="$1" '
+        /^-- packages\// { folder = $2; file = "" }
+        /^[^ ]+\.test\.[a-z]+:$/ { file = folder "/" substr($0, 1, length($0) - 1) }
+        /^[0-9]+ tests? (skipped|failed|todo):$/ { file = "" }
+        /^\((skip|todo)\) / && file != "" { sub(/^\([a-z]+\) /, ""); print "\t" file " > " $0 }
+    '
 }
 
 # The test files and package scripts that failed in the log on stdin of `bun test` runs, $1 the folder they start in.
@@ -1090,6 +1189,7 @@ failed_targets() {
         python) cat "$logs/python-failed-tests" 2>/dev/null ;;
         frontend) sed -nE 's|^ FAIL +([^ ]+) .*|src/frontend/\1|p' "$2" ;;
         genai-host|packages) failed_bun_targets "$1" <"$2" ;;
+        c4) sed -nE 's|^test at ([^ :]+):.*|src/c4/\1|p' "$2" ;;
     esac
 }
 
@@ -1148,7 +1248,7 @@ remove_old_logs() {
 
 logs="$(mktemp -d)"
 kept="$(git rev-parse --git-common-dir)/check-logs/$(date +%Y%m%d-%H%M%S)-$$"
-declare -A pids exit_codes
+declare -A pids exit_codes skipped
 # The desktop build rewrites next-env.d.ts and .next/types, which the types step reads: it starts after the others end.
 start_step() {
     local step=$1
@@ -1181,6 +1281,12 @@ if [[ " ${steps[*]} " == *" desktop "* ]]; then
 fi
 failed=() broken=() reasons=()
 for step in "${steps[@]}"; do
+    # The record of a pass holds the skipped tests of its run.
+    if has_passed_before "$step"; then
+        skipped[$step]="$(<"$passed_dir/${step_keys[$step]}-$step")"
+    else
+        skipped[$step]="$(skipped_tests "$step" "$logs/$step")"
+    fi
     code=${exit_codes[$step]}
     if [[ $code -eq $INFRA ]]; then
         broken+=("$step")
@@ -1188,7 +1294,7 @@ for step in "${steps[@]}"; do
     elif [[ $code -ne 0 ]]; then
         failed+=("$step")
     elif [[ $reuse -eq 1 && $dry_run -eq 0 ]]; then
-        touch "$passed_dir/${step_keys[$step]}-$step"
+        printf '%s' "${skipped[$step]}" >"$passed_dir/${step_keys[$step]}-$step"
     fi
 done
 if [[ $dry_run -eq 0 ]]; then
@@ -1198,9 +1304,12 @@ fi
 for step in "${steps[@]}"; do
     [[ " ${failed[*]} ${broken[*]} " == *" $step "* ]] || printf '== %s: %s\n' "$step" "$(tail -n 1 "$logs/$step" | grep -q 'passed on these files before' && echo 'passed before on these files' || echo passed)"
     [[ " ${failed[*]} ${broken[*]} " == *" $step "* ]] || grep '^flaky: ' "$logs/$step" || true
+    [[ " ${failed[*]} ${broken[*]} " == *" $step "* || -z ${skipped[$step]} ]] || printf '%s\n' "${skipped[$step]}"
 done
 for step in "${failed[@]}"; do
-    printf '\n== %s: failed\n%s\n(full log: %s)\n' "$step" "$(summary "$step" "$logs/$step")" "$kept/$step"
+    printf '\n== %s: failed\n%s\n' "$step" "$(summary "$step" "$logs/$step")"
+    [[ -z ${skipped[$step]} ]] || printf '%s\n' "${skipped[$step]}"
+    printf '(full log: %s)\n' "$kept/$step"
 done
 if [[ $dry_run -eq 1 ]]; then
     (cd "$logs" && for log in *; do printf '\n-- %s\n%s\n' "$log" "$(<"$log")"; done)

@@ -2,7 +2,7 @@
 
 Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens.
 
-A share link carries a secret, which the page behind the link hands to the backend in exchange for the shared resource. The backend keeps only a hash of that secret, so a link's address can be shown only right after it was created; for an existing link the panel offers a replacement. Every failed lookup, a network failure included, counts as a link that does not work.
+A share link carries a secret, which the page behind the link hands to the backend in exchange for the shared resource. The backend keeps only a hash of that secret, so a link's address can be shown only right after it was created; for an existing link the panel offers a replacement. The desktop app offers the panel in the top bar of a canvas stored in the app. Every failed lookup, a network failure included, counts as a link that does not work.
 
 ## Parent
 

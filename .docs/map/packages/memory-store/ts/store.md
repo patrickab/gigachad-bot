@@ -2,13 +2,13 @@
 
 Library that keeps agents' memories as files on disk: finds, checks, reads and changes them safely.
 
-A memory store is a marked folder of memories (JSON files with a description and a list of facts), markdown documents and logs. Paths and edits come unchecked from agents or the command line, so this library refuses anything that would leave the store's root folder or reach a folder the store has not declared.
+A memory store is a marked folder of memories (JSON files with a description and a list of facts), markdown documents and logs. Paths and edits come unchecked from agents or the command line, so this library refuses a path that would leave the store's root folder, and an edit, a listing or the read of a single memory or document that would reach a folder the store has not declared. Reading several paths at once, as the command line does, skips the check for declared folders.
 
 A batch of edits first has its store checked, then runs under the one lock of the root folder. The edits are grouped by target file, and `write.ts` reads, changes and writes each file once, using the path rules of `paths.ts` and the file format of `memory.ts`. Each edit gets its own result: a bad one is reported as failed while the good ones are still written. Reading takes no lock, and a listing shows a corrupt memory as such instead of failing.
 
 ## Boundaries
 
-- Only `write.ts` writes memories and documents, always under the root's one lock; reading writes nothing
+- Within this library only `write.ts` writes memories and documents, always under the root's one lock; the agent factory writes a plan's `run/report.md` into its store without either; reading writes nothing
 - `memory.ts` knows only the content of one file, nothing of roots, folders or locks
 - Path checks, the marker format and the memory file parser stay out of the public surface in `index.ts`
 

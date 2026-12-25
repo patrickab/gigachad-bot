@@ -13,22 +13,27 @@ Consumes:
 Provides:
 - The chat's state and every action its view needs
 - Shortcuts for save, reset and open file, only while the tab is active and shows its chat
+- The reason a history load failed, with a retry that loads again
+- One busy state for attaching a file and for a send that prepares its attachments
 - An edited message whose answer does not complete, because it failed or was stopped, is put back into the composer, ahead of any draft
 - A branch at a turn, opened once created; a failure keeps the chat and is shown as the turn error
 - A failed save-as or quick save shown as the turn error; the save-as dialog closes either way
 
 Invariants:
+- While a saved chat's history is missing, also after a failed load, nothing is sent and quick save does nothing: either would replace a history nobody read
+- Clearing the messages to load a chat also forgets which chat was held, so a return to the earlier chat loads it again instead of showing it empty
 - A chat whose history has loaded, or that had none, keeps its messages when it is saved under a new name or moved; while its history is missing, a move reads it again
 - A new tab's model comes from the last used one, never from a name written in the code
 - Before branching, a tab that holds more messages than the history file saves them, because the opened branch replaces them in the tab
+- Save-as clears the turn error before it writes, not after: a reply that ends meanwhile may have reported its own failed save
 
 State:
-- The messages and the streaming flag, in a chat store of their own for each chat the tab takes
+- The messages and the streaming flag, in a chat store
+- Which history file is loaded and why the last load failed, in component state
 
 Facts:
 - Branching leaves a history file that is as long as the tab's chat or longer unwritten, since another device may have continued the chat
-- A failed history load is swallowed and leaves the chat in its loading state, so its empty messages are not taken for an empty chat
-- Loading another chat clears the turn error of the one before
+- A failed load leaves the chat in its loading state, so its empty messages are not taken for an empty chat
 - The reset shortcut clears the messages without asking
 - The shortcuts listen in the capture phase to win over focused editors, but leave keys typed in a terminal alone
 - A history that arrives after the tab moved to another chat is dropped
@@ -67,11 +72,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 | Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. | `src/frontend/app/_components/useTabChat.ts:26-156` |
+| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 | Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. | `src/frontend/app/_components/useTabChat.ts:27-178` |
 
 <a id="interface-useTabChat"></a>
 
-**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:26-156` · function · ×1 files · ×1 uses
+**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:27-178` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFile: string) => void; onOpenItem: (item: WorkspaceItem) => void })

@@ -3,7 +3,7 @@
 - The temporary file lies beside the target under a name unique per write: concurrent writers of one target never share it
 - Without `mode` the file gets the mode a plain `open` would give it (0o666 minus the umask)
 - The temporary file never outlives the call, also when the write fails or `unless` holds
-- Callers: the workspace, Jupyter, preview, Pi models and asset mirror writes in `src/lib`
+- Callers: the workspace, mounted file, Jupyter, preview, Pi models and asset mirror writes in `src/lib`
 """
 
 from __future__ import annotations

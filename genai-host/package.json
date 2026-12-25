@@ -5,7 +5,7 @@
   "scripts": {
     "start": "bun src/server.ts",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "../node_modules/typescript-7/bin/tsc --noEmit"
   },
   "dependencies": {
     "@earendil-works/pi-ai": "*",

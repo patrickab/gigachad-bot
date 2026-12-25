@@ -47,8 +47,14 @@ export async function fetchPromptRaw(slug: string): Promise<{ slug: string; cont
   return dataOf(apiClient.GET("/api/prompts/{slug}", { params: { path: { slug } } }))
 }
 
+/** Store the new prompt `slug`, rejected with 409 when the slug is taken. */
+export async function createPrompt(slug: string, content: string): Promise<{ slug: string; name: string }> {
+  return dataOf(apiClient.PUT("/api/prompts/{slug}", { params: { path: { slug } }, body: { content, create: true } }))
+}
+
+/** Save the prompt `slug`, over the stored one when it exists. */
 export async function savePrompt(slug: string, content: string): Promise<{ slug: string; name: string }> {
-  return dataOf(apiClient.PUT("/api/prompts/{slug}", { params: { path: { slug } }, body: { content } }))
+  return dataOf(apiClient.PUT("/api/prompts/{slug}", { params: { path: { slug } }, body: { content, create: false } }))
 }
 
 export async function deletePrompt(slug: string): Promise<void> {

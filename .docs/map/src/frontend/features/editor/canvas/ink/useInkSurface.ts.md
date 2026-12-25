@@ -11,18 +11,20 @@ Consumes:
 Provides:
 - Holding still for half a second mid-stroke turns the stroke into a straight line
 - Reports a finished lasso or capture band with its end point
-- The long-press position for the paste menu
 
 Invariants:
 - The stroke in progress is drawn by writing to the SVG path directly: state updates per pointer move would re-render the whole editor
-- Only the pointer that started a stroke may extend or finish it, since capture can deliver late events of another device
+- Only the pointer that started a stroke or an erase may extend or finish it, since capture can deliver late events of another device
+- A stroke and an erase capture their pointer, so a release outside the canvas still ends them; nothing else closes the history gesture of an erase
 - Release, cancel and lost capture share one handler, which must tolerate being called twice
 
 State:
 - The running gesture is kept in a ref for the handlers and in state for rendering; the points only in a ref
 
 Facts:
-- The long press starts only for pointers that are neither pen nor mouse, but touch is rejected earlier, so none of these three types opens the menu
+- Touch neither draws, erases nor drags a band: its presses are left to the canvas container
+- An erase also ends on a move of its pointer without a pressed button, for a release that never arrived
+- While one pointer erases, a press of another one is ignored here
 - An eraser pass is one undo step and leaves none when it hits nothing
 - The eraser radius is fixed on screen, so it covers more of the canvas when zoomed out
 - While Space is held the press is left to panning

@@ -2,11 +2,11 @@
 
 Role files of the factory's agents: the prompt, the tools and the answer format each kind of agent works with.
 
-The factory hands different work to different agents: planning interfaces between parts, splitting work into tasks, coding, reviewing, exploring code and writing commit messages. Each role's file fixes what its agent is told, what it may touch and in which form it must answer; the factory adds the model, the thinking level and the briefing for the job at each run. The coder's file is the exception: its real instructions arrive with the first briefing, and it serves the documentation agent too.
+The factory hands different work to different agents: planning interfaces between parts, splitting work into tasks, coding, reviewing, exploring code and writing commit messages. For an agent that runs as a thread of the shared agent engine, each role's file fixes what it is told, what it may touch and in which form it must answer; for one that runs in a Pi process of its own, the factory takes only the prompt from here and the tools and answer format from its code (`src/agents/agent-roles.ts`, `src/pi/reviewer-tool.ts`). The factory adds the model, the thinking level and the briefing for the job at each run. The coder's file is the exception: its real instructions arrive with the first briefing, and it serves the documentation agent too.
 
 ## Boundaries
 
-- The answer formats of architect, orchestrator and reviewer must equal the parameters of the closing tools in `src/pi/reviewer-tool.ts`
+- The answer formats of architect, orchestrator and reviewer must have the same fields as the parameters of the closing tools in `src/pi/reviewer-tool.ts`; the orchestrator's and reviewer's files limit some values more strictly than those tools
 - Model names in these files are required placeholders: the factory sets the real model at each run
 - The shared read-only shell text only informs agents; the refusal of writing commands is enforced elsewhere
 

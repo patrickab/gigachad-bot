@@ -8,12 +8,14 @@
  * - The merge is `landCentral` under the rules of a chat's central branch (`central/central.ts`), then `followLanding`: the
  *   push and `hooks.after_land`
  * - `skipsGates` lands at once: no gate runs and the merge takes no turn in the merge queue. The conflict and marker checks,
- *   the push and `hooks.after_land` stay. The record keeps the choice, so a resumed job lands the same way
+ *   the protected paths check, the push and `hooks.after_land` stay. The record keeps the choice, so a resumed job lands the same way
  * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
  *   record's `thread` is asked outside its conversation (harness-bridge `btw`) while its context is still cached; else
  *   the committer writes it from the diff in a reading folder at a snapshot commit. The cost goes to `costs`
  * - A landing on the repository's default branch gets a changelog entry: the record's `changelog` (the workspace's agent wrote
  *   it), without one whoever is asked for the message writes it, for `changelog: true` even when the message was agreed
+ * - Uncommitted changes to protected paths refuse the landing by name (`failed`): the merge's commit would leave them out.
+ *   Committed ones land. What is edited while it lands stays on the branch, named in `lastLand.detail` (`releaseLanded`)
  * - A refusal leaves the work's files as they were but for the gates' repairs (committed onto the branch) and
  *   the state `open` (`conflict` while the sync's markers stay: the sync's own marker check, before anything is
  *   committed); `lastLand` names the reason, its `detail` the way out
@@ -27,7 +29,7 @@ import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import type { WorkspaceView } from "../answers.ts";
 import { withRoleSlot } from "../agents/role-child.ts";
-import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
+import { loadTaskFiles, protectedPaths, type FactoryConfig } from "../base/config.ts";
 import { connectEngine } from "../base/engine.ts";
 import { conflictMarkerFiles, git, isAncestor, snapshotCommit, snapshotTree, treeDiff, type TaskDiff } from "../base/git.ts";
 import { readJob, startJob, type JobKind } from "../base/job.ts";
@@ -42,7 +44,11 @@ import { runGates } from "../task/gates.ts";
 import type { MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { resumeReview } from "./workspace-review.ts";
+<<<<<<< 8a094338705a2355d0194d73e9825c62fb05e530
 import { findWorkspace, listWorkspaces, releaseWorkspace, requireNoTurn, requireTargetBranch, restingState, updateWorkspace, withWorkspace, workspaceCentral, type WorkspaceRecord } from "./workspaces.ts";
+=======
+import { isPublishedTarget, findWorkspace, listWorkspaces, releaseLanded, requireNoTurn, requireTargetBranch, restingState, updateWorkspace, withWorkspace, type WorkspaceRecord } from "./workspaces.ts";
+>>>>>>> d5e765b3edb7f91442e48ce3980bcfbe05f3445d
 
 type LandOutcome = NonNullable<WorkspaceView["lastLand"]>;
 type Refusal = Extract<LandOutcome, { ok: false }>;
@@ -155,12 +161,12 @@ async function landedIntent(record: WorkspaceRecord): Promise<MergeIntentData | 
 async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   const root = worktreeOf(record);
   const base = await git(runCommand, root, ["merge-base", "HEAD", `refs/heads/${record.target}`]);
-  const submitted = await landableChange(record, root, base);
-  if ("reason" in submitted) return endRefused(record.id, submitted);
   const { config } = await loadTaskFiles(runCommand, root, base);
+  const submitted = await landableChange(record, root, base, config);
+  if ("reason" in submitted) return endRefused(record.id, submitted);
   const skipsGates = record.skipsGates === true;
   if (!skipsGates) await repairWithGates(root, base, config);
-  const repaired = await landableChange(record, root, base);
+  const repaired = await landableChange(record, root, base, config);
   if ("reason" in repaired) return endRefused(record.id, repaired);
   const isLandingPublished = await isPublished(workspaceCentral(record));
   const agreed = record.commitMessage === undefined ? null : agreedCommitMessage(record.commitMessage);
@@ -186,13 +192,16 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
 }
 
 /** The worktree's change against `base` as it is now, or why it cannot land. */
-async function landableChange(record: WorkspaceRecord, root: string, base: string): Promise<TaskDiff | Refusal> {
+async function landableChange(record: WorkspaceRecord, root: string, base: string, config: FactoryConfig): Promise<TaskDiff | Refusal> {
   const tree = await snapshotTree(runCommand, root);
   const diff = await treeDiff(runCommand, root, base, tree);
   if (diff.paths.length === 0) return refusal("empty", `the worktree holds no change against ${record.target}: nothing to land`);
   // The sync's check of its markers: refused before the committer runs and before they are committed.
   const marked = await conflictMarkerFiles(runCommand, root, "HEAD", tree);
   if (marked.length > 0) return refusal("conflict", `conflict markers are left in ${marked.join(", ")}: resolve them, then land again`);
+  const uncommitted = await treeDiff(runCommand, root, "HEAD", tree);
+  const leftOut = protectedPaths(uncommitted.paths, config.protected);
+  if (leftOut.length > 0) return refusal("failed", `uncommitted changes to protected paths would not land: ${leftOut.join(", ")}. Commit or restore them, then land again`);
   return diff;
 }
 
@@ -263,8 +272,7 @@ async function finishLanding(record: WorkspaceRecord, commit: string, config: Fa
   } catch (error) {
     console.error(`workspace ${short(record.id)}: after its landing at ${commit}: ${errorText(error)}`);
   }
-  await updateWorkspace(record.id, (current) => ({ ...current, state: "landed", conflict: null, lastLand: { ok: true, commit } }));
-  await releaseWorkspace(record.id);
+  await releaseLanded(record.id, commit);
 }
 
 /** Back to `open` (or `conflict`) with `outcome`; a refusal that checked the markers for other reasons than a conflict found none left. */

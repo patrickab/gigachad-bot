@@ -33,7 +33,7 @@ export function useCanvasDocument(canvasKey: string): CanvasLoad {
     const fail = (cause: unknown) => { if (isActive) setError(describeError(cause)) }
 
     if (isDiskCanvas(canvasKey)) {
-      loadFileViewerText(canvasKey).then((text) => show(parseCanvasDoc(text)), fail)
+      loadFileViewerText(canvasKey).then((text) => show(parseCanvasDoc(text))).catch(fail)
     } else {
       const endpoint = canvasEndpoint(canvasKey)
       loadCanvasSnapshot(endpoint).then(({ revision, document: snapshot }) => {

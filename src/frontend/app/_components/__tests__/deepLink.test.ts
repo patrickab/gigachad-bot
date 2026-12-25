@@ -1,7 +1,7 @@
-// Which chat an address of the app opens: its open parameter decoded, malformed ones ignored.
+// Which chat an address of the app opens: its open parameter decoded, malformed ones ignored, and removed once opened.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { parseOpenParam } from "../deepLink"
+import { parseOpenParam, withoutOpenParam } from "../deepLink"
 
 function encode(payload: unknown): string {
   const bytes = new TextEncoder().encode(JSON.stringify(payload))
@@ -31,5 +31,15 @@ describe("parseOpenParam", () => {
     ["unknown kind", `?open=${encode({ kind: "diff", path: "/x" })}`],
   ])("ignores %s", (_name, search) => {
     expect(parseOpenParam(search)).toBeNull()
+  })
+})
+
+describe("withoutOpenParam", () => {
+  it.each([
+    ["the only parameter", "/?open=abc", "/"],
+    ["a parameter between others", "/app?x=1&open=abc&reopen=2#part", "/app?x=1&reopen=2#part"],
+    ["no open parameter", "/app?x=1#open=abc", "/app?x=1#open=abc"],
+  ])("removes only the open parameter: %s", (_name, address, expected) => {
+    expect(withoutOpenParam(new URL(address, "https://gigachad.test"))).toBe(expected)
   })
 })

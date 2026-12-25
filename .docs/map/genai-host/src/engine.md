@@ -2,22 +2,24 @@
 
 Connects the backend to the agent engine: starts agent threads by role, keeps their setup current and streams events.
 
-The backend never talks to the agent engine, the shared service that runs coding-agent sessions, directly; it goes through this layer over HTTP and a websocket. The layer turns a plain role name into a thread's full setup of model, instructions, skills and tools, and hides that older threads come from a retired engine.
+The backend does not talk to the agent engine, the shared service that runs coding-agent sessions, directly; it goes through this layer over HTTP and a websocket. The layer turns a plain role name into a thread's full setup of model, instructions, skills and tools, and serves the threads of a retired engine under their old ids; those not moved to the current engine can only be read.
 
-A small keeper process (`piService.ts`), in a service unit of its own, starts the engine and brings it back, so a restart of genai-host does not end running agent turns. The bridge in `index.ts` connects to that engine lazily and passes every call first through the guard that keeps preview copies of the app off the user's real threads (`ownThreads.ts`). A call that may start an agent then waits for `threadSetup.ts`, which resolves the role again and applies the setup only when its version changed; if that fails, the turn runs with the old setup and the thread gets a notice. Tool access is issued before a thread is created and revoked when creation or binding fails; a thread whose binding failed is deleted again. Applied setup versions, factory grants, own threads and the retired engine's threads are kept in files, so they survive a restart.
+A small keeper process (`piService.ts`), separate from genai-host, starts the engine and brings it back, so a restart of genai-host does not end running agent turns. The bridge in `index.ts` connects to that engine on first use. In a workspace's live preview, engine calls first pass a guard (`ownThreads.ts`) that refuses changes to the user's real threads. Sending a message and most other calls that may start an agent process then wait for `threadSetup.ts`, which, unless the thread is running, resolves the role again and applies the setup only when its version changed; if that fails, the turn still runs and the thread gets a notice. A new thread's tool access is issued before the thread is created and revoked when creation or binding fails, except a factory grant that was already bound. Applied setup versions, factory grants and the ids of a preview's own threads are kept in files, so they survive a restart.
 
 ## Boundaries
 
-- The backend reaches the agent engine only through this bridge, never directly
-- genai-host's tool server uses this bridge's guarded connection and opens no second one
+- The backend reaches the agent engine through this bridge, never directly
+- genai-host's own tool server uses this bridge's guarded connection and opens no second one
+- genai-host itself never starts or replaces the engine; that is left to the keeper process, or to the agent factory where its machine settings configure an engine
 - The retired engine's stored threads are only read at runtime, never written
 
 ## Where to change
 
 - Let the backend call another engine method: `genai-host/src/engine/index.ts`, `genai-host/src/engine/ownThreads.ts`
 - Change what a role or place file can set on a thread: `genai-host/src/engine/roleDefinition.ts`
-- Change when a changed role reaches threads that already exist: `genai-host/src/engine/threadSetup.ts`
+- Change when a changed role reaches threads that already exist: `genai-host/src/engine/index.ts`, `genai-host/src/engine/threadSetup.ts`
 - Change how moved or frozen threads of the retired engine are listed and read: `genai-host/src/engine/piThreads.ts`, `genai-host/src/engine/threadsStore.ts`
+- Change how fast the engine comes back after a crash: `genai-host/src/engine/index.ts`, `genai-host/src/engine/piService.ts`
 
 ## Parent
 
@@ -59,15 +61,15 @@ A small keeper process (`piService.ts`), in a service unit of its own, starts th
 | [`EVENTS_PATH`](engine/index.ts.md#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:126` |
 | [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:141-160` |
 | [`EngineSocketData`](engine/index.ts.md#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:135-137` |
-| [`FACTORY_GRANTS_FILE`](engine/factoryGrants.ts.md#interface-FACTORY_GRANTS_FILE) | constant | ×1 | ×1 | The file name of genai-host's record of the factory grants it bound, kept in the tool server's state dir. | `genai-host/src/engine/factoryGrants.ts:36` |
+| [`FACTORY_GRANTS_FILE`](engine/factoryGrants.ts.md#interface-FACTORY_GRANTS_FILE) | constant | ×1 | ×1 | The file name of genai-host's record of the factory grants it bound, kept in the tool server's state dir. | `genai-host/src/engine/factoryGrants.ts:39` |
 | [`ROLES_DIRECTORY`](engine/roleDefinition.ts.md#interface-ROLES_DIRECTORY) | constant | ×1 | ×1 | The repository's `roles/` folder. | `genai-host/src/engine/roleDefinition.ts:47` |
 | [`ThreadConfig`](engine/roleDefinition.ts.md#interface-ThreadConfig) | type | ×1 | ×1 | A thread's record in the backend: its role name and deviations. | `genai-host/src/engine/roleDefinition.ts:67` |
 | [`ThreadRecords`](engine/threadSetup.ts.md#interface-ThreadRecords) | type | ×1 | ×1 | The backend's thread records (contract thread-config, internal routes). | `genai-host/src/engine/threadSetup.ts:45-52` |
-| [`callFactoryCli`](engine/factoryGrants.ts.md#interface-callFactoryCli) | function | ×1 | ×1 | Run `factory &lt;action> '&lt;params>' --call` and answer its `result`. | `genai-host/src/engine/factoryGrants.ts:147-172` |
+| [`callFactoryCli`](engine/factoryGrants.ts.md#interface-callFactoryCli) | function | ×1 | ×1 | Run `factory &lt;action> '&lt;params>' --call` and answer its `result`. | `genai-host/src/engine/factoryGrants.ts:167-192` |
 | [`configVersionStore`](engine/threadSetup.ts.md#interface-configVersionStore) | function | ×1 | ×1 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `genai-host/src/engine/threadSetup.ts:236-252` |
-| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:190-476` |
-| [`createFactoryGrants`](engine/factoryGrants.ts.md#interface-createFactoryGrants) | function | ×1 | ×1 | Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one). | `genai-host/src/engine/factoryGrants.ts:69-109` |
-| [`warnWhenSlow`](engine/index.ts.md#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:479-482` |
+| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:190-486` |
+| [`createFactoryGrants`](engine/factoryGrants.ts.md#interface-createFactoryGrants) | function | ×1 | ×1 | Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one). | `genai-host/src/engine/factoryGrants.ts:83-129` |
+| [`warnWhenSlow`](engine/index.ts.md#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:489-492` |
 
 **`CALL_PATH`** · `genai-host/src/engine/index.ts:109` · constant · ×1 files · ×1 uses
 
@@ -96,7 +98,7 @@ export type EngineSocketData
 The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its
 engine iteration.
 
-**`FACTORY_GRANTS_FILE`** · `genai-host/src/engine/factoryGrants.ts:36` · constant · ×1 files · ×1 uses
+**`FACTORY_GRANTS_FILE`** · `genai-host/src/engine/factoryGrants.ts:39` · constant · ×1 files · ×1 uses
 
 ```ts
 export const FACTORY_GRANTS_FILE
@@ -128,7 +130,7 @@ export type ThreadRecords
 
 The backend's thread records (contract thread-config, internal routes).
 
-**`callFactoryCli`** · `genai-host/src/engine/factoryGrants.ts:147-172` · function · ×1 files · ×1 uses
+**`callFactoryCli`** · `genai-host/src/engine/factoryGrants.ts:167-192` · function · ×1 files · ×1 uses
 
 ```ts
 export async function callFactoryCli(action: string, params: Record<string, unknown>): Promise<unknown>
@@ -144,7 +146,7 @@ export function configVersionStore(statePath?: string): ConfigVersions
 
 Versions kept in `statePath`, read on first use and written whole after each change; in memory without one.
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:190-476` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:190-486` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -159,7 +161,7 @@ export function createEngineBridge({
 }: EngineBridgeOptions = {}): EngineBridge
 ```
 
-**`createFactoryGrants`** · `genai-host/src/engine/factoryGrants.ts:69-109` · function · ×1 files · ×1 uses
+**`createFactoryGrants`** · `genai-host/src/engine/factoryGrants.ts:83-129` · function · ×1 files · ×1 uses
 
 ```ts
 export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePath?: string): FactoryGrants
@@ -167,7 +169,7 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
 
 Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one).
 
-**`warnWhenSlow`** · `genai-host/src/engine/index.ts:479-482` · function · ×1 files · ×1 uses
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:489-492` · function · ×1 files · ×1 uses
 
 ```ts
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void

@@ -16,6 +16,7 @@ Invariants:
 
 Facts:
 - Sandbox failures are logged and not raised, because the chats are already gone; the reference tracker also logs failures while it releases a deleted chat's uploads and references, so the sandbox cleanup still runs
+- Sandbox files the deleted chats showed are released after the chats' sandbox state: a merged branch's records are gone by then, so only the messages name its files
 
 ## Directory
 
@@ -36,12 +37,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatCleanup`](#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/chat_cleanup.py:13-33` |
+| [`ChatCleanup`](#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/chat_cleanup.py:13-39` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/chat_cleanup.py:10` |
 
 <a id="interface-ChatCleanup"></a>
 
-**`ChatCleanup`** · `src/lib/chat_cleanup.py:13-33` · class · ×3 files · ×6 uses
+**`ChatCleanup`** · `src/lib/chat_cleanup.py:13-39` · class · ×3 files · ×6 uses
 
 ```python
 class ChatCleanup

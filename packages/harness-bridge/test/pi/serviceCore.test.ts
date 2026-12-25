@@ -1,6 +1,7 @@
 // The Pi service core on throwaway directories: one detached service per state dir, the request protocol with
 // `EngineError` carried whole, the protocol version's replacement rule and the durable event log with scoped cursors.
-// Methods and events come from `serviceCoreModule.ts`, loaded into the service as an extra module.
+// Methods and events come from `serviceCoreModule.ts`, loaded into the service as an extra module; the turns that keep
+// a service from being replaced run on the fake Pi.
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
@@ -10,14 +11,27 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import { EngineError, type Cursor, type EngineEvent, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
+import {
+  EngineError,
+  type Cursor,
+  type EngineEvent,
+  type HarnessId,
+  type ModelId,
+  type SessionId,
+  type SessionSummary,
+  type TurnId,
+  type TurnResult,
+} from "harness-bridge";
 
 import { connectService, stopService, type RunningServiceOnly, type ServiceClient } from "../../src/pi/client";
 import type { EventScope, LoggedEvent } from "../../src/pi/service/eventLog";
 import { servicePaths } from "../../src/pi/service/paths";
-import { PROTOCOL_VERSION } from "../../src/pi/service/protocol";
+import { PROTOCOL_VERSION, SESSION_METHODS } from "../../src/pi/service/protocol";
 import type { ServiceLaunch } from "../../src/pi/service/server";
+import type { CreateSessionInput } from "../../src/pi/service/sessions";
+import { TURN_CONTROL_METHODS, type Delivery, type SendInput } from "../../src/pi/service/turnControl";
 import { SessionWriterLocks } from "../../src/pi/service/writerLock";
+import { busyUntilAborted, FAKE_PI_MODEL, fakePiNativeCommand, revealSteer } from "../support/fakePi";
 import { FAILURE } from "./serviceCoreModule";
 
 const execFileAsync = promisify(execFile);
@@ -110,6 +124,22 @@ async function take(iterator: AsyncIterator<EngineEvent>, count: number): Promis
 /** What identifies a logged event: its type, session and turn. */
 function identify(event: EngineEvent): string {
   return `${event.type} ${event.session}${"turn" in event ? ` ${event.turn}` : ""}`;
+}
+
+/** A session on the fake Pi, whose service the connection's launch gave `fakePiNativeCommand()`. */
+async function createFakePiSession(connection: ServiceClient, workspace: string): Promise<SessionId> {
+  const input: CreateSessionInput = {
+    agent: { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] },
+    harness: "pi-bare" as HarnessId,
+    model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId,
+    workspace,
+  };
+  return (await connection.call<SessionSummary>(SESSION_METHODS.createSession, input)).id;
+}
+
+function sendTurn(connection: ServiceClient, id: SessionId, text: string, delivery: Delivery): Promise<TurnId> {
+  const input: SendInput = { id, text, images: [], delivery };
+  return connection.call<TurnId>(TURN_CONTROL_METHODS.send, input);
 }
 
 async function rejection(promise: Promise<unknown>): Promise<EngineError> {
@@ -320,6 +350,31 @@ describe("Pi service core", () => {
     expect(newer.service.protocolVersion).toBe(PROTOCOL_VERSION);
     expect(isProcessAlive(older.service.pid)).toBe(false);
     expect((await openIterationEnd).code).toBe("unavailable");
+  });
+
+  test("A running turn and a held message each keep the service from being replaced", async () => {
+    const launch = { ...(await throwawayLaunch()), piCommand: fakePiNativeCommand() };
+    const older = await connect({ ...launch, protocolVersion: PROTOCOL_VERSION - 1 });
+    const session = await createFakePiSession(older, launch.agentDir);
+    const runningTurn = await sendTurn(older, session, revealSteer(), "send");
+    const newer = await connect({ ...launch, extraModules: [TEST_MODULE, NEWER_TEST_MODULE] });
+
+    const whileTurnRuns = await rejection(newer.call("test.newer"));
+    const heldTurn = await sendTurn(older, session, busyUntilAborted(), "queue");
+    const whileMessageIsHeld = await rejection(newer.call("test.newer"));
+    await sendTurn(older, session, "finish the running turn", "steer");
+    const runningTurnResult = await older.call<TurnResult>(TURN_CONTROL_METHODS.awaitTurn, { turn: runningTurn });
+    const afterRunningTurn = await rejection(newer.call("test.newer"));
+    const heldTurnResult = older.call<TurnResult>(TURN_CONTROL_METHODS.awaitTurn, { turn: heldTurn });
+    await older.call(TURN_CONTROL_METHODS.interrupt, { id: session });
+
+    expect(whileTurnRuns.code).toBe("outdated");
+    expect(whileMessageIsHeld.code).toBe("outdated");
+    expect(runningTurnResult.status).toBe("completed");
+    expect(afterRunningTurn.code).toBe("outdated");
+    expect(await heldTurnResult).toEqual({ status: "interrupted" });
+    expect(await newer.call("test.newer")).toBe("answered by the newer service");
+    expect(newer.service.pid).not.toBe(older.service.pid);
   });
 
   test("a client of running services only starts none, and reaches one another client starts within its wait", async () => {

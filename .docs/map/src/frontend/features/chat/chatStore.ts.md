@@ -50,15 +50,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatStore`](#interface-ChatStore) | interface | ×5 | ×5 |  | `src/frontend/features/chat/chatStore.ts:13-24` |
-| [`ChatStreamCompletion`](#interface-ChatStreamCompletion) | interface | ×1 | ×1 |  | `src/frontend/features/chat/chatStore.ts:11` |
-| [`createChatStore`](#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:35-98` |
-| [`messagesBefore`](#interface-messagesBefore) | function | ×1 | ×2 | `messages` before the pair whose question is `user`; null when `user` is not there. | `src/frontend/features/chat/chatStore.ts:27-30` |
+| [`ChatStore`](#interface-ChatStore) | interface | ×5 | ×5 |  | `src/frontend/features/chat/chatStore.ts:13-26` |
+| [`ChatStreamCompletion`](#interface-ChatStreamCompletion) | interface | ×1 | ×3 |  | `src/frontend/features/chat/chatStore.ts:11` |
+| [`createChatStore`](#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:37-104` |
+| [`messagesBefore`](#interface-messagesBefore) | function | ×1 | ×2 | `messages` before the pair whose question is `user`; null when `user` is not there. | `src/frontend/features/chat/chatStore.ts:29-32` |
 | [`ChatState`](#interface-ChatState) | interface | ×0 | ×0 |  | `src/frontend/features/chat/chatStore.ts:10` |
 
 <a id="interface-ChatStore"></a>
 
-**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:13-24` · interface · ×5 files · ×5 uses
+**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:13-26` · interface · ×5 files · ×5 uses
 
 ```ts
 export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe">
@@ -66,7 +66,7 @@ export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe">
 
 <a id="interface-ChatStreamCompletion"></a>
 
-**`ChatStreamCompletion`** · `src/frontend/features/chat/chatStore.ts:11` · interface · ×1 files · ×1 uses
+**`ChatStreamCompletion`** · `src/frontend/features/chat/chatStore.ts:11` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface ChatStreamCompletion
@@ -74,7 +74,7 @@ export interface ChatStreamCompletion
 
 <a id="interface-createChatStore"></a>
 
-**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:35-98` · function · ×1 files · ×1 uses
+**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:37-104` · function · ×1 files · ×1 uses
 
 ```ts
 export function createChatStore(): ChatStore
@@ -84,7 +84,7 @@ A chat's messages and usage, and the one assistant reply streaming into them at 
 
 <a id="interface-messagesBefore"></a>
 
-**`messagesBefore`** · `src/frontend/features/chat/chatStore.ts:27-30` · function · ×1 files · ×2 uses
+**`messagesBefore`** · `src/frontend/features/chat/chatStore.ts:29-32` · function · ×1 files · ×2 uses
 
 ```ts
 export function messagesBefore(messages: Message[], user: Message): Message[] | null

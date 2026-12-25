@@ -12,13 +12,24 @@ import { basename } from "node:path";
 import type { Item } from "memory-store";
 import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
+<<<<<<< 8a094338705a2355d0194d73e9825c62fb05e530
 import { checkedOutBranch, primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
+=======
+import { checkedOutBranch, git, isAncestor, mergeCommit, primaryCheckout, removeWorktree } from "../base/git.ts";
+import { runCommand, type CommandResult } from "../base/run.ts";
+>>>>>>> d5e765b3edb7f91442e48ce3980bcfbe05f3445d
 import { create } from "../base/store.ts";
 import { FactoryError } from "../base/util.ts";
 import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.ts";
+<<<<<<< 8a094338705a2355d0194d73e9825c62fb05e530
 import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch, type CentralSync } from "../central/central.ts";
 import { requireTarget } from "../task/launch.ts";
+=======
+import { createWorktree, localBranchExists, requireTarget } from "../task/launch.ts";
+import { CHECKOUT_RESET_EXIT, MERGE_ATTEMPTS, moveBranch, TARGET_MOVED_EXIT } from "../task/merge.ts";
+import { passed } from "../task/state.ts";
+>>>>>>> d5e765b3edb7f91442e48ce3980bcfbe05f3445d
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";
 import type { WavePlanSteps } from "../wave/wave-declare.ts";

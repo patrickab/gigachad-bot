@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { readPins, type Snapshots } from './layout.ts'
 import { applyOperations } from './ops/apply.ts'
@@ -128,5 +129,7 @@ if (isEntry()) {
   if (!process.env.C4_SERVICE_PORT) throw new Error('C4_SERVICE_PORT is not set: the launcher (run-backend.sh) must name the port to listen on')
   const port = Number(process.env.C4_SERVICE_PORT)
   const host = process.env.C4_SERVICE_HOST ?? '127.0.0.1'
-  createC4Server().listen(port, host, () => console.log(JSON.stringify({ event: 'ready', host, port })))
+  const server = createC4Server()
+  // The port it got: C4_SERVICE_PORT=0 takes a free one.
+  server.listen(port, host, () => console.log(JSON.stringify({ event: 'ready', host, port: (server.address() as AddressInfo).port })))
 }

@@ -5,13 +5,19 @@
 import { useEffect } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePageVisible } from "@/hooks/usePolling"
-import { useResourceOnMount } from "@/hooks/useResource"
-import { threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
-import type { ThreadWorkspaceState } from "@/lib/domain/threads"
+import { useResourceFamily, useResourceOnMount } from "@/hooks/useResource"
+import { threadWorkspaceResource, watchThreadWorkspace, type WorkspaceJob } from "@/lib/client"
+import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
 /** The thread's workspace and preview, null until read (`error` says why when the first read failed). */
 export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null } {
   const { value, error } = useResourceOnMount(threadWorkspaceResource(threadId))
+  useWatchedThreadWorkspace(threadId)
+  return { state: value ?? null, error: value ? null : error }
+}
+
+/** Keeps the thread's workspace read and polled while the caller is mounted and in view. */
+export function useWatchedThreadWorkspace(threadId: string): void {
   const isPageVisible = usePageVisible()
   const isTabActive = useTabActive()
   const isInView = isPageVisible && isTabActive
@@ -20,6 +26,20 @@ export function useThreadWorkspaceState(threadId: string): { state: ThreadWorksp
     if (!isInView) return
     return watchThreadWorkspace(threadId)
   }, [threadId, isInView])
+}
 
-  return { state: value ?? null, error }
+/** The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. */
+function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): WorkspaceJob | null {
+  if (state === "reviewing") return "Reviewing"
+  if (state === "landing") return "Merging"
+  return followUp?.kind === "merge" ? "Merge scheduled" : null
+}
+
+/** The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing itself. */
+export function useWorkspaceJobs(threadIds: readonly string[]): ReadonlyMap<string, WorkspaceJob> {
+  const states = useResourceFamily(null, threadWorkspaceResource, threadIds, false)
+  return new Map(Object.entries(states).flatMap(([threadId, { workspace }]) => {
+    const job = workspace && workspaceJob(workspace)
+    return job ? [[threadId, job] as const] : []
+  }))
 }

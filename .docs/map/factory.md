@@ -2,9 +2,9 @@
 
 Scripts that check a change to this repository and start a preview of it, for developers and the agent factory.
 
-The agent factory has coding agents build changes in the background; it needs to know how this repository is tested and how its app is started for review. Developers and pre-deploy checks use the same check script, so everyone judges a change the same way.
+The agent factory has coding agents build changes in the background; it needs to know how this repository is tested and how its app is started for review. Developers use the same check script, so everyone judges a change the same way.
 
-The check script works out which steps a change needs and runs them in a clean environment. A failed step goes back to the coding agent with the command that repeats it, while a broken environment has an exit code of its own and does not. A test suite that runs in full also leaves the time of every test beside its log, and a helper prints them slowest first, so that a test that becomes slow is noticed. Before a wave, a group of tasks that land together, is merged, the preview script brings up the app from that branch on a throwaway database for the reviewer and takes it down again.
+The check script runs its steps in a clean environment: with `--changed` or `--affected` the ones a change needs, otherwise the named ones or every step but the desktop build. During a task the factory hands a failed step back to the coding agent with the command that repeats it, while a failed full run of a finished wave, a group of tasks that land together, blocks the wave; a broken environment has an exit code of its own and does not go to the agent. A test suite that runs in full also leaves the time of every test beside its log, and a helper prints the slowest first; the diagram service's own tests are not among the steps. Before a wave with user-visible changes is merged, the factory calls the preview script: it brings up the app from that branch on a throwaway database for the reviewer and later takes it down again.
 
 ## Where to change
 

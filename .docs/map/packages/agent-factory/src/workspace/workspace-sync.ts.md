@@ -5,23 +5,26 @@ Merges new commits of the target branch into a workspace's worktree without dist
 A long-lived worktree falls behind the branch it will land on; this keeps it current and reports conflicts early. It runs when the target moved and all agents of the workspace rest, between two steps of a running agent turn, or when the host asks. During a turn it returns a text that tells the agent about conflicts and about merged changes in files it works on.
 
 Consumes:
-- The gate state of the target's tip: only a green tip is merged, and a missing proof is started except from a sandbox
+- The gate state of the target's tip, for a sync at a step or asked for by the host: only a green tip is merged, and a missing proof is started except from a sandbox
+- The commit a run of a moved target hands in, merged as it is because the run judged it; without one the workspace judges its target's tip itself
 - The announced turns of the workspace's agent sessions, to know whether a tool may be running
 
 Provides:
 - The sync's answer: number of merged commits, new base, conflict and reinstalled packages
 - The recorded conflict of the workspace, which decides between the states `open` and `conflict`
+- The hooks by which the run of a moved target finds and syncs resting workspaces
 
 Invariants:
 - No file changes under a running tool of a session that announces its turns: a sync from outside does nothing while any such session is in a turn, one at a step does nothing while another is. A sync the host asks for does not see an agent that announces none
 - The whole sync holds the record's lock, so no landing or release starts during the merge
 - While the worktree holds conflict markers no further commit is merged: resolving the older text would drop the newer change
-- A conflict with a tip that is not green is told to nobody
+- A conflict with a tip that may not be merged yet is told to nobody
 
 State:
 - The record keeps the conflict's files, the commit it was found with, the files the agent was told and every file it held so far
 
 Facts:
+- A run whose start tip is not green still calls in without a commit: a conflict resolved meanwhile is cleared then
 - At a step nothing is synced while the index holds staged changes: the sync resets the index and the next step may commit them
 - Only a workspace whose sessions announce their turns is synced automatically
 - A conflict may exist without markers: then the branch's own commits conflict with the target and nothing was merged

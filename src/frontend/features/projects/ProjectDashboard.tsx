@@ -9,11 +9,13 @@ import { cn } from "@/lib/utils"
 import { loadProject, addProjectCard, moveProjectCard, deleteProjectCard } from "@/lib/client"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { Dialog } from "@/components/ui/Dialog"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useResetOnOpen } from "@/hooks/useResetOnChange"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import type { KanbanColumnId, ProjectData } from "@/lib/domain/projects"
 import { ElevationProvider, ElevatedContainer } from "@/components/ui/ElevatedContainer"
 import { BoardColumn } from "@/components/ui/BoardColumn"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 
 const COLUMNS: { id: KanbanColumnId; label: string }[] = [
@@ -51,28 +53,32 @@ const patchCard = (data: ProjectData | null, cardId: string, next: (card: Card) 
 interface AddCardModalProps {
   open: boolean
   onClose: () => void
-  onAdd: (title: string, description: string, state: KanbanColumnId) => void
+  onAdd: (title: string, description: string, state: KanbanColumnId) => Promise<void>
   defaultState: KanbanColumnId
 }
 
-/** Modal to add a card to `defaultState`. Enter submits. */
+/** Modal to add a card to `defaultState`. Enter submits, and a failed add keeps the dialog open with its text. */
 function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps) {
   const [title, setTitle] = useState("")
   const [desc, setDesc] = useState("")
   const titleRef = useRef<HTMLInputElement>(null)
 
+  const { run: submit, pending: saving, error, setError } = useAsyncAction(async () => {
+    await onAdd(title.trim(), desc.trim(), defaultState)
+    onClose()
+  }, "Could not add the card")
+
   // Start each opening with an empty form.
   useResetOnOpen(open, () => {
     setTitle("")
     setDesc("")
+    setError("")
   })
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
     if (e.key === "Enter") {
       e.preventDefault()
-      if (!title.trim()) return
-      onAdd(title.trim(), desc.trim(), defaultState)
-      onClose()
+      if (title.trim() && !saving) void submit()
     }
   }
 
@@ -106,6 +112,7 @@ function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps)
           autoComplete="off"
           spellCheck={false}
         />
+        <ErrorText>{error}</ErrorText>
       </form>
     </Dialog>
   )

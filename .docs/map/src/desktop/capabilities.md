@@ -2,7 +2,7 @@
 
 Permissions of the Linux desktop app: which native functions its own bundled page may call.
 
-The desktop app is built with Tauri, where a page can call a native function, such as notifications or updates, only when a capability file allows it. The grant here covers the bundled frontend in the main window. A page loaded from a server in dev mode gets its grant at runtime from `src/mode.rs` instead, and both permission lists must stay equal.
+The desktop app is built with Tauri, where a page can call a native function, such as notifications or updates, only when a capability, from a file or added at runtime, allows it. The grant here covers the bundled frontend in the main window. A page loaded from a server in dev mode gets its grant at runtime from `src/mode.rs` instead, and both permission lists must stay equal.
 
 ## Parent
 

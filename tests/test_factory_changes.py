@@ -4,8 +4,10 @@ import asyncio
 from pathlib import Path
 import threading
 import time
+from unittest.mock import Mock
 
 import pytest
+from starlette.websockets import WebSocketDisconnect
 
 from backend import websocket_origin
 from backend.identity import get_request_identity
@@ -246,6 +248,27 @@ async def test_burst_of_writes_is_one_notice_per_window(roots):
         assert await notices.quiet_count() == 1
     finally:
         notices.close()
+
+
+@pytest.mark.parametrize(
+    ("has_host_access", "origin"),
+    [(False, "http://localhost:2999"), (True, "http://evil.example")],
+    ids=["login-without-host-access", "foreign-origin"],
+)
+def test_a_refused_socket_closes_without_listening(monkeypatch, has_host_access, origin):
+    monkeypatch.setattr(websocket_origin, "CORS_ORIGINS", ["*"])
+    # Raising ends a socket that listens after all, which would otherwise wait forever for a notice.
+    changes = Mock(listen=Mock(side_effect=AssertionError("a refused socket listens")))
+    identity = request_identity(has_host_access=has_host_access)
+    client = route_client(router, overrides={get_request_identity: identity, get_factory_changes: changes})
+
+    with (
+        pytest.raises(WebSocketDisconnect),
+        client.websocket_connect("/api/factory/changes", headers={"origin": origin}) as socket,
+    ):
+        socket.receive_json()
+
+    assert changes.mock_calls == []
 
 
 def test_socket_sends_factory_changed(roots, monkeypatch):

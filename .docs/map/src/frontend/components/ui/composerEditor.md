@@ -2,12 +2,12 @@
 
 Editor extensions for the message box: markdown colours, rendered formulas and typing aids while a draft is written.
 
-The text editor of the message box, one level up, loads these three independent extensions. They change how the draft looks and how keys behave, but colours and rendered formulas never alter its text. All three read the editor's markdown syntax tree to leave code alone.
+The text editor of the message box, one level up, loads these three independent extensions. They change how the draft looks and how keys behave, but colours and rendered formulas never alter its text. All three read the editor's markdown syntax tree to spare code: formulas and word marks skip inline code and code blocks, the typing aids only code blocks.
 
 ## Boundaries
 
 - Keys handled here rank below the message box's own, which keep plain Enter for sending
-- The rule for which dollar closes a formula comes from src/frontend/components/content/markdown/math.ts, which sent messages use too
+- Live math takes its single-dollar rule from the markdown renderer (src/frontend/components/content/markdown/math.ts), so a change to that rule reaches drafts too
 - List continuation follows the shared rule of the chat UI package, which plain text fields use too
 
 ## Parent
@@ -24,6 +24,7 @@ The text editor of the message box, one level up, loads these three independent 
 
 ## Imports from
 
+- [`src/frontend/components/content/markdown/`](../content/markdown.md)
 - [`src/frontend/packages/chat-ui/src/`](../../packages/chat-ui/src.md)
 
 ## Imported by
@@ -36,7 +37,7 @@ The text editor of the message box, one level up, loads these three independent 
 | --- | --- | --- | --- | --- | --- |
 | [`composerCommandNames`](composerEditor/composerHighlighting.ts.md#interface-composerCommandNames) | constant | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` |
 | [`composerHighlighting`](composerEditor/composerHighlighting.ts.md#interface-composerHighlighting) | function | ×1 | ×1 | Markdown syntax colours plus skill, command and mention tokens for the composer. | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:193-195` |
-| [`liveMath`](composerEditor/liveMath.ts.md#interface-liveMath) | function | ×1 | ×1 | Render `$…$` and `$$…$$` math with KaTeX while no cursor or selection touches it. | `src/frontend/components/ui/composerEditor/liveMath.ts:149-151` |
+| [`liveMath`](composerEditor/liveMath.ts.md#interface-liveMath) | function | ×1 | ×1 | Render `$…$` and `$$…$$` math with KaTeX while no cursor or selection touches it. | `src/frontend/components/ui/composerEditor/liveMath.ts:136-138` |
 | [`markdownEditing`](composerEditor/markdownEditing.ts.md#interface-markdownEditing) | function | ×1 | ×1 | Editing keys and typing aids for markdown in the composer. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:27-36` |
 
 **`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` · constant · ×1 files · ×1 uses
@@ -53,7 +54,7 @@ export function composerHighlighting(): Extension
 
 Markdown syntax colours plus skill, command and mention tokens for the composer.
 
-**`liveMath`** · `src/frontend/components/ui/composerEditor/liveMath.ts:149-151` · function · ×1 files · ×1 uses
+**`liveMath`** · `src/frontend/components/ui/composerEditor/liveMath.ts:136-138` · function · ×1 files · ×1 uses
 
 ```ts
 export function liveMath(): Extension

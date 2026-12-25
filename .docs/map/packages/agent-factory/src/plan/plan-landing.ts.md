@@ -7,7 +7,7 @@ A plan's waves merge into a central branch of the plan; this is the step that br
 Consumes:
 - The plan's waves, all of them merged or cancelled, and a merged wave for each of its specifications in this repository
 - The proof of the central branch's tip: a recorded run of the gates
-- The merge step that waves and tasks use as well
+- The shared landing of central branches (`central/land.ts`) under a plan's rules, which also tells the branches below the target and does the push and the `after_land` hooks
 - The plan store's cross-repository dependencies, linked for the proof and the merge gates
 - The plan report and the plan card, handed in by the caller because they lie above this tier
 

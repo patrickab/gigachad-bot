@@ -1,12 +1,12 @@
 # `src/frontend/packages`
 
-Holds the web frontend's internal library for showing conversations with a model in one consistent look.
+Holds the web frontend's libraries: the shared display of conversations with a model and the app's animated background.
 
-Chats, agent threads, the editor and the factory screens all show model output. They take its look and behaviour from the one library here, so an answer card, code block or diagram is the same in each of them. The library only displays: the view using it assembles the cards, passes in the color scheme and keeps which cards are open.
+Chats, agent threads, the editor and the factory screens all show model output. They take its look and behaviour from one library here, `chat-ui`, so a code block or diagram is the same in each of them, and an answer card is the same in the desktop's chats, agent threads and factory agent sessions. That library displays and also handles input, such as copying, list typing and keyboard labels that activate controls: the view using it assembles the cards, passes in the color scheme and keeps which cards are open. The other library, `deepfocus-ambient`, draws the night ocean behind the app and is a git submodule with a repository of its own.
 
 ## Where to change
 
-- Change how an answer card or its action buttons look in every conversation: `src/frontend/packages/chat-ui/src/Turn.tsx`
+- Change how an answer card or its action buttons look in the desktop's conversations: `src/frontend/packages/chat-ui/src/Turn.tsx`, `src/frontend/packages/chat-ui/src/turn.css`
 - Change what is copied when text is selected across messages: `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts`
 - Change how much of a long answer a collapsed card renders: `src/frontend/packages/chat-ui/src/previewHead.ts`
 

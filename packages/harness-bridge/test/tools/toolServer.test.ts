@@ -482,6 +482,16 @@ describe("status lines and notices", () => {
 });
 
 describe("fixed tokens", () => {
+  test("a fixed token lists exactly its own tools, and a tool outside them answers -32602 without running", async () => {
+    const { server } = await startServer();
+    const client = await connectClient(server, FIXED_TOKEN, { "Harness-Bridge-Session": "pi-a" });
+
+    const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name)).toEqual(["alpha", "report"]);
+    expect(await callError(client, { name: "beta", arguments: {} })).toMatchObject({ code: INVALID_PARAMS });
+    expect(calls).toEqual([]);
+  });
+
   test("a fixed-token client names its session per call and per connection, and needs one", async () => {
     const { server } = await startServer();
     const perCall = await connectClient(server, FIXED_TOKEN);

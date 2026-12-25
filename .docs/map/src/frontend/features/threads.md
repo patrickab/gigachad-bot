@@ -2,9 +2,9 @@
 
 Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
 
-An agent thread is a conversation with a coding agent, run by one of several harnesses (agent programs). This directory holds what all views of a thread share, such as status dots, usage, workspace state and secret requests, so that desktop and phone behave alike and no view needs to know a particular harness.
+An agent thread is a conversation with a coding agent, run by one of several harnesses (agent programs). This directory holds what the desktop and phone views of a thread share, such as status dots, workspace state, waiting messages and secret requests, so that both follow the same rules, and parts that the desktop alone uses, such as usage sums and the check of what a harness can do.
 
-A view holds a thread live while it is mounted; actions go to the backend as requests, and their effect comes back as live events on the thread. Removing turns is the exception: the engine announces no removed items, so the action reads the thread again. Messages the agent has not read yet wait in the engine's own queue and are listed above the message box. Only a message sent while the engine had to be replaced first is held in the browser: it goes out once a turn has ended, one per turn, even after the user switches tabs, but is lost on a page reload. A held message whose send got no answer is repeated only after the thread's items show that it did not arrive.
+A view that reads a thread's conversation, usage or secret requests here holds the thread live while it is mounted; workspace state is polled instead, and status dots follow the session lists. Actions go to the backend as requests, and their effect comes back as live events on the thread. Forking answers with the new thread instead. Removing turns reads the thread again, because the engine announces no removed items. Messages the agent has not read yet normally wait in the engine's own queue. A message the engine refused because it must be replaced first is held in the browser instead by an agent tab and by the phone's conversation; the desktop chat beside a file shows the refusal. Once sending a held message failed again, messages sent after it are held too. Held messages go out one per ended turn, even after the user switches tabs, but are lost on a page reload. A held message whose send got no answer is repeated only after the thread's items show that it did not arrive.
 
 ## Boundaries
 
@@ -52,7 +52,8 @@ A view holds a thread live while it is mounted; actions go to the backend as req
 
 ## Imported by
 
-- [`src/frontend/app/m/thread/`](../app/m/thread.md)
+- [`src/frontend/features/mobile/factory/`](mobile/factory.md)
+- [`src/frontend/features/mobile/new/`](mobile/new.md)
 - [`src/frontend/features/mobile/sessions/`](mobile/sessions.md)
 - [`src/frontend/features/mobile/thread/`](mobile/thread.md)
 - [`src/frontend/features/navigation/`](navigation.md)
@@ -62,19 +63,19 @@ A view holds a thread live while it is mounted; actions go to the backend as req
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×16 | ×37 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:94-99` |
-| [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×6 | ×6 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:19-23` |
+| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×17 | ×43 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:94-99` |
+| [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×9 | ×11 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:19-23` |
+| [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×6 | ×6 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:80-83` |
+| [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×6 | ×6 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:13-17` |
 | [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×5 | ×5 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:102-105` |
-| [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×4 | ×4 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:79-82` |
-| [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×4 | ×4 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:13-25` |
+| [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×4 | ×4 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:48-56` |
+| [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×3 | ×4 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:13-16` |
 | [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×2 | ×3 |  | `src/frontend/features/threads/renderers.ts:10` |
 | [`PendingMessages`](threads/PendingMessages.tsx.md#interface-PendingMessages) | function | ×2 | ×2 |  | `src/frontend/features/threads/PendingMessages.tsx:29-93` |
 | [`isEngineOutdated`](threads/useThreadFollowUps.ts.md#interface-isEngineOutdated) | function | ×2 | ×2 | Whether a send failed only because the engine must be replaced first: hold the message, it goes out afterwards. | `src/frontend/features/threads/useThreadFollowUps.ts:25-27` |
 | [`registerItemRenderer`](threads/renderers.ts.md#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
 | [`registerUiPartRenderer`](threads/renderers.ts.md#interface-registerUiPartRenderer) | function | ×2 | ×4 | Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool. | `src/frontend/features/threads/renderers.ts:41-43` |
-| [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×2 | ×2 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:48-55` |
 | [`typedPrompt`](threads/skillText.ts.md#interface-typedPrompt) | function | ×2 | ×4 | A prompt as the user typed it: a skill it loaded as its call. | `src/frontend/features/threads/skillText.ts:20-23` |
-| [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×2 | ×3 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:13-16` |
 | [`useThreadCapabilities`](threads/useThread.ts.md#interface-useThreadCapabilities) | function | ×2 | ×2 | The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read. | `src/frontend/features/threads/useThread.ts:111-118` |
 | [`useThreadFollowUps`](threads/useThreadFollowUps.ts.md#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups for `ThreadView`, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:185-192` |
 | [`useThreadSecrets`](threads/useThreadSecrets.ts.md#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:23-76` |
@@ -85,15 +86,17 @@ A view holds a thread live while it is mounted; actions go to the backend as req
 | [`UiPartItem`](threads/renderers.ts.md#interface-UiPartItem) | type | ×1 | ×1 |  | `src/frontend/features/threads/renderers.ts:11` |
 | [`renderHarnessItem`](threads/renderers.ts.md#interface-renderHarnessItem) | function | ×1 | ×1 | `item` through the last renderer matching it, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:35-38` |
 | [`renderUiPart`](threads/renderers.ts.md#interface-renderUiPart) | function | ×1 | ×1 | `part` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:46-49` |
-| [`sessionGroupMark`](threads/threadSessions.ts.md#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses` at `now`, null when none has one. | `src/frontend/features/threads/threadSessions.ts:61-64` |
+| [`sessionGroupMark`](threads/threadSessions.ts.md#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses` at `now`, null when none has one. | `src/frontend/features/threads/threadSessions.ts:62-65` |
 | [`splitSkill`](threads/skillText.ts.md#interface-splitSkill) | function | ×1 | ×2 | A prompt's text split into the skill block it opens with, if any, and the text after it. | `src/frontend/features/threads/skillText.ts:14-17` |
 | [`useHarnesses`](threads/threadLists.ts.md#interface-useHarnesses) | function | ×1 | ×1 | Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/features/threads/threadLists.ts:8-10` |
-| [`useNowUntil`](threads/threadSessions.ts.md#interface-useNowUntil) | function | ×1 | ×2 | The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen. | `src/frontend/features/threads/threadSessions.ts:67-76` |
+| [`useNowUntil`](threads/threadSessions.ts.md#interface-useNowUntil) | function | ×1 | ×2 | The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen. | `src/frontend/features/threads/threadSessions.ts:68-77` |
 | [`useThreadSessionStatus`](threads/threadSessions.ts.md#interface-useThreadSessionStatus) | function | ×1 | ×1 | The dot of thread `threadId` from the list of every session, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:26-31` |
 | [`useThreadShell`](threads/useThreadShell.ts.md#interface-useThreadShell) | function | ×1 | ×1 | Run `command` in `threadId`'s folder; rejects with the route's message when the run is refused. | `src/frontend/features/threads/useThreadShell.ts:9-13` |
 | [`useThreadUsage`](threads/threadUsage.ts.md#interface-useThreadUsage) | function | ×1 | ×1 | The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while… | `src/frontend/features/threads/threadUsage.ts:8-17` |
+| [`useWatchedThreadWorkspace`](threads/threadWorkspace.ts.md#interface-useWatchedThreadWorkspace) | function | ×1 | ×1 | Keeps the thread's workspace read and polled while the caller is mounted and in view. | `src/frontend/features/threads/threadWorkspace.ts:20-29` |
+| [`useWorkspaceJobs`](threads/threadWorkspace.ts.md#interface-useWorkspaceJobs) | function | ×1 | ×1 | The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing… | `src/frontend/features/threads/threadWorkspace.ts:39-45` |
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:94-99` · function · ×16 files · ×37 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:94-99` · function · ×17 files · ×43 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T
@@ -103,13 +106,29 @@ Hold `threadId` live while mounted and read what `select` picks of its state; re
 
 `select` must answer the same value for an unchanged state: a field of it, or a primitive derived from it, never a new object.
 
-**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:19-23` · function · ×6 files · ×6 uses
+**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:19-23` · function · ×9 files · ×11 uses
 
 ```ts
 export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void }
 ```
 
 The rows of `filter`, newest first, kept live.
+
+**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:80-83` · function · ×6 files · ×6 uses
+
+```ts
+export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus>
+```
+
+The dot of every row in `rows`, keyed by row key.
+
+**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:13-17` · function · ×6 files · ×6 uses
+
+```ts
+export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }
+```
+
+The thread's workspace and preview, null until read (`error` says why when the first read failed).
 
 **`useThreadActions`** · `src/frontend/features/threads/useThread.ts:102-105` · function · ×5 files · ×5 uses
 
@@ -119,21 +138,24 @@ export function useThreadActions(threadId: string): ThreadActions
 
 The actions on `threadId`, stable for the thread.
 
-**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:79-82` · function · ×4 files · ×4 uses
+**`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:48-56` · function · ×4 files · ×4 uses
 
 ```ts
-export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus>
+export function sessionStatusMark(status: MarkedStatus, now = Date.now()): SessionStatusMark | null
 ```
 
-The dot of every row in `rows`, keyed by row key.
+The dot of a session's state at `now`, null while idle, read and cold.
 
-**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:13-25` · function · ×4 files · ×4 uses
+- Waiting wins, then a review or merge of the session's work (yellow), running (pulsing) and failed
+- Otherwise filled means unread, hollow read; green means ready: the prompt cache is warm, so going on is cheap
+
+**`useHarnessCatalog`** · `src/frontend/features/threads/threadLists.ts:13-16` · function · ×3 files · ×4 uses
 
 ```ts
-export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }
+export function useHarnessCatalog(): { harnesses: Harness[]; error: string | null; isSettled: boolean }
 ```
 
-The thread's workspace and preview, null until read (`error` says why when the first read failed).
+The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`).
 
 **`HarnessItem`** · `src/frontend/features/threads/renderers.ts:10` · type · ×2 files · ×3 uses
 
@@ -171,17 +193,6 @@ export function registerUiPartRenderer(tool: string, render: UiPartRenderer): vo
 
 Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool.
 
-**`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:48-55` · function · ×2 files · ×2 uses
-
-```ts
-export function sessionStatusMark(status: MarkedStatus, now = Date.now()): SessionStatusMark | null
-```
-
-The dot of a session's state at `now`, null while idle, read and cold.
-
-- Waiting, running (pulsing) and failed win
-- Otherwise filled means unread, hollow read; green means ready: the prompt cache is warm, so going on is cheap
-
 **`typedPrompt`** · `src/frontend/features/threads/skillText.ts:20-23` · function · ×2 files · ×4 uses
 
 ```ts
@@ -189,14 +200,6 @@ export function typedPrompt(sent: string): string
 ```
 
 A prompt as the user typed it: a skill it loaded as its call.
-
-**`useHarnessCatalog`** · `src/frontend/features/threads/threadLists.ts:13-16` · function · ×2 files · ×3 uses
-
-```ts
-export function useHarnessCatalog(): { harnesses: Harness[]; error: string | null; isSettled: boolean }
-```
-
-The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`).
 
 **`useThreadCapabilities`** · `src/frontend/features/threads/useThread.ts:111-118` · function · ×2 files · ×2 uses
 
@@ -274,7 +277,7 @@ export function renderUiPart(part: UiPartItem, fallback: () => ReactNode): React
 
 `part` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one.
 
-**`sessionGroupMark`** · `src/frontend/features/threads/threadSessions.ts:61-64` · function · ×1 files · ×1 uses
+**`sessionGroupMark`** · `src/frontend/features/threads/threadSessions.ts:62-65` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionGroupMark(statuses: readonly MarkedStatus[], now = Date.now()): SessionStatusMark | null
@@ -298,7 +301,7 @@ export function useHarnesses(): Harness[]
 
 Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls.
 
-**`useNowUntil`** · `src/frontend/features/threads/threadSessions.ts:67-76` · function · ×1 files · ×2 uses
+**`useNowUntil`** · `src/frontend/features/threads/threadSessions.ts:68-77` · function · ×1 files · ×2 uses
 
 ```ts
 export function useNowUntil(untils: readonly (number | undefined)[]): number
@@ -331,3 +334,19 @@ export function useThreadUsage(
 ```
 
 The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while mounted.
+
+**`useWatchedThreadWorkspace`** · `src/frontend/features/threads/threadWorkspace.ts:20-29` · function · ×1 files · ×1 uses
+
+```ts
+export function useWatchedThreadWorkspace(threadId: string): void
+```
+
+Keeps the thread's workspace read and polled while the caller is mounted and in view.
+
+**`useWorkspaceJobs`** · `src/frontend/features/threads/threadWorkspace.ts:39-45` · function · ×1 files · ×1 uses
+
+```ts
+export function useWorkspaceJobs(threadIds: readonly string[]): ReadonlyMap<string, WorkspaceJob>
+```
+
+The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing itself.

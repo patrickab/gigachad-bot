@@ -27,9 +27,15 @@ const NO_REPOSITORIES: PiRepository[] = []
 
 const repositoriesResource = createResource<PiRepository[]>(() => fetchPiRepositories())
 
-/** The checkouts under `~/git` (`/api/pi/repos`), empty until read. */
+/** The checkouts under `~/git` (`/api/pi/repos`), empty until read; `isSettled` once a read answered or failed. */
+export function usePiRepositoriesRead(): { repositories: PiRepository[]; isSettled: boolean } {
+  const { value, error } = useResourceOnMount(repositoriesResource)
+  return { repositories: value ?? NO_REPOSITORIES, isSettled: value !== undefined || error !== null }
+}
+
+/** The checkouts under `~/git`, empty until read. */
 export function usePiRepositories(): PiRepository[] {
-  return useResourceOnMount(repositoriesResource).value ?? NO_REPOSITORIES
+  return usePiRepositoriesRead().repositories
 }
 
 /** Where the backend puts the worktrees of the checkout at `repositoryPath`: `<git home>/worktrees/<repo>/<branch>`. */

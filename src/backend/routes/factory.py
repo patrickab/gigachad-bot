@@ -8,8 +8,9 @@
   (`lib.factory_task_code`), not the core's worktree diff; code gone or no target yet 409, a git failure 500
 - `tasks.start` without a `tag` gets the requesting login as its tag: the core would fall back to the host's system
   user, which every login shares. Characters the core refuses in a tag segment become `-` (`login_tag`)
-- `tasks.remove` of a `done` task with a `merged` commit: a dry run (`git merge-tree`) first refuses a revert that
-  conflicts, or a commit not on the checkout's branch (a task of a wave), with 409 `refused`; then, after the
+- `tasks.remove` of a `done` task with a `merged` commit: a dry run first refuses with 409 `refused` when
+  the task's target is not checked out or lacks the commit (a task of a wave), when a revert, merge or rebase is open,
+  and when the revert conflicts with later commits or uncommitted changes; then, after the
   core removed the task, `git revert` of that commit in the repo's checkout (`lib.factory_revert`). Reverting last
   matters: it rewrites the checkout, which reloads a dev server mid-request
 - Another behaviour of its own: after a successful `tasks.remove` it stops the removed task's preview
@@ -111,26 +112,27 @@ async def _stop_removed_preview(task_id: str) -> None:
         raise _error(502, "failed", f"Task {task_id} was removed, its preview did not stop: {exc}") from exc
 
 
-async def _commit_to_revert(params: dict[str, Any]) -> tuple[str, str] | None:
-    """`(repo, commit)` of a merged task's code that deleting it must drop, None when there is none.
+async def _commit_to_revert(params: dict[str, Any]) -> tuple[str, str, str] | None:
+    """`(repo, commit, target)` of a merged task's code that deleting it must drop, None when there is none.
 
-    A revert that would conflict refuses the delete here, before anything is removed."""
+    A revert that would fail refuses the delete here, before anything is removed."""
     task = await factory_result(factory_cli.factory_call("tasks.get", {"id": params.get("id")}))
     commit = task.get("merged") if task.get("state") == "done" else None
     if not commit:
         return None
+    target = task["settings"]["branch"]
     try:
-        pending = await asyncio.to_thread(factory_revert.check_revert, task["repo"], commit)
+        pending = await asyncio.to_thread(factory_revert.check_revert, task["repo"], commit, target)
     except factory_revert.RevertError as exc:
         raise _error(409, "refused", f"{exc}. The task was not deleted") from exc
-    return (task["repo"], commit) if pending else None
+    return (task["repo"], commit, target) if pending else None
 
 
-async def _revert_after_removal(repo: str, commit: str) -> None:
+async def _revert_after_removal(repo: str, commit: str, target: str) -> None:
     """Revert the commit once the task is gone: the revert rewrites the checkout, which reloads a dev server and
     would cut a request still waiting to delete."""
     try:
-        await asyncio.to_thread(factory_revert.revert_merge, repo, commit)
+        await asyncio.to_thread(factory_revert.revert_merge, repo, commit, target)
     except factory_revert.RevertError as exc:
         raise _error(409, "failed", f"The task was deleted, its code stays: {exc}") from exc
 

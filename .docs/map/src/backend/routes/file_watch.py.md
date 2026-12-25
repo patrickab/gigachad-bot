@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - A `changed` frame for a created, modified, moved-in or deleted file.
+- A `changed` frame per path that stays in the set when a new `watch` frame arrives, changed or not, a folder by its own path.
 - A `refused` frame with a reason per path that may not be watched; the rest of the set is watched anyway.
 
 Invariants:
