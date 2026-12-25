@@ -5,15 +5,16 @@
 # `node_modules` for `src/frontend` and the root bun workspace. So `after_create` has nothing to install, and tests and previews of a
 # worktree run on the main checkout's packages.
 settings:
-  # Quality over cost in this repository: every tier runs on Opus, `huge` on Fable for the architects. Orchestrators
+  # Coders and scouts run on Sonnet, reviewers and orchestrators on Opus, architects on Fable (`huge`). Orchestrators
   # whose goal names no path of the map use `huge` too.
   models:
     mini: anthropic/claude-opus-5-6
-    small: anthropic/claude-opus-5-6
+    small: anthropic/claude-sonnet-5-6
     big: anthropic/claude-opus-5-6
     huge: anthropic/claude-fable-5-2
   roles:
-    scout: big
+    coder: [small]
+    scout: small
     architect: huge
 hooks:
   # A worktree the factory adds itself (a wave's review worktree) does not come from `agent-worktree` and has no
