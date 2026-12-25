@@ -323,9 +323,12 @@ class ProjectStore:
         return {"status": "ok"}
 
     def save_tab(self, slug: str, filename: str, data: dict[str, Any]) -> dict[str, str]:
-        """Save the chat and record its tab; `project.json` is written only when the tab is new or its name or title changed."""
+        """Save the chat and record its tab; `project.json` is written only when the tab is new or its name or title changed.
+
+        A save `ChatStore.save` refuses leaves the tab as it was.
+        """
         self._require(slug)
-        self._chats.save(f"{slug}/{filename}", data)
+        saved = self._chats.save(f"{slug}/{filename}", data)
         tab_name = data.get("tab_name")
         title = data.get("title")
 
@@ -342,7 +345,7 @@ class ProjectStore:
             return {**project_data, "tabs": [updated if tab is existing else tab for tab in tabs]}
 
         self._update_project(slug, change)
-        return {"status": "ok"}
+        return {"status": "ok", "revision": saved["revision"]}
 
     def list_files(self, slug: str) -> list[str]:
         """List document paths from project.json (arbitrary absolute paths), sorted by display name."""

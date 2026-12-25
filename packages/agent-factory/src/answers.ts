@@ -86,6 +86,8 @@ export interface NoteData {
   /** `left` only: the id of the listed point the task does not fix. */
   point?: string;
 }
+/** A conventional commit subject: the form the title of a task or wave must have. */
+export const COMMIT_TITLE_RE = /^(feat|fix|refactor|perf|docs|test|chore|build|ci|style|revert)(\([^)]+\))?!?: .+/;
 /** Which system prompt a task's agent starts with; absent: coder. */
 export const TASK_ROLES = ["coder", "documenter"] as const;
 export type TaskRole = (typeof TASK_ROLES)[number];

@@ -4,6 +4,7 @@
  * - Provides the factory agent window's opener (`AgentWindowContext`) and mounts that one window (`AgentWindow`)
  * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
  * - A canvas runs on under the floating sidebar cards: `useSidebarInsets` alone sets its `left` and `right`, never a style prop
+ * - A canvas stored in the app has a share button in the bar; share links cannot point to a mounted file, the scratch canvas or an architecture
  * - A notebook or LaTeX file opens its workbench only where the platform hosts it (`platform.hasFeature`), else the document editor
  */
 "use client"
@@ -15,6 +16,7 @@ import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadSta
 import { ModelDropdown } from "@/features/settings/ModelDropdown"
 import { ReasoningSelector } from "@/features/settings/ReasoningSelector"
 import { ThemeToggle } from "@/features/settings/ThemeToggle"
+import { ShareButton } from "@/features/sharing/ShareButton"
 import { LazyDocumentEditor } from "@/features/editor/LazyDocumentEditor"
 import { LazyDiffViewer } from "@/features/editor/diff/LazyDiffViewer"
 import { FilePanelToggle } from "@/features/editor/FilePanel"
@@ -45,7 +47,7 @@ import { isEditableTarget } from "@/lib/utils"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { workbenchKindOf } from "@/lib/domain/workbench"
-import { isNotebookPath } from "@/lib/paths"
+import { isDiskPath, isNotebookPath } from "@/lib/paths"
 import { platform } from "@/lib/platform"
 
 /** Model picker props shared by the chat, document and Pi top bars. */
@@ -236,7 +238,9 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
     setCanvasChatOpen(true)
     setCanvasInsertion({ id: ++captureCount.current, text: "", files: [png] })
   }, [])
-  const canvasChatPath = hostAccess && canvas.view.kind === "canvas" ? canvas.view.selection?.path ?? null : null
+  const canvasPath = canvas.view.kind === "canvas" ? canvas.view.selection?.path ?? null : null
+  const canvasChatPath = hostAccess ? canvasPath : null
+  const shareableCanvasKey = canvasPath && !isDiskPath(canvasPath) ? canvasPath : null
 
   const shown = itemForPlatform(shownItem(tab))
   const surfaceFor = (): Surface => {
@@ -263,7 +267,11 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         center: <TopBarSlot name="drawing">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
         right: <>
           <TopBarSlot name="view">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
-          <TopBarPill><ThemeToggle /></TopBarPill>
+          <TopBarPill>
+            {/* Keyed: a link created for one canvas must not stay shown for the next */}
+            {shareableCanvasKey && <ShareButton key={shareableCanvasKey} target={{ kind: "document", key: shareableCanvasKey }} className="size-8.5 rounded-full text-ink-muted [&>svg]:size-4" />}
+            <ThemeToggle />
+          </TopBarPill>
           {canvasChatPath
             ? !canvasChatOpen && openChat(() => setCanvasChatOpen(true))
             : filePanelToggle}

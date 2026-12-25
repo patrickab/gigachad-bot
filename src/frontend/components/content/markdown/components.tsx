@@ -1,5 +1,5 @@
 // Which element or component draws each markdown element: plain elements for `markdown.css`, the app's own renderers for fenced code and tables.
-// - Fenced code shows as a diagram when its language or its text says so, else as a code block
+// - Fenced code shows as a diagram when its language says so, or its text while it is untagged or `text`, else as a code block
 // - Trap: `code` must keep its identity, or every code block and diagram of a text mounts anew
 // - Used by LaTeXMarkdown.tsx, which adds links, images and formulas
 
@@ -15,7 +15,7 @@ export interface CodeRenderers {
   markmap: ComponentType<{ code: string }>
 }
 
-// Detect mermaid code in fences without a language tag by its diagram keyword.
+// Detect mermaid code in untagged and `text` fences by its diagram keyword.
 function isMermaidCode(code: string): boolean {
   return /^\s*(graph|flowchart|sequenceDiagram|classDiagram|stateDiagram|erDiagram|gantt|pie|gitGraph|journey|requirementDiagram|mindmap|timeline|sankey|xychart|block-beta|packet-beta|architecture-beta)\b/i.test(code)
 }
@@ -79,7 +79,9 @@ export function proseComponents(renderers: CodeRenderers): Components {
       if (match?.[1] === "markmap" || className?.includes("markmap")) {
         return <Markmap code={codeString} />
       }
-      if (match?.[1] === "mermaid" || isMermaidCode(codeString)) {
+      const isMermaid = match?.[1].toLowerCase() === "mermaid"
+      const isPlainText = match?.[1] === "text" || !/language-\S/.test(className || "")
+      if (isMermaid || (isPlainText && isMermaidCode(codeString))) {
         return <Mermaid code={codeString} />
       }
       if (!match && containsAsciiTableArt(codeString)) {

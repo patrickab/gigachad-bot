@@ -1,12 +1,13 @@
-// The sidebar's settings popover: system prompt, Deep Research tuning, display switches, the desktop app's server
-// address, and the host-access actions (Pi packages, redeploy).
+// The sidebar's settings popover: system prompt, Deep Research tuning, web search guidance, display switches, the
+// desktop app's server address, and the host-access actions (Pi packages, redeploy).
+// - The domain filter and system instructions are read by the web search tool alone (`_web_search` in src/lib/tools.py)
 // - Rows that depend on the backend (host access, Neovim, Pi resume) show only once `SettingsContext` knows them
 // - The server-address and dev-mode rows show only in the desktop app (`@/lib/platform`, `ServerAddress.tsx`)
 "use client"
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Blend, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Pencil, Telescope, SquareTerminal, Package, Rocket, type LucideIcon } from "lucide-react"
+import { Blend, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Globe, Pencil, Telescope, SquareTerminal, Package, Rocket, type LucideIcon } from "lucide-react"
 import { ParamSlider } from "./ParamSlider"
 import { DesktopModeSetting, ServerAddressSetting } from "./ServerAddress"
 import { StyledSelect } from "@/components/ui/StyledSelect"
@@ -36,6 +37,8 @@ interface SettingsMenuProps {
   models: ModelsResponse | null
   /** Whether the Deep Research tool is on; its settings only show then. */
   researchEnabled: boolean
+  /** Whether the Web Search tool is on; its settings only show then. */
+  searchEnabled: boolean
 }
 
 function ChevronToggle({ ariaLabel, open, onToggle }: { ariaLabel: string; open: boolean; onToggle: () => void }) {
@@ -76,6 +79,7 @@ export function SettingsMenu({
   onOpenPackages,
   models,
   researchEnabled,
+  searchEnabled,
 }: SettingsMenuProps) {
   const [researchOpen, setResearchOpen] = useState(false)
   const [promptOpen, setPromptOpen] = useState(false)
@@ -203,28 +207,38 @@ export function SettingsMenu({
                         onChange={(v) => onConfigChange({ researchReportType: v })}
                       />
                     </Field>
-                    {/* Search guidance is only used by the deep-research tool. */}
-                    <Field label="Domain filter" compact>
-                      <input
-                        value={config.searchDomain}
-                        onChange={(e) => onConfigChange({ searchDomain: e.target.value })}
-                        placeholder="site:nature.com -reddit.com"
-                        spellCheck={false}
-                        className="w-full rounded-md border border-divider bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-divider-strong"
-                      />
-                    </Field>
-                    <Field label="System instructions" compact>
-                      <textarea
-                        value={config.searchSystemInstructions}
-                        onChange={(e) => onConfigChange({ searchSystemInstructions: e.target.value })}
-                        placeholder="Optional guidance for the answer…"
-                        rows={2}
-                        spellCheck={false}
-                        className="w-full resize-none rounded-md border border-divider bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-divider-strong"
-                      />
-                    </Field>
                   </div>
                 )}
+              </div>
+            )}
+
+            {searchEnabled && (
+              <div className={SECTION_CLASS}>
+                <div className={cn(ROW_CLASS, "justify-start", ROW_LABEL_CLASS)}>
+                  <Globe className="h-3.5 w-3.5" />
+                  Web Search
+                </div>
+                <div className="space-y-3 pt-2 pb-1">
+                  <Field label="Domain filter" compact>
+                    <input
+                      value={config.searchDomain}
+                      onChange={(e) => onConfigChange({ searchDomain: e.target.value })}
+                      placeholder="site:nature.com -reddit.com"
+                      spellCheck={false}
+                      className="w-full rounded-md border border-divider bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-divider-strong"
+                    />
+                  </Field>
+                  <Field label="System instructions" compact>
+                    <textarea
+                      value={config.searchSystemInstructions}
+                      onChange={(e) => onConfigChange({ searchSystemInstructions: e.target.value })}
+                      placeholder="Optional guidance for the answer…"
+                      rows={2}
+                      spellCheck={false}
+                      className="w-full resize-none rounded-md border border-divider bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-divider-strong"
+                    />
+                  </Field>
+                </div>
               </div>
             )}
 

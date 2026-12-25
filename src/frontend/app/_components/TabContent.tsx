@@ -92,7 +92,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
   const canvas = useCanvasView()
   const openBranch = useCallback((historyFile: string) => onOpenChat(historyFile, tab.id), [onOpenChat, tab.id])
   const {
-    chat, hasMessages, isStreaming, chatConfig, chatId, branchMessageIdx, historyLoading, extracting, chatInputRef, reasoningLevels, reasoningEffort,
+    chat, hasMessages, isStreaming, chatConfig, chatId, branchMessageIdx, historyLoading, loadFailure, extracting, chatInputRef, reasoningLevels, reasoningEffort,
     filePicker, docs, turns, attachmentActions, attachMenuItems, onEditPair, onBranch, saveAs,
   } = useTabChat({ onOpenChat: openBranch, onOpenItem })
   const { models } = chatConfig
@@ -138,6 +138,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       draftKey={tab.historyFile ? `chat:${projectSlug ?? ""}:${tab.historyFile}` : newChatDraftKey(tab.id)}
       onChatColumnChange={setChatColumn}
       historyLoading={historyLoading}
+      loadFailure={loadFailure}
       onEditPair={onEditPair}
       extracting={extracting}
       onSend={handleSend}

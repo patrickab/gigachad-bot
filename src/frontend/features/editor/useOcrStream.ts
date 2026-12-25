@@ -1,5 +1,6 @@
 // Streams the LaTeX OCR of an image with a model; a new image or model restarts it, unmount aborts it.
 // - The text shows at the pace of the assistants (`createFlush`); a stream that was replaced or unmounted changes nothing any more
+// - A failure is the text's last line, an abort is silent
 "use client"
 
 import { useEffect, useState } from "react"
@@ -7,6 +8,7 @@ import { createFlush } from "@/components/content/AssistantChat"
 import { createOCRStream } from "@/lib/client"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { answerText, appendAnswerLine } from "@/lib/answerSegments"
+import { errorMessage } from "@/lib/utils"
 
 /**
  * Stream the LaTeX OCR of `image` with `model` into `output`.
@@ -43,8 +45,10 @@ export function useOcrStream(image: string | null, model: string) {
             break
           }
         }
-      } catch {
-        // aborted or error
+      } catch (error) {
+        if ((error as Error).name === "AbortError") return
+        text = appendAnswerLine(text, `Error: ${errorMessage(error, "The model call failed")}`)
+        schedule()
       } finally {
         flush()
         if (isCurrent) setEnded(true)

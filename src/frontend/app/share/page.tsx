@@ -1,8 +1,10 @@
 // The share link page (`/share#<secret>`): shows the one resource a link grants, full page.
 // - Installs the data layer's platform at module load; the secret rides in the fragment, never sent to the page's host
+// - Provides the undoable deletions the canvas editor needs, which the main app gets from its own shell
 "use client"
 
 import { useEffect, useSyncExternalStore } from "react"
+import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import { LazySharedCanvas } from "@/features/editor/canvas/LazyCanvas"
 import { useSharedResource } from "@/features/sharing/useSharedResource"
 import { configureClient, sharedContentUrl } from "@/lib/client"
@@ -23,7 +25,9 @@ export default function SharePage() {
   if (secret === null) return null
   return (
     <main className="flex h-dvh flex-col bg-paper">
-      <SharedResourceView key={secret} secret={secret} />
+      <UndoDeleteProvider>
+        <SharedResourceView key={secret} secret={secret} />
+      </UndoDeleteProvider>
     </main>
   )
 }

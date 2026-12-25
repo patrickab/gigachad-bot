@@ -1,7 +1,8 @@
 """Single seam for all chat-file I/O, validation, indexing, and cleanup.
 
-- Chat files are written unguarded, the last writer wins. The `project.json` a delete rewrites is guarded by its revision,
-  as `lib.project_store` writes it at the same time
+- A save that names the revision it was read at is guarded by it. Every other write of a chat file is unguarded, the last
+  writer wins
+- The `project.json` a delete rewrites is guarded by its revision, as `lib.project_store` writes it at the same time
 - A branch copies its parent's messages, so a chat can show uploads and sandbox files stored under another chat's ID
 - Works with `lib.references`, which cleans up what a delete or merge records in `Released`
 """
@@ -152,14 +153,19 @@ class ChatStore:
         return {**Chat.from_raw(raw).as_dict(), "revision": revision.token}
 
     def save(self, filename: str, data: dict[str, Any] | None = None) -> dict[str, str]:
-        """Write a chat file, merging *data* over the stored chat."""
+        """Write a chat file, merging *data* over the stored chat.
+
+        With an `expected_revision` in *data*, raises StorageConflictError unless the stored chat still has that revision.
+        """
         key = self._key(filename)
         existing = self._read(key)
         if existing and existing.chat_id and data and data.get("chat_id") and existing.chat_id != data["chat_id"]:
             raise ValueError("Chat ID mismatch")
         payload = _build_payload(data, existing.as_dict() if existing else None)
         meta = _tree_meta(payload) if _is_chat_key(key) else None
-        revision = self._docs.write(key, payload, meta=meta)
+        expected_revision = data.get("expected_revision") if data else None
+        expected = None if expected_revision is None else Revision(expected_revision)
+        revision = self._docs.write(key, payload, expected=expected, meta=meta)
         self._reindex({key: payload}, [])
         return {"status": "ok", "filename": str(filename), "revision": revision.token}
 

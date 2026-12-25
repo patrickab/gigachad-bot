@@ -595,7 +595,7 @@ export interface paths {
         get: operations["load_chat_history_api_chat_histories__filename__get"];
         /**
          * Save Chat History
-         * @description Save a chat.
+         * @description Save a chat: 409 when the file holds another chat, 412 when it no longer has the expected revision.
          */
         put: operations["save_chat_history_api_chat_histories__filename__put"];
         post?: never;
@@ -1451,7 +1451,9 @@ export interface paths {
         put?: never;
         /**
          * Write File
-         * @description Overwrite a file-root file and record the change for the user's other devices.
+         * @description Write a file-root file and record the change for the user's other devices.
+         *
+         *     With a `base` the changes the file got since are merged in, 409 and nothing written when they touch the same lines.
          */
         post: operations["write_file_api_fileroots_file_post"];
         delete?: never;
@@ -1779,7 +1781,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Save Project Tab */
+        /**
+         * Save Project Tab
+         * @description Save a project's chat and its tab: 409 when the file holds another chat, 412 when it no longer has the expected revision.
+         */
         put: operations["save_project_tab_api_projects__slug__tabs__filename__put"];
         post?: never;
         delete?: never;
@@ -4193,6 +4198,8 @@ export interface components {
         /**
          * ChatSnapshot
          * @description A chat as the client saves it, whether into the history or into a project tab.
+         *
+         *     With `expected_revision` the save is refused (412) unless the stored chat still has that revision.
          */
         ChatSnapshot: {
             /**
@@ -4210,6 +4217,8 @@ export interface components {
             usage?: {
                 [key: string]: number;
             } | null;
+            /** Expected Revision */
+            expected_revision?: string | null;
         };
         /**
          * ChatTarget
@@ -5672,6 +5681,28 @@ export interface components {
             /** Files */
             files: components["schemas"]["RootFile"][];
         };
+        /**
+         * RootFileWrite
+         * @description A save of a mounted file. `base` is the text it was made from; without it the file is overwritten unchecked.
+         */
+        RootFileWrite: {
+            /** Path */
+            path: string;
+            /** Content */
+            content: string;
+            /** Base */
+            base?: string | null;
+        };
+        /**
+         * RootFileWritten
+         * @description `content` is the text the file holds now, null for a save without a `base`, which stores what it was sent.
+         */
+        RootFileWritten: {
+            /** Ok */
+            ok: boolean;
+            /** Content */
+            content?: string | null;
+        };
         /** RootListResponse */
         RootListResponse: {
             /** Roots */
@@ -5699,6 +5730,8 @@ export interface components {
             usage?: {
                 [key: string]: number;
             } | null;
+            /** Expected Revision */
+            expected_revision?: string | null;
             /** Tab Name */
             tab_name?: string | null;
         };
@@ -5717,6 +5750,13 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
+        };
+        /** SavedTab */
+        SavedTab: {
+            /** Status */
+            status: string;
+            /** Revision */
+            revision: string;
         };
         /**
          * SearchHit
@@ -9692,7 +9732,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["FileContent"];
+                "application/json": components["schemas"]["RootFileWrite"];
             };
         };
         responses: {
@@ -9702,7 +9742,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OkResponse"];
+                    "application/json": components["schemas"]["RootFileWritten"];
                 };
             };
             /** @description Validation Error */
@@ -10508,7 +10548,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StatusResponse"];
+                    "application/json": components["schemas"]["SavedTab"];
                 };
             };
             /** @description Validation Error */

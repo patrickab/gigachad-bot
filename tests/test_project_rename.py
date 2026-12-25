@@ -347,18 +347,21 @@ def test_relocating_a_disk_path_repoints_references_without_touching_rows_and_re
     assert moved_to[old] == new and moved_to[new] is None
 
 
-def test_relocating_within_one_directory_records_where_the_key_went_and_across_directories_does_not(stores, postgres_pool):
+def test_relocating_records_where_the_key_went_within_and_across_directories_and_onto_disk(stores, postgres_pool):
     docs, _, _, user = stores
-    for key in ("project/old/document/a.md", "project/old/document/c.md"):
+    for key in ("project/old/document/a.md", "project/old/document/c.md", "project/old/document/d.md"):
         docs.write_bytes(key, b"x")
     relocator = PostgresKeyRelocator(UserScope(postgres_pool, user))
 
     relocator.relocate("project/old/document/a.md", "project/old/document/b.md")
     relocator.relocate("project/old/document/c.md", "project/other/document/c.md")
+    relocator.relocate("project/old/document/d.md", "/mnt/docs/d.md")
 
     moved_to = {row["resource_key"]: row["moved_to"] for row in latest_changes(postgres_pool, user, 0)}
     assert moved_to["project/old/document/a.md"] == "project/old/document/b.md"
-    assert moved_to["project/old/document/c.md"] is None
+    assert moved_to["project/old/document/c.md"] == "project/other/document/c.md"
+    assert moved_to["project/old/document/d.md"] == "/mnt/docs/d.md"
+    assert "/mnt/docs/d.md" not in moved_to
 
 
 def test_rename_carries_folder_entries_and_the_sessions_keyed_by_them(stores, workbench_root):

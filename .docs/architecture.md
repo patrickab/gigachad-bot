@@ -149,7 +149,7 @@ Three folders in the home directory are shared by several programs. Each can be 
 - `completion-bridge` imports no harness-bridge and uses `getAgentDir` of the Pi SDK.
 
 - Stores are scoped to the authenticated user at construction. No store operation takes a user id.
-- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture. Chats, notes, project documents and assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/atomic_write.py`), also unguarded.
+- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture, and a chat save that names its `expected_revision`. Other chat writes, notes, project documents and assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/atomic_write.py`). It is checked only when it names its `base`, the text it was made from, as the plain text editor does: changes the file got since are merged in, and changes to the same lines are refused (409). Without `base`, as for canvas files, whose JSON a text merge would break, it is unguarded.
 - `DataStore.apply(writes, deletes)` is atomic: one stale revision aborts the batch.
 - `documents.meta` caches chat tree metadata, outgoing references and the uploads a chat shows, so listings and delete cleanup never read bodies. Missing or stale meta is rebuilt from the body, except `hosts` of an annotation canvas (the files opened with it): losing it lets cleanup delete annotations still in use.
 - Development and production have separate databases but share the document mirror, the workbench folder, user memory, plugins, the Pi engine, genai-host's Pi agent directory and threads store, and the factory.
@@ -178,7 +178,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 
 ### Renames and moves
 
-- `lib/project_rename.py` rewrites every exact reference and the key in one transaction, change records included. Only a rename within a folder records the new key, so other devices' tabs follow it. After a project rename or a move only the acting device moves its tabs.
+- `lib/project_rename.py` rewrites every exact reference and the key in one transaction, change records included. A document's rename or move records the new key or disk path, so other devices' tabs follow it. After a project rename only the acting device moves its tabs.
 - A project rename also moves its workbench folders on disk before the transaction. A failed transaction moves them back; a crash in between is not recovered.
 - Renaming a file of a LaTeX project rewrites its references in `.tex` and `.bib` (`lib/latex_references.py`). A failure there is logged and keeps the rename.
 - Card, tab and file changes of `project.json` go through `ProjectStore`'s reread-and-reapply loop: devices edit it concurrently. Deleting a chat rewrites its tab list in the same commit, guarded and retried the same way (`ChatStore`).

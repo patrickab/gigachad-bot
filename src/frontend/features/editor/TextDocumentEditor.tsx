@@ -1,6 +1,7 @@
 // Text document editor of a workspace file, and the `.c4` architecture source editor built on it.
 // - The backend resolves wiki links and images by searching every mounted folder, which can take over a minute:
 //   its rendered copy is asked for only while a Markdown preview shows it, and again after each change of the file
+// - A mounted file is saved over the text it was read with, so the backend merges in what others wrote since or refuses the save
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -80,13 +81,16 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
 
   const filename = baseName(path)
   const shownName = useDisplayName()(slug, path) ?? filename
-  const write = useCallback(async (next: string) => {
+  const write = useCallback(async (next: string, base?: string) => {
+    let stored: string | undefined
     if (persistOverride) await persistOverride(next)
     // An absolute path is a file mount file, referenced by a project or opened directly: save it in place.
-    else if (path.startsWith("/")) await writeRootFile(path, next)
+    // Neovim's session merged the file into its text already.
+    else if (path.startsWith("/")) stored = await writeRootFile(path, next, neovim.enabled ? undefined : base)
     else await writeDocument(slug, filename, next)
     setFileVersion((version) => version + 1)
-  }, [slug, filename, path, persistOverride])
+    return stored
+  }, [slug, filename, path, persistOverride, neovim.enabled])
   // A confirmed-missing document legitimately starts blank. The server prunes uses of removed elements
   // from a hand-edited `.c4`, so its saves read back what it stored.
   const { value: content, loadedPath, loadError, reload: loadFromServer, setValue: handleTextChange, persist, saveFromNeovim } = useRootFileDocument({

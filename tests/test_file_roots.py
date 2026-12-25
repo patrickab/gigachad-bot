@@ -482,6 +482,45 @@ def test_writing_a_file_records_a_document_change_keyed_by_its_resolved_path(tmp
     assert scope.changes == [{"kind": "document", "key": str(note.resolve()), "operation": "write"}]
 
 
+@pytest.mark.parametrize(
+    ("body", "status", "answered", "stored"),
+    [
+        pytest.param({"content": "ONE\n2\n3\n", "base": "1\n2\n3\n"}, 200, "ONE\n2\nTHREE\n", "ONE\n2\nTHREE\n", id="separate"),
+        pytest.param({"content": "1\n2\nmine\n", "base": "1\n2\n3\n"}, 409, None, "1\n2\nTHREE\n", id="same-line"),
+        pytest.param({"content": "1\n2\nmine\n", "base": "1\n2\nTHREE\n"}, 200, "1\n2\nmine\n", "1\n2\nmine\n", id="base-is-current"),
+        pytest.param({"content": "ONE\n2\n3\n"}, 200, None, "ONE\n2\n3\n", id="no-base-overwrites"),
+    ],
+)
+def test_a_save_over_a_file_changed_on_disk(tmp_path, body, status, answered, stored):
+    note = tmp_path / "notes.md"
+    note.write_text("1\n2\nTHREE\n")
+    scope = RecordingScope()
+    client = route_client(
+        file_roots_route.router,
+        overrides={file_roots_route.get_file_roots: mounted_roots(tmp_path), get_user_scope: scope},
+    )
+
+    saved = client.post("/api/fileroots/file", json={"path": str(note), **body})
+
+    assert saved.status_code == status
+    assert saved.json().get("content") == answered
+    assert note.read_text() == stored
+    assert len(scope.changes) == (1 if status == 200 else 0)
+
+
+def test_a_save_over_a_file_that_is_gone_writes_it_anew(tmp_path):
+    note = tmp_path / "notes.md"
+    client = route_client(
+        file_roots_route.router,
+        overrides={file_roots_route.get_file_roots: mounted_roots(tmp_path), get_user_scope: RecordingScope()},
+    )
+
+    saved = client.post("/api/fileroots/file", json={"path": str(note), "content": "mine", "base": "old"})
+
+    assert saved.status_code == 200
+    assert note.read_text() == "mine"
+
+
 def test_renaming_a_file_stays_in_its_folder_inside_the_roots(tmp_path):
     mounted = tmp_path / "mounted"
     (mounted / "docs").mkdir(parents=True)

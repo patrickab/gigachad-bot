@@ -139,8 +139,17 @@ export function useSpeechInput(text: string, setText: (text: string) => void, on
   const textRef = useRef(text)
   useEffect(() => { textRef.current = text }, [text])
 
-  // Unmounting mid-recording frees the microphone
-  useEffect(() => () => { if (recordingRef.current) release(recordingRef.current) }, [])
+  const isStartingRef = useRef(false)
+  const isMountedRef = useRef(false)
+
+  // Unmounting mid-recording frees the microphone; `start` frees one that is granted only afterwards
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      if (recordingRef.current) release(recordingRef.current)
+    }
+  }, [])
 
   const show = useCallback((recording: Recording) => {
     setPreview({
@@ -190,7 +199,11 @@ export function useSpeechInput(text: string, setText: (text: string) => void, on
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
     } catch {
-      alert("Microphone access was denied.")
+      if (isMountedRef.current) alert("Microphone access was denied.")
+      return
+    }
+    if (!isMountedRef.current) {
+      stream.getTracks().forEach((track) => track.stop())
       return
     }
     const context = new AudioContext({ sampleRate: SAMPLE_RATE })
@@ -234,8 +247,10 @@ export function useSpeechInput(text: string, setText: (text: string) => void, on
   }, [closeSegment, show])
 
   const toggleListening = useCallback(async () => {
-    if (recordingRef.current) await stop()
-    else if (!isTranscribing) await start()
+    if (recordingRef.current) { await stop(); return }
+    if (isTranscribing || isStartingRef.current) return
+    isStartingRef.current = true
+    try { await start() } finally { isStartingRef.current = false }
   }, [isTranscribing, start, stop])
 
   return { isListening, isTranscribing, preview, toggleListening }

@@ -1,6 +1,7 @@
 // The phone's thread session at 390x844 against a fake backend (thread routes faked at fetch, the thread socket faked
 // as lib/client's stream tests do): the transcript lists tool calls as one line that opens on tap, the composer sends a
-// prompt when idle, steers or queues a follow-up while running, interrupts, and the picker changes the model. Across a
+// prompt when idle, steers or queues a follow-up while running, interrupts, and the picker changes the model. Text typed
+// while a send is pending stays, behind the sent text if the send fails. Across a
 // dropped socket it shows the thread reconnecting, then every event once, though the backend delivers the last one again.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
@@ -86,6 +87,9 @@ const transcript: TranscriptItem[] = [
 /** How the fake backend answers a take-back. */
 let answerTakeBack: () => Response
 
+/** How the fake backend answers a send. */
+let answerSend: () => Response | Promise<Response>
+
 /** The writes the fake backend received, as `<method> <route> <body>`. */
 const writes: { method: string; route: string; body: unknown }[] = []
 
@@ -106,6 +110,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   if (!threadId) throw new Error(`Unexpected request ${path}`)
   if (request.method !== "GET") {
     writes.push({ method: request.method, route, body: JSON.parse((await request.text()) || "null") })
+    if (route === "/send") return answerSend()
     return new Response(null, { status: 204 })
   }
   switch (route) {
@@ -151,6 +156,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   answerTakeBack = () => jsonResponse({ text: "Afterwards, commit", images: [] })
+  answerSend = () => new Response(null, { status: 204 })
 })
 
 afterEach(() => {
@@ -184,6 +190,26 @@ describe("the phone's thread session", () => {
 
     await waitFor(() => expect(sends().at(-1)).toEqual({ text: "Only markdown files", images: [], mode: "steer" }))
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("")
+  })
+
+  it.each([
+    { outcome: "succeeds", status: 204, draft: "Second thought" },
+    { outcome: "fails", status: 503, draft: "First thought\n\nSecond thought" },
+  ])("keeps text typed while a send is pending when the send $outcome", async ({ outcome, status, draft }) => {
+    let answer!: (response: Response) => void
+    answerSend = () => new Promise((resolve) => { answer = resolve })
+    await openThread(`typing-${outcome}`)
+    typeAndSend("First thought")
+    await waitFor(() => expect(sends()).toHaveLength(1))
+    const field = screen.getByRole("textbox", { name: "Message" })
+    expect(field).toHaveValue("")
+    fireEvent.change(field, { target: { value: "Second thought" } })
+
+    answer(new Response(status === 204 ? null : "{}", { status }))
+
+    // Send is enabled again only once the pending send has settled
+    await waitFor(() => expect(screen.getByRole("button", { name: "Send" })).toBeEnabled())
+    expect(field).toHaveValue(draft)
   })
 
   it("queues a follow-up at the engine while running and lists it until the agent reads it", async () => {

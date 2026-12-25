@@ -1,8 +1,10 @@
 // The phone's view of one workbench document (`/m/document`): prepared like the desktop's workbench (`prepareWorkbench`),
 // rendered, its source to edit as a second view, and its agent in a panel below that leaves the document in sight.
-// - Markdown shows through `MarkdownFileView`, read again whenever the file changes on disk
+// - Markdown shows through `MarkdownFileView`, which follows the file itself
 // - LaTeX shows the PDF of its project's root (`loadTexProject`, `useLatexBuild`): built on open and on every change in
 //   the project folder, the last good PDF stays while a build fails, the build's errors show above it
+// - Every build with new content has a new PDF path: the PDF view is identified by the project's root, never by that
+//   path, or each build would throw the reader back to page one
 // - The chat is the desktop's: keyed by the LaTeX project folder, else the file, its lead naming the project or the file
 "use client"
 
@@ -14,7 +16,6 @@ import { workbenchKindOf } from "@/lib/domain/workbench"
 import { baseName, isInside, PATH_COLLATOR, relativeIn } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { fileLead, projectLead } from "@/lib/workbenchLead"
-import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { useLatexBuild } from "@/hooks/useLatexBuild"
 import { useLoaded } from "@/hooks/useLoaded"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
@@ -92,7 +93,7 @@ export function DocumentScreen({ listedPath }: { listedPath: string }) {
           {loadError ? <Notice>{errorMessage(loadError, "Could not open the document")}</Notice>
             : !diskPath ? <LoadingPlaceholder />
             : view === "source" && shownSource ? <SourceEditor key={shownSource} path={shownSource} />
-            : kind === "markdown" ? <FollowedMarkdown path={diskPath} />
+            : kind === "markdown" ? <MarkdownFileView path={diskPath} />
             : kind === "latex" ? (project.value ? <LatexPdf project={project.value} /> : <LoadingPlaceholder />)
             : <Notice>This file does not open in the workbench</Notice>}
         </div>
@@ -117,13 +118,6 @@ function latexLeadOf(project: TexProject): (cwd: string) => string {
   return (cwd) => projectLead(project.folder, project.root, cwd)
 }
 
-/** The Markdown view, mounted afresh on every change of the file on disk so it reads the new text. */
-function FollowedMarkdown({ path }: { path: string }) {
-  const [revision, setRevision] = useState(0)
-  useFollowFiles([path], () => setRevision((current) => current + 1))
-  return <MarkdownFileView key={revision} path={path} />
-}
-
 /** The PDF of the project's root, rebuilt on every change in its folder, with the latest build's problems above it. */
 function LatexPdf({ project }: { project: TexProject }) {
   const build = useLatexBuild(project.root, { folder: project.folder })
@@ -141,7 +135,7 @@ function LatexPdf({ project }: { project: TexProject }) {
       {build.building && <p role="status" className="shrink-0 px-4 py-1 text-xs text-ink-subtle">Building…</p>}
       {problems.length > 0 && <BuildProblems problems={problems} />}
       <div className="min-h-0 flex-1">
-        {pdfPath ? <PdfFileView key={pdfPath} path={pdfPath} />
+        {pdfPath ? <PdfFileView path={pdfPath} documentKey={project.root} />
           : build.result || build.failure ? <Notice>No PDF yet: the build failed</Notice>
           : <LoadingPlaceholder />}
       </div>

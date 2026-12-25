@@ -1,16 +1,19 @@
 """Writes of file-root files that tell the user's other devices.
 
 Every write through the app records one ``document`` change keyed by the resolved path, every removal one ``delete``
-change. Disk files carry no version, so the change row's version is None.
+change. Disk files carry no version, so the change row's version is None: `write_over` compares texts instead.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from pathlib import Path
 from typing import TYPE_CHECKING
 
+from lib.text_merge import merge_separate
+
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from pathlib import Path
+
     from lib.changes import UserScope
     from lib.file_roots import FileRoots
 
@@ -33,6 +36,20 @@ class DiskFiles:
         written = self._roots.write(path, content)
         self.record(written)
         return written
+
+    def write_over(self, path: str, content: str, base: str) -> str:
+        """Write *content*, made from *base*, over whatever *path* holds now and return the stored text.
+
+        - Changes the file got since *base* are merged in; TextMergeConflict, and nothing written, when they touch those of *content*
+        - A file that is gone is written anew, it holds nothing to lose
+        """
+        try:
+            on_disk = self._roots.read(path)
+        except FileNotFoundError:
+            on_disk = base
+        stored = content if on_disk == base else merge_separate(base, content, on_disk)
+        self.write(path, stored)
+        return stored
 
     def record(self, path: Path) -> None:
         """Record the change of *path* that a writer already made."""
