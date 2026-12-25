@@ -9,6 +9,7 @@ Consumes:
 - The brainstorm's edit, add and purge actions, passed in through the caller's actions object
 - The list of editable fields per record kind, which decides what a record's title and text fields are
 - An agent window host from context; without one, the agent rows of ideas and tasks are not drawn, and those in a plan's or fast-lane card's tree are drawn but open nothing
+- The factory core moving a plan's specifications with its new name: a rename here sends the one plan edit
 
 Provides:
 - Record editing in place, with a reason, for the brainstorm record kinds a card may edit; points and feedback are not among them
@@ -26,7 +27,6 @@ State:
 
 Facts:
 - The answer field deliberately does not use the inline text editor: that one saves on blur and would record a decision when focus merely leaves
-- Specifications belong to their plan by name, so renaming a plan then edits each specification one by one; a refusal midway leaves the rest under the old name
 - Delete acts at once, without a confirmation
 - Older records can lack a text field; editors treat it as empty
 - A fast-lane card links to no inbox row because a coder's question there goes to the supervisor, not the owner

@@ -27,6 +27,8 @@ State:
 - The notice, the pending compact, the message returned to the composer and the lead already sent are kept in the component; the draft lives in the shared draft store under the thread's id
 
 Facts:
+- A turn waiting for an answer counts as running: the composer offers Stop and a queued /compact keeps waiting
+- Escape on a text input or editor dialog cancels it through an escape layer registered here; without it the composer would stop the turn. Select and confirm dialogs take Escape in the composer's picker
 - A command call carries no images: with images a prompt or skill command goes out as an ordinary message, an extension command is refused
 - /compact sent with Alt+Enter during a turn waits for the turn's end, because compacting at once would abort it
 - The engine queues steers and follow-ups itself; the view holds a message when the engine refuses it as outdated or while an earlier held one waits after a failed send, and only when the owner supports follow-ups

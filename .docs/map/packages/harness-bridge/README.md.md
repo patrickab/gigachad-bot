@@ -18,6 +18,7 @@ Provides:
 - When to use a side question (`btw`) instead of a message: only for output the agent need not remember
 - The list of what the Pi engine cannot do or forgets when its service restarts
 - When a changed source replaces a running service (`replaceOutdatedSources`), why only one client per state dir may ask for it, and why that client has to be restarted after an update
+- What the Pi engine's step hook does: how long a held step waits, what ends it and how `stop` ends a turn
 
 Facts:
 - It contradicts itself on `setAgent`: the setup section says an idle process keeps its old setup until it ends, the Pi engine section says `setAgent` closes an idle process at once

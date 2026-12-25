@@ -13,7 +13,7 @@ import { isUserManagerReachable, userRuntimeDirectory } from "../base/control-gr
 import { procStart } from "../base/lock.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { until } from "../task/core-test-kit.ts";
-import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, OVERTAKING_LIMIT_MS, runBooked } from "./core-budget.ts";
+import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, overtakingLimitMs, runBooked } from "./core-budget.ts";
 
 /** Without the folder of the fake `systemd-run` that `test-preload.ts` puts first. */
 const REAL_PATH = (process.env.PATH ?? "").replace(`${join(process.env.FACTORY_TEST_RUN ?? "", "bin")}:`, "");
@@ -23,7 +23,8 @@ describe("who may start", () => {
   /** 16 bookable cores. */
   const BUDGET: MachineBudget = { cores: 20, reserved: 4, suiteCores: 8, suites: 2 };
   const NOW = Date.parse("2026-01-01T12:00:00.000Z");
-  const LONG = OVERTAKING_LIMIT_MS / 1000 + 60;
+  /** Past the limit of every use. */
+  const LONG = overtakingLimitMs("probe") / 1000 + 60;
 
   type NamedClaim = CoreClaim & { name: string };
   const claim = (name: string, use: CoreRequest["use"], by: CoreRequest["by"], cores: number, waitedSeconds = 0): NamedClaim => ({
@@ -72,6 +73,41 @@ describe("who may start", () => {
       held: [held("suite", 8)],
       waiting: [claim("big", "suite", "merge", 8, 5), claim("small", "probe", "agent", 4, 9)],
       starting: ["big 8"],
+    },
+    {
+      name: "a younger probe past a suite that waited half a minute",
+      budget: { suiteCores: 16 },
+      held: [held("probe", 2)],
+      waiting: [claim("suite", "suite", "merge", 16, 30), claim("probe", "probe", "agent", 3)],
+      starting: ["probe 3"],
+    },
+    {
+      name: "no younger probe past a suite that waited over a minute",
+      budget: { suiteCores: 16 },
+      held: [held("probe", 2)],
+      waiting: [claim("suite", "suite", "merge", 16, 61), claim("probe", "probe", "agent", 3)],
+      starting: [],
+    },
+    {
+      name: "a younger probe and check past a probe and a check that waited over a minute",
+      held: [held("probe", 12)],
+      waiting: [
+        ...[claim("check", "check", "agent", 8, 61), claim("probe", "probe", "agent", 8, 61)],
+        ...[claim("young check", "check", "agent", 2), claim("young probe", "probe", "agent", 2)],
+      ],
+      starting: ["young check 2", "young probe 2"],
+    },
+    {
+      name: "no younger probe past a probe past the limit",
+      held: [held("probe", 12)],
+      waiting: [claim("old", "probe", "agent", 8, LONG), claim("young", "probe", "agent", 2)],
+      starting: [],
+    },
+    {
+      name: "no younger check past a check past the limit",
+      held: [held("probe", 12)],
+      waiting: [claim("old", "check", "agent", 8, LONG), claim("young", "check", "agent", 2)],
+      starting: [],
     },
     {
       name: "no younger check while a suite past the limit waits for cores",

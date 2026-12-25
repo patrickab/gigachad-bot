@@ -7,7 +7,7 @@ The starting point for anyone new to the factory, which runs coding agents in th
 Consumes:
 - The default cap of reading folders, which src/pool owns: a changed default there makes the concepts table wrong
 - The path and entry names of the machine file, which packages/machine-settings owns; its README holds the entries' meaning and defaults
-- The uses, browser figures, waiting order and granting of the core budget in src/pool: a change there makes the section on it wrong
+- The uses, browser figures, waiting order, overtaking limits and granting of the core budget in src/pool: a change there makes the section on it wrong
 - The fields and values of `CentralRules` in src/central/central.ts: a changed one makes the table of differences wrong
 
 Provides:
@@ -34,7 +34,7 @@ Facts:
 - A plan, wave or workspace whose sync fails is logged and holds back no other branch
 - Approving a plan starts it at once without open links, else when the last linked plan lands, unless the start is refused, for example for an open question; once started, its links and approval cannot be edited
 - An invalid machine file fails every booking of cores and every use of a pi-slot, so a gate run ends in an error and gives no verdict
-- A waiting command of an older release takes no grants from others and starts itself by its own rule, so newer waiters may pass it, also after 10 minutes
+- A waiting command of an older release takes no grants from others and starts itself by its own rule, so newer waiters may pass it, also past the overtaking limit
 - A gate exit code of 75 means a broken environment; any other non-zero code is a failure, and a failed step is rerun once, unless it was killed, timed out or reports that it reran its tests itself
 - `factory.yaml` is read from a commit of the target branch for a task's, a workspace's and a wave's gates, but from its own branch's tip for a plan's landing and a wave's review preview; its `settings` from the tip of the default branch
 - Unknown keys in `factory.yaml` are refused by name

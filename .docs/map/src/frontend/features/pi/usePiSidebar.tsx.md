@@ -10,8 +10,8 @@ Consumes:
 - The worktree layout `<parent folder of the checkout>/worktrees/<repository>/<branch>`; the backend creates its worktrees under `~/git/worktrees`, which is that place only for a checkout directly under `~/git`
 
 Provides:
-- A Sessions folder per directory, with forks nested under their parent and an action to start a session
-- The checkouts that hold sessions but lie outside every mounted folder
+- A Sessions folder per directory, without archived sessions, with forks nested under their parent and an action to start a session
+- The checkouts that hold unarchived sessions but lie outside every mounted folder
 - The checkout, worktree name and display folder of any session
 
 Invariants:

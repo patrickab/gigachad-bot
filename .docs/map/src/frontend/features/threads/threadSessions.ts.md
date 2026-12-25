@@ -1,8 +1,8 @@
 # `src/frontend/features/threads/threadSessions.ts`
 
-Gives components the live session lists and works out each session's status dot, including unread and cache state.
+Gives components the live session lists, each session's status dot and the match of a search by title and folder.
 
-Shared by the desktop's lists and the phone's sessions list, so both show the same dot for a session. The dot tells whether a session waits for the user, runs, failed or has unread output, and whether its prompt cache is still warm, which makes going on cheap.
+Shared by the desktop's lists and the phone's sessions list, so both show the same dot for a session and find it by the same words. The dot tells whether a session waits for the user, runs, failed or has unread output, and whether its prompt cache is still warm, which makes going on cheap.
 
 Consumes:
 - The shared client-side session rows
@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - One mark per session, and for a group of sessions the most pressing one
 - A clock that moves on when the next warm cache expires, so the dot changes on screen by itself
+- The rule that a session is named by a query when every word stands in its title or full folder path, ignoring case
 
 Invariants:
 - A mark's label is also its rank within a group: renaming a label without the rank list changes which mark a group shows

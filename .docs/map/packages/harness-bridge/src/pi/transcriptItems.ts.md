@@ -1,16 +1,18 @@
 # `packages/harness-bridge/src/pi/transcriptItems.ts`
 
-Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming.
+Turns a Pi conversation into turns, transcript items and model requests, alike for stored files and live streaming.
 
-Consumers see a session as turns with items such as messages, tool calls and results, while Pi knows only messages and entries. The service feeds this mapping either a session file's active branch or the messages Pi streams, and both must give identical items and ids. It also tells how each turn ended, what it used and how full the context is.
+Consumers see a session as turns with items such as messages, tool calls and results, while Pi knows only messages and entries. The service feeds this mapping either a session file's active branch or the messages Pi streams, and both must give identical items and ids. It also tells how each turn ended, what it and each request to the model used and how full the context is.
 
 Consumes:
 - Pi's entries and messages in branch order
 - The engine's marker, steer and turn-handled records, which place user messages into turns and end turns without a run
 - Time as an input: each item takes the time the caller gives
+- The engine's step-stop record, after which the turn's abort reads completed
 
 Provides:
 - Turns with their results, items, context token count and image bytes of a conversation
+- One model request per assistant message of a turn, with usage, cost by kind, tool call ids and outcome
 - A preview of a message still streaming that changes nothing
 - The fixed results of a turn handled without a run and of one whose process is gone
 - An extension's displayed custom message as a `native` item of harness `pi`, kind `custom/<customType>`, with its `content`, `details` (null when it has none) and `display`
@@ -24,6 +26,8 @@ State:
 - The conversation fed so far, in memory
 
 Facts:
+- The live path must record a model request itself once Pi stored the message, since only the entry holds when it ended
+- A request whose token counts are all zero has null usage and costs: that is Pi's placeholder until the provider reports
 - A custom message gives no item when it is hidden (`display` false), comes before the session's first turn, or is a fold, prune or injected-context record that does not resolve; inside a turn it still counts for the ids of later items
 - A `native` item names harness `pi`, not the session's harness id `pi-bare`: the web frontend's renderers match on `pi`
 - Of a tool result's `details` only a text `patch` (as the item's `diff`) and a `card` that is not null reach consumers; an extension's other display data is dropped
@@ -37,6 +41,7 @@ Facts:
 - For a custom message the caller passes the stored entry's time, since Pi stamps the entry anew when appending it
 - A compaction sets the context token count to 0 until the next assistant message that counts tokens and did not fail
 - A successful nested call's result has empty output, because Pi's record does not keep it
+- Only an abort after a step-stop record reads `completed` (`output_missing` for a turn with a schema); any other reads `interrupted`
 
 ## Directory
 

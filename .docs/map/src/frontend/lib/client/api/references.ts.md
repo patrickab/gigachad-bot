@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - One attach and one save that work for every kind of file
+- A save over the text the edit was made from, which answers the text the source then holds, or rejects with status 409 when it cannot merge
 - A saved stored document is announced to every open view on this device, and a saved architecture source also replaces the project's shared architecture value
 
 Invariants:
@@ -18,6 +19,7 @@ Invariants:
 - A stored document is announced only after its write succeeded
 
 Facts:
+- An architecture save answers no source text, so it is read back; a failed read answers the written text
 - This device's own change events are withheld from most listeners, so the announcement is what open editors hear; files on disk are left to the file watch
 - Absolute paths and `PDFs/` keys go through the backend's attach route, which follows a mounted file that moved but not a library PDF; other keys are read by key
 - An image or PDF under any other key is attached without asking the backend, so without extracted text
