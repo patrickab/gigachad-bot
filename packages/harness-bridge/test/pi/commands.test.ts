@@ -227,6 +227,8 @@ test(
       const { items } = await engine.transcript(session);
       expect(items.find((item) => item.type === "assistant")).toMatchObject({ text: "started by the extension", turn: started.turn });
 
+      // The service reports `turn.ended` shortly before the session takes the next message.
+      await engine.awaitTurn(started.turn);
       const next = await engine.send(session, { message: [{ type: "text", text: reply("the user's turn") }] });
       expect(next).not.toBe(started.turn);
       expect((await engine.awaitTurn(next)).status).toBe("completed");
