@@ -27,7 +27,7 @@ import { undoConflictBranch } from "./wave-fixes.ts";
 import { dueReviews, handOverVerdicts } from "./review-each.ts";
 import type { Finding, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
-import { awaitsOrchestratorAnswer, awaitsRuling, isRoundsBlock, openOrchestratorQuestionIndex, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { awaitsOrchestratorAnswer, awaitsRuling, isRoundsBlock, openOrchestratorQuestionIndex, orchestratedGoal, passedOnNoteIndex, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, readWave, listWaves, noteToSupervisor } from "./wave-store.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { cancelTask } from "./wave-task-steps.ts";
@@ -57,7 +57,7 @@ export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf, reco
     // A cancelled or removed conflict task left the branch on the target's tip: back to its own, and blocked.
     const undone = await undoConflictBranch(fold, states);
     if (undone !== null) return move("blocked", "conflict", undone);
-    if (allCancelled(fold, states)) return move("cancelled", null);
+    if (allCancelled(fold, states)) return move("cancelled", null, "every task of the wave was cancelled");
   }
   const env = process.env;
   const reviewDeps = { ...reviewEachDeps, env, log: (text: string) => log(id, text) };
@@ -146,9 +146,9 @@ async function dueOrchestratorTurn(fold: WaveFold, states: TaskStates, views: Re
   return questionTurn(now, views, events, deps) ?? rulingTurn(now, views, events, recordClosing) ?? orchestratingTurn(now, events, planDocumentOf, deps) ?? (await relayTurn(now, states, events, deps));
 }
 
-/** Whether the orchestrator passed on the question `task` asked at its state entry: an orchestrator note on it since. */
+/** Whether the orchestrator passed on the question `task` asked at its state entry. */
 function isPassedOn(task: TaskView, events: readonly WaveEvent[]): boolean {
-  return events.some((event) => event.kind === "note" && event.by === "orchestrator" && event.taskId === task.id && event.at >= (task.at ?? ""));
+  return passedOnNoteIndex(task, events) !== -1;
 }
 
 /** Whether `task`'s coder waits on its question with no runner delivering an answer. */
@@ -334,7 +334,7 @@ async function stopStrandedTasks(fold: WaveFold, states: TaskStates, env: Runner
   };
   // The session applies `/factory cancel` after the command returns: a task already noted is on its way out.
   const { events } = await readWave(fold.id);
-  const isNoted = (taskId: string) => events.some((event) => event.kind === "note" && event.by === undefined && event.taskId === taskId);
+  const isNoted = (taskId: string) => events.some((event) => event.kind === "note" && event.by === "stranded" && event.taskId === taskId);
   const records = await tasksWithIds(stranded.map((key) => byKey.get(key)?.id as string));
   let cancelledAny = false;
   for (const key of stranded) {
@@ -344,7 +344,7 @@ async function stopStrandedTasks(fold: WaveFold, states: TaskStates, env: Runner
     if (record === undefined || isNoted(taskId)) continue;
     await cancelTask(record, env);
     const cancelledBelow = stackOf(fold, key, states).filter(isCancelled);
-    await noteToSupervisor(fold.id, `Task ${key} was cancelled: it was stacked on the reviewed change of the cancelled task ${cancelledBelow.join(", ")}, whose commits never merge.`, taskId);
+    await noteToSupervisor(fold.id, `Task ${key} was cancelled: it was stacked on the reviewed change of the cancelled task ${cancelledBelow.join(", ")}, whose commits never merge.`, taskId, "stranded");
     cancelledAny = true;
   }
   return cancelledAny;

@@ -168,9 +168,9 @@ export type WaveEvent =
    * with `to`: the coder of `taskId` handed `text` over to the done or cancelled task `to` (`factory_note`); `by` the
    * orchestrator: its `ask_supervisor`, passing on the question of `taskId`'s coder when not null; `ask` its structured
    * fields (`text` then holds them rendered), set only by the orchestrator; `by` retry: the factory retried the wave
-   * blocked by gates on a green target tip.
+   * blocked by gates on a green target tip; `by` stranded: the factory cancelled the task `taskId`, stacked on a cancelled one.
    */
-  | { at: string; kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry"; card?: FactoryCard; ask?: DecisionAsk }
+  | { at: string; kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "stranded"; card?: FactoryCard; ask?: DecisionAsk }
   /** The orchestrator's ruling turn on the block of task `key` (null: on the wave's rejection) ended. */
   | { at: string; kind: "ruling"; key: string | null }
   /** A step of its runner ran into a limit (`timedOut`). */
@@ -523,6 +523,15 @@ export const isAnsweredAt = (events: readonly { kind: string }[], index: number)
 export function openOrchestratorQuestionIndex(events: readonly { kind: string }[]): number {
   const index = events.findLastIndex(isOrchestratorQuestion);
   return index === -1 || isAnsweredAt(events, index) ? -1 : index;
+}
+
+/**
+ * The index of the orchestrator's last note that passed on the question `task` asked at its state entry; -1 while none
+ * did (an older note passed on an earlier question).
+ */
+export function passedOnNoteIndex(task: { id: string; at: string | null }, events: readonly WaveEvent[]): number {
+  const askedAt = task.at ?? "";
+  return events.findLastIndex((event) => event.kind === "note" && event.by === "orchestrator" && event.taskId === task.id && event.at >= askedAt);
 }
 
 /**

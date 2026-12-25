@@ -1,13 +1,16 @@
 /**
- * A plan's numbers per wave and task, and its agents' failed tool calls: `waveReport` builds a wave's once for the action
+ * A plan's numbers per wave and task, and its agents' failed tool calls: `planFigures` collects them for the action
  * `plans.report` and for the document `run/report.md` of the plan's store, which `writePlanReport` rewrites from state.
  * It is written when a wave of the plan merges (the wave runner) and when the plan lands; `plans.report` writes nothing.
+ * A new figure of both belongs into `planFigures`; `planReport` adds only what the action alone answers.
  * Both hold the plan's summary: the orchestrators' closings, migrations, decisions, frictions and open points, which the
  * lean landing card (`views/plan-card.ts`) only counts and points here for.
  * - Every cost and count derives in `metrics.ts` over the agents' runs (a final wave's from its kept record): dollars,
  *   unrounded, null when unknown; text formats them with `dollars`
  * - The map section counts overview deliveries, reads and writes only; file note lines of the map-use log count nowhere
  * - Tool failures leave out probes (`isProbe` of `agents/session-figures.ts`), which are counted per role apart
+ * - The supervisor's failures are those of the sessions that declared the plan or its waves: the factory home's log they
+ *   come from holds those of every Pi session on the machine
  * - What the plan cost the machine is the `insights` answer (`insights.ts`) over the plan's own waves, agents and commands
  *   within its window; the machine samples are of everything that ran on it. A plan without such facts gets one line
  */
@@ -176,6 +179,8 @@ export async function waveReport({ declaration, fold }: WaveFile, all: readonly 
 /** When a wave ran: null before it started, `ended` null until it ends. */
 export type WaveWindow = { began: string | null; ended: string | null };
 
+type WaveFigures = { wave: WaveFile } & Awaited<ReturnType<typeof waveReport>>;
+
 /** `failures` (oldest first) and `count` leave out probes, `probes` counts them. */
 export type ToolFailureSummary = { role: string; count: number; probes: number; failures: ToolFailure[] }[];
 
@@ -183,15 +188,19 @@ const SUPERVISOR_ROLE = "supervisor";
 
 /**
  * Per role with any, the plan's failed tool calls and probes: its agents' from the plan's log, the supervisor's from the factory
- * home's log while the plan's waves ran (from the first start to the last end, open while one has not ended).
+ * home's log: those of the sessions that declared the plan or a wave of it, while its waves ran (from the first start to the
+ * last end, open while one has not ended).
  */
-export async function toolFailureSummary(store: string, windows: readonly WaveWindow[]): Promise<ToolFailureSummary> {
-  const agentFailures = await readToolFailures(store);
+async function toolFailureSummary(plan: PlanState, waves: readonly WaveFigures[]): Promise<ToolFailureSummary> {
+  const agentFailures = await readToolFailures(plan.plan);
+  const declaringSessions = new Set([plan.origin, ...waves.map(({ wave }) => wave.declaration.origin)]);
+  const windows = waves.map(({ window }) => window);
   const starts = windows.flatMap((window) => (window.began === null ? [] : [window.began])).sort();
   const isOpen = windows.some((window) => window.ended === null);
   const lastEnd = windows.map((window) => window.ended ?? "").sort().at(-1) ?? "";
   const isInPlanWindow = (at: string) => starts.length > 0 && at >= starts[0]! && (isOpen || at <= lastEnd);
-  const supervisorFailures = (await readToolFailures(null)).filter((failure) => failure.role === SUPERVISOR_ROLE && isInPlanWindow(failure.at));
+  const isOfPlanSupervisor = ({ role, agent, at }: ToolFailure) => role === SUPERVISOR_ROLE && declaringSessions.has(agent) && isInPlanWindow(at);
+  const supervisorFailures = (await readToolFailures(null)).filter(isOfPlanSupervisor);
   const entries = [...agentFailures, ...supervisorFailures];
   return [...AGENT_ROLES, SUPERVISOR_ROLE].flatMap((role) => {
     const ofRole = entries.filter((entry) => entry.role === role);
@@ -313,6 +322,35 @@ function planFacts(facts: RunFacts, store: string, waves: readonly LookedWave[],
   };
 }
 
+/** What the action's answer and the document both show; `map` undefined without any map-use line. */
+type PlanFigures = {
+  waves: WaveFigures[];
+  coldResumes: ColdResumeSummary;
+  toolFailures: ToolFailureSummary;
+  map: MapReport | undefined;
+  points: { open: Point[]; closed: number };
+  summary: CardSection[];
+  machine: PlanMachine | null;
+};
+
+/** Collects the plan's figures from its state and its wave files, `waveFiles` being all of them; writes nothing. */
+async function planFigures(plan: PlanState, waveFiles: readonly WaveFile[]): Promise<PlanFigures> {
+  const store = plan.plan;
+  const waves = await Promise.all(waveFiles.map(async (wave) => ({ wave, ...(await waveReport(wave, waveFiles)) })));
+  const toolFailures = await toolFailureSummary(plan, waves);
+  const points = await planPoints(store);
+  const open = points.filter((point) => point.state === "open");
+  return {
+    waves,
+    coldResumes: coldResumeSummary(await readColdResumes(store)),
+    toolFailures,
+    map: await mapReport(store, waves),
+    points: { open, closed: points.length - open.length },
+    summary: await planSummary(store, waveFiles, toolFailures, open),
+    machine: await planMachine(plan, waves),
+  };
+}
+
 /** Read-only numbers of every wave and task of the plan, from what `waves.get` and `tasks.get` compute; writes nothing. */
 export async function planReport(store: string) {
   const { plan, waves } = await planWaves("plans.report", store);
@@ -323,24 +361,16 @@ export async function planReport(store: string) {
     const { entries } = await taskTimeline(record, 0);
     return entries.filter((entry) => entry.kind === "question").length;
   };
-  const waveRuns: AgentRun[] = [];
-  const waveWindows: WaveWindow[] = [];
-  const waveResults = await Promise.all(
-    waves.map(async (wave) => {
-      const { report, runs, window, orchestratorReads, look } = await waveReport(wave, waves);
-      waveRuns.push(...runs);
-      waveWindows.push(window);
+  const figures = await planFigures(plan, waves);
+  const waveReports = await Promise.all(
+    figures.waves.map(async ({ wave, report }) => {
       const taskIds = new Map(wave.fold.tasks.map((task) => [task.key, task.started ? task.id : null]));
       const tasks = await Promise.all(report.tasks.map(async (task) => ({ ...task, questions: await questionsOf(taskIds.get(task.key) ?? null) })));
       const feedback = (await waveFeedback(wave.declaration.plan, wave.declaration.id)).length;
-      return { wave, look, orchestratorReads, report: { ...report, specifications: servedSpecifications(wave.declaration.specifications, specifications), feedback, tasks } };
+      return { ...report, specifications: servedSpecifications(wave.declaration.specifications, specifications), feedback, tasks };
     }),
   );
-  const waveReports = waveResults.map((result) => result.report);
-  const map = await mapReport(plan.plan, waveResults);
-  const points = await planPoints(plan.plan);
-  const open = points.filter((point) => point.state === "open");
-  const toolFailures = await toolFailureSummary(plan.plan, waveWindows);
+  const waveRuns = figures.waves.flatMap((wave) => wave.runs);
   // The plan's architect and scouts belong to no wave: counted once beside them.
   const planRuns = (await planView(plan.plan))?.agents ?? [];
   const runs = [...waveRuns, ...planRuns];
@@ -354,14 +384,14 @@ export async function planReport(store: string) {
     architect: { cost: cost(runsOfType(planRuns, "architect")), launches: launchesOf(await readArchitectLog(plan.plan)) },
     scouts: { cost: cost(runsOfType(planRuns, "scout")) },
     cache: wholeSessionCache(runs),
-    coldResumes: coldResumeSummary(await readColdResumes(plan.plan)),
-    toolFailures,
+    coldResumes: figures.coldResumes,
+    toolFailures: figures.toolFailures,
     specifications: specifications.map((specification) => ({ id: specification.id, title: specification.title, ...specificationState(specification, waveReports) })),
     waves: waveReports,
-    points: { open, closed: points.length - open.length },
-    summary: await planSummary(plan.plan, waves, toolFailures, open),
-    ...(map === undefined ? {} : { map }),
-    machine: await planMachine(plan, waveResults),
+    points: figures.points,
+    summary: figures.summary,
+    ...(figures.map === undefined ? {} : { map: figures.map }),
+    machine: figures.machine,
     unknown: unknownRuns(runs),
   };
 }
@@ -523,7 +553,8 @@ function roundText(round: TaskRound): string {
 }
 
 /** The plan's report document: its stage, minors waves, cold resumes, tool failures, summary, map and machine use, per wave its orchestrator, cost, review outcome and tasks. */
-function planReportMarkdown(plan: PlanState, waves: readonly WaveReport[], coldResumes: ColdResumeSummary, toolFailures: ToolFailureSummary, summary: readonly CardSection[], map: MapReport | undefined, machine: PlanMachine | null): string {
+function planReportMarkdown(plan: PlanState, { waves, coldResumes, toolFailures, summary, map, machine }: PlanFigures): string {
+  const reports = waves.map((wave) => wave.report);
   const minorsWaves = plan.minorsWaves.length === 0 ? "none" : plan.minorsWaves.map(short).join(", ");
   const header = [
     `# Report of plan ${plan.plan}`,
@@ -534,7 +565,7 @@ function planReportMarkdown(plan: PlanState, waves: readonly WaveReport[], coldR
     `- tool failures: ${toolFailureText(toolFailures)}`,
     "",
   ];
-  return [...header, ...toolFailureMarkdown(toolFailures), ...summaryMarkdown(summary), ...mapMarkdown(map), ...machineMarkdown(machine, waves), ...waves.flatMap(waveReportMarkdown)].join("\n").trimEnd() + "\n";
+  return [...header, ...toolFailureMarkdown(toolFailures), ...summaryMarkdown(summary), ...mapMarkdown(map), ...machineMarkdown(machine, reports), ...reports.flatMap(waveReportMarkdown)].join("\n").trimEnd() + "\n";
 }
 
 /** Rewrites `run/report.md` of the plan's store from its plan state and the state of its waves; nothing for a store that is no plan. */
@@ -545,16 +576,9 @@ export async function writePlanReport(store: string): Promise<void> {
   await withLock(lock, `the report of ${store} is being written`, Infinity, async () => {
     const planWaveFiles = await listWaves({ plan: store });
     await recordColdResumes(store, planWaveFiles);
-    const coldResumes = coldResumeSummary(await readColdResumes(store));
-    const waves = await Promise.all(planWaveFiles.map((wave) => waveReport(wave, planWaveFiles)));
-    const toolFailures = await toolFailureSummary(store, waves.map((wave) => wave.window));
-    const reports = waves.map((wave) => wave.report);
-    const map = await mapReport(store, planWaveFiles.map((wave, index) => ({ wave, orchestratorReads: waves[index]!.orchestratorReads })));
-    if (map !== undefined) await writeMapReport(store, map);
-    const openPoints = (await planPoints(store)).filter((point) => point.state === "open");
-    const summary = await planSummary(store, planWaveFiles, toolFailures, openPoints);
-    const machine = await planMachine(plan, planWaveFiles.map((wave, index) => ({ wave, look: waves[index]!.look })));
-    await writeAtomic(join(memoryStoreRoot(), store, "run", "report.md"), planReportMarkdown(plan, reports, coldResumes, toolFailures, summary, map, machine));
+    const figures = await planFigures(plan, planWaveFiles);
+    if (figures.map !== undefined) await writeMapReport(store, figures.map);
+    await writeAtomic(join(memoryStoreRoot(), store, "run", "report.md"), planReportMarkdown(plan, figures));
   });
 }
 

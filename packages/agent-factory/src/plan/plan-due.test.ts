@@ -2,20 +2,22 @@
  * The due plans of a brainstorm (`plan-due.ts`), started for real in the wave fixture's home (`wave-test-kit.ts`) with
  * its faked `pi`; the plans they wait for are plan stores and waves written by hand.
  */
-import { expect } from "bun:test";
+import { expect, spyOn } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { WaveStage } from "../answers.ts";
+import { withLock } from "../base/lock.ts";
 import { loadDefaults } from "../base/settings.ts";
 import { callAction } from "../core.ts";
 import { git } from "../task/core-test-kit.ts";
+import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
 import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { appendArchitectEvent } from "./architect.ts";
 import { openBrainstorm } from "./brainstorm.ts";
 import { startDuePlans } from "./plan-due.ts";
-import { appendPlanEvent } from "./plan-state.ts";
-import { createPlanStore } from "./plan-store.ts";
+import { appendPlanEvent, writeLandingIntent } from "./plan-state.ts";
+import { createPlanStore, landingLockPath } from "./plan-store.ts";
 
 const test = useWaveFixture();
 
@@ -130,6 +132,33 @@ test("a landed plan whose store has no waves is not started again", async () => 
   await appendPlanEvent(store, { kind: "landed", target: "main", commit: "abc" });
 
   expect(await startDuePlans(repo, {})).toEqual({ due: [] });
+});
+
+test("an interrupted landing wakes the plan's last ended wave, and no wave of any other plan", async () => {
+  const { repo, startedPlan, landedPlan } = await plannedRepo();
+  const landedCommit = git(repo, "rev-parse", "main");
+  const intend = (store: string, commit: string) => writeLandingIntent(store, { commit, wavesReadAt: new Date().toISOString(), newlyCovered: [], renderError: null });
+  await landedPlan("landed");
+  await startedPlan("running", "building");
+  const unmoved = await startedPlan("target-unmoved", "merged");
+  await intend(unmoved.store, git(repo, "commit-tree", "main^{tree}", "-m", "feat: never landed"));
+  const landing = await startedPlan("still-landing", "merged");
+  await intend(landing.store, landedCommit);
+  const recorded = await landedPlan("interrupted-after-record");
+  await intend(recorded.store, landedCommit);
+  const interrupted = await startedPlan("interrupted", "merged");
+  await intend(interrupted.store, landedCommit);
+  const lastEnded = crypto.randomUUID();
+  await createWave(declaration(lastEnded, { repo, plan: interrupted.store, tag: "interrupted/last", specifications: [] }));
+  await appendWaveEvent(lastEnded, { kind: "stage", stage: "merged", reason: null });
+
+  const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+  try {
+    await withLock(landingLockPath(landing.store), "landing", 0, () => startDuePlans(repo, {}));
+    expect(pokeWave.mock.calls.map(([waveId]) => waveId).toSorted()).toEqual([recorded.waveId, lastEnded].toSorted());
+  } finally {
+    pokeWave.mockRestore();
+  }
 });
 
 test("plans.start without a plan answers no due plan for a repository without a brainstorm", async () => {

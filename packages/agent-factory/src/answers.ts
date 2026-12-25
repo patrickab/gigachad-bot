@@ -284,8 +284,11 @@ export interface PlanState {
   brainstormRepo: string;
   origin: string | null;
   stage: "open" | "landed" | "landing_failed";
-  /** The last landing; kept until a later one replaces it. */
-  landed: { target: string; commit: string; at: string } | null;
+  /**
+   * The last landing; kept until a later one replaces it. `wavesReadAt`: when it read the plan's waves, it covers those
+   * declared until then; absent in a landing recorded by an older release, which covers those declared until `at`.
+   */
+  landed: { target: string; commit: string; at: string; wavesReadAt?: string } | null;
   /** The last failed landing; cleared by a landing. */
   landingFailure: { reason: string; at: string } | null;
   minorsWaves: string[];

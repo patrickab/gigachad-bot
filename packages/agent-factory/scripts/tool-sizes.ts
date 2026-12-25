@@ -10,6 +10,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { AgentRole } from "../src/agents/agent-roles.ts";
 
 interface RegisteredTool {
   name: string;
@@ -38,7 +39,8 @@ mkdirSync(join(scratch, "agent", "factory"), { recursive: true });
 mkdirSync(repo);
 execFileSync("git", ["init", "-q", repo]);
 // Set before the factory modules load: some read the home at import.
-Object.assign(process.env, { HOME: scratch, PI_CODING_AGENT_DIR: join(scratch, "agent") });
+// Without a transpiler cache: bun would still write it into this home after its removal.
+Object.assign(process.env, { HOME: scratch, PI_CODING_AGENT_DIR: join(scratch, "agent"), BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0" });
 delete process.env.FACTORY_PI_SLOT_ASSIGNMENT;
 
 function sizeOf(tool: RegisteredTool): number {
@@ -57,6 +59,7 @@ function standInPi() {
     setActiveTools: noop,
     registerCommand: noop,
     registerMessageRenderer: noop,
+    registerEntryRenderer: noop,
     registerShortcut: noop,
   };
   const ctx = { cwd: repo, mode: "rpc", sessionManager: { getBranch: () => [], getSessionId: () => "session", getEntries: () => [] }, ui: { setWidget: noop, setStatus: noop } };
@@ -77,7 +80,7 @@ function measure(names: readonly string[], tools: Map<string, RegisteredTool>): 
 }
 
 /** The agent values each role's launcher gives, enough for its registrations. */
-function launcherValues(role: string): Record<string, string> {
+function launcherValues(role: AgentRole): Record<string, string> {
   switch (role) {
     case "coder":
     case "documenter":
@@ -90,12 +93,12 @@ function launcherValues(role: string): Record<string, string> {
       return { FACTORY_REVIEW_WAVE: "wave" };
     case "scout":
       return { FACTORY_SCOUT_ID: "scout", FACTORY_SCOUT_DIR: repo, FACTORY_SCOUT_MAP_STORE: join(scratch, "store"), FACTORY_SCOUT_COMMIT: "HEAD" };
-    default:
-      throw new Error(`no launcher values for role ${role}`);
+    case "committer":
+      return {};
   }
 }
 
-function assign(role: string): void {
+function assign(role: AgentRole): void {
   const values = { ...launcherValues(role), FACTORY_AGENT_ROLE: role };
   writeFileSync(assignmentFile, JSON.stringify({ role, systemPrompt: `prompt of the ${role}`, values, startedAt: Date.now() }));
 }

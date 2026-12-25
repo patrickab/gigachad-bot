@@ -7,9 +7,11 @@
  * - Commits nothing: uncommitted changes in a reused or removed folder are discarded
  * - `<git dir>/pi-slot.packages.json` records per package directory the lockfile hash its `node_modules` matches:
  *   a snapshot is cloned again once it differs from the checkout's lockfile; `hooks.after_create` runs after any clone,
- *   and in a new folder that cloned nothing
+ *   after a drop, and in a new folder that cloned nothing
+ * - Preparing and refreshing look at the same package directories, the record's and the primary's current ones: a
+ *   `node_modules` the primary no longer has is dropped from the slot folder too
  * - The record marks a slot folder: `refreshSlotPackages` (a gate run, a preview start) refreshes only a folder that
- *   holds it, over the package directories it names, and with matching lockfiles installs nothing and runs no hook
+ *   holds it, and with nothing to clone or drop installs nothing and runs no hook
  * - After every prepare, new or reused, bare or not, `.deps/` holds exactly the links of the lease's dependencies (none without);
  *   the reset's `git clean` keeps `/.deps`, the links are replaced afterwards
  * - An `index.lock` of another process is waited for briefly while a reused folder is prepared, never deleted: its
@@ -84,10 +86,7 @@ async function linkSlotDependencies(dir: string, dependencies?: SlotDependencies
 export async function refreshSlotPackages(dir: string): Promise<string[]> {
   const folder = await slotPackagesFolder(dir);
   if (folder === null) return [];
-  const record = await readPackagesRecord(folder.recordPath);
-  // The record's directories plus the primary's current ones: a package directory the primary gained or lost since
-  const packageDirs = onPath("agent-subvol") === null ? [] : [...new Set([...Object.keys(record), ...(await primaryPackageDirs(folder.repo))])];
-  return step("packages", () => refreshPackages(folder, record, packageDirs, false));
+  return step("packages", () => refreshPackages(folder, false));
 }
 
 export async function removeSlotFolder(repo: string, dir: string): Promise<void> {
@@ -222,14 +221,20 @@ async function readPackagesRecord(recordPath: string): Promise<PackagesRecord> {
 
 async function preparePackages(repo: string, dir: string, isNewFolder: boolean): Promise<void> {
   const recordPath = join(await git(runCommand, dir, ["rev-parse", "--absolute-git-dir"]), PACKAGES_RECORD);
-  const record = await readPackagesRecord(recordPath);
-  const packageDirs = onPath("agent-subvol") === null ? [] : await primaryPackageDirs(repo);
-  await refreshPackages({ repo, dir, recordPath }, record, packageDirs, isNewFolder);
+  await refreshPackages({ repo, dir, recordPath }, isNewFolder);
 }
 
-/** Clones anew each package directory's `node_modules` that `record` says no longer matches its lockfile; the directories cloned. */
-async function refreshPackages(folder: PackagesFolder, record: PackagesRecord, packageDirs: readonly string[], isNewFolder: boolean): Promise<string[]> {
+/** The package directories to look at: the record's plus the primary's current ones, so also those the primary gained or lost since; none without `agent-subvol`. */
+async function packageDirsOf(repo: string, record: PackagesRecord): Promise<string[]> {
+  if (onPath("agent-subvol") === null) return [];
+  return [...new Set([...Object.keys(record), ...(await primaryPackageDirs(repo))])];
+}
+
+/** Clones anew each package directory's `node_modules` that the record says no longer matches its lockfile and drops those the primary no longer has; the directories cloned. */
+async function refreshPackages(folder: PackagesFolder, isNewFolder: boolean): Promise<string[]> {
   const { repo, dir, recordPath } = folder;
+  const record = await readPackagesRecord(recordPath);
+  const packageDirs = await packageDirsOf(repo, record);
   const mismatched: string[] = [];
   const cloned: string[] = [];
   let dropped = false;

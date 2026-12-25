@@ -1,6 +1,6 @@
 /**
- * A wave's tasks: when each may start (from the wave's fold and its tasks' states) and the checks of the task specs a
- * wave declares or adds. Pure: reads nothing from disk.
+ * A wave's tasks: when each may start (from the wave's fold and its tasks' states), the order left when one is cancelled,
+ * and the checks of the task specs and of the order a wave declares, adds or changes. Pure: reads nothing from disk.
  */
 import { type State, TASK_ROLES, type TaskRole, type Tier, type WaveStage } from "../answers.ts";
 import { WAVE_TIERS } from "../base/settings.ts";
@@ -24,6 +24,12 @@ export type TaskRounds = ReadonlyMap<string, number | null>;
 export function waveTaskState(task: FoldedTask, states: TaskStates): State | "pending" {
   if (!task.started) return task.dropped ? "cancelled" : "pending";
   return states.get(task.key) ?? "running";
+}
+
+/** Whether the task may still change files: neither `done` nor `cancelled`. */
+export function isOpenTask(task: FoldedTask, states: TaskStates): boolean {
+  const state = waveTaskState(task, states);
+  return state === "pending" || !isFinal(state);
 }
 
 /** Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the next). */
@@ -99,7 +105,7 @@ export function strandedKeys(fold: WaveFold, states: TaskStates): string[] {
  * The keys of tasks not yet started (nor dropped) that never can: an `after` task, directly or through others, is
  * `cancelled`.
  */
-export function unreachableKeys(fold: WaveFold, states: TaskStates): string[] {
+export function unreachableKeys(fold: Pick<WaveFold, "tasks">, states: TaskStates): string[] {
   const byKey = new Map(fold.tasks.map((task) => [task.key, task]));
   const memo = new Map<string, boolean>();
   const dead = (key: string): boolean => {
@@ -113,6 +119,25 @@ export function unreachableKeys(fold: WaveFold, states: TaskStates): string[] {
     return result;
   };
   return fold.tasks.filter((task) => !task.started && !task.dropped && task.after.some(dead)).map((task) => task.key);
+}
+
+/**
+ * The `after` of `task` once the pending task `cancelledKey` it names is cancelled: what that one waited for takes its
+ * place. A cancelled task among those is replaced by what it waited for in turn: it would strand `task`.
+ */
+export function afterWithout(fold: WaveFold, task: FoldedTask, cancelledKey: string, states: TaskStates): string[] {
+  const byKey = new Map(fold.tasks.map((candidate) => [candidate.key, candidate]));
+  const visited = new Set<string>(); // ends the walk on a cycle (only in a hand-edited log)
+  const inheritedFrom = (key: string): string[] => {
+    if (visited.has(key)) return [];
+    visited.add(key);
+    return (byKey.get(key)?.after ?? []).flatMap((name) => {
+      const predecessor = byKey.get(name);
+      const isCancelled = predecessor === undefined || waveTaskState(predecessor, states) === "cancelled";
+      return isCancelled ? inheritedFrom(name) : [name];
+    });
+  };
+  return [...new Set(task.after.flatMap((name) => (name === cancelledKey ? inheritedFrom(name) : [name])))];
 }
 
 /**
@@ -193,7 +218,7 @@ function sharedPath(a: readonly string[], b: readonly string[]): string | undefi
 }
 
 /**
- * Refuses tasks that may change the same file in parallel: two tasks of `tasks` (the whole wave) with overlapping
+ * Refuses tasks that may change the same file in parallel: two of `tasks` (the wave's open ones, `isOpenTask`) with overlapping
  * `files` where neither waits for the other through `after`; names every such pair. Throws a `FactoryError` `refused`.
  */
 export function checkFileOverlaps(tasks: readonly FilesTask[]): void {

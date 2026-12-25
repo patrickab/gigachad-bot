@@ -13,7 +13,7 @@ import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
 import { awaitsOrchestratorAnswer, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { listWaves, readWave, liveWaveRunners, waveLockPath, waveReviewsDir } from "./wave-store.ts";
-import { stackOf, stuckKeys, waveTaskState, type TaskStates } from "./wave-tasks.ts";
+import { stackOf, startsTasks, stuckKeys, waveTaskState, type TaskStates } from "./wave-tasks.ts";
 import { lastReviewerWrite } from "../task/reviewer.ts";
 import { lockHeld } from "../base/lock.ts";
 import { agentSessionIds, agentSessions, readAgentRecords, type AgentRecord } from "../agents/agent-runs.ts";
@@ -36,7 +36,7 @@ export async function taskWave(record: TaskRecord, known?: WaveFold): Promise<Ta
     if (error instanceof FactoryError && error.code === "not_found") return "removed";
     throw error;
   }
-  return { stage: fold.stage, isFinal: waveFinal(fold.stage), taskReviews: fold.taskReviews };
+  return { stage: fold.stage, isFinal: waveFinal(fold.stage), startsTasks: startsTasks(fold.stage), taskReviews: fold.taskReviews };
 }
 
 export async function taskView(record: TaskRecord): Promise<TaskView> {

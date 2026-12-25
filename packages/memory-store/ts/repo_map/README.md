@@ -960,7 +960,7 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 - `repomix` (for the notes pass and the check) and `factory` must be on PATH. Scouts run the installed factory release with the settings of the repository's default branch: changed writer rules and `roles.scout` reach them only once landed and promoted
 - At most four scouts at once, each for at most one hour. A group with missed or unchecked paths gets one retry for those paths, unless its scout ran over the hour: it still runs and may still write
 - Files Repomix leaves out (binary, ignored by git or `.repomixignore`) are reported as skipped, their notes as not checkable, and do not fail the run; the same holds for a file above 100,000 tokens (a notebook with its outputs), which no scout could read whole
-- Overviews are written against `HEAD`: a directory that is not committed is reported as missed
+- Overviews are written against the folder's tracked files with their uncommitted changes: a new file counts once it is added to git, and a directory with only untracked files is not in the map, so it gets no overview and is not reported as missed
 - Exit codes: 0 complete, 1 something missed, left unchecked or failed underway (the work directory is kept and named), 2 usage or a missing requirement
 
 ### Exploring the code

@@ -1,17 +1,18 @@
-import { describe, expect, test } from "bun:test";
+/** Gate proofs (`proof.ts`) over real git repos: what a proof runs and records, which commits need none, whom its end wakes. */
+import { describe, expect, setSystemTime, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { caseDir, git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { approvedPlanStore, caseDir, git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { makeCentral } from "./central-test-kit.ts";
 import { proofsDir, proofsOfCommit, proofView, proveCentral, targetGate, type ProofView } from "./proof.ts";
 import { worktreePath } from "../base/git.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
 import type { WaveView } from "../answers.ts";
-import { appendPlanEvent } from "../plan/plan-state.ts";
+import { appendPlanEvent, readPlanState } from "../plan/plan-state.ts";
 import { landedCommits } from "../plan/sync-facts.ts";
 import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
-import { declaration } from "../wave/wave-test-kit.ts";
+import { commit as commitFile, declaration } from "../wave/wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
 useInProcessRunners();
@@ -30,6 +31,24 @@ function repoWith(yaml: string): string {
 /** Records that the merge of the wave `id` produced `to`. */
 async function recordMerge(id: string, to: string): Promise<void> {
   await appendWaveEvent(id, { at: new Date().toISOString(), kind: "merge", from: "base", to });
+}
+
+/** Runs `work` with the clock of this process two days back: past the time a final wave counts as recent. */
+async function twoDaysAgo<Result>(work: () => Promise<Result>): Promise<Result> {
+  setSystemTime(new Date(Date.now() - 2 * 24 * 60 * 60 * 1000));
+  try {
+    return await work();
+  } finally {
+    setSystemTime();
+  }
+}
+
+/** A wave of the plan store `plan` that merged `to` into the plan's central branch `target` and ended. */
+async function mergedPlanWave(repo: string, plan: string, target: string, to: string): Promise<void> {
+  const id = crypto.randomUUID();
+  await createWave(declaration(id, { repo, plan, target }));
+  await recordMerge(id, to);
+  await appendWaveEvent(id, { kind: "stage", stage: "merged", reason: null });
 }
 
 const proofCount = () => (existsSync(proofsDir()) ? readdirSync(proofsDir()).filter((name) => name.endsWith(".jsonl")).length : 0);
@@ -168,4 +187,38 @@ test("a wave's merge commit is green without a proof", async () => {
   expect(await targetGate(repo, "main", commit, null, process.env, landedCommits)).toEqual({ state: "green" });
   expect(await proveCentral(repo, "main", commit, null, process.env, landedCommits)).toBeNull();
   expect(proofCount()).toBe(0);
+});
+
+describe("a plan whose waves all ended two days ago", () => {
+  test("the passing proof of its central branch wakes an ended wave, which lands the plan", async () => {
+    const repo = repoWith('merge_gates:\n  - ["true"]\n');
+    const { plan } = await approvedPlanStore(repo);
+    commitFile(plan.worktree, "planned.txt", "planned\n", "feat: planned");
+    await twoDaysAgo(() => mergedPlanWave(repo, plan.plan, plan.branch, "an-earlier-tip"));
+
+    expect(await callAction("plans.finish", { plan: plan.plan }, { cwd: repo })).toHaveProperty("proof");
+    await until(async () => (await readPlanState(plan.plan))!.landed !== null);
+    expect(git(repo, "show", "main:planned.txt")).toBe("planned");
+  }, 60_000);
+
+  test("the commit its wave merged is green without a proof", async () => {
+    const repo = repoWith(RED_GATES);
+    const commit = git(repo, "rev-parse", "main");
+    const plan = await makeCentral("plan", repo);
+    await twoDaysAgo(() => mergedPlanWave(repo, plan.id, plan.branch, commit));
+
+    expect(await targetGate(repo, plan.branch, commit, null, process.env, landedCommits)).toEqual({ state: "green" });
+    expect(proofCount()).toBe(0);
+  });
+
+  test("the commit it landed is green without a proof", async () => {
+    const repo = repoWith(RED_GATES);
+    const commit = git(repo, "rev-parse", "main");
+    const plan = await makeCentral("plan", repo);
+    await twoDaysAgo(() => mergedPlanWave(repo, plan.id, plan.branch, "a-commit-of-the-central-branch"));
+    await appendPlanEvent(plan.id, { kind: "landed", target: "main", commit });
+
+    expect(await targetGate(repo, "main", commit, null, process.env, landedCommits)).toEqual({ state: "green" });
+    expect(proofCount()).toBe(0);
+  });
 });

@@ -25,7 +25,7 @@ import { cleanUpCentral, followLanding, landCentral } from "../central/central.t
 import { failingTests, innerReruns, runGates, type GateStep } from "../task/gates.ts";
 import { integrateTarget, squashSubjects, type FailedGateRun, type MergedTask, type SquashLanding } from "../task/merge.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
-import { conflictTask, REVIEWER_FIX_CAP, reviewerFixEvents } from "./wave-fixes.ts";
+import { conflictTask, ProtectedConflictError, REVIEWER_FIX_CAP, reviewerFixEvents } from "./wave-fixes.ts";
 import { fitFix, reviewFit } from "./review-each.ts";
 import { CONFLICT_TASKS, type GateData } from "../task/state.ts";
 import { errorText, ifMissing, oneLine } from "../base/util.ts";
@@ -253,14 +253,14 @@ function rejectedFit(now: WaveFold, round: number, event: Extract<NewWaveEvent, 
 }
 
 /**
- * A conflict: the wave builds again with a conflict task, or (after `CONFLICT_TASKS`) blocks, `conflict`. `events` go
- * before the step's own.
+ * A conflict: the wave builds again with a conflict task, or (after `CONFLICT_TASKS`, or when its change touches a file
+ * the target protects) blocks, `conflict`. `events` go before the step's own.
  */
 function conflicted(fold: WaveFold, phase: "review" | "merge", files: readonly string[], events: NewWaveEvent[] = []): Promise<Chooser> {
   const detail = `bringing ${fold.target} in conflicts on ${files.join(", ")}`;
   return conflictTask(fold, phase, files).then(
     (task) => (task === null ? choice("blocked", "conflict", `${detail}; its ${CONFLICT_TASKS} conflict tasks are used up`, events) : choice("building", null, `${detail}: task ${task.key} resolves it`, [...events, ...task.events])),
-    (error: unknown) => choice("blocked", "infra", `${detail}; adding its conflict task failed: ${oneLine(errorText(error))}`, events),
+    (error: unknown) => error instanceof ProtectedConflictError ? choice("blocked", "conflict", `${detail}; ${error.message}`, events) : choice("blocked", "infra", `${detail}; adding its conflict task failed: ${oneLine(errorText(error))}`, events),
   );
 }
 

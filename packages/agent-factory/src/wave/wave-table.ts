@@ -175,7 +175,8 @@ function flowOf(reads: TableReads, scouts: readonly ScoutView[], now: number): W
 /**
  * A task's contiguous state spans from its session's entries; a final state is a span of no length at its start, an open
  * one ends at `endAt`. A round's gates run one after another but their `factory-gate` entries are written together at
- * its end: entries of one timestamp are one batch, whose summed durations end there.
+ * its end, each with its own timestamp: gate entries with no other custom entry between them are one batch, whose summed
+ * durations end at the last one.
  */
 function stateSpans(entries: readonly Entry[], endAt: number): FlowTask["states"] {
   const spans: (Span & { state: FlowState })[] = [];
@@ -198,7 +199,7 @@ function stateSpans(entries: readonly Entry[], endAt: number): FlowTask["states"
     const at = Date.parse(String(entry.timestamp));
     const data = entry.data as Record<string, unknown>;
     const isGate = entry.customType === "factory-gate";
-    if (!(isGate && gateBatch?.at === at)) closeGateBatch();
+    if (!isGate) closeGateBatch();
     if (entry.customType === "factory-task") open = { state: "running", from: at };
     if (open === null) continue;
     if (isGate) gateBatch = { at, ms: (gateBatch?.ms ?? 0) + Number(data.durationMs) };

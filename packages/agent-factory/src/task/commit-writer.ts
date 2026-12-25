@@ -2,10 +2,11 @@
  * The committer child: a read-only agent that writes the conventional commit message of a change no factory coder
  * made (a workspace's landing) from its diff. One fresh session per call (`writeCommitMessage`).
  * - The diff is in its prompt (`reviewPatch`, cut at `PATCH_MAX_CHARS`); it is asked for the format
- *   `parseCommitMessage` reads (`COMMIT_MESSAGE_FORMAT`)
+ *   `commitAnswerMessage` reads (`COMMIT_MESSAGE_FORMAT`)
  * - Its answer: on an engine thread the handoff `{ message }` (`roles/committer.role.md`), on Pi its last text
- * - No message for an answer that is none, and for a failed, cancelled, rate-limited or editing run: the caller falls
- *   back (`commitMessageFallback`)
+ * - An answer without a valid commit message gives the caller's fallback title, with the answer's changelog section when
+ *   it has one (`commitAnswerMessage`)
+ * - No message for a failed, cancelled, rate-limited or editing run: the caller falls back (`commitMessageFallback`)
  * - It runs as a read-only role child (`agents/role-child.ts`) in the caller's slot, which must be at a detached
  *   checkout of the change; agent record, rate-limit rerun and thread revoke are there
  */
@@ -18,7 +19,7 @@ import { isAssistantEnd, type PiEvent } from "../pool/pi-slot-host.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import type { AgentLaunch, Usage } from "../answers.ts";
 import { addUsage, NO_USAGE, piUsage } from "../base/util.ts";
-import { COMMIT_MESSAGE_FORMAT, parseCommitMessage, type CommitMessage } from "./commitmsg.ts";
+import { COMMIT_MESSAGE_FORMAT, commitAnswerMessage, type CommitMessage } from "./commitmsg.ts";
 import { reviewPatch } from "./reviewer.ts";
 import { messageText } from "./state.ts";
 
@@ -33,6 +34,8 @@ export interface CommitWriterLaunch {
   /** Who its agent record and cost belong to. */
   caller: AgentCaller;
   diff: Pick<TaskDiff, "paths" | "patch">;
+  /** The title of the message when the answer holds no valid one. */
+  fallbackTitle: string;
   /** The repository's resolved model settings: the committer's model is chosen from them. */
   settings: ModelSettings;
   log: (text: string) => void;
@@ -40,7 +43,7 @@ export interface CommitWriterLaunch {
 }
 
 export interface CommitWriterRun {
-  /** Null: no valid message, the caller falls back. */
+  /** Null: the run did not end clean, the caller falls back. */
   message: CommitMessage | null;
   agent: AgentLaunch;
   usage: Usage;
@@ -69,7 +72,7 @@ export async function writeCommitMessage(input: CommitWriterLaunch): Promise<Com
   });
   if (run === null) return { message: null, agent, usage: NO_USAGE };
   const isCleanEnd = run.end.kind === "settled" && !input.cancelled() && run.edited.length === 0 && rateLimitError(run.events) === null;
-  return { message: isCleanEnd ? parseCommitMessage(answerText(run)) : null, agent, usage: runUsage(run) };
+  return { message: isCleanEnd ? commitAnswerMessage(answerText(run), input.fallbackTitle) : null, agent, usage: runUsage(run) };
 }
 
 /** A thread's handoff message, else the last assistant text of the run. */
