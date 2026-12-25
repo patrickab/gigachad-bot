@@ -14,6 +14,7 @@ Consumes:
 Provides:
 - The standing of every plan of a brainstorm, with its links and whether each is fulfilled
 - A plan's coarse status for the relation graph, from its stores, their waves and its specifications
+- The failed landing of a plan that no later wave end made obsolete
 
 Invariants:
 - Writes nothing
@@ -25,6 +26,7 @@ Facts:
 - A link is fulfilled once every store of the linked plan, leftover ones aside, recorded a landing, also when a later wave reopened that plan; the plan's own `done` needs no wave declared since
 - A store still to land whose repository folder is gone makes the plan stuck even while a wave is open or an architect works
 - Any other obstacle of a started plan is hidden while a wave is open, an architect's runner lives, or an asked-for architect has not begun its first turn; a failed turn or one whose runner died hides nothing
+- A store without waves whose architect was cut off reads running until as many turns in a row were cut off as allowed, then stuck: until then the due plans' sweep starts it again
 - A specification whose repository no longer resolves is matched to its store by the folder name of its recorded path, so judging does not throw
 - A failed landing counts only while no wave of the plan ended after it, since a later end lands the plan again
 - A specification without any wave does not make a plan stuck: its wave may still be declared after another landing

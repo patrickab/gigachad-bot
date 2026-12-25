@@ -1,11 +1,12 @@
 """Who may call which route: a walk over every route and socket the backend registers, so a new one without its check fails.
 
 - Requests go to the real app without its lifespan. Only the login's database lookup is faked
+- They run in one event loop: a `TestClient` starts a thread and a loop per request, which took most of the walks' time
 - `effects` stands in for the database pool, network connections and child processes: a refusal leaves it empty
 """
 
 import asyncio
-from collections.abc import Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 import importlib
 import re
 import socket
@@ -16,7 +17,7 @@ from uuid import uuid4
 
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import RouteContext, iter_route_contexts
-from fastapi.testclient import TestClient
+import httpx
 from ptyprocess import PtyProcess
 import pytest
 
@@ -120,17 +121,23 @@ def effects(monkeypatch) -> list[str]:
 
 
 @pytest.fixture
-def client(monkeypatch, tmp_path, effects) -> TestClient:
+async def client(monkeypatch, tmp_path, effects) -> AsyncIterator[httpx.AsyncClient]:
     monkeypatch.setattr(identity, "resolve_user", lambda *_args: uuid4())
     # Without a token file genai-host's routes refuse everybody, whatever they compare
     token_file = tmp_path / "genai-host.token"
     token_file.write_text("genai-host-full-token")
     monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
-    return TestClient(app, headers={"Host": "localhost"}, raise_server_exceptions=False)
+    transport = httpx.ASGITransport(app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
+        yield client
 
 
-def _answers(client: TestClient, requests: list[tuple[str, str]], headers: dict[str, str]) -> dict[tuple[str, str], int]:
-    return {(method, path): client.request(method, _address(path), headers=headers).status_code for method, path in requests}
+async def _answers(
+    client: httpx.AsyncClient, requests: list[tuple[str, str]], headers: dict[str, str],
+) -> dict[tuple[str, str], int]:
+    return {
+        (method, path): (await client.request(method, _address(path), headers=headers)).status_code for method, path in requests
+    }
 
 
 def test_every_route_demands_a_right_or_is_listed_as_open():
@@ -152,10 +159,10 @@ def test_every_route_of_a_host_area_demands_host_access():
         pytest.param(("token",), HOST | {"Authorization": "Bearer wrong"}, id="host-login-with-a-wrong-token"),
     ],
 )
-def test_no_route_answers_without_the_login_or_token_it_demands(client, effects, rights, headers):
+async def test_no_route_answers_without_the_login_or_token_it_demands(client, effects, rights, headers):
     requests = [request for right in rights for request in _requests(right)]
 
-    let_in = {request: status for request, status in _answers(client, requests, headers).items() if status != 401}
+    let_in = {request: status for request, status in (await _answers(client, requests, headers)).items() if status != 401}
 
     assert let_in == {}
     assert effects == []
@@ -170,19 +177,19 @@ def test_no_route_answers_without_the_login_or_token_it_demands(client, effects,
         pytest.param(HOST | FOREIGN_EMBED, EMBEDDED_ROUTES, id="embedded-by-another-site"),
     ],
 )
-def test_every_host_route_refuses_before_anything_runs(client, effects, headers, exempt):
+async def test_every_host_route_refuses_before_anything_runs(client, effects, headers, exempt):
     requests = [(method, path) for method, path in _requests("host") if path not in exempt]
 
-    let_in = {request: status for request, status in _answers(client, requests, headers).items() if status != 403}
+    let_in = {request: status for request, status in (await _answers(client, requests, headers)).items() if status != 403}
 
     assert let_in == {}
     assert effects == []
 
 
 @pytest.mark.parametrize("path", [*EMBEDDED_ROUTES, "/api/repo-map/explorer/"])
-def test_the_apps_images_and_frames_load_from_another_site(client, path):
+async def test_the_apps_images_and_frames_load_from_another_site(client, path):
     """The page is on localhost, Vercel or in the desktop app: the browser flags them cross-site and names no origin."""
-    answer = client.get(_address(path), headers=HOST | FOREIGN_EMBED)
+    answer = await client.get(_address(path), headers=HOST | FOREIGN_EMBED)
 
     assert CROSS_SITE_REFUSED not in answer.text
 

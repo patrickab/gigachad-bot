@@ -102,7 +102,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×43 | ×196 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:31-38` |
+| [`git`](#interface-git) | function | ×43 | ×197 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:31-38` |
 | [`isAncestor`](#interface-isAncestor) | function | ×10 | ×16 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:210-214` |
 | [`primaryCheckout`](#interface-primaryCheckout) | function | ×10 | ×18 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:138-141` |
 | [`nulList`](#interface-nulList) | function | ×8 | ×15 |  | `packages/agent-factory/src/base/git.ts:57-59` |
@@ -148,7 +148,7 @@ Facts:
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/git.ts:31-38` · function · ×43 files · ×196 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:31-38` · function · ×43 files · ×197 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>

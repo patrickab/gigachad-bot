@@ -3,17 +3,19 @@
 Task steps that need no wave: its diff, a command to a resting task, and the work a removal would drop.
 
 Consumes:
-- The task's branch and target branch in the repository, and its session log for the target's name
+- The task's branch and target branch in the repository, and its session log for the target's name and the commit the task started on
 
 Provides:
-- The patch of a task against where it branched off its target, with counts per file
+- The patch of a task against the commit its reviewer's diff starts at, with that commit and counts per file
 - Delivery of a command to a resting task through a new runner process
 - The check that refuses to remove a task with unmerged commits unless forced
 
 Invariants:
 - `sendToRestingTask` sends its command only after the task's last runner has ended, else it fails as `busy`
+- The diff's base comes from the shared base rule in `base/git.ts`, so predecessors a task is stacked on are not in it
 
 Facts:
+- The app's backend takes the `base` of this answer for its own diff of an unmerged task
 - Steps that read or change the task's wave belong to `wave/wave-task-steps.ts`, not here
 - The refusal to drop work carries the detail `force`, which tells the caller that a forced removal is possible
 - A done task of a merged wave must be passed as `landed`: its commits were squashed or rebased, so git still counts them as unmerged

@@ -18,6 +18,7 @@ Invariants:
 - A start does its work in the current release, a retry in that of the wave's live runner, else the current one
 
 Facts:
+- A refused landing of a watched workspace shows in the wait's text and card tone but not in its `attention` list: an entry there would end a wait whose tasks still run
 - A retry's message is always sent from the caller's own release: the other release's CLI would send an orchestrator's message as the supervisor's
 - A pending task of a wave has no task record yet: cancelling one drops it from the wave, messaging one queues the text, and both answer a different shape than for a started task
 - A message counts as a decision only when it answers a question or a block

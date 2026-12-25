@@ -182,12 +182,21 @@ flowchart LR
     `--reuse` repeats an earlier pass.
   - Test times: every suite but `c4` that runs in full leaves the time of each test, its duration, CPU time and load average with
     its logs. `factory/gates.sh --times [RUN]` prints them slowest first (default: the newest run that has them) and runs
-    no test. Compare two runs by CPU time: the duration depends on what else loads the machine.
+    no test. The CPU time of an unchanged suite also differs between runs, by a quarter and under load by up to 40 %: compare several runs of
+    both states, taken in turn under `factory slot --use measurement`. Leave out the first run in a fresh checkout: the
+    Python suite's costs about a fifth more. After it, the number of user instructions (`perf_event_open`) differs by a few
+    percent at most and settles a close case.
   - What makes a test expensive, and what to do instead:
     - Every suite: use a real process, server, git repository or database once per behaviour, a stand-in or one shared per file otherwise; wait for an event or use a fake clock, never a fixed pause
-    - `packages/agent-factory`: a started task or wave runs detached processes the CPU time misses. Most tests need only its record (`writeRestingTask`, `stubTaskRunners`) or a cheap runner (`workspace/runner-test-kit.ts`, `wave/stand-in-runners-test-kit.ts`)
-    - Other bun suites: share one Pi service per file (`harness-bridge`) and call a command's function in the test process instead of starting the command (`memory-store`)
-    - Python: building a FastAPI app per test; use `route_client` (`tests/support/routes.py`). Each of the 10 workers imports every test file, so an expensive import at its top is paid 10 times
+    - A fake command that is a bun or Python script starts a runtime per call: play it inside the test process, or write it in shell when the code under test is a shell script
+    - Facts of one expensive run, such as a landing or a review, belong in one test, not in a run each
+    - A type check inside a test: use the repository's TypeScript 7 (`typescript-7`) or, where the test needs the compiler API, only the libraries the checked files need
+    - After replacing something real, break the guarded behaviour once in the source and see the test fail: a fixture without the forbidden thing passes with the rule switched off
+    - `packages/agent-factory`: a started task or wave runs detached processes the CPU time misses. Most tests need only its record (`writeRestingTask`, `stubTaskRunners`) or a cheap runner: `workspace/runner-test-kit.ts` does its work inside the test process, `wave/stand-in-runners-test-kit.ts` is only there. `wave/in-process-agents-test-kit.ts` plays a wave's reviewer and orchestrator without a pi-slot host. A wave test of the building alone replaces the review (`skipReview` in `wave/wave-build.test.ts`)
+    - `packages/harness-bridge`: share one Pi service per file, started by `test/support/quietService.ts`: it skips the search through the machine's processes and switches off Bun's garbage collection timer, which keeps idle processes busy
+    - `packages/memory-store`: call a command's function in the test process instead of starting the command, and play the commands it starts with `playCommand` (`repo_map/module-map/test-support.ts`)
+    - Python: building a FastAPI app per test; use `route_client` (`tests/support/routes.py`). A test that sends hundreds of requests uses `httpx.ASGITransport`, as `TestClient` starts a thread and an event loop per request. Every worker imports every test file, so import a heavy library in the fixture that needs it, not at the top
+    - Shell scripts under test (`tests/test_redeploy.py`): replace the `sleep` of a polling loop, and the command it asks, by exported bash functions (`BASH_FUNC_sleep%%` in the environment)
     - Frontend: a file costs more before its first test than in its tests. Keep the tests of one component or hook in one file, run pure logic with `// @vitest-environment node`, import the narrow module instead of a whole tab, and add nothing to `vitest.setup.ts` that only some tests need
   - A run owns what it creates: one temp folder (the `TMPDIR` of its steps), the processes started with it and one
     PostgreSQL container with its data in RAM. An owner process in a session of its own removes them however the run

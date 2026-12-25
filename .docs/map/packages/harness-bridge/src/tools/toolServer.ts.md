@@ -11,12 +11,13 @@ Consumes:
 Provides:
 - `/mcp` for tool calls and `/sessions/<id>/events` as an event stream for fixed-token clients
 - A grant per thread: an MCP entry to add to its agent definition, to bind and to revoke
+- A wake with one line, or with a whole text for the agent, a line for the user and whether a turn has to start
 
 Invariants:
 - It listens on loopback only, and every request needs a valid bearer token before anything else
 - How a session is woken depends on its harness's capabilities, never on the harness's name
 - Sessions without a bound issued token get wakes, UI output, status lines and notices through the event stream
-- A wake line is one line of at most 500 characters
+- A wake line, and the user's line of a wake with a text, is one line of at most 500 characters
 
 State:
 - Open event streams and running calls live in memory; bound tokens stay in the state file after closing
@@ -24,6 +25,8 @@ State:
 Facts:
 - There is no idle or request timeout on purpose: a tool call may block as long as its tool waits
 - A wake injects context where the harness supports it, so it survives an interrupt and is no user message; else it is sent as a steering message
+- A wake that asks for no turn asks for one all the same where the harness cannot take context while idle: an idle session would refuse it
+- The event stream carries only the line of a wake, so a text of its own never reaches a fixed-token client
 - The event stream refuses issued tokens with 401; an expired cursor answers 410
 - Duplicate tool names, equal fixed tokens and grants naming unknown tools are refused
 

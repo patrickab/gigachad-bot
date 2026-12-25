@@ -75,6 +75,8 @@
 //   Once all are loaded, `import("@earendil-works/pi-coding-agent")` gives an extension only Pi's message helpers.
 //   The engine's `shellDescriptionExtension.ts` is skipped: it only declares a tool, and loads Pi's whole package.
 //   A throwing command handler is an `extension_error` (`extensionPath: "command:<name>"`) and its prompt `handled`
+// - A test's extension disturbs the records by replacing `send(line)` or `receive(line)` of the global `fakePiWire`;
+//   the fake uses neither `process.stdin` nor `process.stdout`
 // - Each run fires `context` once, after its first messages, with the branch's messages; what a handler returns goes to
 //   the next one only (the fake's turns read no context)
 // - `modelRegistry.streamSimple` answers one request outside the session, played from the first directive of its last
@@ -122,10 +124,9 @@
 // - Not played: `turn_start` / `turn_end`, retries; `compact`, `new_session`, `fork`, `clone` answer plain success
 // Imported by tests for `fakePiNativeCommand` and the directive builders. Must stay free of dependencies: the Pi
 // engine runs it as its own process.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, writeSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { createInterface } from "node:readline";
 
 import type {
   ConformanceScenarios,
@@ -1333,6 +1334,7 @@ const FAKE_PI_API = "fake-messages";
 /** A `message_update`'s `usage` until `reportUsage` reports one: Pi's zero usage before the provider reports one, without `cost`. */
 const FAKE_PI_UNREPORTED_USAGE = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 };
 const FAKE_PI_START_THINKING_LEVEL = "off";
+const STDOUT_DESCRIPTOR = 1;
 const SESSION_FORMAT_VERSION = 3;
 const ENTRY_ID_LENGTH = 8;
 const UNKNOWN_EXTENSION_PATH = "<fake-pi>";
@@ -1766,8 +1768,30 @@ type NativeRun = { controller: AbortController; settled: ReturnType<typeof Promi
 /** Answers one RPC request. */
 type Reply = { answer(data?: unknown): void; refuse(error: string): void };
 
+/**
+ * The fake's records on the wire, as JSON lines. Read from Bun's `console` and written to the descriptor: loading
+ * `process.stdin` with `node:readline`, and `process.stdout`, would add half again to the CPU time of the fake's start.
+ */
+class RecordWire {
+  /** Takes stdin's next record; replaced by `NativeFakePi`. */
+  receive: (line: string) => void = () => {};
+
+  send(line: string): void {
+    writeSync(STDOUT_DESCRIPTOR, `${line}\n`);
+  }
+
+  /** Hands stdin's records on until it closes. */
+  async readStdin(): Promise<void> {
+    for await (const line of console) {
+      if (line.trim().length > 0) this.receive(line);
+    }
+  }
+}
+
+const wire = new RecordWire();
+
 function emitRecord(record: PiRecord): void {
-  process.stdout.write(`${JSON.stringify(record)}\n`);
+  wire.send(JSON.stringify(record));
 }
 
 async function runNativeFakePi(argv: string[]): Promise<void> {
@@ -1828,16 +1852,17 @@ class NativeFakePi {
 
   /** Loads the extensions, then answers stdin's records until it closes. */
   async start(): Promise<void> {
+    wire.receive = (line) => this.receive(JSON.parse(line) as PiRecord);
+    Object.assign(globalThis, { fakePiWire: wire });
     await this.loadExtensions();
-    const input = createInterface({ input: process.stdin });
-    input.on("line", (line) => {
-      if (line.trim().length === 0) return;
-      const record = JSON.parse(line) as PiRecord;
-      if (record.type === "extension_ui_response") return this.dialogs.deliver(record);
-      const reply = replyTo(record);
-      void this.handle(record, reply).catch((error) => reply.refuse(errorText(error)));
-    });
-    input.on("close", () => process.exit(0));
+    await wire.readStdin();
+    process.exit(0);
+  }
+
+  private receive(record: PiRecord): void {
+    if (record.type === "extension_ui_response") return this.dialogs.deliver(record);
+    const reply = replyTo(record);
+    void this.handle(record, reply).catch((error) => reply.refuse(errorText(error)));
   }
 
   /** As Pi at startup: a session without messages records its model and thinking level, another a missing level. */

@@ -17,20 +17,18 @@ import pytest
 
 from backend.identity import CAPABILITIES_HEADER, HOST_CAPABILITY
 from lib.storage_namespace import pdf_annotations
-from tests.conftest import SRC, TRUNCATE_ALL
+from tests.conftest import SRC
 from tests.support.documents import documents_root_fixture, no_enqueue_fixture  # noqa: F401
 
 
 @pytest.fixture
-def client(database_url, monkeypatch):
+def client(database_url, clean_database, monkeypatch):
     monkeypatch.setenv("GIGACHAD_DATABASE_URL", database_url)
     from lib import postgres_pool
 
     monkeypatch.setattr(postgres_pool, "_postgres_pool", None)
     from backend.server import app
 
-    with postgres_pool.get_postgres_pool().connection() as connection, connection.transaction():
-        connection.execute(TRUNCATE_ALL)
     # The lifespan is skipped on purpose: it starts the MinerU queue and the LISTEN broker,
     # neither of which this gate needs.
     yield TestClient(app, headers={"Host": "localhost"})
@@ -127,16 +125,20 @@ def test_systems_modules_and_views_form_one_architecture(client, c4_service):
     client.post("/api/projects", json={"name": slug}, headers=alice)
     base = f"/api/architecture/{slug}"
 
-    def create(op: dict) -> dict:
-        return client.post(f"{base}/ops", json={"ops": [op]}, headers=alice).json()
+    # Each request parses and lays out the whole workspace, so what belongs together goes in one.
+    def apply(*ops: dict) -> dict:
+        return client.post(f"{base}/ops", json={"ops": ops}, headers=alice).json()
 
     # A system is a folder with one C4 system element and its view; the first also declares the kinds.
-    assert "system" in create({"op": "createSystem", "title": "Backend"})["model"]["kinds"]
-    assert create({"op": "createSystem", "title": "Frontend"})["created"] == ["frontend/frontend.c4"]
     # A module extends its system from a file beside it, and shows in the system's view.
-    module = create({"op": "createModule", "system": "backend", "title": "API"})
-    assert module["created"] == ["backend/api.c4"]
-    assert {entry["path"]: entry["role"] for entry in module["model"]["tree"]} == {
+    created = apply(
+        {"op": "createSystem", "title": "Backend"},
+        {"op": "createSystem", "title": "Frontend"},
+        {"op": "createModule", "system": "backend", "title": "API"},
+    )
+    assert created["created"] == ["backend/backend.c4", "frontend/frontend.c4", "backend/api.c4"]
+    assert "system" in created["model"]["kinds"]
+    assert {entry["path"]: entry["role"] for entry in created["model"]["tree"]} == {
         "backend/api.c4": "module",
         "backend/backend.c4": "system",
         "frontend/frontend.c4": "system",
@@ -157,13 +159,13 @@ def test_systems_modules_and_views_form_one_architecture(client, c4_service):
     assert "frontend.web -> backend.api 'calls'" in frontend["content"]
 
     # A saved view is its own file; adding a whole system writes element includes.
-    assert create({"op": "createView", "title": "Checkout"})["created"] == ["views/checkout.c4"]
-    include = [
+    checkout = apply(
+        {"op": "createView", "title": "Checkout"},
         {"op": "includeInView", "view": "checkout", "elements": ["backend"], "descendants": True},
         {"op": "includeInView", "view": "checkout", "elements": ["frontend.web"]},
         {"op": "layout", "view": "checkout", "nodes": {"backend": {"x": 300, "y": 0}}, "edges": {}},
-    ]
-    checkout = client.post(f"{base}/ops", json={"ops": include}, headers=alice).json()
+    )
+    assert checkout["created"][0] == "views/checkout.c4"
     [view] = [view for view in checkout["model"]["views"] if view["id"] == "checkout"]
     assert {"backend", "frontend.web"} <= {node["id"] for node in view["nodes"]}
     assert next(node for node in view["nodes"] if node["id"] == "backend")["x"] == 300
@@ -172,21 +174,18 @@ def test_systems_modules_and_views_form_one_architecture(client, c4_service):
     listed = {d["name"] for d in client.get(f"/api/documents?slug={slug}", headers=alice).json()["documents"]}
     assert listed == {"backend/backend.c4", "backend/api.c4", "frontend/frontend.c4", "views/checkout.c4"}
 
+    # The first system declares the element kinds, so it stays while anything still uses them.
+    backend = ["backend/backend.c4", "backend/api.c4"]
+    refused = client.delete(f"{base}/source", params={"path": backend}, headers=alice)
+    assert refused.status_code == 400
+    assert refused.json()["detail"].startswith("Cannot delete backend/api.c4, backend/backend.c4: ")
+
     # Deleting a system takes the view entries naming it along.
     assert client.delete(f"{base}/source", params={"path": "frontend/frontend.c4"}, headers=alice).status_code == 200
     [view] = [view for view in client.get(base, headers=alice).json()["model"]["views"] if view["id"] == "checkout"]
     assert "frontend.web" not in {node["id"] for node in view["nodes"]}
 
-    # The first system declares the element kinds, so it stays while anything still uses them.
-    backend = {"path": ["backend/backend.c4", "backend/api.c4"]}
-    other = client.post(f"{base}/ops", json={"ops": [{"op": "createSystem", "title": "Billing"}]}, headers=alice)
-    assert other.status_code == 200
-    refused = client.delete(f"{base}/source", params=backend, headers=alice)
-    assert refused.status_code == 400
-    assert refused.json()["detail"].startswith("Cannot delete backend/api.c4, backend/backend.c4: ")
-    for path in ("views/checkout.c4", "billing/billing.c4"):
-        assert client.delete(f"{base}/source", params={"path": path}, headers=alice).status_code == 200
-    emptied = client.delete(f"{base}/source", params=backend, headers=alice)
+    emptied = client.delete(f"{base}/source", params={"path": ["views/checkout.c4", *backend]}, headers=alice)
     assert emptied.status_code == 200 and emptied.json()["model"]["tree"] == []
 
     assert client.post(f"{base}/source", json={"path": "../escape.c4"}, headers=alice).status_code == 400

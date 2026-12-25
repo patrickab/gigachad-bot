@@ -1,4 +1,8 @@
-"""Tests of the terminal socket and its sessions."""
+"""Tests of the terminal socket and its sessions.
+
+- Output costs CPU per line, so only `test_unread_output_stays_bounded_and_arrives_complete` prints past the real limits.
+  The tests of a page's progress lower them
+"""
 
 import asyncio
 import hashlib
@@ -12,6 +16,7 @@ from starlette.websockets import WebSocketDisconnect
 from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes import terminal as terminal_route
+from lib import pty_process
 from lib.pty_process import PtyProcess
 from tests.support.routes import request_identity, route_client
 
@@ -97,7 +102,9 @@ async def test_close_ends_a_shell_that_ignores_sigterm(tmp_path):
 
 STALLED_SECONDS = 0.5
 MAX_WAITING_BYTES = 1024 * 1024
-PRINTED_ROUND = "".join(f"{number}\r\n" for number in range(1, 1001)).encode()  # what `seq 1 1000` prints on a terminal
+LOWERED_LIMIT_BYTES = 64 * 1024
+LINES_PER_ROUND = 2000
+PRINTED_ROUND = "".join(f"{number}\r\n" for number in range(1, LINES_PER_ROUND + 1)).encode()  # what `seq` prints on a terminal
 
 
 async def _read_to_end(shell: PtyProcess) -> bytes:
@@ -123,7 +130,7 @@ async def _printed_rounds(progress: Path, rounds: int, stalled_seconds: float = 
 async def _spawn_unread_printer(tmp_path: Path, rounds: int) -> tuple[PtyProcess, int]:
     """A program printing `PRINTED_ROUND` *rounds* times, left unread until it stops advancing, and the rounds it got to."""
     progress = tmp_path / "progress"
-    script = f'round=0; while [ $round -lt {rounds} ]; do round=$((round+1)); echo $round >> {progress}; seq 1 1000; done; exit 7'
+    script = f"for round in $(seq {rounds}); do echo $round >> {progress}; seq {LINES_PER_ROUND}; done; exit 7"
     shell = PtyProcess.spawn(["/bin/sh", "-c", script], cwd=tmp_path, rows=24, cols=80)
     return shell, await _printed_rounds(progress, rounds)
 
@@ -151,10 +158,12 @@ async def test_close_ends_a_program_held_back(tmp_path):
 
 
 @pytest.mark.parametrize("reports_progress", [True, False])
-def test_only_a_page_that_reports_its_progress_holds_the_program_back(shell_home, reports_progress):
-    rounds = 3 * MAX_WAITING_BYTES // len(PRINTED_ROUND)
+def test_only_a_page_that_reports_its_progress_holds_the_program_back(shell_home, monkeypatch, reports_progress):
+    monkeypatch.setattr(terminal_route, "_MAX_UNPROCESSED_BYTES", LOWERED_LIMIT_BYTES)
+    monkeypatch.setattr(pty_process, "_PAUSE_READING_BYTES", LOWERED_LIMIT_BYTES)
+    rounds = 6 * LOWERED_LIMIT_BYTES // len(PRINTED_ROUND)
     progress, script = shell_home / "progress", shell_home / "print.sh"
-    script.write_text(f"for round in $(seq 1 {rounds}); do echo $round >> {progress}; seq 1 1000; done; echo end-$((1+1))")
+    script.write_text(f"for round in $(seq 1 {rounds}); do echo $round >> {progress}; seq {LINES_PER_ROUND}; done; echo end-$((1+1))")
     client = route_client(terminal_route.router, overrides={get_request_identity: request_identity()})
     with client.websocket_connect("/api/terminal/session", headers=TRUSTED_ORIGIN) as socket:
         socket.send_json({"type": "open", "rows": 24, "cols": 80})
@@ -164,8 +173,8 @@ def test_only_a_page_that_reports_its_progress_holds_the_program_back(shell_home
         # A program that is not held back only pauses when the machine is busy, so it gets longer
         stalled_seconds = STALLED_SECONDS if reports_progress else 10
         printed_rounds = asyncio.run(_printed_rounds(progress, rounds, stalled_seconds))
-        # What the program printed is at least what the page got: the unacknowledged output plus what waits in `PtyProcess`
-        is_held_back = printed_rounds * len(PRINTED_ROUND) < 2 * MAX_WAITING_BYTES
+        # What the program printed: the unacknowledged output, what waits in `PtyProcess` and what the terminal itself holds
+        is_held_back = printed_rounds * len(PRINTED_ROUND) < 4 * LOWERED_LIMIT_BYTES
         assert is_held_back == reports_progress
         assert reports_progress or printed_rounds == rounds
 

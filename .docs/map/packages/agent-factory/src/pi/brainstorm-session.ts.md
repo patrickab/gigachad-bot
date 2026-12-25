@@ -17,7 +17,7 @@ Provides:
 Invariants:
 - Only records whose `sessions` names this session appear in its digest; the tool's own reads still see every record
 - A told digest moves the read position over other sessions' changes too, so they are not shown later; a Pi turn without a digest leaves the position where it was
-- An edit of a specification whose wave takes no new goal is refused before anything is written
+- An edit of a specification whose wave takes no new goal, or that moves one with a wave to another plan name, is refused before anything is written
 
 State:
 - Pi session: positions read live in the details of the last `brainstorm-diff` message on the branch, so they survive a reload

@@ -14,13 +14,13 @@ Provides:
 - Links that name live records at the time they are written
 - The owning sessions of each record, on which the refusal of another session's edits rests
 - Refusals of a wrong value format that name the field and show one valid call
-- One lock per brainstorm across processes that keeps a plan's start apart from writes of plan links and approvals
+- One lock per brainstorm across processes that keeps a plan's start apart from writes of plan links, approvals and names
 
 Invariants:
 - `from` is the only link of origin between records; whether a question is answered is derived from it and not stored
 - No role schema shows or writes `sessions`
 - `factory_plans` is written by the approval only
-- The links of a plan that names a store never change again, nor is its approval withdrawn
+- The links and the name of a plan that names a store never change again, nor is its approval withdrawn: its stores and waves are found by its name
 - Plan links are checked under the log's own lock against the items the write is applied to, so two writes at once cannot close a loop
 
 State:
@@ -30,7 +30,8 @@ State:
 - Opened brainstorms are cached in the process per repository and origin
 
 Facts:
-- The plan records lock is not reentrant and waits without limit: a holder that adds a plan or writes `after` or `approved` hangs
+- The plan records lock is not reentrant and waits without limit: a holder that adds a plan or writes `after`, `approved` or `plan_name` hangs
+- Purging a plan record takes no lock and is not judged here: `plan-approval.ts` refuses it for a plan still being built
 - A stale edit is refused as such before the plan links are judged
 - Links are checked on write only: purging a record leaves dangling ids in others
 - A plan record older than the field `after` has none; read links through `planLinksOf`

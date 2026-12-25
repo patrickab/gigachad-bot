@@ -12,6 +12,7 @@ Consumes:
 
 Provides:
 - One run of a read-only role with automatic reruns after the provider's rate limit
+- An end that reads `failed` with the provider's message when the run's last answer ended on a provider error, on Pi as on the engine; on Pi a run that recovered after an error reads `settled`
 - The folder put back when the agent changed it, with the changed paths reported so callers can void the run; a changed file that git ignores is neither noticed nor put back
 - The lease of a reading folder around a run, released whatever happens; a session gets its last folder back while it is free
 - The recorded wait for that folder, with the reading folders then in use (its own included) and their cap
@@ -31,6 +32,7 @@ State:
 - The wait for a leased folder, held in memory and reported with the first run in that lease only
 
 Facts:
+- The Pi host itself answers `settled` for a run a provider error ended; this file turns that into `failed` from the last assistant message
 - Runs have no time limit: only a cancel ends one early
 - Five reruns wait from one minute doubling, about 31 minutes in all; `FACTORY_RATE_LIMIT_WAIT_MS` sets the first wait
 - On the engine, events are delivered only after the turn ended; on Pi they arrive live

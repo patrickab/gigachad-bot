@@ -1,6 +1,9 @@
 // Vitest for the frontend: jsdom, the test setup, and the same path aliases as tsconfig.json (`@/`, the in-repo packages).
 // - `agent-factory/*` are the committed copies of the factory release's two answer files in lib/factory-answers
 //   (scripts/sync-factory-answers.sh), as in tsconfig.json
+// - Every test file gets a worker of its own, which loads jsdom and the packages anew: Node keeps their compiled code in
+//   node_modules/.cache/vitest-compile. It holds no transformed source of the app, and Node checks each entry against the
+//   file it was compiled from. Only with processes as workers: threads that write to the cache hang when they end
 // - Hands the tests the local dev backend's address of deploy/addresses.json, as next.config.mjs does in the app
 import { defineConfig } from "vitest/config"
 import react from "@vitejs/plugin-react"
@@ -8,6 +11,9 @@ import path from "node:path"
 import addresses from "../../deploy/addresses.json"
 
 const localBackend = addresses.development.backend
+
+// The workers inherit it
+process.env.NODE_COMPILE_CACHE ??= path.resolve(__dirname, "node_modules/.cache/vitest-compile")
 
 export default defineConfig({
   plugins: [react()],

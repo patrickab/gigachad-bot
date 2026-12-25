@@ -1,17 +1,20 @@
 /**
- * The building stage of the wave runner (`wave-build.ts`), run by `runWave` over real git repos with the fake `pi` of
- * `wave-test-kit.ts`.
+ * The building stage of the wave runner (`wave-build.ts`), run by `runWave` over real git repos. Runners and agents run in
+ * the test process, and a test of the building alone skips the wave's review and landing (`skipReview`). One relay test
+ * keeps the whole chain from the build to the landing with the fake `pi` in real hosts.
  */
-import { describe, expect } from "bun:test";
+import { afterEach, describe, expect, mock, spyOn } from "bun:test";
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
 import { NO_USAGE } from "../base/util.ts";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, noted, until } from "../task/core-test-kit.ts";
-import { liveWaveRunners, pokeWave, wavePokePath, appendWaveEvent, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
+import { pokeWave, wavePokePath, appendWaveEvent, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
+import { choice } from "./wave-process.ts";
+import * as waveReview from "./wave-review.ts";
 import { startQueuedWave } from "./wave-queue.ts";
 import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, folded, getWave, holding, sessionPath, setState, spec, states, taskId, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
 import { writeStore } from "../base/store-test-kit.ts";
@@ -21,9 +24,15 @@ import { lookWave } from "./wave-views.ts";
 import { pendingNotices } from "../notify/notify.ts";
 import type { UntoldItems } from "./orchestrator.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
+import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
+const agents = useInProcessAgents();
 const runners = useInProcessRunners();
 const test = useWaveFixture();
+afterEach(() => mock.restore());
+
+/** The wave merges once its build is over, neither reviewed nor landed. */
+const skipReview = () => spyOn(waveReview, "review").mockResolvedValue(choice("merged", null));
 
 type WaitResult = { waves: WaveView[]; attention: string[]; timedOut: boolean };
 const waitWave = async (timeoutMs: number) => (await callAction("tasks.wait", { wave: WAVE(), timeoutMs })) as WaitResult;
@@ -97,12 +106,13 @@ describe("a coder's handoff", () => {
   const relayTurns = async () => (await readWave(WAVE())).events.filter((event) => event.kind === "orchestrator_launch" && event.turn === "relaying").length;
   const toldHandoffs = async () => (await readWave(WAVE())).events.flatMap((event) => (event.kind === "told" ? (event.handoffs ?? []) : []));
 
-  const cases: [name: string, reports: Record<string, string>, told: string][] = [
-    ["empty or absent: one relay turn tells each task as (no handoff)", { a: "Done.\n**Handoff:**\n", b: "Done, nothing more." }, "(no handoff)"],
-    ["non-empty: one relay turn", { a: "Done.\nHandoff: b needs x" }, "b needs x"],
+  const cases: [name: string, setUp: () => unknown, reports: Record<string, string>, told: string][] = [
+    ["empty or absent: one relay turn tells each task as (no handoff)", skipReview, { a: "Done.\n**Handoff:**\n", b: "Done, nothing more." }, "(no handoff)"],
+    ["non-empty: one relay turn, then the wave is reviewed and lands", agents.isolated, { a: "Done.\nHandoff: b needs x" }, "b needs x"],
   ];
-  for (const [name, reports, told] of cases) {
+  for (const [name, setUp, reports, told] of cases) {
     test(name, async () => {
+      setUp();
       await waveRepo(undefined, "done", {}, "plan-store", "deliver b and c");
       for (const [key, text] of Object.entries(reports)) report(key, text);
       await runWave(WAVE());
@@ -191,6 +201,7 @@ describe("a coder's question in an orchestrated wave", () => {
 
 describe("an orchestrator turn running in the background", () => {
   test("tasks start and verdicts go out while a relay turn runs; the wave reviews only after it ended", async () => {
+    skipReview();
     const repo = await waveRepo(undefined, "done", {}, "plan-store", "deliver b and c");
     // a's handoff is untold: a relay turn, held until the gate opens.
     const message = { type: "message", timestamp: "2026-01-01T00:00:00.000Z", message: { role: "assistant", content: [{ type: "text", text: "Done.\nHandoff: b needs x" }], stopReason: "stop" } };
@@ -220,6 +231,7 @@ describe("an orchestrator turn running in the background", () => {
 
 describe("task reviews running in the background", () => {
   test("a look starts the review of each task due while another's runs, and never a second one of a task under review", async () => {
+    skipReview();
     // a rests reviewing; b still runs.
     await eachWave(["a", "b"]);
     setState("b", "running");
@@ -390,16 +402,12 @@ describe("a task stacked on a cancelled one", () => {
   }, 10_000);
 
   test("on a blocked one keeps its state and raises no note", async () => {
-    runners.isolated();
     await stackedWave("blocked");
-    // Held until aborted: the reviewer's prompt waits for a gate that never opens.
-    process.env.FAKE_PI_GATE = join(caseDir, "never");
+    // The review holds until the test's end.
+    process.env.FAKE_REVIEW_GATE = join(caseDir, "never");
     expect(await pokeWave(WAVE())).toBe(true);
     // The step reached the review: it passed where stranded tasks are stopped.
-    await until(() => noted<{ type: string }>("rpc").some((command) => command.type === "prompt"));
-    const [pid] = await liveWaveRunners(WAVE());
-    process.kill(pid, "SIGTERM");
-    await until(async () => (await liveWaveRunners(WAVE())).length === 0);
+    await until(() => noted("reviewing").length > 0);
     expect(await stateOf("b")).toBe("reviewing");
     expect(await notes()).toEqual([]);
   }, 30_000);

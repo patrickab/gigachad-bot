@@ -29,8 +29,8 @@ Facts:
 - The engine also lists sessions started in a terminal, so a match counts only when the thread is registered to a user; else the reply stays pending
 - Nothing here retries a failed or pending delivery
 - A reply is stored as pending before its delivery, so one interrupted meanwhile also stays pending
-- A reply to a thread whose workspace ended opens a fresh worktree for it, as other work the backend gives an agent does; while the merge runs the agent reads the main checkout
-- No agent tool in this repository creates an ask or records a decision here: the only entry is the HTTP route, and the MCP tools `ask_decision` and `record_decision` its header names do not exist
+- A reply to a thread goes where `place_for_turn` puts its next turn; while the thread's merge runs the agent reads the main checkout
+- No agent tool in this repository creates an ask or records a decision here: the only entry is the HTTP route
 - Overruling a factory entry needs the decider's session, because the entry is looked up again through decisions.list
 - A factory entry's id is built from card.answers, else from its timestamp: changing that derivation detaches stored overrules
 - A failing decisions.list call fails the whole listing for a named session, recorded entries included

@@ -8,7 +8,7 @@ Consumes:
 - Factory error codes (`invalid`, `not_found`, `busy`, `refused`) and the wording of error messages: both choose the suggested next action
 
 Provides:
-- Scrubbed text: a home directory becomes `~`, any other absolute path of two or more parts `<path>` unless the caller keeps paths, a uuid its first 8 characters
+- Scrubbed text: a home directory becomes `~`, any other absolute path of two or more parts `<path>` unless the caller keeps paths, a uuid its first 8 characters unless it is inside a kept path
 - One-line errors in the form `code: message · next: way out`; a thrown value that is no factory error reads as `failed`
 
 Invariants:
@@ -18,7 +18,9 @@ Invariants:
 Facts:
 - The way out of `not_found` and `refused` is picked by matching words in the message (repository, branch, model, wave), so rewording an error elsewhere can change the hint
 - The hint does not know the reader's role: `waves.list` is named to a coder too, whose tool lacks it
-- With `keepPaths` only the home directory and uuids are replaced; a repository path under a home then reads `~/…`, which the actions' `repo` param does not expand
+- With `keepPaths` a uuid counts as inside a path when a `/` stands before it in the same word, and stays full: scout and proof files lie in folders named by uuids, so a shortened one names no file
+- Without `keepPaths` a path under a home reads `~/…` with its uuids shortened, so it cannot always be opened
+- With `keepPaths` a repository path under a home reads `~/…`, which the actions' `repo` param does not expand
 - A refusal whose detail carries `force: true` tells the agent to repeat the call with force
 
 ## Directory

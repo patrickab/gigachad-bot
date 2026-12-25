@@ -39,7 +39,7 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 | [`actions-help.ts`](actions/actions-help.ts.md)             | Action that explains the factory's actions: a one-line list of all of them, or one in full |
 | [`actions-insights.ts`](actions/actions-insights.ts.md)     | Action that answers aggregated figures of the factory's waves: cost, time, outliers, failures and trends |
 | [`actions-map.ts`](actions/actions-map.ts.md)               | Action that previews which parts of a repository's map an agent role gets, with token estimates |
-| [`actions-notices.ts`](actions/actions-notices.ts.md)       | Actions with which the Pi plugin fetches the notices due to a session, each delivered only once |
+| [`actions-notices.ts`](actions/actions-notices.ts.md)       | Actions with which the Pi plugin fetches the notices due to a session and gives back the undelivered ones |
 | [`actions-plans.ts`](actions/actions-plans.ts.md)           | Actions to start approved plans, land a finished one, read its state and cost report, and settle its open points |
 | [`actions-release.ts`](actions/actions-release.ts.md)       | Actions to check whether the factory's own installed release is out of date and to promote a newer one |
 | [`actions-scouts.ts`](actions/actions-scouts.ts.md)         | Actions to send a read-only scout that answers a question about the code, and to read its report |

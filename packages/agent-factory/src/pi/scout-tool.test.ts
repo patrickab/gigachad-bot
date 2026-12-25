@@ -1,7 +1,8 @@
 /**
  * The `scout` tool on the real core, the scout's child the fake `pi` of `core-test-kit.ts`: a report reaches a coder or
- * a supervisor exactly once, and a stopped wait leaves no process behind. The tests that need neither a CLI child nor a
- * scout's run call the core in this process and end idle scouts themselves (`answerInProcess`).
+ * a supervisor exactly once, and a stopped wait leaves no process behind. One test runs a scout and every CLI child; the
+ * others start idle scouts from this process (`startInProcess`) and end them themselves, and all but the stopped wait
+ * also read them here (`answerInProcess`).
  *
  * - Its own time limit: a test starts one CLI child after another and exceeds the suite's 30 s on a loaded machine. Bun
  *   then kills the running child, which fails as `the factory CLI exited 143` between tests
@@ -37,12 +38,18 @@ afterEach(() => {
   for (const undo of undos.splice(0)) undo();
 });
 
-/** The CLI children's answers from this process's core; scouts started from here on are idle until `reportScout`. */
-function answerInProcess(): void {
+/** Scouts started from here on start in this process and are idle until `reportScout`; what waits for them is still a CLI child. */
+function startInProcess(): void {
   const toolCall = spyOn(cliCalls, "callFactoryToolChild").mockImplementation(({ params, role, cwd, origin, signal }) => callFactoryTool(params, role, { cwd, origin, signal }));
-  const actionCall = spyOn(cliCalls, "factoryCall").mockImplementation(callAction as typeof cliCalls.factoryCall);
   const view = spyOn(cliCalls, "factoryView").mockImplementation(async (action, params, result) => actionView(action, params, result));
-  undos.push(startIdleScouts(), ...[toolCall, actionCall, view].map((spy) => () => spy.mockRestore()));
+  undos.push(startIdleScouts(), () => toolCall.mockRestore(), () => view.mockRestore());
+}
+
+/** `startInProcess`, with every other call of the CLI child answered by this process's core too. */
+function answerInProcess(): void {
+  startInProcess();
+  const actionCall = spyOn(cliCalls, "factoryCall").mockImplementation(callAction as typeof cliCalls.factoryCall);
+  undos.push(() => actionCall.mockRestore());
 }
 
 const scoutNow = async (id: string) => ((await callAction("scouts.get", { id })) as { scout: ScoutView }).scout;
@@ -52,7 +59,7 @@ const waitingProcesses = () => Bun.spawnSync(["pgrep", "-P", String(process.pid)
 
 describe("a coder's scouts", () => {
   test("a held turn end that is stopped while a scout runs ends and leaves no waiting process", async () => {
-    process.env.FAKE_SCOUT = JSON.stringify({ hold: true });
+    startInProcess();
     const tracker = createScoutTracker({ isCoder: () => true });
     const { result } = await tracker.call({ concern: "how a works", writes: ["map/a/b"] }, undefined, ctx);
     let isStopped = false;

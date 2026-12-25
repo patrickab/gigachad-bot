@@ -7,12 +7,14 @@ Projects and documents are linked from chats, notes, canvases and workbench file
 Consumes:
 - The documents, assets, canvas_mutations and vault_roots tables of one user
 - Workbench folder moves and their undo from the workbench library
+- The canvas store's canonical snapshot shape and its logging of a rewritten snapshot as a new revision
 - Foreign keys with ON UPDATE CASCADE that carry canvas shares and canvas log keys along with a document's key
 
 Provides:
 - A project rename that is all or nothing across rows, with folders moved back when the transaction fails
 - Relocation of a document to a new key, or to a disk path, after which the stored row is deleted and the file is read from disk
 - Change events for every touched document and asset, so open clients follow a move
+- A new revision, under its new key, of each valid canvas whose entities changed, so open canvases receive the new paths
 - A storage conflict error when the destination key or folder is already taken
 
 Invariants:
@@ -21,9 +23,12 @@ Invariants:
 - Every rewritten reference contains the old key or slug, literally or percent-encoded: PostgreSQL searches the stored text for it and only matching documents and canvas log values are fetched
 - A project rename always fetches the project catalog and the old project.json, which are parsed whether or not they match
 - Folders move before the database changes, and a folder that cannot move aborts the rename
+- A canvas is rewritten in its canonical shape: ids missing from it derive from its paths, so rewriting the raw JSON would change the ids open clients hold
 
 Facts:
 - Prose and similarly named projects must stay untouched: matching depends on the boundary patterns around keys and paths
+- A canvas that is not valid version 1 JSON is still rewritten like any JSON document, without a revision
+- PDF annotation canvases lie outside the rewritten namespaces: their snapshot stays, only their log values are rewritten
 - Stored uploads are named by asset URL with whatever origin was active at upload time, so URLs match below any http(s) origin; the same path below a disk directory is left alone
 - Asset URLs hold the slug percent-encoded, so canvas log values are searched for that form of a non-ASCII slug too
 - Stored file viewer URLs (`/api/fileviewer/raw?path=...`) hold a document's key percent-encoded and are not rewritten by a rename or a relocation
@@ -32,7 +37,7 @@ Facts:
 - A search text holding quotes, backslashes or control characters reads every rewritable document and canvas log value, since JSON text escapes them; one with non-ASCII characters reads every rewritable document only, since jsonb text keeps them
 - The byte search sits in a CASE because PostgreSQL would otherwise run it before the key check, also through large binary documents
 - For an absolute old path the caller renames the file on disk; only references and change events are handled here
-- Relocating one document records its new key or disk path on the old key's change event, so other devices follow; a project rename records no new home
+- Relocating one document within its directory records its new key or disk path on the old key's change event, so other devices follow; for an absolute old path it is recorded whatever the directory; a project rename records no new home
 
 ## Directory
 

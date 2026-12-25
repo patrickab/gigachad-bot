@@ -17,6 +17,7 @@ Invariants:
 Facts:
 - A tool's input schema is only shown to the harness; the kit does not check input against it, so the tool must
 - A tool's context stays usable after the call returned, for work that goes on in the background
+- A tool wakes its session with one line only; a wake with a whole text goes through the server
 - Status lines and notices never appear in an engine transcript: the consumer gets them through its callback
 - The server's name must match the server name a role file uses
 

@@ -20,13 +20,14 @@ Invariants:
 - The module imports at run time only `node:`, the prompts and the settings, because the scout runner, the coder's Pi and the slot host load it
 - Every fixed text part must be an exported constant of the prompts module: composing looks up its name and throws otherwise
 - The line that points to `map_read` stands only in contexts of roles offered that tool; the reviewer gets the map's index and views without it
+- A role's plan value names the store of the plan it works for: on Pi its failed tool calls are logged there, or in the factory home when the value is unset
 
 Facts:
 - Tool names are literals because the modules registering them import the launchers, which import this module
 - Roles that see every loaded tool still never see the context-pruning tools; the orchestrator's list here names them, its role file for engine threads does not
 - The scout tool in the coder's and documenter's list serves their engine threads only: their Pi extension does not register it in a factory Pi, so the visibility filter there hides it
 - A coder's or documenter's repository role prompt does not come from this table: on Pi the extension adds it as a section, on an engine thread the task runner puts it into the briefing
-- The scout's plan value names its map store, not its plan, so its runner passes the plan of its run facts explicitly
+- The scout's plan value is separate from the value naming its map store, which its map tools read
 - The committer has no extension, no shell and no shell rules in its prompt: the diff is in its first message
 - The supervisor's Pi loads the plugin without the visibility filter, and its `factory` tool leaves out repair actions that stay callable
 

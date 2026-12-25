@@ -16,6 +16,8 @@ Provides:
 
 Invariants:
 - A report is delivered once: a supervisor's waiting call and the notifier claim the same key in the core
+- The wait passes no session to the core: with one, the core's action claims the report itself and this tool takes that for a delivery by the notifier
+- A supervisor's waiting call claims the notice only of a scout its own session started; a joined scout's notice stays due to its starter
 - A scout starts no scout
 - An aborted call or a stopped turn end leaves no waiting child process behind
 

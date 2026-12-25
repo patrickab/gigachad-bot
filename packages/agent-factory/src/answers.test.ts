@@ -70,6 +70,9 @@ describe("agent-factory/answers", () => {
       moduleResolution: ts.ModuleResolutionKind.Bundler,
       allowImportingTsExtensions: true,
       types: [],
+      // The language's library alone, not checked itself: loading and checking the browser's cost 2 s of CPU.
+      lib: ["lib.es2022.d.ts"],
+      skipDefaultLibCheck: true,
     });
     const errors = ts.getPreEmitDiagnostics(program).map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
     expect(errors).toEqual([]);

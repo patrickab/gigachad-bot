@@ -3,7 +3,7 @@
 Background process that runs a task's agent for one message in a leased worktree until the task rests.
 Entry: Detached runner process of a factory task, started as `bun runner.ts <taskId> ... <message>`
 
-Whoever starts, answers or retries a task spawns this process, so the work outlives the caller. It leases a pi-slot (a reusable worktree with its environment ready), runs the agent there on Pi or on the agent engine, feeds it messages that arrive meanwhile, then saves the work and frees the slot. At the end it wakes the task's wave, the group of tasks it belongs to.
+Whoever starts, answers or retries a task spawns this process, so the work outlives the caller. It leases a pi-slot (a reusable worktree with its environment ready), runs the agent there on Pi or on the agent engine, feeds it messages that arrive meanwhile, then saves the work and frees the slot, or leaves the slot to its next user to save when saving failed. At the end it wakes the task's wave, the group of tasks it belongs to.
 
 Consumes:
 - Command line arguments: task id, session directory and id, inbox path, role and the message
@@ -16,7 +16,7 @@ Provides:
 - Messages in the inbox reach the coder as follow-ups, each at most once
 
 Invariants:
-- Committing the task's work on its branch is tried before the slot's lease is released; protected paths are left out, and a failure or a git operation in progress, such as an open rebase, is only logged and the slot is released all the same
+- Committing the task's work on its branch is tried before the slot's lease is released; protected paths are left out. After a failure, also a git operation in progress such as an open rebase, the slot is given up with the task still named as its holder, so its next lease tries to save the work first
 - The inbox offset is stored before the lines are sent, so no line goes out twice
 - Unless it was stopped, lost or refused, or its `/factory` command reported an error, the run ends only when the agent is idle, no inbox line is unsent and the task rests, after a message, a retry or a verdict only once it left its earlier rest
 

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { DEFAULT_PROTECTED, type FactoryConfig } from "../base/config.ts";
 import { taskGit } from "../base/git.ts";
 import { readRunFacts } from "../base/run-facts.ts";
-import { CommandRunner } from "../base/run.ts";
+import { CommandRunner, type Exec } from "../base/run.ts";
 import { pool, type Pool } from "../pool/pool.ts";
 import { caseDir, git, makeRepo, until, useCoreFixture } from "./core-test-kit.ts";
 import { type QueuedMerge, testBatch } from "./merge-batch.ts";
@@ -29,8 +29,17 @@ function config(rest: Partial<FactoryConfig> = {}, then = "true"): FactoryConfig
   return { hooks: { after_create: [], after_merge: [], after_land: [] }, gates: [], merge_gates: [gate], task_gates: [], protected: DEFAULT_PROTECTED, push: false, render_map: false, changelog: false, gates_at_task_merge: true, merge_batch: 4, ...rest };
 }
 
+/** Starts a merge whose waits in the queue last until `ahead` ended, not the poll interval. */
+type StartMerge = (ahead: Promise<unknown>) => Promise<MergeOutcome>;
+
+const waitingFor = (ahead: Promise<unknown>, exec: Exec): Exec => async (argv, options) => {
+  if (argv[0] !== "sleep") return exec(argv, options);
+  await ahead;
+  return exec(["true"], options);
+};
+
 /** A merge of a new branch holding `files` into `target`, ready to start. */
-async function change(repo: string, name: string, files: Record<string, string>, rest: Partial<MergeInput> = {}, target = "main"): Promise<() => Promise<MergeOutcome>> {
+async function change(repo: string, name: string, files: Record<string, string>, rest: Partial<MergeInput> = {}, target = "main"): Promise<StartMerge> {
   const root = join(caseDir, `wt-${name}`);
   git(repo, "worktree", "add", "--quiet", "-b", name, root, target);
   // Before the first commit: it reads the branch point.
@@ -41,31 +50,33 @@ async function change(repo: string, name: string, files: Record<string, string>,
     git(root, "commit", "--quiet", "-m", name);
   }
   const recordAs = { kind: "merge" as const, wave: null, plan: null, task: null, taskId: null };
-  return () => mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round: 1, task, config: config(), intent: () => undefined, ...rest });
+  return (ahead) => mergeTask({ recordAs, cleanup: runner.cleanup, root, round: 1, task, config: config(), intent: () => undefined, ...rest, exec: waitingFor(ahead, rest.exec ?? runner.run) });
 }
 
 /** Starts `merges` in order behind a held slot of `target`'s queue, then lets them go: how each ended. */
-async function runQueued(repo: string, merges: (() => Promise<MergeOutcome>)[], target = "main"): Promise<string[]> {
+async function runQueued(repo: string, merges: StartMerge[], target = "main"): Promise<string[]> {
   const queue = queueOf(repo, target);
   const slot = (await queue.holdFree())!;
+  const freed = Promise.withResolvers<void>();
   const running: Promise<MergeOutcome>[] = [];
   for (const merge of merges) {
-    running.push(merge());
+    running.push(merge(running.at(-1) ?? freed.promise));
     await until(async () => (await queue.look()).length === running.length);
   }
   await queue.release(slot);
+  freed.resolve();
   return (await Promise.all(running)).map(({ result }) => result.kind);
 }
 
 describe("a batch of the merge queue", () => {
   test("lands every merge as its own commit in order, on one gate run of them all", async () => {
     const repo = makeRepo();
-    const merges = await Promise.all(["one", "two", "three", "four"].map((name) => change(repo, name, { [`${name}.txt`]: name })));
+    const merges = await Promise.all(["one", "two", "three"].map((name) => change(repo, name, { [`${name}.txt`]: name })));
 
-    expect(await runQueued(repo, merges)).toEqual(["merged", "merged", "merged", "merged"]);
+    expect(await runQueued(repo, merges)).toEqual(["merged", "merged", "merged"]);
 
-    expect(gateRuns()).toEqual(["a.txt factory.yaml four.txt one.txt three.txt two.txt"]);
-    expect(subjects(repo)).toEqual(["one", "two", "three", "four"]);
+    expect(gateRuns()).toEqual(["a.txt factory.yaml one.txt three.txt two.txt"]);
+    expect(subjects(repo)).toEqual(["one", "two", "three"]);
   }, TIMEOUT_MS);
 
   test("merge_batch: 1 gives every merge its own run", async () => {
@@ -121,14 +132,14 @@ describe("a batch of the merge queue", () => {
     git(repo, "branch", "release/next");
     const other = config({}, "echo other >/dev/null");
     const intoMain = [await change(repo, "one", { "one.txt": "1" }), await change(repo, "two", { "two.txt": "2" }), await change(repo, "three", { "three.txt": "3" }, { config: other })];
-    const intoRelease = [await change(repo, "four", { "four.txt": "4" }, {}, "release/next"), await change(repo, "five", { "five.txt": "5" }, {}, "release/next")];
+    const intoRelease = [await change(repo, "four", { "four.txt": "4" }, {}, "release/next")];
 
     const ended = await Promise.all([runQueued(repo, intoMain), runQueued(repo, intoRelease, "release/next")]);
 
-    expect(ended.flat()).toEqual(Array(5).fill("merged"));
-    expect(gateRuns().sort()).toEqual(["a.txt factory.yaml five.txt four.txt", "a.txt factory.yaml one.txt three.txt two.txt", "a.txt factory.yaml one.txt two.txt"]);
+    expect(ended.flat()).toEqual(Array(4).fill("merged"));
+    expect(gateRuns().sort()).toEqual(["a.txt factory.yaml four.txt", "a.txt factory.yaml one.txt three.txt two.txt", "a.txt factory.yaml one.txt two.txt"]);
     expect(subjects(repo)).toEqual(["one", "two", "three"]);
-    expect(subjects(repo, "release/next")).toEqual(["four", "five"]);
+    expect(subjects(repo, "release/next")).toEqual(["four"]);
   }, TIMEOUT_MS);
 
   test("counts for nobody once the target moved to files it did not hold", async () => {

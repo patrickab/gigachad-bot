@@ -47,7 +47,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
 - [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/agent-values.ts`](../pi/agent-values.ts.md)
 - [`packages/agent-factory/src/pi/reviewer-tool.ts`](../pi/reviewer-tool.ts.md)
@@ -61,11 +60,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`REVIEW_DIFF_ENV`](#interface-REVIEW_DIFF_ENV) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/reviewer.ts:26` |
-| [`REVIEW_WORKSPACE_ENV`](#interface-REVIEW_WORKSPACE_ENV) | constant | ×2 | ×2 | The workspace a workspace's reviewer works for: the owner of the folders it borrows. | `packages/agent-factory/src/task/reviewer.ts:28` |
 | [`ReviewerRun`](#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:206-220` |
 | [`STUB_PREFIX`](#interface-STUB_PREFIX) | constant | ×2 | ×2 | How an earlier review's tool result reaches the reviewer's model (`pi/reviewer-tool.ts`). | `packages/agent-factory/src/task/reviewer.ts:30` |
 | [`runReviewer`](#interface-runReviewer) | function | ×2 | ×2 | One run of a reviewer child: the diff behind `read_diff`, the verdict read from its events. | `packages/agent-factory/src/task/reviewer.ts:233-265` |
 | [`verdictEnding`](#interface-verdictEnding) | function | ×2 | ×3 | How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool. | `packages/agent-factory/src/task/reviewer.ts:195-197` |
+| [`REVIEW_WORKSPACE_ENV`](#interface-REVIEW_WORKSPACE_ENV) | constant | ×1 | ×2 | The workspace a workspace's reviewer works for: the owner of the folders it borrows. | `packages/agent-factory/src/task/reviewer.ts:28` |
 | [`gatesSection`](#interface-gatesSection) | function | ×1 | ×1 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:292-297` |
 | [`lastReviewerWrite`](#interface-lastReviewerWrite) | function | ×1 | ×1 | When a reviewer last wrote any of its session files in `dir` (epoch ms), null before any. | `packages/agent-factory/src/task/reviewer.ts:200-204` |
 | [`parseVerdict`](#interface-parseVerdict) | function | ×1 | ×1 | A verdict in `submit_verdict`'s parameters (a thread's handoff has the same), or a string that says what is wrong with… | `packages/agent-factory/src/task/reviewer.ts:155-162` |
@@ -84,16 +83,6 @@ Facts:
 ```ts
 export const REVIEW_DIFF_ENV
 ```
-
-<a id="interface-REVIEW_WORKSPACE_ENV"></a>
-
-**`REVIEW_WORKSPACE_ENV`** · `packages/agent-factory/src/task/reviewer.ts:28` · constant · ×2 files · ×2 uses
-
-```ts
-export const REVIEW_WORKSPACE_ENV
-```
-
-The workspace a workspace's reviewer works for: the owner of the folders it borrows.
 
 <a id="interface-ReviewerRun"></a>
 
@@ -132,6 +121,16 @@ export function verdictEnding(isThread: boolean): string
 ```
 
 How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool.
+
+<a id="interface-REVIEW_WORKSPACE_ENV"></a>
+
+**`REVIEW_WORKSPACE_ENV`** · `packages/agent-factory/src/task/reviewer.ts:28` · constant · ×1 files · ×2 uses
+
+```ts
+export const REVIEW_WORKSPACE_ENV
+```
+
+The workspace a workspace's reviewer works for: the owner of the folders it borrows.
 
 <a id="interface-gatesSection"></a>
 

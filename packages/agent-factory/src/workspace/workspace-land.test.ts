@@ -1,3 +1,8 @@
+/**
+ * The landing of a workspace through the actions a client calls, on real repositories with real gates. One case runs the
+ * detached land runner, the others run it in this process (`runner-test-kit.ts`); a resumed landing starts from a record
+ * written by hand.
+ */
 import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,6 +25,9 @@ useCoreFixture();
 
 const LAND_TIMEOUT_MS = 90_000;
 const TEST_TIMEOUT_MS = 120_000;
+
+const PASSING = '[["true"]]';
+const FAILING = '[["sh", "-c", "exit 3"]]';
 
 const open = (repo: string): Promise<WorkspaceView> => callAction("workspaces.open", { repo, title: "add b" });
 
@@ -75,40 +83,43 @@ test(
   TEST_TIMEOUT_MS,
 );
 
-test.each([
-  { target: "main", isPublished: true },
-  { target: "feature", isPublished: false },
-])(
-  "landing on $target runs hooks.after_land: $isPublished",
-  async ({ target, isPublished }) => {
+const AFTER_LAND_HOOK = 'hooks:\n  after_land: [["true"]]\n';
+const hasHookRun = (): boolean => existsSync(join(factoryHome(), "land-hooks"));
+
+test(
+  "landing on another branch than the default one leaves that one alone and runs no hooks.after_land",
+  async () => {
     const repo = await registeredRepo();
-    commitOnMain(repo, "factory.yaml", 'hooks:\n  after_land: [["true"]]\n');
+    commitOnMain(repo, "factory.yaml", AFTER_LAND_HOOK);
     git(repo, "branch", "feature");
     const mainTip = git(repo, "rev-parse", "main");
-    const workspace = await openAgreed(repo, target);
+    const workspace = await openAgreed(repo, "feature");
     writeFileSync(join(workspace.path!, "b.txt"), "b\n");
 
-    expect(await land(workspace)).toMatchObject({ state: "landed", lastLand: { ok: true, commit: git(repo, "rev-parse", target) } });
+    expect(await land(workspace)).toMatchObject({ state: "landed", lastLand: { ok: true, commit: git(repo, "rev-parse", "feature") } });
 
-    expect(git(repo, "show", `${target}:b.txt`)).toBe("b");
-    expect(git(repo, "rev-parse", "main") === mainTip).toBe(!isPublished);
-    expect(existsSync(join(factoryHome(), "land-hooks"))).toBe(isPublished);
+    expect(git(repo, "show", "feature:b.txt")).toBe("b");
+    expect(git(repo, "rev-parse", "main")).toBe(mainTip);
+    expect(hasHookRun()).toBe(false);
   },
   TEST_TIMEOUT_MS,
 );
 
 test(
-  "a stored message survives a refused landing and is exactly the landed commit's, no committer run",
+  "a failing gate refuses the landing, the files as before; the stored message survives it and is exactly the landed commit's, no committer run",
   async () => {
     const message = "Add b, as agreed\n\nCloses\n#12 with prose.\n\n\n- and a bullet";
     const repo = await registeredRepo();
-    commitOnMain(repo, "factory.yaml", 'gates: [["test", "-f", "fixed.txt"]]\n');
+    commitOnMain(repo, "factory.yaml", `gates: [["test", "-f", "fixed.txt"]]\ntask_gates: ${PASSING}\n`);
     const workspace = await open(repo);
     await callAction("workspaces.commitMessage", { id: workspace.id, message });
     writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+    const mainBefore = git(repo, "rev-parse", "main");
 
     const refused = await land(workspace);
-    expect(refused).toMatchObject({ state: "open", lastLand: { ok: false, reason: "gates" }, commitMessage: message });
+    expect(refused).toMatchObject({ state: "open", path: workspace.path, lastLand: { ok: false, reason: "gates" }, commitMessage: message });
+    expect(readFileSync(join(workspace.path!, "b.txt"), "utf8")).toBe("b\n");
+    expect(git(repo, "rev-parse", "main")).toBe(mainBefore);
 
     commitOnMain(repo, "other.txt", "main moved\n");
     writeFileSync(join(workspace.path!, "fixed.txt"), "fixed\n");
@@ -121,10 +132,10 @@ test(
 );
 
 test(
-  "the agent's changelog entry lands in CHANGELOG.md under the commit's title, no committer run for an agreed message",
+  "the agent's changelog entry lands in CHANGELOG.md under the commit's title, no committer run for an agreed message; hooks.after_land runs",
   async () => {
     const repo = await registeredRepo();
-    commitOnMain(repo, "factory.yaml", "changelog: true\n");
+    commitOnMain(repo, "factory.yaml", `changelog: true\n${AFTER_LAND_HOOK}`);
     const workspace = await open(repo);
     await callAction("workspaces.commitMessage", { id: workspace.id, message: "Add b" });
     await callAction("workspaces.changelog", { id: workspace.id, text: "- You can read b" });
@@ -133,6 +144,7 @@ test(
     expect(await land(workspace)).toMatchObject({ state: "landed", costs: [] });
 
     expect(git(repo, "show", "main:CHANGELOG.md")).toContain("## Add b\n\n*Interactive session*\n\n- You can read b");
+    expect(hasHookRun()).toBe(true);
     const { markdown } = await callAction("repos.changelog", { repo });
     expect(markdown).toContain(`*Interactive session · \`${git(repo, "rev-parse", "main").slice(0, 8)}\`*`);
   },
@@ -160,12 +172,9 @@ test.each([
   TEST_TIMEOUT_MS,
 );
 
-test.each([
-  { answer: "feat: b from the thread\n\n- b is new\n\n## Changelog\n- You can read b", title: "feat: b from the thread" },
-  { answer: "no commit message", title: "feat(b): from the committer" },
-])(
-  "the thread that did the work words the commit $title",
-  async ({ answer, title }) => {
+test(
+  "the thread that did the work words the commit, the committer when its answer is no commit message",
+  async () => {
     process.env.FAKE_COMMIT_ANSWER = "feat(b): from the committer\n\n- b is new";
     const pi = fakePiEngine(caseDir);
     try {
@@ -173,17 +182,25 @@ test.each([
       const { engine: options } = Bun.YAML.parse(pi.agentsYaml({ agents: false })) as { engine: Parameters<typeof connectPi>[0] };
       const engine = await connectPi(options);
       const repo = await registeredRepo();
-      const workspace = await open(repo);
+      // One thread does the work of both: each thread starts a Pi of its own.
       const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
-      const { id: thread } = await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace: workspace.path! });
-      await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(reply("done"), outsideReply(answer)) }] }));
-      writeFileSync(join(workspace.path!, "b.txt"), "b\n");
-      await callAction("workspaces.changelog", { id: workspace.id, thread });
+      const { id: thread } = await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace: caseDir });
+      const turnCount = async () => (await engine.transcript(thread)).items.filter((item) => item.type === "user").length;
+      for (const { file, answer, title } of [
+        { file: "b.txt", answer: "feat: b from the thread\n\n- b is new\n\n## Changelog\n- You can read b", title: "feat: b from the thread" },
+        { file: "c.txt", answer: "no commit message", title: "feat(b): from the committer" },
+      ]) {
+        const workspace = await open(repo);
+        await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(reply("done"), outsideReply(answer)) }] }));
+        const turnsBefore = await turnCount();
+        writeFileSync(join(workspace.path!, file), "new\n");
+        await callAction("workspaces.changelog", { id: workspace.id, thread });
 
-      expect(await land(workspace)).toMatchObject({ state: "landed", costs: expect.arrayContaining([expect.objectContaining({ role: "committer" })]) });
+        expect(await land(workspace)).toMatchObject({ state: "landed", costs: expect.arrayContaining([expect.objectContaining({ role: "committer" })]) });
 
-      expect(git(repo, "log", "-1", "--format=%s", "main")).toBe(title);
-      expect((await engine.transcript(thread)).items.filter((item) => item.type === "user")).toHaveLength(1);
+        expect(git(repo, "log", "-1", "--format=%s", "main")).toBe(title);
+        expect(await turnCount()).toBe(turnsBefore);
+      }
     } finally {
       await pi.stop();
     }
@@ -191,24 +208,19 @@ test.each([
   TEST_TIMEOUT_MS,
 );
 
-const refusals: [string, "empty" | "conflict" | "gates", (repo: string, path: string) => Record<string, string>, string | null][] = [
-  ["no change", "empty", () => ({}), null],
+const refusals: [string, "empty" | "conflict", (repo: string, path: string) => Record<string, string>][] = [
+  ["no change", "empty", () => ({})],
   ["a change conflicting with the target", "conflict", (repo, path) => {
     writeFileSync(join(path, "a.txt"), "mine\n");
     commitOnMain(repo, "a.txt", "theirs\n");
     return { "a.txt": "mine\n" };
-  }, null],
-  ["a failing gate", "gates", (_repo, path) => {
-    writeFileSync(join(path, "b.txt"), "b\n");
-    return { "b.txt": "b\n" };
-  }, 'gates: [["sh", "-c", "exit 3"]]\n'],
+  }],
 ];
 
 test.each(refusals)(
   "%s is refused %s, the worktree's files as before and the workspace open",
-  async (_case, reason, change, factoryYaml) => {
+  async (_case, reason, change) => {
     const repo = await registeredRepo();
-    if (factoryYaml !== null) commitOnMain(repo, "factory.yaml", factoryYaml);
     const workspace = await openAgreed(repo);
     const files = change(repo, workspace.path!);
     const mainBefore = git(repo, "rev-parse", "main");
@@ -269,7 +281,7 @@ test(
 );
 
 test(
-  "a file a gate repairs lands repaired",
+  "a file a gate repairs lands repaired, though that gate fails: gates_at_task_merge false",
   async () => {
     const repo = await registeredRepo();
     // The repair fails its step too: what is left to fix by hand refuses nothing.
@@ -313,27 +325,18 @@ test(
   TEST_TIMEOUT_MS,
 );
 
-const PASSING = '[["true"]]';
-const FAILING = '[["sh", "-c", "exit 3"]]';
-const blockingCases: [string, string, "landed" | "open"][] = [
-  ["gates_at_task_merge false, failing gates", `gates: ${FAILING}\ntask_gates: ${PASSING}\ngates_at_task_merge: false\n`, "landed"],
-  ["gates_at_task_merge false, failing task_gates", `gates: ${PASSING}\ntask_gates: ${FAILING}\ngates_at_task_merge: false\n`, "open"],
-  ["gates_at_task_merge false, failing gates and no task_gates", `gates: ${FAILING}\ngates_at_task_merge: false\n`, "open"],
-  ["gates_at_task_merge true, failing gates", `gates: ${FAILING}\ntask_gates: ${PASSING}\ngates_at_task_merge: true\n`, "open"],
-];
-
-test.each(blockingCases)(
-  "%s: the landing ends as its blocking gates say",
-  async (_case, factoryYaml, state) => {
+test.each([
+  ["task_gates", `gates: ${PASSING}\ntask_gates: ${FAILING}\n`],
+  ["gates and no task_gates", `gates: ${FAILING}\n`],
+])(
+  "gates_at_task_merge false, failing %s: the landing is refused",
+  async (_case, gatesYaml) => {
     const repo = await registeredRepo();
-    commitOnMain(repo, "factory.yaml", factoryYaml);
+    commitOnMain(repo, "factory.yaml", `${gatesYaml}gates_at_task_merge: false\n`);
     const workspace = await openAgreed(repo);
     writeFileSync(join(workspace.path!, "b.txt"), "b\n");
 
-    const ended = await land(workspace);
-
-    const lastLand = state === "landed" ? { ok: true } : { ok: false, reason: "gates" };
-    expect(ended).toMatchObject({ state, lastLand });
+    expect(await land(workspace)).toMatchObject({ state: "open", lastLand: { ok: false, reason: "gates" } });
   },
   TEST_TIMEOUT_MS,
 );

@@ -16,7 +16,6 @@ import type {
   SessionId,
   TurnId,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { encodeCheckpointId, decodeTurnId } from "../../src/pi/ids";
@@ -24,6 +23,7 @@ import { CHECKPOINT_METHODS, cutOfCheckpoint } from "../../src/pi/service/checkp
 import { activeBranch, parseSessionFile, type PiEntry } from "../../src/pi/sessionFile";
 import { TURN_MARKER_TYPE } from "../../src/pi/transcriptItems";
 import { busyUntilAborted, FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply } from "../support/fakePi";
+import { connectQuietPi } from "../support/quietService";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -45,7 +45,7 @@ beforeAll(async () => {
   stateDir = join(root, "state");
   const workspace = join(root, "workspace");
   await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
   service = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
   session = (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
   endedTurns = [];

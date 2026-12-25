@@ -9,17 +9,19 @@
  */
 import { randomBytes } from "node:crypto";
 import { afterAll, afterEach, expect } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { callAction } from "../core.ts";
 import { stopRunners } from "../task/launch.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { caseDigits, caseSerial, caseTests, git, GIT_ENV, removeHome, restoreEnv, stopPiSlotHosts, TASK_ENTRY, writeFakePi } from "../task/core-test-kit.ts";
+import { caseDigits, caseSerial, caseTests, copyRepoTemplate, git, GIT_ENV, removeHome, restoreEnv, stopPiSlotHosts, TASK_ENTRY, writeFakePi } from "../task/core-test-kit.ts";
 import { listTasks, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { WaveEvent, WaveFold } from "./wave-record.ts";
 import { lockWave, stopWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, readWave } from "./wave-store.ts";
 import { unlockFile } from "../base/lock.ts";
+import { NO_USAGE } from "../base/util.ts";
 import type { State, Usage, WaveDeclaration, WaveView } from "../answers.ts";
 import { recordAgentLaunch, type AgentCaller } from "../agents/agent-runs.ts";
 import type { AgentRole } from "../agents/agent-roles.ts";
@@ -71,19 +73,31 @@ export function taskRecord(repo: string, key: string, n: number): TaskRecord {
   return { id: taskId(n), repo, branch, title: `feat: Task ${key}`, sessionId: `session-${RUN}-${caseSerial()}-${key}`, sessionDir: join(caseDir, "sessions"), createdAt: `2026-01-01T00:00:0${n}.000Z`, tag: TAG, plan: null, wave: WAVE(), origin: null, start: "" };
 }
 
-/** Every task of the wave has a review of its own. A repo on `main` with `factory.yaml` (`config` without the rendered map) and the wave's central branch off it; `onBranch` commits there before the wave is declared with `specs`, the `n`th with id `taskId(n)`. */
-async function declareWave(config: string, specs: { key: string; after: string[] }[], overrides: Overrides, onBranch: (work: string) => void = () => {}, plan: string | null = null, goal?: string): Promise<string> {
+/** The commits of a branch: `[file, text, message]` each. */
+type BranchCommits = [file: string, text: string, message: string][];
+type WaveBranches = { wave: BranchCommits; tasks: Record<string, BranchCommits> };
+
+/** The case's repo, `main` checked out with `factory.yaml` (`config` without the rendered map); on it the wave's central branch with its commits, on that the tasks' branches with theirs. */
+function makeWaveRepo(config: string, branches: WaveBranches): string {
   const repo = join(caseDir, "repo");
-  mkdirSync(repo);
-  git(repo, "init", "--quiet", "-b", "main");
-  writeFileSync(join(repo, "factory.yaml"), `${config}render_map: false\n`);
-  commit(repo, "a.txt", "a\n", "init");
-  const base = git(repo, "rev-parse", "main");
-  git(repo, "branch", BRANCH);
-  const work = join(caseDir, "work");
-  git(repo, "worktree", "add", "--quiet", work, BRANCH);
-  onBranch(work);
-  git(repo, "worktree", "remove", work);
+  copyRepoTemplate(repo, JSON.stringify([config, branches]), (template) => {
+    const makeBranch = (branch: string, start: string, commits: BranchCommits) => {
+      git(template, "checkout", "--quiet", "-b", branch, start);
+      for (const [file, text, message] of commits) commit(template, file, text, message);
+    };
+    writeFileSync(join(template, "factory.yaml"), `${config}render_map: false\n`);
+    commit(template, "a.txt", "a\n", "init");
+    makeBranch(BRANCH, "main", branches.wave);
+    for (const [key, commits] of Object.entries(branches.tasks)) makeBranch(`task-${key}`, BRANCH, commits);
+    git(template, "checkout", "--quiet", "main");
+  });
+  return repo;
+}
+
+/** Every task of the wave has a review of its own. The repo of `makeWaveRepo` and the wave on it, declared with `specs`, the `n`th with id `taskId(n)`. */
+async function declareWave(config: string, specs: { key: string; after: string[] }[], overrides: Overrides, branches: WaveBranches, plan: string | null = null, goal?: string): Promise<string> {
+  const repo = makeWaveRepo(config, branches);
+  const base = readFileSync(join(repo, ".git", "refs", "heads", "main"), "utf8").trim();
   await createWave({ id: WAVE(), repo, tag: TAG, plan, title: "feat: Wave one", request: "Check b and c.\nKeep it small.", branch: BRANCH, target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides, ...(goal === undefined ? {} : { goal }) });
   await appendWaveEvent(WAVE(), { kind: "tasks", tasks: specs.map(({ key, after }, index) => ({ key, title: `feat: Task ${key}`, request: `do ${key}`, after, review: true, id: taskId(index + 1) })) });
   // An orchestrated wave's orchestrator declared these tasks: it builds.
@@ -107,10 +121,11 @@ export async function waveRepo(config = 'gates:\n  - ["true"]\n', state = "done"
     { key: "a", after: [] },
     { key: "b", after: ["a"] },
   ];
-  const repo = await declareWave(config, specs, overrides, (work) => {
-    commit(work, "b.txt", "b\n", "feat: add b");
-    commit(work, "c.txt", "c\n", "feat: add c");
-  }, plan, goal);
+  const wave: BranchCommits = [
+    ["b.txt", "b\n", "feat: add b"],
+    ["c.txt", "c\n", "feat: add c"],
+  ];
+  const repo = await declareWave(config, specs, overrides, { wave, tasks: {} }, plan, goal);
   for (const [index, { key }] of specs.entries()) await addTask(taskRecord(repo, key, index + 1), key, state);
   return repo;
 }
@@ -135,24 +150,26 @@ export function branchFolder(record: TaskRecord): string {
 
 /** A wave whose tasks `keys` each rest in `state` on a task branch off the wave's central branch with `<key>.txt` committed, as commit-on-rest leaves it. */
 export async function eachWave(keys: string[], state = "reviewing", plan: string | null = null): Promise<string> {
-  const repo = await declareWave('gates:\n  - ["true"]\n', keys.map((key) => ({ key, after: [] })), {}, undefined, plan);
-  for (const [index, key] of keys.entries()) {
-    const record = taskRecord(repo, key, index + 1);
-    git(repo, "branch", record.branch, BRANCH);
-    const work = branchFolder(record);
-    commit(work, `${key}.txt`, `${key} one\n`, "chore: the task's work at rest");
-    git(repo, "worktree", "remove", work);
-    await addTask(record, key, state);
-  }
+  const tasks = Object.fromEntries(keys.map((key): [string, BranchCommits] => [key, [[`${key}.txt`, `${key} one\n`, "chore: the task's work at rest"]]]));
+  const repo = await declareWave('gates:\n  - ["true"]\n', keys.map((key) => ({ key, after: [] })), {}, { wave: [], tasks }, plan);
+  for (const [index, key] of keys.entries()) await addTask(taskRecord(repo, key, index + 1), key, state);
   return repo;
 }
 
-/** A commit on the wave's central branch, made in a worktree of its own. */
+/** A commit on the wave's central branch, checked out nowhere: `fast-import` makes it in one process, without a worktree. */
 export function waveCommit(repo: string, file: string, text: string, message: string): void {
-  const work = join(caseDir, "work-extra");
-  git(repo, "worktree", "add", "--quiet", work, BRANCH);
-  commit(work, file, text, message);
-  git(repo, "worktree", "remove", work);
+  const data = (content: string) => `data ${Buffer.byteLength(content)}\n${content}\n`;
+  const author = `${GIT_ENV.GIT_COMMITTER_NAME} <${GIT_ENV.GIT_COMMITTER_EMAIL}> now`;
+  const branch = `refs/heads/${BRANCH}`;
+  const stream = `commit ${branch}\ncommitter ${author}\n${data(`${message}\n`)}from ${branch}^0\nM 100644 inline ${file}\n${data(text)}`;
+  execFileSync("git", ["fast-import", "--quiet", "--date-format=now"], { cwd: repo, input: stream, stdio: ["pipe", "ignore", "pipe"] });
+}
+
+export const REVIEWER = { tier: "big" as const, model: "test/reviewer", thinking: null };
+
+/** Records an approving final review of the wave's central branch as it is: a test of what comes after it needs no reviewer. */
+export async function approveBranch(repo: string): Promise<void> {
+  await appendWaveEvent(WAVE(), { kind: "review", round: 1, commit: git(repo, "rev-parse", BRANCH), sessionId: null, agent: REVIEWER, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 0 });
 }
 
 /** The session file of the wave's task `key`. */

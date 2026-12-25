@@ -7,6 +7,7 @@ The factory's board and panel in the browser drive the factory through this file
 Consumes:
 - The factory CLI: actions, their JSON results and its refusal codes.
 - Git refs and worktrees of the task's repository, from which the task diff is computed here.
+- The base of an unmerged task's diff, from the core's `tasks.diff` answer.
 - The factory's state on disk, watched for changes.
 
 Provides:
@@ -26,6 +27,8 @@ State:
 - One process-wide watch of the factory's state, shared by all sockets.
 
 Facts:
+- An older factory release answers `tasks.diff` without a base; the diff then starts at the merge base with the target.
+- The diff route checks the task's branch and target before it asks the core for the base, so a missing one keeps the backend's own 409 text.
 - The core's task view names no worktree folder: where the code is checked out comes from git.
 - A task's target branch is its `settings.branch`, which the core also records as its `mainBranch`; `settings` is null until the task started, and its diff is then refused with 409.
 - Starting a task without a tag tags it with the login, because the core would fall back to the host user all logins share.

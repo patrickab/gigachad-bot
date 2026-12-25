@@ -18,10 +18,10 @@ import type {
   TurnId,
   TurnResult,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
-import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply } from "../support/fakePi";
+import { FAKE_PI_MODEL, fakePiPrompt, reply } from "../support/fakePi";
+import { connectQuietPi } from "../support/quietService";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -49,7 +49,7 @@ beforeAll(async () => {
   stateDir = join(root, "state");
   const workspace = join(root, "workspace");
   await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
   session = (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
 });
 
@@ -86,7 +86,7 @@ test("the turn's user item holds exactly the sent text", async () => {
 test("a service started again answers the same results and user items from the session file", async () => {
   await engine.close();
   await stopService(stateDir);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
 
   const results = await Promise.all(sentTurns.map(({ turn }) => engine.awaitTurn(turn)));
   expect(results).toEqual(sentTurns.map(({ result }) => result));
