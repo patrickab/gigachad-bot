@@ -1,4 +1,4 @@
-// File finder with fuzzy search, folder drill-down and a preview of the highlighted file (image, PDF, Markdown, text).
+// File finder with fuzzy search, folder drill-down and a preview of the highlighted file (image, PDF, plot, Markdown, text).
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -6,7 +6,9 @@ import { FileText, FileType, Image as ImageIcon, Folder, ChevronRight } from "lu
 import { loadFileViewerText } from "@/lib/client"
 import { RawFileView } from "./RawFileView"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { PlotElement } from "@/components/content/PlotElement"
 import { FloatingPicker } from "@/components/ui/CommandPicker"
+import { fileContentOf } from "@/lib/domain/fileContent"
 import { fuzzyPathScore, rankByScore } from "@/lib/fuzzy"
 import { baseName, dirName, extOf, kindOf, type FileKind } from "@/lib/paths"
 import { buildPathTree, relativeName, type PathTreeNode } from "@/lib/pathTree"
@@ -44,7 +46,7 @@ type Row =
   | { type: "dir"; label: string; path: string; node: PathTreeNode }
   | { type: "file"; label: string; path: string }
 
-/** The file at `path` as it opens: images and PDFs from their URL, Markdown rendered, other text as is. Texts are fetched once into `cache`. */
+/** The file at `path` as it opens: images and PDFs from their URL, plots and Markdown rendered, other text (HTML included) as is. Texts are fetched once into `cache`. */
 function FilePreview({ path, cache }: { path: string; cache: Map<string, string> }) {
   const [shownPath, setShownPath] = useState<string | null>(null)
   useEffect(() => {
@@ -59,6 +61,8 @@ function FilePreview({ path, cache }: { path: string; cache: Map<string, string>
     return loadFileViewerText(textFile).then((content) => { cache.set(textFile, content); return content }, () => "")
   }, [cache])
   const text = useLoaded(textPath, loadCached).value ?? null
+  const content = useMemo(() => textPath === null || text === null ? null : fileContentOf(textPath, text), [textPath, text])
+  const isRendered = content?.kind === "markdown" || content?.kind === "diagram"
 
   return <div className="flex h-full min-h-0 flex-col">
     <div className="truncate border-b border-divider/30 px-4 py-2 text-[11px] text-ink-subtle">{path}</div>
@@ -67,7 +71,8 @@ function FilePreview({ path, cache }: { path: string; cache: Map<string, string>
     ) : (
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {text === null ? <div className="text-xs text-ink-faint">Loading preview…</div>
-          : kind === "markdown" ? <LaTeXMarkdown content={text} />
+          : content?.kind === "plot" ? <PlotElement figure={content.figure} />
+          : isRendered ? <LaTeXMarkdown content={text} />
           : <pre className="whitespace-pre-wrap break-words font-mono text-[11px] text-ink-muted">{text}</pre>}
       </div>
     )}

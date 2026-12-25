@@ -268,23 +268,9 @@ describe("handOver", () => {
     for (const part of ["do to", "FROM-a", "FROM-b"]) expect(request).toContain(part);
   });
 
-  test("handovers sent together with updates that replace the text are in the text of the last one", async () => {
-    const { id, ids } = await writtenWave(8, [spec("a"), spec("b"), spec("to")], ["a", "b"]);
-    await Promise.all([
-      update({ id: ids.get("to"), request: "NEW-1" }),
-      handOver(id, ids.get("a") as string, "to", "FROM-a"),
-      update({ wave: id, key: "to", request: "NEW-2" }),
-      handOver(id, ids.get("b") as string, "to", "FROM-b"),
-    ]);
-    const request = await requestOf(id, "to");
-    expect(request).toMatch(/^NEW-[12]\n\n/);
-    for (const part of ["FROM-a", "FROM-b"]) expect(request?.split(part)).toHaveLength(2);
-  });
-
-  test("a later update replaces the text with the handovers its caller could read", async () => {
-    const { id, ids } = await writtenWave(9, [spec("a"), spec("to")], ["a"]);
+  test("a later update replaces the text, its handovers included", async () => {
+    const { id, ids } = await writtenWave(8, [spec("a"), spec("to")], ["a"]);
     await handOver(id, ids.get("a") as string, "to", "FROM-a");
-    await Bun.sleep(2);
     await update({ wave: id, key: "to", request: "NEW" });
     expect(await requestOf(id, "to")).toBe("NEW");
   });

@@ -2,17 +2,16 @@
 // messages held for an outdated engine and taken back (the real held queue); and of the model and harness choices a thread offers.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useState } from "react"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, pressKey, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import {
-  ApiError, fetchThreadCommands, keepLocalFile, sendToThread, uploadFile,
+  ApiError, fetchThreadCommands, keepLocalFile, uploadFile,
   type Harness, type LiveNotice, type PendingMessage, type TakenBackMessage, type ThreadItem, type Transcript,
 } from "@/lib/client"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import type { PiInsertion } from "../PiComposer"
 import { fixedHarness, threadModelControls, ThreadView } from "../ThreadView"
 
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),
@@ -23,7 +22,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchPiFiles: vi.fn(async () => []),
   fetchThreadCommands: vi.fn(async () => []),
-  sendToThread: vi.fn(async () => {}),
+  sendToThread: vi.fn((_threadId: string, ...message: Parameters<typeof fake.send>) => fake.send(...message)),
   uploadFile: vi.fn(),
 }))
 vi.mock("@/lib/client/state/liveThread", async (importOriginal) => ({
@@ -48,11 +47,11 @@ const fake = vi.hoisted(() => ({
   notices: [] as unknown[],
   status: "idle" as "idle" | "running",
   interrupt: vi.fn(async () => ({ returned: [] as unknown[], error: null })),
-  send: vi.fn(async () => {}),
+  send: vi.fn<(text: string, images: unknown[], mode: string) => Promise<void>>(async () => {}),
   command: vi.fn(async () => {}),
 }))
 vi.mock("@/features/threads/useThread", () => {
-  const actions = { send: fake.send, interrupt: fake.interrupt, setModel: async () => {}, command: fake.command }
+  const actions = { interrupt: fake.interrupt, setModel: async () => {}, command: fake.command }
   const transcript = (): Transcript => ({ items: fake.items as ThreadItem[], streaming: null, status: fake.status, dialog: null })
   const state = () => ({
     summary: null,
@@ -312,13 +311,16 @@ describe("ThreadView", () => {
       expect(screen.getByText("compiling")).toBeTruthy()
     })
 
-    it("shows waiting steers apart from follow-ups, those the browser holds first", () => {
+    it("shows waiting steers apart from follow-ups, those the browser holds first", async () => {
       fake.pending = [
         { id: "p1", delivery: "queue", text: "then write tests", at: "2025-01-01T00:00:00Z" },
         { id: "p2", delivery: "steer", text: "use vitest", at: "2025-01-01T00:00:01Z" },
       ] satisfies PendingMessage[]
-      const followUps = { texts: ["held follow-up"], waiting: null, isSending: false, hold: () => {}, takeBack: () => [] }
-      render(<ThreadView threadId="t1" cwd="/work/pdf" followUps={followUps} />)
+      fake.status = "running"
+      fake.send.mockRejectedValueOnce(new ApiError("The engine must be updated first", 503, "engine_outdated"))
+      const { result } = renderHook(() => useThreadFollowUps("waiting-order"))
+      await act(() => result.current.send("held follow-up", [], "followUp"))
+      render(<ThreadView threadId="waiting-order" cwd="/work/pdf" />)
 
       const textsIn = (name: string) => within(screen.getByRole("region", { name })).getAllByRole("listitem").map((row) => row.textContent)
       expect(textsIn("Steering")).toEqual(["use vitest"])
@@ -326,20 +328,17 @@ describe("ThreadView", () => {
     })
 
     it("holds a message the outdated engine refused, and takes it back into the draft", async () => {
-      const hold = vi.fn()
-      const followUps = { texts: [], waiting: null, isSending: false, hold, takeBack: () => [{ text: "go on", images: [] }] }
-      fake.send.mockRejectedValueOnce(new ApiError("The engine must be updated first", 503, "engine_outdated"))
-      const { rerender } = render(<ThreadView threadId="t1" cwd="/work/pdf" followUps={followUps} />)
+      const outdated = new ApiError("The engine must be updated first", 503, "engine_outdated")
+      let refuseRepeat = () => {}
+      fake.send
+        .mockRejectedValueOnce(outdated)
+        .mockImplementationOnce(() => new Promise((_, reject) => { refuseRepeat = () => reject(outdated) }))
+      render(<ThreadView threadId="held-text" cwd="/work/pdf" />)
 
       sendText("go on")
-      await waitFor(() => expect(hold).toHaveBeenCalledWith("go on", []))
-
-      const waiting = { ...followUps, texts: ["go on"], waiting: "The engine must be updated first" }
-      rerender(<ThreadView threadId="t1" cwd="/work/pdf" followUps={{ ...waiting, isSending: true }} />)
-      expect(screen.getByText("The engine must be updated first")).toBeTruthy()
-      expect((screen.getByRole("button", { name: "Take back" }) as HTMLButtonElement).disabled).toBe(true)
-      rerender(<ThreadView threadId="t1" cwd="/work/pdf" followUps={waiting} />)
-      fireEvent.click(screen.getByRole("button", { name: "Take back" }))
+      await waitFor(() => expect(fake.send).toHaveBeenCalledTimes(2))
+      act(refuseRepeat)
+      fireEvent.click(await screen.findByRole("button", { name: "Take back" }))
       await waitFor(() => expect(draftText(composerEditor())).toBe("go on"))
     })
 
@@ -349,14 +348,12 @@ describe("ThreadView", () => {
 
       function HoldingThreadView({ threadId }: { threadId: string }) {
         const [insertion, setInsertion] = useState<PiInsertion | null>({ id: 1, text: "", attachments: [screenshot] })
-        const followUps = useThreadFollowUps(threadId)
-        return <ThreadView threadId={threadId} cwd="/work/pdf" followUps={followUps} insertion={insertion} onInserted={() => setInsertion(null)} />
+        return <ThreadView threadId={threadId} cwd="/work/pdf" insertion={insertion} onInserted={() => setInsertion(null)} />
       }
 
       async function sendRefused(threadId: string) {
         keepLocalFile(screenshot.url, new File(["frog"], screenshot.name, { type: screenshot.mime }))
-        fake.send.mockRejectedValueOnce(outdated)
-        vi.mocked(sendToThread).mockRejectedValueOnce(outdated)
+        fake.send.mockRejectedValueOnce(outdated).mockRejectedValueOnce(outdated)
         vi.mocked(uploadFile).mockImplementation(async (_chatId, file) => (
           { name: file.name, mime: file.type, url: `/api/files/chat/back/att/${file.name}`, active: true }
         ))

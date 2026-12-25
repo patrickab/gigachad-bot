@@ -10,7 +10,7 @@ import { assignAgentValues, caseDir, commitSettings, fakeRecord, ID_1, makeRepo,
 import { factoryToolError } from "../views/agent-view.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { taskLockPath, writeTask } from "../task/tasks.ts";
-import type { TaskView } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import { SCOUT_ID_ENV } from "../agents/scouts.ts";

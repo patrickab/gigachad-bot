@@ -3,10 +3,9 @@
 # defaults.model only satisfies the role file format.
 name: reviewer
 defaults: { harness: pi-bare, model: set-per-run }
-tools: [read, grep, find, ls]
+tools: [read, grep, find, ls, bash]
 serverTools:
-  factory: [factory, read_diff, app, browser, scout, feedback, notify_supervisor, bash]
-contextFiles: ["role:read-only-shell.md"]
+  factory: [factory, read_diff, app, browser, scout, feedback, notify_supervisor]
 # The submit_verdict parameters (VERDICT_PARAMS, src/pi/reviewer-tool.ts): a thread ends with them as its handoff.
 handoff:
   type: object

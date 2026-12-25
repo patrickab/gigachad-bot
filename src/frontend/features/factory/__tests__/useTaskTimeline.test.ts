@@ -26,7 +26,7 @@ const gate = (round: number, exitCode: number) =>
   entry("gate", { round, phase: "gates", argv: [`gates-${round}`], exitCode, killed: false, durationMs: 1200, outputTail: exitCode ? "boom" : "" })
 
 const ENTRIES: FactoryTimelineEntry[] = [
-  entry("task", { title: "T", request: "R", settings: { maxRounds: 3 }, branch: "factory/t", mainBranch: "master", baseSha: "abc" }),
+  entry("task", { title: "T", request: "R", settings: { branch: "master", maxRounds: 3 }, branch: "factory/t", mainBranch: "master", baseSha: "abc", agents: { coder: { tier: "small", model: "m", thinking: null } } }),
   entry("round", { round: 1, trigger: "start" }),
   entry("state", { state: "running", round: 1, reason: "start" }),
   gate(1, 1),

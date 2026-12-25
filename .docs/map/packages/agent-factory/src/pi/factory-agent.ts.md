@@ -26,7 +26,6 @@ State:
 - In memory: which extension registered which tool name, while loading and later
 
 Facts:
-- The coder's and documenter's lists name `scout` for their engine threads; their Pi extension does not register it in a factory Pi, which is why it is hidden here
 - Tools are hidden through the loadout step of a tool that cannot be called, so tools a later extension adds stay hidden too
 - The definition Pi shows for a shared tool name is the first variant's; only `execute` differs by role. A role that needs its own schema registers again at `session_start`, which replaces the merged definition
 - A `read` without a range gets offset 1, because a range is the only thing that exempts a read from the pi-rtk-optimizer extension's compaction
@@ -39,10 +38,11 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/agents/agent-roles.ts`](../agents/agent-roles.ts.md)
+- [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pi/agent-values.ts`](agent-values.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
-- [`packages/agent-factory/src/stats/tool-failures.ts`](../stats/tool-failures.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 
@@ -55,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerVariants`](#interface-registerVariants) | function | ×1 | ×1 | Loads each variant's registrations into `pi` so that every tool name is registered once. | `packages/agent-factory/src/pi/factory-agent.ts:105-150` |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/factory-agent.ts:152-214` |
+| [`registerVariants`](#interface-registerVariants) | function | ×1 | ×1 | Loads each variant's registrations into `pi` so that every tool name is registered once. | `packages/agent-factory/src/pi/factory-agent.ts:106-151` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/factory-agent.ts:153-213` |
 
 <a id="interface-registerVariants"></a>
 
-**`registerVariants`** · `packages/agent-factory/src/pi/factory-agent.ts:105-150` · function · ×1 files · ×1 uses
+**`registerVariants`** · `packages/agent-factory/src/pi/factory-agent.ts:106-151` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerVariants<Variant extends string>(
@@ -79,7 +79,7 @@ Loads each variant's registrations into `pi` so that every tool name is register
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/factory-agent.ts:152-214` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/factory-agent.ts:153-213` · function · ×0 files · ×0 uses
 
 ```ts
 export default async function (pi: ExtensionAPI)

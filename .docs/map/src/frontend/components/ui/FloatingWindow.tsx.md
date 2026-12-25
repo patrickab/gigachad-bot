@@ -29,7 +29,7 @@ Facts:
 
 - [`src/frontend/components/ui/CommandPicker.tsx`](CommandPicker.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](file-tree/FileTree.tsx.md)
-- [`src/frontend/features/chat/preview/AttachmentPreview.tsx`](../../features/chat/preview/AttachmentPreview.tsx.md)
+- [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../../features/conversation/preview/AttachmentPreview.tsx.md)
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../../features/editor/ShellTerminal.tsx.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
 - [`src/frontend/features/memory/MemoryWindow.tsx`](../../features/memory/MemoryWindow.tsx.md)

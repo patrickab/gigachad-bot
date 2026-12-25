@@ -36,6 +36,8 @@ export interface DiagramGraph {
 /** LikeC4 ids cannot contain `~`, so a draft id never collides with an element. */
 const DRAFT_PREFIX = "~draft-"
 export const isDraft = (id: string) => id.startsWith(DRAFT_PREFIX)
+/** A titled draft: the write that creates its element is under way, so `diffGraph` writes no further change to it. */
+export const isBeingCreated = ({ id, title }: Pick<DiagramNode, "id" | "title">) => isDraft(id) && title.trim() !== ""
 
 export function nextDraftId(taken: Iterable<string>): string {
   const used = new Set(taken)
@@ -121,9 +123,8 @@ export function diffGraph(before: DiagramGraph, after: DiagramGraph, view: strin
     const title = node.title.trim()
     if (isDraft(node.id)) {
       if (!title) { drafts.push(node); continue }
-      // Titled before this edit: the write that creates it is still under way.
-      const isBeingCreated = Boolean(previous.get(node.id)?.title.trim())
-      if (isBeingCreated) continue
+      const old = previous.get(node.id)
+      if (old && isBeingCreated(old)) continue
       ops.push({
         // Drawn nodes are components unless chosen otherwise; systems and containers come from the tree.
         op: "addElement", parent: node.parent, kind: node.kind || (kinds.includes("component") ? "component" : kinds[0] ?? "component"), title,

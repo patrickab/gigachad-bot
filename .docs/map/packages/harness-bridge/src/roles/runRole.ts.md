@@ -12,10 +12,11 @@ Provides:
 - The new session at once, and a promise for the handoff of the first turn
 - The same wait with a second request for any turn sent with a schema, for callers that send turns themselves
 - Without a handoff schema the result is the turn's last assistant text
+- A last change of the resolved definition, tool server grants included, by the run's `adaptAgent` right before the session is created
 
 Invariants:
 - Harness, structured-output support and tool servers are checked before the session is created, so a refused run leaves none behind
-- Task and briefing travel only in the first message, never in the agent definition, which keeps the prompt prefix cacheable
+- Task and briefing travel only in the first message; the runner puts neither into the agent definition, which keeps the prompt prefix cacheable
 - Tool grants are bound to the session before the first message is sent
 - Every grant is revoked when creating the session, a bind or the first send fails, and the caller gets that failure unchanged
 - The run's own harness, model and thinking win over all other settings
@@ -30,6 +31,7 @@ Facts:
 - The handoff promise is marked handled at creation, so awaiting it late raises no unhandled rejection
 - The output is not validated again here: the engine's result is trusted
 - A failed turn counts as an invalid handoff unless its reason is `error`
+- A throwing `adaptAgent` revokes the grants like a failed session creation
 
 ## Directory
 
@@ -53,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`awaitHandoff`](#interface-awaitHandoff) | function | ×0 | ×0 | The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with… | `packages/harness-bridge/src/roles/runRole.ts:143-162` |
-| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `packages/harness-bridge/src/roles/runRole.ts:43-74` |
+| [`awaitHandoff`](#interface-awaitHandoff) | function | ×0 | ×0 | The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with… | `packages/harness-bridge/src/roles/runRole.ts:144-163` |
+| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `packages/harness-bridge/src/roles/runRole.ts:44-75` |
 
 <a id="interface-awaitHandoff"></a>
 
-**`awaitHandoff`** · `packages/harness-bridge/src/roles/runRole.ts:143-162` · function · ×0 files · ×0 uses
+**`awaitHandoff`** · `packages/harness-bridge/src/roles/runRole.ts:144-163` · function · ×0 files · ×0 uses
 
 ```ts
 export async function awaitHandoff(
@@ -76,7 +78,7 @@ either. `onUsage` gets what asking cost.
 
 <a id="interface-runRole"></a>
 
-**`runRole`** · `packages/harness-bridge/src/roles/runRole.ts:43-74` · function · ×0 files · ×0 uses
+**`runRole`** · `packages/harness-bridge/src/roles/runRole.ts:44-75` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>>

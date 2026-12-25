@@ -1,5 +1,5 @@
 /**
- * The task as clients see it (`TaskView`), read from the task's session file, and its timeline.
+ * The task as clients see it (`TaskView` of `answers.ts`), read from the task's session file, and its timeline.
  * - One check per task action (`refusal`): the steps (`task-steps.ts`, `wave/wave-task-steps.ts`) throw it, `TaskView.actions` lists the actions
  *   without one
  * - A task of a wave takes more work only while its wave starts tasks, orchestrating or building (invariant 2); what it
@@ -9,8 +9,10 @@
  *   grows without its file changing): only its finished summary is reused
  * - An agent's silence counts from its `lastActivity`: a thread's work never touches its session's file, and what the
  *   factory writes for it there or sends into its running turn is no sign of life
+ * - The timeline of a thread's session merges its task log with its threads' messages. A later read can bring an entry
+ *   older than one already read, so the cursor counts both sources apart (`THREAD_CURSOR_UNIT`)
  */
-import type { AgentLaunch, Finding, GraphSpan, MinorFinding, NoteData, Settings, SlotWait, State, TaskRole, Timeout, Usage, WaveStage } from "../answers.ts";
+import { TASK_ACTIONS, type GraphSpan, type RoundData, type State, type StateData, type TaskActionName, type TaskAgents, type TaskView, type TimelineEntry, type TimelineKind, type Usage, type WaveStage } from "../answers.ts";
 import { readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { DONE_REFUSAL, liveRunners, MERGING_REFUSAL, refusesDone } from "./launch.ts";
@@ -18,112 +20,13 @@ import { agentSessionIds, agentSessions, readAgentRecords, sessionFile, sessionT
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { factoryHome } from "../base/settings.ts";
-import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type RoundData, type StateData, type TaskAgents, type Trigger, type Snapshot, type Spent } from "./state.ts";
-import type { TestSelection } from "./gates.ts";
+import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type Snapshot, type Spent } from "./state.ts";
 import { listTasks, tagInGroup, type TaskRecord } from "./tasks.ts";
-import { addUsage, FactoryError, isRecord, jsonLines, NO_USAGE, short, writeAtomic } from "../base/util.ts";
+import { addUsage, FactoryError, isRecord, jsonLines, NO_USAGE, readJsonl, short, writeAtomic } from "../base/util.ts";
 import { callUsage, taskUsage } from "../agents/metrics.ts";
 import { scoutDirs, scoutFacts, type ScoutView } from "../agents/scouts.ts";
 import { isWaitingForCores } from "../pool/core-budget.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-
-/** A task as every client sees it. `running`: a live runner holds the task. */
-export interface TaskView {
-  id: string;
-  /** What its agent does: code or documentation. */
-  role: TaskRole;
-  /** Ids of the brainstorm ideas or decisions the task comes from; absent when none were named. */
-  from?: string[];
-  repo: string;
-  branch: string;
-  title: string;
-  createdAt: string;
-  tag: string;
-  plan: string | null;
-  /** The wave the task belongs to (`waves.start`, `waves.add`), null outside one. */
-  wave: string | null;
-  /** `contexts.get` handles of its coder and of its wave's reviewer; reviewer null outside a wave. */
-  contextHandles: { coder: string; reviewer: string | null };
-  /** The Pi session that started the task (a wave's task: the wave's); null when none did (CLI). */
-  origin: string | null;
-  sessionId: string;
-  sessionPath: string | null;
-  state: State | null;
-  round: number | null;
-  reason: string | null;
-  /** The timestamp of the last `factory-state` entry. */
-  at: string | null;
-  /** The coder's open question (`factory_ask_supervisor`) while the state is `waiting_answer`, else null. */
-  question: string | null;
-  running: boolean;
-  /** No runner lives and the state does not rest: `running` or `merging` (it crashed, the host rebooted), or none yet (its runner died before its first state). */
-  interrupted: boolean;
-  /** What its runner waits for: cores for a gate, a pi-slot for its coder; absent otherwise. */
-  waitingForSlot?: SlotWait;
-  /**
-   * While a live runner holds it `running`: the last activity (`lastActivity`) of the agent at work, null while none is. The coder works
-   * while its turn is open (its session's last entry is no finished assistant message); after the turn the factory's
-   * steps run (gates, hooks, merge), which are no silence. A wait for cores or a slot is no silence either.
-   */
-  silentSince: string | null;
-  /** The limits its steps ran into, oldest first; absent before the first. */
-  timeouts?: Timeout[];
-  /** The settings of the session's `factory-task` entry, null before it. */
-  settings: Settings | null;
-  /** The task's recorded launches (`factory-task` entry), null before it. */
-  agents: TaskAgents | null;
-  /** One per `factory-round` entry, oldest first; [] before the first. */
-  rounds: TaskRound[];
-  /** Its whole usage (`taskUsage`): its coder's calls, its scouts' and its review records; cost in dollars, unrounded. Null: unknown. */
-  usage: Usage | null;
-  /** The coder's last message (its text), null before one. The answer to the commit message ask does not count. */
-  lastMessage: string | null;
-  /** The tokens its coder's session holds now (`SessionSummary.context`), null before a model request. */
-  context: number | null;
-  /**
-   * Why the task is blocked, from the round it stopped in: the failed gate (`<argv> (exit N)` and its output tail) or
-   * the failed merge's error; null unless the state is `blocked` and one of them says why.
-   */
-  failure: string | null;
-  /** The task's last review (`factory-review`), null before one. */
-  review: { round: number; status: string; approved: boolean; findings: Finding[] } | null;
-  /** The minor findings of every review (`factory-review`), oldest first: stored, they never start a round. */
-  minors: MinorFinding[];
-  /** The coder's contract change requests and risks (`factory_note`), oldest first: open points. */
-  notes: NoteData[];
-  /** The commit the last successful merge landed, null before one. */
-  merged: string | null;
-  /** The last merge's `MergeData.files` and `MergeData.config`. */
-  mergedFiles?: number;
-  mergedConfig?: boolean;
-  /** What the last landing's push did. */
-  push?: string;
-  /** The `flaky` names of the task's gate records (steps that failed and then passed on their rerun), in order. */
-  flaky: string[];
-  /** What the task's latest gate step that printed a selection line said it ran. */
-  testSelection?: TestSelection;
-  /** The task actions the core would accept now (`remove` maybe only with `force`). */
-  actions: TaskActionName[];
-}
-
-/** A round of a task and the agents it ran with. */
-export interface TaskRound {
-  round: number;
-  trigger: Trigger;
-  coder: AgentLaunch;
-}
-
-const TASK_ACTIONS = ["tasks.retry", "tasks.cancel", "tasks.remove", "tasks.message"] as const;
-export type TaskActionName = (typeof TASK_ACTIONS)[number];
-
-export type TimelineKind = "task" | "round" | "gate" | "review" | "merge" | "state" | "coder" | "user" | "question";
-
-/** `coder`/`user` data is `{text}`; the others carry the `factory-*` entry's data unchanged. */
-export interface TimelineEntry {
-  at: string;
-  kind: TimelineKind;
-  data: object;
-}
 
 /**
  * What a task's view reads of its wave, read by its caller (the wave tier's `taskWave`): null outside one, `removed`
@@ -485,8 +388,42 @@ const CUSTOM_KINDS: Record<string, TimelineKind | undefined> = {
   "factory-question": "question",
 };
 
+function timelineEntries(entries: Iterable<Record<string, unknown>>): TimelineEntry[] {
+  const shown: TimelineEntry[] = [];
+  for (const entry of entries) {
+    const kind = timelineKind(entry);
+    // The data of a `factory-*` entry is what `EntryData` of `state.ts` had the factory write for its kind.
+    if (kind) shown.push({ at: typeof entry.timestamp === "string" ? entry.timestamp : "", ...kind } as TimelineEntry);
+  }
+  return shown;
+}
+
+/**
+ * A thread's message as a Pi session holds it: a thread takes the factory's `custom_message`s (`factoryTexts`) as user
+ * text, which Pi keeps apart from it.
+ */
+function asPiMessage(entry: Record<string, unknown>, factoryTexts: readonly string[]): Record<string, unknown> {
+  if (!isRecord(entry.message) || entry.message.role !== "user") return entry;
+  let text = messageText(entry.message);
+  for (const factoryText of factoryTexts) text = text.replace(factoryText, "");
+  return { ...entry, message: { role: "user", content: text.trim() } };
+}
+
+/** The timeline entries of the session's threads after the first `since`; `count`: how many are read with them. */
+async function threadTimeline(session: AgentSession, since: number): Promise<{ entries: TimelineEntry[]; count: number }> {
+  if ((await sessionThreads(session)).length === 0) return { entries: [], count: since };
+  const threadEntries = (await agentSessionEntries(session)).filter((entry) => typeof entry.turn === "string");
+  // Read after the threads: the factory logs a message before a thread takes it.
+  const path = await sessionFile(session);
+  const logEntries = path === null ? [] : await readJsonl<Record<string, unknown>>(path);
+  const factoryTexts = logEntries.flatMap((entry) => (entry.type === "custom_message" && typeof entry.content === "string" ? [entry.content] : []));
+  const shown = timelineEntries(threadEntries.map((entry) => asPiMessage(entry, factoryTexts)));
+  // A thread the engine lost must not set the cursor back.
+  return { entries: shown.slice(since), count: Math.max(since, shown.length) };
+}
+
 /** The entries of the session file's complete lines from byte `since` on; `next` is the end of the last one. */
-export async function taskTimeline(record: TaskRecord, since: number): Promise<{ entries: TimelineEntry[]; next: number }> {
+async function logTimeline(record: TaskRecord, since: number): Promise<{ entries: TimelineEntry[]; next: number }> {
   const path = await sessionFile({ dir: record.sessionDir, id: record.sessionId });
   if (path === null) {
     if (since > 0) throw new FactoryError("invalid", `task ${short(record.id)} has no session file yet, since must be 0`);
@@ -498,12 +435,20 @@ export async function taskTimeline(record: TaskRecord, since: number): Promise<{
   const bytes = Buffer.from(await Bun.file(path).slice(since, size).arrayBuffer());
   const end = bytes.lastIndexOf(0x0a) + 1;
   if (end === 0) return { entries: [], next: since };
-  const entries: TimelineEntry[] = [];
-  for (const entry of jsonLines(bytes.subarray(0, end).toString("utf8"))) {
-    const kind = timelineKind(entry);
-    if (kind) entries.push({ at: typeof entry.timestamp === "string" ? entry.timestamp : "", ...kind });
-  }
-  return { entries, next: since + end };
+  return { entries: timelineEntries(jsonLines(bytes.subarray(0, end).toString("utf8"))), next: since + end };
+}
+
+/** One thread entry in the timeline's cursor; below it, the cursor is the byte offset in the session file. */
+const THREAD_CURSOR_UNIT = 2 ** 32;
+
+/** The task's entries after the cursor `since` (0: from the start), oldest first; `next` is the cursor behind them. */
+export async function taskTimeline(record: TaskRecord, since: number): Promise<{ entries: TimelineEntry[]; next: number }> {
+  const session = { dir: record.sessionDir, id: record.sessionId };
+  const thread = await threadTimeline(session, Math.floor(since / THREAD_CURSOR_UNIT));
+  const log = await logTimeline(record, since % THREAD_CURSOR_UNIT);
+  const entries =
+    thread.entries.length === 0 ? log.entries : [...log.entries, ...thread.entries].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return { entries, next: thread.count * THREAD_CURSOR_UNIT + log.next };
 }
 
 /** How long a finished task outside waves stays in the default listing, from its last state entry; the Plans tab's window. */

@@ -24,9 +24,9 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/TopBarFit.tsx`](../../components/ui/TopBarFit.tsx.md)
-- [`src/frontend/features/navigation/TopBar.tsx`](../navigation/TopBar.tsx.md)
-- [`src/frontend/features/navigation/TopBarSlots.tsx`](../navigation/TopBarSlots.tsx.md)
+- [`src/frontend/components/ui/top-bar/TopBar.tsx`](../../components/ui/top-bar/TopBar.tsx.md)
+- [`src/frontend/components/ui/top-bar/TopBarFit.tsx`](../../components/ui/top-bar/TopBarFit.tsx.md)
+- [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](WorkbenchSplit.tsx.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -39,14 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EditorNote`](#interface-EditorNote) | function | ×2 | ×8 | A quiet centered note in Neovim's page ("Loading…", load errors, "Neovim is not enabled."). | `src/frontend/features/workbench/WorkbenchFrame.tsx:90-92` |
-| [`WorkbenchFrame`](#interface-WorkbenchFrame) | function | ×2 | ×2 | The workbench layout: Neovim's page and the rendered pane share the width, top and bottom edge, the chat drawer on the… | `src/frontend/features/workbench/WorkbenchFrame.tsx:19-76` |
-| [`PanePage`](#interface-PanePage) | function | ×1 | ×2 | A page of the split: `layout.width` wide and `layout.height` tall below the top bar, centered in its pane. Neovim's and… | `src/frontend/features/workbench/WorkbenchFrame.tsx:79-87` |
-| [`WorkbenchNotice`](#interface-WorkbenchNotice) | function | ×1 | ×2 | A notice in the top bar's status, e.g. why something beside the editor did not work. | `src/frontend/features/workbench/WorkbenchFrame.tsx:95-97` |
+| [`EditorNote`](#interface-EditorNote) | function | ×2 | ×8 | A quiet centered note in Neovim's page ("Loading…", load errors, "Neovim is not enabled."). | `src/frontend/features/workbench/WorkbenchFrame.tsx:95-97` |
+| [`WorkbenchFrame`](#interface-WorkbenchFrame) | function | ×2 | ×2 | The workbench layout: Neovim's page and the rendered pane share the width, top and bottom edge, the chat drawer on the… | `src/frontend/features/workbench/WorkbenchFrame.tsx:24-81` |
+| [`PanePage`](#interface-PanePage) | function | ×1 | ×2 | A page of the split: `layout.width` wide and `layout.height` tall below the top bar, centered in its pane. Neovim's and… | `src/frontend/features/workbench/WorkbenchFrame.tsx:84-92` |
+| [`WorkbenchNotice`](#interface-WorkbenchNotice) | function | ×1 | ×2 | A notice in the top bar's status, e.g. why something beside the editor did not work. | `src/frontend/features/workbench/WorkbenchFrame.tsx:100-102` |
 
 <a id="interface-EditorNote"></a>
 
-**`EditorNote`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:90-92` · function · ×2 files · ×8 uses
+**`EditorNote`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:95-97` · function · ×2 files · ×8 uses
 
 ```tsx
 export function EditorNote({ children }: { children: ReactNode })
@@ -56,7 +56,7 @@ A quiet centered note in Neovim's page ("Loading…", load errors, "Neovim is no
 
 <a id="interface-WorkbenchFrame"></a>
 
-**`WorkbenchFrame`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:19-76` · function · ×2 files · ×2 uses
+**`WorkbenchFrame`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:24-81` · function · ×2 files · ×2 uses
 
 ```tsx
 export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, renderPane, chat, status, center, raised = false }: {
@@ -88,7 +88,7 @@ The workbench layout: Neovim's page and the rendered pane share the width, top a
 
 <a id="interface-PanePage"></a>
 
-**`PanePage`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:79-87` · function · ×1 files · ×2 uses
+**`PanePage`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:84-92` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PanePage({ layout, children }: { layout: PaneLayout; children: ReactNode })
@@ -98,7 +98,7 @@ A page of the split: `layout.width` wide and `layout.height` tall below the top 
 
 <a id="interface-WorkbenchNotice"></a>
 
-**`WorkbenchNotice`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:95-97` · function · ×1 files · ×2 uses
+**`WorkbenchNotice`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:100-102` · function · ×1 files · ×2 uses
 
 ```tsx
 export function WorkbenchNotice({ children }: { children: ReactNode })

@@ -2,6 +2,8 @@
 // run's end without a final text, onUsage once per turn's usage update, never an empty context once the open message
 // reported usage, attachHooks taking over on a second connection, hooks that throw, and hooks that survive their
 // service being replaced, also many times without an event in between and with a run ending before the hook is back.
+// A step no client holds `afterStep` for interrupts its turn after the grace period, one a client decides never does
+// (the service's clock is advanced, `advancedClockModule.ts`).
 // onRunEnd once per run end with its result, `continue`, and the `stop` of both hooks are the conformance kit's
 // (`src/conformance/runHooks.ts`). No process is left after the services stop.
 import { afterAll, expect, test } from "bun:test";
@@ -32,6 +34,8 @@ import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { PiEngine } from "../../src/pi/engine";
+import { STEP_CLIENT_GRACE_MS, STEP_HOOK_METHODS, type NextStep, type NextStepInput } from "../../src/pi/service/stepHooks";
+import { ADVANCE_CLOCK_METHOD } from "./advancedClockModule";
 import { servicePaths } from "../../src/pi/service/paths";
 import { RUN_USAGE_METHODS, type RunUsagePoll, type RunUsageReport } from "../../src/pi/service/runUsage";
 import {
@@ -58,6 +62,9 @@ const NO_FURTHER_CALL_MS = 1_000;
 const SERVICE_LOSSES = 7;
 const SOCKET_POLL_MS = 10;
 const GROUP_MODULE = join(import.meta.dir, "operationGroupModule.ts");
+const CLOCK_MODULE = join(import.meta.dir, "advancedClockModule.ts");
+/** Longer than the hook's long poll, so the service has heard from the client again. */
+const NEXT_POLL_MS = 11_000;
 
 const root = await mkdtemp(join(tmpdir(), "pi-run-hooks-"));
 const workspace = join(root, "workspace");
@@ -407,6 +414,99 @@ async function engineRefusingEvents(directories: Directories, failure: Error): P
   openEngines.push(engine);
   return engine;
 }
+
+/** An engine on a service from before step hooks: it lacks their methods, as the client reports it. */
+async function engineWithoutStepHookMethods(directories: Directories): Promise<Engine> {
+  const client = await connectService({ ...directories, piCommand: fakePiNativeCommand() });
+  const stepHookMethods = new Set<string>(Object.values(STEP_HOOK_METHODS));
+  const older = Object.assign(Object.create(client) as ServiceClient, {
+    call: async (method: string, input: unknown) => {
+      if (stepHookMethods.has(method)) throw new EngineError("outdated", `no method ${method}`);
+      return client.call(method, input);
+    },
+  });
+  const engine = new PiEngine(older);
+  openEngines.push(engine);
+  return engine;
+}
+
+test(
+  "on a service from before step hooks a session takes its other hooks, and one with afterStep is not created",
+  async () => {
+    const engine = await engineWithoutStepHookMethods(await newDirectories());
+    const beforeTool = { decide: () => ({ allow: true as const }) };
+    const session = await newSession(engine, { beforeTool });
+
+    await engine.attachHooks(session, { beforeTool });
+    const creation = newSession(engine, { afterStep: () => ({ action: "continue" }) });
+
+    await expect(creation).rejects.toMatchObject({ code: "outdated" });
+    expect((await engine.list()).items.map((summary) => summary.id)).toEqual([session]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+/** A service whose clock the test can advance, with a connection to it. */
+async function serviceWithAdvanceableClock(): Promise<{ directories: Directories; client: ServiceClient }> {
+  const directories = await newDirectories();
+  const client = await connectService({ ...directories, piCommand: fakePiNativeCommand(), extraModules: [CLOCK_MODULE] });
+  return { directories, client };
+}
+
+test(
+  "a step no client holds the hook for interrupts its turn after the grace period, and the session goes on",
+  async () => {
+    const { directories, client } = await serviceWithAdvanceableClock();
+    const creator = await connect(directories);
+    const session = await newSession(creator, { afterStep: () => ({ action: "continue" }) });
+    await creator.close();
+    const engine = await connect(directories);
+
+    const turn = await send(engine, session, writeFileToolCall("unattended.txt", "written"));
+    const query: NextStepInput = { id: session, deciding: [] };
+    while ((await client.call<NextStep>(STEP_HOOK_METHODS.nextStep, query)) === null);
+    await client.call(ADVANCE_CLOCK_METHOD, { milliseconds: STEP_CLIENT_GRACE_MS });
+
+    expect((await engine.awaitTurn(turn)).status).toBe("interrupted");
+    const { items } = await engine.transcript(session);
+    expect(items.map((item) => item.type)).toContain("tool_result");
+    await engine.attachHooks(session, { afterStep: () => ({ action: "stop" }) });
+    const next = await send(engine, session, writeFileToolCall("next.txt", "written"));
+    expect((await engine.awaitTurn(next)).status).toBe("completed");
+    await client.close();
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a step a connected client is still deciding outlasts the grace period",
+  async () => {
+    const { directories, client } = await serviceWithAdvanceableClock();
+    const engine = await connect(directories);
+    const asked = Promise.withResolvers<void>();
+    const decision = Promise.withResolvers<{ action: "stop" }>();
+    const afterStep = () => {
+      asked.resolve();
+      return decision.promise;
+    };
+    const session = await newSession(engine, { afterStep });
+    const turn = await send(engine, session, writeFileToolCall("slow.txt", "written"));
+    await asked.promise;
+
+    // Twice most of the grace period, with a poll of the client in between
+    for (let advance = 0; advance < 2; advance += 1) {
+      await Bun.sleep(NEXT_POLL_MS);
+      await client.call(ADVANCE_CLOCK_METHOD, { milliseconds: STEP_CLIENT_GRACE_MS * 0.6 });
+    }
+    await Bun.sleep(NEXT_POLL_MS);
+    expect((await engine.getSession(session)).status).toBe("running");
+
+    decision.resolve({ action: "stop" });
+    expect((await engine.awaitTurn(turn)).status).toBe("completed");
+    await client.close();
+  },
+  TURN_TIMEOUT_MS * 2,
+);
 
 /** For the failing registrations: a service that holds no other session. */
 const emptyDirectories = await newDirectories();

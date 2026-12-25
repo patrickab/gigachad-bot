@@ -7,6 +7,8 @@
  * - `decideNote` and `decideAsk` are the one check of a coder's `factory_note` and `factory_ask_supervisor` call, for
  *   both hosts (Pi's `pi/task-session.ts`, the thread's `pi/agent-tools.ts`): they hold every shared refusal text in
  *   the Pi tool's order; each host keeps where its inputs come from, how it records the outcome and its answer texts
+ * - An accepted ask ends the coder's turn. `askTurnRefusal` is why it could not: the Pi tool checks it itself, a
+ *   thread's before the call runs (`thread-task.ts`), which ends the turn at the step that left an ask here
  */
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -58,6 +60,13 @@ export function decideAsk(params: AskParams, snapshot: Snapshot | undefined): As
   return { question: ask ? renderDecisionAsk(ask) : params.question, ask };
 }
 
+/** Why an ask that is otherwise fine could not end the turn; null when it can. `callCount`: the calls of its message. */
+export function askTurnRefusal(callCount: number, hasPendingMessages: boolean): string | null {
+  if (callCount > 1) return "call it alone, with no other tool call in the same message: the turn could not end with it";
+  if (hasPendingMessages) return "a message is queued for you: read it first, then ask if the question still stands";
+  return null;
+}
+
 const outboxPath = (session: AgentSession): string => join(session.dir, `${session.id}.outbox.jsonl`);
 
 export async function appendOutbox(session: AgentSession, line: OutboxLine): Promise<void> {
@@ -65,14 +74,27 @@ export async function appendOutbox(session: AgentSession, line: OutboxLine): Pro
   await appendFile(outboxPath(session), `${JSON.stringify(line)}\n`);
 }
 
+/** The complete lines not yet drained, and where they end; null when there is none. */
+async function undrained(path: string): Promise<{ lines: OutboxLine[]; end: number } | null> {
+  const bytes = await ifMissing(readFile(path), null);
+  if (bytes === null) return null;
+  const drained = await readInboxOffset(path);
+  const end = bytes.lastIndexOf(0x0a) + 1;
+  if (end <= drained) return null;
+  return { lines: jsonLines<OutboxLine>(bytes.subarray(drained, end).toString("utf8")), end };
+}
+
+/** Whether an ask waits for the next drain; drains nothing. */
+export async function hasUndrainedAsk(session: AgentSession): Promise<boolean> {
+  const waiting = await undrained(outboxPath(session));
+  return waiting?.lines.some((line) => line.kind === "ask") ?? false;
+}
+
 /** The lines appended since the last drain, oldest first; each line is answered once. */
 export async function drainOutbox(session: AgentSession): Promise<OutboxLine[]> {
   const path = outboxPath(session);
-  const bytes = await ifMissing(readFile(path), null);
-  if (bytes === null) return [];
-  const drained = await readInboxOffset(path);
-  const completeEnd = bytes.lastIndexOf(0x0a) + 1;
-  if (completeEnd <= drained) return [];
-  await writeInboxOffset(path, completeEnd);
-  return jsonLines<OutboxLine>(bytes.subarray(drained, completeEnd).toString("utf8"));
+  const waiting = await undrained(path);
+  if (waiting === null) return [];
+  await writeInboxOffset(path, waiting.end);
+  return waiting.lines;
 }

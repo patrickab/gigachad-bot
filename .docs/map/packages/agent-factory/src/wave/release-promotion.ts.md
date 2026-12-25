@@ -25,7 +25,7 @@ State:
 
 Facts:
 - The promote command's exit code is not enough: a promotion that does not move forward exits 0 and leaves the current release
-- The release counts as behind only when waiting commits touch the factory's package, since master also moves with unrelated commits of the monorepo
+- The release counts as behind only when waiting commits touch the factory's package or a workspace package it depends on, since master also moves with unrelated commits of the monorepo
 - The switch time is the modification time of the link itself, so a rollback changes it too
 - A promotion whose runner died without recording an end is shown as failed
 
@@ -35,6 +35,7 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/job.ts`](../base/job.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
@@ -48,36 +49,17 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-release.ts`](../actions/actions-release.ts.md)
-- [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Promotion`](#interface-Promotion) | interface | ×1 | ×2 |  | `packages/agent-factory/src/wave/release-promotion.ts:31-44` |
-| [`ReleaseStatus`](#interface-ReleaseStatus) | interface | ×1 | ×2 |  | `packages/agent-factory/src/wave/release-promotion.ts:46-62` |
-| [`releaseStatus`](#interface-releaseStatus) | function | ×1 | ×1 | The current release against master's head of the factory's repository `repo`. | `packages/agent-factory/src/wave/release-promotion.ts:119-144` |
-| [`startPromotion`](#interface-startPromotion) | function | ×1 | ×1 | `release.promote`: starts the promotion of master's head of `repo`; answers it running. | `packages/agent-factory/src/wave/release-promotion.ts:156-169` |
-
-<a id="interface-Promotion"></a>
-
-**`Promotion`** · `packages/agent-factory/src/wave/release-promotion.ts:31-44` · interface · ×1 files · ×2 uses
-
-```ts
-export interface Promotion
-```
-
-<a id="interface-ReleaseStatus"></a>
-
-**`ReleaseStatus`** · `packages/agent-factory/src/wave/release-promotion.ts:46-62` · interface · ×1 files · ×2 uses
-
-```ts
-export interface ReleaseStatus
-```
+| [`releaseStatus`](#interface-releaseStatus) | function | ×1 | ×1 | The current release against master's head of the factory's repository `repo`. | `packages/agent-factory/src/wave/release-promotion.ts:88-114` |
+| [`startPromotion`](#interface-startPromotion) | function | ×1 | ×1 | `release.promote`: starts the promotion of master's head of `repo`; answers it running. | `packages/agent-factory/src/wave/release-promotion.ts:126-139` |
 
 <a id="interface-releaseStatus"></a>
 
-**`releaseStatus`** · `packages/agent-factory/src/wave/release-promotion.ts:119-144` · function · ×1 files · ×1 uses
+**`releaseStatus`** · `packages/agent-factory/src/wave/release-promotion.ts:88-114` · function · ×1 files · ×1 uses
 
 ```ts
 export async function releaseStatus(repo: string): Promise<ReleaseStatus>
@@ -87,7 +69,7 @@ The current release against master's head of the factory's repository `repo`.
 
 <a id="interface-startPromotion"></a>
 
-**`startPromotion`** · `packages/agent-factory/src/wave/release-promotion.ts:156-169` · function · ×1 files · ×1 uses
+**`startPromotion`** · `packages/agent-factory/src/wave/release-promotion.ts:126-139` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startPromotion(repo: string, env: RunnerEnv): Promise<Promotion>

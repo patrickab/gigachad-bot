@@ -30,6 +30,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/search.ts`](service/search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionFiles.ts`](service/sessionFiles.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
+- [`packages/harness-bridge/src/pi/service/stepHooks.ts`](service/stepHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](service/toolHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/writerLock.ts`](service/writerLock.ts.md)
 
@@ -37,9 +38,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeFileByRename`](#interface-writeFileByRename) | function | ×6 | ×6 |  | `packages/harness-bridge/src/pi/files.ts:58-68` |
+| [`writeFileByRename`](#interface-writeFileByRename) | function | ×7 | ×7 |  | `packages/harness-bridge/src/pi/files.ts:58-68` |
+| [`readFileUnlessMissing`](#interface-readFileUnlessMissing) | function | ×5 | ×5 | The file's text; `undefined` when it does not exist. | `packages/harness-bridge/src/pi/files.ts:79-86` |
 | [`NEWLINE`](#interface-NEWLINE) | constant | ×4 | ×6 | The byte ending each line of a JSONL file. | `packages/harness-bridge/src/pi/files.ts:16` |
-| [`readFileUnlessMissing`](#interface-readFileUnlessMissing) | function | ×4 | ×4 | The file's text; `undefined` when it does not exist. | `packages/harness-bridge/src/pi/files.ts:79-86` |
 | [`readBytes`](#interface-readBytes) | function | ×3 | ×4 | Bytes `[start, end)` of `path`; fewer when the file is shorter by now. | `packages/harness-bridge/src/pi/files.ts:47-56` |
 | [`readFileUnlessMissingSync`](#interface-readFileUnlessMissingSync) | function | ×3 | ×3 | As `readFileUnlessMissing`, synchronously. | `packages/harness-bridge/src/pi/files.ts:89-96` |
 | [`FileStats`](#interface-FileStats) | type | ×2 | ×9 | What tells whether a file changed since it was read. | `packages/harness-bridge/src/pi/files.ts:19` |
@@ -51,11 +52,21 @@ Facts:
 
 <a id="interface-writeFileByRename"></a>
 
-**`writeFileByRename`** · `packages/harness-bridge/src/pi/files.ts:58-68` · function · ×6 files · ×6 uses
+**`writeFileByRename`** · `packages/harness-bridge/src/pi/files.ts:58-68` · function · ×7 files · ×7 uses
 
 ```ts
 export async function writeFileByRename(file: string, content: string): Promise<void>
 ```
+
+<a id="interface-readFileUnlessMissing"></a>
+
+**`readFileUnlessMissing`** · `packages/harness-bridge/src/pi/files.ts:79-86` · function · ×5 files · ×5 uses
+
+```ts
+export async function readFileUnlessMissing(file: string): Promise<string | undefined>
+```
+
+The file's text; `undefined` when it does not exist.
 
 <a id="interface-NEWLINE"></a>
 
@@ -66,16 +77,6 @@ export const NEWLINE
 ```
 
 The byte ending each line of a JSONL file.
-
-<a id="interface-readFileUnlessMissing"></a>
-
-**`readFileUnlessMissing`** · `packages/harness-bridge/src/pi/files.ts:79-86` · function · ×4 files · ×4 uses
-
-```ts
-export async function readFileUnlessMissing(file: string): Promise<string | undefined>
-```
-
-The file's text; `undefined` when it does not exist.
 
 <a id="interface-readBytes"></a>
 

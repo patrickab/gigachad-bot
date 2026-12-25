@@ -30,6 +30,7 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
@@ -49,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`removeWaveWithTasks`](#interface-removeWaveWithTasks) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-remove.ts:34-84` |
+| [`removeWaveWithTasks`](#interface-removeWaveWithTasks) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-remove.ts:35-85` |
 
 <a id="interface-removeWaveWithTasks"></a>
 
-**`removeWaveWithTasks`** · `packages/agent-factory/src/wave/wave-remove.ts:34-84` · function · ×1 files · ×1 uses
+**`removeWaveWithTasks`** · `packages/agent-factory/src/wave/wave-remove.ts:35-85` · function · ×1 files · ×1 uses
 
 ```ts
 export async function removeWaveWithTasks(waveId: string, force: boolean): Promise<{ removed: string }>

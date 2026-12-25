@@ -1,18 +1,22 @@
+// Copy, paste and duplicate for ArchitectureDiagramSurface: emits the copies graphEdits makes and
+// names them to the surface, which selects them once their flow nodes exist.
 import { useRef, type RefObject } from "react"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useTabActive } from "@/contexts/TabContext"
 import { isEditableTarget, isModKey } from "@/lib/utils"
 import type { DiagramGraph, DiagramNode } from "./diagramGraph"
 import type { GraphFlowNode } from "./architectureFlow"
-import { duplicateNodes } from "./graphEdits"
+import { duplicateNodes, takesNewNode } from "./graphEdits"
 
 /** Ctrl+C, Ctrl+V and Ctrl+D on the surface's selected nodes, while `enabled` and the tab is shown. */
-export function useNodeClipboard({ graphRef, nodes, emit, selectNodes, enabled }: {
+export function useNodeClipboard({ graphRef, nodes, emit, selectCopies, topLevelDrawing, enabled }: {
   graphRef: RefObject<DiagramGraph>
   /** The flow nodes, whose `selected` flags name the selection. */
   nodes: readonly GraphFlowNode[]
   emit: (patch: Partial<DiagramGraph>) => void
-  selectNodes: (ids: ReadonlySet<string>) => void
+  /** Selects these nodes, and nothing else, once the emitted graph is drawn. */
+  selectCopies: (ids: ReadonlySet<string>) => void
+  topLevelDrawing: boolean
   enabled: boolean
 }) {
   const active = useTabActive()
@@ -25,27 +29,29 @@ export function useNodeClipboard({ graphRef, nodes, emit, selectNodes, enabled }
     if (key !== "d" && key !== "c" && key !== "v") return
     if (isEditableTarget(event.target)) return
     const occupied = graphRef.current.nodes.map((node) => node.id)
+    const copiesOf = (sources: readonly DiagramNode[]) =>
+      duplicateNodes(sources.filter((node) => takesNewNode(node.parent, topLevelDrawing)), occupied)
     // Adds clones to the graph and selects them, not their sources, so repeated
     // Ctrl+D / Ctrl+V walks diagonally instead of stacking on the same spot.
     const addClones = (clones: DiagramNode[]) => {
       if (clones.length === 0) return
       emit({ nodes: [...graphRef.current.nodes, ...clones] })
-      selectNodes(new Set(clones.map((clone) => clone.id)))
+      selectCopies(new Set(clones.map((clone) => clone.id)))
     }
     // The selected nodes as the graph has them.
     const selectedIds = new Set(nodes.filter((node) => node.selected).map((node) => node.id))
     const selected = graphRef.current.nodes.filter((node) => selectedIds.has(node.id))
     if (key === "d") {
       event.preventDefault()
-      addClones(duplicateNodes(selected, occupied))
+      addClones(copiesOf(selected))
     } else if (key === "c") {
       if (selected.length === 0) return
       clipboardRef.current = selected
       event.preventDefault()
     } else if (clipboardRef.current.length > 0) {
-      const clones = duplicateNodes(clipboardRef.current, occupied)
+      const clones = copiesOf(clipboardRef.current)
       // The next paste offsets from this one.
-      clipboardRef.current = clones
+      if (clones.length > 0) clipboardRef.current = clones
       addClones(clones)
       event.preventDefault()
     }

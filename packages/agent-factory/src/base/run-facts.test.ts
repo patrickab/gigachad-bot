@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readToolFailures } from "../stats/tool-failures.ts";
+import { readToolFailures } from "../agents/tool-failures.ts";
 import type { MachineUsage } from "../answers.ts";
 import { machineName, readPromptText, readRunFacts, recordRunFact, storeText, type RunFactInput } from "./run-facts.ts";
 

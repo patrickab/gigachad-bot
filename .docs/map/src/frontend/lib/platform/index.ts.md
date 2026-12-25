@@ -8,7 +8,7 @@ Consumes:
 - The presence of Tauri's injected globals, which decides for the desktop app
 
 Provides:
-- The contract both platforms fulfil: feature support, server origin, mode, external links, notifications, file picking
+- The contract both platforms fulfil: feature support, server origin, mode, external links, showing and closing notifications, file picking
 - A synchronous server origin: null in the browser and in an app without a chosen server
 
 Invariants:
@@ -22,6 +22,7 @@ Facts:
 - Importing this module in the desktop app has side effects: it installs link and zoom handlers and may start an app update
 - Without a `window` (static prerender) the browser platform is used
 - Every feature counts as supported on both platforms today; the backend's own checks still apply on top
+- Closing a notification does nothing in the desktop app, whose notifications have no `close`
 
 ## Directory
 
@@ -41,6 +42,7 @@ Facts:
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/notebook/NotebookDocument.tsx`](../../features/notebook/NotebookDocument.tsx.md)
 - [`src/frontend/features/pi/HostPicker.tsx`](../../features/pi/HostPicker.tsx.md)
+- [`src/frontend/features/pi/notifications.ts`](../../features/pi/notifications.ts.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](../../features/settings/ServerAddress.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../../features/settings/SettingsMenu.tsx.md)
 - [`src/frontend/lib/clientSetup.ts`](../clientSetup.ts.md)
@@ -51,15 +53,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](#interface-platform) | constant | ×10 | ×18 |  | `src/frontend/lib/platform/index.ts:40` |
-| [`Platform`](#interface-Platform) | interface | ×2 | ×2 |  | `src/frontend/lib/platform/index.ts:15-33` |
+| [`platform`](#interface-platform) | constant | ×11 | ×20 |  | `src/frontend/lib/platform/index.ts:52` |
+| [`Platform`](#interface-Platform) | interface | ×2 | ×2 |  | `src/frontend/lib/platform/index.ts:25-45` |
+| [`NotificationDetails`](#interface-NotificationDetails) | interface | ×1 | ×1 |  | `src/frontend/lib/platform/index.ts:15-23` |
 | [`DesktopMode`](desktop.ts.md#interface-DesktopMode) | re-export | ×0 | ×0 | from src/frontend/lib/platform/desktop.ts | `src/frontend/lib/platform/index.ts:9` |
 | [`PlatformFeature`](#interface-PlatformFeature) | type | ×0 | ×0 | Features that need a desktop-class client; the backend's own checks (host access, Neovim installed) still apply on top. | `src/frontend/lib/platform/index.ts:13` |
 | [`PlatformKind`](#interface-PlatformKind) | type | ×0 | ×0 |  | `src/frontend/lib/platform/index.ts:11` |
 
 <a id="interface-platform"></a>
 
-**`platform`** · `src/frontend/lib/platform/index.ts:40` · constant · ×10 files · ×18 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:52` · constant · ×11 files · ×20 uses
 
 ```ts
 export const platform: Platform
@@ -67,10 +70,18 @@ export const platform: Platform
 
 <a id="interface-Platform"></a>
 
-**`Platform`** · `src/frontend/lib/platform/index.ts:15-33` · interface · ×2 files · ×2 uses
+**`Platform`** · `src/frontend/lib/platform/index.ts:25-45` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface Platform
+```
+
+<a id="interface-NotificationDetails"></a>
+
+**`NotificationDetails`** · `src/frontend/lib/platform/index.ts:15-23` · interface · ×1 files · ×1 uses
+
+```ts
+export interface NotificationDetails
 ```
 
 <a id="interface-DesktopMode"></a>

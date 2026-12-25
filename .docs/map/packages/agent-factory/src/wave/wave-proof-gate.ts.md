@@ -8,6 +8,7 @@ Consumes:
 - The proof runs and their results
 - The plan store's cross-repository dependencies, for a plan's wave
 - The merges of a repository's waves, for the commits they produced
+- The plan's lookup of the commits its landings produced, given by the caller of a new proof on retry: plan/ lies above wave/
 
 Provides:
 - Whether tasks may start: passed, still running, or failed with a detail that says what to do
@@ -21,7 +22,7 @@ Invariants:
 Facts:
 - A wave that cannot be read counts as not having merged the commit: a wrong no only costs a proof, a wrong yes would skip one
 - Proving again reads the plan store's dependencies of now, not those stored on the wave's declaration
-- The new event carries no proof when the tip has no merge gates or a wave's merge produced it; a tip with a passed proof carries that proof
+- The new event carries no proof when the tip has no merge gates or a wave's merge or a plan's landing produced it; a tip with a passed proof carries that proof
 
 ## Directory
 
@@ -49,14 +50,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`proofGate`](#interface-proofGate) | function | ×3 | ×3 | Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed. | `packages/agent-factory/src/wave/wave-proof-gate.ts:23-32` |
-| [`isWaveMerge`](#interface-isWaveMerge) | function | ×2 | ×2 | Whether a wave's merge, however old, produced `commit`: its gates ran on that tree, so the commit is green without a… | `packages/agent-factory/src/wave/wave-proof-gate.ts:18-20` |
-| [`reproveWave`](#interface-reproveWave) | function | ×1 | ×1 | `waves.retry` on a wave whose gate proof failed or was interrupted: its still empty branch moves to the target's tip,… | `packages/agent-factory/src/wave/wave-proof-gate.ts:38-50` |
-| [`ProofGate`](#interface-ProofGate) | type | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-proof-gate.ts:15` |
+| [`proofGate`](#interface-proofGate) | function | ×3 | ×3 | Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed. | `packages/agent-factory/src/wave/wave-proof-gate.ts:24-33` |
+| [`isWaveMerge`](#interface-isWaveMerge) | function | ×2 | ×2 | Whether a wave's merge, however old, produced `commit`: its gates ran on that tree, so the commit is green without a… | `packages/agent-factory/src/wave/wave-proof-gate.ts:19-21` |
+| [`reproveWave`](#interface-reproveWave) | function | ×1 | ×1 | `waves.retry` on a wave whose gate proof failed or was interrupted: its still empty branch moves to the target's tip,… | `packages/agent-factory/src/wave/wave-proof-gate.ts:39-51` |
+| [`ProofGate`](#interface-ProofGate) | type | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-proof-gate.ts:16` |
 
 <a id="interface-proofGate"></a>
 
-**`proofGate`** · `packages/agent-factory/src/wave/wave-proof-gate.ts:23-32` · function · ×3 files · ×3 uses
+**`proofGate`** · `packages/agent-factory/src/wave/wave-proof-gate.ts:24-33` · function · ×3 files · ×3 uses
 
 ```ts
 export async function proofGate(fold: Pick<WaveFold, "proof" | "target">): Promise<ProofGate>
@@ -66,7 +67,7 @@ Whether the wave's tasks may start: its gate proof (none, passed or flaky) passe
 
 <a id="interface-isWaveMerge"></a>
 
-**`isWaveMerge`** · `packages/agent-factory/src/wave/wave-proof-gate.ts:18-20` · function · ×2 files · ×2 uses
+**`isWaveMerge`** · `packages/agent-factory/src/wave/wave-proof-gate.ts:19-21` · function · ×2 files · ×2 uses
 
 ```ts
 export async function isWaveMerge(repo: string, commit: string): Promise<boolean>
@@ -76,10 +77,10 @@ Whether a wave's merge, however old, produced `commit`: its gates ran on that tr
 
 <a id="interface-reproveWave"></a>
 
-**`reproveWave`** · `packages/agent-factory/src/wave/wave-proof-gate.ts:38-50` · function · ×1 files · ×1 uses
+**`reproveWave`** · `packages/agent-factory/src/wave/wave-proof-gate.ts:39-51` · function · ×1 files · ×1 uses
 
 ```ts
-export async function reproveWave(fold: WaveFold, env: RunnerEnv): Promise<NewWaveEvent | null>
+export async function reproveWave(fold: WaveFold, env: RunnerEnv, isPlanLanding: LandedCommits["isPlanLanding"]): Promise<NewWaveEvent | null>
 ```
 
 `waves.retry` on a wave whose gate proof failed or was interrupted: its still empty branch moves to the target's
@@ -87,7 +88,7 @@ tip, which is proven again (`proveCentral`). Resolves with the `proof` event for
 
 <a id="interface-ProofGate"></a>
 
-**`ProofGate`** · `packages/agent-factory/src/wave/wave-proof-gate.ts:15` · type · ×0 files · ×0 uses
+**`ProofGate`** · `packages/agent-factory/src/wave/wave-proof-gate.ts:16` · type · ×0 files · ×0 uses
 
 ```ts
 export type ProofGate

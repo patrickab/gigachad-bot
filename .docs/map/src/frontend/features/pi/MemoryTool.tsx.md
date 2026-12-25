@@ -6,7 +6,8 @@ Agents keep notes about their work through memory tools. This file replaces the 
 
 Consumes:
 - The memory domain helper that turns a call's name and arguments into a summary and operation lines
-- The activity row and result disclosure of the factory tool's renderer
+- The row frame shared by all tool rows
+- The result disclosure and details box of the factory tool's renderer
 
 Provides:
 - The transcript rendering of the tools `list_memories`, `read_memories` and `apply_memory_ops`, under their plain names and as tools of an MCP server named `memory`
@@ -28,6 +29,8 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/features/conversation/tools/RowFigures.tsx`](../conversation/tools/RowFigures.tsx.md)
+- [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](../conversation/tools/ToolRowFrame.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](FactoryTool.tsx.md)
 - [`src/frontend/features/pi/renderers.ts`](renderers.ts.md)
 - [`src/frontend/lib/domain/memoryTool.ts`](../../lib/domain/memoryTool.ts.md)
@@ -41,11 +44,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryOpLines`](#interface-MemoryOpLines) | function | ×0 | ×0 | An `apply_memory_ops` call's ops, one line each: marker, id or path, text. | `src/frontend/features/pi/MemoryTool.tsx:10-22` |
+| [`MemoryOpLines`](#interface-MemoryOpLines) | function | ×0 | ×0 | An `apply_memory_ops` call's ops, one line each: marker, id or path, text. | `src/frontend/features/pi/MemoryTool.tsx:14-26` |
 
 <a id="interface-MemoryOpLines"></a>
 
-**`MemoryOpLines`** · `src/frontend/features/pi/MemoryTool.tsx:10-22` · function · ×0 files · ×0 uses
+**`MemoryOpLines`** · `src/frontend/features/pi/MemoryTool.tsx:14-26` · function · ×0 files · ×0 uses
 
 ```tsx
 export function MemoryOpLines({ ops }: { ops: MemoryOpLine[] })

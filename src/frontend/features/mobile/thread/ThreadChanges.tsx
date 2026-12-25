@@ -2,12 +2,11 @@
 // `ThreadWorkspaceControls`), its preview and its diff with review comments, which go to the thread's agent.
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useState } from "react"
 import { GitBranch, Eye, RefreshCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { parseBranchDiff, type BranchDiffFile } from "@/features/editor/diff/branchPatch"
-import { useReviewSession } from "@/features/editor/diff/useReviewSession"
+import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { ACTION_LABELS, ACTION_REQUESTS, LANDING_FAILURES, offeredActions, workspaceStatus, type WorkspaceAction } from "@/features/pi/ThreadWorkspaceControls"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { readThreadWorkspaceDiff, sendToThread, threadWorkspaceResource } from "@/lib/client"
@@ -15,23 +14,6 @@ import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { cn, describeError } from "@/lib/utils"
 import { DiffView } from "../review/DiffView"
 import { BottomSheet, EmptyNote, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from "../ui"
-
-const NO_FILES: BranchDiffFile[] = []
-
-/** The workspace's changes, read again when `revision` changes; the shown files stay until the new ones arrive. */
-function useWorkspaceFiles(threadId: string, revision: string): { files: BranchDiffFile[] | undefined; error: string | null } {
-  const [files, setFiles] = useState<BranchDiffFile[]>()
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    let isCurrent = true
-    readThreadWorkspaceDiff(threadId).then(
-      (diff) => { if (isCurrent) { setFiles((shown) => parseBranchDiff(diff, shown)); setError(null) } },
-      (reason: unknown) => { if (isCurrent) { setFiles((shown) => shown ?? NO_FILES); setError(describeError(reason)) } },
-    )
-    return () => { isCurrent = false }
-  }, [threadId, revision])
-  return { files, error }
-}
 
 function WorkspaceCard({ threadId, workspace, onRefresh, onPreview }: { threadId: string; workspace: ThreadWorkspace; onRefresh: () => void; onPreview: (() => void) | null }) {
   const [pending, setPending] = useState<WorkspaceAction | null>(null)
@@ -87,13 +69,12 @@ function WorkspaceCard({ threadId, workspace, onRefresh, onPreview }: { threadId
 function WorkspaceChanges({ threadId, workspace, onPreview, isRunning }: { threadId: string; workspace: ThreadWorkspace; onPreview: (() => void) | null; isRunning: boolean }) {
   const [reads, setReads] = useState(0)
   // A turn that ended changed the files
-  const { files, error } = useWorkspaceFiles(threadId, `${reads}|${isRunning}|${workspace.state}`)
-  const shownFiles = files ?? NO_FILES
-  const patches = useMemo(() => Object.fromEntries(shownFiles.map((file) => [file.path, file.patch])), [shownFiles])
-  const review = useReviewSession(`workspace-diff:${threadId}`, {
+  const readDiff = useCallback(() => readThreadWorkspaceDiff(threadId), [threadId])
+  const { files, error } = useBranchDiff(readDiff, `${reads}|${isRunning}|${workspace.state}`, true)
+  const review = useBranchReview(`workspace-diff:${threadId}`, files, {
     canSend: true,
     send: (text) => sendToThread(threadId, text, [], isRunning ? "steer" : "prompt"),
-  }, shownFiles, patches)
+  })
   return (
     <>
       <WorkspaceCard threadId={threadId} workspace={workspace} onPreview={onPreview} onRefresh={() => setReads((count) => count + 1)} />

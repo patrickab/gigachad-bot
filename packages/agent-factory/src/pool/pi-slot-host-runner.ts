@@ -109,6 +109,7 @@ function handlePi(record: PiEvent): void {
     if (record.success !== true) run.failure = String(record.error ?? "pi refused the prompt");
     else if (data?.disposition === "started") run.isRunning = true;
   }
+  measurement?.observe(record);
   if (record.type === "agent_start") run.isRunning = true;
   if (record.type === "agent_end") measurement?.read();
   if (record.type === "agent_settled") {
@@ -160,7 +161,7 @@ async function applyAssignment(assignment: Assignment): Promise<void> {
 
 async function handleCaller(own: Connection, line: CallerLine): Promise<void> {
   if (line.type === "assign") {
-    measurement = measureAgent(line.assignment.session.id);
+    measurement = measureAgent(line.assignment.session.id, undefined, line.launchedAtMs);
     await applyAssignment(line.assignment);
     own.send({ type: "accepted" });
     run.handled = 1;

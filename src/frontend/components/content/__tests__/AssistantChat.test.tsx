@@ -1,8 +1,8 @@
 // The assistant chat's replies: formatted while they arrive, finished text and actions at the end, a failure named.
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { SSEEvent } from "@/lib/client"
-import { AssistantChat, useAssistantChat } from "../AssistantChat"
+import { AssistantChat, useAssistantChat, useOneShotStream } from "../AssistantChat"
 
 const { createChatStream } = vi.hoisted(() => ({ createChatStream: vi.fn() }))
 vi.mock("@/lib/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/client")>()), createChatStream }))
@@ -11,14 +11,16 @@ vi.mock("@/lib/client", async (importOriginal) => ({ ...(await importOriginal<ty
 function fakeReply() {
   let controller!: ReadableStreamDefaultController<SSEEvent>
   const events = new ReadableStream<SSEEvent>({ start: (started) => { controller = started } })
-  createChatStream.mockReturnValueOnce(Object.assign(events, { abort: () => {} }))
+  // A browser's abort is an `Error`, jsdom's DOMException is not
+  const abort = () => controller.error(Object.assign(new Error("Aborted"), { name: "AbortError" }))
+  createChatStream.mockReturnValueOnce(Object.assign(events, { abort }))
   return {
+    abort,
     token: (data: string) => controller.enqueue({ event: "token", data }),
     done: () => controller.enqueue({ event: "done", data: "" }),
     errorEvent: (message: string) => controller.enqueue({ event: "error", data: message }),
     close: () => controller.close(),
     fail: (message: string) => controller.error(new Error(message)),
-    abort: () => controller.error(new DOMException("Aborted", "AbortError")),
   }
 }
 
@@ -72,7 +74,7 @@ type FakeReply = ReturnType<typeof fakeReply>
 const FAILURES: { failure: string; fail: (reply: FakeReply) => void; shown: string }[] = [
   { failure: "an error event", fail: (reply) => reply.errorEvent("model gone"), shown: "model gone" },
   { failure: "a dropped connection", fail: (reply) => reply.fail("model gone"), shown: "model gone" },
-  { failure: "a stream closed early", fail: (reply) => reply.close(), shown: "Error:" },
+  { failure: "a stream closed early", fail: (reply) => reply.close(), shown: "The connection ended before the reply was complete" },
 ]
 const FAILED_REPLIES = FAILURES.flatMap((failure) => [
   { ...failure, moment: "at once", arrived: "" },
@@ -102,9 +104,23 @@ it("shows no error for a reply the user stopped", async () => {
   const reply = fakeReply()
   ask()
   await act(async () => reply.token("half an answer"))
-  await act(async () => reply.abort())
-  await screen.findByRole("button", { name: "Apply" })
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stop generating" })))
+  fireEvent.click(await screen.findByRole("button", { name: "Apply" }))
+  expect(apply).toHaveBeenCalledWith("half an answer")
   expect(container.textContent).not.toContain("Error:")
+})
+
+it.each([
+  { appendErrors: true, text: "half\n\n**Error:** model gone", error: null },
+  { appendErrors: false, text: "half", error: "model gone" },
+])("puts a one-shot reply's error into its text only with appendErrors ($appendErrors)", async ({ appendErrors, text, error }) => {
+  const { result } = renderHook(() => useOneShotStream("model", { appendErrors }))
+  const reply = fakeReply()
+  act(() => { void result.current.ask("question", "system") })
+  await act(async () => reply.token("half"))
+  await act(async () => reply.errorEvent("model gone"))
+  await waitFor(() => expect(result.current.isStreaming).toBe(false))
+  expect(result.current).toMatchObject({ text, error })
 })
 
 it("keeps a model's reasoning out of the shown reply, of its actions and of the next request", async () => {

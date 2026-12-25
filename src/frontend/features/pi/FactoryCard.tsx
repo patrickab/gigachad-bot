@@ -1,10 +1,14 @@
+// Draws a factory card (contract `cards`), the collapsible event of the agent factory about a task, wave or plan, as parsed by
+// ./factoryCard.
+// - A card's `cost` is in cents, a specification's in dollars
+// - The specification list aligns by CSS subgrid through every wrapper: an element added between list and cells breaks it
 "use client"
 
 import type { ReactNode } from "react"
 import { Factory } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Disclosure } from "@/components/ui/Disclosure"
-import { formatCost, formatDuration } from "./subagents"
+import { compactStateLabel, formatCost, formatDuration } from "@/lib/domain/factory"
 import { SEVERITIES, cardBody, splitConventionalTitle, cardPoints, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardChange, type FactoryCardFinding, type FactoryCardRow, type FactoryCardSection, type FactoryCardSpecification, type FactoryCardTask, type FindingSeverity } from "./factoryCard"
 
 interface FactoryCardProps {
@@ -22,7 +26,7 @@ const countLabel = (severity: FindingSeverity, count: number) => `${count} ${sev
 function meta(card: Card): string {
   return [
     card.tag,
-    card.state,
+    card.state && (card.kind === "task" ? compactStateLabel(card.state) : card.state),
     card.progress && `${card.progress.done}/${card.progress.total}`,
     card.cost !== undefined && formatCost(card.cost / 100),
     card.time !== undefined && formatDuration(card.time),
@@ -159,7 +163,7 @@ function TaskList({ tasks }: { tasks: FactoryCardTask[] }) {
           <span className="text-ink-faint">{task.key}</span>
           <span className="font-mono text-ink-faint">{task.commit?.sha ?? ""}</span>
           <ConventionalTitleCells title={task.commit?.subject ?? task.title} />
-          <span className="text-ink-faint">{task.state === DONE_STATE ? "" : task.state}</span>
+          <span className="text-ink-faint">{task.state === DONE_STATE ? "" : compactStateLabel(task.state)}</span>
         </li>
       ))}
     </ul>

@@ -1,7 +1,7 @@
 // The changed files of a diff as a tree with status, line counts and note counts, and their totals.
 // - Building the tree costs time per changed file, so it is memoized: callers keep `files`, `onSelect` and `notesByPath`
 //   stable across renders, else every arriving patch renders it again
-// - Used by DiffViewer and BranchDiff, drawn by the shared FileTree
+// - Used by DiffSurface, drawn by the shared FileTree
 import { memo } from "react"
 import { MessageSquare } from "lucide-react"
 import { FileTree, type FileTreeItem } from "@/components/ui/file-tree/FileTree"

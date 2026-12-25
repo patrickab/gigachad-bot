@@ -4,9 +4,9 @@
  *
  * - `scrub`: never a path, a home or a full uuid in an agent's text. A home directory becomes `~`, any other absolute
  *   path `<path>` (`withoutPaths`, also the rule of a wave's stage details), a uuid its short id. A path the caller
- *   keeps stays whole, its uuids too: the agent opens it as written
- * - `agentError`: an error as one line with the way out (`factoryToolError`: a thrown one). An action no role is offered
- *   in its `factory` tool is named as a shell command: the tool answers it with unknown
+ *   keeps stays whole, its uuids too: the agent opens it as written. `scrubAround` does so for single files of a text
+ * - `agentError`: an error as one line with the way out (`factoryToolError`: a thrown one). Its actions are named as
+ *   shell commands: the `factory` tool of some roles, or of all, answers them with unknown
  */
 import { errorText, FactoryError, withoutPaths } from "../base/util.ts";
 
@@ -26,6 +26,16 @@ export function scrub(text: string, keepPaths = false): string {
   return withoutPaths(homeless).replace(UUID, "$1");
 }
 
+/** `scrub`, keeping the path of each of `files` (a path, maybe with words around it) as `keepPaths` does. */
+export function scrubAround(text: string, files: readonly string[]): string {
+  if (files.length === 0) return scrub(text);
+  const [file, ...otherFiles] = files;
+  return text
+    .split(file)
+    .map((between) => scrubAround(between, otherFiles))
+    .join(scrub(file, true));
+}
+
 // ---- errors ----
 
 function wayOut(error: { code: string; message: string; detail?: { force?: boolean } }): string {
@@ -37,13 +47,13 @@ function wayOut(error: { code: string; message: string; detail?: { force?: boole
       if (/registered|git repository|repositor/.test(message)) return "`factory repos.list` in a shell";
       if (/branch/.test(message)) return "`factory branches.list` in a shell";
       if (/model/.test(message)) return "`factory models.get` in a shell";
-      if (/wave/.test(message)) return "waves.list";
-      return "tasks.list";
+      if (/wave/.test(message)) return "`factory waves.list` in a shell";
+      return "`factory tasks.list` in a shell";
     case "busy":
-      return "try again once it rests (tasks.wait)";
+      return "try again once it rests (`factory tasks.wait` in a shell)";
     case "refused":
       if (error.detail?.force === true) return "the same call with force: true drops it";
-      return /\bwave\b/.test(message) ? "waves.get shows the actions valid now" : "tasks.get shows the actions valid now";
+      return `\`factory ${/\bwave\b/.test(message) ? "waves.get" : "tasks.get"}\` in a shell shows the actions valid now`;
     default:
       return "tell the user: the factory failed";
   }

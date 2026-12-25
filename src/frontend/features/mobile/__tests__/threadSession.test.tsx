@@ -319,7 +319,8 @@ describe("the phone's thread session", () => {
     socket().emit("stopping-held", { type: "turn.started", turn: "t2" })
     const stop = await screen.findByRole("button", { name: "Stop" })
     const { result: followUps } = renderHook(() => useThreadFollowUps("stopping-held"))
-    act(() => followUps.current.hold("Look at this", [{ mimeType: "image/png", data: "AQID" }]))
+    answerSend = () => new Response(JSON.stringify({ detail: { code: "engine_outdated", message: "The engine must be updated first" } }), { status: 503 })
+    await act(() => followUps.current.send("Look at this", [{ mimeType: "image/png", data: "AQID" }], "followUp"))
 
     fireEvent.click(stop)
 

@@ -5,6 +5,7 @@
 import remarkGfm from "remark-gfm"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
+import { mapAroundMath } from "./math"
 
 interface Span { start: number; end: number }
 
@@ -30,7 +31,7 @@ interface SyntaxNode {
 }
 
 const parser = unified().use(remarkParse).use(remarkGfm)
-const MATH = /\$\$[^$]+\$\$|\$(?=\S)(?:\\\$|[^$])*?\S\$(?![\p{L}\p{N}_])/gu
+const CELL_DISPLAY_MATH = /\$\$[^$]+\$\$/
 const LINE_BREAK_TAG = /<br\s*\/?>/gi
 const DELIMITERS: Record<string, string> = { left: ":---", center: ":---:", right: "---:" }
 
@@ -64,20 +65,10 @@ export function sourceTables(source: string): SourceTable[] {
   return hasHtmlTable ? [] : tables
 }
 
-/** Apply `text` to the parts of `value` outside math and `math` to the formulas. */
-function mapAroundMath(value: string, text: (part: string) => string, math: (part: string) => string): string {
-  let result = ""
-  let end = 0
-  for (const match of value.matchAll(MATH)) {
-    result += text(value.slice(end, match.index)) + math(match[0])
-    end = match.index + match[0].length
-  }
-  return result + text(value.slice(end))
-}
-
 /** A cell's source as it is edited: plain pipes, real line breaks. */
 export function cellToText(cell: string): string {
-  return mapAroundMath(cell, (part) => part.replace(/\\\|/g, "|").replace(LINE_BREAK_TAG, "\n"), (part) => part)
+  const unescapeText = (part: string) => part.replace(/\\\|/g, "|").replace(LINE_BREAK_TAG, "\n")
+  return mapAroundMath(cell, CELL_DISPLAY_MATH, unescapeText, (formula) => formula)
 }
 
 /** Edited text as a cell's source, which holds no bare pipe and no line break. */
@@ -86,6 +77,7 @@ export function textToCell(text: string): string {
     part.replace(/(\\*)\|/g, (match, slashes: string) => slashes.length % 2 === 1 ? match : slashes + replacement)
   return mapAroundMath(
     text.trim().replace(/\r\n?/g, "\n"),
+    CELL_DISPLAY_MATH,
     (part) => escapePipe("\\|")(part).replace(/\n/g, "<br>"),
     (part) => escapePipe("\\vert ")(part).replace(/\n/g, " "),
   )

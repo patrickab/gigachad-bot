@@ -3,8 +3,7 @@
 "use client"
 
 import { Bot } from "lucide-react"
-import { formatDuration } from "@/features/conversation/tools/format"
-import type { FactoryWave, FactoryWaveReview } from "@/lib/domain/factory"
+import { formatDuration, type FactoryWave, type FactoryWaveReview } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
 import { KIND_CLASS, METER_CLASS, OUTPUT_CLASS, ReviewStep, reviewFailure, ROW_CLASS, SUMMARY_CLASS, Verdict, type ShownReview } from "./ReviewStep"
 import { ICON_BUTTON_CLASS } from "./styles"

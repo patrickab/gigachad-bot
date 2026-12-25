@@ -1,11 +1,16 @@
+// Owns the canvas's pointer tool and the rubber band dragged with it, for the editor and the ink surface.
+// - Pointer handlers ask `isBanding` (a ref): the `band` state only follows on the next render
+// - A finished or cancelled band returns the tool to drawing
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Poly } from "@/features/editor/canvas/selection/canvasSelection"
-import type { CanvasTool } from "@/features/editor/canvas/CanvasToolbar"
 
 const PEN_HOLD_MS = 400 // press-and-hold the pen button to activate selection mode
 const PEN_DOUBLE_CLICK_MS = 350 // double-click the pen button to activate screenshot mode
+
+/** The pointer tool: `draw` is the default; select (lasso) and screenshot are modal and exclusive. */
+export type CanvasTool = "draw" | "select" | "screenshot"
 
 /** A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. */
 export type Band = { tool: Exclude<CanvasTool, "draw">; points: Poly }

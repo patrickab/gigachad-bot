@@ -37,14 +37,16 @@ Facts:
 
 - [`src/frontend/components/content/PdfViewer.tsx`](../../../components/content/PdfViewer.tsx.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../../../components/ui/IconButton.tsx.md)
+- [`src/frontend/components/ui/ToolbarButtons.tsx`](../../../components/ui/ToolbarButtons.tsx.md)
+- [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
-- [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](../canvas/CanvasToolbar.tsx.md)
+- [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](../canvas/ink/InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](../canvas/ink/canvasInk.ts.md)
 - [`src/frontend/features/editor/canvas/useCanvasHistory.ts`](../canvas/useCanvasHistory.ts.md)
 - [`src/frontend/features/editor/canvas/useCollaborativeCanvas.ts`](../canvas/useCollaborativeCanvas.ts.md)
 - [`src/frontend/features/editor/pdf/annotatedPdfExport.ts`](annotatedPdfExport.ts.md)
+- [`src/frontend/features/editor/pdf/pdfInk.css`](pdfInk.css.md)
 - [`src/frontend/features/editor/pdf/pdfInk.ts`](pdfInk.ts.md)
-- [`src/frontend/features/navigation/TopBarSlots.tsx`](../../navigation/TopBarSlots.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)
 - [`src/frontend/hooks/useUndoRedoKeys.ts`](../../../hooks/useUndoRedoKeys.ts.md)
@@ -62,11 +64,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AnnotatedPdfViewer`](#interface-AnnotatedPdfViewer) | function | ×0 | ×0 | PDF viewer with ink and highlighter annotations, shared by every copy of the same PDF. Falls back to the plain viewer… | `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:43-56` |
+| [`AnnotatedPdfViewer`](#interface-AnnotatedPdfViewer) | function | ×0 | ×0 | PDF viewer with ink and highlighter annotations, shared by every copy of the same PDF. Falls back to the plain viewer… | `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:45-58` |
 
 <a id="interface-AnnotatedPdfViewer"></a>
 
-**`AnnotatedPdfViewer`** · `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:43-56` · function · ×0 files · ×0 uses
+**`AnnotatedPdfViewer`** · `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:45-58` · function · ×0 files · ×0 uses
 
 ```tsx
 export function AnnotatedPdfViewer({ path, pen, clipToPages = false, ...viewerProps }: AnnotatedPdfViewerProps)

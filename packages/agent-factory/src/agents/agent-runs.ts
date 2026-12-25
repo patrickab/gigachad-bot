@@ -4,10 +4,11 @@
  * - Written only by the two launch points before `startAgent`: `runTaskCommand` (`runner.ts`) and `runRoleChildOnce`
  *   (`role-child.ts`); a rerun or follow-up in the same session appends another record
  * - `handleRecords` is the one lookup of an agent by its handle (or a unique id prefix of it)
- * - `sessionFile` is the one finder of a session's file, for launchers and readers alike
+ * - `sessionFile` is the one finder of a session's file and `sessionEntries` its one reader, for launchers and readers alike
  * - `sessionThreads`, `sessionThread` and `recordSessionThread` are the one reader and writer of `<dir>/thread.json`:
  *   factory session id -> the engine session ids of its engine threads, oldest first, for read-only roles and coders alike;
  *   a one-run role's session gains a thread per run, a coder's keeps one
+ * - A write reads and replaces the file under `thread.json.lock`: sessions of one dir record from several processes
  * - Light on purpose: the runner, the reviewer child, the pi-slot host and the scripts load it; no views, waves or scouts
  */
 import { appendFile, mkdir, readdir, readFile } from "node:fs/promises";
@@ -15,8 +16,9 @@ import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import type { AgentRole } from "./agent-roles.ts";
 import type { AgentSession } from "./agent-contexts.ts";
+import { withLock } from "../base/lock.ts";
 import { factoryHome } from "../base/settings.ts";
-import { FactoryError, ifMissing, readJsonl, writeAtomic } from "../base/util.ts";
+import { FactoryError, ifMissing, jsonLines, readJsonl, writeAtomic } from "../base/util.ts";
 
 /** `id`: the task's, the wave's, the session's, the plan's store or the workspace's (null for a caller without one: the CLI). */
 export type AgentCaller = { kind: "task" | "wave" | "plan" | "session" | "workspace"; id: string | null };
@@ -81,6 +83,18 @@ export async function sessionFile(session: AgentSession): Promise<string | null>
   return name === undefined ? null : join(session.dir, name);
 }
 
+/**
+ * The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line
+ * is skipped. With `customType` a line is parsed only if it holds the type's name: most of a session is tool output, and
+ * every state read would parse all of it.
+ */
+export async function sessionEntries(path: string | null, customType?: string): Promise<Record<string, unknown>[]> {
+  const text = path === null ? "" : await ifMissing(readFile(path, "utf8"), "");
+  if (customType === undefined) return jsonLines(text);
+  const lines = text.split("\n").filter((line) => line.includes(`"${customType}"`));
+  return jsonLines(lines.join("\n")).filter((entry) => entry.type === "custom" && entry.customType === customType);
+}
+
 /** Per session dir: factory session id -> engine session ids of its threads, oldest first. */
 const THREADS_FILE = "thread.json";
 
@@ -100,8 +114,11 @@ export async function sessionThread(session: AgentSession): Promise<SessionId | 
 
 /** Appends `thread` to the session's threads unless it is already the last; null drops its entry. */
 export async function recordSessionThread(session: AgentSession, thread: SessionId | null): Promise<void> {
-  const { [session.id]: earlier = [], ...others } = await readThreads(session.dir);
-  if (thread !== null && earlier.at(-1) === thread) return;
-  const threads = thread === null ? others : { ...others, [session.id]: [...earlier, thread] };
-  await writeAtomic(join(session.dir, THREADS_FILE), JSON.stringify(threads));
+  const path = join(session.dir, THREADS_FILE);
+  await withLock(`${path}.lock`, `${path} is being written`, Infinity, async () => {
+    const { [session.id]: earlier = [], ...others } = await readThreads(session.dir);
+    if (thread !== null && earlier.at(-1) === thread) return;
+    const threads = thread === null ? others : { ...others, [session.id]: [...earlier, thread] };
+    await writeAtomic(path, JSON.stringify(threads));
+  });
 }

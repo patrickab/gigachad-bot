@@ -217,6 +217,8 @@ function describeEvent(event: EngineEvent): string {
       return `${prefix} ${event.activity?.kind ?? "none"}`;
     case "tool.output":
       return `${prefix} ${event.callId} ${event.output ?? "none"}`;
+    case "model.request":
+      return `${prefix} ${event.request.turn} ${event.request.outcome}`;
     default:
       return assertNever(event);
   }

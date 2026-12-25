@@ -18,7 +18,7 @@ beforeEach(() => {
 async function runCommitter(): Promise<CommitWriterRun | null> {
   const request = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: TASK, child: false, cancelled: () => false };
   const diff = { paths: ["a.txt"], patch: "diff --git a/a.txt b/a.txt\n+a\n" };
-  return withRoleSlot(request, (slot) => writeCommitMessage({ slot, dir: join(caseDir, "committer"), caller: TASK, diff, fallbackTitle: "Fix the cart", settings: resolveSettings([]), log: () => {}, cancelled: () => false }));
+  return withRoleSlot(request, (slot) => writeCommitMessage({ slot, dir: join(caseDir, "committer"), caller: TASK, waveWay: null, diff, fallbackTitle: "Fix the cart", settings: resolveSettings([]), log: () => {}, cancelled: () => false }));
 }
 
 test(

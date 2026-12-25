@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { callAction } from "../core.ts";
 import { caseDir, failure, fakeRecord, git, runnerHolding, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { taskLockPath, writeTask } from "../task/tasks.ts";
-import type { Promotion, ReleaseStatus } from "./release-promotion.ts";
+import type { Promotion, ReleaseStatus } from "../answers.ts";
 
 useCoreFixture();
 
@@ -76,6 +76,22 @@ test("promote is refused while a task runs", async () => {
     writeFileSync(join(caseDir, "runner-end"), "");
     await runner.exited;
   }
+});
+
+test("release.status is behind after a commit that changes only a workspace package the factory depends on", async () => {
+  const repo = join(caseDir, "monorepo");
+  mkdirSync(repo);
+  git(repo, "init", "--quiet", "-b", "master");
+  const factory = { name: "agent-factory", dependencies: { queue: "workspace:*" } };
+  const files = {
+    "package.json": JSON.stringify({ name: "mono", workspaces: ["packages/*"] }),
+    "packages/agent-factory/package.json": JSON.stringify(factory),
+    "packages/agent-factory/src/release.ts": "",
+    "packages/queue/package.json": JSON.stringify({ name: "queue" }),
+  };
+  makeCurrent(commit(repo, files, "init"));
+  commit(repo, { "packages/queue/index.ts": "export {};\n" }, "fix: the queue");
+  expect(await status(repo)).toMatchObject({ behind: true, ahead: 1, commits: ["fix: the queue"] });
 });
 
 test("a promotion runs in the background, a second one is refused, and master's head becomes current", async () => {

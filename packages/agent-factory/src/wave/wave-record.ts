@@ -8,7 +8,8 @@
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
 import { RULES, type CentralBranch } from "../central/central.ts";
-import { gateStepPassed, type GateStep } from "../task/gates.ts";
+import { gateStepPassed } from "../task/gates.ts";
+import type { GateStep } from "../answers.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
 import type { ContractChange } from "./contracts.ts";
 import type { FactoryCard } from "../base/card.ts";
@@ -91,9 +92,9 @@ export const DEFAULT_THINKING: ThinkingLevel = "medium";
  * One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round
  * judged, `tree` the task worktree's tree it judged on `base` (the next review's diff starts there while the base stays),
  * `contracts` the hash of the contracts' text in its prompt (null: none), `change` the patch id of `tree` against
- * `base`: a later round with the same change takes an approval over unreviewed.
+ * `base`: a later round with the same change takes an approval over unreviewed. `error`: why a failed run failed.
  */
-export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null };
+export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null; error?: string };
 /** A passed `round` of a task without a review of its own: `tree` on `base` goes on to its merge as it is, and tasks stack on it. */
 export type WaveTaskPass = { at: string; key: string; taskId: string; round: number; tree: string; base: string };
 /**

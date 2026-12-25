@@ -9,6 +9,7 @@
 - `factory/gates.sh [lint|types|python|frontend|genai-host|packages|openapi|c4]` is the one pipeline: local runs, factory gates (`factory.yaml`) and before a redeploy. Exit 75 means a broken environment, not a failed test.
 - Before you call work done: `factory/gates.sh --changed --fix lint types` (repairs what ruff and eslint can, in the changed files), then only the tests of what you changed. Leave `factory/gates.sh --affected` to the merge, which runs it by itself; the full run comes after it (`.docs/agent-factory.md`, "Checks").
 - A backend change that alters the API schema needs `npm --prefix src/frontend run openapi:generate`: the `openapi` step fails while `src/frontend/lib/client/generated/openapi.ts` lags behind. The pre-commit hook `.githooks/pre-commit` refuses such a commit; `run.sh` activates it, by hand: `git config core.hooksPath .githooks`.
+- A change of what `packages/agent-factory` publishes (answer types, sample answers, actions) needs `scripts/sync-factory-answers.sh`: the `openapi` step fails while a copy in `src/frontend/lib/factory-answers/` lags behind.
 - One test: `factory/gates.sh tests/test_x.py::test_name` (a pytest node id, or a test file under `tests/`, `src/frontend/`, `genai-host/`, `packages/` or `src/c4/`), same hermetic run and throwaway database. One script of a package: `factory/gates.sh packages/harness-bridge:types`.
 - A `skipped:` line below a step names the tests that did not run and why: they prove nothing.
 - A failed run ends with a `rerun: factory/gates.sh ...` line per failed step: run it as printed to repeat only what failed.
@@ -22,6 +23,7 @@
 
 - The code of the agent factory, harness-bridge, memory-store and repo-map (`packages/memory-store/ts/repo_map`) lives only in `packages/`. Their former repositories are archived: never clone or edit them.
 - `packages/completion-bridge` runs genai-host's chat completions, model catalogue and provider quota, with one adapter for Pi and one for OMP; genai-host keeps only the HTTP routes. Read its README before changing either side.
+- `packages/merge-queue` owns how merges into one branch take turns, share check runs and move it; what the checks are and what lands stay with its caller. Read its README before changing either side.
 - The root `package.json` is a bun workspace of `genai-host` and `packages/*`: one `bun.lock` and one `node_modules` at the root (`bun install` there). A package under `packages/` keeps its own README, types and tests; genai-host imports it as `workspace:*`.
 - `packages/machine-settings` is the home of every value that differs per machine: its README describes the one optional file, `scripts/machine-settings.sh` prints the effective settings. Never repeat a default or read the file elsewhere.
 - Two TypeScripts, on purpose: type checks run 7 as `node_modules/typescript-7/bin/tsc`; `typescript` stays 5.9 for `next build` and for ESLint, `openapi-typescript` and tests that need the compiler API 7 lacks. Never call plain `tsc`: which version it is depends on the install order.
@@ -45,6 +47,7 @@
 | `.docs/remote-inference.md` | Remote OCR and Ollama: SSH tunnels, environment |
 | `.docs/desktop.md` | The Linux desktop app (`src/desktop/`, Tauri): build, run, hand checks, WebKitGTK issues |
 | `.docs/agent-factory.md` | Factory tasks, `src/lib/factory*.py`, `src/frontend/features/factory/`, `factory.yaml` |
+| `packages/merge-queue/README.md` | Merging into a branch: the queue per target, batches, the guarded move, state shared with older releases |
 | `.docs/pi-migration.md` | genai-host's completion gateway, lasting Pi decisions, the Pi extensions gigachad relies on |
 | `templates/latex/AGENTS.md` | The LaTeX presentation template sets |
 

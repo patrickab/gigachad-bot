@@ -34,8 +34,10 @@ import {
   type Json,
   type JsonSchema,
   type ModelId,
+  type ModelRequest,
   type Page,
   type PendingMessage,
+  type ResourceUsage,
   type RunHooks,
   type SearchMatch,
   type SessionId,
@@ -65,15 +67,19 @@ import { FORK_METHODS, type ForkInput } from "./service/fork";
 import { IMAGE_METHODS } from "./service/images";
 import { INJECTED_CONTEXT_METHODS } from "./service/injectedContext";
 import { MARK_METHODS, type ArchiveInput, type PinInput } from "./service/marks";
+import { MODEL_REQUEST_METHODS } from "./service/modelRequests";
 import { MODEL_SWITCH_METHODS } from "./service/modelSwitch";
 import { SESSION_METHODS } from "./service/protocol";
 import { RENAME_METHODS, type RenameInput } from "./service/rename";
+import { RESOURCE_USAGE_METHODS } from "./service/resourceUsage";
 import { SEARCH_METHODS, type SearchInput } from "./service/search";
 import { SESSION_DELETION_METHODS, type DeleteSessionInput } from "./service/sessionDeletion";
 import { PI_BARE_CAPABILITIES, type WireHarness } from "./service/sessionMethods";
 import type { CreateSessionInput, ListOptions } from "./service/sessions";
 import { MOVE_SESSION_METHODS, type MoveSessionInput } from "./service/moveSession";
 import { SET_AGENT_METHODS } from "./service/setAgent";
+import { STEP_HOOK_METHODS } from "./service/stepHooks";
+import { TOOL_LIMIT_METHODS } from "./service/toolLimit";
 import { TURN_CONTROL_METHODS, type PendingInput, type SendInput as WireSendInput } from "./service/turnControl";
 import { USAGE_METER_METHODS, type UsageInput } from "./service/usageMeters";
 
@@ -114,9 +120,10 @@ export class PiEngine implements Engine {
 
   createSession(input: CreateSessionInput & { hooks?: RunHooks }): Promise<SessionSummary> {
     const { hooks, ...session } = input;
-    return this.runHooks.createHookedSession(hooks, (toolGate) =>
-      this.connection.call<SessionSummary>(SESSION_METHODS.createSession, { ...session, toolGate }),
-    );
+    return this.runHooks.createHookedSession(hooks, (hookSetup) => {
+      const method = createSessionMethod(session.agent, hookSetup.hasStepHook);
+      return this.connection.call<SessionSummary>(method, { ...session, ...hookSetup });
+    });
   }
 
   attachHooks(id: SessionId, hooks: RunHooks): Promise<void> {
@@ -183,6 +190,14 @@ export class PiEngine implements Engine {
 
   transcript(id: SessionId, opts: { cursor?: Cursor; limit?: number } = {}): Promise<Page<TranscriptItem>> {
     return this.connection.call<Page<TranscriptItem>>(SESSION_METHODS.transcript, { id, ...opts });
+  }
+
+  modelRequests(id: SessionId, opts: { cursor?: Cursor; limit?: number } = {}): Promise<Page<ModelRequest>> {
+    return this.connection.call<Page<ModelRequest>>(MODEL_REQUEST_METHODS.modelRequests, { id, ...opts });
+  }
+
+  resourceUsage(id: SessionId): Promise<ResourceUsage | null> {
+    return this.connection.call<ResourceUsage | null>(RESOURCE_USAGE_METHODS.resourceUsage, { id });
   }
 
   image(id: ImageId): Promise<Uint8Array> {
@@ -261,7 +276,8 @@ export class PiEngine implements Engine {
   }
 
   setAgent(id: SessionId, agent: AgentDefinition): Promise<void> {
-    return this.connection.call<void>(SET_AGENT_METHODS.setAgent, { id, agent });
+    const method = agent.toolLimit === undefined ? SET_AGENT_METHODS.setAgent : TOOL_LIMIT_METHODS.setAgent;
+    return this.connection.call<void>(method, { id, agent });
   }
 
   moveSession(id: SessionId, workspace: string, opts: { readOnly?: boolean } = {}): Promise<SessionSummary> {
@@ -273,6 +289,12 @@ export class PiEngine implements Engine {
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
     return this.connection.call<InjectResult>(INJECTED_CONTEXT_METHODS.injectContext, { id, ...input });
   }
+}
+
+/** A method of its own for what an older service would ignore, so it rejects `outdated` instead. */
+function createSessionMethod(agent: AgentDefinition, hasStepHook: boolean): string {
+  if (hasStepHook) return STEP_HOOK_METHODS.createSession;
+  return agent.toolLimit === undefined ? SESSION_METHODS.createSession : TOOL_LIMIT_METHODS.createSession;
 }
 
 const HANDOFF_REQUEST =

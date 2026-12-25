@@ -6,13 +6,15 @@ The factory computes such a card (contract `cards`) and sends it with its notice
 
 Consumes:
 - A card already parsed and validated by the factory card model, which also splits its body into changes and rows and reads the point counts out of the card's rows
+- The shared cost, duration and task state wordings of the factory domain
 
 Provides:
 - The one rendering of factory cards, with optional title row actions and opening of a finding's file at its line
 - A two-cell layout for commit titles that aligns their conventional prefixes across a list
 
 Invariants:
-- States, progress, cost and time show as the factory computed them; the number of findings per severity is counted here
+- Progress, cost and time are the factory's figures; the number of findings per severity is counted here
+- Task states (of a task card's title and of task lines) show as the shared state words in lower case; other card kinds' states and unknown words show as sent
 - A card with attention tone starts open, every other one closed
 - A card without any body is a plain row that does not expand
 
@@ -30,7 +32,7 @@ Facts:
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/Disclosure.tsx`](../../components/ui/Disclosure.tsx.md)
 - [`src/frontend/features/pi/factoryCard.ts`](factoryCard.ts.md)
-- [`src/frontend/features/pi/subagents.ts`](subagents.ts.md)
+- [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 
 ## Imported by
 
@@ -42,12 +44,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCard`](#interface-FactoryCard) | function | ×2 | ×2 | A factory card (contract `cards`) drawn as the factory computed it: the factory icon, the title (attention in the… | `src/frontend/features/pi/FactoryCard.tsx:227-276` |
-| [`ConventionalTitleCells`](#interface-ConventionalTitleCells) | function | ×1 | ×1 | A title's conventional prefix and text as two grid cells; the caller's grid aligns the prefix over its list. | `src/frontend/features/pi/FactoryCard.tsx:91-99` |
+| [`FactoryCard`](#interface-FactoryCard) | function | ×2 | ×2 | A factory card (contract `cards`) drawn as the factory computed it: the factory icon, the title (attention in the… | `src/frontend/features/pi/FactoryCard.tsx:231-280` |
+| [`ConventionalTitleCells`](#interface-ConventionalTitleCells) | function | ×1 | ×1 | A title's conventional prefix and text as two grid cells; the caller's grid aligns the prefix over its list. | `src/frontend/features/pi/FactoryCard.tsx:95-103` |
 
 <a id="interface-FactoryCard"></a>
 
-**`FactoryCard`** · `src/frontend/features/pi/FactoryCard.tsx:227-276` · function · ×2 files · ×2 uses
+**`FactoryCard`** · `src/frontend/features/pi/FactoryCard.tsx:231-280` · function · ×2 files · ×2 uses
 
 ```tsx
 export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: FactoryCardProps)
@@ -61,7 +63,7 @@ severity and collapsed to counts, open points as a counts line under the title r
 
 <a id="interface-ConventionalTitleCells"></a>
 
-**`ConventionalTitleCells`** · `src/frontend/features/pi/FactoryCard.tsx:91-99` · function · ×1 files · ×1 uses
+**`ConventionalTitleCells`** · `src/frontend/features/pi/FactoryCard.tsx:95-103` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ConventionalTitleCells({ title }: { title: string })

@@ -1,12 +1,12 @@
 // A Pi tab: one agent thread (`ThreadView` in tab layout, data through features/threads), or the new-thread launcher over the engine's
 // harness catalog, or a placeholder for a tab still naming a pre-thread Pi session (`LegacySessionTab`).
 // - The tab's controls render into the tab bar's slots (`PiTopBar`): harness, thinking, model, context use; cost and cached share sit
-//   in the composer's row (`ThreadComposerUsage`), with the subagents' and factory agents' cost in brackets
-// - `ThreadTab` plugs the thread parts (contract thread-tab-parts) into `ThreadView`: shell, held follow-ups, turn actions, /btw,
-//   subagent roster, factory panel and header, findings, browser and preview panels (each with its tab in the file panel), workspace controls, context
+//   in the composer's row (`ThreadComposerUsage`), with the factory agents' cost in brackets
+// - `ThreadTab` plugs the thread parts (contract thread-tab-parts) into `ThreadView`: shell, turn actions, /btw,
+//   factory panel and header, findings, browser and preview panels (each with its tab in the file panel), workspace controls, context
 //   breakdown, search focus. Re-render trap: a streamed delta must re-render
 //   neither the top bar nor the composer, so hooks that read the transcript's items sit in `ThreadTabView` over a memoized
-//   `ThreadView`, or in their own component (roster, cost readout); `ThreadTab` itself reads no items
+//   `ThreadView`, or in their own component (cost readout); `ThreadTab` itself reads no items
 // - A thread a turn action opens (fork, edit before the first turn) and the thread a pre-switch tab's session became replace the tab's view
 // - A folder picked in an empty chat opens the launcher at once, with the chat's draft; the launcher hands it back the same way (`onFolder`)
 // - The first message of a thread the launcher created is kept here across the switch to the thread and sent once it is read
@@ -24,15 +24,15 @@ import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { CommandPicker } from "@/components/ui/CommandPicker"
 import { useLoaded } from "@/hooks/useLoaded"
 import { createThread, fetchThreadBranches, fetchThreadDefaults, type LiveThreadState, type Harness, type ModelRef, type ThreadSummary } from "@/lib/client"
+import { piSessionFolder, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { choiceOnServedHarness, firstNamedModel, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { useThreadSelector } from "@/features/threads/useThread"
-import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { useThreadShell } from "@/features/threads/useThreadShell"
 import type { Attachment, PiView } from "@/lib/domain/types"
-import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
-import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
-import { piDraftKey } from "@/features/chat/composer/useComposerDraft"
+import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
+import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
+import { piDraftKey } from "./composerInput"
 import { HostPicker } from "./HostPicker"
 import { PiWorkspacePicker } from "./PiWorkspacePicker"
 import { LegacySessionTab } from "./LegacySessionTab"
@@ -41,7 +41,6 @@ import { piModelFor, piModelOf } from "./piModels"
 import { PiRepoLabel, PiTopBar, ThreadComposerUsage, type HarnessChoice, type PiCatalogProps, type PiModelControls, type PiTopBarSlots } from "./PiTopBar"
 import { useThreadSearch } from "./searchFocus"
 import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
-import type { SubagentRow } from "./subagents"
 import { threadModelControls, ThreadView, type ThreadHeaderProps, type ThreadViewProps } from "./ThreadView"
 import { useThreadBrowser } from "./useThreadBrowser"
 import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
@@ -49,11 +48,8 @@ import { useThreadFactory, type ThreadFactory } from "./useThreadFactory"
 import { useThreadFindings } from "./useThreadFindings"
 import { useThreadPreview } from "./useThreadPreview"
 import { ThreadWidgets } from "./ThreadWidgets"
-import { useThreadRoster } from "./useThreadRoster"
 import { useThreadSideQuestion } from "./useThreadSideQuestion"
-import { useThreadSubagents } from "./useThreadSubagents"
 import { useThreadTurnActions } from "./useThreadTurnActions"
-import { piSessionFolder, usePiRepositories } from "./usePiSidebar"
 import { useThreadWorkspace } from "./useThreadWorkspace"
 import type { PiCommand } from "./types"
 import { describeError } from "@/lib/utils"
@@ -124,23 +120,6 @@ const NO_NOTICES: Notice[] = []
 const NO_SLOTS: PiTopBarSlots = { thinking: null, model: null, usage: null }
 
 /**
- * What the subagents of `rows` cost, null while none reported a cost.
- *
- * A subagent's cost is kept at its highest seen, so dismissing a finished child or the next run's clearing of the roster does not lower the total.
- */
-function useSubagentsCost(rows: readonly SubagentRow[]): number | null {
-  const [seen, setSeen] = useState<Record<string, number>>({})
-  let highest = seen
-  for (const row of rows) {
-    if ((row.cost ?? 0) > (highest[row.id] ?? 0)) highest = { ...highest, [row.id]: row.cost ?? 0 }
-  }
-  // Adjusted while rendering: a child's cost rose
-  if (highest !== seen) setSeen(highest)
-  const costs = Object.values(highest)
-  return costs.length === 0 ? null : costs.reduce((total, cost) => total + cost, 0)
-}
-
-/**
  * A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a chat has its own.
  *
  * - A tab with a thread shows it (`ThreadTab`); one still naming a Pi session from before agent threads shows `LegacySessionTab`
@@ -191,19 +170,6 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, carrie
 
 const selectCwd = (state: LiveThreadState) => state.summary?.cwd ?? null
 
-/** The thread's subagent roster; its own component, so the transcript's updates re-render the roster only. */
-function ThreadRoster({ threadId }: { threadId: string }) {
-  return useThreadRoster(threadId) ?? null
-}
-
-/** The thread's cost and cached share, with what its subagents and `factoryCost` cost in brackets (none while neither is known). */
-function ThreadUsageReadout({ threadId, factoryCost }: { threadId: string; factoryCost: number | null }) {
-  const subagentsCost = useSubagentsCost(useThreadSubagents(threadId))
-  const knownCosts = [subagentsCost, factoryCost].filter((cost) => cost !== null)
-  const subCost = knownCosts.length === 0 ? null : knownCosts.reduce((total, cost) => total + cost, 0)
-  return <ThreadComposerUsage threadId={threadId} subCost={subCost} />
-}
-
 /** A thread view's header with the factory's active agents, which the top bar's readout counts. */
 function withFactoryHeader(header: ThreadHeaderProps, { activeAgents }: ThreadFactory["header"]): ThreadHeaderProps {
   const activeCount = activeAgents?.length ?? 0
@@ -236,7 +202,6 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
   const cwd = useThreadSelector(threadId, selectCwd)
   useTabWorkingDirectory(cwd ?? undefined)
   const onShell = useThreadShell(threadId)
-  const followUps = useThreadFollowUps(threadId)
   const turnActions = useThreadTurnActions(threadId, openThread)
   const sideQuestion = useThreadSideQuestion(threadId)
   const factory = useThreadFactory(threadId, repo)
@@ -245,7 +210,6 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
   const preview = useThreadPreview(threadId)
   const findings = useThreadFindings(threadId, repo)
   const repositories = usePiRepositories()
-  const composerRoster = useMemo(() => <ThreadRoster threadId={threadId} />, [threadId])
   return (
     <ThreadWidgets threadId={threadId}>
       <ThreadTabView
@@ -255,14 +219,12 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
         layout="tab"
         renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
         composerLeading={(header) => <span className="flex min-w-0 items-center"><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}</span>}
-        composerTrailing={() => <ThreadUsageReadout threadId={threadId} factoryCost={factory.header.cost} />}
+        composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.header.cost} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}
         onShell={onShell}
         onSideQuestion={sideQuestion.onSideQuestion}
-        followUps={followUps}
         turnActions={turnActions}
-        composerRoster={composerRoster}
         aside={<>{factory.aside}{sideQuestion.panel}{browser}{preview}{workspace.panel}{findings}</>}
       />
     </ThreadWidgets>

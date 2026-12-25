@@ -1,7 +1,7 @@
 // A factory agent's floating window, opened by its handle `<role>:<id>` (contract agent-window): first the agent's
 // overview, then on request one of its sessions as a transcript, in the same window.
 // - Overview by role: coder and documenter their task's brief and messages (`taskBrief`, with the task keys j k h l);
-//   orchestrator, reviewer and architect the builders of features/pi/factoryDetail; scout its concern and report
+//   orchestrator, reviewer and architect the builders of ./factoryDetail; scout its concern and report
 // - Session ids: the agent's row `sessionIds`; a task outside a wave has no row, its own `sessionId` stands in;
 //   none: no "Open session"
 // - Trap: a task's repo comes from `tasks.get` (`useTaskRepo`): its wave's siblings and the brief need it
@@ -14,13 +14,13 @@ import type { AgentRow } from "agent-factory/answers"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { orchestratorDetail, planDetail, reviewerDetail, scoutDetail, type FactoryScout } from "@/features/pi/factoryDetail"
 import { callFactory, factoryRead, FACTORY_VIEWS } from "@/lib/client"
 import type { FactoryPlan, FactoryTask, FactoryWave, FactoryWaveDetail, FactoryWaveList } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { errorMessage } from "@/lib/utils"
 import { taskBrief } from "./taskBrief"
 import { TaskSession } from "./TaskSession"
+import { orchestratorDetail, planDetail, reviewerDetail, scoutDetail, type FactoryScout } from "./factoryDetail"
 import { taskRevision } from "./states"
 import { useFactoryTask, useFactoryTasks, useTaskLastMessage, useTaskRepo } from "./useFactoryTasks"
 import { useTaskSession } from "./useTaskSession"

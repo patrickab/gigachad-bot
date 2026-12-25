@@ -5,6 +5,7 @@ import { useState } from "react"
 import { Document, Page } from "react-pdf"
 import { PdfLoadFailure } from "./PdfLoadFailure"
 import { PDF_OPTIONS } from "./pdfjsWorker"
+import "./pdf.css"
 
 /** Every page of a PDF stacked at `width` px, each at its own aspect ratio, without text or annotation layers. `onFirstPageAspect` gets page 1's height / width. */
 export function PdfPages({ url, width, onFirstPageAspect }: { url: string; width: number; onFirstPageAspect?: (ratio: number) => void }) {

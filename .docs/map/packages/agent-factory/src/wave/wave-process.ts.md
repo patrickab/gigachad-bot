@@ -45,7 +45,7 @@ Facts:
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
-- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](../task/prepare-branch.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-kept.ts`](wave-kept.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)

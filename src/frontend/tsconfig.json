@@ -36,6 +36,9 @@
       "@gigachad/chat-ui/*": [
         "./packages/chat-ui/src/*"
       ],
+      "harness-bridge/contract": [
+        "../../packages/harness-bridge/src/contract.ts"
+      ],
       "deepfocus-ambient": [
         "./packages/deepfocus-ambient/src/index.ts"
       ],
@@ -44,6 +47,9 @@
       ],
       "agent-factory/answer-samples": [
         "./lib/factory-answers/answer-samples.ts"
+      ],
+      "agent-factory/detail-text": [
+        "./lib/factory-answers/detail-text.ts"
       ]
     }
   },

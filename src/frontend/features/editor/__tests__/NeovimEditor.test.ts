@@ -162,6 +162,17 @@ describe("useNeovimTerminal frames", () => {
     expect(save).toHaveBeenCalledWith("body", "/p/chapter.tex", "stored body")
   })
 
+  it("copies a yank also without navigator.clipboard", async () => {
+    document.execCommand = vi.fn(() => true)
+    const { socket } = await connect()
+    socket.open()
+
+    socket.receive({ type: "yank", content: "line" })
+
+    expect(document.execCommand).toHaveBeenCalledWith("copy")
+    Reflect.deleteProperty(document, "execCommand")
+  })
+
   it("hands forward_search frames to the forward_search handler", async () => {
     const onForwardSearch = vi.fn()
     const { socket } = await connect({ on: { forward_search: onForwardSearch } })

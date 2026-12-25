@@ -9,39 +9,43 @@
  *   or a new inbox line (`taskNewsStamp`), Pi's answer and the turns and runs (`STATE_EVENTS`), never on streamed content;
  *   every `CHECK_INTERVAL_MS` in case one was missed
  * - Commits the task's work on its branch (`commitRestingWork`) before it releases the lease; when that fails, the slot
- *   keeps the task as its holder and its next lease tries again (`releaseWithUnsavedWork`). Work in a checkout off the
- *   task's branch or in the middle of a rebase or merge is not saved then either: that lease logs it and resets the folder
+ *   keeps the task as its holder and its next lease tries again (`releaseWithUnsavedWork`). A checkout that is not
+ *   ready then either (off the branch, mid rebase or merge) has its work kept under a ref (`saveDeadTaskWork`)
  * - Inbox lines go to Pi as follow-ups; how far it was sent is stored before the send, so no line goes out twice. A line
  *   that came after the run closed is the sender's to deliver (`messageTask`)
  * - Inbox and session reads: `session-inbox.ts`
  * - Every run records its run facts (`recordLaunch`) before the agent starts: its system parts here, the plugin adds
  *   the role part and first message of a start (`ops.ts`); wave and plan from the task record
  * - A wave's task links the wave's cross-repository dependencies into its slot (`waveSlotDependencies`)
- * - With agents on the Pi engine (`agentEngine`) the agent is a thread in the same slot, and this process runs the task flow the
- *   factory plugin runs on Pi (`thread-task.ts`); run facts and records as on Pi
+ * - An agent whose way (`agentWay`) is `thread` is a thread of the Pi engine in the same slot, and this process runs the task flow
+ *   the factory plugin runs on Pi (`thread-task.ts`); run facts and records as on Pi. An unreachable engine fails the run
  * - Imports node built-ins, flat `src/` modules and packages from the checkout's `node_modules`
  */
 import { TASK_ROLES, type TaskRole } from "../answers.ts";
-import { recordAgentLaunch, sessionFile } from "../agents/agent-runs.ts";
+import { recordAgentLaunch, sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { contractCheck } from "../wave/contracts.ts";
 import { compose, factParts } from "../agents/context-launcher.ts";
 import { recordContext } from "../agents/agent-contexts.ts";
 import { acquireSlot, lookPiSlots, type PiSlot } from "../pool/pi-slots.ts";
+import { measureThreadAgent } from "../pool/agent-usage.ts";
 import { isAssistantEnd, recordLaunch, startAgent, type AgentRun, type Assignment, type PiEvent, type SlotWait } from "../pool/pi-slot-host.ts";
 import { agentEngine } from "../base/engine.ts";
+import { agentWay } from "../agents/role-child.ts";
 import { retitleTask, taskWave } from "../pi/task-session.ts";
 import { syncRecords } from "../plan/sync-facts.ts";
 import { CHECK_INTERVAL_MS, LEAVES_REST, NEWS_POLL_MS, runThreadTask, taskNewsStamp } from "./thread-task.ts";
 import { lastSlotDir } from "../base/session-move.ts";
 import { readTask } from "./tasks.ts";
-import { rebuild, isResting, type StartPayload, type StateData } from "./state.ts";
+import { rebuild, isResting, type StartPayload } from "./state.ts";
+import type { StateData } from "../answers.ts";
 import { unlockFile } from "../base/lock.ts";
-import { commitRestingWork, saveDeadTaskWork } from "./merge.ts";
+import { commitRestingWork, saveDeadTaskWork } from "./prepare-branch.ts";
 import { runCommand } from "../base/run.ts";
 import { cacheHitRate, errorText, FactoryError, isRecord, piUsage } from "../base/util.ts";
-import { lastFactoryState, readFactoryStates, readInboxOffset, sessionEntries, TASK_SESSION_ENV, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";
+import { lastFactoryState, readFactoryStates, readInboxOffset, TASK_SESSION_ENV, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";
 import { waveFinal } from "../wave/wave-record.ts";
-import { pokeWave, readWave, waveSlotDependencies } from "../wave/wave-store.ts";
+import { declaredWay, pokeWave, readWave, waveSlotDependencies } from "../wave/wave-store.ts";
+import { noteUndelivered } from "../wave/wave-update.ts";
 import { TASK_ID_VALUE, TASK_WAVE_ENV } from "./launch.ts";
 
 const DIALOG_METHODS = new Set(["select", "confirm", "input", "editor"]);
@@ -159,28 +163,44 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
       const cacheShare = cacheHitRate(piUsage((event.message as { usage?: unknown }).usage));
       firstAnswerRecord = recordContext(contextSession, { type: "first_answer", cacheShare });
     };
-    const engine = await agentEngine((line) => console.error(`runner: ${line}`));
+    const failStart = async (error: unknown) => {
+      console.error(`runner: the agent did not start: ${errorText(error)}`);
+      await launchRecord.exited();
+      return 1;
+    };
+    let engine: Awaited<ReturnType<typeof agentEngine>>;
+    try {
+      const way = await agentWay(contextSession, await declaredWay(record.wave));
+      engine = await agentEngine(way, (line) => console.error(`runner: ${line}`));
+    } catch (error) {
+      return failStart(error);
+    }
     if (engine !== null) {
+      const measurement = measureThreadAgent(sessionId, engine);
       const code = await runThreadTask(
         {
           engine,
+          measurement,
           taskId,
           role,
           session: contextSession,
           slotDir: slot.dir,
           agent: coder,
           systemPrompt: composed.system,
-          systemParts,
           inboxPath,
           wave: () => taskWave(record),
           retitle: (title) => retitleTask(taskId, title),
+          noteUndelivered: (waveId, text) => noteUndelivered(waveId, taskId, text),
           syncRecords,
           contractNotes: () => contractNotes(taskId),
-          onRunEvents: (events) => events.forEach(observeLaunch),
+          onEvent: (event) => {
+            measurement.observe(event);
+            observeLaunch(event);
+          },
           signal: threadStop.signal,
         },
         message,
-      );
+      ).finally(() => measurement.end());
       await firstAnswerRecord;
       await launchRecord.exited();
       return code;
@@ -189,9 +209,7 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
     try {
       agent = await startAgent({ slot, release: async () => {} }, assignment);
     } catch (error) {
-      console.error(`runner: the agent did not start: ${errorText(error)}`);
-      await launchRecord.exited();
-      return 1;
+      return failStart(error);
     }
     run = agent;
     let answered = false;

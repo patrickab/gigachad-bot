@@ -20,13 +20,22 @@ Provides:
 - [`src/frontend/components/ui/SaveAsModal.tsx`](SaveAsModal.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](file-tree/FileTree.tsx.md)
 - [`src/frontend/features/chat/ChatPicker.tsx`](../../features/chat/ChatPicker.tsx.md)
-- [`src/frontend/features/chat/composer/ChatInput.tsx`](../../features/chat/composer/ChatInput.tsx.md)
-- [`src/frontend/features/chat/preview/AttachmentView.tsx`](../../features/chat/preview/AttachmentView.tsx.md)
+- [`src/frontend/features/conversation/composer/ChatInput.tsx`](../../features/conversation/composer/ChatInput.tsx.md)
+- [`src/frontend/features/conversation/preview/AttachmentView.tsx`](../../features/conversation/preview/AttachmentView.tsx.md)
 - [`src/frontend/features/editor/EditorSidebar.tsx`](../../features/editor/EditorSidebar.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureWindow.tsx`](../../features/editor/architecture/ArchitectureWindow.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../../features/editor/canvas/FileCanvasEditor.tsx.md)
+- [`src/frontend/features/editor/diff/DiffSurface.tsx`](../../features/editor/diff/DiffSurface.tsx.md)
 - [`src/frontend/features/editor/diff/DiffViewer.tsx`](../../features/editor/diff/DiffViewer.tsx.md)
+- [`src/frontend/features/factory-panel/BrainstormCards.tsx`](../../features/factory-panel/BrainstormCards.tsx.md)
+- [`src/frontend/features/factory-panel/DecideInbox.tsx`](../../features/factory-panel/DecideInbox.tsx.md)
+- [`src/frontend/features/factory-panel/DecidedForYou.tsx`](../../features/factory-panel/DecidedForYou.tsx.md)
+- [`src/frontend/features/factory-panel/FactoryDocs.tsx`](../../features/factory-panel/FactoryDocs.tsx.md)
+- [`src/frontend/features/factory-panel/FactoryRelease.tsx`](../../features/factory-panel/FactoryRelease.tsx.md)
+- [`src/frontend/features/factory-panel/FactorySidebar.tsx`](../../features/factory-panel/FactorySidebar.tsx.md)
+- [`src/frontend/features/factory-panel/WaveAnalytics.tsx`](../../features/factory-panel/WaveAnalytics.tsx.md)
+- [`src/frontend/features/factory-panel/planGraph/PlanGraphDetails.tsx`](../../features/factory-panel/planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/factory/AgentPanel.tsx`](../../features/factory/AgentPanel.tsx.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
 - [`src/frontend/features/factory/ConfigDraft.tsx`](../../features/factory/ConfigDraft.tsx.md)
@@ -60,21 +69,13 @@ Provides:
 - [`src/frontend/features/navigation/FileMountPicker.tsx`](../../features/navigation/FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/SidebarBody.tsx`](../../features/navigation/SidebarBody.tsx.md)
 - [`src/frontend/features/notebook/NotebookEditor.tsx`](../../features/notebook/NotebookEditor.tsx.md)
-- [`src/frontend/features/pi/BrainstormCards.tsx`](../../features/pi/BrainstormCards.tsx.md)
-- [`src/frontend/features/pi/DecideInbox.tsx`](../../features/pi/DecideInbox.tsx.md)
-- [`src/frontend/features/pi/DecidedForYou.tsx`](../../features/pi/DecidedForYou.tsx.md)
-- [`src/frontend/features/pi/FactoryDocs.tsx`](../../features/pi/FactoryDocs.tsx.md)
-- [`src/frontend/features/pi/FactoryRelease.tsx`](../../features/pi/FactoryRelease.tsx.md)
-- [`src/frontend/features/pi/FactorySidebar.tsx`](../../features/pi/FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/LegacySessionTab.tsx`](../../features/pi/LegacySessionTab.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PreviewBody.tsx`](../../features/pi/PreviewBody.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../../features/pi/SessionInbox.tsx.md)
-- [`src/frontend/features/pi/WaveAnalytics.tsx`](../../features/pi/WaveAnalytics.tsx.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../../features/pi/factoryView.tsx.md)
-- [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](../../features/pi/planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../features/pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../../features/projects/ProjectDashboard.tsx.md)
 - [`src/frontend/features/settings/MachinesWindow.tsx`](../../features/settings/MachinesWindow.tsx.md)
@@ -91,11 +92,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](#interface-ErrorText) | function | ×71 | ×228 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](#interface-ErrorText) | function | ×72 | ×228 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 
 <a id="interface-ErrorText"></a>
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×71 files · ×228 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×72 files · ×228 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })

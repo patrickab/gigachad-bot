@@ -1,8 +1,8 @@
 # `src/frontend/lib/domain/files.ts`
 
-Types of browsed folders, worktrees and git changes, and the check whether a file is new since a folder was listed
+Types of browsed folders, worktrees, git and branch changes, and the check whether a file is new since a listing
 
-A file root is a folder of the host registered for browsing in the app. These types name what the backend answers about such folders. The new-file check tells a view whether a path it learned about is missing from the tree it already holds.
+A file root is a folder of the host registered for browsing in the app. These types name what the backend answers about such folders and about a branch's changes. The new-file check tells a view whether a path it learned about is missing from the tree it already holds.
 
 Consumes:
 - The generated API schema for all wire shapes
@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - The registered path of a root node, also while one of its worktrees is shown
 - Detection of files created after a folder tree was listed
+- The shape of a branch's changes, shared by factory task diffs and thread workspace diffs
 
 Facts:
 - A root node's `path` differs from its `mount` while a worktree is shown: use the mount to address the registered root
@@ -29,9 +30,11 @@ Facts:
 
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/features/chat/useFilePicker.ts`](../../features/chat/useFilePicker.ts.md)
+- [`src/frontend/features/editor/diff/DiffSurface.tsx`](../../features/editor/diff/DiffSurface.tsx.md)
 - [`src/frontend/features/editor/diff/DiffViewer.tsx`](../../features/editor/diff/DiffViewer.tsx.md)
 - [`src/frontend/features/editor/diff/branchPatch.ts`](../../features/editor/diff/branchPatch.ts.md)
 - [`src/frontend/features/editor/diff/diffTree.tsx`](../../features/editor/diff/diffTree.tsx.md)
+- [`src/frontend/features/editor/diff/useBranchDiff.ts`](../../features/editor/diff/useBranchDiff.ts.md)
 - [`src/frontend/features/editor/diff/useDiffScroll.ts`](../../features/editor/diff/useDiffScroll.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](../../features/editor/diff/useReviewSession.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](../../features/editor/diff/useRootDiff.ts.md)
@@ -44,8 +47,10 @@ Facts:
 - [`src/frontend/features/navigation/workspaceTree.ts`](../../features/navigation/workspaceTree.ts.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/repoWiki.ts`](../../features/pi/repoWiki.ts.md)
+- [`src/frontend/lib/client/api/factory.ts`](../client/api/factory.ts.md)
 - [`src/frontend/lib/client/api/fileroots.ts`](../client/api/fileroots.ts.md)
 - [`src/frontend/lib/client/api/git.ts`](../client/api/git.ts.md)
+- [`src/frontend/lib/client/api/threadWorkspace.ts`](../client/api/threadWorkspace.ts.md)
 - [`src/frontend/lib/client/state/resources.ts`](../client/state/resources.ts.md)
 - [`src/frontend/lib/domain/projects.ts`](projects.ts.md)
 
@@ -54,7 +59,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileTreeNode`](#interface-FileTreeNode) | type | ×7 | ×19 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:11` |
-| [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×6 | ×9 |  | `src/frontend/lib/domain/files.ts:51` |
+| [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×7 | ×11 |  | `src/frontend/lib/domain/files.ts:54` |
+| [`BranchChanges`](#interface-BranchChanges) | type | ×4 | ×5 | A branch's changes against where it branched off its target (a factory task's, a thread workspace's). | `src/frontend/lib/domain/files.ts:49` |
 | [`DiffStatus`](#interface-DiffStatus) | type | ×4 | ×7 |  | `src/frontend/lib/domain/files.ts:46` |
 | [`RootFile`](#interface-RootFile) | type | ×3 | ×5 |  | `src/frontend/lib/domain/files.ts:8` |
 | [`mountOf`](#interface-mountOf) | constant | ×3 | ×7 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
@@ -75,11 +81,21 @@ A file-root node; a root node's `mount` is the registered mount, its `path` diff
 
 <a id="interface-RootDiffFiles"></a>
 
-**`RootDiffFiles`** · `src/frontend/lib/domain/files.ts:51` · type · ×6 files · ×9 uses
+**`RootDiffFiles`** · `src/frontend/lib/domain/files.ts:54` · type · ×7 files · ×11 uses
 
 ```ts
 export type RootDiffFiles
 ```
+
+<a id="interface-BranchChanges"></a>
+
+**`BranchChanges`** · `src/frontend/lib/domain/files.ts:49` · type · ×4 files · ×5 uses
+
+```ts
+export type BranchChanges
+```
+
+A branch's changes against where it branched off its target (a factory task's, a thread workspace's).
 
 <a id="interface-DiffStatus"></a>
 

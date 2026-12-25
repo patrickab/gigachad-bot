@@ -63,7 +63,6 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`CommitMessage`](#interface-CommitMessage) | interface | ×5 | ×8 |  | `packages/agent-factory/src/task/commitmsg.ts:27-33` |
 | [`requireConventionalTitle`](#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:40-42` |
-| [`commitMessageFallback`](#interface-commitMessageFallback) | function | ×3 | ×4 | The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer. | `packages/agent-factory/src/task/commitmsg.ts:45-47` |
 | [`isConventionalTitle`](#interface-isConventionalTitle) | function | ×3 | ×4 |  | `packages/agent-factory/src/task/commitmsg.ts:35-37` |
 | [`CHANGELOG_FORMAT`](#interface-CHANGELOG_FORMAT) | constant | ×2 | ×2 | What a changelog entry holds, for every writer of one: the coder, the committer, the wave's orchestrator and a… | `packages/agent-factory/src/task/commitmsg.ts:53-57` |
 | [`COMMIT_MESSAGE_FORMAT`](#interface-COMMIT_MESSAGE_FORMAT) | constant | ×2 | ×2 | The message format `parseCommitMessage` reads, as a model is asked for it: the coder and the committer role. | `packages/agent-factory/src/task/commitmsg.ts:60-64` |
@@ -71,6 +70,7 @@ Facts:
 | [`agreedCommitMessage`](#interface-agreedCommitMessage) | function | ×2 | ×2 | The message a user agreed to: a title of any form, then optionally a blank line and a body of any form. Trailing… | `packages/agent-factory/src/task/commitmsg.ts:114-125` |
 | [`changelogText`](#interface-changelogText) | function | ×2 | ×2 | The changelog entry of a change committed with `message`: the one written for it, else its body. | `packages/agent-factory/src/task/commitmsg.ts:89-91` |
 | [`commitAnswerMessage`](#interface-commitAnswerMessage) | function | ×2 | ×2 | The answer's message; without a valid one `fallbackTitle`, with the answer's changelog entry when it has one. | `packages/agent-factory/src/task/commitmsg.ts:83-86` |
+| [`commitMessageFallback`](#interface-commitMessageFallback) | function | ×2 | ×3 | The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer. | `packages/agent-factory/src/task/commitmsg.ts:45-47` |
 | [`commitText`](#interface-commitText) | function | ×2 | ×2 | The message as `git commit -m` takes it. | `packages/agent-factory/src/task/commitmsg.ts:128-130` |
 | [`parseCommitMessage`](#interface-parseCommitMessage) | function | ×2 | ×2 | The coder's answer as a commit message, or null when it is not one: a title matching `COMMIT_TITLE_RE` of at most… | `packages/agent-factory/src/task/commitmsg.ts:99-108` |
 | [`COMMIT_BODY_MAX_CHARS`](#interface-COMMIT_BODY_MAX_CHARS) | constant | ×1 | ×1 | The longest commit body taken from any of them: it goes to `git commit -m` as one argument. | `packages/agent-factory/src/task/commitmsg.ts:22` |
@@ -94,16 +94,6 @@ export function requireConventionalTitle(what: string, title: string): void
 ```
 
 Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal.
-
-<a id="interface-commitMessageFallback"></a>
-
-**`commitMessageFallback`** · `packages/agent-factory/src/task/commitmsg.ts:45-47` · function · ×3 files · ×4 uses
-
-```ts
-export function commitMessageFallback(taskTitle: string): CommitMessage
-```
-
-The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer.
 
 <a id="interface-isConventionalTitle"></a>
 
@@ -173,6 +163,16 @@ export function commitAnswerMessage(answer: string, fallbackTitle: string): Comm
 ```
 
 The answer's message; without a valid one `fallbackTitle`, with the answer's changelog entry when it has one.
+
+<a id="interface-commitMessageFallback"></a>
+
+**`commitMessageFallback`** · `packages/agent-factory/src/task/commitmsg.ts:45-47` · function · ×2 files · ×3 uses
+
+```ts
+export function commitMessageFallback(taskTitle: string): CommitMessage
+```
+
+The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer.
 
 <a id="interface-commitText"></a>
 

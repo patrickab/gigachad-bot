@@ -9,7 +9,7 @@ import { MODEL_ROLES, TASK_ROLES, type AgentType, type ErrorLog, type ProviderEv
 import { isProbe } from "../agents/session-figures.ts";
 import type { RunFacts } from "../base/run-facts.ts";
 import type { InsightWave } from "./insights.ts";
-import type { ToolFailure } from "./tool-failures.ts";
+import type { ToolFailure } from "../agents/tool-failures.ts";
 
 const AGENT_TYPES: ReadonlySet<string> = new Set<string>([...MODEL_ROLES, ...TASK_ROLES]);
 const INCIDENT_KINDS: ReadonlySet<ProviderEventKind> = new Set<ProviderEventKind>(["stop_reason", "slow_response"]);

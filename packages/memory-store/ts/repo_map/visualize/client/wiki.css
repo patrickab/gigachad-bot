@@ -1,5 +1,5 @@
 /* The wiki panel's page (client/wiki.ts and wiki-lib.ts), inside #wiki: head, sections, path lists, interfaces and
-   rendered markdown. Typography follows gigachad-bot's rendered markdown (packages/chat-ui/src/markdown.css) with the
+   rendered markdown. Typography follows gigachad-bot's rendered markdown (components/content/markdown/markdown.css) with the
    tokens of styles.css; state colours come from its .state-<state> classes (--state-color). */
 
 #wiki {

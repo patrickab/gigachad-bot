@@ -10,7 +10,7 @@ import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
 import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { callAction } from "../core.ts";
-import type { TaskView } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { approvedPlanStore, startPlanStore, caseDir, caseTests, commitSettings, getWave, expectError, fakeRecord, failure, git, makeRepo, noted, prompts, recordById, registeredRepo, reviewGate, runnerEnded, runnerHolding, spec, startWave, stateOf, TAG, taskId, taskOf, until, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { loadSettings, resolveSettings, WAVE_TIERS } from "../base/settings.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
@@ -833,7 +833,7 @@ describe("waiting on waves and the wave actions", () => {
     writeFileSync(
       script,
       `import { acquireSlot } from ${JSON.stringify(join(import.meta.dir, "..", "pool", "pi-slots.ts"))};\n` +
-        `import { saveDeadTaskWork } from ${JSON.stringify(join(import.meta.dir, "..", "task", "merge.ts"))};\n` +
+        `import { saveDeadTaskWork } from ${JSON.stringify(join(import.meta.dir, "..", "task", "prepare-branch.ts"))};\n` +
         `const lease = await acquireSlot({ repo: ${JSON.stringify(repo)}, checkout: { branch: "main-factory-w1" }, owner: { kind: "wave", id: ${JSON.stringify(WAVE())} }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork });\n` +
         `console.log(lease!.slot.dir);\n`,
     );

@@ -650,7 +650,7 @@ def test_only_extension_output_no_view_reads_is_emptied():
     assert {item["id"]: item["output"] for item in sent if item["type"] == "tool_result"} == {
         "index": "",
         "old": "",
-        "reply-1": "first reply",
+        "reply-1": "",
         "new": "new",
         "reply-2": "second reply",
         "shell": "shell output",

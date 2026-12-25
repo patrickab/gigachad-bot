@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { TabConfig } from "@/contexts/SettingsContext"
-import { useEnabledTools } from "@/features/chat/EnabledToolsContext"
+import { useEnabledTools } from "@/features/chat/useEnabledTools"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { messagesBefore, type ChatStore, type ChatStreamCompletion } from "@/features/chat/chatStore"
 import { parseFiles, createDocument, attachReference } from "@/lib/client"
@@ -16,15 +16,11 @@ import {
   collectActiveImagePaths,
   deleteOwnUpload,
   findAttachment,
-  liveReferencePaths,
-  readReferences,
-  saveAttachmentEdit,
-  attachmentText,
   toolArtifactDocument,
   withAttachment,
   withAttachments,
-  withReferenceRead,
 } from "@/features/chat/attachments"
+import { attachmentText, liveReferencePaths, readReferences, saveAttachmentEdit, withReferenceRead } from "@/features/conversation/attachments"
 import type { Attachment, ChatRequest, Message, Usage } from "@/lib/domain/types"
 import { ChatContinuedElsewhere } from "@/lib/chatTurn"
 import { rememberLastModel } from "@/lib/settings/userSettings"

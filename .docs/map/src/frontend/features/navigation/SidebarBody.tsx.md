@@ -68,12 +68,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidebarBody`](#interface-SidebarBody) | function | ×1 | ×2 |  | `src/frontend/features/navigation/SidebarBody.tsx:58-172` |
+| [`SidebarBody`](#interface-SidebarBody) | function | ×1 | ×2 |  | `src/frontend/features/navigation/SidebarBody.tsx:58-168` |
 | [`SidebarBodyProps`](#interface-SidebarBodyProps) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarBody.tsx:45-56` |
 
 <a id="interface-SidebarBody"></a>
 
-**`SidebarBody`** · `src/frontend/features/navigation/SidebarBody.tsx:58-172` · function · ×1 files · ×2 uses
+**`SidebarBody`** · `src/frontend/features/navigation/SidebarBody.tsx:58-168` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { onAddFileMount: () => void })

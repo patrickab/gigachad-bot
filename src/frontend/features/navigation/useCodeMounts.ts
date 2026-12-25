@@ -11,7 +11,8 @@ import { useTabId, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { factoryItem } from "@/features/factory/items"
 import { useFactoryRepos } from "@/features/factory/useFactoryRepos"
-import { usePiRepositories, usePiSidebar } from "@/features/pi/usePiSidebar"
+import { usePiSidebar } from "@/features/pi/usePiSidebar"
+import { usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useResource } from "@/hooks/useResource"
 import {
   addFileRoot, removeFileRoot, fileRootsEnabledResource, refreshRootTree, revalidateMounts,

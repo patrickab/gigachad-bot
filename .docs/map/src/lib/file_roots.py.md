@@ -67,6 +67,7 @@ Facts:
 - [`src/backend/routes/neovim.py`](../backend/routes/neovim.py.md)
 - [`src/backend/routes/pi.py`](../backend/routes/pi.py.md)
 - [`src/backend/routes/plugins.py`](../backend/routes/plugins.py.md)
+- [`src/backend/routes/projects.py`](../backend/routes/projects.py.md)
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/disk_files.py`](disk_files.py.md)
@@ -78,11 +79,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](#interface-FileRoots) | class | ×18 | ×78 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:67-298` |
+| [`FileRoots`](#interface-FileRoots) | class | ×19 | ×79 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:67-298` |
 
 <a id="interface-FileRoots"></a>
 
-**`FileRoots`** · `src/lib/file_roots.py:67-298` · class · ×18 files · ×78 uses
+**`FileRoots`** · `src/lib/file_roots.py:67-298` · class · ×19 files · ×79 uses
 
 ```python
 class FileRoots

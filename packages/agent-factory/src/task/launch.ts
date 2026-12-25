@@ -20,7 +20,8 @@ import { git, mergeTrees, primaryCheckout, removeWorktree, worktreePath } from "
 import { inboxReadPath, lastFactoryState, readFactoryStates, readInboxOffset, takeInboxLine, withdrawInboxLine } from "./session-inbox.ts";
 import { runCommand, type Exec } from "../base/run.ts";
 import { factoryHome, loadSettings, repoDirName, resolveSettings, roleTier, taskCoderTier, taskFactoryRoot } from "../base/settings.ts";
-import { isFinal, type StartPayload, type TaskAgents } from "./state.ts";
+import { isFinal, type StartPayload } from "./state.ts";
+import type { TaskAgents } from "../answers.ts";
 import { lockRunner, startRunner, unlockFile } from "../base/lock.ts";
 import { onPath, stopProcesses, type RunnerEnv } from "../base/spawn.ts";
 import { lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";

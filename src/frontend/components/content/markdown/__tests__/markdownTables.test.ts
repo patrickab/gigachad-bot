@@ -22,12 +22,21 @@ describe("cell text", () => {
     ["a\nb", "a<br>b"],
     ["$5 | $10", "$5 \\| $10"],
     ["$\\|x\\|$", "$\\|x\\|$"],
+    ["$x$ costs $5 | $10", "$x$ costs $5 \\| $10"],
+    ['"$HOME|$PATH"', '"$HOME\\|$PATH"'],
+    ["$a\\$|b", "$a\\$\\|b"],
   ])("round-trips %j", (text, cell) => {
     expect(textToCell(text)).toBe(cell)
     expect(cellToText(cell)).toBe(text)
   })
-  it("writes a bare pipe in math as LaTeX", () => {
-    expect(textToCell("$|x|$")).toBe("$\\vert x\\vert $")
+  it.each([
+    ["$|x|$", "$\\vert x\\vert $"],
+    ["$5 | $x|$", "$5 \\| $x\\vert $"],
+  ])("writes a bare pipe in the math of %j as LaTeX", (text, cell) => {
+    expect(textToCell(text)).toBe(cell)
+  })
+  it("reads no math across a blank line", () => {
+    expect(textToCell("$a\n\n|b$")).toBe("$a<br><br>\\|b$")
   })
 })
 

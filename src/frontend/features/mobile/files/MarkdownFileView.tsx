@@ -1,5 +1,5 @@
 // The phone's read-only view of a document file (contract mobile-ui): markdown with math and diagrams through
-// `LaTeXMarkdown`, or a `.plot.json` document (the plot tool's output) as its Plotly figure.
+// `LaTeXMarkdown`, or a plot (`fileContentOf`, such as the plot tool's `.plot.json`) as its Plotly figure.
 // - Used by `/m/file` for a canvas's document window and by `/m/document` for a workbench document; takes only a path
 // - Follows the file: a change is read behind the shown content and replaces it in place, so the reader's scroll position
 //   stays; unmounting the content meanwhile would send the page to its top
@@ -8,7 +8,8 @@
 
 import { useCallback, useState } from "react"
 import { loadFileViewerText } from "@/lib/client"
-import { plotFigureOf, type PlotFigure } from "@/lib/domain/types"
+import { fileContentOf } from "@/lib/domain/fileContent"
+import type { PlotFigure } from "@/lib/domain/types"
 import { dirName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
@@ -18,18 +19,15 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PlotElement } from "@/components/content/PlotElement"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 
-const PLOT_DOCUMENT_SUFFIX = ".plot.json"
-
 type DocumentContent =
   | { kind: "markdown"; text: string }
   | { kind: "plot"; figure: PlotFigure }
 
 async function loadDocument(path: string): Promise<DocumentContent> {
   const text = await loadFileViewerText(path)
-  if (!path.endsWith(PLOT_DOCUMENT_SUFFIX)) return { kind: "markdown", text }
-  const figure = plotFigureOf(path, text)
-  if (!figure) throw new Error("Malformed plot document")
-  return { kind: "plot", figure }
+  const content = fileContentOf(path, text)
+  if (content.kind === "brokenPlot") throw new Error("Malformed plot document")
+  return content.kind === "plot" ? content : { kind: "markdown", text }
 }
 
 /** The document at `path`, read again on every change of the file. The last content read stays until the next one arrives,

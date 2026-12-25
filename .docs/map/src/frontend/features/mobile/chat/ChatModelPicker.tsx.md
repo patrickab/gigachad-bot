@@ -3,13 +3,15 @@
 Lets the phone user choose which model answers a chat, grouped by provider.
 
 Consumes:
-- The model catalog with its unavailable models and the saved provider order
+- The picker groups of the model catalog from the shared model helpers: served models, saved provider order
 
 Provides:
-- Leaves out the models the gateway is known not to serve; while the backend cannot tell, it offers the whole catalog
+- The model sheet of a phone chat and of a new session
+- Tells whether a remembered model is still served; one that is gone counts as none
 
 Facts:
 - A current model missing from the catalog still shows but cannot be picked again
+- Rows of a Pi provider read `<provider>/<model>`, unlike the desktop picker, which drops the provider
 
 ## Directory
 
@@ -30,12 +32,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatModelPicker`](#interface-ChatModelPicker) | function | ×2 | ×2 | `catalog` is undefined while it loads. | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:25-31` |
-| [`servedModel`](#interface-servedModel) | function | ×2 | ×2 | `model` while the catalog loads or when it serves it, else null: a remembered model may be gone. | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:19-22` |
+| [`ChatModelPicker`](#interface-ChatModelPicker) | function | ×2 | ×2 | `catalog` is undefined while it loads. | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:20-26` |
+| [`servedModel`](#interface-servedModel) | function | ×2 | ×2 | `model` while the catalog loads or when it serves it, else null: a remembered model may be gone. | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:14-17` |
 
 <a id="interface-ChatModelPicker"></a>
 
-**`ChatModelPicker`** · `src/frontend/features/mobile/chat/ChatModelPicker.tsx:25-31` · function · ×2 files · ×2 uses
+**`ChatModelPicker`** · `src/frontend/features/mobile/chat/ChatModelPicker.tsx:20-26` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ChatModelPicker({ catalog, current, onChange }: {
@@ -49,7 +51,7 @@ export function ChatModelPicker({ catalog, current, onChange }: {
 
 <a id="interface-servedModel"></a>
 
-**`servedModel`** · `src/frontend/features/mobile/chat/ChatModelPicker.tsx:19-22` · function · ×2 files · ×2 uses
+**`servedModel`** · `src/frontend/features/mobile/chat/ChatModelPicker.tsx:14-17` · function · ×2 files · ×2 uses
 
 ```tsx
 export function servedModel(catalog: ModelsResponse | undefined, model: string | null): string | null

@@ -26,7 +26,8 @@ import { planNamesByStore } from "../plan/plan-store.ts";
 import { servedSpecifications } from "./plan-answer.ts";
 import { planLook } from "../plan/plan-views.ts";
 import { isFinal, SNAPSHOT_VERSION } from "../task/state.ts";
-import { taskLastFacts, taskLook, taskSpan, type TaskView } from "../task/task-views.ts";
+import { taskLastFacts, taskLook, taskSpan } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { listTasks } from "../task/tasks.ts";
 import { proofGate } from "../wave/wave-proof-gate.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
@@ -149,7 +150,7 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
   // A task's reviewer outside a wave belongs to no task by its run (contract metrics): its record names the parent.
   for (const { record, look } of standaloneLooks) {
     const lastFacts = taskLastFacts(look);
-    for (const run of await taskAgents(record)) agents.push({ run, lastFact: lastFacts.get(run.id) ?? null, parentId: record.id });
+    for (const run of taskAgents(record, look)) agents.push({ run, lastFact: lastFacts.get(run.id) ?? null, parentId: record.id });
   }
   for (const [planName, stores] of storesOf) {
     for (const store of stores) {

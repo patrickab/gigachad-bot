@@ -1,7 +1,7 @@
 /**
  * The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for an engine thread's
- * tool call (`agent-call.ts`), from the thread record (`agents/tool-server.ts`), which has the same shape plus
- * its role and workspace. Without `ASSIGNMENT_ENV` (a user's own Pi session) there are no agent values.
+ * tool call (`agent-call.ts`) and shell (`thread-shell.ts`), from the thread record (`agents/tool-server.ts`), which has
+ * the same shape plus its role and workspace. Without `ASSIGNMENT_ENV` (a user's own Pi session) there are no agent values.
  * Consumes: the file `ASSIGNMENT_ENV` names. Provides: `agentValue` and friends, and
  * `borrowOwner`, for whom `factory borrow` leases.
  */
@@ -16,9 +16,9 @@ import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import { SCOUT_COMMIT_ENV, SCOUT_DIR_ENV, SCOUT_ID_ENV, SCOUT_MAP_STORE_ENV, SCOUT_PLAN_ENV } from "../agents/scouts.ts";
 import { TASK_ID_VALUE, TASK_WAVE_ENV } from "../task/launch.ts";
 import { FactoryError } from "../base/util.ts";
+import { ASSIGNMENT_ENV } from "./thread-shell.ts";
 
-/** Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file. */
-export const ASSIGNMENT_ENV = "FACTORY_PI_SLOT_ASSIGNMENT";
+export { ASSIGNMENT_ENV };
 
 /** A wave reviewer's wave, task and plan store (`reviewer-tool.ts`). */
 export const REVIEW_WAVE_ENV = "FACTORY_REVIEW_WAVE";

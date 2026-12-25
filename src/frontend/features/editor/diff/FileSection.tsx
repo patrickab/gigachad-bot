@@ -1,4 +1,4 @@
-// One file of a diff, unified or split, with its review comments under their lines; built into ./DiffViewer and ./BranchDiff.
+// One file of a diff, unified or split, with its review comments under their lines; built into ./DiffSurface.
 // - Memoized: callers pass primitives or stable references, or every poll renders the large line lists again
 // - The `data-*` attributes of a code cell are what ./diffSelection turns a text selection into a comment with
 // - A unified section is skipped off screen: a changed header, list padding or line height goes into `offScreenStyle` too

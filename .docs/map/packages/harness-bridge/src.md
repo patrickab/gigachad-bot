@@ -44,6 +44,7 @@ gigachad-bot and agent-factory use this library so that their code does not have
 ## Imported by
 
 - [`packages/agent-factory/src/task/`](../agent-factory/src/task.md)
+- [`src/frontend/lib/domain/`](../../src/frontend/lib/domain.md)
 
 ## Interfaces
 

@@ -15,7 +15,7 @@ import { followAnchorLink } from "@/components/content/markdown/anchors"
 import { Outline } from "@/components/content/markdown/Outline"
 import { TurnAnswer, TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { answerText, segmentsHead, splitAnswer } from "@/lib/answerSegments"
-import { MessageAttachments } from "./MessageAttachments"
+import { MessageAttachments } from "@/features/conversation/MessageAttachments"
 import type { Attachment } from "@/lib/domain/types"
 
 const PULSE_DURATION_S = 1.4

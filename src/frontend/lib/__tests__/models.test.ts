@@ -1,8 +1,8 @@
-// A model's id for the gateway and for the model picker.
+// A model's id for the gateway and for the model picker, and the picker's model groups.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { ModelsResponse } from "@/lib/domain/types"
-import { gatewayModelId, PI_LITELLM_ID, selectorIdOf } from "@/lib/models"
+import { gatewayModelId, modelGroups, PI_LITELLM_ID, selectorIdOf } from "@/lib/models"
 
 describe("gatewayModelId", () => {
   it("drops the proxy hop of a Pi selector", () => {
@@ -18,6 +18,29 @@ describe("gatewayModelId", () => {
     expect(gatewayModelId("openrouter/vendor/model")).toBe("openrouter/vendor/model")
     expect(gatewayModelId("constructor/model")).toBe("constructor/model")
     expect(gatewayModelId("claude-opus-5")).toBe("claude-opus-5")
+  })
+})
+
+describe("modelGroups", () => {
+  const catalog: ModelsResponse = {
+    ollama: ["ollama/gemma4"],
+    providers: [
+      { label: "OpenRouter", provider_id: "openrouter", models: ["zeta", "gone", "alpha"] },
+      { label: "Empty", provider_id: "empty", models: ["gone"] },
+      { label: "Pi", provider_id: PI_LITELLM_ID, models: ["mistral/large", "anthropic/claude-sonnet-5"], source: "pi" },
+    ],
+    defaults: { small_model: "", vision_model: "" },
+    tab_order: ["Mistral", "OpenRouter"],
+    unavailable: ["openrouter/gone", "empty/gone"],
+  }
+
+  it("groups the served models, Pi's by provider, in the saved order with unlisted providers last and no empty group", () => {
+    expect(modelGroups(catalog)).toEqual([
+      { label: "Mistral", models: [`${PI_LITELLM_ID}/mistral/large`] },
+      { label: "OpenRouter", models: ["openrouter/alpha", "openrouter/zeta"] },
+      { label: "Anthropic", models: [`${PI_LITELLM_ID}/anthropic/claude-sonnet-5`] },
+      { label: "Ollama", models: ["ollama/gemma4"] },
+    ])
   })
 })
 

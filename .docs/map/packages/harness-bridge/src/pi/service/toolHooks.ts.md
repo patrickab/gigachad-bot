@@ -40,6 +40,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/launch.ts`](../launch.ts.md)
 - [`packages/harness-bridge/src/pi/piProcess.ts`](../piProcess.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
+- [`packages/harness-bridge/src/pi/service/longPoll.ts`](longPoll.ts.md)
 - [`packages/harness-bridge/src/pi/service/server.ts`](server.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
@@ -59,55 +60,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecideInput`](#interface-DecideInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:64` |
-| [`IsGatedInput`](#interface-IsGatedInput) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:56` |
-| [`NextCall`](#interface-NextCall) | type | ×1 | ×1 | A call waiting for its decision; `null` when none came within the long poll. | `packages/harness-bridge/src/pi/service/toolHooks.ts:62` |
-| [`NextCallInput`](#interface-NextCallInput) | type | ×1 | ×1 | `deciding`: the request ids of the calls the caller is deciding now, which it is not offered again. | `packages/harness-bridge/src/pi/service/toolHooks.ts:59` |
-| [`TOOL_HOOK_METHODS`](#interface-TOOL_HOOK_METHODS) | constant | ×1 | ×4 | The service methods `runHooks.ts` calls for `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:50-54` |
+| [`TOOL_HOOK_METHODS`](#interface-TOOL_HOOK_METHODS) | constant | ×1 | ×3 | The service methods `runHooks.ts` calls for `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:51-55` |
 | [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:86` |
 | [`isToolApprovalRequest`](#interface-isToolApprovalRequest) | function | ×1 | ×1 | Whether `event` of `live` is the tool hook extension asking for a decision, not a dialog for the user. | `packages/harness-bridge/src/pi/service/toolHooks.ts:89-92` |
 | [`readToolGate`](#interface-readToolGate) | function | ×1 | ×1 | The session's stored tool gate; `undefined` for a session created without `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:95-98` |
 | [`writeToolGate`](#interface-writeToolGate) | function | ×1 | ×1 | Writes the gate by rename, so a Pi process start reads all of it or none. | `packages/harness-bridge/src/pi/service/toolHooks.ts:105-107` |
-
-<a id="interface-DecideInput"></a>
-
-**`DecideInput`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:64` · type · ×1 files · ×1 uses
-
-```ts
-export type DecideInput
-```
-
-<a id="interface-IsGatedInput"></a>
-
-**`IsGatedInput`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:56` · type · ×1 files · ×2 uses
-
-```ts
-export type IsGatedInput
-```
-
-<a id="interface-NextCall"></a>
-
-**`NextCall`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:62` · type · ×1 files · ×1 uses
-
-```ts
-export type NextCall
-```
-
-A call waiting for its decision; `null` when none came within the long poll.
-
-<a id="interface-NextCallInput"></a>
-
-**`NextCallInput`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:59` · type · ×1 files · ×1 uses
-
-```ts
-export type NextCallInput
-```
-
-`deciding`: the request ids of the calls the caller is deciding now, which it is not offered again.
+| [`DecideInput`](#interface-DecideInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:65` |
+| [`IsGatedInput`](#interface-IsGatedInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:57` |
+| [`NextCall`](#interface-NextCall) | type | ×0 | ×0 | A call waiting for its decision; `null` when none came within the long poll. | `packages/harness-bridge/src/pi/service/toolHooks.ts:63` |
+| [`NextCallInput`](#interface-NextCallInput) | type | ×0 | ×0 | `deciding`: the request ids of the calls the caller is deciding now, which it is not offered again. | `packages/harness-bridge/src/pi/service/toolHooks.ts:60` |
 
 <a id="interface-TOOL_HOOK_METHODS"></a>
 
-**`TOOL_HOOK_METHODS`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:50-54` · constant · ×1 files · ×4 uses
+**`TOOL_HOOK_METHODS`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:51-55` · constant · ×1 files · ×3 uses
 
 ```ts
 export const TOOL_HOOK_METHODS
@@ -148,3 +113,39 @@ export async function writeToolGate(stateDir: string, id: SessionId, gate: ToolG
 ```
 
 Writes the gate by rename, so a Pi process start reads all of it or none.
+
+<a id="interface-DecideInput"></a>
+
+**`DecideInput`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:65` · type · ×0 files · ×0 uses
+
+```ts
+export type DecideInput
+```
+
+<a id="interface-IsGatedInput"></a>
+
+**`IsGatedInput`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:57` · type · ×0 files · ×0 uses
+
+```ts
+export type IsGatedInput
+```
+
+<a id="interface-NextCall"></a>
+
+**`NextCall`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:63` · type · ×0 files · ×0 uses
+
+```ts
+export type NextCall
+```
+
+A call waiting for its decision; `null` when none came within the long poll.
+
+<a id="interface-NextCallInput"></a>
+
+**`NextCallInput`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:60` · type · ×0 files · ×0 uses
+
+```ts
+export type NextCallInput
+```
+
+`deciding`: the request ids of the calls the caller is deciding now, which it is not offered again.

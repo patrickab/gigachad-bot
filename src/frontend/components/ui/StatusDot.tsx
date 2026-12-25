@@ -7,7 +7,7 @@ export type StatusTone = "idle" | "active" | "attention" | "decision" | "error" 
 
 const TONE_CLASS: Record<StatusTone, string> = {
   idle: "bg-ink-faint",
-  active: "bg-ink-muted animate-pulse",
+  active: "bg-working animate-pulse",
   attention: "bg-ink",
   decision: "bg-warning",
   error: "bg-danger",
@@ -18,7 +18,7 @@ const TONE_CLASS: Record<StatusTone, string> = {
 
 const TONE_RING: Record<StatusTone, string> = {
   idle: "ring-ink-faint",
-  active: "ring-ink-muted animate-pulse",
+  active: "ring-working animate-pulse",
   attention: "ring-ink",
   decision: "ring-warning",
   error: "ring-danger",
@@ -27,7 +27,7 @@ const TONE_RING: Record<StatusTone, string> = {
   landing: "ring-warning animate-pulse",
 }
 
-/** Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow when the user has to decide, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes. */
+/** Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes. */
 export function StatusDot({ tone, hollow = false, large = false, icon: Icon, className }: {
   tone: StatusTone; hollow?: boolean; large?: boolean; icon?: LucideIcon; className?: string
 }) {

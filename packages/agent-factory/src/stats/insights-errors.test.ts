@@ -4,7 +4,7 @@ import type { ProviderEventKind } from "../answers.ts";
 import type { ProviderEvent, RunFacts } from "../base/run-facts.ts";
 import { errorsOf, failuresOf, probesOf } from "./insights-errors.ts";
 import type { InsightWave } from "./insights.ts";
-import type { ToolFailure } from "./tool-failures.ts";
+import type { ToolFailure } from "../agents/tool-failures.ts";
 
 const AT = "2025-01-01T12:00:00.000Z";
 const INCIDENT_AT = "2025-01-01T10:05:00.000Z";

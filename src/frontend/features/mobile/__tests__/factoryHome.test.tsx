@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }), usePathname: () => "/m/factory" }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...(await importOriginal<object>()), ...api }))
 vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
-vi.mock("@/features/pi/usePiSidebar", () => ({
+vi.mock("@/features/threads/sessionCheckouts", () => ({
   usePiRepositoriesRead: () => ({ repositories: [], isSettled: true }),
   piSessionRepository: () => undefined,
 }))

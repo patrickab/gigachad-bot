@@ -1,11 +1,12 @@
 // One tab's chat: history, turns, attachments and shortcuts, run in every mode so the chat survives mode switches.
 // - Backend reads and writes go through `@/lib/client`; the chat itself lives in a `ChatStore` (`features/chat/chatStore.ts`)
 // - Until a saved chat's history has arrived nothing is sent or saved: it would replace a history nobody read
+// - `chatProps` is what `TabContent` hands the chat; sending, the composer's lead and the reveal are the tab's own
 // - The backend branches the history file, and the branch replaces the chat in the tab: unsaved messages are written first
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FolderOpen, Library } from "lucide-react"
 import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
-import type { AttachMenuItem, ChatInputHandle } from "@/features/chat/composer/ChatInput"
+import type { AttachMenuItem, ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { effectiveReasoningEffort, useReasoningLevels } from "@/features/settings/ReasoningSelector"
 import { useBranchActions } from "@/features/navigation/BranchContext"
 import { shownItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
@@ -13,10 +14,13 @@ import { createChatStore } from "@/features/chat/chatStore"
 import { useChatConfig } from "@/features/chat/useChatConfig"
 import { useChatPersistence } from "@/features/chat/useChatPersistence"
 import { chatUnsaved, useChatTurns } from "@/features/chat/useChatTurns"
+import { useSeedEnabledTools } from "@/features/chat/useEnabledTools"
 import { useFilePicker } from "@/features/chat/useFilePicker"
 import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
+import { tabDraftKey } from "@/features/conversation/composer/useComposerDraft"
 import { loadChatHistory } from "@/lib/client"
-import { liveReferencePaths, normalizeMessageAttachments } from "@/features/chat/attachments"
+import { normalizeMessageAttachments } from "@/features/chat/attachments"
+import { liveReferencePaths } from "@/features/conversation/attachments"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { pairMessages } from "@/lib/domain/pairs"
 import { describeError, isTerminalKeyEvent } from "@/lib/utils"
@@ -34,6 +38,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
   const { projectSlug, config } = tab
   const chatShown = shownItem(tab) === null
   const [chat] = useState(createChatStore)
+  useSeedEnabledTools()
   const hasMessages = useStore(chat, (state) => state.messages.length > 0)
   const isStreaming = useStore(chat, (state) => state.isStreaming)
   const chatConfig = useChatConfig()
@@ -179,10 +184,26 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
   }
 
   return {
-    chat, hasMessages, isStreaming, chatConfig, chatId, branchMessageIdx, historyLoading, extracting, chatInputRef, reasoningLevels, reasoningEffort,
-    loadFailure: loadError === null ? null : { message: loadError, onRetry: () => setLoadAttempt((attempt) => attempt + 1) },
-    filePicker, docs, turns, attachmentActions, attachMenuItems, onEditPair,
-    onBranch: tab.historyFile ? handleBranch : undefined,
+    /** The chat's props but those the tab decides: `onSend`, `reveal`, `composerLeading` and its own notices. */
+    chatProps: {
+      chat,
+      chatId,
+      historyFile: tab.historyFile ?? null,
+      draftKey: tabDraftKey(tab.id, projectSlug, tab.historyFile),
+      historyLoading,
+      loadFailure: loadError === null ? null : { message: loadError, onRetry: () => setLoadAttempt((attempt) => attempt + 1) },
+      onEditPair,
+      extracting,
+      onBranch: tab.historyFile ? handleBranch : undefined,
+      branchMessageIdx,
+      chatInputRef,
+      slug: projectSlug,
+      attachmentActions,
+      attachMenuItems,
+      composerNotice: turns.turnError || docs.attachError || undefined,
+    },
+    isEmptyChat: !hasMessages && !historyLoading && !isStreaming,
+    chatConfig, reasoningLevels, reasoningEffort, filePicker, docs, turns,
     // The Save As dialog: the name saves the messages of that moment, adopted by this tab
     saveAs: { open: naming, onClose: () => setNaming(false), onSave: (name: string) => void saveAsNamed(name) },
   }

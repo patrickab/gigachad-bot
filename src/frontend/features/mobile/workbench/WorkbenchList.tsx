@@ -3,7 +3,7 @@
 // - A document belongs here when the desktop opens it in the workbench (`opensInWorkbench`): loose notes stay out, since
 //   they open in the document editor and the backend refuses to prepare them
 // - A promoted LaTeX project is one folder entry: its workbench files inside (`children`) are listed by their disk paths
-// - A project linked to a folder also lists the LaTeX projects in it, which no document list holds
+// - A project with a folder also lists the LaTeX projects in it, which no document list holds
 // - Reads the shared document lists of `@/lib/client` and keeps them current through `watchDocumentLists` while shown;
 //   archived projects are left out, a project without workbench documents shows no group
 "use client"
@@ -56,7 +56,7 @@ export function texEntriesOf(paths: readonly string[], folder: string): Workbenc
 
 const listAllRootFiles = async () => (await listRootFiles()).files.map((file) => file.path)
 
-/** Every active project's workbench documents and the LaTeX in its linked folder, grouped by project. */
+/** Every active project's workbench documents and the LaTeX in its folder, grouped by project. */
 export function WorkbenchList() {
   const projects = useResourceOnMount(projectsResource)
   const files = useLoaded("all", listAllRootFiles)
@@ -64,12 +64,12 @@ export function WorkbenchList() {
   if (projects.error) return <ErrorText className="px-4 py-3">{projects.error}</ErrorText>
   if (!projects.value || (!files.value && !files.error)) return <LoadingPlaceholder />
   const active = projects.value.filter((project) => !project.archived)
-  // A project linked inside another's folder keeps its files to itself
-  const linkedRoots = active.flatMap((project) => project.linked_root ?? [])
+  // A project whose folder lies inside another's keeps its files to itself
+  const folders = active.flatMap((project) => project.folder ?? [])
   const ownFiles = (project: ProjectListItem): WorkbenchEntry[] => {
-    const root = project.linked_root
+    const root = project.folder
     if (!root) return []
-    const inner = linkedRoots.filter((other) => other !== root && isInside(other, root))
+    const inner = folders.filter((other) => other !== root && isInside(other, root))
     return texEntriesOf((files.value ?? []).filter((path) => !inner.some((folder) => isInside(path, folder))), root)
   }
   return (

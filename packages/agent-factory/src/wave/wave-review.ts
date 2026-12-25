@@ -2,7 +2,7 @@
  * The wave runner's stages reviewing and merging: the wave review, its gates and suites, the merge as one commit.
  * The runner entry hands down the plan's steps (plan/ lies above wave): the recording of a merged wave's points in its
  * plan (`RecordPoints`) and the closing minors task of a plan's last wave (`ClosingMinorsTask`, contract minors-carry).
- * - The review and the merge bring the target into the wave's central branch by the one rule of `integrateTarget` (`merge.ts`):
+ * - The review and the merge bring the target into the wave's central branch by the one rule of `integrateTarget` (`prepare-branch.ts`):
  *   a branch with merge commits of its own is never rebased, so a conflict solved there does not come back
  * - The final review (fit pass) runs for a wave given two or more tasks, with a task no reviewer judged (the default,
  *   without `review: true`), or whose UI check is due (`isUiCheckDue`: the
@@ -22,12 +22,15 @@ import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
 import { git, taskBase, treeDiff, worktreeChanges } from "../base/git.ts";
 import { cleanUpCentral, followLanding, landCentral } from "../central/central.ts";
-import { failingTests, innerReruns, runGates, type GateStep } from "../task/gates.ts";
-import { integrateTarget, squashSubjects, type FailedGateRun, type MergedTask, type SquashLanding } from "../task/merge.ts";
+import { failingTests, innerReruns, runGates } from "../task/gates.ts";
+import type { GateData, GateStep } from "../answers.ts";
+import { squashSubjects, type SquashLanding } from "../task/landing-commit.ts";
+import type { FailedGateRun } from "../task/merge.ts";
+import { integrateTarget, type MergedTask } from "../task/prepare-branch.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { conflictTask, ProtectedConflictError, REVIEWER_FIX_CAP, reviewerFixEvents } from "./wave-fixes.ts";
 import { fitFix, reviewFit } from "./review-each.ts";
-import { CONFLICT_TASKS, type GateData } from "../task/state.ts";
+import { CONFLICT_TASKS } from "../task/state.ts";
 import { errorText, ifMissing, oneLine } from "../base/util.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { givenTaskCount, hasClosingMinorsTask, waveCentral, waveLanding, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
@@ -174,7 +177,7 @@ export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTas
       const { sessionId, agent, verdict, status, findings, uiChecks, usage, wallMs } = fit;
       const event: Extract<NewWaveEvent, { kind: "review" }> = { kind: "review", round, commit: tip, sessionId, agent, verdict, status, findings, ...(uiChecks === undefined ? {} : { uiChecks }), usage, wallMs };
       if (verdict === "failed") {
-        const why = fit.edited.length > 0 ? `the reviewer changed its worktree (${fit.edited.join(", ")}), its verdict is void` : `the reviewer gave no verdict (${status})`;
+        const why = fit.edited.length > 0 ? `the reviewer changed its worktree (${fit.edited.join(", ")}), its verdict is void` : `the reviewer gave no verdict (${fit.error === undefined ? status : oneLine(fit.error)})`;
         return choice("blocked", "review_failed", why, [event]);
       }
       if (verdict === "rejected") return (now) => rejectedFit(now, round, event);

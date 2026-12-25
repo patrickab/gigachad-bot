@@ -13,7 +13,7 @@ import { contextOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./
 import { errorsOf } from "./insights-errors.ts";
 import { specificationsOf } from "./insights-specs.ts";
 import { insightsOf, type InsightWave, type PlanLanding } from "./insights.ts";
-import type { ToolFailure } from "./tool-failures.ts";
+import type { ToolFailure } from "../agents/tool-failures.ts";
 
 const AT = "2025-01-01T12:00:00.000Z";
 const BEGAN = "2025-01-01T10:00:00.000Z";

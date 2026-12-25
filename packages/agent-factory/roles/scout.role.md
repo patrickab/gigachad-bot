@@ -3,10 +3,9 @@
 # gates); defaults.model only satisfies the role file format.
 name: scout
 defaults: { harness: pi-bare, model: set-per-run }
-tools: [read, grep, find, ls]
+tools: [read, grep, find, ls, bash]
 serverTools:
-  factory: [map_read, map_write, git, bash]
-contextFiles: ["role:read-only-shell.md"]
+  factory: [map_read, map_write, git]
 handoff:
   type: object
   properties:

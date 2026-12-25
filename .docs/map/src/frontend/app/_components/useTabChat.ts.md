@@ -11,7 +11,8 @@ Consumes:
 - The backend's branching, which copies from the history file and not from the tab's messages
 
 Provides:
-- The chat's state and every action its view needs
+- `chatProps`, the chat component's props except those the tab decides (send, reveal, composer lead and its own notice)
+- Seeds the tab's enabled tools once the user's settings are loaded
 - Shortcuts for save and open file, only while the tab is active and shows its chat
 - The reason a history load failed, with a retry that loads again
 - One busy state for attaching a file and for a send that prepares its attachments
@@ -51,12 +52,15 @@ Facts:
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/attachments.ts`](../../features/chat/attachments.ts.md)
 - [`src/frontend/features/chat/chatStore.ts`](../../features/chat/chatStore.ts.md)
-- [`src/frontend/features/chat/composer/ChatInput.tsx`](../../features/chat/composer/ChatInput.tsx.md)
 - [`src/frontend/features/chat/useChatConfig.ts`](../../features/chat/useChatConfig.ts.md)
 - [`src/frontend/features/chat/useChatPersistence.ts`](../../features/chat/useChatPersistence.ts.md)
 - [`src/frontend/features/chat/useChatTurns.ts`](../../features/chat/useChatTurns.ts.md)
+- [`src/frontend/features/chat/useEnabledTools.ts`](../../features/chat/useEnabledTools.ts.md)
 - [`src/frontend/features/chat/useFilePicker.ts`](../../features/chat/useFilePicker.ts.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../../features/chat/useProjectDocuments.ts.md)
+- [`src/frontend/features/conversation/attachments.ts`](../../features/conversation/attachments.ts.md)
+- [`src/frontend/features/conversation/composer/ChatInput.tsx`](../../features/conversation/composer/ChatInput.tsx.md)
+- [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../../features/conversation/composer/useComposerDraft.ts.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](../../features/navigation/BranchContext.tsx.md)
 - [`src/frontend/features/settings/ReasoningSelector.tsx`](../../features/settings/ReasoningSelector.tsx.md)
 - [`src/frontend/hooks/useBusyCount.ts`](../../hooks/useBusyCount.ts.md)
@@ -76,11 +80,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 | Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. | `src/frontend/app/_components/useTabChat.ts:32-189` |
+| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 | Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. | `src/frontend/app/_components/useTabChat.ts:36-210` |
 
 <a id="interface-useTabChat"></a>
 
-**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:32-189` · function · ×1 files · ×1 uses
+**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:36-210` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFile: string) => void; onOpenItem: (item: WorkspaceItem) => void })

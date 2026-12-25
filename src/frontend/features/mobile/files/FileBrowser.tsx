@@ -92,7 +92,7 @@ export function FilesHome() {
         {roots && roots.length > 0 && <SectionHeading>Folders</SectionHeading>}
         {roots?.map((root) => <LinkRow key={root.path} href={folderHref(root.path)} icon={Folder} label={root.name} detail={shortPath(dirName(root.path))} />)}
         {listed.length > 0 && <SectionHeading>Projects</SectionHeading>}
-        {listed.map((project) => <LinkRow key={project.slug} href={projectHref(project.slug)} icon={Shapes} label={project.name} detail={project.linked_root ? shortPath(project.linked_root) : undefined} />)}
+        {listed.map((project) => <LinkRow key={project.slug} href={projectHref(project.slug)} icon={Shapes} label={project.name} detail={project.folder ? shortPath(project.folder) : undefined} />)}
         {roots?.length === 0 && listed.length === 0 && <EmptyNote>No folders or projects yet</EmptyNote>}
       </FileSearch>
     </MobileScreen>
@@ -155,11 +155,11 @@ export function ProjectScreen({ slug }: { slug: string }) {
   const project: ProjectListItem | undefined = projects?.find((candidate) => candidate.slug === slug)
   const { value: documents, error } = useResourceOnMount(projectDocumentsResource(slug))
   return (
-    <MobileScreen title={project?.name ?? slug} back={FILES_HREF} actions={project?.linked_root && (
-      <Link href={newSessionHref({ kind: "agent", repo: project.linked_root })} aria-label="New session here" className={ICON_BUTTON}><Bot className="h-5 w-5" aria-hidden="true" /></Link>
+    <MobileScreen title={project?.name ?? slug} back={FILES_HREF} actions={project?.folder && (
+      <Link href={newSessionHref({ kind: "agent", repo: project.folder })} aria-label="New session here" className={ICON_BUTTON}><Bot className="h-5 w-5" aria-hidden="true" /></Link>
     )}>
       <ErrorText className="px-4 py-2">{error}</ErrorText>
-      {project?.linked_root && <LinkRow href={folderHref(project.linked_root)} icon={Folder} label={baseName(project.linked_root)} detail={shortPath(project.linked_root)} />}
+      {project?.folder && <LinkRow href={folderHref(project.folder)} icon={Folder} label={baseName(project.folder)} detail={shortPath(project.folder)} />}
       {!documents && !error && <LoadingPlaceholder />}
       {documents?.map((document) => {
         const name = document.name ?? baseName(document.path)

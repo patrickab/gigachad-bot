@@ -16,7 +16,9 @@ import { compose } from "./context-launcher.ts";
 import { deliveredUses, taskMap, type DeliveredOverview } from "./context-map.ts";
 import { recordMapUse } from "./map-use.ts";
 import { SCOUT_MEMORY_SECTION, SCOUT_REPORT_BUDGETS } from "./prompts.ts";
-import { callerKey } from "./agent-runs.ts";
+import { callerKey, type AgentCaller } from "./agent-runs.ts";
+import { readTask } from "../task/tasks.ts";
+import { declaredWay } from "../wave/wave-store.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "./role-child.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import {
@@ -42,7 +44,6 @@ import { runCommand } from "../base/run.ts";
 import { errorText, isRecord } from "../base/util.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
 import { messageText } from "../task/state.ts";
-import { readTask } from "../task/tasks.ts";
 
 const POLL_MS = 1_000;
 
@@ -84,14 +85,6 @@ async function memorySection(dir: string): Promise<string> {
   return `\n\n${SCOUT_MEMORY_SECTION}\n${entries.join("\n")}`;
 }
 
-/** The wave the scout's run facts carry: a wave caller's, a task caller's task's, else null. */
-async function callerWave({ caller }: ScoutDeclaration): Promise<string | null> {
-  if (caller.kind === "wave") return caller.id;
-  if (caller.kind !== "task" || caller.id === null) return null;
-  // A removed task leaves its scout's facts without a wave: recording never fails a scout.
-  return readTask(caller.id).then((task) => task.wave, () => null);
-}
-
 async function finalState(dir: string): Promise<boolean> {
   return FINAL_SCOUT_STATES.includes((await readScout(dir)).fold.state);
 }
@@ -111,6 +104,13 @@ async function takeSlot(dir: string, declaration: ScoutDeclaration): Promise<boo
   }
 }
 
+/** The wave a caller works for; null when none, also for a removed task. */
+async function callerWave({ kind, id }: AgentCaller): Promise<string | null> {
+  if (kind === "wave") return id;
+  if (kind !== "task" || id === null) return null;
+  return readTask(id).then((task) => task.wave, () => null);
+}
+
 async function main(dir: string): Promise<void> {
   const { declaration } = await readScout(dir);
   let isStopping = false;
@@ -119,7 +119,8 @@ async function main(dir: string): Promise<void> {
 
   const snapshot = await git(runCommand, declaration.repo, ["rev-parse", scoutSnapshotRef(declaration.id)]);
   const output = new ScoutOutput();
-  const facts = { wave: await callerWave(declaration), plan: declaration.plan };
+  const facts = { wave: await callerWave(declaration.caller), plan: declaration.plan };
+  const waveWay = await declaredWay(facts.wave);
   const values: Record<string, string> = {
     [SCOUT_ID_ENV]: declaration.id,
     [SCOUT_DIR_ENV]: dir,
@@ -135,6 +136,7 @@ async function main(dir: string): Promise<void> {
       await writeFile(join(dir, "prompt.md"), brief.text);
       await recordMapUse(declaration.plan, deliveredUses(brief.delivered, "scout", sessionId));
       return runRoleChild("scout", {
+        waveWay,
         slot,
         dir: join(dir, "session"),
         sessionId,

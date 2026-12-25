@@ -5,9 +5,9 @@
  *   notices become ONE wake: the agent gets their briefs whole, the transcript shows one line of at most
  *   `MAX_WAKE_LINE_CHARS`. A refused wake rejects for each of its notices, so the notifier reports the error once,
  *   gives their claims back and a later look wakes with them again
- * - `startEngineSessionDelivery`: the delivery records, of sessions that deliver to themselves while their Pi process
- *   runs. A look claims only while that process is gone, no binding exists and the engine knows the session. Claims
- *   are given back only after a `conflict`, where the engine added nothing: after any other failure it may have.
+ * - `startEngineSessionDelivery`: the delivery records, of sessions whose Pi process or landing runner delivers
+ *   while it runs. A look claims only while that process is gone, no binding exists and the engine knows the session.
+ *   Claims are given back only after a `conflict`, where the engine added nothing: after any other failure it may have.
  *   A record goes once nothing of the session is open or the engine lost the session
  * - A look sends its notices synchronously one after another: they are collected and delivered once in a microtask,
  *   which asks for a turn only when the notifier starts one with any of them

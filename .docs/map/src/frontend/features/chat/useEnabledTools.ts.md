@@ -1,0 +1,48 @@
+# `src/frontend/features/chat/useEnabledTools.ts`
+
+Which tools the model may call in a tab's chat: `config.tools` of the tab, the last choice saved per user for new chats.
+
+## Directory
+
+- [`src/frontend/features/chat/`](../chat.md)
+
+## Imports
+
+- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
+- [`src/frontend/features/chat/tools.ts`](tools.ts.md)
+- [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
+- [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
+
+## Imported by
+
+- [`src/frontend/app/_components/AppSidebar.tsx`](../../app/_components/AppSidebar.tsx.md)
+- [`src/frontend/app/_components/useTabChat.ts`](../../app/_components/useTabChat.ts.md)
+- [`src/frontend/features/chat/ToolsMenu.tsx`](ToolsMenu.tsx.md)
+- [`src/frontend/features/chat/useChatTurns.ts`](useChatTurns.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`useEnabledTools`](#interface-useEnabledTools) | function | ×3 | ×3 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:49-65` |
+| [`useSeedEnabledTools`](#interface-useSeedEnabledTools) | function | ×1 | ×1 | Keep in the enclosing tab the tools its chat starts with, once the saved choice is known. | `src/frontend/features/chat/useEnabledTools.ts:39-46` |
+
+<a id="interface-useEnabledTools"></a>
+
+**`useEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:49-65` · function · ×3 files · ×3 uses
+
+```ts
+export function useEnabledTools(): EnabledToolsState
+```
+
+The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's.
+
+<a id="interface-useSeedEnabledTools"></a>
+
+**`useSeedEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:39-46` · function · ×1 files · ×1 uses
+
+```ts
+export function useSeedEnabledTools(): void
+```
+
+Keep in the enclosing tab the tools its chat starts with, once the saved choice is known.

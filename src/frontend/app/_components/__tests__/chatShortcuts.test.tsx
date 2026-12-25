@@ -7,11 +7,10 @@ import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import type { Message } from "@/lib/domain/types"
 import { useTabChat } from "../useTabChat"
 
-const { storedMessages, branches, undoDelete, enabledTools } = vi.hoisted(() => ({
+const { storedMessages, branches, undoDelete, } = vi.hoisted(() => ({
   storedMessages: [{ role: "user", content: "Stored question" }, { role: "assistant", content: "Stored answer" }] satisfies Message[],
   branches: { refreshAll: async () => {}, createBranch: async () => ({ childFile: "child.json", chatId: "child" }) },
   undoDelete: { schedule: () => {}, pending: () => false },
-  enabledTools: { enabledTools: [], toggleTool: () => {} },
 }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({
@@ -28,7 +27,6 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
 }))
 vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => branches }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => enabledTools }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),
@@ -52,9 +50,9 @@ it("leaves the messages of a loaded chat as they are on Alt+R", async () => {
   const { result } = renderHook(() => useTabChat({ onOpenChat: noop, onOpenItem: noop }), {
     wrapper: ({ children }: { children: ReactNode }) => <TabContext.Provider value={savedChatTab}>{children}</TabContext.Provider>,
   })
-  await waitFor(() => expect(result.current.chat.get().messages).toEqual(storedMessages))
+  await waitFor(() => expect(result.current.chatProps.chat.get().messages).toEqual(storedMessages))
 
   fireEvent.keyDown(window, { key: "r", altKey: true })
 
-  expect(result.current.chat.get().messages).toEqual(storedMessages)
+  expect(result.current.chatProps.chat.get().messages).toEqual(storedMessages)
 })

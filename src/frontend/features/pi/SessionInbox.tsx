@@ -6,6 +6,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineText } from "@/components/ui/InlineText"
 import { SessionCard } from "@/components/ui/SessionCard"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useWatchedThreadWorkspace, useWorkspaceJobs } from "@/features/threads/threadWorkspace"
 import { useNowMs } from "@/hooks/useNowMs"
@@ -13,7 +14,7 @@ import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { archiveSessionRow, IDLE_SESSION_STATUS, renameSessionRow, type SessionRow, type SessionStatus } from "@/lib/client"
 import { shortPath } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
-import { PiStatusDot, piSessionRepository, usePiRepositories } from "./usePiSidebar"
+import { PiStatusDot } from "./usePiSidebar"
 
 /** How long after its last change a session stays in the inbox, unless it waits for the user, is unread or is under way. */
 const INBOX_AGE_MS = 60 * 60_000

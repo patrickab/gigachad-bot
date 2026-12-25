@@ -19,7 +19,8 @@ import { initDraft } from "../base/draft.ts";
 import { localBranches } from "../base/git.ts";
 import { loadModels, saveModels } from "../base/models.ts";
 import { runCommand } from "../base/run.ts";
-import { committedSettings, registeredRepos, registerRepo, resolveSettings, settingsSchema, type ResolvedSettings } from "../base/settings.ts";
+import { committedSettings, registeredRepos, registerRepo, resolveSettings, settingsSchema } from "../base/settings.ts";
+import type { ResolvedSettings } from "../answers.ts";
 import { errorText, FactoryError, ifMissing, plural } from "../base/util.ts";
 
 type SettingsAnswer = { stored: StoredSettings; resolved: ResolvedSettings; defaults: ResolvedSettings; source: SettingsSource | null };

@@ -162,11 +162,14 @@ sync_python_deps() {
     uv --directory "$root" sync --locked "$@"
 }
 
-# Runs `npm ci` for src/frontend, which deletes and rewrites its node_modules. A current install is kept.
+# Runs `npm ci` for src/frontend, which deletes and rewrites its node_modules. A current install is kept. Holds the lock
+# of factory.yaml's `after_merge`, for which a deploy waits before it copies the packages.
 install_frontend_deps() {
+    local root
+    root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
     # The frontend imports the deepfocus-ambient submodule's source (src/frontend/packages/deepfocus-ambient)
-    git -C "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)" submodule update --init
-    uv --directory "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)" run --no-sync gigachad-install
+    git -C "$root" submodule update --init
+    flock "$(git -C "$root" rev-parse --absolute-git-dir)/packages.lock" uv --directory "$root" run --no-sync gigachad-install
 }
 
 # Installs the bun workspace of the repository root (genai-host and packages/*: one lockfile, one node_modules) when
@@ -248,7 +251,7 @@ deploy_areas() {
     fi
     while IFS= read -r path; do
         [[ -z $path ]] && continue
-        if [[ $path == packages/agent-factory/* ]]; then
+        if [[ $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
             factory=true
         elif [[ $path == genai-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
             genai_host=true

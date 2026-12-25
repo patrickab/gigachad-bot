@@ -26,7 +26,7 @@ Facts:
 - An ended background process's output is paired with its injected-context item by name and time; output without such an item is not shown
 - Engine notices become no transcript item; a failed turn adds an error notice unless the turn already shows one
 - Tools named with a `pi.custom/`, `pi.entry/` or `pi.widget/` prefix are extension output in older transcripts, not real calls
-- Unknown item and event types are dropped without a warning, so a newer engine does not break loading and a gap in the copied types stays unnoticed
+- Unknown item and event types are dropped without a warning, so a newer engine does not break loading; `session.deleted` changes nothing here
 - The `children` of a context fold are passed on unmapped, relying on the wire type already having the views' shape
 - When the engine and a tool server set the same status key, the later one wins
 
@@ -50,7 +50,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadThreadState`](#interface-loadThreadState) | function | ×3 | ×3 | The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's… | `src/frontend/lib/client/state/transcript.ts:73-82` |
+| [`loadThreadState`](#interface-loadThreadState) | function | ×2 | ×2 | The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's… | `src/frontend/lib/client/state/transcript.ts:73-82` |
 | [`applyThreadEvents`](#interface-applyThreadEvents) | function | ×1 | ×1 | `state` after `events`, in order. Returns `state` itself when `events` is empty. | `src/frontend/lib/client/state/transcript.ts:106-111` |
 | [`emptyThreadState`](#interface-emptyThreadState) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/transcript.ts:45-60` |
 | [`withCheckpoints`](#interface-withCheckpoints) | function | ×1 | ×1 | `state` with the thread's checkpoints replaced, every item's `checkpointId` set from them. | `src/frontend/lib/client/state/transcript.ts:85-89` |
@@ -60,7 +60,7 @@ Facts:
 
 <a id="interface-loadThreadState"></a>
 
-**`loadThreadState`** · `src/frontend/lib/client/state/transcript.ts:73-82` · function · ×3 files · ×3 uses
+**`loadThreadState`** · `src/frontend/lib/client/state/transcript.ts:73-82` · function · ×2 files · ×2 uses
 
 ```ts
 export function loadThreadState(

@@ -1,3 +1,10 @@
+/**
+ * Colors and fonts of the app's xterm terminals (`NeovimEditor.tsx`, `ShellTerminal.tsx`), from the theme of the page around them.
+ *
+ * - xterm takes opaque colors only, so a translucent one loses its alpha here
+ * - `toRgba` of `@gigachad/chat-ui/themeColors` reads any CSS color
+ */
+import { toRgba } from "@gigachad/chat-ui/themeColors"
 import { activeThemeName, readToken } from "@/lib/palette"
 
 export const TERMINAL_FONT_SIZE = 13
@@ -6,14 +13,12 @@ export const NERD_FONTS = "'JetBrainsMono Nerd Font Mono', 'Symbols Nerd Font Mo
 
 type Rgb = [red: number, green: number, blue: number]
 
-/** `color` as RGB, null when fully transparent. Canvas resolves any CSS color, xterm only takes opaque ones. */
+/** `color` as opaque RGB, null when it is invisible. */
 function toRgb(color: string): Rgb | null {
-  const context = window.document.createElement("canvas").getContext("2d", { willReadFrequently: true })
-  if (!context) return null
-  context.fillStyle = color
-  context.fillRect(0, 0, 1, 1)
-  const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data
-  return alpha === 0 ? null : [red, green, blue]
+  const rgba = toRgba(color)
+  if (!rgba) return null
+  const [red, green, blue] = rgba
+  return [red, green, blue]
 }
 
 const rgbCss = ([red, green, blue]: Rgb) => `rgb(${red}, ${green}, ${blue})`

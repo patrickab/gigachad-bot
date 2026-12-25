@@ -7,6 +7,7 @@ What the side panel renders for an opened file: images and PDFs as themselves, n
 Consumes:
 - Absolute paths inside the folders the backend may read
 - The Neovim setting and the tab's working directory, against which the panel's label is shortened
+- The shared decision of what a text file's content is, for the preview
 
 Provides:
 - Text files opened later under the same mount become buffers of the running Neovim session
@@ -20,8 +21,8 @@ Invariants:
 Facts:
 - The file panel and the agent thread view, which shows the preview, both load this file on demand: a static import from either would put the Neovim and notebook text code it pulls in into the start page
 - The requested line is shown only once the session's terminal exists, so it applies to Neovim alone
-- Only the preview shows HTML files as an isolated page; the panel treats them as text
-- Non-Markdown text is rendered as a code block highlighted by its extension
+- Only the preview shows HTML files as an isolated page and plots as figures; the panel treats both as text
+- Non-Markdown text is rendered as a code block highlighted by its extension, a plot file without a figure included
 
 ## Directory
 
@@ -31,7 +32,9 @@ Facts:
 
 - [`src/frontend/components/content/HtmlFrame.tsx`](../../components/content/HtmlFrame.tsx.md)
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/PlotElement.tsx`](../../components/content/PlotElement.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](../../contexts/tabWorkingDirectory.ts.md)
@@ -39,10 +42,10 @@ Facts:
 - [`src/frontend/features/editor/NeovimEditor.tsx`](NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/RawFileView.tsx`](RawFileView.tsx.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](useWorkbenchEditor.ts.md)
-- [`src/frontend/features/navigation/TopBarSlots.tsx`](../navigation/TopBarSlots.tsx.md)
 - [`src/frontend/features/notebook/NotebookDocument.tsx`](../notebook/NotebookDocument.tsx.md)
 - [`src/frontend/features/notebook/notebookTextStore.ts`](../notebook/notebookTextStore.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
+- [`src/frontend/lib/domain/fileContent.ts`](../../lib/domain/fileContent.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
 
@@ -56,23 +59,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePreview`](#interface-FilePreview) | function | ×0 | ×0 | `path` to look at, never to edit: image and PDF as such, HTML as an isolated page, other text rendered; follows the… | `src/frontend/features/editor/RootFileView.tsx:59-62` |
-| [`RootFileView`](#interface-RootFileView) | function | ×0 | ×0 | Show `path` (absolute, inside a file root): image and PDF as such, text in Neovim (setting on) or read-only. | `src/frontend/features/editor/RootFileView.tsx:46-52` |
-| [`RootFileViewProps`](#interface-RootFileViewProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/RootFileView.tsx:37-43` |
+| [`FilePreview`](#interface-FilePreview) | function | ×0 | ×0 | `path` to look at, never to edit: image and PDF as such, plots as figures, HTML as an isolated page, other text… | `src/frontend/features/editor/RootFileView.tsx:60-63` |
+| [`RootFileView`](#interface-RootFileView) | function | ×0 | ×0 | Show `path` (absolute, inside a file root): image and PDF as such, text in Neovim (setting on) or read-only. | `src/frontend/features/editor/RootFileView.tsx:48-54` |
+| [`RootFileViewProps`](#interface-RootFileViewProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/RootFileView.tsx:39-45` |
 
 <a id="interface-FilePreview"></a>
 
-**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:59-62` · function · ×0 files · ×0 uses
+**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:60-63` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FilePreview({ path, title }: { path: string; title: string })
 ```
 
-`path` to look at, never to edit: image and PDF as such, HTML as an isolated page, other text rendered; follows the file.
+`path` to look at, never to edit: image and PDF as such, plots as figures, HTML as an isolated page, other text rendered; follows the file.
 
 <a id="interface-RootFileView"></a>
 
-**`RootFileView`** · `src/frontend/features/editor/RootFileView.tsx:46-52` · function · ×0 files · ×0 uses
+**`RootFileView`** · `src/frontend/features/editor/RootFileView.tsx:48-54` · function · ×0 files · ×0 uses
 
 ```tsx
 export function RootFileView(props: RootFileViewProps)
@@ -82,7 +85,7 @@ Show `path` (absolute, inside a file root): image and PDF as such, text in Neovi
 
 <a id="interface-RootFileViewProps"></a>
 
-**`RootFileViewProps`** · `src/frontend/features/editor/RootFileView.tsx:37-43` · interface · ×0 files · ×0 uses
+**`RootFileViewProps`** · `src/frontend/features/editor/RootFileView.tsx:39-45` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface RootFileViewProps

@@ -16,7 +16,7 @@ The phone's sessions list (`/m/sessions`): agent sessions and chats in one list,
 - [`src/frontend/features/mobile/sessions/SessionActions.tsx`](SessionActions.tsx.md)
 - [`src/frontend/features/mobile/sessions/sessionEntries.ts`](sessionEntries.ts.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
-- [`src/frontend/features/pi/usePiSidebar.tsx`](../../pi/usePiSidebar.tsx.md)
+- [`src/frontend/features/threads/sessionCheckouts.ts`](../../threads/sessionCheckouts.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
 - [`src/frontend/hooks/useDebouncedSearch.ts`](../../../hooks/useDebouncedSearch.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)

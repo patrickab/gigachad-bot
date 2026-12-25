@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/answer-samples.ts:8-4213` |
+| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/answer-samples.ts:8-4217` |
 
 <a id="interface-ANSWER_SAMPLES"></a>
 
-**`ANSWER_SAMPLES`** · `packages/agent-factory/src/answer-samples.ts:8-4213` · constant · ×0 files · ×0 uses
+**`ANSWER_SAMPLES`** · `packages/agent-factory/src/answer-samples.ts:8-4217` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ANSWER_SAMPLES: {

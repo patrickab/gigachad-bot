@@ -23,6 +23,7 @@ from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket, req
 from lib import plugin_service, plugins
 from lib.file_roots import FileRoots
 from lib.plugins import PluginNotFound
+from lib.project_folder import project_folder
 from lib.project_store import ProjectStore
 from lib.upstream import UpstreamUnavailable
 
@@ -59,10 +60,10 @@ class ActionResult(BaseModel):
 def project_directory(
     slug: str, store: ProjectStore = Depends(get_project_store), roots: FileRoots = Depends(get_file_roots)
 ) -> Path | None:
-    """The project's folder on disk: its linked root, else the mount named like it, None without either."""
+    """The project's folder on disk (`project_folder`), None when it has none."""
     with http_errors((FileNotFoundError, 404, "Project not found")):
         linked_root = store.get_project(slug)["linked_root"]
-    folder = linked_root or next((root for root in roots.roots() if Path(root).name == slug), None)
+    folder = project_folder(slug, linked_root, roots.roots())
     return Path(folder) if folder else None
 
 

@@ -1,8 +1,7 @@
 // A branch's changes as the diff components show them: one unified diff with per-file line counts (a factory task's, a thread
 // workspace's) parsed into files (`parseBranchDiff`).
-// - Consumes the backend's `TaskDiff` shape (the changed files with line counts, one diff without renames, the files left out of it for size)
-import type { FactoryTaskDiff } from "@/lib/domain/factory"
-import type { DiffStatus } from "@/lib/domain/files"
+// - Consumes the backend's `BranchChanges` shape (the changed files with line counts, one diff without renames, the files left out of it for size)
+import type { BranchChanges, DiffStatus } from "@/lib/domain/files"
 import { parsePatch } from "@/lib/diff"
 import type { FilePatch } from "./useRootDiff"
 
@@ -49,7 +48,7 @@ function stampOf(section: string | undefined, omittedStatus: DiffStatus | undefi
   return section ?? omittedStatus ?? ""
 }
 
-function fileOf({ path, added, removed }: FactoryTaskDiff["files"][number], section: string | undefined, omittedStatus: DiffStatus | undefined): BranchDiffFile {
+function fileOf({ path, added, removed }: BranchChanges["files"][number], section: string | undefined, omittedStatus: DiffStatus | undefined): BranchDiffFile {
   const status = omittedStatus ?? (section === undefined ? "modified" : sectionStatus(section))
   const parsed = section === undefined ? [] : parsePatch(section)
   const lines = parsed.length > 0 ? parsed : null
@@ -62,7 +61,7 @@ function fileOf({ path, added, removed }: FactoryTaskDiff["files"][number], sect
  * diff without renames, so one path names one section). Files in `omitted` are too large to show.
  * A file equal to one in `previous` (path, counts, stamp) is that same object, so its rendered lines are not rebuilt.
  */
-export function parseBranchDiff({ diff, files, omitted = [] }: Pick<FactoryTaskDiff, "diff" | "files" | "omitted">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[] {
+export function parseBranchDiff({ diff, files, omitted = [] }: Pick<BranchChanges, "diff" | "files" | "omitted">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[] {
   const sections = new Map(diff
     .split(/^(?=diff --git )/m)
     .filter((section) => section.startsWith(FILE_HEADER))

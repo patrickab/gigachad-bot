@@ -30,6 +30,18 @@ const wave = {
 }
 
 describe("factory row", () => {
+  it.each([
+    ["factory", wave],
+    ["read_memories", { memory_store: "user", paths: ["a"] }],
+  ])("marks a %s call as running, done or failed for the row's styles", (name, args) => {
+    const states: [ToolRun, string][] = [[{ isError: false, running: true }, "running"], [done("ok"), "done"], [done("refused", true), "failed"]]
+    for (const [run, state] of states) {
+      const { unmount } = show(name, args, run)
+      expect(document.querySelector(".pi-activity-row")!.getAttribute("data-status")).toBe(state)
+      unmount()
+    }
+  })
+
   it("shows the verb, what the call names and the result's first line collapsed", () => {
     show("factory", wave, done("started · building 0/2\nwave 3f2a91c0"))
     expect(screen.getByText("start wave · board/w4 · 2 tasks")).toBeTruthy()

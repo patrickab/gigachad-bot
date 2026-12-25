@@ -17,7 +17,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/chat/composer/CompletionMenu.tsx`](../features/chat/composer/CompletionMenu.tsx.md)
+- [`src/frontend/features/conversation/composer/CompletionMenu.tsx`](../features/conversation/composer/CompletionMenu.tsx.md)
 - [`src/frontend/features/latex/useSynctex.ts`](../features/latex/useSynctex.ts.md)
 - [`src/frontend/features/latex/useTexProject.ts`](../features/latex/useTexProject.ts.md)
 

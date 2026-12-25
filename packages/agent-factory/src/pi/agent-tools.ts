@@ -33,12 +33,11 @@ import { headCommit } from "memory-store/repo-map";
 import { SCOUT_COMMIT_ENV, SCOUT_DIR_ENV, SCOUT_MAP_STORE_ENV, readScout } from "../agents/scouts.ts";
 import { AGENT_ROLE_ENV, ROLES, roleTools, type ToolRole } from "../agents/agent-roles.ts";
 import { readThreadRecord } from "../agents/tool-server.ts";
-import { sessionFile } from "../agents/agent-runs.ts";
+import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { git, snapshotCommit } from "../base/git.ts";
 import { appLines, appSlotsOf, releaseApps, serveApp, visitedApp } from "../pool/app-claims.ts";
 import { TASK_ID_VALUE } from "../task/launch.ts";
-import { sessionEntries } from "../task/session-inbox.ts";
 import { rebuild, type Snapshot } from "../task/state.ts";
 import { readTask, type TaskRecord } from "../task/tasks.ts";
 import { appendOutbox, decideAsk, decideNote } from "../task/tool-outbox.ts";
@@ -60,7 +59,6 @@ import { agentChildEnv, agentValue, isScoutPi, REVIEW_PLAN_ENV, REVIEW_TASK_ENV,
 import { FEEDBACK_SPEC, recordFeedback, type FeedbackContext, type FeedbackParams } from "./feedback-tool.ts";
 import { GIT_TOOL } from "./git-tool.ts";
 import { MAP_TOOL_SPECS, mapToolContext, type MapTool, type MapToolContext } from "./map-tools.ts";
-import { READ_ONLY_BASH_TOOL } from "./read-only-bash.ts";
 import { createScoutTracker, REVIEW_SCOUT, reviewScoutCall } from "./scout-tool.ts";
 import { callFactoryToolChild, cliJsonSync, FACTORY_TOOL_NAME, toolError, toolFailureLine, toolText } from "./tool.ts";
 
@@ -390,7 +388,7 @@ const CODER_ASK_TOOL: AgentTool = {
   name: "factory_ask_supervisor",
   label: "Ask the supervisor",
   description:
-    "Ask whoever runs this factory task a question you cannot answer from the request or the code (a decision, missing information).\n- End your turn right after the call: the answer arrives as the next message and you continue the same round\n- Refused outside a running task\n- A decision: fill `problem`, `implications` and `options` (each with its implications, exactly one `recommended`), and `default` when an option is safe to take unanswered\n- `question` alone: a free-text ask",
+    "Ask whoever runs this factory task a question you cannot answer from the request or the code (a decision, missing information).\n- End your turn right after the call: the answer arrives as the next message and you continue the same round\n- Refused next to another tool call in the same message, while a message is queued for you, and outside a running task\n- A decision: fill `problem`, `implications` and `options` (each with its implications, exactly one `recommended`), and `default` when an option is safe to take unanswered\n- `question` alone: a free-text ask",
   promptSnippet: "Ask the task's supervisor a blocking question, then end the turn; the answer comes as the next message",
   parameters: ASK_PARAMS,
   async execute(params: Static<typeof ASK_PARAMS>) {
@@ -557,7 +555,6 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   mapTool("map_read", MAP_TOOL_SPECS.map_read, mapReadContext),
   mapTool("map_write", MAP_TOOL_SPECS.map_write, mapWriteContext),
   GIT_TOOL,
-  READ_ONLY_BASH_TOOL,
   THREAD_FACTORY_TOOL,
   FEEDBACK_TOOL,
   SCOUT_TOOL,

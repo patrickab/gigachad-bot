@@ -2,7 +2,7 @@
 
 Workbench documents on the phone: a list by project, and a page per document to read, edit its source and ask its agent.
 
-The workbench is where the app's Markdown and LaTeX documents are worked on together with an agent. Its list on the phone also holds the LaTeX projects in a project's linked folder, and tabs lead from it to the list of canvases. Opening a listed document has the backend prepare it, which yields its path on disk; the page then shows the Markdown or the built LaTeX PDF, or the source to edit as a second view. The chat opens as a panel below, so the document stays in sight while the agent changes it. It continues the thread the desktop's workbench chat would pick; the threads belong to the file for Markdown and to the project folder for LaTeX. No thread starts before the user first opens the panel. When files change on disk, Markdown is read again in place and LaTeX is rebuilt; a failed build keeps the newest PDF on screen with the errors above it.
+The workbench is where the app's Markdown and LaTeX documents are worked on together with an agent. Its list on the phone also holds the LaTeX projects in a project's folder (the one linked to it, or else the mount named like it), and tabs lead from it to the list of canvases. Opening a listed document has the backend prepare it, which yields its path on disk; the page then shows the Markdown or the built LaTeX PDF, or the source to edit as a second view. The chat opens as a panel below, so the document stays in sight while the agent changes it. It continues the thread the desktop's workbench chat would pick; the threads belong to the file for Markdown and to the project folder for LaTeX. No thread starts before the user first opens the panel. When files change on disk, Markdown is read again in place and LaTeX is rebuilt; a failed build keeps the newest PDF on screen with the errors above it.
 
 ## Boundaries
 
@@ -53,7 +53,7 @@ The workbench is where the app's Markdown and LaTeX documents are worked on toge
 | --- | --- | --- | --- | --- | --- |
 | [`WorkbenchTabs`](workbench/WorkbenchTabs.tsx.md#interface-WorkbenchTabs) | function | ×2 | ×2 |  | `src/frontend/features/mobile/workbench/WorkbenchTabs.tsx:12-23` |
 | [`DocumentScreen`](workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | One workbench document by its listed path (stored key or disk path). | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:48-115` |
-| [`WorkbenchList`](workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its linked folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` |
+| [`WorkbenchList`](workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` |
 
 **`WorkbenchTabs`** · `src/frontend/features/mobile/workbench/WorkbenchTabs.tsx:12-23` · function · ×2 files · ×2 uses
 
@@ -75,4 +75,4 @@ One workbench document by its listed path (stored key or disk path).
 export function WorkbenchList()
 ```
 
-Every active project's workbench documents and the LaTeX in its linked folder, grouped by project.
+Every active project's workbench documents and the LaTeX in its folder, grouped by project.

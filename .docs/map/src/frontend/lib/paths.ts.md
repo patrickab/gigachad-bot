@@ -33,9 +33,8 @@ Facts:
 - [`src/frontend/components/content/pdf/PdfLoadFailure.tsx`](../components/content/pdf/PdfLoadFailure.tsx.md)
 - [`src/frontend/components/content/pdf/pdfjsWorker.ts`](../components/content/pdf/pdfjsWorker.ts.md)
 - [`src/frontend/features/chat/messages/SandboxOutputElement.tsx`](../features/chat/messages/SandboxOutputElement.tsx.md)
-- [`src/frontend/features/chat/preview/AttachmentView.tsx`](../features/chat/preview/AttachmentView.tsx.md)
-- [`src/frontend/features/chat/useFilePicker.ts`](../features/chat/useFilePicker.ts.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../features/chat/useProjectDocuments.ts.md)
+- [`src/frontend/features/conversation/preview/AttachmentView.tsx`](../features/conversation/preview/AttachmentView.tsx.md)
 - [`src/frontend/features/editor/DocumentEditor.tsx`](../features/editor/DocumentEditor.tsx.md)
 - [`src/frontend/features/editor/DocumentPicker.tsx`](../features/editor/DocumentPicker.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../features/editor/FilePanel.tsx.md)
@@ -86,6 +85,7 @@ Facts:
 - [`src/frontend/features/pi/SessionInbox.tsx`](../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useThreadFindings.tsx`](../features/pi/useThreadFindings.tsx.md)
+- [`src/frontend/features/threads/sessionCheckouts.ts`](../features/threads/sessionCheckouts.ts.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../features/workbench/NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../features/workbench/Workbench.tsx.md)
@@ -95,6 +95,7 @@ Facts:
 - [`src/frontend/lib/client/api/references.ts`](client/api/references.ts.md)
 - [`src/frontend/lib/client/state/resources.ts`](client/state/resources.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](domain/edgeRouting.ts.md)
+- [`src/frontend/lib/domain/fileContent.ts`](domain/fileContent.ts.md)
 - [`src/frontend/lib/domain/files.ts`](domain/files.ts.md)
 - [`src/frontend/lib/domain/latex.ts`](domain/latex.ts.md)
 - [`src/frontend/lib/domain/workbench.ts`](domain/workbench.ts.md)
@@ -106,25 +107,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseName`](#interface-baseName) | function | ×48 | ×73 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
-| [`isInside`](#interface-isInside) | function | ×15 | ×28 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
+| [`baseName`](#interface-baseName) | function | ×47 | ×72 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
+| [`isInside`](#interface-isInside) | function | ×16 | ×28 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
 | [`dirName`](#interface-dirName) | function | ×13 | ×20 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
-| [`kindOf`](#interface-kindOf) | function | ×11 | ×15 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
-| [`shortPath`](#interface-shortPath) | function | ×10 | ×21 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
+| [`kindOf`](#interface-kindOf) | function | ×12 | ×16 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
+| [`shortPath`](#interface-shortPath) | function | ×11 | ×20 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
 | [`relativeIn`](#interface-relativeIn) | function | ×9 | ×14 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
+| [`extOf`](#interface-extOf) | function | ×7 | ×8 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
 | [`isDiskPath`](#interface-isDiskPath) | constant | ×7 | ×11 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
-| [`extOf`](#interface-extOf) | function | ×6 | ×8 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
 | [`appPath`](#interface-appPath) | function | ×5 | ×8 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
-| [`trimSlash`](#interface-trimSlash) | function | ×5 | ×15 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:67-69` |
-| [`isNotebookPath`](#interface-isNotebookPath) | function | ×3 | ×3 | Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path). | `src/frontend/lib/paths.ts:56-58` |
+| [`trimSlash`](#interface-trimSlash) | function | ×5 | ×14 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:67-69` |
 | [`abbreviatePath`](#interface-abbreviatePath) | function | ×2 | ×4 | `path` cut to `&lt;root>&lt;first dir>/.../&lt;last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. | `src/frontend/lib/paths.ts:19-23` |
+| [`isNotebookPath`](#interface-isNotebookPath) | function | ×2 | ×2 | Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path). | `src/frontend/lib/paths.ts:56-58` |
 | [`FileKind`](#interface-FileKind) | type | ×1 | ×1 |  | `src/frontend/lib/paths.ts:37` |
 | [`relativeTo`](#interface-relativeTo) | function | ×1 | ×1 | `path` relative to the directory `folder`: `chapters/intro.tex`, or `../main.tex` when it lies above or beside the… | `src/frontend/lib/paths.ts:84-91` |
 
 <a id="interface-baseName"></a>
 
-**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×48 files · ×73 uses
+**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×47 files · ×72 uses
 
 ```ts
 export function baseName(path: string): string
@@ -134,7 +135,7 @@ Return the last segment of a slash-separated path.
 
 <a id="interface-isInside"></a>
 
-**`isInside`** · `src/frontend/lib/paths.ts:72-75` · function · ×15 files · ×28 uses
+**`isInside`** · `src/frontend/lib/paths.ts:72-75` · function · ×16 files · ×28 uses
 
 ```ts
 export function isInside(path: string, root: string): boolean
@@ -154,7 +155,7 @@ Return everything before the last slash, or "" when there is none.
 
 <a id="interface-kindOf"></a>
 
-**`kindOf`** · `src/frontend/lib/paths.ts:47-53` · function · ×11 files · ×15 uses
+**`kindOf`** · `src/frontend/lib/paths.ts:47-53` · function · ×12 files · ×16 uses
 
 ```ts
 export function kindOf(path: string): FileKind
@@ -164,7 +165,7 @@ How a file is shown: image and PDF from the raw URL, markdown rendered, anything
 
 <a id="interface-shortPath"></a>
 
-**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×10 files · ×21 uses
+**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×11 files · ×20 uses
 
 ```ts
 export function shortPath(path: string): string
@@ -181,6 +182,16 @@ export function relativeIn(base: string, path: string): string
 ```
 
 `path` relative to the directory `base` when below it, else unchanged.
+
+<a id="interface-extOf"></a>
+
+**`extOf`** · `src/frontend/lib/paths.ts:40-44` · function · ×7 files · ×8 uses
+
+```ts
+export function extOf(path: string): string
+```
+
+Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none).
 
 <a id="interface-isDiskPath"></a>
 
@@ -202,16 +213,6 @@ export const PATH_COLLATOR
 
 Natural, case-insensitive order for paths and file names ("file2" before "file10").
 
-<a id="interface-extOf"></a>
-
-**`extOf`** · `src/frontend/lib/paths.ts:40-44` · function · ×6 files · ×8 uses
-
-```ts
-export function extOf(path: string): string
-```
-
-Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none).
-
 <a id="interface-appPath"></a>
 
 **`appPath`** · `src/frontend/lib/paths.ts:31-33` · function · ×5 files · ×8 uses
@@ -227,23 +228,13 @@ export function appPath(path: string): string
 
 <a id="interface-trimSlash"></a>
 
-**`trimSlash`** · `src/frontend/lib/paths.ts:67-69` · function · ×5 files · ×15 uses
+**`trimSlash`** · `src/frontend/lib/paths.ts:67-69` · function · ×5 files · ×14 uses
 
 ```ts
 export function trimSlash(path: string): string
 ```
 
 `path` without trailing slashes, the root `/` stays.
-
-<a id="interface-isNotebookPath"></a>
-
-**`isNotebookPath`** · `src/frontend/lib/paths.ts:56-58` · function · ×3 files · ×3 uses
-
-```ts
-export function isNotebookPath(path: string): boolean
-```
-
-Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path).
 
 <a id="interface-abbreviatePath"></a>
 
@@ -254,6 +245,16 @@ export function abbreviatePath(path: string): string
 ```
 
 `path` cut to `<root><first dir>/.../<last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole.
+
+<a id="interface-isNotebookPath"></a>
+
+**`isNotebookPath`** · `src/frontend/lib/paths.ts:56-58` · function · ×2 files · ×2 uses
+
+```ts
+export function isNotebookPath(path: string): boolean
+```
+
+Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path).
 
 <a id="interface-FileKind"></a>
 

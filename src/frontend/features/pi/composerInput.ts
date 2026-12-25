@@ -1,7 +1,8 @@
 // What a Pi composer send means (prompt, `!` command, `/compact`) and the composer's `/` and `@` suggestions,
 // plus the command names the draft highlights (what `/` offers, and `reload`). Used by `PiComposer` through `ChatInput`.
+// Also names the key a session's unsent draft is kept under.
 import { MessageSquareText, Puzzle, Shrink, Sparkles, type LucideIcon } from "lucide-react"
-import type { CompleteDraft, ComposerCompletion } from "@/features/chat/composer/CompletionMenu"
+import type { CompleteDraft, ComposerCompletion } from "@/features/conversation/composer/CompletionMenu"
 import { fuzzyPathScore, fuzzyScore, rankByScore } from "@/lib/fuzzy"
 import type { SkillSummary } from "@/lib/domain/threads"
 import type { PiCommand } from "./types"
@@ -17,6 +18,11 @@ export type ComposerAction =
   | { kind: "prompt"; text: string }
   | { kind: "bash"; command: string; excludeFromContext: boolean }
   | { kind: "compact"; instructions?: string }
+
+/** The draft key of Pi session `sessionKey`, also its chips' key. */
+export function piDraftKey(sessionKey: string): string {
+  return `pi:${sessionKey}`
+}
 
 /** Commands the composer runs itself, listed with Pi's own in `/` suggestions. */
 const BUILTIN_COMMANDS: { name: string; description: string; icon: LucideIcon }[] = [

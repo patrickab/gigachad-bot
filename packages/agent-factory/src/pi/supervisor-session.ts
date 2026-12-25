@@ -18,7 +18,7 @@ import { primaryOf } from "../actions/action.ts";
 import { dropDeliveryRecord, readDeliveryRecord, recordDelivery } from "../agents/tool-server.ts";
 import { modelsCommand } from "../base/models.ts";
 import { cardsToRule, clicked, dragged, initialWidgetState, MIN_WIDGET_LINES, scrolled, SPINNER_FRAME_MS, widgetLines, windowed, type WidgetCanvas, type WidgetLine, type WidgetState, type WidgetTone, type WidgetView } from "../views/session-widget.ts";
-import { recordToolFailures } from "../stats/tool-failures.ts";
+import { recordToolFailures } from "../agents/tool-failures.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { agentTable, factoryTree, LISTED_WINDOW, type TreeInput } from "../views/view-rows.ts";
 import { isFactoryPi } from "./agent-values.ts";

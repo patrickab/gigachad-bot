@@ -1,17 +1,17 @@
-// The canvas mode of a tab: the scratch canvas persisted from the last session, or the selected canvas document.
+// The scratch canvas of a tab, persisted from the last session, with its Save As dialog.
 // - All tabs share one stored scratch: a tab writes it only while it holds a change of its own that is not stored yet,
 //   and replays that change onto what other tabs stored meanwhile (the per-entity diff of `canvasDocument`). Where
 //   both changed an entity this tab's version wins; inline canvases are merged entity by entity
+// - Trap: Save As unmounts this canvas through `onCreated`, so what stays in the scratch is stored before that call
 "use client"
 
-import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { PenLine } from "lucide-react"
 import { CanvasEditor } from "./CanvasEditor"
 import {
   CANVAS_COLLECTIONS, diffEntities, emptyCanvasDoc, historyChanges, parseCanvasDoc, restoreHistory, serializeCanvasDoc,
   type CanvasDocument, type NestedCanvasAttachment,
 } from "@/lib/domain/canvasDocument"
-import { DocumentEditor } from "@/features/editor/DocumentEditor"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
 import { createDocument } from "@/lib/client"
 import { useTabActive } from "@/contexts/TabContext"
@@ -20,20 +20,12 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { useModeLabel } from "@/hooks/useModeLabel"
 import { readStorage, writeStorage } from "@/lib/storage"
 
-// A canvas selection carries its owning scope: "" = chat_histories/_notes, otherwise a project slug.
-export interface CanvasSelection {
-  path: string
-  scope: string
-}
-
 interface CanvasWorkspaceProps {
-  selected: CanvasSelection | null
+  /** The project the drawing is saved to, null = no project. */
   slug: string | null
-  onCloseEditor: () => void
-  onCreated: (sel: CanvasSelection) => void
+  /** The drawing was saved as the document `path`. */
+  onCreated: (path: string) => void
   onModeLabel?: (label: string) => void
-  /** Model behind the document editor's LLM features (assistant sidebar, inline edit). */
-  editorModel?: string
 }
 
 const SCRATCH_STORAGE_KEY = "scratch-canvas-doc"
@@ -91,18 +83,25 @@ function mergeOwnChanges(stored: CanvasDocument, before: CanvasDocument, own: Ca
   return before.viewport === own.viewport ? merged : { ...merged, viewport: own.viewport }
 }
 
-export function CanvasWorkspace({ selected, slug, onCloseEditor, onCreated, onModeLabel, editorModel }: CanvasWorkspaceProps) {
+export function CanvasWorkspace({ slug, onCreated, onModeLabel }: CanvasWorkspaceProps) {
   const isActive = useTabActive()
   // Scratch canvas shown by default. It has no backing file until saved, so it
   // persists to localStorage on every change and survives unmounting.
   const [loaded] = useState(loadScratch)
   const [doc, setDoc] = useState(loaded.doc)
+  // The drawing as last set, ahead of the next render: a store right before an unmount must not see an older one
+  const drawingRef = useRef(loaded.doc)
+  const setDrawing = useCallback((drawing: CanvasDocument) => {
+    drawingRef.current = drawing
+    setDoc(drawing)
+  }, [])
   const lastSyncedRef = useRef(loaded) // last loaded from or written to storage by this tab
   const [saveOpen, setSaveOpen] = useState(false)
 
   // Debounced: serializing the doc and writing it is O(whole canvas) and localStorage is
   // synchronous, so doing it per stroke/pointermove stalls the drawing surface itself.
-  const saveScratch = useEffectEvent(() => {
+  const saveScratch = useCallback(() => {
+    const doc = drawingRef.current
     const synced = lastSyncedRef.current
     if (doc === synced.doc) return
     const storedText = readStorage(SCRATCH_STORAGE_KEY)
@@ -113,26 +112,26 @@ export function CanvasWorkspace({ selected, slug, onCloseEditor, onCreated, onMo
     // `writeStorage` swallows quota errors: a refused change stays unsynced, so the next save retries it
     if (readStorage(SCRATCH_STORAGE_KEY) !== serialized) return
     lastSyncedRef.current = { doc: merged, text: serialized }
-    if (merged !== doc) setDoc(merged)
-  })
+    if (merged !== doc) setDrawing(merged)
+  }, [setDrawing])
   useEffect(() => {
-    const t = setTimeout(() => saveScratch(), 500)
+    const t = setTimeout(saveScratch, 500)
     return () => clearTimeout(t)
-  }, [doc])
+  }, [doc, saveScratch])
 
   // Unmount skips the pending debounce, so flush the latest doc here.
-  useEffect(() => () => { saveScratch() }, [])
+  useEffect(() => saveScratch, [saveScratch])
 
-  useModeLabel("new.canvas", !selected, onModeLabel)
+  useModeLabel("new.canvas", true, onModeLabel)
 
   const { run: saveAs, pending: saving, error: saveError, setError: setSaveError } = useAsyncAction(async (name: string) => {
     const filename = name.endsWith(".canvas") ? name : `${name}.canvas`
-    const scope = slug ?? ""
-    const saved = await createDocument(scope, filename, serializeCanvasDoc(doc))
+    const saved = await createDocument(slug ?? "", filename, serializeCanvasDoc(doc))
     setSaveOpen(false)
     // What went into the named file leaves the scratch
-    setDoc((current) => replayChanges(current, doc, emptyCanvasDoc()))
-    onCreated({ path: saved.path, scope })
+    setDrawing(replayChanges(drawingRef.current, doc, emptyCanvasDoc()))
+    saveScratch()
+    onCreated(saved.path)
   }, "Could not save the canvas")
 
   const openSaveDialog = () => {
@@ -146,25 +145,12 @@ export function CanvasWorkspace({ selected, slug, onCloseEditor, onCreated, onMo
       e.preventDefault()
       openSaveDialog()
     }
-  }, { active: !selected && isActive })
-
-  if (selected) {
-    return (
-      <DocumentEditor
-        key={selected.path}
-        path={selected.path}
-        slug={selected.scope}
-        onClose={onCloseEditor}
-        onModeLabel={onModeLabel}
-        model={editorModel}
-      />
-    )
-  }
+  }, { active: isActive })
 
   return (
     <div className="relative h-full">
       {/* The scratch canvas belongs to the open project (it is saved there too), so it offers that project's documents and architecture. */}
-      <CanvasEditor doc={doc} onChange={setDoc} slug={slug ?? undefined} />
+      <CanvasEditor doc={doc} onChange={setDrawing} slug={slug ?? undefined} />
       <SaveAsModal
         open={saveOpen}
         onClose={() => setSaveOpen(false)}

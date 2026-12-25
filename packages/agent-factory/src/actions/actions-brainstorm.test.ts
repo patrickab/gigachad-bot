@@ -17,7 +17,7 @@ import { memoryStoreRoot } from "../base/store.ts";
 import type { Item } from "memory-store";
 import { factoryHome } from "../base/settings.ts";
 import { acquireSlot } from "../pool/pi-slots.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 
 useCoreFixture();
 const test = caseTests();

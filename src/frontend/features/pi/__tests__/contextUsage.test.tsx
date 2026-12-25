@@ -1,7 +1,8 @@
 // Tests of a thread's context usage: the bar's shares, the breakdown popover, and the top bar's usage readout without one.
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import { contextBar, formatCount, formatShare, type ContextBreakdown } from "../contextUsage"
+import { formatCount } from "@/lib/utils"
+import { contextBar, formatShare, type ContextBreakdown } from "../contextUsage"
 import { PiUsage, type PiUsageStats } from "../PiTopBar"
 import type { FactoryAgentRow } from "@/lib/domain/factory"
 

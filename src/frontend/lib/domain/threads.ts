@@ -1,15 +1,16 @@
 // Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api) and the thread socket's frames.
 // - Route answers and bodies the schema declares are aliases of the generated types (`generated/openapi.ts`): the backend owns them
-// - Hand-written, outside the schema: the socket frames and the engine data inside them (`EngineEvent`, `TranscriptItem`,
-//   `ContextUsage`, ...), a hand-kept copy of harness-bridge's `src/contract.ts` (`packages/harness-bridge/src/contract.ts`);
-//   the routes answering them (items, history, context usage) declare loose JSON, so the api module casts to these
-// - Copy differences, all forced by JSON: branded ids are plain strings, `Harness.capabilities` is an array, not a Set
+// - Hand-written, outside the schema: the socket frames. The engine data inside them (`EngineEvent`, `TranscriptItem`,
+//   `ContextUsage`, ...) is derived from harness-bridge's contract (`packages/harness-bridge/src/contract.ts`, types only) as
+//   `Wire` carries it over JSON; the routes answering it (items, history, context usage) declare loose JSON, so the api
+//   module casts to these
 // - `ThreadItem` is thread-view's engine-neutral item (re-exported by `lib/client/state/threadTypes.ts`); it lives here because
 //   the legacy session route answers it directly (contract legacy-session-transcript)
 // - Also pure rules every thread view shares: the catalog's model choice (thinking clamp, a stored retired Claude harness choice
 //   mapped to Pi's `anthropic/<slug>`) and the readers of loose JSON
 //   inside items (`shell` and `processExit` part content, Pi custom message text, a codemode call's script and nested calls)
 import type { components } from "@/lib/client/generated/openapi"
+import type * as engine from "harness-bridge/contract"
 import { isRecord } from "@/lib/utils"
 
 type Schemas = components["schemas"]
@@ -17,151 +18,44 @@ type Schemas = components["schemas"]
 /** `Shape` with the keys `Keys` always present: the backend sends them (null when unset), the schema marks them optional for their default. */
 type WithPresent<Shape, Keys extends keyof Shape> = Omit<Shape, Keys> & { [Key in Keys]-?: Exclude<Shape[Key], undefined> }
 
+/** An engine type as JSON carries it: branded ids are plain strings, a Set is an array. */
+type Wire<Engine> = [engine.Json] extends [Engine]
+  ? Engine // `Json` is its own wire form, and mapping its recursion does not terminate
+  : WireMember<Engine>
+
+type WireMember<Engine> =
+  Engine extends string ? (Exclude<keyof Engine, keyof string> extends never ? Engine : string)
+  : Engine extends ReadonlySet<infer Member> ? Wire<Member>[]
+  : { [Key in keyof Engine]: Wire<Engine[Key]> }
+
 export type HarnessId = string
 export type ModelId = string
 export type ThreadId = string
 export type TurnId = string
 export type CheckpointId = string
-export type ImageId = string
 /** Opaque resume point of an event stream: subscribing with it replays every event after it. */
 export type Cursor = string
 
-export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
-
-export type Capability =
-  | "steer"
-  | "queue"
-  | "search"
-  | "archive"
-  | "pin"
-  | "checkpoints"
-  | "fork"
-  | "contextUsage"
-  | "usage"
-  | "images"
-  | "structuredOutput"
-  /** The harness emits `status` and `notice` items itself. */
-  | "statusItems"
-  /** The harness folds ranges of its conversation into summaries, each a `context_folded` item. */
-  | "contextFold"
-  /** The harness prunes tool outputs from its context, each a `context_pruned` item. */
-  | "contextPrune"
-  /** Removing a turn can restore the workspace files; without it the removal is called with `restoreFiles: false`. */
-  | "fileRestore"
-  | "injectContext"
-  /** Injected context reaches an idle thread without starting a turn. */
-  | "idleContext"
-  | "toolHooks"
-  /** The event stream carries `activity` and `tool.output`. */
-  | "liveProgress"
-
-export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max"
+export type Json = engine.Json
+export type Capability = engine.Capability
+export type ThinkingLevel = engine.ThinkingLevel
+export type ImageRef = Wire<engine.ImageRef>
+export type TurnResult = Wire<engine.TurnResult>
+export type NoticeLevel = engine.Notice["level"]
+export type NoticeAction = Wire<engine.NoticeAction>
+type InjectedContext = Wire<engine.InjectedContext>
+/** A fold as the wire carries it, `from` / `to` being transcript item ids, an inclusive range; `ThreadContextFold` names them otherwise. */
+export type WireContextFold = Wire<engine.ContextFold>
+export type TranscriptItem = Wire<engine.TranscriptItem>
+export type ContextUsage = Wire<engine.ContextUsage>
+export type DialogRequest = Wire<engine.DialogRequest>
+export type ThreadActivity = Wire<engine.SessionActivity>
+export type EngineEvent = Wire<engine.EngineEvent>
 
 export type Model = Schemas["Model"]
 
 /** An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it cannot start threads now. */
 export type Harness = Schemas["Harness"]
-
-/** harness-bridge's session as it arrives in `session.updated` events; lists and headers use `ThreadSummary`. */
-export interface SessionSummary {
-  id: ThreadId
-  harness: HarnessId
-  model: ModelId
-  workspace: string
-  title: string
-  createdAt: string
-  updatedAt: string
-  status: "idle" | "running" | "failed"
-  archived: boolean
-  pinned: boolean
-  /** Set for a subagent or a fork. */
-  parent?: ThreadId
-}
-
-export interface TurnUsage {
-  inputTokens: number
-  outputTokens: number
-  cacheReadTokens: number
-  cacheWriteTokens: number
-  costUsd: number | null
-}
-
-export type TurnResult =
-  | { status: "completed"; output?: Json; usage: TurnUsage | null }
-  | { status: "interrupted" }
-  | { status: "failed"; reason: "error" | "output_invalid" | "output_missing"; message: string }
-
-export interface ImageRef {
-  id: ImageId
-  mimeType: string
-}
-
-/** Who set a status line or raised a notice. */
-export type ItemOrigin = { kind: "harness" } | { kind: "toolServer"; server: string }
-
-/** `text: null`: the line with this `key` is cleared. */
-export interface StatusLine {
-  origin: ItemOrigin
-  key: string
-  text: string | null
-}
-
-export type NoticeAction = { label: string } & (
-  /** Run as a harness command. */
-  | { kind: "command"; name: string; args?: string }
-  | { kind: "url"; url: string }
-)
-
-export type NoticeLevel = "info" | "warning" | "error"
-
-export interface Notice {
-  origin: ItemOrigin
-  level: NoticeLevel
-  text: string
-  action?: NoticeAction
-}
-
-/** Who injected a context: a background process gigachad runs, a tool of a tool server, or gigachad itself. */
-export type InjectionSource =
-  | { kind: "process"; name: string }
-  | { kind: "toolServer"; server: string }
-  | { kind: "consumer"; name: string }
-
-/** How the user should read an injection's summary. */
-export type InjectionOutcome = "info" | "success" | "warning" | "error"
-
-/** A text for the agent that did not come from the user (`text`), with a one-line `summary` for the user. */
-export interface InjectedContext {
-  text: string
-  summary: string
-  outcome: InjectionOutcome
-  source: InjectionSource
-  /** Whether the agent has to react: on an idle session `true` starts a turn. */
-  react: boolean
-}
-
-export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
-  | { type: "user"; content: ({ type: "text"; text: string } | { type: "image"; image: ImageRef })[] }
-  | { type: "assistant"; text: string }
-  | { type: "reasoning"; text: string }
-  /**
-   * `parentCallId`: set on a nested call (a call another call's tool made, e.g. a codemode script's); its items lie
-   * between its parent's call and result. A nested call's `input` is null when only its size was kept, its result's
-   * `output` empty for a success, else the error text; a nested call without a result did not finish.
-   */
-  | { type: "tool_call"; callId: string; name: string; input: Json; parentCallId?: string }
-  /** `diff`: the unified patch of the file change the call made. `card`: see `ToolResult`. `durationMs`: how long the tool ran. */
-  | { type: "tool_result"; callId: string; output: string; isError: boolean; diff?: string; card?: Json; durationMs?: number; images?: ImageRef[]; parentCallId?: string }
-  | { type: "subagent"; session: ThreadId; title: string }
-  | { type: "native"; harness: HarnessId; kind: string; data: Json }
-  | ({ type: "status" } & StatusLine)
-  | ({ type: "notice" } & Notice)
-  | ({ type: "context_folded" } & WireContextFold)
-  /** `callIds`: the tool calls whose outputs left the context. */
-  | { type: "context_pruned"; callIds: string[]; summary: string; freedTokens: number | null; freedTokensEstimated?: boolean }
-  /** One per accepted `injectContext` call; never a `user` item. */
-  | ({ type: "context_injected" } & InjectedContext)
-)
 
 /** A message sent as `steer` or `queue` (a follow-up) that the harness has not read yet. */
 export type PendingMessage = Schemas["PendingMessage"]
@@ -181,11 +75,6 @@ export interface ToolNotice {
   at: string
 }
 
-export interface ContextUsage {
-  usedTokens: number
-  windowTokens: number | null
-}
-
 /** The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. */
 export type Checkpoint = Schemas["Checkpoint"]
 
@@ -194,44 +83,6 @@ export type ThreadUsage = WithPresent<Schemas["TokenUsage"], "costUsd">
 
 /** One quota meter of a harness; `resetsAt` is an ISO time. */
 export type UsageMeter = Schemas["UsageMeter"]
-
-/** `kind` input covers Pi's editor dialog too (`multiline`). */
-export type DialogRequest = {
-  requestId: string
-  session: ThreadId
-  title: string
-  message: string | null
-  timeoutMs: number | null
-} & (
-  | { kind: "select"; options: string[] }
-  | { kind: "confirm" }
-  | { kind: "input"; placeholder: string | null; prefill: string | null; multiline: boolean }
-)
-
-export type EngineEvent = { cursor: Cursor; session: ThreadId; at: string } & (
-  | { type: "session.updated"; summary: SessionSummary }
-  | { type: "item.added" | "item.updated"; item: TranscriptItem }
-  | { type: "turn.started"; turn: TurnId }
-  | { type: "turn.ended"; turn: TurnId; result: TurnResult }
-  | { type: "context.usage"; usage: ContextUsage }
-  | { type: "dialog.requested"; request: DialogRequest }
-  | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
-  /** The whole list of messages waiting for delivery, oldest first; `[]` once drained. */
-  | { type: "pending.updated"; pending: PendingMessage[] }
-  /** What the running thread does right now; replaced whole by the next one, null once nothing. Every subscription starts with the current one. */
-  | { type: "activity"; activity: ThreadActivity | null }
-  /** The end of a running call's output so far, as `activity`; null once the call ended. */
-  | { type: "tool.output"; callId: string; output: string | null }
-)
-
-export type ThreadActivity = { since: string } & (
-  | { kind: "waiting" | "thinking" | "writing" | "compacting" }
-  /** The model writes the input of a call of tool `name`. */
-  | { kind: "calling"; name: string }
-  /** `startedAt`: when each call began, by call id; absent from an engine service of before. */
-  | { kind: "tools"; callIds: string[]; startedAt?: Record<string, string> }
-  | { kind: "retrying"; attempt: number; maxAttempts: number; retryAt: string; error: string }
-)
 
 /** A waiting message taken off the queue, to change and send again. */
 export type TakenBackMessage = Schemas["TakenBackMessage"]
@@ -305,9 +156,6 @@ export type ThreadContextFold = {
   ledger?: string[]
   children?: ThreadContextFold[]
 }
-
-/** A fold as the wire carries it, `from` / `to` being transcript item ids, an inclusive range; `ThreadContextFold` names them otherwise. */
-export type WireContextFold = Omit<ThreadContextFold, "fromItemId" | "toItemId" | "children"> & { from: string; to: string; children?: WireContextFold[] }
 
 /** The engine-neutral transcript item every agent view renders (contract thread-view). */
 export type ThreadItem = ItemBase & (

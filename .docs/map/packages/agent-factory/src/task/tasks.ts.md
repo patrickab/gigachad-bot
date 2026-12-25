@@ -64,8 +64,8 @@ Facts:
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
-- [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](runner.ts.md)
 - [`packages/agent-factory/src/task/task-steps.ts`](task-steps.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](task-views.ts.md)
@@ -94,13 +94,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskRecord`](#interface-TaskRecord) | interface | ×21 | ×83 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
+| [`TaskRecord`](#interface-TaskRecord) | interface | ×21 | ×84 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
 | [`readTask`](#interface-readTask) | function | ×11 | ×17 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:133-143` |
 | [`tasksWithIds`](#interface-tasksWithIds) | function | ×10 | ×10 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:177-179` |
 | [`listTasks`](#interface-listTasks) | function | ×9 | ×12 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:171-174` |
 | [`writeTask`](#interface-writeTask) | function | ×6 | ×10 |  | `packages/agent-factory/src/task/tasks.ts:128-130` |
+| [`tagInGroup`](#interface-tagInGroup) | function | ×4 | ×4 | Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`. | `packages/agent-factory/src/task/tasks.ts:72-74` |
 | [`lockTask`](#interface-lockTask) | function | ×3 | ×4 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:219-221` |
-| [`tagInGroup`](#interface-tagInGroup) | function | ×3 | ×3 | Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`. | `packages/agent-factory/src/task/tasks.ts:72-74` |
 | [`taskLockPath`](#interface-taskLockPath) | function | ×3 | ×6 |  | `packages/agent-factory/src/task/tasks.ts:107-109` |
 | [`tasksDir`](#interface-tasksDir) | function | ×3 | ×5 |  | `packages/agent-factory/src/task/tasks.ts:86-88` |
 | [`ContractStamp`](#interface-ContractStamp) | type | ×2 | ×5 | A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). | `packages/agent-factory/src/task/tasks.ts:58` |
@@ -119,7 +119,7 @@ Facts:
 
 <a id="interface-TaskRecord"></a>
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×21 files · ×83 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×21 files · ×84 uses
 
 ```ts
 export interface TaskRecord
@@ -163,6 +163,16 @@ Every task, oldest first; only those of `repo` when given. Reads every record: w
 export async function writeTask(record: TaskRecord): Promise<void>
 ```
 
+<a id="interface-tagInGroup"></a>
+
+**`tagInGroup`** · `packages/agent-factory/src/task/tasks.ts:72-74` · function · ×4 files · ×4 uses
+
+```ts
+export function tagInGroup(tag: string, group: string): boolean
+```
+
+Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`.
+
 <a id="interface-lockTask"></a>
 
 **`lockTask`** · `packages/agent-factory/src/task/tasks.ts:219-221` · function · ×3 files · ×4 uses
@@ -172,16 +182,6 @@ export async function lockTask(id: string): Promise<void>
 ```
 
 Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it.
-
-<a id="interface-tagInGroup"></a>
-
-**`tagInGroup`** · `packages/agent-factory/src/task/tasks.ts:72-74` · function · ×3 files · ×3 uses
-
-```ts
-export function tagInGroup(tag: string, group: string): boolean
-```
-
-Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`.
 
 <a id="interface-taskLockPath"></a>
 

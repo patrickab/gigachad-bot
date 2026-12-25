@@ -103,7 +103,9 @@ describe("gates.prove", () => {
     expectWorktreeGone(repo, proof);
     const [notice] = namespaceNotices({ gates: [proof] });
     expect(notice.key).toBe(`proof:${proof.id}:failing`);
-    expect(notice.text).not.toContain(caseDir);
+    const log = proof.failing!.log!;
+    expect(notice.text).toContain(log);
+    expect(notice.text.replaceAll(log, "")).not.toContain(caseDir);
   });
 
   test.each([

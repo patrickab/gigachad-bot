@@ -6,7 +6,8 @@
  *   harmless: `startApprovedPlan` is idempotent and the notes are checked and written under one lock
  * - Also wakes the last ended wave of a plan whose landing died, after the target moved or before (it waited for its proof
  *   or for the target's checkout): its plan stage goes on with that landing, which nothing else would call
- * - Starts an architect again whose turn died with its process, until `MAX_CUT_OFF_TURNS` in a row did (`architect.ts`)
+ * - Starts an architect again whose turn died with its process, until `MAX_CUT_OFF_TURNS` in a row did (`architect.ts`):
+ *   that of a store without waves, once no wave of the plan is open (an open wave's end runs the approval)
  * - A sandbox resumes neither
  * - What is due is read from the plans' standing (`plan-standing.ts`), in the current release (`startInRelease`)
  * - A plan whose architect ended failed is not due: a repeated turn would cost money without end. Nor is a finished plan
@@ -164,21 +165,25 @@ async function isBeingProven(plans: readonly PlanState[]): Promise<boolean> {
 }
 
 /**
- * Whether the plan starts now: it is `ready`, or it has no wave and its start was cut off before an architect turn or
- * within one. An architect that failed, or was cut off too often, makes the plan `stuck`.
+ * Whether the plan starts now: it is `ready`, or its start was cut off before its first architect turn, leaving no wave,
+ * or within the turn of a store without waves, no wave of the plan being open. An architect that failed, or was cut off
+ * too often, makes such a plan `stuck`.
  */
 async function isDue({ record, standing }: JudgedPlan, wavesOfStore: ReadonlyMap<string, WaveFile[]>): Promise<boolean> {
   if (standing.state === "ready") return true;
   // A landed plan may have no waves either, so having none is a cut-off start only while the plan runs.
   if (standing.state !== "running" || record.approved !== "yes") return false;
   const stores = storesOf(record);
-  if (stores.some((store) => wavesOfStore.get(store)!.length > 0)) return false;
-  const architects = await Promise.all(stores.map((store) => readJob(architectJob, store)));
-  const isBeforeFirstTurn = !architects.some(({ record: events }) => events.some((event) => event.kind === "turn"));
+  const waves = stores.flatMap((store) => wavesOfStore.get(store)!);
+  if (waves.some((wave) => !waveFinal(wave.fold.stage))) return false;
+  const architects = await Promise.all(stores.map(async (store) => ({ store, ...(await readJob(architectJob, store)) })));
+  const hasTurn = architects.some(({ record: events }) => events.some((event) => event.kind === "turn"));
+  const isBeforeFirstTurn = waves.length === 0 && !hasTurn;
   if (isBeforeFirstTurn) return true;
   // While another store's architect works, the standing hides one that failed: the start would repeat it.
   const isArchitectAtWork = architects.some(({ state }) => state === "running");
-  return !isSandboxCall() && !isArchitectAtWork && architects.some((architect) => cutOffTurns(architect) > 0);
+  const isStoreCutOff = architects.some((architect) => wavesOfStore.get(architect.store)!.length === 0 && cutOffTurns(architect) > 0);
+  return !isSandboxCall() && !isArchitectAtWork && isStoreCutOff;
 }
 
 /** The notes on a plan that does not start: one per cancelled or stuck plan it waits for, or one on its refused start. */

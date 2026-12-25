@@ -21,7 +21,7 @@ import { brainstormAnswer } from "./brainstorm-answer.ts";
 /** `waves.get`'s answer: the wave's view with its contracts, feedback, task reviews and each task's request and files, its agents and what their numbers could not know. */
 export async function waveDetail(id: string) {
   const file = await findWave(id);
-  const { view, agents, unknown } = await lookWave(file.declaration.id, (await listReadableWaves()).waves);
+  const { view, agents, unknown } = await lookWave(file.declaration.id, (await listReadableWaves({ scope: "open" })).waves);
   const { fold } = await readWave(view.id);
   const tasks = view.tasks.map((task) => {
     const folded = fold.tasks.find((candidate) => candidate.key === task.key)!;

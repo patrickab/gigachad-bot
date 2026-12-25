@@ -32,6 +32,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/pdf/pdf.css`](../../../components/content/pdf/pdf.css.md)
 - [`src/frontend/components/content/pdf/pdfLayout.ts`](../../../components/content/pdf/pdfLayout.ts.md)
 - [`src/frontend/features/latex/present/slideEmbeds.ts`](slideEmbeds.ts.md)
 - [`src/frontend/hooks/useElementSize.ts`](../../../hooks/useElementSize.ts.md)
@@ -46,12 +47,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SlideView`](#interface-SlideView) | function | ×2 | ×3 | Page `pageNumber` scaled to fit the box and centered in it, in the PDF's true colours (no dark-theme inversion). The… | `src/frontend/features/latex/present/SlideView.tsx:22-98` |
-| [`FALLBACK_ASPECT`](#interface-FALLBACK_ASPECT) | constant | ×1 | ×1 | 4:3, the aspect of a slide whose size is unknown or failed to load. | `src/frontend/features/latex/present/SlideView.tsx:14` |
+| [`SlideView`](#interface-SlideView) | function | ×2 | ×3 | Page `pageNumber` scaled to fit the box and centered in it, in the PDF's true colours (no dark-theme inversion). The… | `src/frontend/features/latex/present/SlideView.tsx:23-99` |
+| [`FALLBACK_ASPECT`](#interface-FALLBACK_ASPECT) | constant | ×1 | ×1 | 4:3, the aspect of a slide whose size is unknown or failed to load. | `src/frontend/features/latex/present/SlideView.tsx:15` |
 
 <a id="interface-SlideView"></a>
 
-**`SlideView`** · `src/frontend/features/latex/present/SlideView.tsx:22-98` · function · ×2 files · ×3 uses
+**`SlideView`** · `src/frontend/features/latex/present/SlideView.tsx:23-99` · function · ×2 files · ×3 uses
 
 ```tsx
 export function SlideView({ pageNumber, aspects, pdf, videoSrc, videosMuted = false }: { pageNumber: number; aspects: number[]; pdf?: PdfDocument; videoSrc?: VideoSource; videosMuted?: boolean })
@@ -61,7 +62,7 @@ Page `pageNumber` scaled to fit the box and centered in it, in the PDF's true co
 
 <a id="interface-FALLBACK_ASPECT"></a>
 
-**`FALLBACK_ASPECT`** · `src/frontend/features/latex/present/SlideView.tsx:14` · constant · ×1 files · ×1 uses
+**`FALLBACK_ASPECT`** · `src/frontend/features/latex/present/SlideView.tsx:15` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const FALLBACK_ASPECT

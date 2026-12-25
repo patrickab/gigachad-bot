@@ -4,8 +4,8 @@
 //   by the factory's tool server carry none
 "use client"
 
-import { useId, useState, type ReactNode } from "react"
-import { Check, ChevronDown, CircleAlert, CircleSlash, Factory, LoaderCircle, type LucideIcon } from "lucide-react"
+import type { ReactNode } from "react"
+import { Factory } from "lucide-react"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { isRecord } from "@/lib/utils"
 import { factoryCard } from "./factoryCard"
@@ -14,69 +14,17 @@ import { FactoryEvent } from "./factoryView"
 import { registerToolRenderer } from "./renderers"
 import { PairedResult } from "@/features/conversation/tools/DiffView"
 import { RowFigures } from "@/features/conversation/tools/RowFigures"
-import type { TextContent, ToolRun } from "./types"
-import "@/features/conversation/tools/tools.css"
+import { runResultText, ToolRowFrame } from "@/features/conversation/tools/ToolRowFrame"
+import type { ToolRun } from "./types"
 
-/** The text blocks of a run's result joined, null before it has one. */
-export function resultText(run: ToolRun | undefined): string | null {
-  if (!run?.result) return null
-  return run.result.content.filter((block): block is TextContent => block.type === "text").map((block) => block.text).join("\n")
-}
-
-interface ActivityRowProps {
-  run: ToolRun | undefined
-  icon: LucideIcon
-  tool: string
-  summary: string
-  /** At the right of a finished row: a status line, else the figures of every tool row. */
-  status?: string
-  children: ReactNode
-}
-
-/** The default tool row's header (`tools/ToolCallRow.tsx`) with a custom summary and details; collapsed at first. */
-export function ActivityRow({ run, icon: Icon, tool, summary, status, children }: ActivityRowProps) {
-  const [open, setOpen] = useState(false)
-  const detailsId = useId()
-  const isRunning = run?.running === true
-  const isError = run?.isError === true
-  const isDone = run !== undefined && !isRunning
-  return (
-    <div className="pi-activity-row" data-activity-operation="true">
-      <div className="pi-activity-row-header" onClick={() => setOpen(!open)}>
-        <button type="button" className="pi-activity-row-trigger" data-fill="true" aria-expanded={open} aria-controls={detailsId}>
-          <span className="pi-activity-row-indicator" data-error={isError || undefined} aria-hidden>
-            {isError ? (
-              <CircleAlert size={12} strokeWidth={1.8} />
-            ) : isDone ? (
-              <Check size={12} strokeWidth={2} />
-            ) : isRunning ? (
-              <LoaderCircle size={12} strokeWidth={1.8} className="pi-activity-row-spinner" />
-            ) : (
-              <CircleSlash size={12} strokeWidth={1.8} className="pi-activity-row-idle" />
-            )}
-          </span>
-          <span className="sr-only">{isError ? "failed" : isDone ? "done" : isRunning ? "running" : "not run"}</span>
-          <span className="pi-activity-tool-icon" aria-hidden><Icon size={12} strokeWidth={1.8} /></span>
-          <span className="pi-activity-row-tool" data-error={isError || undefined}>{tool}</span>
-          <span className="pi-activity-row-preview">{summary}</span>
-        </button>
-        {isDone && status ? (
-          <span className={`pi-activity-row-duration max-w-[45%] truncate ${isError ? "text-danger" : ""}`}>{status}</span>
-        ) : <RowFigures run={run} resultText={resultText(run)} />}
-        <ChevronDown size={12} strokeWidth={1.8} aria-hidden className="pi-activity-row-chevron" data-expanded={open || undefined} />
-      </div>
-      {open && (
-        <div id={detailsId} className="pi-tool-call-details space-y-1 px-2 py-1.5 text-[11px]" data-error={isError || undefined}>
-          {children}
-        </div>
-      )}
-    </div>
-  )
+/** The details of a factory or memory row, spaced inside the frame's panel. */
+export function RowDetails({ children }: { children: ReactNode }) {
+  return <div className="space-y-1 px-2 py-1.5 text-[11px]">{children}</div>
 }
 
 /** The run's result behind a collapsed `Result` disclosure: plain text, or `render` of it. */
 export function ResultDisclosure({ run, render }: { run: ToolRun | undefined; render?: (text: string) => ReactNode }) {
-  const text = resultText(run)
+  const text = runResultText(run)
   if (text === null || run?.running) return null
   const isEmpty = text.trim() === ""
   return (
@@ -154,37 +102,48 @@ function WaveTaskLines({ tasks }: { tasks: WaveTask[] }) {
  */
 registerToolRenderer("factory", (call, run, next) => {
   const card = run?.result && !run.running && !run.isError ? factoryCard(run.result.details) : null
-  if (card) return <FactoryEvent card={card} text={resultText(run) ?? ""} />
+  if (card) return <FactoryEvent card={card} text={runResultText(run) ?? ""} />
   const { action, ...params } = isRecord(call.arguments) ? call.arguments : {}
   if (typeof action !== "string" || action === "") return next()
   if (params.tasks !== undefined && !(Array.isArray(params.tasks) && params.tasks.every(isWaveTask))) return next()
   const tasks = Array.isArray(params.tasks) ? (params.tasks as WaveTask[]) : null
-  const firstLine = resultText(run)?.trim().split("\n")[0]
+  const firstLine = runResultText(run)?.trim().split("\n")[0]
   const fields = Object.entries(params).filter(([key, value]) => key !== "title" && key !== "tasks" && longTextLabel(action, key) === null && formatValue(value) !== "")
   const longTexts = Object.entries(params).flatMap(([key, value]) => {
     const label = longTextLabel(action, key)
     return label && typeof value === "string" && value.trim() ? [{ key, label, value }] : []
   })
+  const showsFirstLine = run !== undefined && !run.running && Boolean(firstLine)
   return (
-    <ActivityRow run={run} icon={Factory} tool="factory" summary={factorySummary(action, params, tasks)} status={firstLine}>
-      {typeof params.title === "string" && params.title && <p className="text-ink">{params.title}</p>}
-      {tasks && tasks.length > 0 && <WaveTaskLines tasks={tasks} />}
-      {fields.length > 0 && (
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-ink-muted">
-          {fields.map(([key, value]) => (
-            <div key={key} className="contents">
-              <dt className="text-ink-subtle">{key}</dt>
-              <dd className="m-0 break-words">{formatValue(value)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {longTexts.map(({ key, label, value }) => (
-        <Disclosure key={key} summary={label}>
-          <pre className="m-0 whitespace-pre-wrap break-words pl-5 font-sans text-xs text-ink-muted">{value}</pre>
-        </Disclosure>
-      ))}
-      <ResultDisclosure run={run} />
-    </ActivityRow>
+    <ToolRowFrame
+      run={run}
+      icon={Factory}
+      name="factory"
+      preview={factorySummary(action, params, tasks)}
+      trailing={showsFirstLine
+        ? <span className={`pi-activity-row-duration max-w-[45%] truncate ${run?.isError ? "text-danger" : ""}`}>{firstLine}</span>
+        : <RowFigures run={run} resultText={runResultText(run)} />}
+    >
+      <RowDetails>
+        {typeof params.title === "string" && params.title && <p className="text-ink">{params.title}</p>}
+        {tasks && tasks.length > 0 && <WaveTaskLines tasks={tasks} />}
+        {fields.length > 0 && (
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-ink-muted">
+            {fields.map(([key, value]) => (
+              <div key={key} className="contents">
+                <dt className="text-ink-subtle">{key}</dt>
+                <dd className="m-0 break-words">{formatValue(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {longTexts.map(({ key, label, value }) => (
+          <Disclosure key={key} summary={label}>
+            <pre className="m-0 whitespace-pre-wrap break-words pl-5 font-sans text-xs text-ink-muted">{value}</pre>
+          </Disclosure>
+        ))}
+        <ResultDisclosure run={run} />
+      </RowDetails>
+    </ToolRowFrame>
   )
 })

@@ -24,9 +24,8 @@ interface CanvasAttachmentWindowProps {
   attachment: CanvasAttachment
   /** Display name the canvas's project gives the attachment's file, if any. */
   shownName?: string
-  /** Effective canvas zoom, the zoom it last settled at, and pan: the window is positioned HTML over the SVG. */
+  /** Effective canvas zoom and pan: the window is positioned HTML over the SVG. */
   scale: number
-  settledScale: number
   offset: Point
   /** Height / width of a PDF page, until measured a fallback. */
   pdfAspect: number
@@ -53,7 +52,7 @@ interface CanvasAttachmentWindowProps {
  * - Picked up by its title bar or grip it lifts: a deeper shadow until the release
  */
 export function CanvasAttachmentWindow({
-  attachment: att, shownName, scale, settledScale, offset, pdfAspect, full, inert,
+  attachment: att, shownName, scale, offset, pdfAspect, full, inert,
   onDragStart, onToggleFullscreen, onRemove, onPatch, onRetitle, onPdfAspect, pdfPen, renderNestedCanvas,
 }: CanvasAttachmentWindowProps) {
   const [editingTitle, setEditingTitle] = useState(false)
@@ -71,14 +70,14 @@ export function CanvasAttachmentWindow({
   const fixedSize = attachmentTraits[att.kind].fixedHeight
   const aspect = pdf ? pdfAspect : CANVAS_ASPECT
   const name = attachmentName(att, shownName)
-  // PDFs rasterize through a settled layout size. Interactive viewport frames
+  // PDFs rasterize at a capped layout size. Interactive viewport frames
   // use their actual screen size so pointer coordinates stay exact.
   const screenX = att.x * scale + offset.x
   const screenY = att.y * scale + offset.y
   const contentHeight = att.height ?? att.width * CANVAS_ASPECT
   const screenW = att.width * scale
   const screenH = contentHeight * scale
-  const layoutW = pdf ? Math.min(att.width * settledScale, PDF_LAYOUT_CAP) : screenW
+  const layoutW = pdf ? Math.min(att.width * scale, PDF_LAYOUT_CAP) : screenW
 
   const commitTitle = (title: string) => {
     setEditingTitle(false)
@@ -87,11 +86,14 @@ export function CanvasAttachmentWindow({
 
   return (
     <div
+      // Fullscreen, the title bar belongs to the window too: a gesture on it must not move the camera, and the window with it
+      data-canvas-attachment={full || undefined}
       className={cn(
         "canvas-card absolute flex flex-col overflow-hidden bg-surface transition-shadow ease-out motion-reduce:transition-none",
         full ? "z-20" : "rounded-2xl",
         lifted ? "shadow-[var(--shadow-xl),var(--inner-highlight)]" : "shadow-[var(--shadow-md),var(--inner-highlight)]",
-        inert && "pointer-events-none",
+        // Also what lies inside: the windows and notes of a nested canvas take the pointer for themselves
+        inert ? "pointer-events-none [&_*]:pointer-events-none!" : "pointer-events-auto",
       )}
       style={full
         ? { inset: 0, transform: "none" }
@@ -145,29 +147,28 @@ export function CanvasAttachmentWindow({
         style={{ height: full ? undefined : fixedSize ? screenH - TITLE_BAR_PX : layoutW * aspect }}
         onPointerDown={(e) => e.stopPropagation()}
       >
-        <AttachmentBody attachment={att} name={name} full={full} scale={scale} settledScale={settledScale} pdfPen={pdfPen} onPatch={onPatch} onPdfAspect={onPdfAspect} renderNestedCanvas={renderNestedCanvas} />
+        <AttachmentBody attachment={att} name={name} full={full} scale={scale} pdfPen={pdfPen} onPatch={onPatch} onPdfAspect={onPdfAspect} renderNestedCanvas={renderNestedCanvas} />
       </div>
       {!full && <CanvasResizeHandle className="canvas-card-chrome w-4 h-4" onDragStart={startDrag} />}
     </div>
   )
 }
 
-type AttachmentBodyProps = Pick<CanvasAttachmentWindowProps, "attachment" | "full" | "scale" | "settledScale" | "pdfPen" | "onPatch" | "onPdfAspect" | "renderNestedCanvas"> & { name: string }
+type AttachmentBodyProps = Pick<CanvasAttachmentWindowProps, "attachment" | "full" | "scale" | "pdfPen" | "onPatch" | "onPdfAspect" | "renderNestedCanvas"> & { name: string }
 
 /** One body per kind; each sees its own fields. Memoized without the pan offset, so panning moves only the window around it. */
-const AttachmentBody = memo(function AttachmentBody({ attachment: att, name, full, scale, settledScale, pdfPen, onPatch, onPdfAspect, renderNestedCanvas }: AttachmentBodyProps) {
+const AttachmentBody = memo(function AttachmentBody({ attachment: att, name, full, scale, pdfPen, onPatch, onPdfAspect, renderNestedCanvas }: AttachmentBodyProps) {
   const patch = (p: AttachmentPatch) => onPatch(att.id, p)
   switch (att.kind) {
     case "architecture-graph":
       return <LazyArchitectureWindow path={att.path} maximized={full} hostScale={full ? 1 : scale} edgeStyle={att.edgeStyle} onEdgeStyleChange={(edgeStyle) => patch({ edgeStyle })} onNavigate={(path) => patch({ path })} />
     case "document": {
-      const plotWidth = Math.max(att.width * settledScale, PLOT_MIN_LAYOUT_WIDTH)
+      const plotWidth = Math.max(att.width * scale, PLOT_MIN_LAYOUT_WIDTH)
       return (
         <CanvasDocumentAttachment
           path={att.path}
           hostScale={scale}
           plotFrame={full ? null : { width: plotWidth, scale: att.width * scale / plotWidth }}
-          collapsed={!full && scale !== settledScale}
         />
       )
     }

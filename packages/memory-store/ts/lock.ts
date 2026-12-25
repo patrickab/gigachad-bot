@@ -30,11 +30,16 @@ export async function procStart(pid: number): Promise<string | null> {
   }
 }
 
+/** Liveness from `/proc`: the pid runs and its start time is `start`, which a reused pid never repeats. */
+export async function procAlive(pid: number, start: string): Promise<boolean> {
+  return (await procStart(pid)) === start;
+}
+
 /** Whether the lock text `<pid> <start time>` names a running process. */
 async function isHolderAlive(text: string): Promise<boolean> {
   const [pid = "", start = ""] = text.trim().split(" ");
   if (pid === "") return false;
-  return (await procStart(Number(pid))) === start;
+  return procAlive(Number(pid), start);
 }
 
 /** Whether the lock file's holder still runs; false for a missing, empty or unreadable file. */

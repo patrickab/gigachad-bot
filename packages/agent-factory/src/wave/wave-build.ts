@@ -31,7 +31,7 @@ import { awaitsOrchestratorAnswer, awaitsRuling, isRoundsBlock, openOrchestrator
 import { appendWaveEvents, readWave, listWaves, noteToSupervisor } from "./wave-store.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { cancelTask } from "./wave-task-steps.ts";
-import type { TaskView } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { tasksWithIds } from "../task/tasks.ts";
 import { allCancelled, readyForReview, stackOf, strandedKeys, stuckKeys, type TaskStates, waveTaskState } from "./wave-tasks.ts";
 import { targetConfig, type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, reviewJob, runInBackground } from "./wave-process.ts";
@@ -235,11 +235,13 @@ async function orchestrate(fold: WaveFold, planDocumentOf: PlanDocumentOf, deps:
   }
   if (fold.goal === undefined) throw new Error(`Wave ${id} has no goal to orchestrate`);
   const { goal } = fold;
-  const run = await runOrchestrator({ ...fold, plan: fold.plan as string }, planDocument, deps, situation);
+  const failures: string[] = [];
+  const run = await runOrchestrator({ ...fold, plan: fold.plan as string }, planDocument, { ...deps, turnFailed: (error) => failures.push(error) }, situation);
   if (run === null) return;
   const blocked = (why: string) => choice("blocked", "infra", `the orchestrator ${why}; waves.retry runs its turn again`);
   let choose: Chooser;
   if (run.edited.length > 0) choose = blocked("changed its worktree");
+  else if (failures.length > 0) choose = blocked(`failed: ${oneLine(failures[0])}`);
   else if (run.closing === null) choose = blocked("ended without orchestration_done");
   else {
     const { closing } = run;
@@ -316,8 +318,10 @@ async function relayTurn(fold: WaveFold, states: TaskStates, events: readonly Wa
   if (reason === null) return null;
   const tasks = fold.tasks.map((task) => ({ key: task.key, title: task.title, state: waveTaskState(task, states) }));
   return async () => {
-    const relayed = await relayChanges({ ...fold, plan }, tasks, reason, deps);
-    if (relayed === false) await moveStage(fold, "building", choice("blocked", "infra", "the orchestrator's turn passing on messages, contract changes and handoffs failed; waves.retry runs it again"));
+    const failures: string[] = [];
+    const relayed = await relayChanges({ ...fold, plan }, tasks, reason, { ...deps, turnFailed: (error) => failures.push(error) });
+    const why = failures.length === 0 ? "" : `: ${oneLine(failures[0])}`;
+    if (relayed === false) await moveStage(fold, "building", choice("blocked", "infra", `the orchestrator's turn passing on messages, contract changes and handoffs failed${why}; waves.retry runs it again`));
     return true;
   };
 }

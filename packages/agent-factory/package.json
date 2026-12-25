@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/core.ts",
     "./answers": "./src/answers.ts",
-    "./answer-samples": "./src/answer-samples.ts"
+    "./answer-samples": "./src/answer-samples.ts",
+    "./detail-text": "./src/detail-text.ts"
   },
   "bin": {
     "factory": "./src/cli.ts"
@@ -35,6 +36,7 @@
     "@earendil-works/pi-schema": "*",
     "harness-bridge": "workspace:*",
     "machine-settings": "workspace:*",
-    "memory-store": "workspace:*"
+    "memory-store": "workspace:*",
+    "merge-queue": "workspace:*"
   }
 }

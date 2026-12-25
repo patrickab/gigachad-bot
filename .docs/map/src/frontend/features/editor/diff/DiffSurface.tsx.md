@@ -1,0 +1,100 @@
+# `src/frontend/features/editor/diff/DiffSurface.tsx`
+
+The diff view itself: the changed files in a sidebar card beside per-file diff sections with review comments.
+
+## Directory
+
+- [`src/frontend/features/editor/diff/`](../diff.md)
+
+## Imports
+
+- [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/SelectionBubble.tsx`](../../../components/ui/SelectionBubble.tsx.md)
+- [`src/frontend/components/ui/SidePanel.tsx`](../../../components/ui/SidePanel.tsx.md)
+- [`src/frontend/components/ui/ViewSwitch.tsx`](../../../components/ui/ViewSwitch.tsx.md)
+- [`src/frontend/components/ui/columnResize.tsx`](../../../components/ui/columnResize.tsx.md)
+- [`src/frontend/features/editor/diff/FileSection.tsx`](FileSection.tsx.md)
+- [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](ReviewAnnotations.tsx.md)
+- [`src/frontend/features/editor/diff/diffSelection.ts`](diffSelection.ts.md)
+- [`src/frontend/features/editor/diff/diffTree.tsx`](diffTree.tsx.md)
+- [`src/frontend/features/editor/diff/review.ts`](review.ts.md)
+- [`src/frontend/features/editor/diff/useDiffLayout.ts`](useDiffLayout.ts.md)
+- [`src/frontend/features/editor/diff/useDiffScroll.ts`](useDiffScroll.ts.md)
+- [`src/frontend/features/editor/diff/useReviewSession.ts`](useReviewSession.ts.md)
+- [`src/frontend/features/editor/diff/useRootDiff.ts`](useRootDiff.ts.md)
+- [`src/frontend/hooks/useSelectionAction.ts`](../../../hooks/useSelectionAction.ts.md)
+- [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
+- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
+
+## Imported by
+
+- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
+- [`src/frontend/features/editor/diff/DiffViewer.tsx`](DiffViewer.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | Changed files as a tree and one section per file, unified or split. | `src/frontend/features/editor/diff/DiffSurface.tsx:70-155` |
+| [`DiffReview`](#interface-DiffReview) | interface | ×1 | ×1 | The pending review comments, the open draft, what edits them, and the patches they are anchored in. | `src/frontend/features/editor/diff/DiffSurface.tsx:38-44` |
+| [`FOCUS_RING`](#interface-FOCUS_RING) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:28` |
+| [`DiffEditing`](#interface-DiffEditing) | interface | ×0 | ×0 | Editing files from the diff; while a file opens or is edited, file selection is blocked. | `src/frontend/features/editor/diff/DiffSurface.tsx:47-56` |
+| [`DiffSurfaceFile`](#interface-DiffSurfaceFile) | type | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:30` |
+
+<a id="interface-DiffSurface"></a>
+
+**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:70-155` · function · ×2 files · ×2 uses
+
+```tsx
+export function DiffSurface({ files, root, review, unavailable, editing, footer }: {
+  files: DiffSurfaceFile[] | undefined
+  root: string
+  review: DiffReview
+  unavailable?: string
+  editing?: DiffEditing
+  footer?: ReactNode
+})
+```
+
+Changed files as a tree and one section per file, unified or split.
+
+- `files` is undefined until a listing was read; `unavailable` says why there is no diff to read
+- `root` names the folder or branch in the tree's label
+- Selected code offers a comment on its line; comments show under their line, those whose line or file left the diff
+  above their file or under the tree
+
+<a id="interface-DiffReview"></a>
+
+**`DiffReview`** · `src/frontend/features/editor/diff/DiffSurface.tsx:38-44` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface DiffReview
+```
+
+The pending review comments, the open draft, what edits them, and the patches they are anchored in.
+
+<a id="interface-FOCUS_RING"></a>
+
+**`FOCUS_RING`** · `src/frontend/features/editor/diff/DiffSurface.tsx:28` · constant · ×1 files · ×1 uses
+
+```tsx
+export const FOCUS_RING
+```
+
+<a id="interface-DiffEditing"></a>
+
+**`DiffEditing`** · `src/frontend/features/editor/diff/DiffSurface.tsx:47-56` · interface · ×0 files · ×0 uses
+
+```tsx
+export interface DiffEditing
+```
+
+Editing files from the diff; while a file opens or is edited, file selection is blocked.
+
+<a id="interface-DiffSurfaceFile"></a>
+
+**`DiffSurfaceFile`** · `src/frontend/features/editor/diff/DiffSurface.tsx:30` · type · ×0 files · ×0 uses
+
+```tsx
+export type DiffSurfaceFile
+```

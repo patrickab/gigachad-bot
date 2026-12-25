@@ -41,8 +41,8 @@ A program connects through `index.ts`; the client starts the service if none run
 | [`launch.ts`](pi/launch.ts.md)                                       | Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources. |
 | [`marks.ts`](pi/marks.ts.md)                                         | Stores which Pi sessions are archived or pinned, in one file of the service's state dir. |
 | [`piExtension.ts`](pi/piExtension.ts.md)                             | Pi extension the service loads into its Pi processes to mark turns, inject context, rewind and ask side questions. |
-| [`piProcess.ts`](pi/piProcess.ts.md)                                 | Runs one Pi process and talks to it: sends JSON commands, matches responses, passes on events, shuts it down. |
-| [`runHooks.ts`](pi/runHooks.ts.md)                                   | Runs a program's callbacks on a Pi session: when a run ends, as usage grows, and before each tool call. |
+| [`piProcess.ts`](pi/piProcess.ts.md)                                 | Runs one Pi process: sends it JSON commands, passes on its events, measures its resource use and shuts it down. |
+| [`runHooks.ts`](pi/runHooks.ts.md)                                   | Runs a program's callbacks on a Pi session: at a run's end, as usage grows, before tool calls and between steps. |
 | [`sessionFile.ts`](pi/sessionFile.ts.md)                             | Parses a Pi session file into its header and entries and picks out the conversation branch that is active. |
 | [`shellDescriptionExtension.ts`](pi/shellDescriptionExtension.ts.md) | Pi extension of the Pi engine, loaded into every Pi process the service starts: Pi's `bash` tool with one more input,… |
 | [`structuredOutput.ts`](pi/structuredOutput.ts.md)                   | Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer. |

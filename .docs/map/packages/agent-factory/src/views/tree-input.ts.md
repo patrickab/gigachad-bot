@@ -13,7 +13,7 @@ Provides:
 - The tree's input for a listing, optionally widened to all a session ever started
 - Its part with only the agents and their runs, for the agents table and the session's cost without a tree: it reads no brainstorm log, map report, plan identity or workspace
 - For the notifier: the session's own tasks and waves, other sessions' work on the same repositories and, only for a session that draws it, its tree input
-- The agents of a task outside a wave
+- The agent rows of a task outside a wave, built from a look the caller already has
 
 Invariants:
 - For the notifier and its panel a session's own work is what it started plus the plan waves declared without an origin in its repository; a wave listing by origin and the ended waves outside the listing's window take only what the session declared itself
@@ -24,6 +24,7 @@ Invariants:
 Facts:
 - The notifier's look skips the records of tasks it already delivered, except, when it builds the tree, the session's own tasks outside waves: the tree still shows their agents
 - An ended wave without a kept record is recomputed from its session files; when that fails it is reported as unknown instead of failing the listing
+- The open waves are listed once for all the ended waves without a kept record, and not at all when each has one
 - A plan store no brainstorm plan claims counts as a plan of its own
 - Without a repository every open workspace joins, not only those of the session's repositories
 - For the notifier a looked wave's tasks take their views from that look; any other task's wave is read at most once per look
@@ -66,9 +67,9 @@ Facts:
 | [`noticeInputs`](#interface-noticeInputs) | function | ×1 | ×1 | What notifications (`notify.ts`) judge for the Pi session `origin` of the repository `repo` (null: none), and with… | `packages/agent-factory/src/views/tree-input.ts:142-169` |
 | [`openWorkspaces`](#interface-openWorkspaces) | function | ×1 | ×1 | The open workspaces of the primary checkout `repo`, every open one without it. | `packages/agent-factory/src/views/tree-input.ts:96-98` |
 | [`runsInput`](#interface-runsInput) | function | ×1 | ×1 | The part of `treeInput` with every agent and its runs: enough for the agents table and the session's cost. Reads the… | `packages/agent-factory/src/views/tree-input.ts:88-93` |
-| [`taskAgents`](#interface-taskAgents) | function | ×1 | ×1 | The agents of a task outside a wave: its coder and its scouts. | `packages/agent-factory/src/views/tree-input.ts:54-58` |
+| [`taskAgents`](#interface-taskAgents) | function | ×1 | ×1 | The agents of a task outside a wave, from its `look`: its coder and its scouts. | `packages/agent-factory/src/views/tree-input.ts:55-58` |
 | [`treeInput`](#interface-treeInput) | function | ×1 | ×1 | The tree's input over a listing's wave `looks`. With `origin` its agents outside waves and its brainstorm join; with… | `packages/agent-factory/src/views/tree-input.ts:67-78` |
-| [`sessionAgents`](#interface-sessionAgents) | function | ×0 | ×0 | The agents of the Pi session `origin` that belong to no wave, by `started`: per task it started outside a wave the… | `packages/agent-factory/src/views/tree-input.ts:35-42` |
+| [`sessionAgents`](#interface-sessionAgents) | function | ×0 | ×0 | The agents of the Pi session `origin` that belong to no wave, by `started`: per task it started outside a wave the… | `packages/agent-factory/src/views/tree-input.ts:36-43` |
 
 <a id="interface-namedOnce"></a>
 
@@ -128,13 +129,13 @@ workspace. `unknown`: the ended waves without a record.
 
 <a id="interface-taskAgents"></a>
 
-**`taskAgents`** · `packages/agent-factory/src/views/tree-input.ts:54-58` · function · ×1 files · ×1 uses
+**`taskAgents`** · `packages/agent-factory/src/views/tree-input.ts:55-58` · function · ×1 files · ×1 uses
 
 ```ts
-export async function taskAgents(record: TaskRecord): Promise<AgentRow[]>
+export function taskAgents(record: TaskRecord, look: TaskLook): AgentRow[]
 ```
 
-The agents of a task outside a wave: its coder and its scouts.
+The agents of a task outside a wave, from its `look`: its coder and its scouts.
 
 <a id="interface-treeInput"></a>
 
@@ -155,7 +156,7 @@ ones): their plans join. `repo`, a primary checkout: its open workspaces join, e
 
 <a id="interface-sessionAgents"></a>
 
-**`sessionAgents`** · `packages/agent-factory/src/views/tree-input.ts:35-42` · function · ×0 files · ×0 uses
+**`sessionAgents`** · `packages/agent-factory/src/views/tree-input.ts:36-43` · function · ×0 files · ×0 uses
 
 ```ts
 export async function sessionAgents(origin: string, records?: readonly TaskRecord[]): Promise<AgentRow[]>

@@ -23,6 +23,7 @@ import { requireTarget } from "../task/launch.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { listWaves, planNameOf, waveMerges } from "../wave/wave-store.ts";
 import type { WavePlanSteps } from "../wave/wave-declare.ts";
+import type { RetryPlanSteps } from "../wave/wave-retry.ts";
 
 /** The plan name each store in the plan records' `factory_plans` belongs to: that of the first record claiming it. */
 export function planNamesByStore(planRecords: readonly Item[]): Map<string, string> {
@@ -218,12 +219,15 @@ export const WAVE_PLAN_STEPS: WavePlanSteps = {
 };
 
 /** The tip of a wave's target a `waves.retry` works from: a plan's central branch synced first, `conflict` when that sync conflicts. */
-export async function waveRetryBase(declaration: WaveDeclaration): Promise<{ commit: string; conflict: string | null }> {
+async function waveRetryBase(declaration: WaveDeclaration): Promise<{ commit: string; conflict: string | null }> {
   const plan = declaration.plan === null ? null : await readPlanState(declaration.plan);
   if (plan === null) return { commit: await tipOf(declaration.repo, declaration.target), conflict: null };
   const { tip, conflicts } = await syncPlanCentral(plan);
   return { commit: tip, conflict: conflicts.length === 0 ? null : syncConflictText(plan, conflicts) };
 }
+
+/** The plan steps of retrying a wave, handed to `retryWave` and `retryOnGreenTarget`. */
+export const WAVE_RETRY_STEPS: RetryPlanSteps = { retryBase: waveRetryBase, isPlanLanding };
 
 /** The waves of the plan, oldest first. */
 export async function wavesOfPlan(plan: PlanState): Promise<WaveFile[]> {

@@ -76,7 +76,7 @@ describe("TaskTimeline", () => {
 
     expect(first.getByText("ruff format")).toBeTruthy()
     expect(first.getByText("passed")).toBeTruthy()
-    expect(first.getByText("0.4s")).toBeTruthy()
+    expect(first.getByText("0s")).toBeTruthy()
     expect(first.getByText("exit 2")).toBeTruthy()
     expect(first.getByText("12s")).toBeTruthy()
     const output = first.getByText("1 failed").closest("details")!
@@ -101,7 +101,7 @@ describe("TaskTimeline", () => {
     const second = within(view.getByLabelText("Round 2"))
 
     expect(second.getByText("rejected")).toBeTruthy()
-    expect(second.getByText("10 in / 5 out · $0.25 · 4.0s")).toBeTruthy()
+    expect(second.getByText("10 in / 5 out · $0.25 · 4s")).toBeTruthy()
     expect(second.getByText("src/a.ts:12")).toBeTruthy()
     expect(second.getByText("blocker")).toBeTruthy()
     expect(second.getByText("Leaks the handle").closest("details")!.open).toBe(true)
@@ -117,6 +117,13 @@ describe("TaskTimeline", () => {
     expect(second.getByText("merge")).toBeTruthy()
     expect(second.getByText("failed")).toBeTruthy()
     expect(second.getByText("rebase conflict").closest("details")!.open).toBe(false)
+  })
+
+  it("names gaps in the repository map as the reason of a round", () => {
+    const entries = [{ at: "", kind: "round", data: { round: 1, trigger: "map" } }] as unknown as FactoryTimelineEntry[]
+    const round = within(render(<TaskTimeline entries={entries} usage={null} error="" />).getByLabelText("Round 1"))
+
+    expect(round.getByText("after gaps in the repository map")).toBeTruthy()
   })
 
   it("reads the trigger tests and a review without model, session file or finding line", () => {

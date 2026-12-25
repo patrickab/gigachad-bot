@@ -18,6 +18,7 @@ Invariants:
 - A thread record wins over a supervisor binding when a session has both
 - A tool runs only when it is in the caller's table and in its role's tool list; a session with neither record nor binding is refused
 - Stdout carries nothing but the result object
+- Its arguments and output must stay compatible across releases: the tool server of the current release starts the copy of the release that launched the thread
 - It loads no Pi library through the factory's own modules, since every tool call pays for what it loads
 
 State:
@@ -35,6 +36,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/agents/tool-server.ts`](agents/tool-server.ts.md)
+- [`packages/agent-factory/src/base/engine.ts`](base/engine.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](base/util.ts.md)
 - [`packages/agent-factory/src/pi/agent-tools.ts`](pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/agent-values.ts`](pi/agent-values.ts.md)

@@ -6,7 +6,7 @@
 // - The side panel's bar (`PiPanelBar`) shows a Pi session's header or an agent thread's (./ThreadView), the latter with its harness choice
 // - A Pi tab on an agent thread shows its harness choice before the thinking level, and its cost and cached share from the
 //   thread's usage (`ThreadComposerUsage`, `useThreadUsage` of features/threads); a harness without cost shows the cached share only.
-//   A Pi tab adds its subagents' and factory agents' cost in brackets (`subCost`), a docked thread does not
+//   A Pi tab adds its factory agents' cost in brackets (`subCost`), a docked thread does not
 // - Context readout: a breakdown (any harness with `contextUsage`) opens `ContextUsagePopover`; without one it is the total alone
 "use client"
 
@@ -14,8 +14,7 @@ import { ArrowLeft, Check, LoaderCircle, Plus } from "lucide-react"
 import { useState, type ComponentProps, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
-import { compactTokens, contextTone } from "@/features/chat/ContextUsage"
-import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
+import { TopBarExtra, useTopBarFit } from "@/components/ui/top-bar/TopBarFit"
 import { ModelDropdown, type HarnessChoice } from "@/features/settings/ModelDropdown"
 export type { HarnessChoice }
 import { ReasoningSelector } from "@/features/settings/ReasoningSelector"
@@ -24,20 +23,20 @@ import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { formatKnown, type FactoryAgentRow, type MaybeKnown } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
-import { cn } from "@/lib/utils"
+import { cn, compactTokens, contextTone } from "@/lib/utils"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { piGatewayId, piModelFor } from "./piModels"
 import type { PiModel } from "./types"
 import type { ContextBreakdown } from "./contextUsage"
 import { ContextUsagePopover } from "./ContextUsagePopover"
-import { AgentLine } from "./AgentLine"
-import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
+import { AgentLine } from "@/features/factory-panel/AgentLine"
+import { useAgentWindow, type OpenAgentWindow } from "@/features/factory-panel/agentWindow"
 import { RepoWikiPanel, useRepoDocsFolder } from "./RepoWiki"
 import { useThreadUsage } from "@/features/threads/threadUsage"
 
 /** What the top bar's readout reads of a session: its working agents and the current context window use (F3). */
 export interface PiUsageStats {
-  /** Subagents and factory tasks of the session working now, added by the view. */
+  /** Factory agents of the session working now, added by the view. */
   subActive?: number
   /** Absent without a model, `tokens`/`percent` null right after a compaction until the next reply. */
   contextUsage?: { tokens: number | null; contextWindow: number; percent: number | null }
@@ -55,9 +54,9 @@ export interface PiModelControls {
 }
 
 /** The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. */
-export type PiCatalogProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect" | "pickModels" | "chatColumn">
+export type PiCatalogProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect" | "pickModels">
 
-/** What a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice. */
+/** What a Pi tab's top bar or a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice. */
 export interface PiPanelHeader {
   tone: StatusTone
   sessionName?: string
@@ -125,19 +124,18 @@ function HarnessModelSettings({ label, models, picks, onPicks, back }: { label: 
  * The session's model: the app's dropdown over the user's catalog (`modelProps`), as a chat's.
  *
  * Pi sessions offer the catalog's Pi picks and open Manage models like a chat's. A proprietary harness offers the models kept for it in the
- * browser, and its Manage models lists every model the harness has to keep or drop. Its name collapses where it would cover `chatColumn`.
+ * browser, and its Manage models lists every model the harness has to keep or drop.
  * Nothing until the harness names its models.
  */
-export function PiModelDropdown({ controls, modelProps, chatColumn, harnessChoice }: {
+export function PiModelDropdown({ controls, modelProps, harnessChoice }: {
   controls: PiModelControls
   modelProps: PiCatalogProps
-  chatColumn?: HTMLElement | null
   /** The session's harness, switchable in Manage models: Pi's bundles providers, any other's models are its own. */
   harnessChoice?: HarnessChoice
 }) {
   const picking = useHarnessModelPicking(controls, harnessChoice, modelProps.models)
   if (!picking) return null
-  return <ModelDropdown {...modelProps} {...picking} chatColumn={chatColumn} harnessChoice={harnessChoice} />
+  return <ModelDropdown {...modelProps} {...picking} harnessChoice={harnessChoice} />
 }
 
 /**
@@ -177,7 +175,7 @@ function formatDollars(amount: MaybeKnown): string {
   return formatKnown(amount, (known) => `${known >= WHOLE_DOLLAR_FROM ? Math.round(known) : known.toFixed(2)}$`)
 }
 
-/** `521$ (486$)` or `0.16$ (0.40$)`: the main agent's cost, then its subagents' and factory tasks' in brackets, left out when they cost
+/** `521$ (486$)` or `0.16$ (0.40$)`: the main agent's cost, then its factory tasks' in brackets, left out when they cost
  * nothing to the cent; whole dollars from 10$. An unknown `subCost` shows as the unknown mark: `0.16$ (?)`. */
 export function formatSessionCost(cost: number, subCost: number | null): string {
   const isSubCostShown = subCost === null || subCost >= 0.005
@@ -251,7 +249,7 @@ export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
   ].filter(Boolean).join(", ")
   const readout = usage && <><TopBarExtra collapsed={compact}>{`${tokens} (`}</TopBarExtra>{percent}<TopBarExtra collapsed={compact}>)</TopBarExtra></>
   const tone = usage ? `inline-flex items-center ${contextTone(usage.tokens)}` : ""
-  const activeCount = <span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin" />{active}</span>
+  const activeCount = <span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin text-working" />{active}</span>
   return (
     <span aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted">
       {active > 0 && <>{openAgentWindow && activeAgents?.length
@@ -266,7 +264,7 @@ export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
 
 /**
  * An agent thread's cost and cached share before the composer's dictation button; nothing until its usage is read.
- * `subCost` (its subagents' and factory agents') shows in brackets, none while it is null or absent.
+ * `subCost` (its factory agents') shows in brackets, none while it is null or absent.
  */
 export function ThreadComposerUsage({ threadId, subCost = null }: { threadId: string; subCost?: number | null }) {
   const { usage, cacheHitRate } = useThreadUsage(threadId)
@@ -301,7 +299,7 @@ export interface PiTopBarSlots {
  */
 export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }: {
   slots: PiTopBarSlots
-  header: PiTopBarHeader | null
+  header: PiPanelHeader | null
   controls?: PiModelControls
   harnessChoice?: HarnessChoice
   modelProps: PiCatalogProps
@@ -311,7 +309,7 @@ export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }:
   return <>
     {slots.thinking && shown && createPortal(<PiThinkingSelector controls={shown} />, slots.thinking)}
     {slots.model && createPortal(<>
-      {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} harnessChoice={shownHarnessChoice} />}
+      {shown && <PiModelDropdown controls={shown} modelProps={modelProps} harnessChoice={shownHarnessChoice} />}
     </>, slots.model)}
     {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} harnessSessionId={header.controls.harnessSessionId} activeAgents={header.activeAgents} />, slots.usage)}
   </>
@@ -341,11 +339,6 @@ export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusT
   )
 }
 
-/** What a Pi tab's top bar shows of a running session or thread: a panel's header plus the turn column. */
-export type PiTopBarHeader = PiPanelHeader & {
-  /** The transcript's turn column, which the model dropdown's name makes way for like a chat's. */
-  column?: HTMLElement | null
-}
 /**
  * The header of a session or thread in a side panel (a workbench chat), one pill per control like a Pi tab's top bar: live dot, harness
  * (a thread's, when it has a choice), thinking, model, then the context readout and `actions`.

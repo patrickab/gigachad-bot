@@ -31,19 +31,18 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
-- [`src/frontend/features/editor/diff/DiffViewer.tsx`](DiffViewer.tsx.md)
+- [`src/frontend/features/editor/diff/DiffSurface.tsx`](DiffSurface.tsx.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](FileSection.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Annotations`](#interface-Annotations) | function | ×3 | ×4 | Notes after one line, an open editor replaces the note it edits. | `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` |
+| [`Annotations`](#interface-Annotations) | function | ×2 | ×3 | Notes after one line, an open editor replaces the note it edits. | `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` |
 
 <a id="interface-Annotations"></a>
 
-**`Annotations`** · `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` · function · ×3 files · ×4 uses
+**`Annotations`** · `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` · function · ×2 files · ×3 uses
 
 ```tsx
 export function Annotations({ notes, draft, showNewDraft, outdated, actions, className }: {

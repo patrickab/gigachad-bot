@@ -2,19 +2,20 @@
  * A task's coder or documenter as an engine thread (contract thread-coders): the task flow the factory Pi extension runs for
  * a Pi coder (`pi/task-session.ts`), run by the task runner (`runner.ts`) over harness-bridge run hooks, on the same
  * operations (`ops.ts`).
- * - The thread starts from `roles/coder.role.md` (`runRole`) on the tier's harness, with the task's model and thinking;
- *   its briefing is the factory's system parts the role file lacks, the repository's coder prompt and the worktree
- *   section. One thread per task session (`thread.json`), kept for every later run; a later runner attaches its hooks
- * - Places (contract factory-place-resolution): the thread's start resolves the global place file and the workspace
- *   repository's `.agents/place.md` committed on its default branch around the role file (`threadPlaces`); the
- *   task's harness, model and thinking win, the `factory` grant stays the role file's. A message to an existing
- *   thread is never resolved again. A place or role error fails the start like the engine's: the task blocks
+ * - The thread starts from `roles/coder.role.md` (`runRole`) on the tier's harness, with the task's model and thinking,
+ *   the definition made the factory's (`thread-agent.ts`): its system prompt is the factory's, the repository's coder
+ *   prompt and the worktree section, its first message the task alone. One thread per task session (`thread.json`), kept for every later run; a later runner attaches its hooks
+ * - No place file applies. A message to an existing thread is never resolved again. A role file error fails the start
+ *   like the engine's: the task blocks
  * - Workspace: the session's folder pointed at the leased slot, so the thread's path holds in any slot
  * - A passed round's commit message is asked outside the conversation (`askThread`), so no later round pays for it; the
  *   ask runs as a turn of the thread only when that gives no answer
  * - The task log (the session file: Pi's header and the factory's entries) has one writer, this process; no transcript
  *   item goes there. Each `factory-*` entry signals the task's change (`signalTaskChanged`); a message to the coder does not
- * - What a message does by the task's state is `routeMessage`'s (`ops.ts`); this host refuses with an `OpResult`.
+ * - Every text the factory gives the coder is logged as `custom_message` before the thread takes it, with exactly the
+ *   content it takes: the task timeline tells the factory's texts from the supervisor's by it
+ * - What a message does by the task's state is `routeMessage`'s (`ops.ts`); this host refuses with an `OpResult`. One
+ *   refused because the wave's task is done becomes a note of the wave (`noteUndelivered`)
  *   A message for the coder is delivered at once: a new run, steered into the active run, or, inside a run end, the
  *   `continue` of that run end. One that waits when a round's steps end gets a round of its own (`hasPendingMessages`).
  *   Feedback a run end drops (the task rests) stays in the log only.
@@ -22,33 +23,44 @@
  * - At a run end: the tool outbox is drained (notes recorded; an ask makes the task wait and ends the run), then the
  *   round's steps and, for a passed round, its merge run before the hook answers
  * - Guards, as on Pi: `beforeTool` refuses a write outside the worktree (`worktreeRefusal`; a write it cannot name,
- *   bash's, passes) and every gated call after the output stop. `onUsage` stops the run once the round's output
- *   reaches `outputStopTokens`; its run end tells the stop and the coder gets one run for its handoff, whose end blocks
- *   the round with `OUTPUT_LIMIT_REASON`. Before the round's steps a run end carries the round on: a rate-limited run
- *   runs again after role-child's growing wait, and a sync of the worktree (`boundarySync`) the coder must read
- *   continues the run. A new run's message also carries such a sync (Pi's `before_agent_start`)
+ *   bash's, passes), every gated call after the output stop, and an ask that could not end the turn
+ *   (`askTurnRefusal`); it ranges an unranged `read` (`rangedReadDecision`)
+ * - Between steps (`afterStep`), as Pi's `turn_end`: an accepted ask ends the turn; else the coder reads a sync of its
+ *   worktree and its output limit's report or stop (`boundaryDrafts`). The step after the stop ends the turn, and
+ *   the round ends blocked with `OUTPUT_LIMIT_REASON`. A run end does the same for the run's last answer, continuing
+ *   the run. A thread created without `afterStep` (an earlier release's) has the run ends alone
+ * - A step that ends the turn takes the pending messages back: the engine would start a turn of its own with them. The
+ *   run end sends them in the next run, reopening the task it rests. A step that failed ends the turn the same way. A
+ *   cancelled or interrupted run sends nothing more
+ * - A turn a lost runner left running is interrupted before the hooks are attached: no work of it counts, and no cancel
+ * - A run end first carries the round on: a rate-limited run runs again after role-child's growing wait. A new run's
+ *   message also carries a sync (Pi's `before_agent_start`)
  * - The wait for the task's rest reads the log for its state only on the task's signal, a new inbox line, a run's start or
  *   end, and every `CHECK_INTERVAL_MS` in case one was missed
- * - The output stop counts the round's finished runs from the session's entries (`agentSessionEntries`), read once per
- *   run, plus the active run's usage; the stop told is a `custom_message` in the log, so a later runner sees it
+ * - The output limits count the finished runs from the session's entries (`agentSessionEntries`), read once per run,
+ *   plus one entry per step of the active run, made of the step itself: its events arrive too late. A telling is a
+ *   `custom_message` in the log, so a later runner sees it
+ * - The thread's runs reach `onEvent` while they go on (`ThreadFollower`), which also records their run facts
+ * - The runner's measurement follows the thread before a run is sent to it and reads it at each run end
  */
 import { appendFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { EngineError, loadRole, runRole, type Engine, type HarnessId, type ModelId, type RunEnd, type RunEndDecision, type RunHooks, type SessionId, type TurnId } from "harness-bridge";
+import { EngineError, loadRole, runRole, type Engine, type HarnessId, type ModelId, type RunEnd, type RunEndDecision, type RunHooks, type RunStep, type SessionId, type StepDecision, type ToolCallRequest, type ToolDecision, type TurnId } from "harness-bridge";
 import type { AgentLaunch, State, TaskRole } from "../answers.ts";
-import type { AgentSession, ContextPartRecord } from "../agents/agent-contexts.ts";
+import type { AgentSession } from "../agents/agent-contexts.ts";
 import { AGENT_ROLE_ENV } from "../agents/agent-roles.ts";
-import { recordSessionThread, sessionFile, sessionThread } from "../agents/agent-runs.ts";
-import { threadBriefing } from "../agents/context-launcher.ts";
+import { recordSessionThread, sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
 import { ROLES_DIR } from "../agents/prompts.ts";
-import { rateLimitError, rateLimitWaitMs, RATE_LIMIT_RETRIES, recordingToolServer, threadPlaces, waitUnlessCancelled } from "../agents/role-child.ts";
-import { agentSessionEntries, askThread, piEvents, piMessages, transcriptItems } from "../agents/thread-transcript.ts";
+import { rateLimitError, rateLimitWaitMs, RATE_LIMIT_RETRIES, recordingToolServer, waitUnlessCancelled } from "../agents/role-child.ts";
+import { agentSessionEntries, askThread, bareToolName, modelRequests, SERVER_TOOL_PREFIX, ThreadFollower } from "../agents/thread-transcript.ts";
+import { rangedReadDecision, threadAgent } from "../agents/thread-agent.ts";
 import { threadRecordPath, TOOL_SERVER_NAME, type ThreadRecord } from "../agents/tool-server.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { moveSession, sessionFolder } from "../base/session-move.ts";
-import { threadHarness } from "../base/settings.ts";
+import { ownFactoryRoot, threadHarness } from "../base/settings.ts";
 import { errorText, fileStamp, jsonLines, writeAtomic } from "../base/util.ts";
+import type { ThreadMeasurement } from "../pool/agent-usage.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
 import { COMMIT_MESSAGE_PROMPT } from "./commitmsg.ts";
 import { DONE_REFUSAL, MERGING_REFUSAL, TASK_ID_VALUE } from "./launch.ts";
@@ -72,13 +84,13 @@ import {
   type OpResult,
   type OpsDeps,
 } from "./ops.ts";
-import { readFactoryStates, readInboxOffset, sessionEntries, TASK_SESSION_ENV, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";
-import { isOutputStopped, isStopDue, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, tellingDraft, type SessionEntry } from "./output-limits.ts";
+import { readFactoryStates, readInboxOffset, TASK_SESSION_ENV, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";
+import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, type SessionEntry } from "./output-limits.ts";
 import { COMMIT_ASK_TYPE, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
 import { readTask, signalTaskChanged, taskChangedPath } from "./tasks.ts";
-import { drainOutbox } from "./tool-outbox.ts";
+import { askTurnRefusal, drainOutbox, hasUndrainedAsk } from "./tool-outbox.ts";
 import type { SyncRecords } from "../central/central.ts";
-import { boundarySync, SYNC_MESSAGE_TYPE, worktreeRefusal } from "./worktree-sync.ts";
+import { boundarySync, syncDraft, worktreeRefusal } from "./worktree-sync.ts";
 
 /** The commands that start from a resting state and must leave it before the runner may end. */
 export const LEAVES_REST = /^\/factory\s+(retry|reviewed)(\s|$)/;
@@ -89,8 +101,11 @@ export const NEWS_POLL_MS = 250;
 export const CHECK_INTERVAL_MS = 2000;
 
 const FACTORY_COMMAND = "/factory ";
+const ASK_TOOL = `${SERVER_TOOL_PREFIX}factory_ask_supervisor`;
 const RUN_DONE: RunEndDecision = { action: "done" };
 const RATE_LIMIT_RERUN_MESSAGE = "Your last run ended on the provider's rate limit. Continue where you left off.";
+
+type FactoryMessage = { customType: string; content: string; display: boolean };
 
 export interface ThreadTaskInput {
   engine: Engine;
@@ -101,19 +116,22 @@ export interface ThreadTaskInput {
   /** The leased pi-slot's checkout the task works in. */
   slotDir: string;
   agent: AgentLaunch;
-  /** The factory's composed system prompt and its parts, of which the briefing takes the ones the role file lacks. */
+  /** The factory's composed system prompt. */
   systemPrompt: string;
-  systemParts: readonly ContextPartRecord[];
   /** The runner's inbox: lines sent to the coder while the runner holds the task. */
   inboxPath: string;
   wave: OpsDeps["wave"];
   retitle: OpsDeps["retitle"];
+  /** Keeps a message the done wave task refuses: it was accepted, so its sender believes it arrived. */
+  noteUndelivered: (waveId: string, message: string) => Promise<void>;
   /** What the records of plans and waves tell of the commits a sync of the worktree brings in. */
   syncRecords: SyncRecords;
   /** The follow-ups of the task's changed contracts for the coder's next run, null when none. */
   contractNotes: () => Promise<string | null>;
-  /** The Pi events of each ended run, its usage on its first assistant message (contract thread-live-events). */
-  onRunEvents: (events: PiEvent[]) => void;
+  /** The Pi events of the coder's runs, each once, while they go on (contract factory-thread-agents, events). */
+  onEvent: (event: PiEvent) => void;
+  /** Of this launch; the runner gives it the events and ends it. */
+  measurement: ThreadMeasurement;
   /** Ends the runner's wait and interrupts an active run. */
   signal: AbortSignal;
 }
@@ -169,6 +187,7 @@ export async function runThreadTask(input: ThreadTaskInput, command: string): Pr
     if (last !== undefined && isResting(last.state) && hasLeftRest) break;
   }
   if (input.signal.aborted) await task.interrupt();
+  await task.close();
   return 0;
 }
 
@@ -178,6 +197,7 @@ interface ThreadTask {
   /** A run of the thread is active or about to start. */
   isRunActive(): boolean;
   interrupt(): Promise<void>;
+  close(): Promise<void>;
 }
 
 /** The task of the session's log, its thread's hooks attached when it has a thread. */
@@ -194,38 +214,34 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
     values: { [TASK_SESSION_ENV]: "1", [AGENT_ROLE_ENV]: input.role, [TASK_ID_VALUE]: input.taskId },
     startedAt: Date.now(),
     workspace,
+    factoryRoot: ownFactoryRoot,
   };
   let thread: SessionId | null = null;
   /** Texts for the coder not yet sent, joined into one message. */
   const outgoing: string[] = [];
   let isRunActive = false;
   let isInRunEnd = false;
+  /** A step ended the turn: messages wait for its run end. */
+  let isTurnStopped = false;
   let sending = Promise.resolve();
   let commitAsk: CommitAsk | undefined;
-  /** `onUsage` stopped the run on the output limit; its run end tells the stop. */
-  let isStopAsked = false;
   /** The round the output stop was told in. */
   let stoppedRound: number | null = null;
   let rateLimitReruns = 0;
-  /** The entries the output stop counts for the run `turn`: those of the round's finished runs. */
-  let usageBase: { turn: TurnId; entries: Promise<SessionEntry[]> } | undefined;
+  /** What the output limits count while the run `turn` is active; `countedTokens`: its output already in `entries`. */
+  let activeRun: { turn: TurnId; entries: SessionEntry[]; countedTokens: number } | undefined;
 
-  /** In a running round past its output stop every tool call is refused. */
-  const isPastOutputStop = (): boolean => {
-    const current = taskSession.snapshot;
-    return current?.state === "running" && (isStopAsked || stoppedRound === current.round);
-  };
   const isStopping = (): boolean => taskSession.runner.cancelled || input.signal.aborted;
 
   const deliver = (text: string) => {
     outgoing.push(text);
-    if (isInRunEnd) return;
+    if (isInRunEnd || isTurnStopped) return;
     const delivery = isRunActive ? "steer" : "send";
     isRunActive = true;
     sending = sending.then(() => send(delivery));
   };
   /** A message of the factory to the coder: in the log as Pi records it, and to the coder unless it waits for its next run. */
-  const tell = (message: { customType: string; content: string; display: boolean }, isDelivered: boolean) => {
+  const tell = (message: FactoryMessage, isDelivered: boolean) => {
     log.append({ type: "custom_message", ...message });
     if (isDelivered) deliver(message.content);
   };
@@ -252,22 +268,32 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
   };
   recordTimeoutsIn((timeout) => record(deps, "factory-timeout", timeout));
 
+  let follower: Promise<ThreadFollower> | undefined;
+  const followerOf = (followed: SessionId, isNewThread: boolean): Promise<ThreadFollower> => {
+    const agent = { session: session.id, role: input.role, plan: taskRecord.plan };
+    follower ??= input.measurement.follow(followed).then(() => ThreadFollower.follow(engine, followed, { agent, isNewThread, onEvent: input.onEvent }));
+    return follower;
+  };
+
+  /** A step or run end that failed must not pass silently: no run follows, so a running task blocks. */
+  const blockOnError = (boundary: string, error: unknown) => {
+    console.error(`runner: the ${boundary} of the coder's run: ${errorText(error)}`);
+    const current = taskSession.snapshot;
+    if (current?.state === "running") endState(deps, current, "blocked", `pipeline_error: ${errorText(error)}`);
+  };
+
   const hooks: RunHooks = {
-    beforeTool: {
-      decide: (call) => {
-        if (isPastOutputStop()) return { allow: false, reason: OUTPUT_STOP_REFUSAL };
-        // A write the harness cannot name (bash's) passes, as on Pi: the round's check of the main checkout catches it.
-        const refusal = call.writes === "unknown" ? null : worktreeRefusal(call.name, call.writes, workspace);
-        return refusal === null ? { allow: true } : { allow: false, reason: refusal };
-      },
-    },
-    onUsage: async (usage) => {
-      const current = taskSession.snapshot;
-      const hasStop = (current?.task.settings.outputStopTokens ?? 0) > 0;
-      if (current?.state !== "running" || !hasStop || isPastOutputStop()) return "continue";
-      if (usageBase?.turn !== usage.turn) usageBase = { turn: usage.turn, entries: agentSessionEntries(session) as Promise<SessionEntry[]> };
-      isStopAsked = isStopDue(await usageBase.entries, usage.run.outputTokens, current.task.settings);
-      return isStopAsked ? "stop" : "continue";
+    beforeTool: { alsoTools: ["read", ASK_TOOL], decide: decideToolCall },
+    afterStep: async (step) => {
+      try {
+        return await stepEnded(step);
+      } catch (error) {
+        blockOnError("step", error);
+        return stopTurn(step.session).catch((takeBackError: unknown): StepDecision => {
+          console.error(`runner: taking back the coder's pending messages: ${errorText(takeBackError)}`);
+          return { action: "stop" };
+        });
+      }
     },
     onRunEnd: async (run) => {
       isInRunEnd = true;
@@ -275,10 +301,7 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
       try {
         decision = await runEnded(run);
       } catch (error) {
-        console.error(`runner: the end of the coder's run: ${errorText(error)}`);
-        // No run follows: a task left running would keep the runner waiting.
-        const current = taskSession.snapshot;
-        if (current?.state === "running") endState(deps, current, "blocked", `pipeline_error: ${errorText(error)}`);
+        blockOnError("end", error);
       } finally {
         isInRunEnd = false;
         isRunActive = decision.action === "continue";
@@ -287,6 +310,85 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
     },
   };
 
+  async function decideToolCall(call: ToolCallRequest): Promise<ToolDecision> {
+    const current = taskSession.snapshot;
+    // In a running round past its output stop every tool call is refused.
+    if (current?.state === "running" && stoppedRound === current.round) return { allow: false, reason: OUTPUT_STOP_REFUSAL };
+    // A write the harness cannot name (bash's) passes, as on Pi: the round's check of the main checkout catches it.
+    const writeRefusal = call.writes === "unknown" ? null : worktreeRefusal(call.name, call.writes, workspace);
+    if (writeRefusal !== null) return { allow: false, reason: writeRefusal };
+    if (call.name === ASK_TOOL) {
+      const askRefusal = await askTurnRefusalOf(call);
+      if (askRefusal !== null) return { allow: false, reason: `factory_ask_supervisor: ${askRefusal}` };
+    }
+    return rangedReadDecision(call);
+  }
+
+  async function askTurnRefusalOf(call: ToolCallRequest): Promise<string | null> {
+    // As on Pi, a call a tool made counts as the call of the message that runs that tool.
+    const messageCallId = call.parentCallId ?? call.callId;
+    const request = (await modelRequests(engine, call.session)).find(({ callIds }) => callIds.includes(messageCallId));
+    if (request === undefined) throw new Error(`no model request made the call ${messageCallId}`);
+    const hasPendingMessages = outgoing.length > 0 || (await engine.pendingMessages(call.session)).length > 0;
+    return askTurnRefusal(request.callIds.length, hasPendingMessages);
+  }
+
+  /**
+   * The entries the output limits count at a boundary of the run `turn`, with the answer that just ended: `calls` its
+   * tool calls, `runOutputTokens` the run's output so far.
+   */
+  async function runEntries(turn: TurnId, runOutputTokens: number, calls: readonly string[]): Promise<SessionEntry[]> {
+    if (activeRun?.turn !== turn) {
+      const finished = (await agentSessionEntries(session)).filter((entry) => entry.turn !== turn);
+      activeRun = { turn, entries: finished as SessionEntry[], countedTokens: 0 };
+    }
+    const content = calls.map((name) => ({ type: "toolCall", name: bareToolName(name) }));
+    const usage = { output: runOutputTokens - activeRun.countedTokens };
+    activeRun.entries.push({ type: "message", message: { role: "assistant", content, usage } });
+    activeRun.countedTokens = runOutputTokens;
+    return activeRun.entries;
+  }
+
+  /**
+   * What the coder reads at a boundary of its running round, logged and counted in `entries`: a sync of its worktree,
+   * its output limit's report or stop. Null: nothing.
+   */
+  async function boundaryNotice(current: Snapshot, entries: SessionEntry[], goesOn: boolean): Promise<string | null> {
+    const drafts = await boundaryDrafts(entries, current.task.settings, goesOn, () => syncOf(current));
+    for (const draft of drafts) {
+      tell(draft, false);
+      entries.push(draft);
+    }
+    if (isOutputStopped(entries)) stoppedRound = current.round;
+    return drafts.length === 0 ? null : drafts.map((draft) => draft.content).join("\n\n");
+  }
+
+  /** Syncs the running round's worktree; the message the coder must read of it, if any. */
+  async function syncOf(current: Snapshot): Promise<ReturnType<typeof syncDraft> | undefined> {
+    const notice = await boundarySync(taskSession.runner.run, workspace, current.task, taskRecord, input.syncRecords);
+    return notice === null ? undefined : syncDraft(notice);
+  }
+
+  async function stepEnded(step: RunStep): Promise<StepDecision> {
+    // The question ends the turn; the run end records it.
+    if (await hasUndrainedAsk(session)) return stopTurn(step.session);
+    const current = taskSession.snapshot;
+    if (current?.state !== "running") return { action: "continue" };
+    // Past its output stop the coder was to write its handoff, not to call tools.
+    if (stoppedRound === current.round) return stopTurn(step.session);
+    const calls = step.calls.map((call) => call.name);
+    const notice = await boundaryNotice(current, await runEntries(step.turn, step.run.outputTokens, calls), true);
+    return notice === null ? { action: "continue" } : { action: "continue", message: notice };
+  }
+
+  async function stopTurn(stopped: SessionId): Promise<StepDecision> {
+    isTurnStopped = true;
+    // A steer on its way is pending only once it arrived.
+    await sending;
+    outgoing.unshift(...(await takeBackPending(engine, stopped)));
+    return { action: "stop" };
+  }
+
   /** The outgoing texts, with the changed contracts' follow-ups. */
   const nextMessage = async (): Promise<string> => {
     const notes = await input.contractNotes();
@@ -294,11 +396,18 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
   };
   /** Sends the outgoing texts: the thread's start, a new run, or steered into the active run. A failed send blocks a running task. */
   async function send(delivery: "send" | "steer"): Promise<void> {
-    // An earlier send took these texts along.
-    if (outgoing.length === 0) return;
+    // An earlier send took these texts along, or the turn they were to steer is ending.
+    if (outgoing.length === 0 || (delivery === "steer" && isTurnStopped)) return;
     // Before a new run, as Pi's `before_agent_start`: the coder reads a sync with the message that starts it.
     const current = taskSession.snapshot;
-    if (delivery === "send" && current?.state === "running") await queueSyncNotice(current);
+    // A stopped coder may only write its handoff: no conflict to resolve is put before it.
+    if (delivery === "send" && current?.state === "running" && stoppedRound !== current.round) {
+      const synced = await syncOf(current);
+      if (synced !== undefined) {
+        tell(synced, false);
+        outgoing.push(synced.content);
+      }
+    }
     const message = await nextMessage();
     try {
       if (thread === null) thread = await startThread(message);
@@ -314,41 +423,41 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
   async function startThread(message: string): Promise<SessionId> {
     const roleFile = await loadRole(join(ROLES_DIR, "coder.role.md"));
     const files = await taskFiles(deps, taskSession.snapshot!.task);
-    const briefing = [threadBriefing(input.systemParts), files.prompts.coder ?? "", await worktreeSection(workspace)].filter((text) => text !== "").join("\n\n");
+    const systemPrompt = [input.systemPrompt, files.prompts.coder ?? "", await worktreeSection(workspace)].filter((text) => text !== "").join("\n\n");
     const tools = await recordingToolServer({ role: roleFile.name, tools: roleFile.serverTools[TOOL_SERVER_NAME] ?? [] }, threadRecord);
     let run: Awaited<ReturnType<typeof runRole>>;
     try {
       run = await runRole(engine, roleFile, {
         workspace,
         task: message,
-        briefing,
         harness: threadHarness(input.agent.tier) as HarnessId,
         model: input.agent.model as ModelId,
         ...(input.agent.thinking === null ? {} : { thinking: input.agent.thinking }),
         title: `${input.role}:${input.taskId}`,
         toolServers: [tools.server],
         hooks,
-        places: threadPlaces(),
+        adaptAgent: await threadAgent(input.role, systemPrompt, roleFile),
       });
     } catch (error) {
       await tools.revokeUnsettled();
       throw error;
     }
     await recordSessionThread(session, run.session.id);
+    await followerOf(run.session.id, true);
     return run.session.id;
   }
 
   async function runEnded(run: RunEnd): Promise<RunEndDecision> {
-    const items = (await transcriptItems(engine, run.session)).filter((item) => item.turn === run.turn);
-    const events = piEvents(piMessages(items, run.result, input.agent.model));
-    input.onRunEvents(events);
-    if (await drainToolOutbox()) return RUN_DONE;
+    // A new thread's first run may end before its start returned.
+    const events = await (await followerOf(run.session, true)).endRun(run.turn, run.result);
+    input.measurement.read();
+    const wasTurnStopped = isTurnStopped;
+    isTurnStopped = false;
+    if (await drainToolOutbox()) return wasTurnStopped ? runWaitingMessages() : RUN_DONE;
     const current = taskSession.snapshot;
     if (current === undefined) return RUN_DONE;
     const carry = current.state === "running" && !isStopping() ? await carryOn(current, run, events) : null;
     if (carry === "continue") return { action: "continue", message: await nextMessage() };
-    // A stop asked of a run that no round carries on is dropped with it.
-    isStopAsked = false;
     const isAborted = run.result.status === "interrupted" || carry === "cancelled";
     let ended: State | undefined;
     if (current.state === "running" && !isAborted) {
@@ -369,23 +478,27 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
       ended = taskSession.snapshot?.state;
     }
     const settling = taskSession.snapshot ?? current;
+    // Read before `settleRun`, which forgets a cancel.
+    const isCancelled = isStopping();
     if (settleRun(deps, settling, ended, isAborted)) await finishMerge(deps, settling);
+    if (isCancelled || isAborted) return RUN_DONE;
+    if (wasTurnStopped) return runWaitingMessages();
     return outgoing.length > 0 ? { action: "continue", message: await nextMessage() } : RUN_DONE;
   }
 
+  /** The run that follows a stopped turn for the messages that waited, reopening the task its run end rested. */
+  async function runWaitingMessages(): Promise<RunEndDecision> {
+    const current = taskSession.snapshot;
+    if (current === undefined || outgoing.length === 0 || isStopping()) return RUN_DONE;
+    if (isResting(current.state) && (await openFor(current, outgoing.join("\n\n"))) !== null) return RUN_DONE;
+    return { action: "continue", message: await nextMessage() };
+  }
+
   /**
-   * What carries the running round's run on before its steps, its message queued: the output stop's handoff run, a
-   * rerun after a rate limit, a sync of the worktree the coder must read. "cancelled": a cancel or stop ended the
-   * rerun's wait. Null: nothing does.
+   * What carries the running round's run on before its steps, its message queued: a rerun after a rate limit, or what
+   * the coder reads at this boundary. "cancelled": a cancel or stop ended the rerun's wait. Null: nothing does.
    */
   async function carryOn(current: Snapshot, run: RunEnd, events: PiEvent[]): Promise<"continue" | "cancelled" | null> {
-    const { round, task } = current;
-    if (isStopAsked) {
-      isStopAsked = false;
-      stoppedRound = round;
-      tell(tellingDraft("stop", task.settings), true);
-      return "continue";
-    }
     const rateLimit = rateLimitError(events);
     if (rateLimit === null) rateLimitReruns = 0;
     else if (rateLimitReruns < RATE_LIMIT_RETRIES) {
@@ -397,18 +510,11 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
       return "continue";
     }
     if (run.result.status !== "completed") return null;
-    return (await queueSyncNotice(current)) ? "continue" : null;
-  }
-
-  /** Syncs the running round's worktree; true when the coder must read of it: the message is logged and queued. */
-  async function queueSyncNotice(current: Snapshot): Promise<boolean> {
-    // A stopped coder may only write its handoff: no conflict to resolve is put before it.
-    if (stoppedRound === current.round) return false;
-    const notice = await boundarySync(taskSession.runner.run, workspace, current.task, taskRecord, input.syncRecords);
-    if (notice === null) return false;
-    tell({ customType: SYNC_MESSAGE_TYPE, content: notice, display: true }, false);
+    const entries = await runEntries(run.turn, run.result.usage?.outputTokens ?? 0, []);
+    const notice = await boundaryNotice(current, entries, false);
+    if (notice === null) return null;
     outgoing.push(notice);
-    return true;
+    return "continue";
   }
 
   /** The round's entries in the log; its feedback and commit message ask go to the coder. */
@@ -444,10 +550,23 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
   async function message(text: string): Promise<OpResult> {
     const atRest = taskSession.snapshot;
     if (atRest === undefined) return { ok: false, error: "this session holds no task" };
+    const refusal = await openFor(atRest, text);
+    if (refusal !== null) return { ok: false, error: refusal };
+    record(deps, "factory-message", { text });
+    deliver(text);
+    return { ok: true };
+  }
+
+  /** Moves the task `atRest` as a message `text` to it does; why it takes none, null when it does. */
+  async function openFor(atRest: Snapshot, text: string): Promise<string | null> {
     const route = await routeMessage(deps, atRest, async () => (await input.wave())?.id ?? null);
-    if (route.kind === "merging") return { ok: false, error: `the task ${MERGING_REFUSAL}` };
-    if (route.kind === "done") return { ok: false, error: `this task ${DONE_REFUSAL}` };
-    if (route.kind === "blocked") return { ok: false, error: `the message starts no run: ${route.reason}` };
+    if (route.kind === "merging") return `the task ${MERGING_REFUSAL}`;
+    if (route.kind === "done") {
+      // Only a wave's task refuses a done message.
+      await input.noteUndelivered((await input.wave())!.id, text);
+      return `this task ${DONE_REFUSAL}`;
+    }
+    if (route.kind === "blocked") return `the message starts no run: ${route.reason}`;
     if (route.kind === "answer") resumeAnswered(deps, atRest);
     if (route.kind === "opens") {
       const { opening } = route;
@@ -455,16 +574,20 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
       // The message and the conflict both reach the coder in this run.
       if (opening.conflict !== undefined) deps.sendMessage(conflictMessage(atRest.round, opening.conflict), { triggerTurn: true });
     }
-    record(deps, "factory-message", { text });
-    deliver(text);
-    return { ok: true };
+    return null;
   }
 
   const logEntries = await sessionEntries(log.path);
   taskSession.snapshot = rebuild(logEntries);
   if (taskSession.snapshot && isOutputStopped(logEntries as SessionEntry[])) stoppedRound = taskSession.snapshot.round;
-  thread = await attachedThread(engine, session, hooks);
-  if (thread !== null) await writeAtomic(threadRecordPath(thread), JSON.stringify(threadRecord));
+  const attached = await attachedThread(engine, session, hooks);
+  thread = attached.thread;
+  outgoing.push(...attached.unsent);
+  if (thread !== null) {
+    await writeAtomic(threadRecordPath(thread), JSON.stringify(threadRecord));
+    // Before a run is resumed: all that comes after is news.
+    await followerOf(thread, false);
+  }
   // A run is active only inside the runner that started it: a task found in a state that does not rest was interrupted.
   if (taskSession.snapshot && !isResting(taskSession.snapshot.state)) await resumeTask(deps, taskSession.snapshot);
 
@@ -481,20 +604,54 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
     },
     isRunActive: () => isRunActive || isInRunEnd,
     interrupt,
+    close: async () => (await follower)?.close(),
   };
 }
 
-/** The session's thread with `hooks` attached; null when it has none or the engine deleted it (a new one starts). */
-async function attachedThread(engine: Engine, session: AgentSession, hooks: RunHooks): Promise<SessionId | null> {
+/**
+ * The session's thread, idle and with `hooks` attached, and the messages still pending on it; no thread when it has none
+ * or the engine deleted it (a new one starts).
+ */
+async function attachedThread(engine: Engine, session: AgentSession, hooks: RunHooks): Promise<{ thread: SessionId | null; unsent: string[] }> {
   const thread = await sessionThread(session);
-  if (thread === null) return null;
+  if (thread === null) return { thread, unsent: [] };
   try {
-    await engine.attachHooks(thread, hooks);
-    return thread;
+    const unsent = await takeBackPending(engine, thread);
+    // A turn a lost runner left running ends before the hooks are attached: its waiting step is offered to no one.
+    await engine.interrupt(thread);
+    await attachAsCreated(engine, thread, hooks);
+    return { thread, unsent };
   } catch (error) {
     // The new thread is recorded after it: the last one is the one to resume.
     if (!(error instanceof EngineError && error.code === "not_found")) throw error;
-    return null;
+    return { thread: null, unsent: [] };
+  }
+}
+
+/** Takes the thread's pending messages back, so none of them starts a turn; answers their texts. */
+async function takeBackPending(engine: Engine, thread: SessionId): Promise<string[]> {
+  const texts: string[] = [];
+  for (const { id } of await engine.pendingMessages(thread)) {
+    try {
+      const content = await engine.takeBackPending(thread, id);
+      texts.push(...content.flatMap((part) => (part.type === "text" ? [part.text] : [])));
+    } catch (error) {
+      // The running turn took the message meanwhile.
+      const isNoLongerPending = error instanceof EngineError && (error.code === "not_found" || error.code === "conflict");
+      if (!isNoLongerPending) throw error;
+    }
+  }
+  return texts;
+}
+
+/** Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good. */
+async function attachAsCreated(engine: Engine, thread: SessionId, hooks: RunHooks): Promise<void> {
+  try {
+    await engine.attachHooks(thread, hooks);
+  } catch (error) {
+    if (!(error instanceof EngineError && error.code === "invalid_input")) throw error;
+    const { afterStep: _afterStep, ...runHooks } = hooks;
+    await engine.attachHooks(thread, runHooks);
   }
 }
 

@@ -24,7 +24,7 @@ Invariants:
 - [`src/frontend/app/_components/TabContent.tsx`](../app/_components/TabContent.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
 - [`src/frontend/features/chat/ContextUsage.tsx`](../features/chat/ContextUsage.tsx.md)
-- [`src/frontend/features/pi/useBrainstorm.ts`](../features/pi/useBrainstorm.ts.md)
+- [`src/frontend/features/factory-panel/useBrainstorm.ts`](../features/factory-panel/useBrainstorm.ts.md)
 
 ## Interfaces
 

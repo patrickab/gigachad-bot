@@ -18,7 +18,7 @@
 //   `open` or `conflict`: the factory refuses a taken or invalid name
 // - The icon turns red on a conflict, a failed merge or a failed full run after the merge: the state the owner must act on, not while
 //   the agent is fixing it
-// - A failed full run names the factory's fix task, which opens in the floating agent window (./agentWindow); without a window host
+// - A failed full run names the factory's fix task, which opens in the floating agent window (`features/factory-panel/agentWindow`); without a window host
 //   it is plain text
 // - An action's answer is the whole state, `set` on the shared resource so every reader sees it at once; a refusal (the route's
 //   `detail.message`) opens the details and shows until the workspace's state changes
@@ -34,7 +34,7 @@ import { useThreadSelector } from "@/features/threads/useThread"
 import { landThreadWorkspace, renameThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource, type LiveThreadState } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { cn, describeError } from "@/lib/utils"
-import { useAgentWindow } from "./agentWindow"
+import { useAgentWindow } from "@/features/factory-panel/agentWindow"
 
 export type WorkspaceAction = "review" | "merge"
 type FullRun = NonNullable<ThreadWorkspace["full_run"]>

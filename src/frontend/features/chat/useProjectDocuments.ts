@@ -2,7 +2,7 @@
 "use client"
 
 import { useCallback, useMemo, useState, type RefObject } from "react"
-import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
+import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import {
   addDocument, loadFileViewerText, uploadFile, allDocumentsResource, projectDocumentsResource,
 } from "@/lib/client"

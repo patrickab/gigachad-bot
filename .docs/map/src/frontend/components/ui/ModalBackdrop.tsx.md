@@ -25,7 +25,7 @@ Invariants:
 - [`src/frontend/components/ui/CommandPicker.tsx`](CommandPicker.tsx.md)
 - [`src/frontend/components/ui/Dialog.tsx`](Dialog.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](FloatingWindow.tsx.md)
-- [`src/frontend/features/chat/composer/DrawingCanvas.tsx`](../../features/chat/composer/DrawingCanvas.tsx.md)
+- [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../../features/conversation/composer/DrawingCanvas.tsx.md)
 
 ## Interfaces
 

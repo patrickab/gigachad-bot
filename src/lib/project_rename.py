@@ -25,6 +25,7 @@ from lib.changes import UserScope
 from lib.clock import utc_now_iso
 from lib.data_store import StorageConflictError
 from lib.json_io import dump_json, load_json
+from lib.project_folder import project_folder
 from lib.project_store import may_move_project_folders
 from lib.storage_namespace import (
     ATTACHMENT,
@@ -243,7 +244,7 @@ def renamed_documents(
             updated = dump_json(meta)
         elif key == project_key:
             project = load_json(updated)
-            linked_root = project.get("linked_root") or next((root for root in linked_roots if Path(root).name == refs.old), None)
+            linked_root = project_folder(refs.old, project.get("linked_root"), linked_roots)
             if linked_root:
                 project["linked_root"] = linked_root
             updated = dump_json(project)

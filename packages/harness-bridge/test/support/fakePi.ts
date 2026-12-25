@@ -26,7 +26,8 @@
 // - `revealPrompt` and `revealSteer` answer the prompt or steer text as received; `revealSteer` may leave its steer
 //   unread for a while first
 // - The `loadedDefinition` directive answers what the process was started with, read from argv: tools from
-//   `--tools +a,+b` (none under `--no-tools`), the system prompt and each context file from
+//   `--tools` (`+a,+b` or an allowlist; none under `--no-tools`) and every tool of the HTTP servers in `mcp.json`, both
+//   filtered as Pi's `--exclude-tools` and allowlist do, the system prompt and each context file from
 //   `--system-prompt` / `--append-system-prompt` (a file's content when the value names an existing file, as Pi does),
 //   skill names from the frontmatter of each `--skill <dir>`'s SKILL.md, MCP server names from `<--agent-dir>/mcp.json`
 // - `listServerTools` / `callServerTool` act as Pi's MCP client on an HTTP entry of `<--agent-dir>/mcp.json` (shape
@@ -68,9 +69,9 @@
 // - A run's answer always ends with an assistant message: a script whose steps end otherwise (on a tool result, a
 //   read or custom message such as a fold, or `reply("")`) is closed with one assistant message without content, as
 //   Pi's next model call would close it
-// - Extension host: each `--extension` module gets `on` (handlers by event name; `tool_call` and `message_end` run),
+// - Extension host: each `--extension` module gets `on` (handlers by event name; `tool_call`, `message_end` and `turn_end` run),
 //   `registerCommand` (a `/name args` prompt, also during a run, answers `handled`), `appendEntry`, `sendMessage`
-//   (Pi's delivery by `deliverAs` / `triggerTurn`); handlers get `cwd`, `isIdle`, `ui` and a `sessionManager` subset,
+//   (Pi's delivery by `deliverAs` / `triggerTurn`); handlers get `cwd`, `isIdle`, `abort`, `ui` and a `sessionManager` subset,
 //   with `PI_CODING_AGENT_DIR` set from `--agent-dir` as Pi sets it.
 //   Once all are loaded, `import("@earendil-works/pi-coding-agent")` gives an extension only Pi's message helpers.
 //   The engine's `shellDescriptionExtension.ts` is skipped: it only declares a tool, and loads Pi's whole package.
@@ -84,7 +85,9 @@
 //   before it), else the last `outsideReply` of the conversation (a turn plays it as nothing), else the echo
 // - Gating: the `tool_call` handlers run for every tool step after `tool_execution_start`, as in Pi; their `ui.input`
 //   is an `extension_ui_request` (`input`) answered like a dialog's, undefined when cancelled. A blocked call does
-//   not run: its result is an error holding the block reason
+//   not run: its result is an error holding the block reason. A tool runs with the arguments as the handlers left them
+// - A step ends after each tool result (with its assistant message) and after the script's answer: the `turn_end`
+//   handlers run, then queued messages are read. A handler's `abort` ends the run there
 // - `navigateTree(targetId)` on the command handlers' context (as Pi: no other handler gets it) moves the leaf as Pi 1.11 does (options not read): idle only,
 //   an unknown entry throws, a user message or `custom_message` target leaves the leaf at its parent, any other at
 //   itself; nothing is appended, the next entry chains to the new leaf, the next run answers the moved branch. A
@@ -121,7 +124,7 @@
 // - `compactContext` is Pi's threshold compaction after the assistant message so far: the message ends, then
 //   `compaction_start`, the `compaction` entry (keeping only the entry before it) and `compaction_end` with its result;
 //   the agent's context stays uncompacted (`revealConversation` still answers every text)
-// - Not played: `turn_start` / `turn_end`, retries; `compact`, `new_session`, `fork`, `clone` answer plain success
+// - Not played: `turn_start`, retries; `compact`, `new_session`, `fork`, `clone` answer plain success
 // Imported by tests for `fakePiNativeCommand` and the directive builders. Must stay free of dependencies: the Pi
 // engine runs it as its own process.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, writeSync } from "node:fs";
@@ -262,6 +265,7 @@ type FakePiStep =
   | ({ kind: "codemode" } & CodemodeScript)
   | { kind: "fail"; message: string }
   | { kind: "busy"; settledHeldBy?: string }
+  | { kind: "childProcess"; cpuMs: number }
   | { kind: "reportUsage"; totalTokens: number[]; pauseMs: number }
   | { kind: "reply"; text: string }
   | { kind: "outsideReply"; text: string; heldBy?: string }
@@ -365,6 +369,11 @@ export function failingTurn(message: string): string {
  */
 export function busyUntilAborted(options: { settledHeldBy?: string } = {}): string {
   return directive({ kind: "busy", ...options });
+}
+
+/** A child process of the fake that uses `cpuMs` of CPU time and lives until the turn is aborted. */
+export function childProcess(cpuMs: number): string {
+  return directive({ kind: "childProcess", cpuMs });
 }
 
 /** Live token totals the `reportUsage` scenario streams, one per text delta. */
@@ -692,6 +701,15 @@ async function untilFileExists(path: string): Promise<void> {
   while (!existsSync(path)) await Bun.sleep(FILE_POLL_INTERVAL_MS);
 }
 
+async function runChildProcess(cpuMs: number, signal: AbortSignal): Promise<void> {
+  const usedMicroseconds = "process.cpuUsage().user + process.cpuUsage().system";
+  const script = `while (${usedMicroseconds} < ${cpuMs * 1000}); setInterval(() => {}, 1000);`;
+  const child = Bun.spawn([process.execPath, "-e", script], { stdin: "ignore", stdout: "ignore" });
+  await untilAborted(signal);
+  child.kill();
+  await child.exited;
+}
+
 function untilAborted(signal: AbortSignal): Promise<void> {
   return new Promise((resolveWait) => {
     if (signal.aborted) return resolveWait();
@@ -742,16 +760,21 @@ function toolInvocationOf(step: ToolStep, launchArguments: string[]): ToolInvoca
     }
     case "writeFile": {
       const args = { path: step.path, content: step.content };
-      return { toolName: "write", args, run: () => writeWorkspaceFile(step.path, step.content) };
+      // Run from `args`, which a `tool_call` handler may change, as in Pi
+      return { toolName: "write", args, run: () => writeWorkspaceFile(args.path, args.content) };
     }
-    case "readFile":
-      return { toolName: "read", args: { path: step.path }, run: () => readWorkspaceFile(step.path) };
-    case "callServerTool":
+    case "readFile": {
+      const args = { path: step.path };
+      return { toolName: "read", args, run: () => readWorkspaceFile(args.path) };
+    }
+    case "callServerTool": {
+      const args = { ...step.input };
       return {
         toolName: `mcp__${step.server}__${step.tool}`,
-        args: step.input,
-        run: () => runMcpToolCall(launchArguments, step.server, step.tool, step.input),
+        args,
+        run: () => runMcpToolCall(launchArguments, step.server, step.tool, args),
       };
+    }
   }
 }
 
@@ -817,6 +840,7 @@ abstract class TurnPlayer {
   /** The open assistant message's live usage, as its `message_update`s carry it; see the header. */
   private openMessageUsage: PiRecord = FAKE_PI_UNREPORTED_USAGE;
   private readonly toolCallIds: string[] = [];
+  protected lastFinishedMessage: PiRecord | null = null;
   protected readonly answerTexts: string[] = [];
   /** The file the turn's `agent_settled` waits for, if any. */
   protected settledHeldBy: string | undefined;
@@ -837,8 +861,8 @@ abstract class TurnPlayer {
   /** Reads the steer a `revealSteer` step waits for; its text, `undefined` when the turn aborts first. */
   protected abstract readRevealedSteer(unreadMs: number, queuedMs: number): Promise<string | undefined>;
 
-  /** Runs once a tool's result message ended, before the next model call. */
-  protected abstract afterToolResult(): Promise<void>;
+  /** Runs once the result message of `answer`'s tool call ended, before the next model call. */
+  protected abstract afterToolResult(answer: PiRecord, toolResult: PiRecord): Promise<void>;
 
   /** Emits the records that end the turn. */
   protected abstract settle(extra?: PiRecord): Promise<void>;
@@ -885,6 +909,8 @@ abstract class TurnPlayer {
       case "busy":
         this.settledHeldBy = step.settledHeldBy;
         return untilAborted(this.signal);
+      case "childProcess":
+        return runChildProcess(step.cpuMs, this.signal);
       case "reportUsage":
         return this.streamUsage(step.totalTokens, step.pauseMs);
       case "reply":
@@ -1154,8 +1180,9 @@ abstract class TurnPlayer {
     this.emit({ type: "tool_execution_end", toolCallId, toolName, isError, result: { content, ...extras.result } });
     const toolResult = { role: "toolResult", toolCallId, toolName, content, isError, ...extras.message };
     this.emit({ type: "message_start", message: toolResult });
+    const answer = this.lastFinishedMessage!;
     await this.finishMessage(toolResult);
-    await this.afterToolResult();
+    await this.afterToolResult(answer, toolResult);
   }
 
   /** As Pi: each `tool_call` handler in turn; the first block's reason, `undefined` when none blocks. */
@@ -1176,7 +1203,7 @@ abstract class TurnPlayer {
     await this.settle();
   }
 
-  private async endAborted(): Promise<void> {
+  protected async endAborted(): Promise<void> {
     this.openMessage();
     await this.endMessage({ stopReason: "aborted", errorMessage: ABORTED_ERROR_MESSAGE });
     await this.settle({ aborted: true });
@@ -1251,15 +1278,47 @@ function isTurnlessCommand(prompt: PiRecord): boolean {
 
 /** What the launch passed this process; see the header for where each part comes from. */
 async function readLoadedDefinition(argv: string[]): Promise<LoadedDefinition> {
-  const toolSelection = valuesOf(argv, "--tools").at(-1);
-  const selectedTools = toolSelection === undefined ? [] : toolSelection.split(",").map((tool) => tool.replace(/^\+/, ""));
-  const tools = selectedTools.filter((tool) => tool !== CODEMODE_TOOL || isCodemodeLoaded(argv));
+  const tools = [...selectedToolsOf(argv), ...(await keptMcpToolsOf(argv))];
   const promptSources = [...valuesOf(argv, "--system-prompt"), ...valuesOf(argv, "--append-system-prompt")];
   const prompts = await Promise.all(promptSources.map(textOrFileContent));
   const skillNames = await Promise.all(valuesOf(argv, "--skill").map(skillName));
   const mcpServerNames = await mcpServerNamesIn(valuesOf(argv, "--agent-dir").at(-1));
   const instructions = [...prompts, ...skillNames, ...mcpServerNames].filter((part) => part.trim() !== "");
   return { tools, instructions: instructions.join("\n\n") };
+}
+
+/** The built-in and extension tools `--tools` turns on and `--exclude-tools` leaves. */
+function selectedToolsOf(argv: string[]): string[] {
+  const selectedNames = toolSelectionOf(argv).map((entry) => entry.replace(/^\+/, ""));
+  const isRegistered = (name: string) =>
+    PI_BUILTIN_TOOLS.includes(name) || (name === CODEMODE_TOOL && isCodemodeLoaded(argv));
+  return selectedNames.filter((name) => isRegistered(name) && !isExcludedTool(argv, name));
+}
+
+/**
+ * The MCP tools Pi keeps registered, and so callable: an allowlist drops an unlisted one only when one of its entries
+ * starts with `mcp__`.
+ */
+async function keptMcpToolsOf(argv: string[]): Promise<string[]> {
+  if (argv.includes("--no-tools")) return [];
+  const selection = toolSelectionOf(argv);
+  const isFilteringAllowlist = !selection.some(isToolModifier) && selection.some((entry) => entry.startsWith("mcp__"));
+  const config = await readPiMcpConfig(valuesOf(argv, "--agent-dir").at(-1));
+  const httpServers = Object.entries(config.mcpServers ?? {}).filter(([, entry]) => entry.url !== undefined);
+  const toolNames = await Promise.all(
+    httpServers.map(async ([server]) => {
+      const entry = await mcpEntryOf(argv, server);
+      await initializeMcp(entry);
+      return (await listMcpTools(entry)).map((tool) => `mcp__${server}__${tool.name}`);
+    }),
+  );
+  return toolNames
+    .flat()
+    .filter((name) => !isExcludedTool(argv, name) && (!isFilteringAllowlist || selection.includes(name)));
+}
+
+function isExcludedTool(argv: string[], name: string): boolean {
+  return valuesOf(argv, "--exclude-tools").at(-1)?.split(",").includes(name) ?? false;
 }
 
 /** Every value that follows `flag` in `argv`, in order. */
@@ -1595,7 +1654,7 @@ type NativeTurnHost = {
   /** Runs the `agent_start` handlers, which Pi awaits before the run's first message. */
   beginRun(): Promise<void>;
   /** Runs the `turn_end` handlers, which Pi awaits right before it reads steers. */
-  endStep(message: PiRecord | null): Promise<void>;
+  endStep(message: PiRecord | null, toolResults: PiRecord[]): Promise<void>;
   /** Runs the `context` handlers, as Pi does before a model call. */
   requestModel(): Promise<void>;
   settle(isAborted: boolean, settledHeldBy: string | undefined): Promise<void>;
@@ -1604,8 +1663,6 @@ type NativeTurnHost = {
 
 /** A turn of the native Pi: every finished message becomes an entry, queued messages are read as Pi reads them. */
 class NativeTurnPlayer extends TurnPlayer {
-  private lastFinishedMessage: PiRecord | null = null;
-
   constructor(
     setup: TurnSetup,
     private readonly host: NativeTurnHost,
@@ -1622,7 +1679,8 @@ class NativeTurnPlayer extends TurnPlayer {
     while (ending.kind === "completed") {
       await this.endMessage({ stopReason: "stop" });
       if (!this.isAnswered()) await this.answerNothing();
-      await this.host.endStep(this.lastFinishedMessage);
+      await this.host.endStep(this.lastFinishedMessage, []);
+      if (this.signal.aborted) return this.endAborted();
       // Pi calls the model again for every steer or follow-up still queued, one at a time.
       const queued = this.host.queues.takeNext();
       if (queued === undefined) return this.settle();
@@ -1650,7 +1708,7 @@ class NativeTurnPlayer extends TurnPlayer {
     if (unreadMs > 0) await pause(unreadMs, this.signal);
     // Stands for an agent working on step by step: at each step's end it asks for steers.
     while (!this.signal.aborted && !this.host.queues.hasSteer) {
-      await this.host.endStep(this.lastFinishedMessage);
+      await this.host.endStep(this.lastFinishedMessage, []);
       await pause(this.host.queues.hasSteer ? queuedMs : STEP_MS, this.signal);
     }
     if (this.signal.aborted) return undefined;
@@ -1662,8 +1720,9 @@ class NativeTurnPlayer extends TurnPlayer {
   }
 
   /** Pi reads one steer after a tool's result, before the next model call. */
-  protected async afterToolResult(): Promise<void> {
-    await this.host.endStep(this.lastFinishedMessage);
+  protected async afterToolResult(answer: PiRecord, toolResult: PiRecord): Promise<void> {
+    await this.host.endStep(answer, [toolResult]);
+    if (this.signal.aborted) return;
     const queued = this.host.queues.takeSteer();
     if (queued !== undefined) await this.readMessage(queued.message);
   }
@@ -1723,6 +1782,7 @@ type ExtensionContext = {
   cwd: string;
   hasUI: boolean;
   isIdle(): boolean;
+  abort(): void;
   sessionManager: {
     getCwd(): string;
     getSessionId(): string;
@@ -2079,7 +2139,7 @@ class NativeFakePi {
       conversationLength: () => this.session.messages().filter((message) => message.role !== "system").length,
       finishMessage: (message) => this.finishMessage(message),
       beginRun: () => this.runHandlers("agent_start", { type: "agent_start" }),
-      endStep: (message) => this.runHandlers("turn_end", { type: "turn_end", message, toolResults: [] }),
+      endStep: (message, toolResults) => this.runHandlers("turn_end", { type: "turn_end", message, toolResults }),
       requestModel: () => this.runContextHandlers(),
       settle: (isAborted, settledHeldBy) => this.settle(run, isAborted, settledHeldBy),
       compact: (summary) => this.compact(summary),
@@ -2226,6 +2286,7 @@ class NativeFakePi {
       cwd: process.cwd(),
       hasUI: true,
       isIdle: () => this.run === null,
+      abort: () => this.run?.controller.abort(),
       sessionManager: {
         getCwd: () => this.session.header.cwd,
         getSessionId: () => this.session.header.id,

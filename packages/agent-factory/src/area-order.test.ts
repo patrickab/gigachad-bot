@@ -2,15 +2,16 @@
 // - Reads sources as text, so type-only imports count too (Bun's transpiler drops them)
 // - Counted: static `import … from`, side-effect `import "…"`, `export … from`, dynamic `import("…")` of a relative path
 // - Not checked: tests, test kits, test-preload, scenarios; scripts/ lies outside src/
-// - Entry points (tier 9): every `src/*.ts` but `answers.ts`, and the runner entries, which no module may import
+// - Entry points (tier 9): every `src/*.ts` but the published `answers.ts` and `detail-text.ts`, and the runner entries, which no module may import
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 
 const SRC = import.meta.dirname;
 const ENTRY_TIER = 9;
-/** `answers.ts` imports nothing, so it sits below every tier and every tier may import it. */
-const ANSWERS_TIER = -1;
+/** `answers.ts` imports nothing and `detail-text.ts` only that, so they sit below every tier and every tier may import them. */
+const PUBLISHED_TIER = -1;
+const PUBLISHED_MODULES = ["answers.ts", "detail-text.ts"];
 const AREA_TIERS: Record<string, number> = {
   base: 0,
   pool: 1,
@@ -43,7 +44,7 @@ const isRunnerEntry = (file: string): boolean => file === "task/runner.ts" || fi
 
 /** The tier of a module, its path relative to src/. */
 function tierOf(file: string): number {
-  if (file === "answers.ts") return ANSWERS_TIER;
+  if (PUBLISHED_MODULES.includes(file)) return PUBLISHED_TIER;
   if (!file.includes("/") || isRunnerEntry(file)) return ENTRY_TIER;
   const tier = AREA_TIERS[file.split("/")[0]];
   if (tier === undefined) throw new Error(`${file}: its directory has no tier in the area order`);

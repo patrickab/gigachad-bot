@@ -8,7 +8,8 @@
  *   test can sum their usage on its own
  */
 import { randomBytes } from "node:crypto";
-import { afterAll, afterEach, expect } from "bun:test";
+import { afterAll, afterEach, expect, spyOn } from "bun:test";
+import { Log } from "memory-store";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,7 +20,7 @@ import { lookPiSlots } from "../pool/pi-slots.ts";
 import { caseDigits, caseSerial, caseTests, copyRepoTemplate, git, GIT_ENV, removeHome, restoreEnv, stopPiSlotHosts, TASK_ENTRY, writeFakePi } from "../task/core-test-kit.ts";
 import { listTasks, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { WaveEvent, WaveFold } from "./wave-record.ts";
-import { lockWave, stopWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, readWave } from "./wave-store.ts";
+import { lockWave, stopWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, readWave, wavePath } from "./wave-store.ts";
 import { unlockFile } from "../base/lock.ts";
 import { NO_USAGE } from "../base/util.ts";
 import type { State, Usage, WaveDeclaration, WaveView } from "../answers.ts";
@@ -290,4 +291,10 @@ export async function endedScout(caller: AgentCaller, repo: string, plan: string
   await recordScoutState(dir, "running");
   await recordScoutState(dir, "done");
   return path;
+}
+
+/** Counts the reads of a wave's log from now on, until `restore`. */
+export function countWaveReads() {
+  const folded = spyOn(Log.prototype, "folded");
+  return { of: (waveId: string) => folded.mock.contexts.filter((log) => (log as Log).file === wavePath(waveId)).length, restore: () => folded.mockRestore() };
 }

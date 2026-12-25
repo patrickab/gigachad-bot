@@ -3,6 +3,7 @@
 // - Several tabs share one stored scratch: closing a tab stores its unstored drawing, never an older copy,
 //   and saving a change keeps what another tab stored meanwhile
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { useState } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { CanvasWorkspace } from "@/features/editor/canvas/CanvasWorkspace"
 import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
@@ -43,7 +44,7 @@ function stroke(id: string) {
 const strokeIds = (serialized: string | null) => parseCanvasDoc(serialized!).strokes.map(({ id }) => id)
 
 function openTab() {
-  const tab = render(<CanvasWorkspace selected={null} slug={null} onCloseEditor={() => {}} onCreated={() => {}} />)
+  const tab = render(<CanvasWorkspace slug={null} onCreated={() => {}} />)
   const draw = (centerX: number) => {
     fireEvent.change(within(tab.container).getByLabelText("Draw at"), { target: { value: String(centerX) } })
   }
@@ -73,7 +74,7 @@ afterEach(() => {
 it("keeps drawing and dialog when the name is taken and saves under another one", async () => {
   api.createDocument.mockRejectedValueOnce(new Error("A document with that name already exists there"))
   const onCreated = vi.fn()
-  render(<CanvasWorkspace selected={null} slug={null} onCloseEditor={() => {}} onCreated={onCreated} />)
+  render(<CanvasWorkspace slug={null} onCreated={onCreated} />)
   const drawn = screen.getByLabelText("Drawing").textContent
 
   fireEvent.keyDown(document, { key: "s", altKey: true })
@@ -88,7 +89,7 @@ it("keeps drawing and dialog when the name is taken and saves under another one"
 
   fireEvent.change(name, { target: { value: "board 2" } })
   fireEvent.submit(name.closest("form")!)
-  await waitFor(() => expect(onCreated).toHaveBeenCalledWith({ path: "note/board 2.canvas", scope: "" }))
+  await waitFor(() => expect(onCreated).toHaveBeenCalledWith("note/board 2.canvas"))
   expect(api.createDocument).toHaveBeenLastCalledWith("", "board 2.canvas", drawn)
   await waitFor(() => expect(storedScratch()).toBe(serializeCanvasDoc(emptyCanvasDoc())))
 })
@@ -147,7 +148,7 @@ it("stores this tab's page turn and inline stroke when another tab stored meanwh
 
 it("leaves a stroke another tab stored meanwhile in the scratch when saving under a name", async () => {
   const onCreated = vi.fn()
-  render(<CanvasWorkspace selected={null} slug={null} onCloseEditor={() => {}} onCreated={onCreated} />)
+  render(<CanvasWorkspace slug={null} onCreated={onCreated} />)
   fireEvent.change(screen.getByLabelText("Add stroke"), { target: { value: "named" } })
   await waitFor(() => expect(strokeIds(storedScratch())).toEqual(["named"]))
   const otherTabDoc = parseCanvasDoc(storedScratch()!)
@@ -160,6 +161,24 @@ it("leaves a stroke another tab stored meanwhile in the scratch when saving unde
 
   await waitFor(() => expect(strokeIds(storedScratch())).toEqual(["other"]))
   expect(strokeIds(api.createDocument.mock.lastCall![2])).toEqual(["named"])
+})
+
+/** The scratch canvas as a tab holds it: saving it shows the named canvas in its place. */
+function TabSavingScratch() {
+  const [isSaved, setIsSaved] = useState(false)
+  return !isSaved && <CanvasWorkspace slug={null} onCreated={() => setIsSaved(true)} />
+}
+
+it("leaves an empty scratch when saving under a name unmounts the canvas right away", async () => {
+  render(<TabSavingScratch />)
+
+  fireEvent.keyDown(document, { key: "s", altKey: true })
+  const name = await screen.findByLabelText("Save Canvas")
+  fireEvent.change(name, { target: { value: "board" } })
+  fireEvent.submit(name.closest("form")!)
+
+  await waitFor(() => expect(screen.queryByLabelText("Drawing")).not.toBeInTheDocument())
+  expect(storedScratch()).toBe(serializeCanvasDoc(emptyCanvasDoc()))
 })
 
 it("stores a drawing made right before the tab closes", () => {

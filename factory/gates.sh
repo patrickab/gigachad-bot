@@ -52,7 +52,8 @@
 # - --changed: the change is the diff from the merge base with the target branch (the repo's default branch, origin's
 #   HEAD, else local `main`, else `master`) to the working tree, untracked files included. Paths map to steps
 #   (`set_reached_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
-#   change reaches: `types` the TypeScript projects and packages it touches (none for Python alone), `lint` eslint on the changed
+#   change reaches: `types` the TypeScript projects and packages it touches (none for Python alone) and the packages that
+#   depend on those (`with_dependent_packages`), `lint` eslint on the changed
 #   frontend files (all of them when eslint's config or the packages changed), both ty and the import rules for a Python file of src/ (see below), vitest the
 #   tests the changed files import (`vitest --changed`, all when a package or config file changed)
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
@@ -85,9 +86,10 @@
 #   copy is still running) are waited for, an empty submodule is copied from the main checkout. A worktree whose
 #   lockfile (bun.lock at the root, src/frontend/package-lock.json) differs from the one its node_modules came from installs
 #   its own (frozen, the lockfile untouched; HOME holds bun's cache and the ssh key of git packages); a failed install is 75
-# - c4 runs the diagram service's own tests (src/c4). Its node_modules, which only a started app installs, are copied from the
-#   main checkout when missing (`need_c4_packages`), for the python step too: tests/test_postgres_mode_end_to_end.py starts
-#   the service. Without them there the c4 step is 75, the Python tests skip
+# - c4 runs the diagram service's own tests (src/c4), whose types node strips unchecked: `types` checks them. Its
+#   node_modules, which only a started app installs, are copied from the main checkout when missing (`need_c4_packages`),
+#   for the python step too: tests/test_postgres_mode_end_to_end.py starts the service. Without them there the c4 and types
+#   steps are 75, the Python tests skip
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
 # - Python of src/lib and src/backend, configured in pyproject.toml: `types` checks it with ty against the known errors in
@@ -99,9 +101,12 @@
 #   src/desktop/, src/frontend/next.config.mjs and src/frontend/lib/platform/ reach it. Cargo's target directory is
 #   `<git common dir>/desktop-target`, shared by every worktree so a repeat build stays warm. The export rewrites the
 #   tracked src/frontend/next-env.d.ts: the step puts it back. No network, mise, its tools or the WebKitGTK headers: 75
-# - openapi regenerates the frontend's API types (src/frontend/lib/client/generated/openapi.ts) from the backend's
-#   schema, without database or network, and fails when the committed file differs. A backend change reaches it through
-#   the every-step rule; of src/frontend/ only the generated file and the packages (the generator's version) do
+# - openapi compares the frontend's generated files with their sources and fails when a committed one differs:
+#   - the API types (src/frontend/lib/client/generated/openapi.ts) with the backend's schema, without database or network.
+#     A backend change reaches it through the every-step rule
+#   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory
+#     (scripts/sync-factory-answers.sh --check)
+#   - Of src/frontend/ only these files and the packages (the generator's version) reach it
 # - The root package.json is a bun workspace of genai-host and packages/*: one bun.lock and one node_modules at the root.
 #   packages/<name>/ are libraries with their own package.json, README, types and tests. The `types` step runs
 #   `bun run types` and the `packages` step the tests in each package (with --changed: each one a change reaches),
@@ -303,7 +308,7 @@ set_reached_steps() {
         .docs/*|docs/*|README.md|CONTEXT.md|LICENSE|"") reached_steps="" ;;
         src/desktop/*) reached_steps="desktop" ;;
         src/frontend/next.config.mjs|src/frontend/lib/platform/*) reached_steps="lint types frontend desktop" ;;
-        src/frontend/lib/client/generated/*|src/frontend/package.json|src/frontend/package-lock.json)
+        src/frontend/lib/client/generated/*|src/frontend/lib/factory-answers/*|src/frontend/package.json|src/frontend/package-lock.json)
             reached_steps="lint types frontend openapi" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
@@ -311,9 +316,11 @@ set_reached_steps() {
         packages/memory-store/ts/repo_map/*.ts|packages/memory-store/ts/repo_map/deploy/*) reached_steps="packages types genai-host python" ;;
         # The Python tests read the settings through scripts/machine-settings.sh, whose own change reaches every step.
         packages/machine-settings/*) reached_steps="packages types genai-host python" ;;
+        # The source of the frontend's copies, which openapi compares.
+        packages/agent-factory/*) reached_steps="packages types genai-host openapi" ;;
         packages/*) reached_steps="packages types genai-host" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.
-        src/c4/*) reached_steps="c4 python" ;;
+        src/c4/*) reached_steps="types c4 python" ;;
         src/*.py) reached_steps="lint types python openapi" ;;
         tests/*.py) reached_steps="lint python" ;;
         db/*) reached_steps="python" ;;
@@ -345,6 +352,21 @@ reached_package_dirs() {
     done < <(grep -oE '^packages/[^/]+' <<<"$paths" | sort -u)
 }
 
+# The package folders $@ and every package that depends on one of them (`workspace:` in its package.json), through others too.
+with_dependent_packages() {
+    local dirs=("$@") index name manifest dependent
+    for ((index = 0; index < ${#dirs[@]}; index++)); do
+        [[ -f ${dirs[index]}package.json ]] || continue
+        name="$(sed -n '/"name"/{s/.*"name": *"\([^"]*\)".*/\1/p;q}' "${dirs[index]}package.json")"
+        for manifest in packages/*/package.json; do
+            dependent="${manifest%package.json}"
+            grep -qF "\"$name\": \"workspace:" "$manifest" || continue
+            [[ " ${dirs[*]} " == *" $dependent "* ]] || dirs+=("$dependent")
+        done
+    done
+    [[ ${#dirs[@]} -eq 0 ]] || printf '%s\n' "${dirs[@]}"
+}
+
 has_path_of_no_part() {
     [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
 }
@@ -363,7 +385,7 @@ reaches_more_than_baseline() {
 base=""
 frontend_all=1
 # What `types` checks and `lint` hands eslint: everything, unless --changed narrows it below.
-type_projects=(frontend genai-host pi-extensions)
+type_projects=(frontend genai-host pi-extensions c4)
 type_package_dirs=(packages/*/)
 eslint_files=(.)
 checks_python_types=1 checks_python_imports=1
@@ -394,14 +416,16 @@ if [[ $changed_mode -eq 1 ]]; then
         # vitest follows imports, not packages or config: a change to those runs every frontend test.
         grep -qE '^src/frontend/([^/]+\.(json|ts|mjs|js)|packages/)' <<<"$paths" || frontend_all=0
         mapfile -t package_dirs < <(reached_package_dirs <<<"$paths")
-        type_package_dirs=("${package_dirs[@]}")
+        mapfile -t type_package_dirs < <(with_dependent_packages "${package_dirs[@]}")
         # A path of no known part (a step's "every step" rule) keeps every project and every file.
         if ! has_path_of_no_part "$paths"; then
             type_projects=()
-            grep -q '^src/frontend/' <<<"$paths" && type_projects+=(frontend)
+            # The frontend compiles against harness-bridge's contract.
+            grep -qE '^(src/frontend|packages/harness-bridge)/' <<<"$paths" && type_projects+=(frontend)
             grep -qE '^(genai-host|packages)/' <<<"$paths" && type_projects+=(genai-host)
             # The extensions compile against genai-host's packages and types.
             grep -qE '^(genai-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)
+            grep -q '^src/c4/' <<<"$paths" && type_projects+=(c4)
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()
                 while IFS= read -r path; do
@@ -794,6 +818,9 @@ step_types() {
                 (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit) || status=1 ;;
             pi-extensions) need_node_modules . || return
                 (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
+            # The compiler is the root's, the types it reads are the service's own.
+            c4) need_node_modules . && need_c4_packages || return
+                run node_modules/typescript-7/bin/tsc --noEmit -p src/c4 || status=1 ;;
         esac
     done
     for dir in "${type_package_dirs[@]%/}"; do
@@ -1184,11 +1211,15 @@ step_c4() {
 
 # The generated API types match what the backend's schema generates now.
 step_openapi() {
-    local fix='npm --prefix src/frontend run openapi:generate'
+    local status=0 fix='npm --prefix src/frontend run openapi:generate'
     need_node_modules src/frontend || return
-    (cd src/frontend && PYTHON="$python" run npm run --silent openapi:generate -- --check) && return 0
-    printf 'src/frontend/lib/client/generated/openapi.ts is not what the backend generates: run `%s` and commit it\n' "$fix"
-    return 1
+    need_node_modules . || return
+    if ! (cd src/frontend && PYTHON="$python" run npm run --silent openapi:generate -- --check); then
+        printf 'src/frontend/lib/client/generated/openapi.ts is not what the backend generates: run `%s` and commit it\n' "$fix"
+        status=1
+    fi
+    run scripts/sync-factory-answers.sh --check || status=1
+    return "$status"
 }
 
 # Runs src/desktop/mise.toml's tools. The config counts as trusted for this run only, so a fresh worktree needs no
@@ -1297,7 +1328,7 @@ summary() {
         # The import rules: a broken rule, and its imports, which end in their lines or their number.
         lint) pattern=' BROKEN$|\((l\.[^)]*|[0-9]+ imports?)\)$|^Syntax error in |^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
         genai-host|packages) pattern='^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
-        openapi) pattern='^Traceback|Error|not up-to-date|openapi\.ts is not' ;;
+        openapi) pattern='^Traceback|Error|^error:|not up-to-date|openapi\.ts is not|factory-answers/.* is stale' ;;
         c4) pattern='^test at |^ *✖ |^ +[A-Za-z]*Error|^ℹ fail ' ;;
         desktop) pattern='^error|^ +--> |Failed to compile|Type error|Error:' ;;
     esac

@@ -1,5 +1,5 @@
 // The notebook's controls: run, interrupt, restart, add cell and the kernel picker.
-// - They render into the nearest `center` slot (navigation/TopBarSlots): the tab's top bar, or the file panel's header for a notebook opened there;
+// - They render into the nearest `center` slot (components/ui/top-bar/TopBarSlots): the tab's top bar, or the file panel's header for a notebook opened there;
 //   without a slot they show nowhere
 // - `notebookId` is the id ./NotebookEditor mounted the library's notebook with, the store is looked up by it
 "use client"
@@ -9,15 +9,15 @@ import { FastForward, Play, Plus, RotateCw, Square } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
-import { TopBarPill } from "@/features/navigation/TopBar"
-import { InTopBar } from "@/features/navigation/TopBarSlots"
+import { TopBarPill } from "@/components/ui/top-bar/TopBar"
+import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
 import type { KernelSpecInfo, KernelSpecs } from "@/lib/domain/jupyter"
 
 /** What the kernel is doing, in words for the trigger and the dot's tone. */
 function statusOf(starting: boolean, failed: boolean, status: string | undefined): { label: string; tone: StatusTone } {
   if (failed) return { label: "failed", tone: "error" }
   if (starting || !status || status === "unknown" || status === "starting" || status === "restarting") return { label: "starting", tone: "idle" }
-  if (status === "busy") return { label: "busy", tone: "attention" }
+  if (status === "busy") return { label: "busy", tone: "active" }
   if (status === "idle") return { label: "idle", tone: "ready" }
   return { label: status, tone: "error" }
 }

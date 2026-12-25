@@ -23,7 +23,6 @@
 - [`src/frontend/features/mobile/`](../mobile.md)
 - [`src/frontend/features/mobile/review/`](review.md)
 - [`src/frontend/features/mobile/thread/`](thread.md)
-- [`src/frontend/features/pi/`](../pi.md)
 - [`src/frontend/features/threads/`](../threads.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)

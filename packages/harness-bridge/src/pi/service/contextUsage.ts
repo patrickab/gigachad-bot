@@ -25,7 +25,7 @@ import {
   type PiContextReport,
   type SizedDefinition,
 } from "../../contextBreakdown";
-import { labelledContextBlock } from "../definition";
+import { isAllowedByLimit, labelledContextBlock } from "../definition";
 import type { PiRecord } from "../piProcess";
 import type { LiveSession } from "./liveSession";
 import type { GroupContext, OperationGroup } from "./sessionMethods";
@@ -101,7 +101,8 @@ async function windowTokensOf(context: GroupContext, id: SessionId): Promise<num
 async function sizedDefinitionOf(agent: AgentDefinition): Promise<SizedDefinition> {
   const blocks = await Promise.all(agent.contextFiles.map((file) => labelledContextBlock(file.path)));
   const contextFiles = agent.contextFiles.map((file, index) => ({ path: file.path, block: blocks[index]! }));
-  return { ...agent, contextFiles };
+  const tools = agent.tools.filter((tool) => isAllowedByLimit(tool, agent.toolLimit));
+  return { ...agent, tools, contextFiles };
 }
 
 function isContextUsageWidget(event: PiRecord): boolean {

@@ -8,6 +8,7 @@ A scout is a read-only agent that explores a repository for a caller and writes 
 Consumes:
 - The scout's declaration in its directory
 - The git ref holding the snapshot of the caller's folder, uncommitted files included
+- The wave of the caller, itself or through its task, and that wave's declared way, which decides how the scout runs
 
 Provides:
 - `report.md` with the agent's report and a MEMORY section listing the map entries it wrote
@@ -50,16 +51,17 @@ Facts:
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
+- [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of… | `packages/agent-factory/src/agents/scout-runner.ts:69-77` |
+| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of… | `packages/agent-factory/src/agents/scout-runner.ts:70-78` |
 
 <a id="interface-scoutBrief"></a>
 
-**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:69-77` · function · ×0 files · ×0 uses
+**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:70-78` · function · ×0 files · ×0 uses
 
 ```ts
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }>

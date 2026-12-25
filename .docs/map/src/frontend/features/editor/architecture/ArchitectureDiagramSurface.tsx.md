@@ -14,6 +14,7 @@ Provides:
 - Every edit of the graph as one complete graph through `onChange`; with `onRemoveFromView`, removed elements are not such an edit
 - Removal from the current view instead of from the model when the host passes `onRemoveFromView`
 - Selection of the node named by `select` whenever that value changes
+- Pasted or duplicated cards become the only selection, and a selected draft stays selected when it comes back under its element id
 - Details of a lone selected element or connection while the host keeps `detailsShown` true; none for a draft or several selected items
 - A `readOnly` surface that hands its cards no change, removal or title-edit callback and moves no card, also not one selected through `select`
 
@@ -23,15 +24,22 @@ Invariants:
 - The delete handler always answers false to React Flow: the surface removes things itself, through the emitted graph or `onRemoveFromView`, and the handler takes only what the user selected
 - A new connection gets a draft id, so it never matches a `source->target` id the view already shows
 - The end of a card drag puts the grid positions into the flow nodes in the same render, otherwise all connections are routed twice
+- The host must show an emitted graph with copies in the same render batch as `onChange`, otherwise the copies are not selected
+- The effect that selects copies stays declared after the node sync effect, which adds their flow nodes
 
 State:
 - React Flow's nodes and edges are a local copy re-synced from the graph; selection lives only there
 - The id of the node just created, claimed once by its card, which opens title editing and brings the card into view
+- The last synced graph nodes, compared with the next ones to find which element replaced a draft
+- The ids of the latest copies, selected in the render that draws them
 
 Facts:
+- A saved draft is recognised by the same position and size, not by an id from the server
+- A titled draft is not draggable until it is saved: its move would not be written, and the saved element would not be matched to it
+- A saved draft's flow node is renamed with `dragging` cleared: React Flow ends the drag for the draft id, and `reconcile` keeps a dragging node unchanged, stale card data included
 - A node's own `draggable` overrides the surface's view mode in React Flow, so it must stay false when read-only
 - The toolbar adds a node without a parent in a free place of the visible part; a drawn node instead lands in the element under its centre
-- Only a selected card of an editable surface is draggable; a mouse or touch drag on any other card pans the canvas, a pen draws on it unless the surface is read-only
+- Only a selected card of an editable surface that is not being created is draggable; a mouse or touch drag on any other card pans the canvas, a pen draws on it unless the surface is read-only
 - Revealing the selected card and refitting after a return into the drawing canvas wait two frames: the camera's own move for the resized box comes first and would cut them short
 - A selection made before React Flow is ready reveals nothing, so the first view of the whole graph stays
 - Switching the connection style keeps the saved bends, which mean the same in both styles
@@ -49,6 +57,7 @@ Facts:
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](../../../components/diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/diagram/nestedNodes.ts`](../../../components/diagram/nestedNodes.ts.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../../../components/ui/IconButton.tsx.md)
+- [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureDetails.tsx`](ArchitectureDetails.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](ArchitectureEdge.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureMenu.tsx`](ArchitectureMenu.tsx.md)
@@ -59,7 +68,6 @@ Facts:
 - [`src/frontend/features/editor/architecture/useEdgeGeometry.ts`](useEdgeGeometry.ts.md)
 - [`src/frontend/features/editor/architecture/useNodeClipboard.ts`](useNodeClipboard.ts.md)
 - [`src/frontend/features/editor/architecture/useSurfaceDrawing.ts`](useSurfaceDrawing.ts.md)
-- [`src/frontend/features/navigation/TopBarSlots.tsx`](../../navigation/TopBarSlots.tsx.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -71,12 +79,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureDiagramSurface`](#interface-ArchitectureDiagramSurface) | function | ×1 | ×1 | Editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph. | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-299` |
+| [`ArchitectureDiagramSurface`](#interface-ArchitectureDiagramSurface) | function | ×1 | ×1 | Editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph. | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-318` |
 | [`ArchitectureDiagramSurfaceProps`](#interface-ArchitectureDiagramSurfaceProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:32-57` |
 
 <a id="interface-ArchitectureDiagramSurface"></a>
 
-**`ArchitectureDiagramSurface`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-299` · function · ×1 files · ×1 uses
+**`ArchitectureDiagramSurface`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-318` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureDiagramSurface({ graph, onChange, className, readOnly = false, edgeStyle, onEdgeStyleChange, detailsShown, onDetailsShownChange, autoFit = false, hostScale, toolbar, onRemoveFromView, select = null, kinds = NO_KINDS, topLevelDrawing = true }: ArchitectureDiagramSurfaceProps)

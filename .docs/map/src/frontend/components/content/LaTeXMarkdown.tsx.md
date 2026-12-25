@@ -6,7 +6,7 @@ Every surface that shows markdown goes through it, so chat answers, documents an
 
 Consumes:
 - Streamdown's default remark and rehype plugins, among them its sanitize schema, whose allowed tag names decide which raw HTML shows as text
-- The shared chat-ui package for code blocks, diagrams, markdown styles and turning a selection into markdown
+- The shared chat-ui package for code blocks and diagrams
 - The backend root and the file API to resolve image paths, and the canvas scale for mind maps shown inside a canvas
 
 Provides:
@@ -55,8 +55,10 @@ Facts:
 - [`src/frontend/components/content/markdown/components.tsx`](markdown/components.tsx.md)
 - [`src/frontend/components/content/markdown/formulas.tsx`](markdown/formulas.tsx.md)
 - [`src/frontend/components/content/markdown/literalTags.ts`](markdown/literalTags.ts.md)
+- [`src/frontend/components/content/markdown/markdown.css`](markdown/markdown.css.md)
 - [`src/frontend/components/content/markdown/markdownTables.ts`](markdown/markdownTables.ts.md)
 - [`src/frontend/components/content/markdown/math.ts`](markdown/math.ts.md)
+- [`src/frontend/components/content/markdown/selectionToMarkdown.ts`](markdown/selectionToMarkdown.ts.md)
 - [`src/frontend/components/content/markdown/sourceBlocks.ts`](markdown/sourceBlocks.ts.md)
 - [`src/frontend/contexts/HostScaleContext.ts`](../../contexts/HostScaleContext.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
@@ -68,15 +70,14 @@ Facts:
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/packages/chat-ui/src/code.css`](../../packages/chat-ui/src/code.css.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
-- [`src/frontend/packages/chat-ui/src/markdown.css`](../../packages/chat-ui/src/markdown.css.md)
 
 ## Imported by
 
 - [`src/frontend/components/content/AssistantChat.tsx`](AssistantChat.tsx.md)
 - [`src/frontend/features/chat/messages/ChatMessage.tsx`](../../features/chat/messages/ChatMessage.tsx.md)
-- [`src/frontend/features/chat/preview/AttachmentHoverCard.tsx`](../../features/chat/preview/AttachmentHoverCard.tsx.md)
-- [`src/frontend/features/chat/preview/AttachmentView.tsx`](../../features/chat/preview/AttachmentView.tsx.md)
 - [`src/frontend/features/chat/toolRenderers.tsx`](../../features/chat/toolRenderers.tsx.md)
+- [`src/frontend/features/conversation/preview/AttachmentHoverCard.tsx`](../../features/conversation/preview/AttachmentHoverCard.tsx.md)
+- [`src/frontend/features/conversation/preview/AttachmentView.tsx`](../../features/conversation/preview/AttachmentView.tsx.md)
 - [`src/frontend/features/editor/EditorSidebar.tsx`](../../features/editor/EditorSidebar.tsx.md)
 - [`src/frontend/features/editor/FileViewer.tsx`](../../features/editor/FileViewer.tsx.md)
 - [`src/frontend/features/editor/OCRPanel.tsx`](../../features/editor/OCRPanel.tsx.md)
@@ -85,6 +86,10 @@ Facts:
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](../../features/editor/canvas/CanvasTextNote.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../../features/editor/pdf/PdfAssistant.tsx.md)
+- [`src/frontend/features/factory-panel/BrainstormCards.tsx`](../../features/factory-panel/BrainstormCards.tsx.md)
+- [`src/frontend/features/factory-panel/BrainstormDocument.tsx`](../../features/factory-panel/BrainstormDocument.tsx.md)
+- [`src/frontend/features/factory-panel/DecideInbox.tsx`](../../features/factory-panel/DecideInbox.tsx.md)
+- [`src/frontend/features/factory-panel/FactoryDocs.tsx`](../../features/factory-panel/FactoryDocs.tsx.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
 - [`src/frontend/features/factory/ChangelogView.tsx`](../../features/factory/ChangelogView.tsx.md)
 - [`src/frontend/features/factory/ReviewStep.tsx`](../../features/factory/ReviewStep.tsx.md)
@@ -98,12 +103,8 @@ Facts:
 - [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../../features/mobile/files/MarkdownFileView.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../../features/mobile/thread/transcriptParts.tsx.md)
 - [`src/frontend/features/notebook/outputRenderers.tsx`](../../features/notebook/outputRenderers.tsx.md)
-- [`src/frontend/features/pi/BrainstormCards.tsx`](../../features/pi/BrainstormCards.tsx.md)
-- [`src/frontend/features/pi/BrainstormDocument.tsx`](../../features/pi/BrainstormDocument.tsx.md)
 - [`src/frontend/features/pi/BtwPanel.tsx`](../../features/pi/BtwPanel.tsx.md)
-- [`src/frontend/features/pi/DecideInbox.tsx`](../../features/pi/DecideInbox.tsx.md)
 - [`src/frontend/features/pi/FactoryCard.tsx`](../../features/pi/FactoryCard.tsx.md)
-- [`src/frontend/features/pi/FactoryDocs.tsx`](../../features/pi/FactoryDocs.tsx.md)
 - [`src/frontend/features/pi/FoldedContext.tsx`](../../features/pi/FoldedContext.tsx.md)
 - [`src/frontend/features/pi/LegacySessionTab.tsx`](../../features/pi/LegacySessionTab.tsx.md)
 - [`src/frontend/features/pi/MemoryTool.tsx`](../../features/pi/MemoryTool.tsx.md)
@@ -123,12 +124,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×40 | ×65 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:277` |
-| [`FileLinks`](#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×40 | ×65 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:278` |
+| [`FileLinks`](#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:98-102` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:277` · constant · ×40 files · ×65 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:278` · constant · ×40 files · ×65 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -138,7 +139,7 @@ Render markdown with KaTeX math, diagrams and optional editing via `onContentCha
 
 <a id="interface-FileLinks"></a>
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` · interface · ×9 files · ×17 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:98-102` · interface · ×9 files · ×17 uses
 
 ```tsx
 export interface FileLinks

@@ -9,6 +9,7 @@ import { RENDER_WIDTH } from "@/components/content/pdf/pdfLayout"
 import { useElementSize } from "@/hooks/useElementSize"
 import { Columns2, FileText, Terminal } from "lucide-react"
 import { PillTabs } from "@/components/ui/PillTabs"
+import { BARRIER_TOP_PX } from "@/components/ui/top-bar/TopBarFit"
 import { capturePointerDrag } from "@/lib/pointer"
 import { DEVICE_SETTINGS, readDeviceSetting, useDeviceSetting } from "@/lib/settings/deviceSettings"
 
@@ -32,9 +33,8 @@ export function useWorkbenchView(): [WorkbenchView, (view: WorkbenchView) => voi
   return [view, setView, show]
 }
 
-/** Space around each pane's content, the sidebar's: 20 px to the sides (10 here, the split's own padding adds 10) and the bottom, below the top bar the same 14 px the bar keeps above itself (`BARRIER_TOP` is 68 px). */
+/** Space around each pane's content, the sidebar's: 20 px to the sides (10 here, the split's own padding adds 10) and the bottom, below the top bar the same 14 px the bar keeps above itself (`BARRIER_TOP_PX`). */
 const MARGIN_X = 10
-const PANE_TOP_PX = 68
 const PANE_BOTTOM_PX = 20
 
 /** Narrowest page a drag can make. */
@@ -65,7 +65,7 @@ export function usePaneLayout(areaRef: RefObject<HTMLElement | null>, view: Work
   const fallback = Math.min(RENDER_WIDTH, max)
   const single = view !== "split"
   const width = Math.max(0, Math.floor(single && chosen !== null ? Math.min(max, Math.max(MIN_PAGE_WIDTH, chosen)) : fallback))
-  const layout = { width, top: PANE_TOP_PX, bottom: PANE_BOTTOM_PX, height: Math.max(0, area.height - PANE_TOP_PX - PANE_BOTTOM_PX) }
+  const layout = { width, top: BARRIER_TOP_PX, bottom: PANE_BOTTOM_PX, height: Math.max(0, area.height - BARRIER_TOP_PX - PANE_BOTTOM_PX) }
   const resize = single ? { max, setWidth: (next: number) => setWidth(Math.round(next)), reset: () => setWidth(null) } : null
   return { layout, resize }
 }

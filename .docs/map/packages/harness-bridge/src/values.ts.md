@@ -38,6 +38,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/ids.ts`](pi/ids.ts.md)
 - [`packages/harness-bridge/src/pi/service/checkpoints.ts`](pi/service/checkpoints.ts.md)
 - [`packages/harness-bridge/src/pi/service/injectedContext.ts`](pi/service/injectedContext.ts.md)
+- [`packages/harness-bridge/src/pi/service/modelRequests.ts`](pi/service/modelRequests.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](pi/service/search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](pi/service/sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](pi/service/toolHooks.ts.md)
@@ -55,7 +56,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`isPlainObject`](#interface-isPlainObject) | function | ×14 | ×44 | Whether `value` is an object that is neither `null` nor an array. | `packages/harness-bridge/src/values.ts:9` |
 | [`parsedJson`](#interface-parsedJson) | function | ×4 | ×7 | The JSON value of `text`; `undefined` when it is no JSON. | `packages/harness-bridge/src/values.ts:16-22` |
-| [`pageOf`](#interface-pageOf) | function | ×2 | ×2 | One page of `items`: from the `cursor`'s offset (default 0), `limit` items (default all). | `packages/harness-bridge/src/values.ts:25-31` |
+| [`pageOf`](#interface-pageOf) | function | ×3 | ×3 | One page of `items`: from the `cursor`'s offset (default 0), `limit` items (default all). | `packages/harness-bridge/src/values.ts:25-31` |
 | [`sourceOf`](#interface-sourceOf) | function | ×2 | ×2 | The injection source a stored `value` names; `undefined` when it names none. | `packages/harness-bridge/src/values.ts:42-48` |
 | [`validLimit`](#interface-validLimit) | function | ×1 | ×1 | `limit` when it is a positive integer or `undefined`; rejects any other with `invalid_input`. | `packages/harness-bridge/src/values.ts:34-39` |
 
@@ -81,7 +82,7 @@ The JSON value of `text`; `undefined` when it is no JSON.
 
 <a id="interface-pageOf"></a>
 
-**`pageOf`** · `packages/harness-bridge/src/values.ts:25-31` · function · ×2 files · ×2 uses
+**`pageOf`** · `packages/harness-bridge/src/values.ts:25-31` · function · ×3 files · ×3 uses
 
 ```ts
 export function pageOf<T>(items: readonly T[], options: { cursor?: Cursor; limit?: number } = {}): Page<T>

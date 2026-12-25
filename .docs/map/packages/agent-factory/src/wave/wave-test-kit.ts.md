@@ -13,6 +13,7 @@ Provides:
 - A repository per test with the wave's and its tasks' branches, copied from one built once per process for each config and set of branches
 - A recorded approving final review of the wave's branch as it is, so a test of what follows the review needs no reviewer
 - A way to hold the runner's lock during a test, so a poke leaves its marker and starts no runner
+- A count of how often each wave's log is read, so a test can show what an answer does not read
 
 Invariants:
 - The fixture must be set up once at the top of a test file, and tests use the test function it returns
@@ -24,6 +25,7 @@ State:
 - The current case directory and a counter of waves, as module variables; files in a temporary directory removed after the test file
 
 Facts:
+- The read count spies on memory-store's folded read, so it must be restored after use
 - The recorded approval names the branch's commit at that moment: a commit added to the branch afterwards is not approved
 - The extra commit a test puts on the wave's branch is made by `git fast-import` without a checkout: a worktree that has the branch checked out keeps its files and then shows a difference
 - The first 8 characters of a wave's id name its home, so the ids read counts up differ there; the ready-made wave's are the same in every test, each of which has a factory home of its own
@@ -60,46 +62,47 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`commit`](#interface-commit) | function | ×1 | ×2 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:56-61` |
-| [`declaration`](#interface-declaration) | function | ×1 | ×2 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:211-227` |
-| [`BRANCH`](#interface-BRANCH) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:67` |
-| [`REVIEWER`](#interface-REVIEWER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:168` |
-| [`RUN`](#interface-RUN) | constant | ×0 | ×0 | Part of every fixed id and session id here: a concurrent test run (another worktree) never matches these runners. | `packages/agent-factory/src/wave/wave-test-kit.ts:64` |
-| [`TAG`](#interface-TAG) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:66` |
-| [`WAVE`](#interface-WAVE) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:65` |
-| [`approveBranch`](#interface-approveBranch) | function | ×0 | ×0 | Records an approving final review of the wave's central branch as it is: a test of what comes after it needs no… | `packages/agent-factory/src/wave/wave-test-kit.ts:171-173` |
-| [`branchFolder`](#interface-branchFolder) | function | ×0 | ×0 | A folder with the task's branch checked out, for a test that works on the branch by hand; remove it after. | `packages/agent-factory/src/wave/wave-test-kit.ts:145-149` |
-| [`caseDir`](#interface-caseDir) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:33` |
-| [`eachWave`](#interface-eachWave) | function | ×0 | ×0 | A wave whose tasks `keys` each rest in `state` on a task branch off the wave's central branch with `&lt;key>.txt`… | `packages/agent-factory/src/wave/wave-test-kit.ts:152-157` |
-| [`endedScout`](#interface-endedScout) | function | ×0 | ×0 | A scout of `caller` that ran and ended done, its session holding `entries` and its launch recorded; answers its session… | `packages/agent-factory/src/wave/wave-test-kit.ts:283-293` |
-| [`expectLandedAsOne`](#interface-expectLandedAsOne) | function | ×0 | ×0 | Asserts the wave `WAVE()` landed on `main` as one commit on `below` (main's log under it, newest first): the wave's… | `packages/agent-factory/src/wave/wave-test-kit.ts:137-142` |
-| [`folded`](#interface-folded) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:241-245` |
-| [`getWave`](#interface-getWave) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:190` |
-| [`holding`](#interface-holding) | function | ×0 | ×0 | Holds the runner's lock in this process while `act` runs: a poke leaves its marker and starts no runner. | `packages/agent-factory/src/wave/wave-test-kit.ts:198-205` |
-| [`read`](#interface-read) | function | ×0 | ×0 | The fold `readWave` answers for a new wave with `events` (its own home: the id's first 8 characters name it). | `packages/agent-factory/src/wave/wave-test-kit.ts:234-239` |
-| [`seedAgentRecord`](#interface-seedAgentRecord) | function | ×0 | ×0 | Records a launch of the agent `handle` in `session` as its launch does, for a session a test writes by hand: readers… | `packages/agent-factory/src/wave/wave-test-kit.ts:250-252` |
-| [`seedOrchestratorRecord`](#interface-seedOrchestratorRecord) | function | ×0 | ×0 | `seedAgentRecord` of the orchestrator of the wave `id`, its session in its home. | `packages/agent-factory/src/wave/wave-test-kit.ts:255-258` |
-| [`sessionCall`](#interface-sessionCall) | function | ×0 | ×0 | A model call of `cost` dollars as Pi writes it: an assistant message, or a `usage` entry of kind `cache_warm`. | `packages/agent-factory/src/wave/wave-test-kit.ts:268-272` |
-| [`sessionPath`](#interface-sessionPath) | constant | ×0 | ×0 | The session file of the wave's task `key`. | `packages/agent-factory/src/wave/wave-test-kit.ts:176` |
-| [`setState`](#interface-setState) | function | ×0 | ×0 | Appends a state to the session of the wave's task `key` (made with its header and task entry when missing). | `packages/agent-factory/src/wave/wave-test-kit.ts:179-188` |
-| [`spec`](#interface-spec) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:229` |
-| [`stage`](#interface-stage) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:247` |
-| [`states`](#interface-states) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:230` |
-| [`taskId`](#interface-taskId) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:68` |
-| [`taskRecord`](#interface-taskRecord) | function | ×0 | ×0 | The record of the wave's task `key`, the `n`th: its branch `task-&lt;key>` (not made). | `packages/agent-factory/src/wave/wave-test-kit.ts:71-74` |
-| [`timeline`](#interface-timeline) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:192` |
-| [`useWaveFixture`](#interface-useWaveFixture) | function | ×0 | ×0 | Sets up the test file's fixture and registers its hooks; answers the file's `test`. | `packages/agent-factory/src/wave/wave-test-kit.ts:37-54` |
-| [`uuid`](#interface-uuid) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:207-209` |
-| [`waveCommit`](#interface-waveCommit) | function | ×0 | ×0 | A commit on the wave's central branch, checked out nowhere: `fast-import` makes it in one process, without a worktree. | `packages/agent-factory/src/wave/wave-test-kit.ts:160-166` |
-| [`waveHeldSlots`](#interface-waveHeldSlots) | constant | ×0 | ×0 | The dirs of the pi-slots a live process holds for the wave. | `packages/agent-factory/src/wave/wave-test-kit.ts:194-195` |
-| [`waveRepo`](#interface-waveRepo) | function | ×0 | ×0 | A wave whose tasks' runs are over: the wave's central branch holds one commit per task (a adds b.txt, then b after a… | `packages/agent-factory/src/wave/wave-test-kit.ts:119-131` |
-| [`waves`](#interface-waves) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:232` |
-| [`writeJsonl`](#interface-writeJsonl) | function | ×0 | ×0 | Writes `entries` as a JSONL session file at `path`, its directory made; answers `path`. | `packages/agent-factory/src/wave/wave-test-kit.ts:261-265` |
-| [`writeScoutSession`](#interface-writeScoutSession) | function | ×0 | ×0 | The session file of the scout of `caller` in `dir`, one model call of `usage`, and its launch's agent record. | `packages/agent-factory/src/wave/wave-test-kit.ts:275-280` |
+| [`commit`](#interface-commit) | function | ×1 | ×2 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:57-62` |
+| [`declaration`](#interface-declaration) | function | ×1 | ×2 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:212-228` |
+| [`BRANCH`](#interface-BRANCH) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:68` |
+| [`REVIEWER`](#interface-REVIEWER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:169` |
+| [`RUN`](#interface-RUN) | constant | ×0 | ×0 | Part of every fixed id and session id here: a concurrent test run (another worktree) never matches these runners. | `packages/agent-factory/src/wave/wave-test-kit.ts:65` |
+| [`TAG`](#interface-TAG) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:67` |
+| [`WAVE`](#interface-WAVE) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:66` |
+| [`approveBranch`](#interface-approveBranch) | function | ×0 | ×0 | Records an approving final review of the wave's central branch as it is: a test of what comes after it needs no… | `packages/agent-factory/src/wave/wave-test-kit.ts:172-174` |
+| [`branchFolder`](#interface-branchFolder) | function | ×0 | ×0 | A folder with the task's branch checked out, for a test that works on the branch by hand; remove it after. | `packages/agent-factory/src/wave/wave-test-kit.ts:146-150` |
+| [`caseDir`](#interface-caseDir) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:34` |
+| [`countWaveReads`](#interface-countWaveReads) | function | ×0 | ×0 | Counts the reads of a wave's log from now on, until `restore`. | `packages/agent-factory/src/wave/wave-test-kit.ts:297-300` |
+| [`eachWave`](#interface-eachWave) | function | ×0 | ×0 | A wave whose tasks `keys` each rest in `state` on a task branch off the wave's central branch with `&lt;key>.txt`… | `packages/agent-factory/src/wave/wave-test-kit.ts:153-158` |
+| [`endedScout`](#interface-endedScout) | function | ×0 | ×0 | A scout of `caller` that ran and ended done, its session holding `entries` and its launch recorded; answers its session… | `packages/agent-factory/src/wave/wave-test-kit.ts:284-294` |
+| [`expectLandedAsOne`](#interface-expectLandedAsOne) | function | ×0 | ×0 | Asserts the wave `WAVE()` landed on `main` as one commit on `below` (main's log under it, newest first): the wave's… | `packages/agent-factory/src/wave/wave-test-kit.ts:138-143` |
+| [`folded`](#interface-folded) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:242-246` |
+| [`getWave`](#interface-getWave) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:191` |
+| [`holding`](#interface-holding) | function | ×0 | ×0 | Holds the runner's lock in this process while `act` runs: a poke leaves its marker and starts no runner. | `packages/agent-factory/src/wave/wave-test-kit.ts:199-206` |
+| [`read`](#interface-read) | function | ×0 | ×0 | The fold `readWave` answers for a new wave with `events` (its own home: the id's first 8 characters name it). | `packages/agent-factory/src/wave/wave-test-kit.ts:235-240` |
+| [`seedAgentRecord`](#interface-seedAgentRecord) | function | ×0 | ×0 | Records a launch of the agent `handle` in `session` as its launch does, for a session a test writes by hand: readers… | `packages/agent-factory/src/wave/wave-test-kit.ts:251-253` |
+| [`seedOrchestratorRecord`](#interface-seedOrchestratorRecord) | function | ×0 | ×0 | `seedAgentRecord` of the orchestrator of the wave `id`, its session in its home. | `packages/agent-factory/src/wave/wave-test-kit.ts:256-259` |
+| [`sessionCall`](#interface-sessionCall) | function | ×0 | ×0 | A model call of `cost` dollars as Pi writes it: an assistant message, or a `usage` entry of kind `cache_warm`. | `packages/agent-factory/src/wave/wave-test-kit.ts:269-273` |
+| [`sessionPath`](#interface-sessionPath) | constant | ×0 | ×0 | The session file of the wave's task `key`. | `packages/agent-factory/src/wave/wave-test-kit.ts:177` |
+| [`setState`](#interface-setState) | function | ×0 | ×0 | Appends a state to the session of the wave's task `key` (made with its header and task entry when missing). | `packages/agent-factory/src/wave/wave-test-kit.ts:180-189` |
+| [`spec`](#interface-spec) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:230` |
+| [`stage`](#interface-stage) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:248` |
+| [`states`](#interface-states) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:231` |
+| [`taskId`](#interface-taskId) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:69` |
+| [`taskRecord`](#interface-taskRecord) | function | ×0 | ×0 | The record of the wave's task `key`, the `n`th: its branch `task-&lt;key>` (not made). | `packages/agent-factory/src/wave/wave-test-kit.ts:72-75` |
+| [`timeline`](#interface-timeline) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:193` |
+| [`useWaveFixture`](#interface-useWaveFixture) | function | ×0 | ×0 | Sets up the test file's fixture and registers its hooks; answers the file's `test`. | `packages/agent-factory/src/wave/wave-test-kit.ts:38-55` |
+| [`uuid`](#interface-uuid) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:208-210` |
+| [`waveCommit`](#interface-waveCommit) | function | ×0 | ×0 | A commit on the wave's central branch, checked out nowhere: `fast-import` makes it in one process, without a worktree. | `packages/agent-factory/src/wave/wave-test-kit.ts:161-167` |
+| [`waveHeldSlots`](#interface-waveHeldSlots) | constant | ×0 | ×0 | The dirs of the pi-slots a live process holds for the wave. | `packages/agent-factory/src/wave/wave-test-kit.ts:195-196` |
+| [`waveRepo`](#interface-waveRepo) | function | ×0 | ×0 | A wave whose tasks' runs are over: the wave's central branch holds one commit per task (a adds b.txt, then b after a… | `packages/agent-factory/src/wave/wave-test-kit.ts:120-132` |
+| [`waves`](#interface-waves) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:233` |
+| [`writeJsonl`](#interface-writeJsonl) | function | ×0 | ×0 | Writes `entries` as a JSONL session file at `path`, its directory made; answers `path`. | `packages/agent-factory/src/wave/wave-test-kit.ts:262-266` |
+| [`writeScoutSession`](#interface-writeScoutSession) | function | ×0 | ×0 | The session file of the scout of `caller` in `dir`, one model call of `usage`, and its launch's agent record. | `packages/agent-factory/src/wave/wave-test-kit.ts:276-281` |
 
 <a id="interface-commit"></a>
 
-**`commit`** · `packages/agent-factory/src/wave/wave-test-kit.ts:56-61` · function · ×1 files · ×2 uses
+**`commit`** · `packages/agent-factory/src/wave/wave-test-kit.ts:57-62` · function · ×1 files · ×2 uses
 
 ```ts
 export function commit(cwd: string, file: string, text: string, message: string): string
@@ -107,7 +110,7 @@ export function commit(cwd: string, file: string, text: string, message: string)
 
 <a id="interface-declaration"></a>
 
-**`declaration`** · `packages/agent-factory/src/wave/wave-test-kit.ts:211-227` · function · ×1 files · ×2 uses
+**`declaration`** · `packages/agent-factory/src/wave/wave-test-kit.ts:212-228` · function · ×1 files · ×2 uses
 
 ```ts
 export function declaration(id: string, overrides: Partial<WaveDeclaration> = {}): WaveDeclaration
@@ -115,7 +118,7 @@ export function declaration(id: string, overrides: Partial<WaveDeclaration> = {}
 
 <a id="interface-BRANCH"></a>
 
-**`BRANCH`** · `packages/agent-factory/src/wave/wave-test-kit.ts:67` · constant · ×0 files · ×0 uses
+**`BRANCH`** · `packages/agent-factory/src/wave/wave-test-kit.ts:68` · constant · ×0 files · ×0 uses
 
 ```ts
 export const BRANCH
@@ -123,7 +126,7 @@ export const BRANCH
 
 <a id="interface-REVIEWER"></a>
 
-**`REVIEWER`** · `packages/agent-factory/src/wave/wave-test-kit.ts:168` · constant · ×0 files · ×0 uses
+**`REVIEWER`** · `packages/agent-factory/src/wave/wave-test-kit.ts:169` · constant · ×0 files · ×0 uses
 
 ```ts
 export const REVIEWER
@@ -131,7 +134,7 @@ export const REVIEWER
 
 <a id="interface-RUN"></a>
 
-**`RUN`** · `packages/agent-factory/src/wave/wave-test-kit.ts:64` · constant · ×0 files · ×0 uses
+**`RUN`** · `packages/agent-factory/src/wave/wave-test-kit.ts:65` · constant · ×0 files · ×0 uses
 
 ```ts
 export const RUN
@@ -141,7 +144,7 @@ Part of every fixed id and session id here: a concurrent test run (another workt
 
 <a id="interface-TAG"></a>
 
-**`TAG`** · `packages/agent-factory/src/wave/wave-test-kit.ts:66` · constant · ×0 files · ×0 uses
+**`TAG`** · `packages/agent-factory/src/wave/wave-test-kit.ts:67` · constant · ×0 files · ×0 uses
 
 ```ts
 export const TAG
@@ -149,7 +152,7 @@ export const TAG
 
 <a id="interface-WAVE"></a>
 
-**`WAVE`** · `packages/agent-factory/src/wave/wave-test-kit.ts:65` · constant · ×0 files · ×0 uses
+**`WAVE`** · `packages/agent-factory/src/wave/wave-test-kit.ts:66` · constant · ×0 files · ×0 uses
 
 ```ts
 export const WAVE
@@ -157,7 +160,7 @@ export const WAVE
 
 <a id="interface-approveBranch"></a>
 
-**`approveBranch`** · `packages/agent-factory/src/wave/wave-test-kit.ts:171-173` · function · ×0 files · ×0 uses
+**`approveBranch`** · `packages/agent-factory/src/wave/wave-test-kit.ts:172-174` · function · ×0 files · ×0 uses
 
 ```ts
 export async function approveBranch(repo: string): Promise<void>
@@ -167,7 +170,7 @@ Records an approving final review of the wave's central branch as it is: a test 
 
 <a id="interface-branchFolder"></a>
 
-**`branchFolder`** · `packages/agent-factory/src/wave/wave-test-kit.ts:145-149` · function · ×0 files · ×0 uses
+**`branchFolder`** · `packages/agent-factory/src/wave/wave-test-kit.ts:146-150` · function · ×0 files · ×0 uses
 
 ```ts
 export function branchFolder(record: TaskRecord): string
@@ -177,15 +180,25 @@ A folder with the task's branch checked out, for a test that works on the branch
 
 <a id="interface-caseDir"></a>
 
-**`caseDir`** · `packages/agent-factory/src/wave/wave-test-kit.ts:33` · constant · ×0 files · ×0 uses
+**`caseDir`** · `packages/agent-factory/src/wave/wave-test-kit.ts:34` · constant · ×0 files · ×0 uses
 
 ```ts
 export let caseDir: string
 ```
 
+<a id="interface-countWaveReads"></a>
+
+**`countWaveReads`** · `packages/agent-factory/src/wave/wave-test-kit.ts:297-300` · function · ×0 files · ×0 uses
+
+```ts
+export function countWaveReads()
+```
+
+Counts the reads of a wave's log from now on, until `restore`.
+
 <a id="interface-eachWave"></a>
 
-**`eachWave`** · `packages/agent-factory/src/wave/wave-test-kit.ts:152-157` · function · ×0 files · ×0 uses
+**`eachWave`** · `packages/agent-factory/src/wave/wave-test-kit.ts:153-158` · function · ×0 files · ×0 uses
 
 ```ts
 export async function eachWave(keys: string[], state = "reviewing", plan: string | null = null): Promise<string>
@@ -195,7 +208,7 @@ A wave whose tasks `keys` each rest in `state` on a task branch off the wave's c
 
 <a id="interface-endedScout"></a>
 
-**`endedScout`** · `packages/agent-factory/src/wave/wave-test-kit.ts:283-293` · function · ×0 files · ×0 uses
+**`endedScout`** · `packages/agent-factory/src/wave/wave-test-kit.ts:284-294` · function · ×0 files · ×0 uses
 
 ```ts
 export async function endedScout(caller: AgentCaller, repo: string, plan: string | null, createdAt: string, entries: readonly object[]): Promise<string>
@@ -205,7 +218,7 @@ A scout of `caller` that ran and ended done, its session holding `entries` and i
 
 <a id="interface-expectLandedAsOne"></a>
 
-**`expectLandedAsOne`** · `packages/agent-factory/src/wave/wave-test-kit.ts:137-142` · function · ×0 files · ×0 uses
+**`expectLandedAsOne`** · `packages/agent-factory/src/wave/wave-test-kit.ts:138-143` · function · ×0 files · ×0 uses
 
 ```ts
 export function expectLandedAsOne(repo: string, below: string, subjects = ["feat: add b", "feat: add c"]): void
@@ -216,7 +229,7 @@ wave's title, the tree of its ref, `subjects` (oldest first) its task commits un
 
 <a id="interface-folded"></a>
 
-**`folded`** · `packages/agent-factory/src/wave/wave-test-kit.ts:241-245` · function · ×0 files · ×0 uses
+**`folded`** · `packages/agent-factory/src/wave/wave-test-kit.ts:242-246` · function · ×0 files · ×0 uses
 
 ```ts
 export function folded(tasks: ReturnType<typeof spec>[], started: string[] = []): Promise<WaveFold>
@@ -224,7 +237,7 @@ export function folded(tasks: ReturnType<typeof spec>[], started: string[] = [])
 
 <a id="interface-getWave"></a>
 
-**`getWave`** · `packages/agent-factory/src/wave/wave-test-kit.ts:190` · constant · ×0 files · ×0 uses
+**`getWave`** · `packages/agent-factory/src/wave/wave-test-kit.ts:191` · constant · ×0 files · ×0 uses
 
 ```ts
 export const getWave
@@ -232,7 +245,7 @@ export const getWave
 
 <a id="interface-holding"></a>
 
-**`holding`** · `packages/agent-factory/src/wave/wave-test-kit.ts:198-205` · function · ×0 files · ×0 uses
+**`holding`** · `packages/agent-factory/src/wave/wave-test-kit.ts:199-206` · function · ×0 files · ×0 uses
 
 ```ts
 export async function holding<T>(act: () => Promise<T>): Promise<T>
@@ -242,7 +255,7 @@ Holds the runner's lock in this process while `act` runs: a poke leaves its mark
 
 <a id="interface-read"></a>
 
-**`read`** · `packages/agent-factory/src/wave/wave-test-kit.ts:234-239` · function · ×0 files · ×0 uses
+**`read`** · `packages/agent-factory/src/wave/wave-test-kit.ts:235-240` · function · ×0 files · ×0 uses
 
 ```ts
 export async function read(events: WaveEvent[], overrides: Partial<WaveDeclaration> = {}): Promise<WaveFold>
@@ -252,7 +265,7 @@ The fold `readWave` answers for a new wave with `events` (its own home: the id's
 
 <a id="interface-seedAgentRecord"></a>
 
-**`seedAgentRecord`** · `packages/agent-factory/src/wave/wave-test-kit.ts:250-252` · function · ×0 files · ×0 uses
+**`seedAgentRecord`** · `packages/agent-factory/src/wave/wave-test-kit.ts:251-253` · function · ×0 files · ×0 uses
 
 ```ts
 export async function seedAgentRecord(handle: string, role: AgentRole, caller: AgentCaller, session: AgentSession): Promise<void>
@@ -262,7 +275,7 @@ Records a launch of the agent `handle` in `session` as its launch does, for a se
 
 <a id="interface-seedOrchestratorRecord"></a>
 
-**`seedOrchestratorRecord`** · `packages/agent-factory/src/wave/wave-test-kit.ts:255-258` · function · ×0 files · ×0 uses
+**`seedOrchestratorRecord`** · `packages/agent-factory/src/wave/wave-test-kit.ts:256-259` · function · ×0 files · ×0 uses
 
 ```ts
 export async function seedOrchestratorRecord(id: string): Promise<void>
@@ -272,7 +285,7 @@ export async function seedOrchestratorRecord(id: string): Promise<void>
 
 <a id="interface-sessionCall"></a>
 
-**`sessionCall`** · `packages/agent-factory/src/wave/wave-test-kit.ts:268-272` · function · ×0 files · ×0 uses
+**`sessionCall`** · `packages/agent-factory/src/wave/wave-test-kit.ts:269-273` · function · ×0 files · ×0 uses
 
 ```ts
 export function sessionCall(timestamp: string, cost: number, kind: "message" | "cache_warm" = "message"): object
@@ -282,7 +295,7 @@ A model call of `cost` dollars as Pi writes it: an assistant message, or a `usag
 
 <a id="interface-sessionPath"></a>
 
-**`sessionPath`** · `packages/agent-factory/src/wave/wave-test-kit.ts:176` · constant · ×0 files · ×0 uses
+**`sessionPath`** · `packages/agent-factory/src/wave/wave-test-kit.ts:177` · constant · ×0 files · ×0 uses
 
 ```ts
 export const sessionPath
@@ -292,7 +305,7 @@ The session file of the wave's task `key`.
 
 <a id="interface-setState"></a>
 
-**`setState`** · `packages/agent-factory/src/wave/wave-test-kit.ts:179-188` · function · ×0 files · ×0 uses
+**`setState`** · `packages/agent-factory/src/wave/wave-test-kit.ts:180-189` · function · ×0 files · ×0 uses
 
 ```ts
 export function setState(key: string, state: string, round = 1): void
@@ -302,7 +315,7 @@ Appends a state to the session of the wave's task `key` (made with its header an
 
 <a id="interface-spec"></a>
 
-**`spec`** · `packages/agent-factory/src/wave/wave-test-kit.ts:229` · constant · ×0 files · ×0 uses
+**`spec`** · `packages/agent-factory/src/wave/wave-test-kit.ts:230` · constant · ×0 files · ×0 uses
 
 ```ts
 export const spec
@@ -310,7 +323,7 @@ export const spec
 
 <a id="interface-stage"></a>
 
-**`stage`** · `packages/agent-factory/src/wave/wave-test-kit.ts:247` · constant · ×0 files · ×0 uses
+**`stage`** · `packages/agent-factory/src/wave/wave-test-kit.ts:248` · constant · ×0 files · ×0 uses
 
 ```ts
 export const stage
@@ -318,7 +331,7 @@ export const stage
 
 <a id="interface-states"></a>
 
-**`states`** · `packages/agent-factory/src/wave/wave-test-kit.ts:230` · constant · ×0 files · ×0 uses
+**`states`** · `packages/agent-factory/src/wave/wave-test-kit.ts:231` · constant · ×0 files · ×0 uses
 
 ```ts
 export const states
@@ -326,7 +339,7 @@ export const states
 
 <a id="interface-taskId"></a>
 
-**`taskId`** · `packages/agent-factory/src/wave/wave-test-kit.ts:68` · constant · ×0 files · ×0 uses
+**`taskId`** · `packages/agent-factory/src/wave/wave-test-kit.ts:69` · constant · ×0 files · ×0 uses
 
 ```ts
 export const taskId
@@ -334,7 +347,7 @@ export const taskId
 
 <a id="interface-taskRecord"></a>
 
-**`taskRecord`** · `packages/agent-factory/src/wave/wave-test-kit.ts:71-74` · function · ×0 files · ×0 uses
+**`taskRecord`** · `packages/agent-factory/src/wave/wave-test-kit.ts:72-75` · function · ×0 files · ×0 uses
 
 ```ts
 export function taskRecord(repo: string, key: string, n: number): TaskRecord
@@ -344,7 +357,7 @@ The record of the wave's task `key`, the `n`th: its branch `task-<key>` (not mad
 
 <a id="interface-timeline"></a>
 
-**`timeline`** · `packages/agent-factory/src/wave/wave-test-kit.ts:192` · constant · ×0 files · ×0 uses
+**`timeline`** · `packages/agent-factory/src/wave/wave-test-kit.ts:193` · constant · ×0 files · ×0 uses
 
 ```ts
 export const timeline
@@ -352,7 +365,7 @@ export const timeline
 
 <a id="interface-useWaveFixture"></a>
 
-**`useWaveFixture`** · `packages/agent-factory/src/wave/wave-test-kit.ts:37-54` · function · ×0 files · ×0 uses
+**`useWaveFixture`** · `packages/agent-factory/src/wave/wave-test-kit.ts:38-55` · function · ×0 files · ×0 uses
 
 ```ts
 export function useWaveFixture(): ReturnType<typeof caseTests>
@@ -362,7 +375,7 @@ Sets up the test file's fixture and registers its hooks; answers the file's `tes
 
 <a id="interface-uuid"></a>
 
-**`uuid`** · `packages/agent-factory/src/wave/wave-test-kit.ts:207-209` · function · ×0 files · ×0 uses
+**`uuid`** · `packages/agent-factory/src/wave/wave-test-kit.ts:208-210` · function · ×0 files · ×0 uses
 
 ```ts
 export function uuid(n: number): string
@@ -370,7 +383,7 @@ export function uuid(n: number): string
 
 <a id="interface-waveCommit"></a>
 
-**`waveCommit`** · `packages/agent-factory/src/wave/wave-test-kit.ts:160-166` · function · ×0 files · ×0 uses
+**`waveCommit`** · `packages/agent-factory/src/wave/wave-test-kit.ts:161-167` · function · ×0 files · ×0 uses
 
 ```ts
 export function waveCommit(repo: string, file: string, text: string, message: string): void
@@ -380,7 +393,7 @@ A commit on the wave's central branch, checked out nowhere: `fast-import` makes 
 
 <a id="interface-waveHeldSlots"></a>
 
-**`waveHeldSlots`** · `packages/agent-factory/src/wave/wave-test-kit.ts:194-195` · constant · ×0 files · ×0 uses
+**`waveHeldSlots`** · `packages/agent-factory/src/wave/wave-test-kit.ts:195-196` · constant · ×0 files · ×0 uses
 
 ```ts
 export const waveHeldSlots
@@ -390,7 +403,7 @@ The dirs of the pi-slots a live process holds for the wave.
 
 <a id="interface-waveRepo"></a>
 
-**`waveRepo`** · `packages/agent-factory/src/wave/wave-test-kit.ts:119-131` · function · ×0 files · ×0 uses
+**`waveRepo`** · `packages/agent-factory/src/wave/wave-test-kit.ts:120-132` · function · ×0 files · ×0 uses
 
 ```ts
 export async function waveRepo(config = 'gates:\n  - ["true"]\n', state = "done", overrides: Overrides = {}, plan: string | null = null, goal?: string): Promise<string>
@@ -401,7 +414,7 @@ c.txt), the tasks' sessions rest in `state`; with `goal` it is orchestrated. Ret
 
 <a id="interface-waves"></a>
 
-**`waves`** · `packages/agent-factory/src/wave/wave-test-kit.ts:232` · constant · ×0 files · ×0 uses
+**`waves`** · `packages/agent-factory/src/wave/wave-test-kit.ts:233` · constant · ×0 files · ×0 uses
 
 ```ts
 export let waves
@@ -409,7 +422,7 @@ export let waves
 
 <a id="interface-writeJsonl"></a>
 
-**`writeJsonl`** · `packages/agent-factory/src/wave/wave-test-kit.ts:261-265` · function · ×0 files · ×0 uses
+**`writeJsonl`** · `packages/agent-factory/src/wave/wave-test-kit.ts:262-266` · function · ×0 files · ×0 uses
 
 ```ts
 export function writeJsonl(path: string, entries: readonly object[]): string
@@ -419,7 +432,7 @@ Writes `entries` as a JSONL session file at `path`, its directory made; answers 
 
 <a id="interface-writeScoutSession"></a>
 
-**`writeScoutSession`** · `packages/agent-factory/src/wave/wave-test-kit.ts:275-280` · function · ×0 files · ×0 uses
+**`writeScoutSession`** · `packages/agent-factory/src/wave/wave-test-kit.ts:276-281` · function · ×0 files · ×0 uses
 
 ```ts
 export async function writeScoutSession(dir: string, caller: AgentCaller, usage: Usage): Promise<void>

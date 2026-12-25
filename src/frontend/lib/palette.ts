@@ -1,27 +1,17 @@
-/** Fallback colors for `readToken` where no CSS custom property resolves (canvas fills, exports). */
+/**
+ * The active theme's name, and its role colors for code that paints them itself (canvas fills, exports).
+ *
+ * - The values live in `packages/chat-ui/src/palette.css`, mapped onto the role tokens by `app/globals.css`
+ * - Where no stylesheet applies, `readToken` answers a neutral foreground or background, not the palette's color
+ */
 
-interface RoleTokens {
-  ink: string
-  paper: string
-  surfaceElevated: string
+const NEUTRALS = {
+  dark:  { foreground: "rgb(230, 230, 230)", background: "rgb(18, 18, 18)" },
+  light: { foreground: "rgb(30, 30, 30)", background: "rgb(245, 245, 245)" },
 }
 
-const dark: RoleTokens = {
-  ink:             "oklch(94% 0.010 75)",
-  paper:           "oklch(14%   0.008 55)",
-  surfaceElevated: "oklch(22.5% 0.010 55)",
-}
-
-const light: RoleTokens = {
-  ink:             "oklch(28% 0.012 85)",
-  paper:           "oklch(95%   0.020 85)",
-  surfaceElevated: "oklch(99%   0.006 85)",
-}
-
-const THEMES = { dark, light } as const
-
-export type ThemeName = keyof typeof THEMES
-type ColorToken = keyof RoleTokens
+export type ThemeName = keyof typeof NEUTRALS
+type ColorToken = "ink" | "paper" | "surfaceElevated"
 
 const CSS_VAR: Record<ColorToken, string> = {
   ink:             "--ink",
@@ -34,14 +24,10 @@ export function activeThemeName(): ThemeName {
   return document.documentElement.classList.contains("light") ? "light" : "dark"
 }
 
-/**
- * Read a role-token value live from the active CSS custom property,
- * falling back to the matching entry in the palette spec. Use this
- * for non-DOM consumers (canvas, SVG fills, exports) that need an
- * actual color string at render time.
- */
+/** The role color as the active stylesheet declares it, else the theme's neutral. */
 export function readToken(name: ColorToken): string {
-  const fallback = THEMES[activeThemeName()][name]
+  const neutrals = NEUTRALS[activeThemeName()]
+  const fallback = name === "ink" ? neutrals.foreground : neutrals.background
   if (typeof document === "undefined") return fallback
   const v = getComputedStyle(document.documentElement)
     .getPropertyValue(CSS_VAR[name])

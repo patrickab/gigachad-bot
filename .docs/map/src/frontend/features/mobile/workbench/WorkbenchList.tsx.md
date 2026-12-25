@@ -4,6 +4,7 @@ The phone's list of workbench documents, Markdown and LaTeX, grouped by project.
 
 Consumes:
 - The shared project and document lists of the data layer, kept current while the list is shown
+- The `folder` of each listed project, whose LaTeX sources are listed too
 - The rule deciding which documents open in the workbench, shared with the desktop
 
 Provides:
@@ -12,6 +13,7 @@ Provides:
 Facts:
 - Loose notes are left out because the backend refuses to prepare them for the workbench
 - Archived projects and projects without workbench documents show no group
+- A project whose folder lies inside another's keeps its LaTeX files to itself
 
 ## Directory
 
@@ -40,7 +42,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkbenchList`](#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its linked folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` |
+| [`WorkbenchList`](#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` |
 | [`WorkbenchEntry`](#interface-WorkbenchEntry) | interface | ×0 | ×0 | A listed workbench document: the path `/m/document` opens and the name shown. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:27-30` |
 | [`texEntriesOf`](#interface-texEntriesOf) | function | ×0 | ×0 | The LaTeX files to open a folder's projects by: each `main.tex`, and the `.tex` files no folder above has one for. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:49-55` |
 | [`workbenchEntriesOf`](#interface-workbenchEntriesOf) | function | ×0 | ×0 | The workbench documents of a project's document list: its own workbench files, then those inside its folder entries. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:41-46` |
@@ -53,7 +55,7 @@ Facts:
 export function WorkbenchList()
 ```
 
-Every active project's workbench documents and the LaTeX in its linked folder, grouped by project.
+Every active project's workbench documents and the LaTeX in its folder, grouped by project.
 
 <a id="interface-WorkbenchEntry"></a>
 

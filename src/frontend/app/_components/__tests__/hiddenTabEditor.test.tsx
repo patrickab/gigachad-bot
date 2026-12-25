@@ -1,12 +1,13 @@
 // The editor of a file picked in an empty chat, across its tab going to the back and returning.
-// - The real `TabContent`, file picker and text editor; the tab's surface is stubbed to nothing
-// - The tab manager is stood in for by the tab context's `isActive`
+// - The real `TabContent`, `WorkspaceSurface`, file picker and text editor
+// - The tab manager is stood in for by a tab context that holds the opened item and `isActive`
 import { act, fireEvent, render, screen } from "@testing-library/react"
+import { useState } from "react"
 import { beforeAll, expect, it, vi } from "vitest"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { showingItem, TabContext, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { SidebarProvider } from "@/features/navigation/SidebarContext"
 
-vi.mock("../WorkspaceSurface", () => ({ WorkspaceSurface: () => null }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   listRootFiles: async () => ({ enabled: true, files: [{ path: "/mnt/notes/notes.txt" }] }),
@@ -24,7 +25,6 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
 }))
 vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => ({ refreshAll: async () => {} }) }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: () => {}, pending: () => false }) }))
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),
@@ -41,27 +41,33 @@ beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
 const { TabContent } = await import("../TabContent")
 
 const noop = () => {}
-function tabContent(isActive: boolean) {
+function Tab({ isActive }: { isActive: boolean }) {
+  const [item, setItem] = useState<WorkspaceItem | null>(null)
   const value: TabContextValue = {
     tab: {
       id: "t1", chatId: "c1", historyFile: null, title: null,
       config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
+      ...(item && showingItem(item)),
     },
     isActive,
-    setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
+    setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: setItem, setHistoryFile: noop, setTitle: noop,
   }
-  return <TabContext.Provider value={value}><TabContent onOpenChat={noop} onOpenItem={noop} reveal={null as never} /></TabContext.Provider>
+  return (
+    <SidebarProvider>
+      <TabContext.Provider value={value}><TabContent onOpenChat={noop} onOpenItem={setItem} reveal={null as never} /></TabContext.Provider>
+    </SidebarProvider>
+  )
 }
 
 it("keeps the text typed into a picked file while its tab is in the back", async () => {
-  const { rerender } = render(tabContent(true))
+  const { rerender } = render(<Tab isActive />)
   fireEvent.keyDown(window, { key: "o", altKey: true })
   fireEvent.click(await screen.findByText("notes.txt"))
   const editor = await screen.findByDisplayValue("text on disk")
   fireEvent.change(editor, { target: { value: "unsaved work" } })
 
-  await act(async () => rerender(tabContent(false)))
-  await act(async () => rerender(tabContent(true)))
+  await act(async () => rerender(<Tab isActive={false} />))
+  await act(async () => rerender(<Tab isActive />))
 
   expect(screen.getByDisplayValue("unsaved work")).toBeInTheDocument()
 })

@@ -1495,7 +1495,9 @@ export const ANSWER_SAMPLES: {
               "architect": "no",
               "factory_plans": [
                 "agent-factory/waves"
-              ]
+              ],
+              "after": [],
+              "parked": "no"
             },
             {
               "seq": 2,
@@ -2231,7 +2233,9 @@ export const ANSWER_SAMPLES: {
             "architect": "no",
             "factory_plans": [
               "agent-factory/waves"
-            ]
+            ],
+            "after": [],
+            "parked": "no"
           },
           {
             "seq": 2,

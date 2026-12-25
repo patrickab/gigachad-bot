@@ -2,7 +2,8 @@
 // and `takeBack` hands back the unsent ones, text and images, so none goes out afterwards.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import type { EngineEvent, TakenBackMessage, ThreadSummary } from "@/lib/domain/threads"
+import type { OutgoingImage, TakenBackMessage } from "@/lib/client"
+import type { EngineEvent, ThreadSummary } from "@/lib/domain/threads"
 import { useThreadFollowUps } from "../useThreadFollowUps"
 
 /** An engine event without the fields the fake socket fills in. */
@@ -130,6 +131,13 @@ function mountFollowUps(threadId: string) {
   return result
 }
 
+/** Hold a message as a view does: by a send the outdated engine refuses. */
+async function sendRefused(followUps: ReturnType<typeof mountFollowUps>, text: string, images: OutgoingImage[] = []) {
+  sendFailure = "outdated"
+  await act(() => followUps.current.send(text, images, "followUp"))
+  sendFailure = null
+}
+
 beforeAll(() => {
   vi.stubGlobal("WebSocket", FakeSocket)
   vi.stubGlobal("fetch", vi.fn(fakeFetch))
@@ -146,10 +154,8 @@ afterEach(() => {
 describe("useThreadFollowUps", () => {
   it("sends nothing while the thread runs, then one held text per ended turn, in order, as prompt", async () => {
     const followUps = mountFollowUps("order")
-    act(() => {
-      followUps.current.hold("first", [])
-      followUps.current.hold("second", [])
-    })
+    await sendRefused(followUps, "first")
+    await sendRefused(followUps, "second")
     socket()
     await settle()
     expect(sent).toEqual([])
@@ -172,7 +178,7 @@ describe("useThreadFollowUps", () => {
 
   it("sends a follow-up held after the thread was let go and held again, once its turn ends", async () => {
     const firstView = mountFollowUps("again")
-    act(() => firstView.current.hold("A", []))
+    await sendRefused(firstView, "A")
     socket()
     await settle()
     endTurn("again", "t1")
@@ -181,7 +187,7 @@ describe("useThreadFollowUps", () => {
     unmounts.splice(0).forEach((unmount) => unmount())
 
     const secondView = mountFollowUps("again")
-    act(() => secondView.current.hold("C", []))
+    await sendRefused(secondView, "C")
     await settle()
     expect(textsSentTo("again")).toEqual(["A"])
     endTurn("again", "t2")
@@ -189,10 +195,36 @@ describe("useThreadFollowUps", () => {
     expect(textsSentTo("again")).toEqual(["A", "C"])
   })
 
+  it("sends a message at once when none waits, and hands any other failure to the caller", async () => {
+    const followUps = mountFollowUps("direct")
+    await act(() => followUps.current.send("now", [], "steer"))
+    expect(sent).toEqual([{ threadId: "direct", text: "now", mode: "steer" }])
+
+    sendFailure = "refused"
+    await expect(followUps.current.send("never", [], "steer")).rejects.toThrow("The workspace ended")
+    expect(followUps.current.texts).toEqual([])
+  })
+
+  it("holds a message the outdated engine refused, and queues the next one behind it", async () => {
+    const followUps = mountFollowUps("behind")
+    sendFailure = "outdated"
+    await act(() => followUps.current.send("first", [], "steer"))
+    socket()
+    await settle()
+    endTurn("behind", "t1")
+    await settle()
+    expect(followUps.current.waiting).not.toBeNull()
+
+    sendFailure = null
+    await act(() => followUps.current.send("second", [], "steer"))
+    expect(followUps.current.texts).toEqual(["first", "second"])
+    expect(textsSentTo("behind")).toEqual([])
+  })
+
   /** A follow-up "go on" whose first send, at the turn's end, fails with `failure`; timers are fake from then on. */
   async function mountFailed(threadId: string, failure: SendFailure) {
     const followUps = mountFollowUps(threadId)
-    act(() => followUps.current.hold("go on", []))
+    await sendRefused(followUps, "go on")
     socket()
     await settle()
     vi.useFakeTimers()
@@ -254,10 +286,8 @@ describe("useThreadFollowUps", () => {
   it("hands back text and images of every held message on takeBack and sends none of them afterwards", async () => {
     const screenshot = { mimeType: "image/png", data: btoa("frog") }
     const followUps = mountFollowUps("back")
-    act(() => {
-      followUps.current.hold("one", [screenshot])
-      followUps.current.hold("two", [])
-    })
+    await sendRefused(followUps, "one", [screenshot])
+    await sendRefused(followUps, "two")
     socket()
     await settle()
 

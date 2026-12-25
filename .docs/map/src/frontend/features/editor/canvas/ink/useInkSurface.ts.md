@@ -35,7 +35,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](../CanvasToolbar.tsx.md)
+- [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](canvasInk.ts.md)
 - [`src/frontend/features/editor/canvas/selection/useRubberBand.ts`](../selection/useRubberBand.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../../lib/domain/canvasDocument.ts.md)

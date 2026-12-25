@@ -11,7 +11,8 @@
     "./user-memory": "./ts/user_memory/index.ts",
     "./changelog": "./ts/changelog/index.ts",
     "./exploration": "./ts/exploration/index.ts",
-    "./repo-map": "./ts/repo_map/index.ts"
+    "./repo-map": "./ts/repo_map/index.ts",
+    "./slot-pool": "./ts/slot-pool.ts"
   },
   "scripts": {
     "test": "bun test",

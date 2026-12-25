@@ -1,10 +1,12 @@
 // Neovim in an xterm terminal over the backend's Neovim session socket, editing one file at a time.
 // - The socket is opened directly (interactive PTY, outside the data layer); resizes are debounced to avoid redraw flicker
+// - A yank reaches the clipboard through `lib/copyText`, which also works on pages without https
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import "@xterm/xterm/css/xterm.css"
 import { cn, errorMessage } from "@/lib/utils"
+import { copyText } from "@/lib/copyText"
 import { retryImport } from "@/lib/retryImport"
 import { neovimSessionUrl } from "@/lib/client"
 import { readClipboardForPaste, storeClipboardImage } from "./clipboardPaste"
@@ -219,7 +221,7 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
         }
         const message = JSON.parse(event.data)
         if (message.type === "exit") exitCode = message.code
-        if (message.type === "yank") { void navigator.clipboard.writeText(message.content).catch(() => {}); return }
+        if (message.type === "yank") { copyText(message.content); return }
         if (message.type === "leave") { giveFocusBack(host); return }
         if (dispatchNeovimEvent(readOptions().on ?? {}, message)) return
         if (message.type === "clipboard_read") {

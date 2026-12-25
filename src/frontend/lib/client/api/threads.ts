@@ -1,7 +1,7 @@
 // Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their paths.
 // - Wire shapes live in `lib/domain/threads.ts`; features reach them through the live thread state and the thread hooks
-// - Typed by the backend's schema through `apiClient`; 204 routes stay on the core's untyped `requestVoid`, images are URLs
-// - Engine data (items, history, context usage) is loose JSON in the schema: it is cast to the hand-kept engine shapes
+// - Typed by the backend's schema through `apiClient`; images are URLs
+// - Engine data (items, history, context usage) is loose JSON in the schema: it is cast to the shapes `lib/domain/threads.ts` derives from harness-bridge's contract
 // - A `lib/domain/threads.ts` type narrower than its schema (each names why) is reached by a cast of the typed answer
 import type { components } from "../generated/openapi"
 import type {
@@ -12,7 +12,7 @@ import type {
 import type { UsageGranularity, UsageReport, UsageTimeRange } from "@/lib/domain/usageReport"
 import { getApiBase } from "../setup"
 import { toQuery } from "../urls"
-import { apiClient, dataOf, jsonInit, requestVoid } from "../http/request"
+import { apiClient, dataOf } from "../http/request"
 
 export interface ThreadListFilter {
   cwd?: string
@@ -29,14 +29,6 @@ function listQuery(filter: ThreadListFilter): { archived?: boolean; cwd?: string
 
 function threadPath(threadId: ThreadId, rest = ""): string {
   return `/threads/${encodeURIComponent(threadId)}${rest}`
-}
-
-async function postVoid(path: string, body: unknown): Promise<void> {
-  await requestVoid(path, await jsonInit("POST", body))
-}
-
-async function putVoid(path: string, body: unknown): Promise<void> {
-  await requestVoid(path, await jsonInit("PUT", body))
 }
 
 /** URL of an image a transcript item refers to, usable as an `<img>` src; the backend serves it as the ref's type. */
@@ -121,7 +113,7 @@ export async function fetchThreadHistory(threadId: ThreadId, signal?: AbortSigna
 }
 
 export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void> {
-  return postVoid(threadPath(threadId, "/send"), { text, images, mode })
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/send", { params: { path: { thread_id: threadId } }, body: { text, images, mode } }))
 }
 
 /** A finished `!`/`!!` command; `exitCode` is null when it was killed for its timeout. */
@@ -134,27 +126,27 @@ export function runThreadShell(threadId: ThreadId, command: string, context: boo
 }
 
 export function interruptThread(threadId: ThreadId): Promise<void> {
-  return postVoid(threadPath(threadId, "/interrupt"), {})
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/interrupt", { params: { path: { thread_id: threadId } } }))
 }
 
 export function putThreadModel(threadId: ThreadId, model: ModelRef): Promise<void> {
-  return putVoid(threadPath(threadId, "/model"), { model })
+  return dataOf(apiClient.PUT("/api/threads/{thread_id}/model", { params: { path: { thread_id: threadId } }, body: { model } }))
 }
 
 export function pinThread(threadId: ThreadId, pinned: boolean): Promise<void> {
-  return putVoid(threadPath(threadId, "/pin"), { pinned })
+  return dataOf(apiClient.PUT("/api/threads/{thread_id}/pin", { params: { path: { thread_id: threadId } }, body: { pinned } }))
 }
 
 export function renameThread(threadId: ThreadId, title: string): Promise<void> {
-  return putVoid(threadPath(threadId, "/title"), { title })
+  return dataOf(apiClient.PUT("/api/threads/{thread_id}/title", { params: { path: { thread_id: threadId } }, body: { title } }))
 }
 
 export function archiveThread(threadId: ThreadId, archived: boolean): Promise<void> {
-  return postVoid(threadPath(threadId, "/archive"), { archived })
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/archive", { params: { path: { thread_id: threadId } }, body: { archived } }))
 }
 
 export function deleteThread(threadId: ThreadId): Promise<void> {
-  return requestVoid(threadPath(threadId), { method: "DELETE" })
+  return dataOf(apiClient.DELETE("/api/threads/{thread_id}", { params: { path: { thread_id: threadId } } }))
 }
 
 export async function fetchThreadCommands(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadCommand[]> {
@@ -169,11 +161,12 @@ export function fetchSkills(): Promise<SkillSummary[]> {
 }
 
 export function runThreadCommand(threadId: ThreadId, name: string, args: string): Promise<void> {
-  return postVoid(threadPath(threadId, "/command"), { name, args })
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/command", { params: { path: { thread_id: threadId } }, body: { name, args } }))
 }
 
 export function answerThreadDialog(threadId: ThreadId, dialogId: string, answer: Json): Promise<void> {
-  return postVoid(threadPath(threadId, `/dialogs/${encodeURIComponent(dialogId)}`), { answer })
+  const path = { thread_id: threadId, dialog_id: dialogId }
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/dialogs/{dialog_id}", { params: { path }, body: { answer } }))
 }
 
 /** The turns the thread can return to, one checkpoint per completed turn, oldest first. */
@@ -212,7 +205,8 @@ export function takeBackThreadMessage(threadId: ThreadId, messageId: string): Pr
 
 /** Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`. */
 export function steerThreadMessage(threadId: ThreadId, messageId: string): Promise<void> {
-  return postVoid(threadPath(threadId, `/pending/${encodeURIComponent(messageId)}/steer`), {})
+  const path = { thread_id: threadId, message_id: messageId }
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/pending/{message_id}/steer", { params: { path } }))
 }
 
 /** Where the thread's context tokens go; 409 when the harness cannot tell. */
@@ -275,11 +269,13 @@ const SECRET_REFERENCE_PREFIXES = ["bw://", "op://"]
 export function answerThreadSecret(threadId: ThreadId, requestId: string, answer: string): Promise<void> {
   const isReference = SECRET_REFERENCE_PREFIXES.some((prefix) => answer.startsWith(prefix))
   const body = isReference ? { reference: answer } : { value: answer }
-  return postVoid(threadPath(threadId, `/secrets/${encodeURIComponent(requestId)}`), body)
+  const path = { thread_id: threadId, request_id: requestId }
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/secrets/{request_id}", { params: { path }, body }))
 }
 
 export function declineThreadSecret(threadId: ThreadId, requestId: string): Promise<void> {
-  return postVoid(threadPath(threadId, `/secrets/${encodeURIComponent(requestId)}`), { decline: true })
+  const path = { thread_id: threadId, request_id: requestId }
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/secrets/{request_id}", { params: { path }, body: { decline: true } }))
 }
 
 /** The thread's UI-only tool output, oldest first. */

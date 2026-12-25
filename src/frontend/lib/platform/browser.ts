@@ -1,14 +1,40 @@
 // The browser platform, and the Web API helpers the desktop platform shares with it.
-// - `notify` goes through the Web Notification API; in the desktop app the notification plugin's shim backs it
+// - `notify` goes through the Web Notification API; in the desktop app the notification plugin's shim backs it. The
+//   shim's notifications have no `close` and never fire `onclick`: there a repeat is not replaced and a click does nothing
 // - `pickFiles` uses the webview's file chooser (WebKitGTK shows the GTK dialog in the app)
-import type { Platform } from "./index"
+import type { NotificationDetails, Platform } from "./index"
 
-/** Show a notification through the Web Notification API, asking for permission once; skipped when refused or absent. */
-export async function notifyThroughWebApi(title: string, options?: { body?: string; tag?: string }): Promise<void> {
-  if (typeof Notification === "undefined") return
-  const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission
-  if (permission !== "granted") return
-  new Notification(title, options)
+/** The notifications shown under each tag, to replace and close them. */
+const shownNotifications = new Map<string, Notification>()
+let permissionRequest: Promise<NotificationPermission> | null = null
+
+/** Whether notifications may show, asking once while the user has not decided. */
+async function isNotificationAllowed(): Promise<boolean> {
+  if (typeof Notification === "undefined") return false
+  if (Notification.permission === "default") {
+    permissionRequest ??= Notification.requestPermission().finally(() => { permissionRequest = null })
+    await permissionRequest
+  }
+  return Notification.permission === "granted"
+}
+
+/** Close the notification shown under `tag`, if any. */
+export function closeWebNotification(tag: string): void {
+  shownNotifications.get(tag)?.close?.()
+  shownNotifications.delete(tag)
+}
+
+/** Show a notification through the Web Notification API; skipped when refused, absent or obsolete by then. */
+export async function notifyThroughWebApi(title: string, { body, tag, onClick, isObsolete }: NotificationDetails): Promise<void> {
+  if (!(await isNotificationAllowed()) || isObsolete()) return
+  closeWebNotification(tag)
+  const notification = new Notification(title, { body, tag })
+  shownNotifications.set(tag, notification)
+  notification.onclick = () => {
+    window.focus()
+    onClick()
+    closeWebNotification(tag)
+  }
 }
 
 /** Open the file chooser and resolve with the chosen files, none when cancelled. */
@@ -41,5 +67,6 @@ export const browserPlatform: Platform = {
     window.open(url, "_blank", "noopener,noreferrer")
   },
   notify: notifyThroughWebApi,
+  closeNotification: closeWebNotification,
   pickFiles: pickFilesThroughInput,
 }

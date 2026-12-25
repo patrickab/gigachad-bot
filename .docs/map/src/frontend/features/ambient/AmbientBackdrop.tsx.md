@@ -38,6 +38,7 @@ Facts:
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
 - [`src/frontend/lib/ambientCanvas.ts`](../../lib/ambientCanvas.ts.md)
 - [`src/frontend/lib/palette.ts`](../../lib/palette.ts.md)
+- [`src/frontend/packages/chat-ui/src/themeColors.ts`](../../packages/chat-ui/src/themeColors.ts.md)
 
 ## Imported by
 
@@ -47,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AmbientBackdrop`](#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:46-53` |
+| [`AmbientBackdrop`](#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:44-51` |
 
 <a id="interface-AmbientBackdrop"></a>
 
-**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:46-53` · function · ×1 files · ×1 uses
+**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:44-51` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AmbientBackdrop()

@@ -1,30 +1,47 @@
 # `packages/harness-bridge/src/pi/piProcess.ts`
 
-Runs one Pi process and talks to it: sends JSON commands, matches responses, passes on events, shuts it down.
+Runs one Pi process: sends it JSON commands, passes on its events, measures its resource use and shuts it down.
 
-The Pi service starts one such process per live session, and one to list models. It speaks Pi's RPC mode, one JSON record per line on stdin and stdout. It signals Pi's whole process group when Pi does not end by itself on closing or was killed by a signal.
+The Pi service starts one such process per live session, and one to list models. It speaks Pi's RPC mode, one JSON record per line on stdin and stdout. Where possible the process runs in a systemd scope of its own, so that the CPU, memory and tasks of one session and its tools can be told apart from the service and other sessions.
 
 Consumes:
 - A launch description: command, arguments, environment and folder
 - Pi's RPC mode, where a response repeats the id of its command
+- `systemd-run` and the user's service manager for a scope per process, and that scope's cgroup v2 files for the figures
+- `systemctl show` for the `KillMode` of the unit the starting process lies in
 
 Provides:
 - Requests that resolve with Pi's answer or reject with its error text or its exit
 - Every other record as an event, in the order Pi wrote them
 - A close that waits for Pi's own exit and signals the whole process group only when Pi still runs after a second
+- Resource figures of the process and everything it started that stays in its scope: null once it exited, each figure null when it cannot be read
+- A scope that ends with the starter's unit only where that unit ends its whole group
 
 Invariants:
 - Open requests are rejected only after stdout was drained or 500 ms passed since the exit, so a response written just before the exit still arrives
+- `systemd-run --scope` execs the command, so the child's pid and process group stay the ones signalled
+- Figures are read only from the group whose unit name this process was started in, never from the starter's group
+- A stop or restart of the starter's unit ends the scope only where it ends the starter too
 
 State:
 - The child process, its open requests by id and the event listeners
+- The starter's unit, slice and whether scopes can be started are asked once per process, by the first launch
+- The control groups of the scopes to kill when this process exits
 
 Facts:
+- A scope is used only when the starter lies under `user@<uid>.service`; else, or when `systemctl` or the `systemd-run` probe fails or the unit's `KillMode` is unknown, the process starts plainly and its figures are null
+- `KillMode` `process` or `none`: the scope has no dependency on the unit; `control-group` or `mixed`: it is `BindsTo` the unit, which covers stop, kill and crash
+- systemd passes no restart to a scope, so under a group-ending unit the starter also writes `cgroup.kill` on its scopes when it exits; a starter killed with SIGKILL during a restart leaves detached children
+- No `After=` next to `BindsTo`: a scope started by a still-activating oneshot unit would hang
+- Without `--expand-environment=no` `systemd-run` rewrites `$$` and `${NAME}` in Pi's arguments
+- Resource limits set on the starter's unit itself do not cover the scope
+- `processes` and `processesPeak` are the kernel's `pids` figures, so threads count
+- What a tool starts in a unit of its own (`systemd-run`) leaves the scope and is not counted
 - For a read-only session the child is bwrap and Pi runs below it in the same group; when a signal kills the child, the rest of the group is killed, else that Pi would go on writing the session
 - The process can exit before its stdout is read to the end, so the exit waits for stdout, at most 500 ms, as a grandchild may keep it open
 - Closing ends stdin first, then sends SIGTERM and SIGKILL to the group, each only when the process still runs one second later
 - Requests have no timeout of their own; only an answer or the exit settles them
-- A command that cannot be started shows as an exit with code null, not as a thrown error
+- A command that cannot be started shows as an exit (null code, or `systemd-run`'s failure code inside a scope), not as a thrown error
 - Pi's stderr goes to the service's own stderr
 
 ## Directory
@@ -46,6 +63,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/models.ts`](service/models.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
+- [`packages/harness-bridge/src/pi/service/stepHooks.ts`](service/stepHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](service/toolHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](service/turnControl.ts.md)
 
@@ -53,12 +71,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiRecord`](#interface-PiRecord) | type | ×9 | ×24 | A record Pi writes on stdout: an event, or a response to a command. | `packages/harness-bridge/src/pi/piProcess.ts:26` |
-| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×3 |  | `packages/harness-bridge/src/pi/piProcess.ts:34-163` |
+| [`PiRecord`](#interface-PiRecord) | type | ×10 | ×27 | A record Pi writes on stdout: an event, or a response to a command. | `packages/harness-bridge/src/pi/piProcess.ts:39` |
+| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×3 |  | `packages/harness-bridge/src/pi/piProcess.ts:52-214` |
 
 <a id="interface-PiRecord"></a>
 
-**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:26` · type · ×9 files · ×24 uses
+**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:39` · type · ×10 files · ×27 uses
 
 ```ts
 export type PiRecord
@@ -68,7 +86,7 @@ A record Pi writes on stdout: an event, or a response to a command.
 
 <a id="interface-PiProcess"></a>
 
-**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:34-163` · class · ×2 files · ×3 uses
+**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:52-214` · class · ×2 files · ×3 uses
 
 ```ts
 export class PiProcess

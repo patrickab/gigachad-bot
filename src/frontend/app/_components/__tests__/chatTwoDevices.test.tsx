@@ -9,7 +9,7 @@ import { ApiError, type SSEEvent } from "@/lib/client"
 import type { Message } from "@/lib/domain/types"
 import { useTabChat } from "../useTabChat"
 
-const { backend, streams, branches, undoDelete, enabledTools } = vi.hoisted(() => {
+const { backend, streams, branches, undoDelete, } = vi.hoisted(() => {
   const backend = {
     messages: [] as unknown[],
     revision: 1,
@@ -30,7 +30,6 @@ const { backend, streams, branches, undoDelete, enabledTools } = vi.hoisted(() =
       }),
     },
     undoDelete: { schedule: () => {}, pending: () => false },
-    enabledTools: { enabledTools: [], toggleTool: () => {} },
   }
 })
 
@@ -72,7 +71,6 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
 }))
 vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => branches }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => enabledTools }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),
@@ -97,10 +95,10 @@ const tab: TabContextValue = {
 async function openTab() {
   const wrapper = ({ children }: { children: ReactNode }) => <TabContext.Provider value={tab}>{children}</TabContext.Provider>
   const { result } = renderHook(() => useTabChat({ onOpenChat: noop, onOpenItem: noop }), { wrapper })
-  await waitFor(() => expect(result.current.historyLoading).toBe(false))
+  await waitFor(() => expect(result.current.chatProps.historyLoading).toBe(false))
   return {
     result,
-    shown: () => contents(result.current.chat.get().messages),
+    shown: () => contents(result.current.chatProps.chat.get().messages),
     send: (text: string) => act(async () => { await result.current.turns.handleSend(text, []) }),
   }
 }
@@ -148,7 +146,7 @@ describe("a chat another device continued", () => {
     let sent: Promise<boolean> = Promise.resolve(false)
     act(() => { sent = result.current.turns.handleSend("mine", []) })
     await waitFor(() => expect(shown().at(-1)).toBe("re: mine"))
-    await act(async () => { result.current.chat.cancel(); await sent })
+    await act(async () => { result.current.chatProps.chat.cancel(); await sent })
 
     await waitFor(() => expect(contents(backend.messages)).toEqual(conversation("first", "second", ...theirs, "mine")))
     expect(shown()).toEqual(contents(backend.messages))
@@ -195,7 +193,7 @@ describe("branching", () => {
   it("is followed by a turn that saves", async () => {
     const { result, send } = await openTab()
 
-    await act(async () => { await result.current.onBranch?.(0) })
+    await act(async () => { await result.current.chatProps.onBranch?.(0) })
     await send("after the branch")
 
     await waitFor(() => expect(contents(backend.messages)).toEqual(conversation("first", "second", "after the branch")))
@@ -209,7 +207,7 @@ describe("branching", () => {
     await waitFor(() => expect(result.current.turns.turnError).toContain("disk full"))
     continueOnOtherDevice("theirs")
 
-    await act(async () => { await result.current.onBranch?.(2) })
+    await act(async () => { await result.current.chatProps.onBranch?.(2) })
 
     expect(contents(backend.messages)).toEqual(conversation("first", "second", "theirs", "mine"))
     expect(branches.createBranch).toHaveBeenCalledExactlyOnceWith("c1.json", 3)

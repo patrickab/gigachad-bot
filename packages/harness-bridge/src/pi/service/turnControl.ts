@@ -42,12 +42,14 @@
 // - `dropPendingMessages` is the interrupt's drop, open to other groups (crash recovery, `onRunEnd`'s stop)
 // - `onDroppingUnreadCustomMessages`: a group whose custom messages Pi holds unread (injected context) hears of an
 //   interrupt right before its `clear_queue` drops them, so it can deliver them again once the turn ended
+// - `stepHooks.ts` takes over an opening of a hooked session (`interceptSteerOpenings`) and answers it later with its
+//   decision (`answerSteerOpening`): a message goes in as a steer, `stop` hands no steer over
 // The operation group of turn control, listed in `sessionMethods.ts`, which creates the one `TurnControl` every group
 // gets; builds on `sessions.ts` (turns, live sessions) and `liveSession.ts` (Pi events, prompts).
-import { EngineError, type JsonSchema, type PendingMessage, type SessionId, type TurnId, type TurnResult, type TurnUsage, type UserContent } from "harness-bridge";
+import { EngineError, type JsonSchema, type PendingMessage, type SessionId, type StepDecision, type TurnId, type TurnResult, type TurnUsage, type UserContent } from "harness-bridge";
 
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
-import { STEER_OPENING_TITLE } from "../piExtension";
+import { STEER_OPENING_TITLE, STEP_STOP_ANSWER } from "../piExtension";
 import type { PiRecord } from "../piProcess";
 import { outputRequestPrompt, splitOutputRequest } from "../structuredOutput";
 import type { PiImageBlock } from "../sessionFile";
@@ -148,6 +150,8 @@ export function piImagesOf(images: WireImage[]): PiImageBlock[] {
 }
 
 export class TurnControl {
+  /** Answers `true` for an opening it keeps, to answer it later through `answerSteerOpening`. */
+  private keepsSteerOpening: (live: LiveSession, event: PiRecord) => Promise<boolean> = async () => false;
   private readonly pendingBySession = new Map<SessionId, SessionPending>();
   /** What the turns of follow-ups that never started one await: `interrupted`, or the turn they were steered into. */
   private readonly resultsWithoutTurn = new Map<TurnId, Promise<TurnResult>>();
@@ -267,9 +271,31 @@ export class TurnControl {
 
   private async takePiEvent(live: LiveSession, event: PiRecord): Promise<void> {
     if (isSteerOpening(event)) {
-      await this.handOverSteers(live);
-      live.send({ type: "extension_ui_response", id: event.id, value: "" });
+      if (await this.keepsSteerOpening(live, event)) return;
+      await this.answerSteerOpening(live, String(event.id), { action: "continue" });
     } else if (event.type === "queue_update") this.takeQueueUpdate(live.id, event);
+  }
+
+  interceptSteerOpenings(keeps: (live: LiveSession, event: PiRecord) => Promise<boolean>): void {
+    this.keepsSteerOpening = keeps;
+  }
+
+  /** Lets Pi go on from a steer opening, the held steers queued in it first, or has it end the turn there. */
+  async answerSteerOpening(live: LiveSession, piRequestId: string, decision: StepDecision): Promise<void> {
+    if (decision.action === "continue") {
+      const running = this.sessions.runningTurnOf(live.id);
+      const isMessageTaken = running !== undefined && !running.isInterruptRequested;
+      if (decision.message !== undefined && isMessageTaken) this.hold(live.id, "steer", { text: decision.message, images: [] });
+      await this.handOverSteers(live);
+    }
+    const value = decision.action === "stop" ? STEP_STOP_ANSWER : "";
+    live.send({ type: "extension_ui_response", id: piRequestId, value });
+  }
+
+  /** Whether a message waits for the running turn's next model request: a held steer, or one Pi holds unread. */
+  isMessageDue(id: SessionId): boolean {
+    const held = this.pendingBySession.get(id)?.held ?? [];
+    return nextSteers(held).length > 0 || this.unreadInPiChecks.some((isUnread) => isUnread(id));
   }
 
   /** Gives Pi, which waits for it, the steers held so far as one prompt; Pi reads it before its next model call. */

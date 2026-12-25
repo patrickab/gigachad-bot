@@ -8,7 +8,8 @@ import { releaseApps, serveApp } from "./app-claims.ts";
 import { acquireSlot, lookPiSlots, pinnedSlot, pinSlot, unpinSlot, type PiSlot, type SlotLease, type SlotOwner } from "./pi-slots.ts";
 import { detachOrphanedBranch } from "../central/central.ts";
 import { writeTask } from "../task/tasks.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
+import { scoutSnapshotRef } from "../agents/scouts.ts";
 
 useCoreFixture();
 
@@ -60,7 +61,7 @@ async function dieHoldingWork(repo: string): Promise<string> {
     script,
     `import { writeFileSync } from "node:fs";\n` +
       `import { acquireSlot } from ${JSON.stringify(join(import.meta.dir, "pi-slots.ts"))};\n` +
-      `import { saveDeadTaskWork } from ${JSON.stringify(join(import.meta.dir, "..", "task", "merge.ts"))};\n` +
+      `import { saveDeadTaskWork } from ${JSON.stringify(join(import.meta.dir, "..", "task", "prepare-branch.ts"))};\n` +
       `const lease = await acquireSlot({ repo: ${JSON.stringify(repo)}, checkout: { branch: ${JSON.stringify(branch)} }, owner: { kind: "task", id: ${JSON.stringify(id)} }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork });\n` +
       `writeFileSync(lease!.slot.dir + "/work.txt", "work");\n`,
   );
@@ -296,6 +297,75 @@ describe("acquireSlot on temp git repositories", () => {
 
     expect(lease.slot.dir).toBe(dir);
     expect(git(repo, "show", `${branch}:work.txt`)).toBe("work");
+    await lease.release();
+  });
+
+  const unreadyCheckouts = {
+    "mid merge, a conflict in it": (repo: string, dir: string) => {
+      commit(repo, "conflict.txt");
+      writeFileSync(join(dir, "conflict.txt"), "the task's");
+      git(dir, "add", "conflict.txt");
+      git(dir, "commit", "--quiet", "-m", "task's side");
+      expect(() => git(dir, "merge", "--quiet", git(repo, "rev-parse", "HEAD"))).toThrow();
+    },
+    "on a detached HEAD with a commit of its own": (_repo: string, dir: string) => {
+      git(dir, "checkout", "--quiet", "--detach");
+      writeFileSync(join(dir, "conflict.txt"), "committed while detached");
+      git(dir, "add", "conflict.txt");
+      git(dir, "commit", "--quiet", "-m", "detached");
+    },
+    "on a detached HEAD that only a scout's snapshot holds": (repo: string, dir: string) => {
+      git(dir, "checkout", "--quiet", "--detach");
+      writeFileSync(join(dir, "conflict.txt"), "committed while detached");
+      git(dir, "add", ".");
+      git(dir, "commit", "--quiet", "-m", "detached");
+      const snapshot = git(dir, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "snapshot");
+      git(repo, "update-ref", scoutSnapshotRef("s1"), snapshot);
+    },
+  };
+
+  for (const [state, prepare] of Object.entries(unreadyCheckouts)) {
+    test(`a dead task holder's work in a checkout ${state} is kept under a ref and the slot leased`, async () => {
+      setMachine({ agentSlots: 1 });
+      const repo = makeRepo(true, "a");
+      await dieHoldingWork(repo);
+      const { dir } = (await lookPiSlots()).slots[0]!.slot;
+      prepare(repo, dir);
+      const left = readFileSync(join(dir, "conflict.txt"), "utf8");
+
+      const lease = (await acquireAtOnce(repo, { kind: "wave", id: "w1" }))!;
+
+      const ref = git(repo, "for-each-ref", "--format=%(refname)", "refs/factory/tasks");
+      expect(git(repo, "show", `${ref}:work.txt`)).toBe("work");
+      expect(git(repo, "show", `${ref}:conflict.txt`)).toBe(left.trim());
+      await lease.release();
+    });
+  }
+
+  test("a dead task holder's work that cannot be kept either fails the acquire and stays in its folder", async () => {
+    setMachine({ agentSlots: 1 });
+    const repo = makeRepo(true, "a");
+    await dieHoldingWork(repo);
+    const { dir } = (await lookPiSlots()).slots[0]!.slot;
+    git(dir, "checkout", "--quiet", "--detach");
+    // A ref of this name leaves no room for any ref below it.
+    git(repo, "update-ref", "refs/factory", "HEAD");
+
+    const failure = await acquire(repo, { kind: "wave", id: "w1" }).then(() => "", String);
+
+    expect(failure).toContain(dir);
+    expect(readFileSync(join(dir, "work.txt"), "utf8")).toBe("work");
+  });
+
+  test("a dead holder whose folder is missing does not fail the acquire", async () => {
+    setMachine({ agentSlots: 1 });
+    const repo = makeRepo(true, "a");
+    await dieHoldingWork(repo);
+    rmSync((await lookPiSlots()).slots[0]!.slot.dir, { recursive: true, force: true });
+
+    const lease = (await acquireAtOnce(repo, { kind: "wave", id: "w1" }))!;
+
+    expect(existsSync(lease.slot.dir)).toBe(true);
     await lease.release();
   });
 });

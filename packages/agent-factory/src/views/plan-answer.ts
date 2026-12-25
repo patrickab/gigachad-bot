@@ -8,7 +8,7 @@ import { cost, sumKnown, unknownRuns } from "../agents/metrics.ts";
 import { registeredRepos } from "../base/settings.ts";
 import { FactoryError, nonEmpty, short } from "../base/util.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
-import { planNameOf } from "../wave/wave-store.ts";
+import { listWaves, planNameOf } from "../wave/wave-store.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { findBrainstorm, lookBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
 import { planStandings, planStoreWaves, type PlanStanding } from "../plan/plan-standing.ts";
@@ -85,10 +85,11 @@ async function planStanding(plan: PlanState): Promise<PlanAnswer["standing"]> {
 export async function planAnswer(store: string): Promise<PlanAnswer> {
   const { plan, waves } = await planWaves("plans.get", store);
   const specifications = await planSpecifications(plan.plan);
+  const openWaves = waves.length === 0 ? [] : await listWaves({ scope: "open" });
   const unknown: Unknown[] = [];
   const states = await Promise.all(
     waves.map(async ({ declaration, fold }): Promise<WaveState> => {
-      const look = await lookWave(declaration.id);
+      const look = await lookWave(declaration.id, openWaves);
       const { view } = look;
       // A final wave's numbers are its kept record's.
       const runs = fold.kept?.runs ?? look.runs;

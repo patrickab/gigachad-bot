@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/diff/branchPatch.ts`
 
-Parses a branch's diff from the backend into files for the diff view, and words the message of its review
+Parses a branch's diff from the backend into files for the diff view
 
 The backend answers a factory task's or thread workspace's changes as one unified diff plus a list of files with line counts. This turns that answer into the per-file shape the diff components share with the folder diff.
 
@@ -11,7 +11,6 @@ Consumes:
 Provides:
 - Files in the backend's order; an unchanged file is the same object as before, so its rendered lines are not rebuilt
 - A mark on each file that is too large to show, with its real status and no lines
-- One review message from the comments, in path and line order
 
 Invariants:
 - Reuse of the previous object requires an equal stamp (section text, or the status of a file left out) and equal line counts
@@ -28,29 +27,26 @@ Facts:
 
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](useRootDiff.ts.md)
 - [`src/frontend/lib/diff.ts`](../../../lib/diff.ts.md)
-- [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
 
 ## Imported by
 
 - [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
+- [`src/frontend/features/editor/diff/useBranchDiff.ts`](useBranchDiff.ts.md)
 - [`src/frontend/features/factory/TaskHandoff.tsx`](../../factory/TaskHandoff.tsx.md)
 - [`src/frontend/features/factory/taskReview.ts`](../../factory/taskReview.ts.md)
-- [`src/frontend/features/factory/useTaskDiff.ts`](../../factory/useTaskDiff.ts.md)
 - [`src/frontend/features/mobile/review/DiffView.tsx`](../../mobile/review/DiffView.tsx.md)
-- [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../../mobile/thread/ThreadChanges.tsx.md)
-- [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../pi/useThreadWorkspace.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiffFile`](#interface-BranchDiffFile) | interface | ×7 | ×15 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:10-21` |
-| [`parseBranchDiff`](#interface-parseBranchDiff) | function | ×3 | ×3 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:65-79` |
+| [`BranchDiffFile`](#interface-BranchDiffFile) | interface | ×5 | ×10 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:9-20` |
+| [`parseBranchDiff`](#interface-parseBranchDiff) | function | ×1 | ×1 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:64-78` |
 
 <a id="interface-BranchDiffFile"></a>
 
-**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:10-21` · interface · ×7 files · ×15 uses
+**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:9-20` · interface · ×5 files · ×10 uses
 
 ```ts
 export interface BranchDiffFile
@@ -60,10 +56,10 @@ One file of a branch's diff, shaped like a changed file of a root diff.
 
 <a id="interface-parseBranchDiff"></a>
 
-**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:65-79` · function · ×3 files · ×3 uses
+**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:64-78` · function · ×1 files · ×1 uses
 
 ```ts
-export function parseBranchDiff({ diff, files, omitted = [] }: Pick<FactoryTaskDiff, "diff" | "files" | "omitted">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]
+export function parseBranchDiff({ diff, files, omitted = [] }: Pick<BranchChanges, "diff" | "files" | "omitted">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]
 ```
 
 The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the

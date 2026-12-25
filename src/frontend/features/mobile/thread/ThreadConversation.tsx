@@ -23,7 +23,7 @@ import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { PendingMessages } from "@/features/threads/PendingMessages"
 import { typedPrompt } from "@/features/threads/skillText"
-import { isEngineOutdated, useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
+import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import type { ConnectionState, LiveThreadState, ModelRef, TakenBackMessage } from "@/lib/client"
 import { isTurnInProgress } from "@/lib/domain/threads"
 import { filesOfMessage, isImageFile, outgoingImages } from "../composerFiles"
@@ -113,13 +113,7 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
     if (!files.every(isImageFile)) throw new Error("An agent takes images only")
     const images = await outgoingImages(files)
     const outgoing = beforeSend ? beforeSend(text) : text
-    if (followUps.waiting !== null) followUps.hold(outgoing, images)
-    else {
-      await actions.send(outgoing, images, mode).catch((reason: unknown) => {
-        if (!isEngineOutdated(reason)) throw reason
-        followUps.hold(outgoing, images)
-      })
-    }
+    await followUps.send(outgoing, images, mode)
     onSent?.()
   }
 

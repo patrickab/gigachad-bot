@@ -1,8 +1,8 @@
 # `src/frontend/features/editor/canvas/CanvasWorkspace.tsx`
 
-The canvas mode of a tab: an unsaved scratch canvas, or the canvas document the user selected.
+The unsaved scratch canvas of a tab, with its Save As dialog.
 
-With nothing selected it offers a scratch canvas that has no file yet and survives in the browser's storage. Saving it (Alt+S) turns it into a named canvas of the open project, or a loose note without a project, and opens that document.
+The scratch canvas has no file yet and survives in the browser's storage. Saving it (Alt+S) turns it into a named canvas of the open project, or a loose note without a project, and hands the new path to the caller.
 
 Consumes:
 - Browser local storage for the scratch canvas
@@ -12,16 +12,17 @@ Consumes:
 Provides:
 - Restores the last scratch canvas on mount; corrupt stored content starts empty
 - A save keeps what other tabs stored since this tab last read the scratch, and the tab shows the result
-- Reports a newly saved canvas with its scope, so the tab can select it
+- Reports the path of a newly saved canvas
 
 Invariants:
-- A canvas selection carries its owning scope: a project slug, or an empty string for loose notes
 - The pending scratch write must be flushed on unmount, since unmounting cancels the debounce
 - A tab writes the scratch only while its canvas differs from the one it last loaded or stored
 - After Save As only what went into the named file leaves the scratch
+- Save As stores what stays in the scratch before it reports the new path, because the caller unmounts this canvas on that report
 
 State:
 - The scratch canvas lives in component state and, 500 ms after the last change, in local storage
+- A ref holds the drawing as last set, which may be ahead of the rendered state; every store writes from it
 - A ref holds the canvas and stored text this tab last synced; a write that storage refuses leaves it unchanged, so the next save retries
 
 Facts:
@@ -41,7 +42,6 @@ Facts:
 
 - [`src/frontend/components/ui/SaveAsModal.tsx`](../../../components/ui/SaveAsModal.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
-- [`src/frontend/features/editor/DocumentEditor.tsx`](../DocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](CanvasEditor.tsx.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../../hooks/useEventListener.ts.md)
@@ -53,29 +53,17 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/canvas/LazyCanvas.ts`](LazyCanvas.ts.md)
-- [`src/frontend/features/editor/canvas/useCanvasView.ts`](useCanvasView.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasSelection`](#interface-CanvasSelection) | interface | ×1 | ×3 | A canvas selection carries its owning scope: "" = chat_histories/_notes, otherwise a project slug. | `src/frontend/features/editor/canvas/CanvasWorkspace.tsx:24-27` |
-| [`CanvasWorkspace`](#interface-CanvasWorkspace) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasWorkspace.tsx:94-178` |
-
-<a id="interface-CanvasSelection"></a>
-
-**`CanvasSelection`** · `src/frontend/features/editor/canvas/CanvasWorkspace.tsx:24-27` · interface · ×1 files · ×3 uses
-
-```tsx
-export interface CanvasSelection
-```
-
-A canvas selection carries its owning scope: "" = chat_histories/_notes, otherwise a project slug.
+| [`CanvasWorkspace`](#interface-CanvasWorkspace) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasWorkspace.tsx:86-164` |
 
 <a id="interface-CanvasWorkspace"></a>
 
-**`CanvasWorkspace`** · `src/frontend/features/editor/canvas/CanvasWorkspace.tsx:94-178` · function · ×0 files · ×0 uses
+**`CanvasWorkspace`** · `src/frontend/features/editor/canvas/CanvasWorkspace.tsx:86-164` · function · ×0 files · ×0 uses
 
 ```tsx
-export function CanvasWorkspace({ selected, slug, onCloseEditor, onCreated, onModeLabel, editorModel }: CanvasWorkspaceProps)
+export function CanvasWorkspace({ slug, onCreated, onModeLabel }: CanvasWorkspaceProps)
 ```

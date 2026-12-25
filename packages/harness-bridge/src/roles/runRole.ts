@@ -12,6 +12,7 @@
 // - Tool servers (contract `tool-server`): one grant per server of the resolved `serverTools`, issued before
 //   `createSession` (its MCP entry joins the definition after the role's own), bound to the session before the first
 //   `send`, revoked when `createSession`, a bind or that `send` rejects; a server is used only through its `ToolServer` type
+// - `run.adaptAgent` has the last word on the definition; its throwing revokes the grants like a rejected `createSession`
 // - The turn's final message is the handoff; only when that is missing or invalid is the agent asked for it again
 //   (`awaitHandoff`), so a slip in the format does not lose the run's work
 // - `handoff` is marked handled at creation: a rejection the caller awaits late raises no unhandled rejection
@@ -46,13 +47,13 @@ export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInpu
 
   await requireHarness(engine, harness, role.hasHandoff);
   const grants = issueGrants(role.name, place.serverTools, run.toolServers ?? []);
-  const agent: AgentDefinition = {
+  const resolvedAgent: AgentDefinition = {
     ...place.definition,
     mcpServers: [...place.definition.mcpServers, ...grants.map((grant) => grant.mcpServer)],
   };
   const { session, turn } = await revokeOnFailure(grants, async () => {
     const session = await engine.createSession({
-      agent,
+      agent: run.adaptAgent?.(resolvedAgent) ?? resolvedAgent,
       harness,
       model,
       workspace: run.workspace,

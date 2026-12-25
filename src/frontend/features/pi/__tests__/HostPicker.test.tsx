@@ -1,7 +1,7 @@
 // The composer's host dropdown: which hosts it lists, and what goes along to the one picked.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { appendComposerDraft } from "@/features/chat/composer/useComposerDraft"
+import { appendComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { handoffUrl, takeHostHandoff } from "@/lib/hostHandoff"
 
 const fetchHosts = vi.hoisted(() => vi.fn())

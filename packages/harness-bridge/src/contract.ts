@@ -66,7 +66,15 @@ export type Capability =
   /** `injectContext` with `react: false` adds context to an idle session without starting a turn. */
   | "idleContext"
   /** The session's event stream carries the live events: `activity` and `tool.output`. */
-  | "liveProgress";
+  | "liveProgress"
+  /** `modelRequests` and the `model.request` events. */
+  | "modelRequests"
+  /** `resourceUsage`. */
+  | "resourceUsage"
+  /** `RunHooks.afterStep`. */
+  | "stepHooks"
+  /** `AgentDefinition.toolLimit`. */
+  | "toolLimit";
 
 /** A top-level field of an agent definition that a harness cannot apply. */
 export type UnappliedDefinitionField = {
@@ -216,6 +224,14 @@ export type AgentDefinition = {
   contextFiles: { path: string }[];
   /** Harness-specific extras: a Pi harness (`pi-bare`) reads `PiExtras`; other harnesses take none. */
   extras?: Json;
+  /**
+   * Which of the tools the session would have (built in, of MCP servers, of the extras) its agent gets. Names as
+   * `tool_call` items carry them. Absent: all of them. A name no tool has is ignored.
+   * - A tool outside the limit is not declared to the model and cannot be called, from a script of another tool either
+   * - `setAgent` and `fork` carry it like every other field of the definition
+   * - Capability `toolLimit`. An engine service too old to know the field rejects `outdated`
+   */
+  toolLimit?: { only: string[] } | { except: string[] };
 };
 
 export type SessionSummary = {
@@ -494,6 +510,8 @@ export type EngineEvent = { cursor: Cursor; session: SessionId; at: string } & (
   | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
   /** The whole list after every change, oldest first; `[]` when drained. */
   | { type: "pending.updated"; pending: PendingMessage[] }
+  /** Capability `modelRequests`. Session scope only, stored and replayed like an item event. */
+  | { type: "model.request"; request: ModelRequest }
   | LiveEvent
 );
 
@@ -529,7 +547,13 @@ export type ToolCallRequest = {
   writes: string[] | "unknown";
 };
 /** A denied call does not run: its `tool_result` is an error whose output holds `reason`. */
-export type ToolDecision = { allow: true } | { allow: false; reason: string };
+export type ToolDecision =
+  /**
+   * `input` replaces the call's whole input: the tool runs with it. Absent: the call runs as the model made it. The
+   * `tool_call` transcript item may show either input.
+   */
+  | { allow: true; input?: Json }
+  | { allow: false; reason: string };
 
 export type RunEnd = {
   session: SessionId;
@@ -553,6 +577,56 @@ export type RunUsage = {
 };
 export type UsageDecision = "continue" | "stop";
 
+/** A model answer whose tool calls all ended, before the harness asks the model again. */
+export type RunStep = {
+  session: SessionId;
+  turn: TurnId;
+  /** The calls of the step in order; `name` as in `tool_call` items. */
+  calls: { callId: string; name: string; isError: boolean }[];
+  /** Cumulative for the active run, this step included, as `RunUsage.run`. */
+  run: TurnUsage;
+};
+export type StepDecision =
+  /** `message` reaches the agent with the next request, as a steer does (a `user` item of the running turn). */
+  | { action: "continue"; message?: string }
+  /** The turn ends here without another request. */
+  | { action: "stop" };
+
+/** One answer of the model within a turn: what it cost and how it ended. */
+export type ModelRequest = {
+  turn: TurnId;
+  model: ModelId;
+  /** ISO 8601 UTC. When the model was asked, and when its answer ended. */
+  startedAt: string;
+  endedAt: string;
+  /** This request's alone. null: the harness reports none for it. */
+  usage: TurnUsage | null;
+  /** `usage.costUsd` split by kind; null when the harness knows only the sum or nothing. */
+  costsUsd: { input: number; output: number; cacheRead: number; cacheWrite: number } | null;
+  /** callIds of the `tool_call` items this answer made, in order. */
+  callIds: string[];
+  /** `length`: cut at the output limit. */
+  outcome: "answered" | "tool_calls" | "length" | "interrupted" | "failed";
+  /** The provider's error text, only with `failed`. */
+  error?: string;
+};
+
+/**
+ * What the session's processes, the children of its tools included, used since `since`. It counts this session alone,
+ * never the engine's service. A figure that cannot be told apart is null, never an estimate or zero. CPU and peaks
+ * never fall while `since` stays the same.
+ */
+export type ResourceUsage = {
+  /** ISO 8601 UTC: when the running processes of the session started. */
+  since: string;
+  cpuUserMs: number | null;
+  cpuSystemMs: number | null;
+  memoryBytes: number | null;
+  memoryPeakBytes: number | null;
+  processes: number | null;
+  processesPeak: number | null;
+};
+
 export type Awaitable<T> = T | Promise<T>;
 /**
  * Callbacks a client registers for a session on its Engine connection (`createSession`'s `hooks`, `attachHooks`).
@@ -561,6 +635,14 @@ export type Awaitable<T> = T | Promise<T>;
  *   steer and queued messages (a dropped queued turn awaits as `interrupted`); a throwing callback counts as `done`
  * - `onUsage`: after each usage update of an active run, never overlapping per session, coalesced to the latest;
  *   `stop` interrupts the run; a throwing callback counts as `continue`
+ * - `afterStep` (capability `stepHooks`): once per step another request would follow, never for the answer that ends
+ *   the run; the next request waits for the decision, and no tool of the session runs meanwhile. While a connection
+ *   with the hook attached is there, deciding has no time limit.
+ *   `stop`: the turn's result is `completed` with its usage (with an output schema: `failed` / `output_missing`), its
+ *   tool results stay in the conversation, `onRunEnd` follows and pending messages are handled as at any run end. A
+ *   throwing callback counts as `continue`. Whether a session has it is fixed at `createSession`, as for `beforeTool`:
+ *   `attachHooks` gives it exactly then, else `invalid_input`; a step waiting when its connection ends waits for the
+ *   next one that attaches hooks, and when none does within a grace period of minutes its turn ends `interrupted`
  */
 export type RunHooks = {
   beforeTool?: {
@@ -570,6 +652,7 @@ export type RunHooks = {
   };
   onRunEnd?(run: RunEnd): Awaitable<RunEndDecision>;
   onUsage?(usage: RunUsage): Awaitable<UsageDecision>;
+  afterStep?(step: RunStep): Awaitable<StepDecision>;
 };
 
 /**
@@ -656,6 +739,16 @@ export interface Engine {
    * - Needs no capability; an unknown session rejects `not_found`
    */
   sessionUsage(id: SessionId): Promise<TurnUsage>;
+  /**
+   * Oldest first, one entry per request the provider answered or failed, those of failed and interrupted turns and of
+   * retried attempts the harness stored included; of the current conversation only, like `transcript`. The requests of
+   * a completed turn plus the usage its tool results report sum to its `TurnResult.usage`. A `model.request` event
+   * comes once, when the request ended, before the result items of its calls and before `turn.ended`.
+   * Capability `modelRequests`.
+   */
+  modelRequests(id: SessionId, opts?: { cursor?: Cursor; limit?: number }): Promise<Page<ModelRequest>>;
+  /** null: no process of the session runs. Capability `resourceUsage`. */
+  resourceUsage(id: SessionId): Promise<ResourceUsage | null>;
   /**
    * `{ session }` carries every event of that session; `{ all: true }` carries `session.updated`, `session.deleted`,
    * `dialog.requested` and `dialog.ended` of every session, and no other kind.

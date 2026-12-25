@@ -1,5 +1,5 @@
 /**
- * A wave lands as one commit (`wave-review.ts` `merge`, `merge.ts` `squashCommit`), over real git repos in a
+ * A wave lands as one commit (`wave-review.ts` `merge`, `landing-commit.ts` `squashCommit`), over real git repos in a
  * temp dir: the wave's tasks are records whose sessions say `done`, their work commits on the wave's central branch,
  * whose final review is recorded as approved.
  */

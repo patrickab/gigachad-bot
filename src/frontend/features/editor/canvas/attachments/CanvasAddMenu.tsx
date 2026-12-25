@@ -4,11 +4,10 @@
 import { useRef, useState, type ReactNode } from "react"
 import { FileType, ImageIcon, Network, Pencil, PenLine, Plus, SquarePen, X } from "lucide-react"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
-import { useRenameDocument } from "@/contexts/ProjectContext"
 import { useMenuPopover } from "@/components/ui/MenuPopover"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useResource } from "@/hooks/useResource"
-import { removeDocument, announceFileRemoval, notesResource, projectDocumentsResource } from "@/lib/client"
+import { deleteDocument, renameDocument, notesResource, projectDocumentsResource } from "@/lib/client"
 import type { ProjectDocument } from "@/lib/domain/projects"
 import { isDiskPath } from "@/lib/paths"
 
@@ -67,7 +66,6 @@ export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onA
   // The rename input owns Escape while open: cancel it without closing an enclosing overlay.
   useEscapeLayer(() => { cancelRename.current = true; renameInputRef.current?.blur() }, renamingPath !== null)
   const { schedule: scheduleDelete, pending: deletePending } = useUndoDelete()
-  const renameDocument = useRenameDocument()
   const deleteKey = (path: string) => `canvas-document:${slug ?? ""}:${path}`
 
   const images = slug ? docs.filter((d) => d.mime.startsWith("image/")) : []
@@ -92,7 +90,7 @@ export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onA
   // The row hides during its undo window; the file and its attachments go once the delete commits.
   const deleteDocumentRow = ({ path, name }: ProjectDocument) => {
     scheduleDelete(deleteKey(path), name, async () => {
-      for (const removed of await removeDocument(slug ?? "", path)) announceFileRemoval(removed)
+      await deleteDocument(slug ?? "", path)
       onDocumentDeleted(path)
     })
   }

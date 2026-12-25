@@ -44,6 +44,7 @@ Facts:
 | [`jsonLines`](util.ts.md#interface-jsonLines) | re-export | ×0 | ×0 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/index.ts:9` |
 | [`lockFile`](lock.ts.md#interface-lockFile) | re-export | ×0 | ×0 | from packages/memory-store/ts/lock.ts | `packages/memory-store/ts/index.ts:8` |
 | [`lockHeld`](lock.ts.md#interface-lockHeld) | re-export | ×0 | ×0 | from packages/memory-store/ts/lock.ts | `packages/memory-store/ts/index.ts:8` |
+| [`procAlive`](lock.ts.md#interface-procAlive) | re-export | ×0 | ×0 | from packages/memory-store/ts/lock.ts | `packages/memory-store/ts/index.ts:8` |
 | [`procStart`](lock.ts.md#interface-procStart) | re-export | ×0 | ×0 | from packages/memory-store/ts/lock.ts | `packages/memory-store/ts/index.ts:8` |
 | [`renderTree`](render/tree.ts.md#interface-renderTree) | re-export | ×0 | ×0 | from packages/memory-store/ts/render/tree.ts | `packages/memory-store/ts/index.ts:4` |
 | [`syncPages`](render/sync.ts.md#interface-syncPages) | re-export | ×0 | ×0 | from packages/memory-store/ts/render/sync.ts | `packages/memory-store/ts/index.ts:6` |
@@ -116,6 +117,12 @@ Defined in [`packages/memory-store/ts/lock.ts`](lock.ts.md#interface-lockFile)
 **`lockHeld`** · `packages/memory-store/ts/index.ts:8` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/lock.ts`](lock.ts.md#interface-lockHeld)
+
+<a id="interface-procAlive"></a>
+
+**`procAlive`** · `packages/memory-store/ts/index.ts:8` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/memory-store/ts/lock.ts`](lock.ts.md#interface-procAlive)
 
 <a id="interface-procStart"></a>
 

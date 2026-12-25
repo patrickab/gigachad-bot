@@ -179,13 +179,8 @@ export async function request<T>(path: string, options: ApiInit = {}): Promise<T
   return dataOf(sendUntyped<T>(`${API_PATH_PREFIX}${path}`, options, "json"))
 }
 
-/** Like `request` for endpoints whose response body is not read. */
-export async function requestVoid(path: string, init: ApiInit = {}): Promise<void> {
-  await settle(sendUntyped(`${API_PATH_PREFIX}${path}`, init, "stream"))
-}
-
 /** `body` as a JSON request; the transport gzips it when large. */
-export async function jsonInit(method: string, body: unknown): Promise<RequestInit> {
+async function jsonInit(method: string, body: unknown): Promise<RequestInit> {
   return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
 }
 

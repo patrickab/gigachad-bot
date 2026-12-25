@@ -1,7 +1,7 @@
 /** ConversationColumn: windowing, keyboard focus, the clip under the top bar and column resizing, on jsdom without layout. */
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { NO_TOP_BAR_FIT, TopBarFitContext } from "@/components/ui/TopBarFit"
+import { NO_TOP_BAR_FIT, TopBarFitContext } from "@/components/ui/top-bar/TopBarFit"
 import { ConversationColumn, TURN_PAGE_SIZE, type ConversationReveal, type ConversationTurn } from "../ConversationColumn"
 
 interface TestTurn extends ConversationTurn { answer: string }

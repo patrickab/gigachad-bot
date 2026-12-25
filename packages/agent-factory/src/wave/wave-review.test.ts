@@ -264,6 +264,13 @@ describe("the wave runner", () => {
     }, 30_000);
   }
 
+  test("a final review without a verdict names the reviewer's error as why the wave is blocked", async () => {
+    standInFinalReview({ verdict: "failed", status: "failed", error: "PROVIDER-ERROR" });
+    await waveRepo();
+    await runWave(WAVE());
+    expect((await getWave()).detail).toContain("PROVIDER-ERROR");
+  }, 30_000);
+
   test("a change that vanished after a conflict blocks it with reason conflict instead of counting as merged", async () => {
     const repo = await waveRepo();
     const head = git(repo, "rev-parse", BRANCH);

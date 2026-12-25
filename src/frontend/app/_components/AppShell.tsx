@@ -12,8 +12,8 @@ import { LazyProjectDashboard } from "@/features/projects/LazyProjectDashboard"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { nextTab, tabShowingItem } from "@/features/navigation/tabs"
 import { BranchProvider } from "@/features/navigation/BranchContext"
-import { EnabledToolsProvider } from "@/features/chat/EnabledToolsContext"
-import { appendComposerDraft, forgetComposerDraft, newChatDraftKey, piDraftKey } from "@/features/chat/composer/useComposerDraft"
+import { appendComposerDraft, forgetComposerDraft, newChatDraftKey } from "@/features/conversation/composer/useComposerDraft"
+import { piDraftKey } from "@/features/pi/composerInput"
 import { MemoryViewerProvider } from "@/features/memory/MemoryViewerContext"
 import { ShellTerminals } from "@/features/editor/ShellTerminal"
 import { useSettings } from "@/contexts/SettingsContext"
@@ -177,28 +177,26 @@ export function AppShell() {
       <BranchProvider onFileClick={handleOpenChat} onHistoriesMoved={handleHistoriesMoved}>
         <SidebarProvider>
           <MemoryViewerProvider>
-            <EnabledToolsProvider>
-              <TabManager
-                ref={tabManagerRef}
-                onTabsChange={handleTabsChange}
-                onActiveTabChange={handleActiveTabChange}
-                defaultConfig={settings.tabDefaults}
-                chrome={(stack) => (
-                  <AppChrome
-                    onOpenChat={handleOpenChat}
-                    onOpenProject={handleOpenProject}
-                    onProjectRenamed={handleProjectRenamed}
-                    onNewChat={handleNewChat}
-                    onOpenItem={handleOpenItem}
-                    reveal={reveal}
-                  >
-                    {stack}
-                  </AppChrome>
-                )}
-              >
-                <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} reveal={reveal} />
-              </TabManager>
-            </EnabledToolsProvider>
+            <TabManager
+              ref={tabManagerRef}
+              onTabsChange={handleTabsChange}
+              onActiveTabChange={handleActiveTabChange}
+              defaultConfig={settings.tabDefaults}
+              chrome={(stack) => (
+                <AppChrome
+                  onOpenChat={handleOpenChat}
+                  onOpenProject={handleOpenProject}
+                  onProjectRenamed={handleProjectRenamed}
+                  onNewChat={handleNewChat}
+                  onOpenItem={handleOpenItem}
+                  reveal={reveal}
+                >
+                  {stack}
+                </AppChrome>
+              )}
+            >
+              <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} reveal={reveal} />
+            </TabManager>
             {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}
             <ProviderUsagePoll />
             <MemoryViewer />

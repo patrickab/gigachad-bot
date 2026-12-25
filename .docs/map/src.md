@@ -34,6 +34,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 ## Imports from
 
 - [`deploy/`](deploy.md)
+- [`packages/harness-bridge/src/`](packages/harness-bridge/src.md)
 
 ## Imported by
 

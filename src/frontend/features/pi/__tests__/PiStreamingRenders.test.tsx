@@ -37,7 +37,6 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
   useResourceState: () => ({ value: undefined, error: null }),
   useResourceFamily: () => ({}),
 }))
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => stable.enabledTools }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => stable.settings,

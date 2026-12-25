@@ -40,7 +40,7 @@ describe("WaveContainers", () => {
     const title = header("Wave one")
     expect(title.textContent).toMatch(/^Wave one1\/5$/)
     const stage = screen.getByLabelText("Tokens and cost")
-    expect(stage).toHaveTextContent("↑55k ↓12k · $3.50")
+    expect(stage).toHaveTextContent("↑55.0k ↓12.0k · $3.50")
     expect(title.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -113,7 +113,7 @@ describe("WaveContainers", () => {
     const rows = within(screen.getByRole("list", { name: "Outcome" })).getAllByRole("listitem").filter((item) => item.textContent?.startsWith("review"))
     expect(rows).toHaveLength(2)
     expect(rows[0]).toHaveTextContent("claude-opus")
-    expect(rows[0]).toHaveTextContent("1.2k in / 300 out · $0.050 · ")
+    expect(rows[0]).toHaveTextContent("1.2k in / 300 out · $0.05 · ")
     expect(rows[0]).toHaveTextContent("approved")
     expect(rows[1]).toHaveTextContent("gpt-5")
     expect(rows[1]).toHaveTextContent("rejected")

@@ -9,9 +9,9 @@
 import { ChevronRight } from "lucide-react"
 import { useState, type CSSProperties, type ReactNode } from "react"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
-import { cn } from "@/lib/utils"
+import { cn, formatCount } from "@/lib/utils"
 import {
-  contextBar, contextParts, formatCount, formatShare,
+  contextBar, contextParts, formatShare,
   type ContextBarSegment, type ContextBreakdown, type ContextDetail, type ContextPart, type ContextPartId,
 } from "./contextUsage"
 

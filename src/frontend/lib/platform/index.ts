@@ -12,6 +12,16 @@ export type PlatformKind = "browser" | "desktop"
 /** Features that need a desktop-class client; the backend's own checks (host access, Neovim installed) still apply on top. */
 export type PlatformFeature = "neovim" | "terminal" | "jupyter" | "latex"
 
+export interface NotificationDetails {
+  body: string
+  /** A new notification replaces the one shown under the same tag. */
+  tag: string
+  /** Runs on a click, after the window is focused; the click also closes the notification. */
+  onClick: () => void
+  /** Asked once the permission is settled: true drops the notification. */
+  isObsolete: () => boolean
+}
+
 export interface Platform {
   readonly kind: PlatformKind
   /** Whether this platform can host `feature`. True for every feature in the browser and the Linux desktop app today. */
@@ -26,8 +36,10 @@ export interface Platform {
   setMode(mode: DesktopMode): Promise<void>
   /** Open an http(s) URL outside the app: a new browser tab, or the system browser in the desktop app. */
   openExternal(url: string): Promise<void>
-  /** Show a system notification. */
-  notify(title: string, options?: { body?: string; tag?: string }): Promise<void>
+  /** Show a system notification, asking for permission while the user has not decided; nothing when refused. */
+  notify(title: string, details: NotificationDetails): Promise<void>
+  /** Close the notification shown under `tag`; nothing in the desktop app, which cannot close one. */
+  closeNotification(tag: string): void
   /** Let the user pick local files; resolves with none when cancelled. */
   pickFiles(options?: { multiple?: boolean; accept?: string }): Promise<File[]>
 }

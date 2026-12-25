@@ -25,7 +25,8 @@
 //   minutes after a run; `session_info`: a rename) never move it, also when they are all a grown file appended
 // - Last turn: a user message or a turn marker (`harness-bridge.turn`) starts one; the last assistant message after it
 //   ends it (`error` -> failed, `toolUse` -> still without an end, any other stop reason -> ended); a turn-handled
-//   record (`harness-bridge.turn-handled`, a turn whose message Pi handled without a run) ends it too
+//   record (`harness-bridge.turn-handled`, a turn whose message Pi handled without a run) ends it too, as does a
+//   step-stop record (`harness-bridge.step-stop`, a turn stopped after a step)
 // - Speed: lines are classified by their first bytes, since Pi writes `type` (and for messages the role) first; only
 //   small lines and the last assistant message are parsed. A line of an unexpected shape is parsed whole
 // - Never writes below the sessions directory; knows no process and no socket (`status` and marks are the service's,
@@ -46,7 +47,7 @@ import {
   type FileStats,
 } from "./files";
 import { splitOutputRequest } from "./structuredOutput";
-import { TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
+import { STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
 import { isInside } from "./service/paths";
 import { isPlainObject, parsedJson } from "../values";
 
@@ -341,7 +342,8 @@ class LineScanner {
       this.state.thinking = isKnownLevel ? (entry.thinkingLevel as ThinkingLevel) : null;
     }
     if (entry.type === "custom" && entry.customType === TURN_MARKER_TYPE) this.startTurn();
-    if (entry.type === "custom" && entry.customType === TURN_HANDLED_TYPE) this.endTurnWithoutRun();
+    const isTurnEndRecord = entry.customType === TURN_HANDLED_TYPE || entry.customType === STEP_STOP_TYPE;
+    if (entry.type === "custom" && isTurnEndRecord) this.endTurn();
   }
 
   /** `message`: the parsed message when the line was parsed already. */
@@ -362,7 +364,7 @@ class LineScanner {
     this.lastAssistantLine = null;
   }
 
-  private endTurnWithoutRun(): void {
+  private endTurn(): void {
     this.state.lastTurn = "ended";
     this.lastAssistantLine = null;
   }

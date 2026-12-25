@@ -5807,6 +5807,8 @@ export interface components {
             archived: boolean;
             /** Linked Root */
             linked_root: string | null;
+            /** Folder */
+            folder: string | null;
             /** Tabs */
             tabs: components["schemas"]["ProjectTab"][];
             /** File Names */

@@ -34,12 +34,12 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/factory-panel/FactoryRelease.tsx`](../features/factory-panel/FactoryRelease.tsx.md)
+- [`src/frontend/features/factory-panel/FactorySidebar.tsx`](../features/factory-panel/FactorySidebar.tsx.md)
+- [`src/frontend/features/factory-panel/useBrainstorm.ts`](../features/factory-panel/useBrainstorm.ts.md)
+- [`src/frontend/features/factory-panel/useFastLaneTasks.ts`](../features/factory-panel/useFastLaneTasks.ts.md)
+- [`src/frontend/features/factory-panel/useSessionWaves.ts`](../features/factory-panel/useSessionWaves.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](../features/factory/useFactoryTasks.ts.md)
-- [`src/frontend/features/pi/FactoryRelease.tsx`](../features/pi/FactoryRelease.tsx.md)
-- [`src/frontend/features/pi/FactorySidebar.tsx`](../features/pi/FactorySidebar.tsx.md)
-- [`src/frontend/features/pi/useBrainstorm.ts`](../features/pi/useBrainstorm.ts.md)
-- [`src/frontend/features/pi/useFastLaneTasks.ts`](../features/pi/useFastLaneTasks.ts.md)
-- [`src/frontend/features/pi/useSessionWaves.ts`](../features/pi/useSessionWaves.ts.md)
 
 ## Interfaces
 

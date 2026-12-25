@@ -1,0 +1,7 @@
+/* Annotation ink over PDF pages (AnnotatedPdfViewer). The highlighter's blend is `.ink-highlight` in `app/globals.css`.
+   z-index 1 keeps a stroke spilling into the margin or the next page above that page's surface. */
+.pdf-ink { z-index: 1; }
+/* Default pen (stored black) follows the theme's text colour (--ink, as the selected sidebar file), black on light paper. */
+.pdf-ink-default { fill: var(--ink); }
+:root:not(.light) .pdf-light-paper .pdf-ink-default { fill: #000; }
+:root:not(.light) .pdf-light-paper .ink-highlight { mix-blend-mode: multiply; }

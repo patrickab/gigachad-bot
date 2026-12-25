@@ -97,6 +97,28 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   injectContext: [({ engine, session }) => engine.injectContext(session, INJECTED_CONTEXT)],
   idleContext: [],
   liveProgress: [],
+  modelRequests: [({ engine, session }) => engine.modelRequests(session)],
+  resourceUsage: [({ engine, session }) => engine.resourceUsage(session)],
+  stepHooks: [
+    ({ engine, subject, workspace }) =>
+      engine.createSession({
+        agent: EMPTY_AGENT,
+        harness: subject.harness,
+        model: subject.model,
+        workspace,
+        hooks: { afterStep: () => ({ action: "continue" }) },
+      }),
+  ],
+  toolLimit: [
+    ({ engine, subject, workspace }) =>
+      engine.createSession({
+        agent: { ...EMPTY_AGENT, toolLimit: { only: [] } },
+        harness: subject.harness,
+        model: subject.model,
+        workspace,
+      }),
+    ({ engine, session }) => engine.setAgent(session, { ...EMPTY_AGENT, toolLimit: { only: [] } }),
+  ],
 };
 
 export function registerCapabilitySuite(subject: ConformanceSubject): void {

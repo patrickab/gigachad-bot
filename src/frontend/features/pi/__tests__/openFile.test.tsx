@@ -15,7 +15,6 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
   useResourceState: () => ({ value: undefined, error: null }),
   useResourceFamily: () => ({}),
 }))
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),

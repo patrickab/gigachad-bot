@@ -1,22 +1,22 @@
 # `packages/agent-factory/roles/coder.role.md`
 
-Sets up the coding and documentation agents when they run as engine threads: their tools and a short opening prompt.
+Sets up the coding and documentation agents when they run as engine threads: the tools they are given.
 
-A task agent builds one change in its own git worktree. This file applies when the factory runs such agents in the Pi engine, a shared service, instead of in separate Pi processes. It is kept short because the actual role instructions arrive with the first turn's briefing.
+A task agent builds one change in its own git worktree. This file applies when the factory runs such agents in the Pi engine, a shared service, instead of in separate Pi processes. It has no prompt text: the thread gets the factory's composed system prompt, the same a Pi agent gets.
 
 Consumes:
 - Model and thinking level from the factory at each run
-- The coder or documenter prompt from `src/agents/prompts.ts`, delivered in the first turn's briefing with the repository's rules and the map
 
 Provides:
-- The built-in and factory tools a task agent has, among them writing files and a full shell
+- The built-in tools and the factory tools a task agent's thread is granted, among them writing files and a full shell
 
 Invariants:
 - It declares no answer format: a round ends with the agent's text
+- It grants no `scout`: a Pi coder has none
 
 Facts:
 - One file serves both coder and documenter, so a tool added here reaches both
-- A change to the coder's instructions belongs in the prompts module, not here
+- A change to the coder's instructions belongs in `src/agents/prompts.ts`, not here
 - The model named in the file is a placeholder the role file format requires, never the one used
 
 ## Directory

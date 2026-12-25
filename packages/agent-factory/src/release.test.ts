@@ -202,6 +202,39 @@ test("status names the current release and the commits waiting for a promotion",
   expect(answer).toContain("waiting: 1 commits");
 });
 
+/** A bun workspace: the factory depends on `queue`, which depends on `store`; `unrelated` stands beside them. */
+function factoryWorkspace(): string {
+  git(repo, "init", "-q", "-b", "main");
+  const manifest = (name: string, ...dependencies: string[]) =>
+    JSON.stringify({ name, version: "1.0.0", dependencies: Object.fromEntries(dependencies.map((dependency) => [dependency, "workspace:*"])) });
+  const files = {
+    ".gitignore": "node_modules\n",
+    "package.json": JSON.stringify({ name: "mono", private: true, workspaces: ["packages/*"] }),
+    "packages/agent-factory/package.json": manifest("agent-factory", "queue"),
+    "packages/queue/package.json": manifest("queue", "store"),
+    "packages/queue/index.ts": `export { stored as queued } from "store";\n`,
+    "packages/store/package.json": manifest("store"),
+    "packages/store/index.ts": `export const stored = "held";\n`,
+    "packages/unrelated/package.json": manifest("unrelated"),
+  };
+  commit(files);
+  execFileSync("bun", ["install"], { cwd: repo, stdio: "ignore" });
+  return commit({});
+}
+
+test("the release resolves the factory's workspace dependencies, and only commits in them wait besides its own", async () => {
+  const first = factoryWorkspace();
+  await publish(repo, first);
+  const script = `import { queued } from "queue"; console.log(queued);`;
+  expect(execFileSync("bun", ["-e", script], { cwd: join(releases(), "current"), encoding: "utf8" })).toBe("held\n");
+  commit({ "packages/unrelated/index.ts": "export {};\n" });
+  expect(await status(repo)).toContain("waiting: nothing");
+  commit({ "packages/queue/index.ts": `export const queued = "fixed";\n` });
+  expect(await status(repo)).toContain("waiting: 1 commits");
+  commit({ "packages/store/index.ts": `export const stored = "fixed";\n` });
+  expect(await status(repo)).toContain("waiting: 2 commits");
+});
+
 /** A factory that moved, scripts included, from the repo's root into `packages/agent-factory` of a bun workspace. */
 function moveIntoMonorepo(): string {
   mkdirSync(join(repo, "packages", "agent-factory"), { recursive: true });

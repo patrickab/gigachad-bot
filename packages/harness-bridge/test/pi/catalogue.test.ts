@@ -57,6 +57,11 @@ function turnHandledRecord(minute: number): Line {
   return { type, customType: "harness-bridge.turn-handled", data: { turn: "turn-key" }, ...rest };
 }
 
+function stepStopRecord(minute: number): Line {
+  const { type, ...rest } = entry("custom", minute, {});
+  return { type, customType: "harness-bridge.step-stop", data: {}, ...rest };
+}
+
 function lines(...records: Line[]): string {
   return records.map((record) => JSON.stringify(record) + "\n").join("");
 }
@@ -166,6 +171,14 @@ test("a turn whose message Pi handled without a run reads as ended", async () =>
   const listed = byId(await (await openCatalogue()).list());
 
   expect(listed.get("handled")?.lastTurn).toBe("ended");
+});
+
+test("a turn stopped after a step reads as ended without the aborted answer", async () => {
+  await writeSession("--work-stopped--/s.jsonl", lines(header("stopped"), user(1, "hi"), assistant(2, "toolUse"), stepStopRecord(3)));
+
+  const listed = byId(await (await openCatalogue()).list());
+
+  expect(listed.get("stopped")?.lastTurn).toBe("ended");
 });
 
 test("a blank latest session_info name clears the name: the title is the first user message's", async () => {

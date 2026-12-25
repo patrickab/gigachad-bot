@@ -6,7 +6,8 @@ On the desktop, chats and agent threads choose their model here; the phone has p
 
 Consumes:
 - The full model catalog, including the list of models the gateway does not offer and the user's saved provider tab order
-- The conversation bar's decision on whether its left controls must shrink; outside such a bar the label measures itself
+- The picker groups of that catalog from the shared model helpers, which decide tabs, order and availability
+- The conversation bar's decision on whether its left controls must shrink; outside such a bar the name stays expanded
 
 Provides:
 - Picking a catalog model also records it as the user's most recently used model
@@ -16,9 +17,9 @@ Invariants:
 - `models` must be the full catalog, because Manage models edits and saves it; narrowing the pick list goes through `pickModels` only
 
 Facts:
-- Pi models arrive as one provider row but are split into one tab per Pi login, taken from the first segment of the display name
 - A proprietary harness's own model ids are not catalog selectors, so picking one is not remembered as the last model
 - A settings view passed in by the caller replaces the provider admin entirely
+- A row of a Pi model drops the provider segment, the tab already names it
 
 ## Directory
 
@@ -28,9 +29,8 @@ Facts:
 
 - [`src/frontend/components/ui/PopoverSelector.tsx`](../../components/ui/PopoverSelector.tsx.md)
 - [`src/frontend/components/ui/Skeleton.tsx`](../../components/ui/Skeleton.tsx.md)
-- [`src/frontend/components/ui/TopBarFit.tsx`](../../components/ui/TopBarFit.tsx.md)
+- [`src/frontend/components/ui/top-bar/TopBarFit.tsx`](../../components/ui/top-bar/TopBarFit.tsx.md)
 - [`src/frontend/features/settings/LazySettings.ts`](LazySettings.ts.md)
-- [`src/frontend/features/settings/useCompactLabel.ts`](useCompactLabel.ts.md)
 - [`src/frontend/features/settings/useModelSettings.tsx`](useModelSettings.tsx.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/models.ts`](../../lib/models.ts.md)
@@ -46,12 +46,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HarnessChoice`](#interface-HarnessChoice) | interface | ×3 | ×10 | An agent thread's harness and the harnesses it may switch to. | `src/frontend/features/settings/ModelDropdown.tsx:17-21` |
-| [`ModelDropdown`](#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:80-130` |
+| [`HarnessChoice`](#interface-HarnessChoice) | interface | ×3 | ×10 | An agent thread's harness and the harnesses it may switch to. | `src/frontend/features/settings/ModelDropdown.tsx:18-22` |
+| [`ModelDropdown`](#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:54-101` |
 
 <a id="interface-HarnessChoice"></a>
 
-**`HarnessChoice`** · `src/frontend/features/settings/ModelDropdown.tsx:17-21` · interface · ×3 files · ×10 uses
+**`HarnessChoice`** · `src/frontend/features/settings/ModelDropdown.tsx:18-22` · interface · ×3 files · ×10 uses
 
 ```tsx
 export interface HarnessChoice
@@ -61,8 +61,8 @@ An agent thread's harness and the harnesses it may switch to.
 
 <a id="interface-ModelDropdown"></a>
 
-**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:80-130` · function · ×2 files · ×5 uses
+**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:54-101` · function · ×2 files · ×5 uses
 
 ```tsx
-export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", chatColumn, settingsView, harnessChoice }: ModelDropdownProps)
+export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", settingsView, harnessChoice }: ModelDropdownProps)
 ```

@@ -1,6 +1,7 @@
 // The Pi sessions shown in the workspace sidebar: each repository's Sessions folder with its rows, pins and deletes, plus the
-// checkout lookup, status dots and repository list the session picker, workspace picker and tab picker share.
-// - Rows are threads (`features/threads/threadSessions`), without the archived ones
+// status dots the session picker, inbox and tab picker share.
+// - Rows are threads (`features/threads/threadSessions`), without the archived ones; their checkouts follow
+//   `features/threads/sessionCheckouts`
 // - Deleting a thread also forgets its composer draft and chips, so they do not stay in `localStorage`
 "use client"
 
@@ -9,80 +10,20 @@ import { Bot, Pin, PinOff } from "lucide-react"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { itemOf, newPiItem, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
-import { forgetComposerDraft, piDraftKey } from "@/features/chat/composer/useComposerDraft"
+import { forgetComposerDraft } from "@/features/conversation/composer/useComposerDraft"
+import { piDraftKey } from "./composerInput"
+import { isSessionInside, piSessionRepository, piSessionWorktree, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import {
   sessionGroupMark, sessionStatusMark, useNowUntil, useSessionRows, useSessionStatuses, useThreadSessionStatus, type SessionStatusMark,
 } from "@/features/threads/threadSessions"
-import { useResourceOnMount } from "@/hooks/useResource"
 import {
-  createResource, deleteSessionRow, fetchPiRepositories, pinSessionRow, sessionForest,
-  type PiRepository, type SessionNode, type SessionRow, type SessionStatus,
+  deleteSessionRow, pinSessionRow, sessionForest, type PiRepository, type SessionNode, type SessionRow, type SessionStatus,
 } from "@/lib/client"
-import { PATH_COLLATOR, baseName, dirName, isInside, relativeIn, trimSlash } from "@/lib/paths"
+import { PATH_COLLATOR, isInside, trimSlash } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 
 /** Session rows a Sessions folder shows before "Show more". */
 const SESSION_LIMIT = 5
-const NO_REPOSITORIES: PiRepository[] = []
-
-const repositoriesResource = createResource<PiRepository[]>(() => fetchPiRepositories())
-
-/** The checkouts under `~/git` (`/api/pi/repos`), empty until read; `isSettled` once a read answered or failed. */
-export function usePiRepositoriesRead(): { repositories: PiRepository[]; isSettled: boolean } {
-  const { value, error } = useResourceOnMount(repositoriesResource)
-  return { repositories: value ?? NO_REPOSITORIES, isSettled: value !== undefined || error !== null }
-}
-
-/** The checkouts under `~/git`, empty until read. */
-export function usePiRepositories(): PiRepository[] {
-  return usePiRepositoriesRead().repositories
-}
-
-/** Where the backend puts the worktrees of the checkout at `repositoryPath`: `<git home>/worktrees/<repo>/<branch>`. */
-function worktreeHome(repositoryPath: string): string {
-  return `${dirName(trimSlash(repositoryPath))}/worktrees/${baseName(trimSlash(repositoryPath))}`
-}
-
-/** The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows `~/git/x`). */
-export function piSessionRepository(session: { cwd: string }, repositories: readonly PiRepository[]): PiRepository | undefined {
-  let best: PiRepository | undefined
-  let depth = -1
-  for (const repository of repositories) {
-    const home = isInside(session.cwd, repository.path) ? repository.path : isInside(session.cwd, worktreeHome(repository.path)) ? worktreeHome(repository.path) : null
-    if (home !== null && trimSlash(home).length > depth) [best, depth] = [repository, trimSlash(home).length]
-  }
-  return best
-}
-
-/** The factory's numbered worktrees (pi-slots, reading folders), which sessions take in turns: their name says nothing about a session. */
-const FACTORY_FOLDER_NAME = /^(slot|read)-\d+$/
-
-function worktreeName(cwd: string, repository: PiRepository | undefined): string | null {
-  if (!repository || !isInside(cwd, worktreeHome(repository.path))) return null
-  return relativeIn(worktreeHome(repository.path), cwd).split("/")[0] || null
-}
-
-/** Branch folder of a session that ran in a worktree of its own name, else null. */
-export function piSessionWorktree(session: { cwd: string }, repository: PiRepository | undefined): string | null {
-  const name = worktreeName(session.cwd, repository)
-  return name === null || FACTORY_FOLDER_NAME.test(name) ? null : name
-}
-
-/** The folder a session is shown under: the main checkout for one in a worktree, else its cwd. */
-export function piSessionFolder(session: { cwd: string }, repositories: readonly PiRepository[]): string {
-  const repository = piSessionRepository(session, repositories)
-  return repository && worktreeName(session.cwd, repository) !== null ? repository.path : session.cwd
-}
-
-/** Whether `row`, resolved to its checkout `repository`, belongs to `directory`: its checkout (else its cwd) lies inside it. */
-function belongsTo(row: SessionRow, repository: PiRepository | undefined, directory: string): boolean {
-  return isInside(trimSlash(repository?.path ?? row.cwd), directory)
-}
-
-/** Rows belonging to `directory`: those whose checkout (worktrees under their main checkout) lies inside it. */
-export function piSessionsInside(rows: readonly SessionRow[], directory: string, repositories: readonly PiRepository[]): SessionRow[] {
-  return rows.filter((row) => belongsTo(row, piSessionRepository(row, repositories), directory))
-}
 
 export interface PiWorkspaceGroup {
   path: string
@@ -206,7 +147,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
   }
 
   /** The "Sessions" folder of a directory row, from `directoryRows` or every row belonging to `directory`. */
-  const directoryCode = (directory: string, name: string, projectSlug: string | null, directoryRows: readonly SessionRow[] = rows.filter((row) => belongsTo(row, repositoryOf(row), directory))): FileTreeItem<string> => ({
+  const directoryCode = (directory: string, name: string, projectSlug: string | null, directoryRows: readonly SessionRow[] = rows.filter((row) => isSessionInside(row, repositoryOf(row), directory))): FileTreeItem<string> => ({
     id: `${directory}/:code`,
     label: "Sessions",
     icon: Bot,

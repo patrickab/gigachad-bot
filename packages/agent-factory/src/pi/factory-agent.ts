@@ -7,8 +7,8 @@
  * - Puts a host assignment's system prompt where `--append-system-prompt` puts it (pi's `addendum` section)
  * - Loads the factory extension of every role with the same `pi` (`registerVariants`): each tool name once, each
  *   module's handlers only for its roles; a role without an extension runs none, its factory tool calls are refused
- * - A tool only other roles' extensions registered stays hidden, also when the role's list names it: the list serves
- *   engine threads too (a coder's `scout`)
+ * - An unranged `read` is ranged from the file start (`rangedReadInput`), so output compaction leaves it whole
+ * - A tool only other roles' extensions registered stays hidden, also when the role's list names it
  * - Records every failed tool call of any role in the plan's failure log (`tool-failures.ts`)
  * - Records the run facts only the agent's Pi knows, keyed by its session (`run-facts.ts`): its model's prices once per
  *   session and model, and each prune, fold and compaction of its context. A change's size after is the context of the
@@ -19,8 +19,9 @@ import { obj } from "@earendil-works/pi-schema";
 import { AGENT_ROLES, AGENT_ROLE_ENV, type AgentRole, ROLES, type RoleRow, VISIBILITY_TOOL, visibleTools } from "../agents/agent-roles.ts";
 import { TASK_ID_VALUE } from "../task/launch.ts";
 import { readTask } from "../task/tasks.ts";
-import { recordToolFailures } from "../stats/tool-failures.ts";
+import { recordToolFailures } from "../agents/tool-failures.ts";
 import { recordRunFact } from "../base/run-facts.ts";
+import { rangedReadInput } from "../base/util.ts";
 import { agentValue, assignmentSystemPrompt } from "./agent-values.ts";
 import { toolError } from "./tool.ts";
 
@@ -182,11 +183,9 @@ export default async function (pi: ExtensionAPI) {
     if (!visible(role).includes(event.toolName)) {
       return { block: true, reason: `${event.toolName} is not a tool of the factory role ${role}` };
     }
-    // A range is the only read exemption of pi-rtk-optimizer's compaction; offset 1 is the file start.
-    const isUnrangedRead = event.toolName === "read" && event.input.offset === undefined && event.input.limit === undefined;
-    if (isUnrangedRead) event.input.offset = 1;
+    const ranged = rangedReadInput(event.toolName, event.input);
+    if (ranged !== null) Object.assign(event.input, ranged);
   });
-
 
   recordToolFailures(pi, async () => {
     const role = assignedRole();

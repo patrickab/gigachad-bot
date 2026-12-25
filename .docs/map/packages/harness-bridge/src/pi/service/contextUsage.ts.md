@@ -23,6 +23,7 @@ Facts:
 - The breakdown uses the stored definition, not the resolved launch one, which keeps no context file paths or skill names
 - A session started in a terminal has no stored setup: without a widget all its tokens count as conversation
 - The value at a Pi process's start counts as already announced, so no event is sent for it
+- Built-in tools the definition's `toolLimit` excludes are left out of the estimate
 
 ## Directory
 

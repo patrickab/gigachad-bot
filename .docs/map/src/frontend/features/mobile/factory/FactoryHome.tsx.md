@@ -17,7 +17,7 @@ The phone's factory channel (`/m/factory`) of one repository: what waits for the
 - [`src/frontend/features/mobile/factory/FactoryRows.tsx`](FactoryRows.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
-- [`src/frontend/features/pi/usePiSidebar.tsx`](../../pi/usePiSidebar.tsx.md)
+- [`src/frontend/features/threads/sessionCheckouts.ts`](../../threads/sessionCheckouts.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)

@@ -35,6 +35,7 @@ import { basename, dirname, join } from "node:path";
 import { Log, record, type Fold } from "memory-store";
 import type { DecisionAsk, Unknown, WaveDeclaration, WaveDependency } from "../answers.ts";
 import type { FactoryCard } from "../base/card.ts";
+import type { AgentWay } from "../base/engine.ts";
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
 import { currentFactoryRoot, factoryHome, WAVE_RUNNER_ENTRY, waveLockPath, wavesDir } from "../base/settings.ts";
 import { lockFile, lockHeld, lockRunner, withLock } from "../base/lock.ts";
@@ -210,8 +211,9 @@ const WAVE_FOLD: Fold<WaveState> = {
  * - `scope`: `open` the index's open waves, `recent` (default) those and the final ones last written within `RECENT_WAVES_MS`,
  *   `all` every wave linked from `wavesDir()`
  * - `plan`, `ids`: those waves whatever `scope` says; `repo`, `tag` (and `plan`, `ids` when both are given) narrow
+ * - `skipIds`: waves not read at all
  */
-export type WaveFilter = { repo?: string; plan?: string; ids?: string[]; tag?: string; scope?: "open" | "recent" | "all" };
+export type WaveFilter = { repo?: string; plan?: string; ids?: string[]; tag?: string; scope?: "open" | "recent" | "all"; skipIds?: ReadonlySet<string> };
 
 type WaveLog = Log<Record<string, never>, WaveState>;
 
@@ -321,6 +323,17 @@ export async function readWave(id: string): Promise<WaveFile> {
   return waveFileOf(await keptState(log, id), log);
 }
 
+/** The way the wave declared (`pi` for one declared without it); null for no wave and for one that does not exist. */
+export async function declaredWay(waveId: string | null): Promise<AgentWay | null> {
+  if (waveId === null) return null;
+  try {
+    return (await readWave(waveId)).declaration.way ?? "pi";
+  } catch (error) {
+    if (error instanceof FactoryError && error.code === "not_found") return null;
+    throw error;
+  }
+}
+
 /** The log of an existing wave; `not_found` for a missing one or a dangling link. */
 async function linkedLog(id: string): Promise<WaveLog> {
   if (!isWaveId(id)) throw new FactoryError("not_found", `${id} is not a wave id`);
@@ -350,7 +363,8 @@ export async function listReadableWaves(filter: WaveFilter = {}): Promise<{ wave
 }
 
 async function readChosenWaves(filter: WaveFilter): Promise<{ waves: WaveFile[]; unreadable: UnreadableWave[] }> {
-  const { read, unreadable } = await readLinked(await chosenWaveIds(filter), readWave);
+  const ids = (await chosenWaveIds(filter)).filter((id) => !filter.skipIds?.has(id));
+  const { read, unreadable } = await readLinked(ids, readWave);
   const isWanted = ({ declaration }: WaveFile): boolean =>
     (filter.repo === undefined || declaration.repo === filter.repo) &&
     (filter.tag === undefined || tagInGroup(declaration.tag, filter.tag)) &&

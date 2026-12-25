@@ -1,20 +1,24 @@
 # `scripts/sync-factory-answers.sh`
 
-Copies the installed agent factory's answer types and action schemas into the frontend.
-Entry: Command `scripts/sync-factory-answers.sh`
+Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them.
 
-The frontend talks to the agent factory and needs its types at build time, but a build must not depend on what is installed on the machine. The copies are therefore committed and refreshed by hand with this script.
+The frontend needs the agent factory's types and shared texts at build time without depending on the factory package, so the copies are committed. They are written from `packages/agent-factory` of the same checkout, and the `openapi` step of `factory/gates.sh` fails while one is stale.
 
 Consumes:
-- An installed factory release: `FACTORY_RELEASE`, else `factory/releases/current` in Pi's agent folder (PI_CODING_AGENT_DIR, default ~/.pi/agent)
+- `packages/agent-factory/src`: the published `.ts` files and the output of `cli.ts actions --json`
+- Bun and the root node_modules
 
 Provides:
-- `answers.ts`, `answer-samples.ts` and `actions.json` in `src/frontend/lib/factory-answers/`
+- `answers.ts`, `answer-samples.ts`, `detail-text.ts`, `actions.json` and `action-names.ts` (the `FactoryActionName` union) in `src/frontend/lib/factory-answers/`
+- `--check`: writes nothing in the checkout, exits 1 and names each stale copy with the command that repairs it
+
+Invariants:
+- A copy depends on the checkout alone: no installed release, commit hash or factory state goes into it
 
 Facts:
-- Nothing checks the copies against the installed release: rerun after a promotion that changed an answer or an action's parameters
-- It copies from the installed release, not from `packages/agent-factory`, so unpromoted changes are not picked up
-- The commit in the generated header comes from the release's real path; a path without a 40-digit commit ends the script
+- A new published `.ts` file is one entry in `answer_files`
+- The action names are taken from the keys of actions.json, so the actions output must be one JSON document
+- Editing the script while it runs breaks that run: bash reads it as it goes
 
 ## Directory
 

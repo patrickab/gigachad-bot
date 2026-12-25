@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Engine, HarnessId, ModelId, SessionId } from "harness-bridge";
@@ -14,7 +14,7 @@ import { stopService } from "../../../harness-bridge/src/pi/client.ts";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry } from "../../../harness-bridge/test/support/mcpClient.ts";
 import { connectEngine } from "../base/engine.ts";
 import { lockHeld } from "../base/lock.ts";
-import { agentConfigPath } from "../base/settings.ts";
+import { agentConfigPath, ownFactoryRoot, releasesDir } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";
 import { fakePiEngine, TASK_ENTRY, until, writeSession, type FakePiEngine } from "../task/core-test-kit.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -22,6 +22,7 @@ import { bindGrant, deliveryRecordPath, issueGrant, recordDelivery, revokeSessio
 
 const ENGINE_START_TIMEOUT_MS = 60_000;
 const WAKE_TIMEOUT_MS = 60_000;
+const RELEASE_TEST_TIMEOUT_MS = 90_000;
 const EMPTY_AGENT = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 let pi: FakePiEngine;
@@ -51,6 +52,24 @@ async function stopToolServer(): Promise<void> {
   const { lock } = toolServerPaths();
   const pid = Number((await readFile(lock, "utf8").catch(() => "")).split(" ")[0]);
   await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
+}
+
+const serverPid = async () => (await readFile(toolServerPaths().lock, "utf8")).split(" ")[0]!;
+const serverCommandLine = async () => (await readFile(`/proc/${await serverPid()}/cmdline`, "utf8")).split("\0");
+
+/** A second release of the factory: a copy of this package. */
+async function otherRelease(): Promise<string> {
+  const release = join(root, "other-release");
+  await cp(ownFactoryRoot, release, { recursive: true });
+  await symlink(join(ownFactoryRoot, "..", "..", "node_modules"), join(release, "node_modules"));
+  return release;
+}
+
+const currentLink = () => join(releasesDir(), "current");
+
+async function makeCurrent(release: string): Promise<void> {
+  await mkdir(releasesDir(), { recursive: true });
+  await symlink(release, currentLink());
 }
 
 /** A blocked task whose origin is `origin`: a notice its supervisor is woken with. `digits`: the 8 its id starts with. */
@@ -94,19 +113,24 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const PRINT_VALUE_AND_CWD = { command: 'printf "%s %s" "$FACTORY_SCOUT_ID" "$PWD"' };
+/** Prints the workspace the call runs in and the `GIT_DIR` it got. */
+const PRINT_CWD_AND_VALUE = { args: ["rev-parse", "--show-toplevel", "--git-dir"] };
+const echo = (word: string) => ({ args: ["rev-parse", "--sq-quote", word] });
 
 test("a bound grant lists its tools and runs them with the thread record's values, also after a restart", async () => {
-  await writeThreadRecord("session-scout", { role: "scout", values: { FACTORY_SCOUT_ID: "scout-7" } });
-  const entry = await boundEntry("scout", ["bash", "git"], "session-scout");
+  const gitDir = join(root, "values-repo", ".git");
+  await Bun.spawn(["git", "init", "--quiet", join(gitDir, "..")]).exited;
+  await writeThreadRecord("session-scout", { role: "scout", values: { GIT_DIR: gitDir } });
+  const entry = await boundEntry("scout", ["git", "map_read"], "session-scout");
+  const printed = { text: `${workspace}\n${gitDir}\n`, isError: false };
 
   const listed = await listMcpTools(entry);
-  expect(listed.map((tool) => tool.name).sort()).toEqual(["bash", "git"]);
-  expect(await callMcpTool(entry, "bash", PRINT_VALUE_AND_CWD)).toEqual({ text: `scout-7 ${workspace}`, isError: false });
+  expect(listed.map((tool) => tool.name).sort()).toEqual(["git", "map_read"]);
+  expect(await callMcpTool(entry, "git", PRINT_CWD_AND_VALUE)).toEqual(printed);
 
   await stopToolServer();
   await toolServerFor({ role: "scout", tools: [] });
-  expect(await callMcpTool(entry, "bash", PRINT_VALUE_AND_CWD)).toEqual({ text: `scout-7 ${workspace}`, isError: false });
+  expect(await callMcpTool(entry, "git", PRINT_CWD_AND_VALUE)).toEqual(printed);
 });
 
 test(
@@ -163,13 +187,94 @@ test(
   2 * WAKE_TIMEOUT_MS + 30_000,
 );
 
+test(
+  "a server of another release is replaced on the next use by the current one, losing no running call, bound token or issued grant",
+  async () => {
+    await stopToolServer();
+    const release = await otherRelease();
+    await makeCurrent(release);
+    await writeThreadRecord("session-kept", { role: "scout", values: {} });
+    const entry = await boundEntry("scout", ["git"], "session-kept");
+    const outdatedPid = await serverPid();
+    expect(await serverCommandLine()).toContain(join(release, "src/agents/tool-server-runner.ts"));
+
+    // The running call: a launching release of its own, whose agent-call answers once the test lets it.
+    const launchRoot = join(root, "waiting-release");
+    const started = join(root, "call-started");
+    const finish = join(root, "call-finish");
+    await mkdir(join(launchRoot, "src"), { recursive: true });
+    await writeFile(
+      join(launchRoot, "src", "agent-call.ts"),
+      `import { existsSync, writeFileSync } from "node:fs";
+writeFileSync("${started}", "");
+while (!existsSync("${finish}")) await Bun.sleep(50);
+console.log(JSON.stringify({ text: "done", isError: false }));`,
+    );
+    await writeThreadRecord("session-waiting", { role: "scout", values: {}, factoryRoot: launchRoot });
+    const waitingEntry = await boundEntry("scout", ["git"], "session-waiting");
+    const running = callMcpTool(waitingEntry, "git", {});
+    await until(async () => existsSync(started), WAKE_TIMEOUT_MS);
+    const issued = await issueGrant({ role: "scout", tools: ["git"] });
+    await rm(currentLink());
+    await makeCurrent(ownFactoryRoot);
+    const nextUse = revokeSession("session-nobody");
+    // The retiring server waits for the grant: give it the time to be retiring when the bind arrives.
+    await Bun.sleep(500);
+    await bindGrant(issued.grant, "session-kept");
+    await nextUse;
+
+    expect(await serverPid()).not.toBe(outdatedPid);
+    expect(await serverCommandLine()).toContain(join(ownFactoryRoot, "src/agents/tool-server-runner.ts"));
+    const justIssued = issued.mcpServer as McpHttpEntry;
+    await initializeMcp(justIssued);
+    for (const kept of [entry, justIssued]) {
+      expect(await callMcpTool(kept, "git", echo("kept"))).toEqual({ text: " 'kept'\n", isError: false });
+    }
+    await writeFile(finish, "");
+    expect(await running).toEqual({ text: "done", isError: false });
+    await rm(currentLink());
+  },
+  RELEASE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a client of an older release does not replace a newer server",
+  async () => {
+    await stopToolServer();
+    await makeCurrent(join(root, "other-release"));
+    await revokeSession("session-nobody");
+    const newerPid = await serverPid();
+    expect(await serverCommandLine()).toContain(join(root, "other-release", "src/agents/tool-server-runner.ts"));
+
+    // This process is not of the current release, which the server is.
+    await revokeSession("session-nobody");
+    expect(await serverPid()).toBe(newerPid);
+    await rm(currentLink());
+    await stopToolServer();
+  },
+  RELEASE_TEST_TIMEOUT_MS,
+);
+
+test("a thread record's factoryRoot decides whose agent-call runs; a root that is gone falls back to the server's", async () => {
+  const launchRoot = join(root, "launch-release");
+  await mkdir(join(launchRoot, "src"), { recursive: true });
+  await writeFile(join(launchRoot, "src", "agent-call.ts"), `console.log(JSON.stringify({ text: "launch release", isError: false }));`);
+  await writeThreadRecord("session-launched", { role: "scout", values: {}, factoryRoot: launchRoot });
+  const entry = await boundEntry("scout", ["git"], "session-launched");
+
+  expect(await callMcpTool(entry, "git", echo("own"))).toEqual({ text: "launch release", isError: false });
+  await rm(launchRoot, { recursive: true });
+  expect(await callMcpTool(entry, "git", echo("own"))).toEqual({ text: " 'own'\n", isError: false });
+});
+
 test.each([
-  ["a session without a thread record", "session-unrecorded", "bash"],
+  ["a session without a thread record", "session-unrecorded", "map_read"],
   ["a tool outside the record's role", "session-architect", "git"],
 ])("%s answers isError", async (_case, session, tool) => {
   await writeThreadRecord("session-architect", { role: "architect", values: {} });
   const entry = await boundEntry("architect", [tool], session);
-  const input = tool === "git" ? { args: ["status"] } : PRINT_VALUE_AND_CWD;
+  // The git call's arguments; map_read takes none.
+  const input: Parameters<typeof callMcpTool>[2] = tool === "git" ? { args: ["status"] } : {};
   expect((await callMcpTool(entry, tool, input)).isError).toBe(true);
 });
 

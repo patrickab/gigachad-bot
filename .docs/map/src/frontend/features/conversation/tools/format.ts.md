@@ -32,17 +32,14 @@ Facts:
 - [`src/frontend/features/conversation/tools/DiffView.tsx`](DiffView.tsx.md)
 - [`src/frontend/features/conversation/tools/RowFigures.tsx`](RowFigures.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
-- [`src/frontend/features/factory/ReviewStep.tsx`](../../factory/ReviewStep.tsx.md)
-- [`src/frontend/features/factory/TaskTimeline.tsx`](../../factory/TaskTimeline.tsx.md)
-- [`src/frontend/features/factory/WaveOutcome.tsx`](../../factory/WaveOutcome.tsx.md)
-- [`src/frontend/features/pi/subagents.ts`](../../pi/subagents.ts.md)
+- [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](ToolRowFrame.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatDuration`](#interface-formatDuration) | function | ×5 | ×6 | Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`). | `src/frontend/features/conversation/tools/format.ts:168-175` |
-| [`ToolCategory`](#interface-ToolCategory) | type | ×1 | ×1 |  | `src/frontend/features/conversation/tools/format.ts:5` |
+| [`ToolCategory`](#interface-ToolCategory) | type | ×2 | ×2 |  | `src/frontend/features/conversation/tools/format.ts:5` |
+| [`formatDuration`](#interface-formatDuration) | function | ×1 | ×2 | Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`). | `src/frontend/features/conversation/tools/format.ts:168-175` |
 | [`formatTokenEstimate`](#interface-formatTokenEstimate) | function | ×1 | ×1 | Rough size of a text in the model's context (`~850`, `~1.2k`), empty for no text. Harnesses report no count per call. | `src/frontend/features/conversation/tools/format.ts:180-185` |
 | [`formatToolCommand`](#interface-formatToolCommand) | function | ×1 | ×1 | The `$ …` line of the expanded row. | `src/frontend/features/conversation/tools/format.ts:128-138` |
 | [`getTodoSummary`](#interface-getTodoSummary) | function | ×1 | ×1 | Human summary of a todo tool call (`op` plus task), null when the arguments carry no `op`. | `src/frontend/features/conversation/tools/format.ts:61-87` |
@@ -59,23 +56,23 @@ Facts:
 | [`TodoSummary`](#interface-TodoSummary) | interface | ×0 | ×0 |  | `src/frontend/features/conversation/tools/format.ts:7` |
 | [`toolBaseName`](#interface-toolBaseName) | function | ×0 | ×0 | The tool's own name: an MCP tool's (`mcp__&lt;server>__&lt;tool>`) without its server. | `src/frontend/features/conversation/tools/format.ts:12-14` |
 
+<a id="interface-ToolCategory"></a>
+
+**`ToolCategory`** · `src/frontend/features/conversation/tools/format.ts:5` · type · ×2 files · ×2 uses
+
+```ts
+export type ToolCategory
+```
+
 <a id="interface-formatDuration"></a>
 
-**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:168-175` · function · ×5 files · ×6 uses
+**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:168-175` · function · ×1 files · ×2 uses
 
 ```ts
 export function formatDuration(durationMs: number): string
 ```
 
 Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`).
-
-<a id="interface-ToolCategory"></a>
-
-**`ToolCategory`** · `src/frontend/features/conversation/tools/format.ts:5` · type · ×1 files · ×1 uses
-
-```ts
-export type ToolCategory
-```
 
 <a id="interface-formatTokenEstimate"></a>
 

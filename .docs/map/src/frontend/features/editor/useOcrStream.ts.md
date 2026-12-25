@@ -4,7 +4,7 @@ Streams the LaTeX a model reads from an image into editable text.
 
 Consumes:
 - The backend's OCR stream with token, done and error events
-- The update pacing of the assistant chats, so the text appears at their pace
+- The update pacing of the chat turn module, so the text appears at the pace of the side assistants
 
 Provides:
 - The text so far, a setter for corrections and whether the stream still runs
@@ -28,9 +28,9 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/content/AssistantChat.tsx`](../../components/content/AssistantChat.tsx.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/answerSegments.ts`](../../lib/answerSegments.ts.md)
+- [`src/frontend/lib/chatTurn.ts`](../../lib/chatTurn.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 

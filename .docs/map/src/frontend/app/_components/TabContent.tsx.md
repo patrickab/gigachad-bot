@@ -2,10 +2,10 @@
 
 The content of one tab: its chat and the item it shows, with the file panel, file pickers and save dialog.
 
-The tab manager renders it for each tab, from the first time the tab is in front or previewed. It runs the tab's chat, passes it to the workspace surface, which decides what is visible, and lays opened files over it. In an empty chat a user with host access can pick a folder; the first message then starts an agent session there instead of a chat turn.
+The tab manager renders it for each tab, from the first time the tab is in front or previewed. It runs the tab's chat and passes it to the workspace surface, which decides what is visible. In an empty chat a user with host access can pick a folder; the first message then starts an agent session there instead of a chat turn.
 
 Consumes:
-- The tab's chat state and actions from `useTabChat.ts`
+- The chat's finished props from `useTabChat.ts`, plus the values only the tab uses: pickers, turns, save dialog
 - The tab context and the shell's open callbacks
 - The harness (the agent program a session runs on) picked for a new session
 
@@ -19,7 +19,6 @@ Invariants:
 - While a reply streams into a tab that is neither in front nor previewed, the chat keeps the messages it had; the reply's end and showing the tab bring the current ones
 - The tab's root stays unclipped, because a surface under the sidebar reaches left of it; the app's frame clips
 - The surface's parent is the main area and the main area's parent is the tab's root: `WorkspaceSurface.tsx` measures both to run a canvas under the sidebars
-- The overlay of a picked file stays mounted while the file is open, also in a hidden tab: unmounting the editor drops its unsaved text. Whatever it mounts gates its window and document listeners on the tab in front
 
 State:
 - The picked folder, the launch waiting for the Pi tab and the notice of a refused first message, in component state
@@ -30,7 +29,6 @@ Facts:
 - In an empty chat a harness other than Pi needs a folder: sending without one is refused with a notice
 - The memo sits on a wrapper without hooks; the React reason its comment refers to is a fault of React 19.2 (see `AppSidebar.tsx`), the app runs React 19.3.1
 - Importing Pi's memory row here is a side effect that registers it for chats, so the chat feature need not import Pi
-- A document opened over the surface gets its own top bar slots, so its tools do not land in the bar of the surface below
 
 ## Directory
 
@@ -43,24 +41,21 @@ Facts:
 - [`src/frontend/components/ui/ContentArea.tsx`](../../components/ui/ContentArea.tsx.md)
 - [`src/frontend/components/ui/ErrorBoundary.tsx`](../../components/ui/ErrorBoundary.tsx.md)
 - [`src/frontend/components/ui/SaveAsModal.tsx`](../../components/ui/SaveAsModal.tsx.md)
-- [`src/frontend/components/ui/TopBarFit.tsx`](../../components/ui/TopBarFit.tsx.md)
+- [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/ChatContainer.tsx`](../../features/chat/ChatContainer.tsx.md)
 - [`src/frontend/features/chat/chatStore.ts`](../../features/chat/chatStore.ts.md)
-- [`src/frontend/features/chat/composer/useComposerDraft.ts`](../../features/chat/composer/useComposerDraft.ts.md)
+- [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../../features/conversation/composer/useComposerDraft.ts.md)
 - [`src/frontend/features/editor/DocumentPicker.tsx`](../../features/editor/DocumentPicker.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/FileViewer.tsx`](../../features/editor/FileViewer.tsx.md)
-- [`src/frontend/features/editor/LazyDocumentEditor.ts`](../../features/editor/LazyDocumentEditor.ts.md)
-- [`src/frontend/features/editor/RawFileView.tsx`](../../features/editor/RawFileView.tsx.md)
-- [`src/frontend/features/editor/canvas/useCanvasView.ts`](../../features/editor/canvas/useCanvasView.ts.md)
-- [`src/frontend/features/navigation/TopBarSlots.tsx`](../../features/navigation/TopBarSlots.tsx.md)
 - [`src/frontend/features/pi/HostPicker.tsx`](../../features/pi/HostPicker.tsx.md)
 - [`src/frontend/features/pi/MemoryTool.tsx`](../../features/pi/MemoryTool.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../../features/pi/PiWorkspacePicker.tsx.md)
+- [`src/frontend/features/pi/composerInput.ts`](../../features/pi/composerInput.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
@@ -74,12 +69,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts. Memoized on this… | `src/frontend/app/_components/TabContent.tsx:52-54` |
-| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. | `src/frontend/app/_components/TabContent.tsx:61-67` |
+| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts. Memoized on this… | `src/frontend/app/_components/TabContent.tsx:48-50` |
+| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. | `src/frontend/app/_components/TabContent.tsx:57-63` |
 
 <a id="interface-TabContent"></a>
 
-**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:52-54` · constant · ×1 files · ×1 uses
+**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:48-50` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const TabContent
@@ -90,7 +85,7 @@ Memoized on this hook-free wrapper (see `AppSidebar`), so a tab switch or a hist
 
 <a id="interface-TabChat"></a>
 
-**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:61-67` · function · ×0 files · ×0 uses
+**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:57-63` · function · ×0 files · ×0 uses
 
 ```tsx
 export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatContainerProps, "messages" | "isStreaming" | "onCancel">)

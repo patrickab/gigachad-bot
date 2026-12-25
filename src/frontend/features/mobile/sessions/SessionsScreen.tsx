@@ -14,7 +14,7 @@ import { Fragment, useEffect, useState } from "react"
 import { Bot, MessageCircle, MoreVertical, Search } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { usePiRepositoriesRead } from "@/features/pi/usePiSidebar"
+import { usePiRepositoriesRead } from "@/features/threads/sessionCheckouts"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
@@ -126,7 +126,7 @@ export function SessionsScreen() {
   const search = useDebouncedSearch(query.trim(), searchSessions)
 
   const isSearching = query.trim() !== ""
-  const listed = sessionEntries(rows.filter((row) => !row.thread.archived), chats ?? [])
+  const listed = sessionEntries(rows.filter((row) => !row.thread.archived), chats ?? [], repositories)
   // Newest session first, as the list
   const projects = new Map(listed.flatMap((entry) => entryProject(entry, repositories) ?? []).map((choice) => [choice.value, choice]))
   const choices = [ALL_PROJECTS, ...projects.values()]
@@ -137,7 +137,7 @@ export function SessionsScreen() {
     lastProject = choices.find((choice) => choice.value === value) ?? ALL_PROJECTS
     setPicked(lastProject)
   }
-  const found = isSearching ? matchedEntries(rows, query.trim(), search.hits ?? []) : listed
+  const found = isSearching ? matchedEntries(rows, query.trim(), search.hits ?? [], repositories) : listed
   const isNarrowed = filter !== "all" || project !== ALL_PROJECTS
   const entries = found.filter((entry) => (filter === "all" || entry.kind === filter)
     && (project === ALL_PROJECTS || entryProject(entry, repositories)?.value === project.value))

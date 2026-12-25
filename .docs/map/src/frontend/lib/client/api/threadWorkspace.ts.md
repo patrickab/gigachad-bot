@@ -22,7 +22,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)
-- [`src/frontend/lib/domain/factory.ts`](../../domain/factory.ts.md)
+- [`src/frontend/lib/domain/files.ts`](../../domain/files.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md)
 
 ## Imported by
@@ -47,7 +47,7 @@ Facts:
 **`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:44-46` · function · ×2 files · ×2 uses
 
 ```ts
-export function readThreadWorkspaceDiff(threadId: ThreadId): Promise<FactoryTaskDiff>
+export function readThreadWorkspaceDiff(threadId: ThreadId): Promise<BranchChanges>
 ```
 
 The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory task's diff.

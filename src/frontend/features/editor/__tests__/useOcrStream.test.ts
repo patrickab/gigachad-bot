@@ -6,8 +6,6 @@ import { useOcrStream } from "../useOcrStream"
 
 const PAST_THE_INTERVAL_MS = 1000
 
-// Not shown here, and most of what this file would import
-vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 const { createOCRStream } = vi.hoisted(() => ({ createOCRStream: vi.fn() }))
 vi.mock("@/lib/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/client")>()), createOCRStream }))
 

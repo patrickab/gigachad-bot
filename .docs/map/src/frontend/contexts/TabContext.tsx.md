@@ -55,20 +55,21 @@ Facts:
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](tabWorkingDirectory.ts.md)
 - [`src/frontend/features/chat/ChatPicker.tsx`](../features/chat/ChatPicker.tsx.md)
-- [`src/frontend/features/chat/EnabledToolsContext.tsx`](../features/chat/EnabledToolsContext.tsx.md)
-- [`src/frontend/features/chat/useAttachmentLabel.ts`](../features/chat/useAttachmentLabel.ts.md)
 - [`src/frontend/features/chat/useChatPersistence.ts`](../features/chat/useChatPersistence.ts.md)
+- [`src/frontend/features/chat/useEnabledTools.ts`](../features/chat/useEnabledTools.ts.md)
 - [`src/frontend/features/chat/useFilePicker.ts`](../features/chat/useFilePicker.ts.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
+- [`src/frontend/features/conversation/useAttachmentLabel.ts`](../features/conversation/useAttachmentLabel.ts.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/architecture/useNodeClipboard.ts`](../features/editor/architecture/useNodeClipboard.ts.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../features/editor/canvas/CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasWorkspace.tsx`](../features/editor/canvas/CanvasWorkspace.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
-- [`src/frontend/features/editor/canvas/useCanvasView.ts`](../features/editor/canvas/useCanvasView.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](../features/editor/diff/useRootDiff.ts.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
+- [`src/frontend/features/factory-panel/DecidedForYou.tsx`](../features/factory-panel/DecidedForYou.tsx.md)
+- [`src/frontend/features/factory-panel/FactoryRelease.tsx`](../features/factory-panel/FactoryRelease.tsx.md)
 - [`src/frontend/features/factory/FactorySurface.tsx`](../features/factory/FactorySurface.tsx.md)
 - [`src/frontend/features/factory/items.ts`](../features/factory/items.ts.md)
 - [`src/frontend/features/factory/useTaskSession.ts`](../features/factory/useTaskSession.ts.md)
@@ -82,8 +83,6 @@ Facts:
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../features/navigation/useCodeMounts.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](../features/navigation/workspaceTree.ts.md)
-- [`src/frontend/features/pi/DecidedForYou.tsx`](../features/pi/DecidedForYou.tsx.md)
-- [`src/frontend/features/pi/FactoryRelease.tsx`](../features/pi/FactoryRelease.tsx.md)
 - [`src/frontend/features/pi/LegacySessionTab.tsx`](../features/pi/LegacySessionTab.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../features/pi/PiTab.tsx.md)
@@ -106,10 +105,10 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`useTabActive`](#interface-useTabActive) | function | ×22 | ×23 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:162-164` |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×21 | ×34 |  | `src/frontend/contexts/TabContext.tsx:20-35` |
-| [`useTab`](#interface-useTab) | function | ×14 | ×14 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:155-159` |
-| [`shownItem`](#interface-shownItem) | function | ×6 | ×9 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:87-89` |
+| [`useTab`](#interface-useTab) | function | ×13 | ×14 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:155-159` |
 | [`threadItem`](#interface-threadItem) | function | ×6 | ×6 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:63-65` |
 | [`Tab`](#interface-Tab) | interface | ×5 | ×51 |  | `src/frontend/contexts/TabContext.tsx:72-84` |
+| [`shownItem`](#interface-shownItem) | function | ×5 | ×8 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:87-89` |
 | [`piThreadOf`](#interface-piThreadOf) | function | ×4 | ×9 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:109-111` |
 | [`useMarkTabActivity`](#interface-useMarkTabActivity) | function | ×4 | ×4 | Marks the enclosing tab as worked in, for the tab picker's order. | `src/frontend/contexts/TabContext.tsx:180-184` |
 | [`useTabId`](#interface-useTabId) | function | ×4 | ×5 | Id of the enclosing tab, for the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:167-169` |
@@ -150,23 +149,13 @@ export interface WorkspaceItem
 
 <a id="interface-useTab"></a>
 
-**`useTab`** · `src/frontend/contexts/TabContext.tsx:155-159` · function · ×14 files · ×14 uses
+**`useTab`** · `src/frontend/contexts/TabContext.tsx:155-159` · function · ×13 files · ×14 uses
 
 ```tsx
 export function useTab(): TabContextValue
 ```
 
 The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`.
-
-<a id="interface-shownItem"></a>
-
-**`shownItem`** · `src/frontend/contexts/TabContext.tsx:87-89` · function · ×6 files · ×9 uses
-
-```tsx
-export function shownItem(tab: Tab): WorkspaceItem | null
-```
-
-The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat).
 
 <a id="interface-threadItem"></a>
 
@@ -185,6 +174,16 @@ The Pi tab item that shows the existing thread `summary`, in its folder.
 ```tsx
 export interface Tab
 ```
+
+<a id="interface-shownItem"></a>
+
+**`shownItem`** · `src/frontend/contexts/TabContext.tsx:87-89` · function · ×5 files · ×8 uses
+
+```tsx
+export function shownItem(tab: Tab): WorkspaceItem | null
+```
+
+The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat).
 
 <a id="interface-piThreadOf"></a>
 

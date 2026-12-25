@@ -180,6 +180,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
         projectSlug: parseHistoryFile(historyFile).slug,
         ...(tab.historyFile !== historyFile ? {
           historyFile, chatId: crypto.randomUUID(), title: null, workspaceItem: null, itemHidden: false,
+          config: { ...tab.config, tools: null },
         } : { itemHidden: true }),
       }))
     },

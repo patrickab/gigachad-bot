@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { FilePanelProvider, FilePanelSlot, useOpenFile } from "../FilePanel"
-import { TopBarSlot, TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
+import { TopBarSlot, TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
 import { NotebookDocument } from "@/features/notebook/NotebookDocument"
 import { createNotebookTextStore } from "@/features/notebook/notebookTextStore"
 

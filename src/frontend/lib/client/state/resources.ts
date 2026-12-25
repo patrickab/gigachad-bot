@@ -189,7 +189,7 @@ function withoutRemoved(documents: ProjectDocument[], path: string): ProjectDocu
  * Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
  *
  * - A chat created, moved or deleted on any device reads the chat histories again, not the save of a listed one
- * - A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again
+ * - A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again, and the projects, whose folder can be a mount
  * - A change to the project catalog, on any device, reads the projects again
  * - A change to a project's file list, on any device, reads that project's documents and all documents again
  * - A deleted project lists nothing, all documents read again
@@ -208,6 +208,7 @@ export function watchDocumentLists(): () => void {
       if (event.resource_kind === "vault_root") {
         revalidateMounts()
         fileRootsEnabledResource.invalidate()
+        projectsResource.invalidate()
       }
       if (event.resource_kind !== "document") return
       const key = event.resource_key

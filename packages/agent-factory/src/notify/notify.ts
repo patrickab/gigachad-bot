@@ -15,7 +15,8 @@
 import { onlyAdds, type ContractChange } from "../wave/contracts.ts";
 import { blockedTasksCard, contractCard, failureExcerpt, lineNotice, notice, taskCard, taskNoticeCard, unreachableTasks, waveNoticeCard } from "../views/cards.ts";
 import { card, type FactoryCard } from "../base/card.ts";
-import { needsAttention, type TaskView } from "../task/task-views.ts";
+import { needsAttention } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { waveNeedsAttention } from "../wave/wave-views.ts";
 import { planNameOf } from "../wave/wave-store.ts";
 import { isFinal } from "../task/state.ts";

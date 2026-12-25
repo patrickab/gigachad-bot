@@ -27,10 +27,10 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/agents/session-figures.ts`](../agents/session-figures.ts.md)
+- [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](insights.ts.md)
-- [`packages/agent-factory/src/stats/tool-failures.ts`](tool-failures.ts.md)
 
 ## Imported by
 

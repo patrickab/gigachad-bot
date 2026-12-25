@@ -45,6 +45,9 @@ export type WorktreeList = Schemas["WorktreeListResponse"]
 
 export type DiffStatus = Schemas["DiffFile"]["status"]
 
+/** A branch's changes against where it branched off its target (a factory task's, a thread workspace's). */
+export type BranchChanges = Schemas["TaskDiff"]
+
 /** A changed file; its counts are null without a text diff (the backend always sends them, the schema marks them optional). */
 type ChangedFile = Schemas["DiffFile"] & { added: number | null; removed: number | null }
 

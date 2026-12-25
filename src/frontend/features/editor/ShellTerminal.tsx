@@ -10,6 +10,7 @@ import { useHostAccess } from "@/contexts/SettingsContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { tabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { terminalSessionUrl } from "@/lib/client"
+import { copyText } from "@/lib/copyText"
 import { platform } from "@/lib/platform"
 import { retryImport } from "@/lib/retryImport"
 import { isEditableTarget } from "@/lib/utils"
@@ -29,25 +30,6 @@ const DOUBLE_ESCAPE_MS = 400
 
 /** Processed output is reported in steps of this size, well below the backend's limit of 1 MB on its way. */
 const PROCESSED_REPORT_BYTES = 128 * 1024
-
-// navigator.clipboard exists only on https or localhost; plain http over the tailnet needs the textarea fallback
-function copyText(text: string) {
-  if (window.isSecureContext && navigator.clipboard) { void navigator.clipboard.writeText(text).catch(() => copyViaTextarea(text)); return }
-  copyViaTextarea(text)
-}
-
-function copyViaTextarea(text: string) {
-  const active = window.document.activeElement as HTMLElement | null
-  const area = window.document.createElement("textarea")
-  area.value = text
-  area.style.position = "fixed"
-  area.style.opacity = "0"
-  window.document.body.appendChild(area)
-  area.select()
-  window.document.execCommand("copy")
-  area.remove()
-  active?.focus()
-}
 
 /** A bare `t` typed outside text fields (composers, inputs, terminals) that nothing else took. */
 function isOpenTerminalKey(event: KeyboardEvent): boolean {

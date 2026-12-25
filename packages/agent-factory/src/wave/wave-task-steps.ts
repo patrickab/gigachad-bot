@@ -21,7 +21,8 @@ import { loadSettings, resolveSettings, taskCoderTier } from "../base/settings.t
 import { readFactoryStates } from "../task/session-inbox.ts";
 import { cancelScouts } from "../agents/scouts.ts";
 import { droppedWork, sendToRestingTask } from "../task/task-steps.ts";
-import { refusal, type TaskActionName, type TaskView } from "../task/task-views.ts";
+import { refusal } from "../task/task-views.ts";
+import type { TaskActionName, TaskView } from "../answers.ts";
 import { lockTask, taskByIdOrPrefix, taskLockPath, taskStart, type TaskRecord } from "../task/tasks.ts";
 import { byId, FactoryError, nonEmpty, short } from "../base/util.ts";
 import { waveFinal, type FoldedTask, type NewWaveEvent } from "./wave-record.ts";

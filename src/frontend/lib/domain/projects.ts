@@ -21,7 +21,10 @@ export type KanbanCard = Schemas["KanbanCard"] & { state: KanbanColumnId }
 
 export type ProjectData = Omit<Schemas["ProjectData"], "kanban"> & { kanban: KanbanCard[] }
 
-/** A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has none). */
+/**
+ * A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has none).
+ * `folder` is its folder on disk: `linked_root`, what the user linked, else the mount named like its slug.
+ */
 export type ProjectListItem = Schemas["ProjectListItem"]
 
 /** What a display-name lookup reads of a listed project. */

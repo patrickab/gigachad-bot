@@ -368,6 +368,21 @@ describe("projectsResource", () => {
     await vi.waitFor(() => expect(projectsResource.get()).toEqual([{ slug: "p", name: "P", tabs: [] }]))
     stop()
   })
+  it("reads each project's folder again after a mount is added or removed", async () => {
+    const { projectsResource, watchDocumentLists } = await import("../resources")
+    resetResources()
+    const project = (folder: string | null) => ({ slug: "p", name: "P", tabs: [], folder })
+    feed.listProjects.mockReset().mockResolvedValueOnce([project(null)]).mockResolvedValueOnce([project("/mounts/p")])
+    const stop = watchDocumentLists()
+    projectsResource.subscribe(() => {})
+    await projectsResource.load()
+
+    for (const listener of feed.listeners) {
+      listener({ seq: 1, resource_kind: "vault_root", resource_key: "/mounts/p", version: null, operation: "write", device_id: null })
+    }
+    await vi.waitFor(() => expect(projectsResource.get()).toEqual([project("/mounts/p")]))
+    stop()
+  })
   it("reads the projects once at startup and again on every later histories read", async () => {
     const { historiesResource, projectsResource, watchDocumentLists } = await import("../resources")
     resetResources()

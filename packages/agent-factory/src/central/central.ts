@@ -154,7 +154,7 @@ export interface CentralSync {
 }
 
 export { cleanUpCentral, detachOrphanedBranch, forkCentral, isHeldByTarget, removeLeftover } from "./fork.ts";
-export { followLanding, isPublished, landCentral } from "./land.ts";
+export { followLanding, isPublished, landCentral, publishLanding } from "./land.ts";
 export {
   failingLogPath,
   failingProof,

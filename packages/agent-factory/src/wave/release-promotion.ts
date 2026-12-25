@@ -9,11 +9,13 @@
  *   forward exits 0 and leaves `current`
  * - Running work: tasks and open waves whose runner lives, machine-wide; a promotion is refused while any runs
  * - `repo` must be the factory's own repository: its master holds `src/release.ts`
+ * - Master is ahead by the commits in the packages the factory runs on (`releasedPathspec`, as in release.ts)
  */
 import { existsSync } from "node:fs";
 import { lstat, mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { factoryPackageDir, git, packagePathspec } from "../base/git.ts";
+import type { Promotion, ReleaseStatus } from "../answers.ts";
+import { factoryPackageDir, git, releasedPathspec } from "../base/git.ts";
 import { readJob, runJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome, linkedCommit, releasesDir } from "../base/settings.ts";
@@ -27,39 +29,6 @@ const RELEASE_BRANCH = "master";
 const RELEASE_SCRIPT = join(import.meta.dirname, "..", "release.ts");
 const LISTED_COMMITS_MAX = 10;
 const PROMOTION_ID = "last";
-
-export interface Promotion {
-  repo: string;
-  /** The release current when it started, null without one: the previous release once it is `ok`. */
-  from: string | null;
-  /** The master head it promotes: the current release once it is `ok`. */
-  to: string;
-  /** `failed`: it ended and `current` is not `to`, or its runner stopped before it ended. */
-  state: "running" | "ok" | "failed";
-  startedAt: string;
-  endedAt: string | null;
-  /** The output of release.ts's promotion. */
-  log: string;
-  error: string | null;
-}
-
-export interface ReleaseStatus {
-  /** The commit of the release the factory runs, null before the first promotion. */
-  current: string | null;
-  /** When `current` was switched last (a promotion or a rollback), null without a release. */
-  promotedAt: string | null;
-  master: string;
-  /** `current` is not master's head. */
-  behind: boolean;
-  /** The commits of master not in `current`, and the subjects of the newest `LISTED_COMMITS_MAX` of them. */
-  ahead: number;
-  commits: string[];
-  /** Tasks and waves whose runner lives. */
-  running: { tasks: number; waves: number };
-  promoting: boolean;
-  canPromote: boolean;
-  lastPromotion: Promotion | null;
-}
 
 type PromotionRecord = Pick<Promotion, "repo" | "from" | "to" | "startedAt"> & { end?: { state: "ok" | "failed"; at: string; error: string | null } };
 
@@ -120,12 +89,13 @@ export async function releaseStatus(repo: string): Promise<ReleaseStatus> {
   const { master, packageDir } = await factoryMaster(repo);
   const current = await currentRelease();
   const waiting = current === null ? master : `${current}..${master}`;
-  const ahead = Number(await git(runCommand, repo, ["rev-list", "--count", waiting, ...packagePathspec(packageDir)]));
-  const subjects = ahead === 0 ? "" : await git(runCommand, repo, ["log", `--max-count=${LISTED_COMMITS_MAX}`, "--format=%s", waiting, ...packagePathspec(packageDir)]);
+  const pathspec = await releasedPathspec(runCommand, repo, master, packageDir);
+  const ahead = Number(await git(runCommand, repo, ["rev-list", "--count", waiting, ...pathspec]));
+  const subjects = ahead === 0 ? "" : await git(runCommand, repo, ["log", `--max-count=${LISTED_COMMITS_MAX}`, "--format=%s", waiting, ...pathspec]);
   const switchedAt = await ifMissing(lstat(currentLink()), null);
   const running = await runningWork();
   const promotion = await lastPromotion();
-  // In a monorepo master moves with commits outside the factory: only commits that touch its package make it behind
+  // In a monorepo master moves with commits outside the factory: only commits in the packages it runs on make it behind
   const behind = current === null || ahead > 0;
   const promoting = promotion?.state === "running";
   const isIdle = running.tasks === 0 && running.waves === 0;
@@ -148,7 +118,7 @@ function promotionRefusal(status: ReleaseStatus): string | null {
   if (status.promoting) return "a promotion runs already";
   const { tasks, waves } = status.running;
   if (tasks > 0 || waves > 0) return `work runs: ${tasks} tasks and ${waves} waves; promote once none runs`;
-  if (!status.behind) return `the current release holds every commit of ${RELEASE_BRANCH} that touches the factory`;
+  if (!status.behind) return `the current release holds every commit of ${RELEASE_BRANCH} that touches what the factory runs on`;
   return null;
 }
 

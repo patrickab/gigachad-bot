@@ -7,9 +7,11 @@ The generic picker over a list of paths, which the caller supplies. Without a se
 Consumes:
 - The file list from the caller
 - File texts from the backend's file viewer route, image and PDF from their raw URL
+- The shared decision of what a text file's content is (plot, diagram, Markdown, other)
 
 Provides:
 - Hands the picked path to the caller; picking a folder opens it instead
+- A preview that draws plots and renders Markdown, and shows any other text, HTML included, as source
 - Room for a status line, a control per row, own row names and an action for the left arrow at the top folder
 
 Invariants:
@@ -25,6 +27,8 @@ Facts:
 - The sorted order decides between files with equal scores
 - The preview waits before following the highlight: swapping the PDF viewer's URL quickly tears down its pdf.js transport mid-render
 - A preview text that fails to load shows empty and is not cached
+- A plot file that holds no figure previews as its source
+- The plot figure is memoised because Plotly redraws when its identity changes
 - Search results are capped; folder listings are not
 
 ## Directory
@@ -34,11 +38,13 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/PlotElement.tsx`](../../components/content/PlotElement.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/features/editor/RawFileView.tsx`](RawFileView.tsx.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/fileContent.ts`](../../lib/domain/fileContent.ts.md)
 - [`src/frontend/lib/fuzzy.ts`](../../lib/fuzzy.ts.md)
 - [`src/frontend/lib/pathTree.ts`](../../lib/pathTree.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
@@ -53,11 +59,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileViewer`](#interface-FileViewer) | function | ×2 | ×2 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:93-180` |
+| [`FileViewer`](#interface-FileViewer) | function | ×2 | ×2 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:98-185` |
 
 <a id="interface-FileViewer"></a>
 
-**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:93-180` · function · ×2 files · ×2 uses
+**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:98-185` · function · ×2 files · ×2 uses
 
 ```tsx
 export function FileViewer({

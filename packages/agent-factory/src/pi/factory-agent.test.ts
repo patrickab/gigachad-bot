@@ -7,7 +7,7 @@ import { assignAgentValues } from "../task/core-test-kit.ts";
 import { ORCHESTRATOR_PLAN_ENV } from "../wave/orchestrator.ts";
 import { TASK_ID_VALUE } from "../task/launch.ts";
 import { writeTask } from "../task/tasks.ts";
-import { readToolFailures } from "../stats/tool-failures.ts";
+import { readToolFailures } from "../agents/tool-failures.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { AGENT_ROLE_ENV, visibleTools } from "../agents/agent-roles.ts";
 import { SCOUT_MAP_STORE_ENV, SCOUT_PLAN_ENV } from "../agents/scouts.ts";

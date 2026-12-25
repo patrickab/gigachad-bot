@@ -14,7 +14,7 @@ Invariants:
 - `harness-bridge/contract` is for `import type` only: no bundler or test alias resolves it
 
 Facts:
-- `agent-factory/answers` and `agent-factory/answer-samples` resolve to copies in `lib/factory-answers`, not to the factory package
+- The `agent-factory/*` aliases resolve to copies in `lib/factory-answers`, not to the factory package
 - TypeScript only checks here; it emits no JavaScript, just the git-ignored `.tsbuildinfo` cache of incremental checks
 
 ## Directory

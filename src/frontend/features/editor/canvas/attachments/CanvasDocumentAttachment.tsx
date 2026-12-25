@@ -3,7 +3,8 @@
 
 import { loadFileViewerText } from "@/lib/client"
 import { HostScaleContext } from "@/contexts/HostScaleContext"
-import { plotFigureOf, type PlotFigure } from "@/lib/domain/types"
+import { fileContentOf } from "@/lib/domain/fileContent"
+import type { PlotFigure } from "@/lib/domain/types"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PlotElement } from "@/components/content/PlotElement"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
@@ -27,17 +28,16 @@ async function loadAttachmentDocument(path: string): Promise<DocumentAttachmentS
   } catch {
     return { status: "error", message: "Failed to load document" }
   }
-  if (!path.endsWith(".plot.json")) return { status: "markdown", content: text }
-  const figure = plotFigureOf(path, text)
-  return figure ? { status: "plot", figure } : { status: "error", message: "Malformed plot document" }
+  const content = fileContentOf(path, text)
+  if (content.kind === "brokenPlot") return { status: "error", message: "Malformed plot document" }
+  return content.kind === "plot" ? { status: "plot", figure: content.figure } : { status: "markdown", content: text }
 }
 
-export function CanvasDocumentAttachment({ path, hostScale, plotFrame, collapsed }: {
+export function CanvasDocumentAttachment({ path, hostScale, plotFrame }: {
   path: string
   hostScale: number
   /** Layout width (px) and CSS scale for a plot; null renders it at its window size (fullscreen). */
   plotFrame: { width: number; scale: number } | null
-  collapsed: boolean
 }) {
   // A new path reads as loading until it resolves.
   const state = useLoaded(path, loadAttachmentDocument).value
@@ -54,12 +54,10 @@ export function CanvasDocumentAttachment({ path, hostScale, plotFrame, collapsed
             height: `${100 / plotFrame.scale}%`,
             transform: `scale(${plotFrame.scale})`,
             transformOrigin: "top left",
-            visibility: collapsed ? "hidden" : undefined,
           }}
         >
           <PlotElement figure={state.figure} />
         </div>
-        {collapsed && <div className="absolute inset-0 flex items-center justify-center text-[10px] text-ink-faint">Plot</div>}
       </div>
     )
   }

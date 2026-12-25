@@ -5,11 +5,12 @@ Manual of harness-bridge: how apps run agents through it, configure roles and pl
 The reference for anyone calling the package or changing its external API. It covers the adapter principle, role files, places (agent config layered from global, role, project and thread), changing a running session's setup, asking an agent something outside its conversation, the Pi engine with its read-only sessions and limits, the tool server and the conformance suite (the tests every engine must pass).
 
 Consumes:
-- The behaviour of the package's four entries (main, `pi`, `tools`, `conformance`), which it describes by hand
+- The behaviour of the package's entries, which it describes by hand
 - `docs/pi-engine-audit.md` for the reasons behind the Pi engine's process model
 
 Provides:
 - The two checks a change of the external API has to pass, and the accepted exception for Pi extras
+- The list of the package's entries, among them `harness-bridge/schema` for Pi's schema library
 - The file formats and merge rules of role files and place files, with their validation errors
 - The consumer's duties: complete a resolved place's Pi extras before the engine gets it, re-resolve a place only between turns, bind a tool grant before the first send, revoke tokens at a session's end, count the usage of `btw` and `handoff` itself
 - Who may start the Pi service: a consumer whose systemd unit ends its whole cgroup connects with `runningServiceOnly` and leaves the start to a long-lived process

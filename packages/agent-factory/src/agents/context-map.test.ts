@@ -100,7 +100,8 @@ test("a map that cannot be read names the error and delivers nothing", async () 
 
   const map = await taskMap(notARepo, ["a.ts"]);
 
-  expect(map.inputs.mapIndex).toContain("map_read");
+  expect(map.inputs.mapIndex).toContain("not a git repository");
+  expect(map.inputs.mapIndex).not.toContain("map_read");
   expect(map.delivered).toEqual([]);
 });
 

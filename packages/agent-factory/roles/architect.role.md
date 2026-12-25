@@ -3,10 +3,9 @@
 # gates); defaults.model only satisfies the role file format.
 name: architect
 defaults: { harness: pi-bare, model: set-per-run }
-tools: [read, grep, find, ls]
+tools: [read, grep, find, ls, bash]
 serverTools:
-  factory: [map_read, contract_write, bash]
-contextFiles: ["role:read-only-shell.md"]
+  factory: [map_read, contract_write]
 # The `architect_done` parameters (ARCHITECT_DONE_PARAMS, src/pi/reviewer-tool.ts): keep both in step.
 handoff:
   type: object

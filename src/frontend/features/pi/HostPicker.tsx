@@ -7,7 +7,7 @@
 import { Check, Monitor } from "lucide-react"
 import { CommandPicker } from "@/components/ui/CommandPicker"
 import { useHostAccess } from "@/contexts/SettingsContext"
-import { composerDraftText } from "@/features/chat/composer/useComposerDraft"
+import { composerDraftText } from "@/features/conversation/composer/useComposerDraft"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { hostKey, hostsResource, type HostChoice } from "@/lib/client"
 import { handoffUrl } from "@/lib/hostHandoff"

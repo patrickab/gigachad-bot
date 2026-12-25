@@ -8,7 +8,7 @@
  *   per MCP server once any server is listed), then the conversation split into its parts, or one conversation row without the split
  * - The conversation split is counted on its own and need not sum to `conversation.tokens`: the bar normalises the parts to `usedTokens`
  * - `estimated` marks a count the harness did not measure; a part built from several counts is estimated when any of them is
- * - `formatCount` and `formatShare` are shared by the fold and prune marks and the factory docs
+ * - `formatShare` is shared by the fold and prune marks
  */
 
 import type { ContextBreakdown } from "@/lib/client"
@@ -122,14 +122,6 @@ export function contextBar(breakdown: ContextBreakdown): ContextBar {
     measured: true,
     compactAt: reserve === null ? null : 1 - reserve / windowTokens,
   }
-}
-
-/** `950`, `11.5k`, `388k`, `1.05M`: three significant digits at most. */
-export function formatCount(value: number): string {
-  const scale = (n: number, unit: string) => `${Number(n.toPrecision(3))}${unit}`
-  if (value < 1_000) return String(value)
-  if (value < 999_500) return scale(value / 1_000, "k")
-  return scale(value / 1_000_000, "M")
 }
 
 /** `37%`, `<1%` for a non-zero share under one percent, `0%`. */

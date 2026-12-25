@@ -1,0 +1,74 @@
+/* The look of react-pdf's pages: theme tint, light paper, true colours on slides and links.
+   Imported by the components that draw pages (PdfViewer after react-pdf's stylesheets, PdfPages, SlideView).
+   Reads the role tokens of `app/globals.css`.
+
+   PDF pages render on an opaque white canvas. Every theme clamps the page between
+   two theme colors, so it reads like the app: paper → --page (a faint step
+   above --paper), text → --ink-subtle (sidebar tree text color).
+     dark  : invert the page (text → white, paper → black), a `lighten` tint lifts
+             paper, a `darken` ink layer caps text.
+     light : no invert, a `darken` tint pulls paper down, a `lighten` ink layer lifts text.
+   Raster images keep their colors: the tint and ink layers carry holes over them
+   (imageHoleMask), and in dark .pdf-image-mask re-inverts the canvas underneath.
+   `isolate` keeps the blend contained to the page.
+   The surface is clipped once by `clip-path`, after blending. Clipping every layer with
+   `overflow: hidden` antialiased each one separately, and the ink layer bled a light rim
+   into the rounded corners. */
+.pdf-page {
+  border-radius: 1rem; /* rounded-2xl, same as the sidebar */
+  box-shadow: var(--shadow-md);
+}
+.pdf-page-surface {
+  position: relative;
+  height: 100%;
+  isolation: isolate;
+  /* raw paper color, so a page still rendering already looks like paper */
+  background-color: #fff;
+  clip-path: inset(0 round 1rem);
+}
+.pdf-page-tint { background-color: var(--page); mix-blend-mode: darken; }
+.pdf-page-ink  { background-color: var(--ink-subtle);       mix-blend-mode: lighten; }
+/* Link text gets one blue in every mode: the thin URL text's apparent color. Bold citations reach full
+   strength, thin URL glyphs blend with the paper, so the cap sits at the URL's core and catches both:
+     dark text on light paper (light theme, light-paper mode): `lighten` raises the navy to the link blue
+     light text on dark paper (dark theme, inverted canvas):   `darken` lowers it to the link blue */
+.pdf-page-link { background-color: oklch(58.6% 0.094 273); mix-blend-mode: lighten; }
+:root:not(.light) .pdf-page-link { mix-blend-mode: darken; }
+:root:not(.light) .pdf-light-paper .pdf-page-link { mix-blend-mode: lighten; }
+
+:root:not(.light) .pdf-page-surface { background-color: #000; }
+/* react-pdf paints the page white inline. The canvas falls short of it by a subpixel, so in dark the
+   uninverted white showed as a bright line along the right and bottom edges */
+:root:not(.light) .pdf-page-surface .react-pdf__Page { background-color: #000 !important; }
+/* .pdf-page-backup: the last bitmap, shown while the canvas re-rasterizes (PdfPageSlot) */
+:root:not(.light) :is(.react-pdf__Page__canvas, .pdf-page-backup) { filter: invert(1) hue-rotate(180deg); }
+:root:not(.light) .pdf-page-tint { mix-blend-mode: lighten; }
+:root:not(.light) .pdf-page-ink  { mix-blend-mode: darken; }
+:root:not(.light) .pdf-image-mask {
+  -webkit-backdrop-filter: invert(1) hue-rotate(180deg);
+  backdrop-filter: invert(1) hue-rotate(180deg);
+}
+
+/* Light-paper toggle (dark theme only, light theme ignores the toggle state): the page in
+   the light palette's darkest color (--gc-light-paper) on a --surface-elevated desk, the
+   lightest dark palette color.
+   - A `darken` tint sets the paper color, image holes keep figures untouched
+   - Text stays the PDF's own black */
+.light .pdf-paper-toggle { display: none; }
+:root:not(.light) .pdf-light-paper .pdf-scroll { background-color: var(--surface-elevated); }
+:root:not(.light) .pdf-light-paper :is(.react-pdf__Page__canvas, .pdf-page-backup) { filter: none; }
+:root:not(.light) .pdf-light-paper .pdf-page-surface { background-color: var(--gc-light-paper); }
+:root:not(.light) .pdf-light-paper .pdf-page-tint { background-color: var(--gc-light-paper); mix-blend-mode: darken; }
+:root:not(.light) .pdf-light-paper .pdf-page-ink,
+:root:not(.light) .pdf-light-paper .pdf-image-mask { display: none; }
+
+/* Presentation slides (SlideView) always show the PDF's true colours, whatever the theme */
+:root:not(.light) .pdf-true-colors :is(.react-pdf__Page__canvas, .pdf-page-backup) { filter: none; }
+
+/* Links: shown only by their blue text (the ink layer skips link areas, .pdf-page-link evens out their blue),
+   no pdf.js yellow hover glow. :is() in react-pdf's rule counts two classes, `.pdf-page` outranks it. */
+.pdf-page .annotationLayer :is(.linkAnnotation, .buttonWidgetAnnotation.pushButton) > a:hover {
+  opacity: 0;
+  background: none;
+  box-shadow: none;
+}

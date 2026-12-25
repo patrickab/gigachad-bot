@@ -8,7 +8,7 @@ Keeps cards and connections of a read-only diagram the same objects while their 
 
 ## Imported by
 
-- [`src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`](../../features/pi/planGraph/PlanGraphSurface.tsx.md)
+- [`src/frontend/features/factory-panel/planGraph/PlanGraphSurface.tsx`](../../features/factory-panel/planGraph/PlanGraphSurface.tsx.md)
 
 ## Interfaces
 

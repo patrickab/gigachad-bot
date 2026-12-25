@@ -77,6 +77,15 @@ afterEach(() => {
 })
 
 describe("DiffViewer", () => {
+  it("does not report pending notes as gone from the diff of an unreadable folder", async () => {
+    localStorage.setItem("diff-review:/repo", JSON.stringify([{ id: "1", path: "a.txt", side: "additions", line: 2, comment: "Rename this" }]))
+    api.fetchRootDiffFiles.mockRejectedValue(new Error("gone"))
+    const view = render(<DiffViewer root="/repo" />)
+
+    await view.findByText("Could not read this directory")
+    expect(view.queryByText(/no longer in diff/)).toBeNull()
+  })
+
   it("polls git only while its tab is frontmost", async () => {
     vi.useFakeTimers()
     try {
@@ -129,6 +138,23 @@ describe("DiffViewer", () => {
     fireEvent.click(sidebar.getByRole("button", { name: /^b\.png/ }))
     expect(sidebar.getByRole("button", { name: /^b\.png/ })).toHaveAttribute("aria-current", "page")
     expect(sidebar.getByRole("button", { name: /^a\.txt/ })).not.toHaveAttribute("aria-current")
+  })
+
+  it("keeps the edited file selected while Neovim is open, and offers no editing of a deleted file", async () => {
+    neovim.enabled = true
+    api.fetchRootDiffFiles.mockResolvedValue({ is_git_repository: true, files: [{ path: "a.txt", status: "modified", stamp: "1", added: 1, removed: 1 }, { path: "gone.txt", status: "deleted", stamp: "1", added: 0, removed: 1 }] })
+    api.fetchRootDiffContent.mockResolvedValue({ base_content: "old", content: "new" })
+    const view = render(<DiffViewer root="/repo" />)
+    const edited = within(await view.findByLabelText("Diff for a.txt"))
+    expect(within(view.getByLabelText("Diff for gone.txt")).queryByRole("button", { name: "Edit diff" })).toBeNull()
+
+    fireEvent.click(edited.getByRole("button", { name: "Edit diff" }))
+    expect(await view.findByText("neovim")).toBeVisible()
+
+    const sidebar = within(view.getByLabelText("Changed files"))
+    fireEvent.click(sidebar.getByRole("button", { name: /^gone\.txt/ }))
+    expect(sidebar.getByRole("button", { name: /^a\.txt/ })).toHaveAttribute("aria-current", "page")
+    expect(sidebar.getByRole("button", { name: /^gone\.txt/ })).not.toHaveAttribute("aria-current")
   })
 
   it("merges a change of the edited file on disk into its Neovim buffer, not text it already has", async () => {

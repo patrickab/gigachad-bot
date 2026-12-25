@@ -28,6 +28,7 @@ STEP_OUTPUT = re.compile(rf"^-- ({STEPS})\n(.*?)(?=^-- [a-z-]+$|^all passed)", r
 READ_TYPESCRIPT = ("genai-host/", "packages/machine-settings/")
 IMPORT_GRAPH_COMMAND = "packages/memory-store/ts/repo_map/cli.ts"
 EMPTY_MODULE = "export {};\n"
+ANSWERS_COPY_CHECK = "scripts/sync-factory-answers.sh --check"
 BROAD_SUITE_FILES = 40
 RUN_START_SECONDS = 120
 CLEAN_UP_SECONDS = 30
@@ -181,6 +182,7 @@ def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_
     steps = selected_steps("packages/agent-factory/README.md", "--affected")
 
     assert "openapi:generate" in steps["openapi"]
+    assert ANSWERS_COPY_CHECK in steps["openapi"]
     assert "tsc" in steps["types"]
     assert type_checked_packages(steps["types"]) == every_package()
     assert type_checked_packages(steps["packages"]) == []
@@ -188,11 +190,34 @@ def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_
     assert not re.search(r"bun run gates", steps["packages"])
 
 
+@pytest.mark.parametrize(
+    "path", ["packages/agent-factory/src/answers.ts", "src/frontend/lib/factory-answers/actions.json"], ids=["source", "copy"]
+)
+def test_a_change_of_the_factory_answers_or_their_copy_compares_them(selected_steps, path) -> None:
+    steps = selected_steps(path, "--changed", "openapi")
+
+    assert ANSWERS_COPY_CHECK in steps["openapi"]
+
+
 def test_the_gate_after_a_coders_turn_checks_the_types_of_a_changed_package(selected_steps) -> None:
     steps = selected_steps("packages/agent-factory/src/base/config.ts", "--changed", "lint", "types")
 
     assert type_checked_packages(steps["types"]) == ["packages/agent-factory"]
     assert "checked: genai-host pi-extensions packages/agent-factory" in steps["types"].splitlines()
+
+
+def test_a_change_of_harness_bridge_checks_the_frontend_that_compiles_against_it(selected_steps) -> None:
+    steps = selected_steps("packages/harness-bridge/src/contract.ts", "--changed", "types")
+
+    checked = next(line for line in steps["types"].splitlines() if line.startswith("checked: "))
+    assert "frontend" in checked.split()
+
+
+def test_a_changed_package_also_has_the_types_of_its_dependents_checked(selected_steps) -> None:
+    steps = selected_steps("packages/harness-bridge/src/contract.ts", "--changed", "types", "packages")
+
+    assert type_checked_packages(steps["types"]) == ["packages/agent-factory", "packages/harness-bridge"]
+    assert "packages/agent-factory" not in steps["packages"]
 
 
 @pytest.mark.parametrize(
@@ -262,9 +287,12 @@ def test_a_package_runs_the_test_files_on_disk(repository_copy, selected_steps) 
 
 
 @pytest.mark.parametrize("mode", ["--changed", "--affected"])
-def test_a_change_to_the_diagram_service_runs_its_tests_and_the_python_tests_that_start_it(selected_steps, mode) -> None:
+def test_a_change_to_the_diagram_service_checks_its_types_and_runs_its_tests_and_the_python_tests_that_start_it(
+    selected_steps, mode
+) -> None:
     steps = selected_steps("src/c4/workspace.ts", mode)
 
+    assert "tsc --noEmit -p src/c4" in steps["types"]
     assert "node --test" in steps["c4"]
     assert "-m pytest" in steps["python"]
     assert not {"frontend", "genai-host"} & set(steps)

@@ -26,15 +26,15 @@ const api = vi.hoisted(() => {
 vi.mock("@/lib/client/api", () => api)
 
 import { FactoryBoard, formatAge } from "@/features/factory/FactoryBoard"
-import { TopBarSlot, TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
+import { TopBarSlot, TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
 import { factoryTask, factoryWave, waveTask } from "./factoryTask"
 
 const REPO = "/home/me/git/gigachad-bot"
 
 const SETTINGS: FactoryRepoSettings = {
   stored: {},
-  resolved: { maxRounds: 3, preview: false, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
-  defaults: { maxRounds: 2, preview: false, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
+  resolved: { maxRounds: 3, preview: false, fixMinors: false, outputReportTokens: 0, outputStopTokens: 0, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
+  defaults: { maxRounds: 2, preview: false, fixMinors: false, outputReportTokens: 0, outputStopTokens: 0, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
   source: null,
 }
 
@@ -352,7 +352,7 @@ describe("FactoryBoard", () => {
 
   it("shows a card's title, state and round, and the reason of a blocked task only", () => {
     const { card } = renderBoard([
-      task("Task blocked", "blocked", { reason: "merge_failed", round: 4, branch: "factory/fix-header", worktree: "/worktrees/fix-header" }),
+      task("Task blocked", "blocked", { reason: "merge_failed", round: 4, branch: "factory/fix-header" }),
       task("Task cancelled", "cancelled", { reason: "cancelled by the user", round: 2, branch: "factory/other" }),
       task("Task starting", null),
       task("Task lost child", "running", { interrupted: true, round: 3 }),
@@ -374,7 +374,7 @@ describe("FactoryBoard", () => {
       task("Task fresh", "running"),
     ])
 
-    expect(within(card("Task used")).getByLabelText("Tokens and cost")).toHaveTextContent("↑3.0M ↓21k · $2.90")
+    expect(within(card("Task used")).getByLabelText("Tokens and cost")).toHaveTextContent("↑3.0M ↓21.0k · $2.90")
     expect(within(card("Task fresh")).queryByLabelText("Tokens and cost")).toBeNull()
   })
 

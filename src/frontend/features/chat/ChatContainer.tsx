@@ -10,8 +10,8 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode
 import { PassageComments, passageMessage } from "@/components/content/PassageComments"
 import type { Message, Attachment } from "@/lib/domain/types"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
-import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle } from "@/features/chat/composer/ChatInput"
-import { AttachmentPreview } from "@/features/chat/preview/AttachmentPreview"
+import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle } from "@/features/conversation/composer/ChatInput"
+import { AttachmentPreview } from "@/features/conversation/preview/AttachmentPreview"
 import { GitFork } from "lucide-react"
 import { commentLabel, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ConversationColumn, scrollToTurn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
@@ -21,8 +21,9 @@ import { answerText } from "@/lib/answerSegments"
 import { ChatPairBody, chatPairPreview, pairLabel } from "./ChatPair"
 import { findAttachment } from "@/features/chat/attachments"
 import { keyPairs, pairMessages, type Pair } from "@/lib/domain/pairs"
-import { stageChip } from "./composer/composerChips"
-import { ComposerDock, useComposerDock } from "./ComposerDock"
+import { stageChip } from "@/features/conversation/composer/composerChips"
+import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
+import { ToolsMenu } from "./ToolsMenu"
 
 /** A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. */
 export interface ChatRevealHit {
@@ -97,8 +98,6 @@ export interface ChatContainerProps {
   composerLeading?: ReactNode
   /** Note under the draft, e.g. why the last attach failed. */
   composerNotice?: string
-  /** Expose the message column for top-bar overlap measurement. */
-  onChatColumnChange?: (element: HTMLDivElement | null) => void
 }
 
 /** A pair as the column's turn. */
@@ -155,7 +154,6 @@ export function ChatContainer({
   attachMenuItems,
   composerLeading,
   composerNotice,
-  onChatColumnChange,
 }: ChatContainerProps) {
   // The chat whose first message was sent here: only that move to the bottom animates, a loading history jumps
   const [launchedChatId, setLaunchedChatId] = useState<string | null>(null)
@@ -213,10 +211,6 @@ export function ChatContainer({
   const dock = useComposerDock(messages.length === 0 && !historyLoading)
   const { mountColumn } = dock
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
-  const attachColumn = useCallback((element: HTMLDivElement | null) => {
-    setColumn(element)
-    onChatColumnChange?.(element)
-  }, [onChatColumnChange])
 
   // Neovim starts from the text it is given, so a text preview waits for the fresh file. PDFs and images open at once and update.
   const onPreviewOpen = attachmentActions?.onPreviewOpen
@@ -233,6 +227,11 @@ export function ChatContainer({
     if (messages.length === 0) setLaunchedChatId(chatId)
     return true
   }, [historyLoading, onSend, messages.length, chatId])
+
+  // Not while `extracting`, which blocks the send by itself: a disabled editor would lose the focus on every send
+  const composerDisabled = isStreaming || historyLoading
+  // Kept across renders: the composer is memoized
+  const toolsMenu = useMemo(() => <ToolsMenu disabled={composerDisabled} />, [composerDisabled])
 
   // An open preview of a removed message closes with it
   const handleEdit = useMemo(() => onEditPair && ((index: number, text: string) => {
@@ -295,7 +294,7 @@ export function ChatContainer({
             onWideChange={setWide}
             followSeq={followSeq}
             paddingBottom={dock.paddingBottom}
-            onColumnChange={attachColumn}
+            onColumnChange={setColumn}
           />
         </TurnEditsPaused.Provider>
         {loadFailure && (
@@ -321,8 +320,7 @@ export function ChatContainer({
             chatId={chatId}
             draftKey={draftKey}
             onSend={handleSend}
-            // Not while `extracting`, which blocks the send by itself: a disabled editor would lose the focus on every send
-            disabled={isStreaming || historyLoading}
+            disabled={composerDisabled}
             extracting={extracting}
             isStreaming={isStreaming}
             onCancel={onCancel}
@@ -330,6 +328,7 @@ export function ChatContainer({
             context={context}
             attachMenuItems={attachMenuItems}
             leading={composerLeading}
+            trailing={toolsMenu}
             hint={composerNotice}
           />
         </ComposerDock>

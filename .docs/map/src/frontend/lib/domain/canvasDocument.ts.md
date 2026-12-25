@@ -70,7 +70,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×16 | ×63 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
+| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×16 | ×64 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
 | [`CanvasAttachment`](#interface-CanvasAttachment) | type | ×6 | ×10 |  | `src/frontend/lib/domain/canvasDocument.ts:61` |
 | [`CanvasFrame`](#interface-CanvasFrame) | interface | ×5 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:20-27` |
 | [`FALLBACK_ASPECT`](#interface-FALLBACK_ASPECT) | constant | ×5 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:10` |
@@ -105,7 +105,7 @@ Facts:
 
 <a id="interface-CanvasDocument"></a>
 
-**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:78-85` · interface · ×16 files · ×63 uses
+**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:78-85` · interface · ×16 files · ×64 uses
 
 ```ts
 export interface CanvasDocument

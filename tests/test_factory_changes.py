@@ -13,6 +13,7 @@ from starlette.websockets import WebSocketDisconnect
 from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes.factory import get_factory_changes, router
+from lib import factory_changes
 from lib.factory_changes import FactoryChanges, WatchSet, scan
 from tests.support.routes import request_identity, route_client
 
@@ -262,6 +263,105 @@ async def test_folder_created_between_scan_and_running_watch_is_watched(tmp_path
         write_as_one_event(new_folder / "wave.jsonl", "{}", tmp_path)
 
         assert await notices.quiet_count() == 1
+    finally:
+        notices.close()
+
+
+class CountedScans(FactoryChanges):
+    """Counts the full scans."""
+
+    full_scan_count = 0
+
+    def watch_set(self) -> WatchSet:
+        self.full_scan_count += 1
+        return super().watch_set()
+
+
+@pytest.fixture
+def before_next_watch(monkeypatch) -> list[Callable[[], object]]:
+    """Changes to run once, right before the next watch starts: after its scan, while the old watch still stands."""
+    pending: list[Callable[[], object]] = []
+    start_watch = factory_changes.watch
+
+    def watch_after_pending_changes(*paths, **options):
+        while pending:
+            pending.pop(0)()
+        return start_watch(*paths, **options)
+
+    monkeypatch.setattr(factory_changes, "watch", watch_after_pending_changes)
+    return pending
+
+
+async def is_each_folder_watched(notices: Notices, folders: list[Path], unwatched_folder: Path) -> bool:
+    for folder in folders:
+        write_as_one_event(folder / "record.json", "{}", unwatched_folder)
+        if await notices.quiet_count() != 1:
+            return False
+    return True
+
+
+async def test_added_folders_are_watched_without_a_full_scan_and_nothing_is_missed_meanwhile(
+    tmp_path, roots, before_next_watch,
+):
+    tasks = roots[0] / "tasks"
+    (tasks / "deleted").mkdir()
+    added = roots[0] / "waves" / "w2"
+    nested = added / "nested" / "deeper"
+    changes = CountedScans(*roots, window_seconds=WINDOW_SECONDS)
+    notices = Notices(changes)
+    try:
+        await notices.running(tasks / "probe.json")
+        full_scans_at_start = changes.full_scan_count
+        before_next_watch.extend([
+            lambda: (nested / "record.json").write_text("{}"),
+            (added / "late").mkdir,
+            lambda: (tasks / "record.json").write_text("{}"),
+            (tasks / "late").mkdir,
+        ])
+        (tasks / "deleted").rmdir()
+
+        nested.mkdir(parents=True)
+
+        assert await notices.comes_within(NOTICE_TIMEOUT_SECONDS)
+        await notices.quiet_count()
+        assert before_next_watch == []
+        assert await is_each_folder_watched(notices, [nested, added / "late", tasks / "late"], tmp_path)
+        assert changes.full_scan_count == full_scans_at_start
+    finally:
+        notices.close()
+
+
+async def test_folder_deleted_and_created_again_is_watched_again(tmp_path, roots):
+    folder = roots[0] / "tasks" / "again"
+    folder.mkdir()
+    notices = Notices(FactoryChanges(*roots, window_seconds=WINDOW_SECONDS))
+    try:
+        await notices.running(roots[0] / "tasks" / "probe.json")
+        folder.rmdir()
+        await notices.quiet_count()
+        folder.mkdir()
+        await notices.quiet_count()
+
+        assert await is_each_folder_watched(notices, [folder], tmp_path)
+    finally:
+        notices.close()
+
+
+async def test_folder_created_again_while_the_watch_is_replaced_is_watched_again(tmp_path, roots, before_next_watch):
+    parent = roots[0] / "tasks" / "x"
+    folder = parent / "y"
+    folder.mkdir(parents=True)
+    notices = Notices(FactoryChanges(*roots, window_seconds=WINDOW_SECONDS))
+    try:
+        await notices.running(roots[0] / "tasks" / "probe.json")
+        before_next_watch.append(folder.mkdir)
+        folder.rmdir()
+        parent.rmdir()
+        parent.mkdir()
+        await notices.quiet_count()
+
+        assert before_next_watch == []
+        assert await is_each_folder_watched(notices, [folder], tmp_path)
     finally:
         notices.close()
 

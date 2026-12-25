@@ -21,7 +21,7 @@ Provides:
 Invariants:
 - Notes are looked up and written under one lock, so runs at the same time write each once
 - A failed start of one plan never keeps the others from starting, nor does a failed wake
-- A started plan with any wave is never started again here; one with an architect turn only when a turn was cut off, fewer times in a row than allowed, and no architect of it lives
+- A started plan is started again here only when no wave of it is open, and either it has no wave and no architect turn, or a store without waves has a cut-off turn, fewer times in a row than allowed, and no architect of the plan lives
 
 State:
 - The notes on the waves of the plan waited for are the only record of what the owner was told
@@ -34,6 +34,7 @@ Facts:
 - A note is recognised by its headline, so a later change of the reason does not repeat it; renaming one of the plans does
 - A plan whose blocker has no wave, such as a blocker that never started, is told nowhere: it only reads stuck
 - A due plan starts as the first session its record belongs to, not as the caller's
+- A leftover store (no wave, no specification) with a cut-off turn makes a running plan due on every sweep; the approval starts no architect for it
 
 ## Directory
 
@@ -72,13 +73,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`pokeDuePlans`](#interface-pokeDuePlans) | function | ×2 | ×2 | `startDuePlans` for a caller whose own work is done: a failure is recorded as a tool failure of the factory, never… | `packages/agent-factory/src/plan/plan-due.ts:55-61` |
-| [`startDuePlans`](#interface-startDuePlans) | function | ×1 | ×1 | Starts every due plan of `brainstormRepo`'s brainstorm in the current release, each as its own session; none without a… | `packages/agent-factory/src/plan/plan-due.ts:50-52` |
-| [`DuePlans`](#interface-DuePlans) | type | ×0 | ×0 | The plans that were due, by `plan_name`: the tags of the waves each start declared, or why it failed. | `packages/agent-factory/src/plan/plan-due.ts:40` |
+| [`pokeDuePlans`](#interface-pokeDuePlans) | function | ×2 | ×2 | `startDuePlans` for a caller whose own work is done: a failure is recorded as a tool failure of the factory, never… | `packages/agent-factory/src/plan/plan-due.ts:56-62` |
+| [`startDuePlans`](#interface-startDuePlans) | function | ×1 | ×1 | Starts every due plan of `brainstormRepo`'s brainstorm in the current release, each as its own session; none without a… | `packages/agent-factory/src/plan/plan-due.ts:51-53` |
+| [`DuePlans`](#interface-DuePlans) | type | ×0 | ×0 | The plans that were due, by `plan_name`: the tags of the waves each start declared, or why it failed. | `packages/agent-factory/src/plan/plan-due.ts:41` |
 
 <a id="interface-pokeDuePlans"></a>
 
-**`pokeDuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:55-61` · function · ×2 files · ×2 uses
+**`pokeDuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:56-62` · function · ×2 files · ×2 uses
 
 ```ts
 export async function pokeDuePlans(brainstormRepo: string, context: DueContext): Promise<void>
@@ -88,7 +89,7 @@ export async function pokeDuePlans(brainstormRepo: string, context: DueContext):
 
 <a id="interface-startDuePlans"></a>
 
-**`startDuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:50-52` · function · ×1 files · ×1 uses
+**`startDuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:51-53` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startDuePlans(brainstormRepo: string, context: DueContext): Promise<DuePlans>
@@ -98,7 +99,7 @@ Starts every due plan of `brainstormRepo`'s brainstorm in the current release, e
 
 <a id="interface-DuePlans"></a>
 
-**`DuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:40` · type · ×0 files · ×0 uses
+**`DuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:41` · type · ×0 files · ×0 uses
 
 ```ts
 export type DuePlans

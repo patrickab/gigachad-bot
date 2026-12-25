@@ -7,7 +7,7 @@ import { acquireSlot, lookPiSlots, type PiSlot, type SlotOwner } from "../pool/p
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { contextPart, readAgentContexts } from "./agent-contexts.ts";
 import { rateLimitError, runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { readPromptText, readRunFacts } from "../base/run-facts.ts";
 import { AGENT_TOOLS } from "../pi/agent-tools.ts";
 
@@ -49,6 +49,7 @@ describe("role children in reading folders, with the host's fake pi", () => {
     agentRole: "reviewer",
     handle: "reviewer:w1",
     caller: { kind: "wave", id: "w1" },
+    waveWay: null,
     agent: REVIEWER,
     rolePrompt: "Be strict.",
     prompt: "review it",

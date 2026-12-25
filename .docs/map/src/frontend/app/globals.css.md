@@ -2,7 +2,7 @@
 
 The app's global stylesheet: colour tokens for dark and light, glass mode, and the styling of shared surfaces.
 
-Components take their colours from role tokens (named by purpose, such as ink for text and paper for the page), which this sheet fills per theme and exposes as Tailwind utilities; a few set raw ones, such as the black of the slide window. It also holds rules no single component can own, such as recolouring PDF pages to the theme and the tab switch animation.
+Components take their colours from role tokens (named by purpose, such as ink for text and paper for the page), which this sheet fills per theme and exposes as Tailwind utilities. It also holds rules several features share or no single component owns, such as the highlighter blend and the tab switch animation; the look of one feature stands in a stylesheet beside its components.
 
 Consumes:
 - The colour palette and scheme of the shared chat UI package (`packages/chat-ui/src/palette.css`, `scheme.css`), imported by relative path
@@ -14,7 +14,7 @@ Provides:
 - Role colours, radii and fonts as Tailwind utilities, shadows as `--shadow-*` variables
 - Glass mode: the plain `bg-paper`, `bg-surface`, `bg-surface-elevated`, `bg-overlay` and `bg-card` classes turn translucent and blur
 - The stacking order of floating windows, the tab picker and dialogs as `--z-*` variables
-- Theme colouring of PDF pages, with raster images kept in their own colours
+- The `.ink-highlight` blend of highlighter ink, shared by PDF pages and canvases
 - The console editor's line layout and line numbers, a CSS counter on each highlighted line
 
 Invariants:
@@ -29,7 +29,6 @@ Facts:
 - Tailwind scans Streamdown's compiled output in `node_modules`; without those `@source` lines its utilities are not generated
 - In glass mode the plain background classes, `chip-raised` and the turn cards blur; a variant or pseudo-element that must blur adds the `glass-blur-paper` utility itself
 - `.light` sets `--shadow-sm` twice and the later, softer value wins over the palette's
-- PDF page corners are clipped once with `clip-path`: clipping each blend layer with `overflow: hidden` bleeds a light rim into the corners
 - Off-screen conversation turns skip layout through `content-visibility`, except the end turn, which following the end must measure
 
 ## Directory

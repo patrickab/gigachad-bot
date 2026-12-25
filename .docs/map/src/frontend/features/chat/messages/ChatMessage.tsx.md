@@ -37,7 +37,7 @@ Facts:
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/markdown/Outline.tsx`](../../../components/content/markdown/Outline.tsx.md)
 - [`src/frontend/components/content/markdown/anchors.ts`](../../../components/content/markdown/anchors.ts.md)
-- [`src/frontend/features/chat/messages/MessageAttachments.tsx`](MessageAttachments.tsx.md)
+- [`src/frontend/features/conversation/MessageAttachments.tsx`](../../conversation/MessageAttachments.tsx.md)
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../../conversation/TurnQuestion.tsx.md)
 - [`src/frontend/lib/answerSegments.ts`](../../../lib/answerSegments.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)

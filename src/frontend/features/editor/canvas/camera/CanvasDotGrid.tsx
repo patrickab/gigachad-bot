@@ -1,7 +1,7 @@
 "use client"
 
 import { useId } from "react"
-import type { Point } from "@/lib/domain/edgeRouting"
+import { useLiveCamera, type LiveCamera } from "./liveCamera"
 
 const GRID_SPACING = 28 // canvas units between dots at the finest grid level
 const GRID_MIN_SCREEN_SPACING = 18
@@ -10,9 +10,10 @@ const DOT_RADIUS = 0.8
 /**
  * Keep a quiet, world-anchored grid with eased fades between density levels.
  *
- * - Faint at rest, it comes forward while `active` (the canvas is moving or being drawn on), when a reference helps
+ * - Faint at rest, it comes forward while the canvas moves or is `active` (being drawn on), when a reference helps
  */
-export function CanvasDotGrid({ offset, scale, active }: { offset: Point; scale: number; active: boolean }) {
+export function CanvasDotGrid({ camera, active }: { camera: LiveCamera; active: boolean }) {
+  const { offset, scale, isMoving } = useLiveCamera(camera, (frame) => frame)
   const patternId = useId()
   let spacing = GRID_SPACING * scale
   while (spacing < GRID_MIN_SCREEN_SPACING) spacing *= 2
@@ -21,7 +22,7 @@ export function CanvasDotGrid({ offset, scale, active }: { offset: Point; scale:
   const opacity = 0.85 + 0.1 * Math.min(1, scale)
   const cell = 2 * spacing
   return (
-    <svg className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity ease-out motion-reduce:transition-none ${active ? "opacity-100" : "opacity-40 duration-700"}`} aria-hidden>
+    <svg className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity ease-out motion-reduce:transition-none ${active || isMoving ? "opacity-100" : "opacity-40 duration-700"}`} aria-hidden>
       <defs>
         <pattern id={patternId} x={offset.x % cell} y={offset.y % cell} width={cell} height={cell} patternUnits="userSpaceOnUse">
           <g className="fill-ink-muted dark:fill-ink-faint" opacity={opacity}>

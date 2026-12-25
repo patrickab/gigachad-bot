@@ -1,10 +1,14 @@
 /**
  * The run of every read-only role child (reviewer, orchestrator, architect, scout, committer): an agent that reads its folder,
  * never changes it. A run is its events, how it ended and, on an engine thread, its typed handoff.
- * - With agents on the Pi engine (`agentEngine`) a run is a thread of the role's file (`roles/<role>.role.md`, `runRole`), else
+ * - `agentWay` decides for every agent, coders included, whether it runs on Pi or as an engine thread (contract
+ *   factory-thread-agents); a caller that words its prompt by the way passes it on (`RoleLaunch.way`). What the agent's
+ *   wave declared comes from the caller (`declaredWay`): waves and tasks are records of higher areas
+ * - As a thread a run is a thread of the role's file (`roles/<role>.role.md`, `runRole`), else
  *   an assignment of the slot's warm pi (`pi-slot-host.ts`); both run in a reading folder (`withRoleSlot`), bare and
  *   at a detached checkout, never in a pi-slot. A folder it changed is put back and the run reports what it changed
  *   (`edited`); the request's `dependencies` are the folder's `.deps` links
+ * - A `thread` run whose engine cannot be reached ends `failed` with that reason before anything of it is recorded
  * - A run whose last assistant message ended on a provider error ends `failed` with it, on Pi (`runInHost`) as on a
  *   thread (`threadEnd`); on a rate limit it runs again after a wait (`runRoleChild`)
  * - Every run appends its agent record (`agent-runs.ts`) before it starts, a rerun included
@@ -16,18 +20,20 @@
  *   goes with the first run in a lease only (`slotWaits`, keyed by the leased slot object)
  * A thread run:
  * - Workspace: the session's folder when it points at the slot, else the slot folder; never the resolved path
- * - First run of a session: `runRole` on the tier's harness (`threadHarness`) with the briefing (`threadBriefing`: the
- *   system parts not in the role file) and the prompt; `recordSessionThread` (`agent-runs.ts`) adds the engine's
+ * - First run of a session: `runRole` on the tier's harness (`threadHarness`) with the prompt alone, the role file's
+ *   definition made the factory's (`thread-agent.ts`); `recordSessionThread` (`agent-runs.ts`) adds the engine's
  *   session to the factory session's threads. A later run (a rate-limit rerun, the orchestrator's next turns) sends
  *   its prompt to the last thread, never resolved again; a deleted thread starts a new one
- * - Places (contract factory-place-resolution, `threadPlaces`): a new thread's definition layers the machine's global
- *   place file, the role file, and the workspace repository's `.agents/place.md` as committed on its default branch;
- *   the run's harness, model and thinking win over every place, and the `factory` tool grant stays the role file's
- *   (`recordingToolServer`). A `PlaceError` or `RoleError` ends the run `failed`, naming the file and its issues
+ * - Its one run hook ranges an unranged `read` (`rangedReadDecision`). It is fixed when the thread is created and
+ *   attached again before a later run is sent; a thread of an earlier release was created without it and runs on so
+ * - No place file applies, the user's or the repository's: they are for the user's threads. The `factory` tool grant
+ *   is the role file's (`recordingToolServer`). A `RoleError` ends the run `failed`, naming the file and its issues
  * - The turn's output schema: `RoleLaunch.outputSchema`, else the role file's handoff. A turn that ends without a valid
  *   one is asked for it outside the conversation (`awaitHandoff`), its cost kept with the session (`recordAskedUsage`)
- * - Its thread record (`tool-server.ts`) is written before each run: in the grant's bind on a new thread
- * - Events reach `onEvent` when the turn ended, mapped from the transcript to Pi's shapes (`thread-transcript.ts`);
+ * - Its thread record (`tool-server.ts`) is written before each run: in the grant's bind on a new thread. It names the
+ *   release that launched the run
+ * - Its launch is measured from the engine's figures of the thread (`measureThreadAgent`), until the run ends
+ * - Events reach `onEvent` while the turn goes on, in Pi's shapes (`ThreadFollower`, `thread-transcript.ts`);
  *   nothing is written to a session file: views and cost readers read the thread (`agentSessionEntries`); a cancel
  *   interrupts the turn at once
  * - Scout, reviewer, architect and committer calls (`ONE_RUN_ROLES`) each start a new thread, resumed only by their own rate-limit
@@ -35,25 +41,27 @@
  *   thread listed, so each run stays readable
  */
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join } from "node:path";
-import { awaitHandoff, EngineError, loadRole, PlaceError, RoleError, runRole, type Engine, type HarnessId, type Json, type JsonSchema, type ModelId, type Role, type SessionId, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
+import { awaitHandoff, EngineError, loadRole, RoleError, runRole, type Engine, type HarnessId, type Json, type JsonSchema, type ModelId, type Role, type RunHooks, type SessionId, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
-import { agentEngine } from "../base/engine.ts";
+import { agentEngine, configuredWay, type AgentWay } from "../base/engine.ts";
 import { ROLES_DIR } from "./prompts.ts";
 import { revokeThread, threadRecordPath, TOOL_SERVER_NAME, toolServerFor, type ThreadRecord } from "./tool-server.ts";
 import { git, nulList, snapshotTree } from "../base/git.ts";
-import { compose, threadBriefing, type ContextInput } from "./context-launcher.ts";
+import { compose, type ContextInput } from "./context-launcher.ts";
+import { rangedReadDecision, threadAgent } from "./thread-agent.ts";
 import { contextPart, recordContext, type ContextPartRecord } from "./agent-contexts.ts";
 import { isAssistantEnd, RATE_LIMIT_PATTERN, recordLaunch, startAgent, type AgentRun, type Assignment, type LaunchRecord, type PiEvent, type RunEnd, type SlotWait } from "../pool/pi-slot-host.ts";
 import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
+import { measureThreadAgent } from "../pool/agent-usage.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
 import { AGENT_ROLE_ENV, ROLES, type AgentRole, type RoleRow } from "./agent-roles.ts";
+import type { AgentSession } from "./agent-contexts.ts";
 import { factParts } from "./context-launcher.ts";
-import { recordAgentLaunch, recordSessionThread, sessionFile, sessionThread, type AgentCaller } from "./agent-runs.ts";
-import { piEvents, piMessages, recordAskedUsage, transcriptItems } from "./thread-transcript.ts";
-import { threadHarness } from "../base/settings.ts";
+import { recordAgentLaunch, recordSessionThread, sessionEntries, sessionFile, sessionThread, type AgentCaller } from "./agent-runs.ts";
+import { recordAskedUsage, ThreadFollower, transcriptItems } from "./thread-transcript.ts";
+import { ownFactoryRoot, threadHarness } from "../base/settings.ts";
 import { runCommand } from "../base/run.ts";
 import { lastSlotDir, moveSession, sessionFolder } from "../base/session-move.ts";
 import type { AgentLaunch } from "../answers.ts";
@@ -70,17 +78,12 @@ const slotWaits = new WeakMap<PiSlot, SlotWait>();
 /** The role child's system prompt in its session dir: written when its session starts, the assignment's `systemPrompt`. */
 const SYSTEM_PROMPT_FILE = "system-prompt.md";
 
+const RANGED_READ_HOOKS: RunHooks = { beforeTool: { alsoTools: ["read"], decide: rangedReadDecision } };
+
 type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "scout" | "committer";
 
 /** Roles whose thread serves one run: revoked when it ends. The others keep theirs for their wave. */
 const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "reviewer", "architect", "committer"]);
-
-/**
- * The places a new factory thread resolves in: the global place file and the workspace's project place file. The
- * global file is named from `$HOME` at each start, since harness-bridge's default and Bun's `homedir()` keep the home
- * the process started with: a test's own home then holds.
- */
-export const threadPlaces = (): { globalFile: string } => ({ globalFile: join(process.env.HOME ?? homedir(), ".config", "agents", "place.md") });
 
 /** A read-only role child (`pi/reviewer-tool.ts`) in a reading folder it may read, not change. */
 export interface RoleLaunch {
@@ -115,6 +118,26 @@ export interface RoleLaunch {
   onEvent?: (event: PiEvent) => void | Promise<void>;
   /** A thread turn's output schema; absent: the role file's handoff. A Pi run has none. */
   outputSchema?: JsonSchema;
+  /** What the wave the agent works for declared (`declaredWay`); null: it works for no wave. */
+  waveWay: AgentWay | null;
+  /** The way the caller already decided (`launchWay`); absent: decided by the run. */
+  way?: AgentWay;
+}
+
+/**
+ * The way of the agent of `session`, first match wins: how its session already ran, the declared way of the wave it
+ * works for (`waveWay`; null: no wave), `configuredWay`.
+ */
+export async function agentWay(session: AgentSession, waveWay: AgentWay | null): Promise<AgentWay> {
+  const entries = await sessionEntries(await sessionFile(session));
+  if (entries.some((entry) => entry.type === "message")) return "pi";
+  if ((await sessionThread(session)) !== null) return "thread";
+  return waveWay ?? configuredWay();
+}
+
+/** `agentWay` of a role child's session, unless its caller decided it. */
+export async function launchWay(input: RoleLaunch): Promise<AgentWay> {
+  return input.way ?? agentWay({ dir: input.dir, id: input.sessionId }, input.waveWay);
 }
 
 /** The provider error the run's last assistant message ended on, null when it ended on none. */
@@ -207,7 +230,15 @@ export async function withRoleSlot<T>(request: RoleSlotRequest, run: (slot: PiSl
  * - Null: cancelled between runs
  */
 export async function runRoleChild(role: ReadOnlyRole, input: RoleLaunch): Promise<RoleRun | null> {
-  const engine = await agentEngine(input.log);
+  const way = await launchWay(input);
+  let engine: Engine | null;
+  try {
+    engine = await agentEngine(way, input.log);
+  } catch (error) {
+    if (!(error instanceof FactoryError)) throw error;
+    input.log(`the ${role} did not start: ${error.message}`);
+    return { events: [], end: { kind: "failed", error: error.message }, durationMs: 0, edited: [], isSystemPromptWritten: false, handoff: null };
+  }
   // A one-run role never resumes the thread of an earlier call: only one this call starts.
   const earlierThread = engine !== null && ONE_RUN_ROLES.has(role) ? await sessionThread({ dir: input.dir, id: input.sessionId }) : null;
   try {
@@ -261,7 +292,7 @@ async function runRoleChildOnce(role: ReadOnlyRole, input: RoleLaunch, engine: E
   const launch = await recordRoleLaunch(input, assignment, parts);
   const startedAt = Date.now();
   const sink = eventSink(input, launch, async (usage) => recordContext(session, { type: "first_answer", cacheShare: cacheHitRate(piUsage(usage)) }));
-  const { events, end, handoff } = engine === null ? { ...(await runInHost(input, assignment, sink)), handoff: null } : await runThread(engine, role, input, assignment, threadBriefing(context.parts), sink, earlierThread);
+  const { events, end, handoff } = engine === null ? { ...(await runInHost(input, assignment, sink)), handoff: null } : await runThread(engine, role, input, assignment, sink, earlierThread);
   const durationMs = Date.now() - startedAt;
   await launch.exited();
   const finish = { head: await head(), tree: await snapshotTree(runCommand, folder) };
@@ -284,13 +315,18 @@ function launchParts(input: RoleLaunch, isFileDue: boolean, composed: readonly C
   return [...stable, ...promptParts, ...message];
 }
 
-/** The run facts of a role child's run: its `facts`, else a wave caller's wave and the plan its role's plan value names. */
-function recordRoleLaunch(input: RoleLaunch, assignment: Assignment, parts: readonly ContextPartRecord[]): Promise<LaunchRecord> {
+/** The wave and plan of a role child's run facts: its `facts`, else a wave caller's wave and the plan its role's plan value names. */
+function factScope(input: RoleLaunch): { wave: string | null; plan: string | null } {
+  if (input.facts !== undefined) return input.facts;
   const { planValue } = ROLES[input.agentRole] as RoleRow;
-  const { wave, plan } = input.facts ?? {
+  return {
     wave: input.caller.kind === "wave" ? input.caller.id : null,
     plan: planValue === undefined ? null : (input.values?.[planValue] ?? null),
   };
+}
+
+function recordRoleLaunch(input: RoleLaunch, assignment: Assignment, parts: readonly ContextPartRecord[]): Promise<LaunchRecord> {
+  const { wave, plan } = factScope(input);
   const slotWait = slotWaits.get(input.slot) ?? null;
   slotWaits.delete(input.slot);
   return recordLaunch({ agent: input.handle, role: input.agentRole, wave, plan }, assignment, factParts(parts), slotWait);
@@ -347,48 +383,70 @@ type StartedTurn = { thread: SessionId; ended: Promise<{ turn: TurnId; result: T
  * One turn of the session's thread: resumed when `thread.json` names a live one other than `earlierThread`, else
  * started from the role's file. A start the engine or the tool server refuses ends `failed`.
  */
-async function runThread(engine: Engine, role: ReadOnlyRole, input: RoleLaunch, assignment: Assignment, briefing: string, { events, deliver }: EventSink, earlierThread: SessionId | null): Promise<RunOutcome> {
+async function runThread(engine: Engine, role: ReadOnlyRole, input: RoleLaunch, assignment: Assignment, { events, deliver }: EventSink, earlierThread: SessionId | null): Promise<RunOutcome> {
   const roleFile = await loadRole(join(ROLES_DIR, `${role}.role.md`));
   const outputSchema = input.outputSchema ?? roleFile.handoffSchema;
   const workspace = await threadWorkspace(input);
-  const record: ThreadRecord = { role: input.agentRole, systemPrompt: assignment.systemPrompt, values: { ...assignment.values, [AGENT_ROLE_ENV]: input.agentRole }, startedAt: Date.now(), workspace };
-  let started: StartedTurn;
+  const record: ThreadRecord = { role: input.agentRole, systemPrompt: assignment.systemPrompt, values: { ...assignment.values, [AGENT_ROLE_ENV]: input.agentRole }, startedAt: Date.now(), workspace, factoryRoot: ownFactoryRoot };
+  const agent = { session: input.sessionId, role: input.agentRole, plan: factScope(input).plan };
+  const measurement = measureThreadAgent(input.sessionId, engine);
+  const observed = (event: PiEvent) => {
+    measurement.observe(event);
+    return deliver(event);
+  };
+  const follow = (thread: SessionId, isNewThread: boolean) => ThreadFollower.follow(engine, thread, { agent, isNewThread, onEvent: observed });
+  let follower: ThreadFollower | undefined;
   try {
-    const thread = await resumableThread(engine, input, earlierThread);
-    started = thread === null ? await startThread(engine, { ...roleFile, handoffSchema: outputSchema, hasHandoff: outputSchema !== null }, input, briefing, record) : await resumeThread(engine, thread, input, outputSchema, record);
-  } catch (error) {
-    const isStartRefused = error instanceof EngineError || error instanceof FactoryError || error instanceof PlaceError || error instanceof RoleError;
-    if (!isStartRefused) throw error;
-    return { events, end: { kind: "failed", error: error.message }, handoff: null };
-  }
-  try {
-    const { turn, result } = await endedOrInterrupted(started.ended, input.cancelled, () => engine.interrupt(started.thread));
-    const turnItems = (await transcriptItems(engine, started.thread)).filter((item) => item.turn === turn);
-    for (const event of piEvents(piMessages(turnItems, result, input.agent.model))) await deliver(event);
-    const handoff = result.status === "completed" && outputSchema !== null ? (result.output ?? null) : null;
-    return { events, end: threadEnd(result), handoff };
-  } catch (error) {
-    // A mid-turn engine failure ends the run `failed`, so the caller still compares and puts back the worktree.
-    if (!(error instanceof EngineError || error instanceof FactoryError)) throw error;
-    return { events, end: { kind: "failed", error: error.message }, handoff: null };
+    let started: StartedTurn;
+    try {
+      const thread = await resumableThread(engine, input, earlierThread);
+      // Before the turn is sent: all that comes after is this run's.
+      if (thread !== null) {
+        await attachRangedReads(engine, thread);
+        follower = await follow(thread, false);
+        await measurement.follow(thread);
+      }
+      started = thread === null ? await startThread(engine, { ...roleFile, handoffSchema: outputSchema, hasHandoff: outputSchema !== null }, input, record) : await resumeThread(engine, thread, input, outputSchema, record);
+    } catch (error) {
+      const isStartRefused = error instanceof EngineError || error instanceof FactoryError || error instanceof RoleError;
+      if (!isStartRefused) throw error;
+      return { events, end: { kind: "failed", error: error.message }, handoff: null };
+    }
+    try {
+      follower ??= await follow(started.thread, true);
+      // A new thread's process started within the launch, so all it used counts.
+      await measurement.follow(started.thread);
+      const { turn, result } = await endedOrInterrupted(started.ended, input.cancelled, () => engine.interrupt(started.thread));
+      await follower.endRun(turn, result);
+      const handoff = result.status === "completed" && outputSchema !== null ? (result.output ?? null) : null;
+      return { events, end: threadEnd(result), handoff };
+    } catch (error) {
+      // A mid-turn engine failure ends the run `failed`, so the caller still compares and puts back the worktree.
+      if (!(error instanceof EngineError || error instanceof FactoryError)) throw error;
+      return { events, end: { kind: "failed", error: error.message }, handoff: null };
+    }
+  } finally {
+    // While the thread's process runs: the engine forgets an ended one.
+    await measurement.end();
+    await follower?.close();
   }
 }
 
 /** A new thread of `roleFile` with its first turn; its record is written as its tool grant is bound, before the turn. */
-async function startThread(engine: Engine, roleFile: Role, input: RoleLaunch, briefing: string, record: ThreadRecord): Promise<StartedTurn> {
+async function startThread(engine: Engine, roleFile: Role, input: RoleLaunch, record: ThreadRecord): Promise<StartedTurn> {
   const tools = await recordingToolServer({ role: roleFile.name, tools: roleFile.serverTools[TOOL_SERVER_NAME] ?? [] }, record);
   let run: Awaited<ReturnType<typeof runRole>>;
   try {
     run = await runRole(engine, roleFile, {
       workspace: record.workspace,
       task: input.prompt,
-      ...(briefing === "" ? {} : { briefing }),
       harness: threadHarness(input.agent.tier) as HarnessId,
       model: input.agent.model as ModelId,
       ...(input.agent.thinking === null ? {} : { thinking: input.agent.thinking }),
       title: input.handle,
       toolServers: [tools.server],
-      places: threadPlaces(),
+      adaptAgent: await threadAgent(input.agentRole, record.systemPrompt, roleFile),
+      hooks: RANGED_READ_HOOKS,
       onHandoffUsage: askedUsageRecorder(input),
     });
   } catch (error) {
@@ -422,6 +480,15 @@ async function resumeThread(engine: Engine, thread: SessionId, input: RoleLaunch
   const turn = await engine.send(thread, { message: [{ type: "text", text: input.prompt }], ...(outputSchema === null ? {} : { outputSchema }) });
   const ended = outputSchema === null ? engine.awaitTurn(turn) : awaitHandoff(engine, thread, turn, outputSchema, askedUsageRecorder(input));
   return { thread, ended: ended.then((result) => ({ turn, result })) };
+}
+
+async function attachRangedReads(engine: Engine, thread: SessionId): Promise<void> {
+  try {
+    await engine.attachHooks(thread, RANGED_READ_HOOKS);
+  } catch (error) {
+    // Refused for a thread created without the hook.
+    if (!(error instanceof EngineError && error.code === "invalid_input")) throw error;
+  }
 }
 
 /** `ended`, interrupting the turn once `cancelled()`: an interrupted turn ends too. */

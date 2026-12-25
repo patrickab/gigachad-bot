@@ -66,7 +66,7 @@ Facts:
 | [`readMemoryAvailableBytes`](#interface-readMemoryAvailableBytes) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/control-group.ts:173-176` |
 | [`stalledShare`](#interface-stalledShare) | function | ×1 | ×1 | The share (0..1) of an interval that was stalled, from the stalled time at its two ends. | `packages/agent-factory/src/base/control-group.ts:166-171` |
 | [`trackMemoryPeak`](#interface-trackMemoryPeak) | function | ×1 | ×2 | Follows the group's memory peak from now on; `end` answers it in bytes, once, and must be called. A write to… | `packages/agent-factory/src/base/control-group.ts:121-149` |
-| [`usageBetween`](#interface-usageBetween) | function | ×1 | ×1 | What one group used between two readings of it. | `packages/agent-factory/src/base/control-group.ts:106-114` |
+| [`usageBetween`](#interface-usageBetween) | function | ×1 | ×2 | What one group used between two readings of it. | `packages/agent-factory/src/base/control-group.ts:106-114` |
 | [`userRuntimeDirectory`](#interface-userRuntimeDirectory) | function | ×1 | ×2 | Where the user manager's socket lies: the `XDG_RUNTIME_DIR` of `env`, else systemd's standard place, as for a command… | `packages/agent-factory/src/base/control-group.ts:204-206` |
 
 <a id="interface-AGENTS_SLICE"></a>
@@ -248,7 +248,7 @@ A write to `memory.peak` (kernel 6.12 on) resets the peak for reads through the 
 
 <a id="interface-usageBetween"></a>
 
-**`usageBetween`** · `packages/agent-factory/src/base/control-group.ts:106-114` · function · ×1 files · ×1 uses
+**`usageBetween`** · `packages/agent-factory/src/base/control-group.ts:106-114` · function · ×1 files · ×2 uses
 
 ```ts
 export function usageBetween(first: MachineUsage, last: MachineUsage): MachineUsage

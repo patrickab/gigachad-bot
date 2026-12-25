@@ -5,13 +5,15 @@
  * - Runs are seen as status changes between reads of the user's thread list (`observeSessionThreads`): a thread first seen
  *   raises nothing; running or waiting -> idle is "Finished", -> waiting "Waiting for your answer", -> failed "Run failed".
  *   The list carries no abort flag, so an interrupted run notifies "Finished" like any other
- * - In-page only (Notification API), no Web Push. Permission is asked on the first event that would notify
+ * - In-page only, no Web Push; `lib/platform` asks for the permission on the first event that would notify, and shows,
+ *   replaces and closes the notifications
  * - Nothing for the thread the frontmost tab shows while the page is visible; that thread is marked read instead
- * - Tag `<threadId>:<type>`: a repeat replaces the previous notification (in the browser). Clicking one focuses the window and opens the thread,
- *   in its tab or a new one
+ * - Tag `<threadId>:<type>`: a repeat replaces the previous notification, reading the thread closes its notifications
+ *   (both in the browser only). Clicking one focuses the window and opens the thread, in its tab or a new one
  */
 import { markThreadRead, observeSessionThreads, type ThreadStatus, type ThreadSummary } from "@/lib/client"
 import { isTurnInProgress } from "@/lib/domain/threads"
+import { platform } from "@/lib/platform"
 
 export type ThreadRunEventType = "settled" | "waiting" | "failed"
 
@@ -36,6 +38,16 @@ const BODIES: Record<ThreadRunEventType, string> = {
   failed: "Run failed",
 }
 
+const EVENT_TYPES = Object.keys(BODIES) as ThreadRunEventType[]
+
+function notificationTag(threadId: string, type: ThreadRunEventType): string {
+  return `${threadId}:${type}`
+}
+
+function closeThreadNotifications(threadId: string) {
+  for (const type of EVENT_TYPES) platform.closeNotification(notificationTag(threadId, type))
+}
+
 /** The run events between two reads: `previous` statuses by thread id, `threads` the new read. */
 export function threadRunEvents(previous: ReadonlyMap<string, ThreadStatus>, threads: readonly ThreadSummary[]): ThreadRunEvent[] {
   const events: ThreadRunEvent[] = []
@@ -55,49 +67,24 @@ function inView(tabs: PiNotificationTabs, threadId: string): boolean {
   return document.visibilityState === "visible" && tabs.activeThread() === threadId
 }
 
-let asking: Promise<NotificationPermission> | null = null
-
-/** Whether notifications may show, asking once while the user has not decided. */
-async function allowed(): Promise<boolean> {
-  if (typeof Notification === "undefined") return false
-  if (Notification.permission === "default") {
-    asking ??= Notification.requestPermission().finally(() => { asking = null })
-    await asking
-  }
-  return Notification.permission === "granted"
-}
-
-/** Close `notification` where possible: the desktop app's shim (tauri-plugin-notification) returns ones without `close`. */
-function dismiss(notification: Notification) {
-  notification.close?.()
-}
-
 /** Notify about the runs of the user's threads; returns the stop. */
 export function startPiNotifications(tabs: PiNotificationTabs): () => void {
-  const shown = new Map<string, Notification>()
   let statuses = new Map<string, ThreadStatus>()
 
-  const show = async ({ thread, type }: ThreadRunEvent) => {
-    if (!(await allowed()) || inView(tabs, thread.threadId)) return
-    const tag = `${thread.threadId}:${type}`
-    const previous = shown.get(tag)
-    if (previous) dismiss(previous)
-    const notification = new Notification(tabs.titleOf(thread.threadId) ?? (thread.title || "Pi"), { body: BODIES[type], tag })
-    shown.set(tag, notification)
-    notification.onclick = () => {
-      window.focus()
-      tabs.open(thread)
-      dismiss(notification)
-    }
-    notification.onclose = () => {
-      if (shown.get(tag) === notification) shown.delete(tag)
-    }
-  }
+  const show = ({ thread, type }: ThreadRunEvent) =>
+    platform.notify(tabs.titleOf(thread.threadId) ?? (thread.title || "Pi"), {
+      body: BODIES[type],
+      tag: notificationTag(thread.threadId, type),
+      onClick: () => tabs.open(thread),
+      isObsolete: () => inView(tabs, thread.threadId),
+    })
 
   // The thread in view stays read: every read may carry a newer `updatedAt`
   const readInView = () => {
     const threadId = tabs.activeThread()
-    if (threadId && document.visibilityState === "visible") markThreadRead(threadId)
+    if (!threadId || document.visibilityState !== "visible") return
+    markThreadRead(threadId)
+    closeThreadNotifications(threadId)
   }
 
   const stopObserving = observeSessionThreads((threads) => {
@@ -115,6 +102,6 @@ export function startPiNotifications(tabs: PiNotificationTabs): () => void {
   return () => {
     stopObserving()
     document.removeEventListener("visibilitychange", readInView)
-    for (const notification of shown.values()) dismiss(notification)
+    for (const threadId of statuses.keys()) closeThreadNotifications(threadId)
   }
 }

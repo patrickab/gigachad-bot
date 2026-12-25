@@ -2,15 +2,17 @@
 
 Reads and checks a repository's factory.yaml and its role prompts, the rules a factory task is held to.
 
-A repository tells the factory through `factory.yaml` which checks to run, which paths are protected and what happens around a merge. For a task both files are read from its base commit, because the working tree is the coder's to edit and must not change the rules the coder is judged by.
+A repository tells the factory through `factory.yaml` which checks to run, which paths are protected, what happens around a merge and which settings apply. For a task the rules are read from its base commit, because the working tree is the coder's to edit and must not change the rules the coder is judged by; the settings that apply are read from the default branch's tip instead.
 
 Consumes:
 - `factory.yaml`, `.factory/agents/coder.md` and `.factory/agents/reviewer.md` as committed at a given base
+- `factory.yaml` at the tip of the default branch, found by harness-bridge's default-branch rule, for the settings
 - The strict check of the `settings` section, owned by the settings module
 - repo-map's rule for which paths are rendered map files
 
 Provides:
 - A checked configuration with defaults: a missing or empty file means no hooks and no gates, with push, map rendering and gates at the task merge on and the committed changelog off
+- A repository's committed settings and the branch and commit they come from
 - The verdict which changed paths are protected
 - Running of the `after_create` hooks in a new worktree, stopping at the first failure or timeout
 - The tree of a conflicting merge with `factory.yaml` whole from one side, for commits that hold conflict markers
@@ -20,11 +22,10 @@ Invariants:
 - Rendered map files are protected whatever globs the repository sets
 - `merge_gates` falls back to `gates` only when the key is absent; an explicit empty list means no merge gates
 - A commit with conflict markers must take its tree from here: markers in `factory.yaml` make every reader of the file refuse it
+- Working trees and other branches never supply settings, only the default branch's tip
 
 Facts:
-- The `settings` section is only validated here; the settings that apply are read from the default branch's tip by the settings module
 - `preview` belongs to the backend; only app names and descriptions are read from it, and only when `app_slots` is set
-- This module and the settings module import each other, so neither may call the other while loading
 - `after_create` hooks come from the worktree's file on disk unless the caller passes them: a gate proof passes those of the commit it proves
 - A new top-level key must be added to the known-keys list as well as to the parser
 
@@ -50,11 +51,13 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
+- [`packages/agent-factory/src/task/after-merge.ts`](../task/after-merge.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
 - [`packages/agent-factory/src/task/pipeline.ts`](../task/pipeline.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](../task/prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/upstream-runner.ts`](../task/upstream-runner.ts.md)
 - [`packages/agent-factory/src/task/upstream.ts`](../task/upstream.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
@@ -70,7 +73,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×13 | ×20 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:249-259` |
-| [`FactoryConfig`](#interface-FactoryConfig) | interface | ×9 | ×20 |  | `packages/agent-factory/src/base/config.ts:20-62` |
+| [`FactoryConfig`](#interface-FactoryConfig) | interface | ×10 | ×20 |  | `packages/agent-factory/src/base/config.ts:20-62` |
 | [`hookTimeoutMs`](#interface-hookTimeoutMs) | function | ×3 | ×5 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:83-85` |
 | [`CONFIG_PATH`](#interface-CONFIG_PATH) | constant | ×2 | ×11 |  | `packages/agent-factory/src/base/config.ts:236` |
 | [`mergedTreeWithConfigOf`](#interface-mergedTreeWithConfigOf) | function | ×2 | ×4 | The tree to commit of a merge with conflicts (`mergeTrees`): `factory.yaml`, when it conflicts, whole as `side` (a… | `packages/agent-factory/src/base/config.ts:243-246` |
@@ -97,7 +100,7 @@ export async function loadTaskFiles(exec: Exec, root: string, base: string): Pro
 
 <a id="interface-FactoryConfig"></a>
 
-**`FactoryConfig`** · `packages/agent-factory/src/base/config.ts:20-62` · interface · ×9 files · ×20 uses
+**`FactoryConfig`** · `packages/agent-factory/src/base/config.ts:20-62` · interface · ×10 files · ×20 uses
 
 ```ts
 export interface FactoryConfig

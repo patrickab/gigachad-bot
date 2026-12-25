@@ -52,7 +52,7 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 ## Imported by
 
 - [`src/frontend/features/editor/architecture/`](../features/editor/architecture.md)
-- [`src/frontend/features/pi/planGraph/`](../features/pi/planGraph.md)
+- [`src/frontend/features/factory-panel/planGraph/`](../features/factory-panel/planGraph.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
 
 ## Interfaces

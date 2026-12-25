@@ -8,7 +8,7 @@
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import "@gigachad/chat-ui/turn.css"
 import { useColumnWidth } from "@/components/ui/columnResize"
-import { roundedPageClip, useTopBarFit } from "@/components/ui/TopBarFit"
+import { roundedPageClip, useTopBarFit } from "@/components/ui/top-bar/TopBarFit"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -74,7 +74,7 @@ export interface ConversationColumnProps<T extends ConversationTurn> {
   followSeq?: number
   /** Keeps the last turn clear of a floating composer. */
   paddingBottom?: number
-  /** The turn column (`[data-chat-column]`), e.g. for the top bar's label to make way for it. */
+  /** The turn column (`[data-chat-column]`), e.g. for passage comments on the answers in it. */
   onColumnChange?: (column: HTMLDivElement | null) => void
   /** The scroll container, for a caller that paints or listens in it. */
   scrollRef?: RefObject<HTMLDivElement | null>

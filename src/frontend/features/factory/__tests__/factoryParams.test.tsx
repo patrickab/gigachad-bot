@@ -1,10 +1,10 @@
 // The params gigachad-bot sends to the factory, checked against the committed sample of `factory actions --json`
-// (contract factory-call-params): a factory release whose param schemas no longer take a call the UI builds fails here.
+// (contract factory-call-params): a factory whose param schemas no longer take a call the UI builds fails here.
 // - The payloads come from the code that builds them (settings dialog, new-task dialog, `useBrainstorm`), with
 //   `@/lib/client/api` faked; `tasks.start` gets the `tag` the backend adds (`src/backend/routes/factory.py`)
 // - Closed-schema rule: an object schema that declares `properties` refuses any other key unless it states
 //   `additionalProperties`; one without `properties` (brainstorm.call `data`) is checked as an object only
-// - The sample is rewritten by scripts/sync-factory-answers.sh; nothing compares it with an installed release
+// - The sample is written from packages/agent-factory by scripts/sync-factory-answers.sh; the gates fail while it is stale
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
@@ -36,6 +36,9 @@ const MODELS = ["anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5"]
 const RESOLVED: FactoryResolvedSettings = {
   maxRounds: 3,
   preview: false,
+  fixMinors: false,
+  outputReportTokens: 0,
+  outputStopTokens: 0,
   models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-sonnet-5-5", huge: "anthropic/claude-fable-5-2" },
   roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" },
 }
@@ -56,7 +59,7 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: (
 
 import { FactorySettingsDialog } from "@/features/factory/FactorySettingsDialog"
 import { NewTaskDialog } from "@/features/factory/NewTaskDialog"
-import { useBrainstorm } from "@/features/pi/useBrainstorm"
+import { useBrainstorm } from "@/features/factory-panel/useBrainstorm"
 
 /** The factory's answer to each action the surfaces under test call. */
 async function answer(action: string, params: Record<string, unknown>): Promise<unknown> {

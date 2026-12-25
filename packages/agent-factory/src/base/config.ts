@@ -43,9 +43,9 @@ export interface FactoryConfig {
   protected: string[];
   /** Whether a landing pushes its target to the branch's upstream (`land-hook.ts`); `push: false` opts out. */
   push: boolean;
-  /** Whether a landing on the target renders the module map into `.docs` of its commit (`merge.ts`); `render_map: false` opts out. */
+  /** Whether a landing on the target renders the module map into `.docs` of its commit (`landing-commit.ts`); `render_map: false` opts out. */
   render_map: boolean;
-  /** Whether a landing on the target adds its entry to the committed `CHANGELOG.md` (`merge.ts`) and an agent turn may be spent on writing it; the changelog's log gets an entry either way. */
+  /** Whether a landing on the target adds its entry to the committed `CHANGELOG.md` (`landing-commit.ts`) and an agent turn may be spent on writing it; the changelog's log gets an entry either way. */
   changelog: boolean;
   /**
    * Whether a wave's task merges into the wave's central branch with `gates` + `task_gates`; `false`: `task_gates` only, since
@@ -53,7 +53,7 @@ export interface FactoryConfig {
    * A workspace's landing is refused by `task_gates` only with `false`, by `gates` too with `true` or without `task_gates`.
    */
   gates_at_task_merge: boolean;
-  /** How many waiting merges into one target share a gate run at most (`task/merge-batch.ts`); 1: each runs its own. */
+  /** How many waiting merges into one target share a gate run at most (package `merge-queue`); 1: each runs its own. */
   merge_batch: number;
   /** How a reviewer's browser preview starts and stops, for tasks whose changed paths match `user_visible`; absent when undeclared. */
   review_preview?: ReviewPreview;

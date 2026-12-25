@@ -2,7 +2,7 @@
  * The waves namespace: every `waves.*` action over the wave's steps (`wave-declare.ts`, `wave-update.ts`,
  * `wave-retry.ts`, `wave-cancel.ts`, `wave-remove.ts`, `wave-message.ts`); the answers of `views/wave-answers.ts`.
  * - `waves.start` parses the tag and the primary repo; it and `waves.update` hand the wave steps the plan's (`WAVE_PLAN_STEPS`)
- * - `waves.retry` hands `retryWave` the plan's step of its base (`waveRetryBase`): a plan's wave syncs the plan's target
+ * - `waves.retry` hands `retryWave` the plan's (`WAVE_RETRY_STEPS`): a plan's wave syncs the plan's target
  *   into the plan's central branch before anything else, and a conflict blocks the wave
  * - Both do their work in the current release (`startInRelease`, contract release-starts): this process may run an older one
  */
@@ -13,7 +13,7 @@ import { decision, waveCard, waveState, waveTableCard } from "../views/cards.ts"
 import { standingText } from "../views/plan-answer.ts";
 import { card, type CardRow } from "../base/card.ts";
 import { orchestratorQuestionCause, waveCause } from "../notify/decisions.ts";
-import { WAVE_PLAN_STEPS, waveRetryBase } from "../plan/plan-store.ts";
+import { WAVE_PLAN_STEPS, WAVE_RETRY_STEPS } from "../plan/plan-store.ts";
 import { startInRelease } from "../base/release-call.ts";
 import { currentFactoryRoot, settingsSchema } from "../base/settings.ts";
 import { FactoryError, nonEmpty, plural, short } from "../base/util.ts";
@@ -145,7 +145,7 @@ export const WAVES = namespace({
       help: "- A plan's wave: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit); a conflict blocks the wave (conflict) until the target is merged in a temporary worktree, as the conflict's text describes, and nothing more of the retry runs\n- Blocked with tasks not started or not finished: builds again; blocked otherwise: review and merge again from the rebase; blocked before its start: queued again; an orchestrator that ended without orchestration: its turn runs again\n- Blocked by a failed or interrupted gate proof: its central branch moves to the target's tip, that tip is proven again, then it builds\n- Interrupted: resumes from its log\n- Also retries each interrupted task of the wave; a task's refusal keeps no other from its retry\n- Answers `{wave, commit, retried: task ids, refused: {id, why}[]}`; commit: the tip of the wave's target it works from\n- Refused: the wave is neither blocked nor interrupted",
       params: { id: WAVE_ID },
       mutates: true,
-      run: async (params, context) => startInRelease(await currentFactoryRoot(), "waves.retry", params, context, () => retryWave(params.id, context.env, waveRetryBase)),
+      run: async (params, context) => startInRelease(await currentFactoryRoot(), "waves.retry", params, context, () => retryWave(params.id, context.env, WAVE_RETRY_STEPS)),
       view: (result) => {
         const lines = [`- from ${result.wave.target} at ${short(result.commit)}`, ...result.retried.map((id) => `- retried task ${short(id)}`), ...result.refused.map((task) => `- refused task ${short(task.id)}: ${task.why}`)];
         return decision(waveCard(result.wave, ""), `retried wave ${result.wave.tag}`, lines.join("\n"));

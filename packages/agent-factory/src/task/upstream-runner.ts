@@ -3,6 +3,7 @@
  * its dependents, for a host that catches up (`redeploy.sh catch-up`). Prints the branch's commit, or exits 1 with the problem.
  */
 import { loadTaskFiles } from "../base/config.ts";
+import { closeEngine } from "../base/engine.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText } from "../base/util.ts";
 import { targetMoved } from "../central/central.ts";
@@ -15,6 +16,7 @@ try {
   if (isMoved) await targetMoved(repo, branch);
   if (problem !== null) throw new Error(problem);
   console.log(tip);
+  await closeEngine();
 } catch (error) {
   console.error(errorText(error));
   process.exit(1);

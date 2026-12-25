@@ -39,15 +39,18 @@ An adapter's own tests pass in a subject: how to connect, which harness and mode
 | [`harnesses.ts`](conformance/harnesses.ts.md)               | Conformance tests for the engine's list of available harnesses, their models and capabilities. |
 | [`index.ts`](conformance/index.ts.md)                       | The conformance test kit: registers every test suite an engine adapter must pass to count as compatible. |
 | [`injectedContext.ts`](conformance/injectedContext.ts.md)   | Conformance tests for adding context to a session's agent that is not a user message. |
+| [`modelRequests.ts`](conformance/modelRequests.ts.md)       | Conformance suite: model requests (`modelRequests`) on a harness with the capability; `capabilities.ts` checks the… |
 | [`modelSwitch.ts`](conformance/modelSwitch.ts.md)           | Conformance tests for changing a session's model and thinking level, also while a turn runs. |
 | [`notices.ts`](conformance/notices.ts.md)                   | Conformance tests that a warning, error or info notice from a harness shows as a notice in the transcript. |
 | [`pendingMessages.ts`](conformance/pendingMessages.ts.md)   | Conformance tests for messages waiting to be read: queued follow-ups and steers sent into a running turn. |
 | [`removeTurn.ts`](conformance/removeTurn.ts.md)             | Conformance tests for removing a turn, and every later one, from a session. |
+| [`resourceUsage.ts`](conformance/resourceUsage.ts.md)       | Conformance suite: resource usage (`resourceUsage`) on a harness with the capability; `capabilities.ts` checks the… |
 | [`runHooks.ts`](conformance/runHooks.ts.md)                 | Conformance tests for callbacks on a run: at its end, on token usage and before tool calls that can write. |
 | [`sessionDeletion.ts`](conformance/sessionDeletion.ts.md)   | Conformance tests for deleting a session while a turn runs, and what must survive the deletion. |
 | [`sessionListing.ts`](conformance/sessionListing.ts.md)     | Conformance tests for finding sessions: listing, paging, filtering, archiving, pinning and searching. |
 | [`setAgent.ts`](conformance/setAgent.ts.md)                 | Conformance tests for replacing the agent definition of an existing session. |
 | [`statusItems.ts`](conformance/statusItems.ts.md)           | Conformance tests for the status lines a harness sets, changes and clears in a session. |
+| [`stepHooks.ts`](conformance/stepHooks.ts.md)               | Conformance suite: the step hook (`RunHooks.afterStep`) on a harness with the capability `stepHooks`; `capabilities.ts`… |
 | [`structuredOutput.ts`](conformance/structuredOutput.ts.md) | Conformance tests for turns that must answer with JSON matching a given schema. |
 | [`subject.ts`](conformance/subject.ts.md)                   | Defines what an engine adapter must supply to be conformance-tested, plus helpers all the suites share. |
 | [`toolServer.ts`](conformance/toolServer.ts.md)             | Conformance tests that tools served by harness-bridge work end to end from inside an agent session. |

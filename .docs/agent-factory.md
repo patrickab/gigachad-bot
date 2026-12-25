@@ -117,7 +117,7 @@ sequenceDiagram
   ("Notices" below).
 - **Stages**: `queued`, `orchestrating`, `building`, `reviewing`, `merging`, `merged`, `blocked` (reasons `conflict`,
   `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`. The frontend takes them from the
-  factory's answer types (`agent-factory/answers`, a committed snapshot in `src/frontend/lib/factory-answers/`, beside `actions.json`, the same release's `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against; `scripts/sync-factory-answers.sh` rewrites both by hand after a promotion changed an answer or a param schema, nothing compares them with an installed release).
+  factory's answer types (`agent-factory/answers`, a committed copy in `src/frontend/lib/factory-answers/`, beside `actions.json`, the `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against, and `action-names.ts`, the `FactoryActionName` union of those actions; `scripts/sync-factory-answers.sh` writes them from `packages/agent-factory` of the same checkout, and the `openapi` check fails while one is stale).
 - **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
   pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
 
@@ -173,7 +173,7 @@ flowchart LR
       took about 20 percent longer on 8 booked cores (figures: the header of `factory/gates.sh`)
   - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
   - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
-    with the target. Docs alone run nothing, Python files alone no TypeScript type check. A path outside the known projects runs everything.
+    with the target, type checks also in the packages that depend on a changed one. Docs alone run nothing, Python files alone no TypeScript type check. A path outside the known projects runs everything.
   - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
     A path the graph cannot judge (configuration, SQL, fixtures, shell scripts, `conftest.py`, a deleted file) runs its
     steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
@@ -257,7 +257,14 @@ Deeper behavior from here on.
 - **Engine** (the package's `src/base/engine.ts`, key `engine` of `<agent dir>/factory/agents.yaml`): harness-bridge's
   Pi engine (`connectPi`), the one engine gigachad serves
   - `agents: true` runs coders, reviewers and the other role children as its threads; `false`: only the tool server and
-    supervisor threads use it. No key: agents run in pi-slot hosts, and the tool server uses the Pi service that
+    supervisor threads use it
+  - A thread agent gets what its Pi process gets: the factory's composed system prompt, and the extensions, reading and
+    hidden tools of `agents.yaml`. Its first message holds the task alone. No place file applies (not
+    `~/.config/agents/place.md`, not the repository's `.agents/place.md`), nor the user's chat extensions, skills or
+    `AGENTS.md`
+  - `agents` decides only for new waves and agents outside a wave: a wave keeps the way it was declared with (none
+    recorded: Pi), a session the way it began; a thread agent fails when the engine cannot be reached
+  - No key: agents run in pi-slot hosts, and the tool server uses the Pi service that
     already runs at the default place; it never starts or replaces that service, and exits when none runs
   - `agentDir`, `stateDir`, `piCommand` are optional; their defaults share genai-host's engine service, so the factory's
     threads are listed in gigachad. Threads run on `pi-bare`, the only harness the Pi engine serves
@@ -340,7 +347,7 @@ Deeper behavior from here on.
     each part asked for.
   - `tasks.list` answers the current tasks (its help names the window); only the board's "Show all" and the phone's factory
     channel read the whole history with `all`. Its window for tasks outside waves and the Plans tab's are two constants that must
-    agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/pi/fastLaneCards.ts`)
+    agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/factory-panel/fastLaneCards.ts`)
   - A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
     the host a CPU core for a second or more, and overlapping ones overloaded it
   - catching up plan starts: at its start and every 5 minutes the backend asks the factory, per repository, to start the
@@ -350,8 +357,8 @@ Deeper behavior from here on.
     `~/.cache/gigachad/factory-images/`), their absolute paths appended to the text for the coder to open
 - **Frontend** (`src/frontend/features/factory/`): board, task view (timeline plus a message box), settings, all
   through `callFactory(action, params)`, except the task diff (the backend route above). The task view's shell opens in
-  the repo's checkout. `features/pi` shows a session's waves and notices and never imports
-  `features/factory`; what both need lives in `lib/domain/factory.ts`.
+  the repo's checkout. `features/pi` shows a session's factory notices and opens its panel
+  (`features/factory-panel`); neither imports `features/factory`; what both need lives in `lib/domain/factory.ts`.
   - Factory answers (`waves.list`, `brainstorm.get`, `plans.get`) pass one parser at the API boundary
     (`lib/domain/factoryAnswers.ts`); an unknown version or shape shows one line in the view that asked, never a render
 - **Repo** (`factory.yaml`, `.factory/agents/{coder,reviewer}.md`): hooks, gates, protected paths, preview, role
@@ -408,23 +415,33 @@ stateDiagram-v2
 
 ## Merge queue
 
-One per target branch, shared by every task's session through ticket files in
-`<git common dir>/factory-merge-pool/targets/<encoded branch>`. Merges into different targets do not wait for each other.
+One queue per target branch, in the workspace package `merge-queue`. The turn, retries, batches, the guarded move of a
+branch and the state shared with older releases: [`packages/merge-queue/README.md`](../packages/merge-queue/README.md).
+The factory says what each step does to its branch.
 
-1. Commit the worktree, squash to one commit, rebase onto the target. A conflict → `conflict` round, no ticket.
-2. Join the queue, first come first served. Status `queued for merge, N ahead`.
-3. While waiting, each merge that lands rebases the waiting tasks. A conflict leaves the queue → `conflict` round.
-4. On its turn: rebase, the gates of its kind ("Checks"), fast-forward the target (under `flock`).
-   - A gate failure → `gates` round on the rebased branch. Nothing merged.
-   - The target moved anyway (a merge outside the queue): rebase and retry, 3 attempts.
-   - The merged branch moved during its gates: neither their pass nor their failure counts. It is gated again within the
-     same 3 attempts; when it moved in the last one too, the merge fails.
-   - With `merge_batch` above 1 it runs its gates on itself and the next waiting merges with the same gates, stacked in a
-     borrowed folder. Passed: each still lands itself on its turn and skips its gates while its files are the tested
-     ones. Failed: each tests alone. Only the whole stack is tested, so a merge can land that needs a later one of its batch.
-5. Leave the queue. After a merge that changed a lockfile, `hooks.after_merge` run in the main checkout.
+Where each step of a landing lives (modules under `packages/agent-factory/src`):
 
-- A ticket whose Pi process ended is dropped by the next reader: a crashed session cannot block the queue.
+| Step | Owner |
+|---|---|
+| Preparing the branch: committing, bringing the target in, saving a dead task's work | `task/prepare-branch.ts` |
+| The landing commit: squash, module map, changelog | `task/landing-commit.ts` |
+| Handing the landing to the queue (`mergeTask`, the only caller of the package's `merge`) | `task/merge.ts` |
+| Order per target, retries, batches, when checks run, the move under the merge lock | `packages/merge-queue` |
+| `hooks.after_merge` in the main checkout, and which changed files need them | `task/after-merge.ts` |
+| Landing a plan, wave or workspace (`landCentral`) | `central/land.ts` |
+| Publishing: push, telling the target's dependents, `hooks.after_land` (`publishLanding`; a lone task's from `task/ops.ts`) | `central/land.ts`, the push and hook job in `task/land-hook.ts` |
+
+What a task's merge does with the queue:
+
+1. Before queueing: commit the worktree, squash to one commit, rebase onto the target. A conflict → `conflict` round, no place taken.
+2. While it waits, a moved target is rebased in. A conflict leaves the queue → `conflict` round.
+3. On its turn: the gates of its kind ("Checks"), then the target fast-forwards. A gate failure → `gates` round on the
+   rebased branch, nothing merged.
+4. After a merge that changed a lockfile, `hooks.after_merge` run in the main checkout.
+
+- `merge_batch` above 1 lets merges with the same gates share one run. Only the whole stack is tested, so a merge can land
+  that needs a later one of its batch.
+- A process that dies frees its place: a crashed session cannot block the queue.
 - Rounds a merge opens count against `maxRounds` like any other. `conflict` and `map` rounds never do: each has its own limit in a row.
 - Two parallel tasks editing the same file cost a conflict round each. Order them (`after`) when you declare the wave.
 
@@ -573,18 +590,18 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate
   runs, the merged commit range). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
-- **Factory panel in a Pi tab** (`features/pi/FactorySidebar.tsx`): the Factory button in the file panel's
+- **Factory panel in a Pi tab** (`features/factory-panel/FactorySidebar.tsx`): the Factory button in the file panel's
   own bar reveals its Factory tab (opening a brainstorm first when the session has none), with three tabs: Plans (the brainstorm, below), Analytics
   (`WaveAnalytics.tsx`: `insights` over all waves, opening with its `summary` of what stands out, or one wave) and Docs (`FactoryDocs.tsx`: what an agent loads of the
   repository's map). It shows only under the agent window host (`agentWindow.ts`, provided by `WorkspaceSurface.tsx`); every agent
   click in it opens that agent's floating window (`features/factory/AgentWindow.tsx`) by handle, never the task view.
-- **Waves in a Pi tab** (`features/pi/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
-  `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`useThreadWork.ts`)
+- **Waves in a Pi tab** (`features/factory-panel/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
+  `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`features/pi/useThreadWork.ts`)
   - The top bar counts the active agents and adds the factory's cost to the session's; the count opens a list of them, each leading to its window
   - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the `tree` or the agents table of `waves.list`: plans,
     their waves, tasks and agents come from `brainstorm.get` (the Plans tab), and a wave outside a plan shows on the board
   - Decisions taken for the owner stand at the end of the Plans tab (`DecidedForYou.tsx`)
-- **Brainstorm** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
+- **Brainstorm** (`features/factory-panel/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
   Plans tab, for a session with a brainstorm (`waves.list`'s `brainstormRef`; the panel reads no other part of the brainstorm there, the content comes from `brainstorm.get`)
   - A flat overview (`brainstormOverview.ts`, contract brainstorm-overview): one card per idea and per plan, shown once,
     in the groups Planning (Needs you, Ideas, Parked), Building and Landed; above them the Decide section with all that waits on the owner

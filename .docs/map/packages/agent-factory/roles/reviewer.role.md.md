@@ -8,10 +8,9 @@ Consumes:
 - Model and thinking level from the factory at each run
 - The start commit of the reviewed change in `FACTORY_BASE`
 - The preview of the wave's branch, when the final review says the change is user-visible
-- The shared read-only shell rules
 
 Provides:
-- The reviewer's fixed prompt and granted tools
+- The reviewer's fixed prompt, the built-in tools and the factory tools its thread gets
 - The verdict schema: findings with severity, and the results of the UI checks
 - The standing review criteria, so a wave's request states only what is special to it
 
@@ -20,6 +19,8 @@ Invariants:
 - Only blocker and major findings reject; minor ones are stored
 
 Facts:
+- Its `bash` is Pi's built-in one, which `src/agents/thread-agent.ts` puts behind the read-only guard; it is not a server tool
+- An engine thread's system prompt is the composed one, which holds this file's text; the shell rules come with it, not from the role file
 - A failed UI check rejects nothing on its own: it also needs a blocker finding
 - A failed UI check without the path of its screenshot makes the factory refuse the verdict
 - A worktree the reviewer changed is put back and its verdict is void

@@ -1,5 +1,5 @@
 // The coder's handoff: its last message as markdown, the changed files below with their line totals.
-// - Consumes the core's `lastMessage` of the task as `text` and `useTaskDiff`'s files; a file click opens the diff
+// - Consumes the core's `lastMessage` of the task as `text` and `useTaskReview`'s files; a file click opens the diff
 // - Trap: `text` is never the timeline's last coder entry, which may be the commit message the coder was asked for
 // - Cost through `formatCost` of `@/lib/domain/factory`, tokens through `./usage`
 "use client"

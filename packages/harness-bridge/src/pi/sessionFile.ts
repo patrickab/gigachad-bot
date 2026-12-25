@@ -32,7 +32,7 @@ export type PiUsage = {
   cacheRead: number;
   cacheWrite: number;
   totalTokens: number;
-  cost?: { total: number };
+  cost?: { total: number; input: number; output: number; cacheRead: number; cacheWrite: number };
 };
 
 export type PiStopReason = "stop" | "length" | "toolUse" | "error" | "aborted";
@@ -45,8 +45,9 @@ export type PiAssistantMessage = {
   usage: PiUsage;
   stopReason: PiStopReason;
   errorMessage?: string;
-  provider?: string;
-  model?: string;
+  provider: string;
+  model: string;
+  /** When the model was asked. */
   timestamp: number;
 };
 /**

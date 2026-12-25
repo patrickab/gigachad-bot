@@ -6,7 +6,7 @@
  * - Every sample is deterministic (fixed ids and clock) and JSON-safe
  */
 import type { Item } from "memory-store";
-import type { TaskView } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { ANSWER_VERSIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormLook, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
 import type { ProofView } from "../central/central.ts";
@@ -16,7 +16,7 @@ import { workGraph } from "../plan/work-graph.ts";
 import { planNameOf } from "../wave/wave-store.ts";
 import { planStageFields, specificationState } from "./plan-answer.ts";
 import { insightsOf, type InsightWave } from "../stats/insights.ts";
-import type { ToolFailure } from "../stats/tool-failures.ts";
+import type { ToolFailure } from "../agents/tool-failures.ts";
 import type { AgentReading, LaunchFact, RunFacts } from "../base/run-facts.ts";
 import { agentTable, factoryTree, LISTED_WINDOW, type TreeInput, type TreeWave } from "./view-rows.ts";
 
@@ -309,7 +309,7 @@ function brainstormLook(): BrainstormLook {
     idea: brainstormLog({ id: "idea-1", title: "waves", text: "Tasks that belong together merge together.", parked: "no" }),
     question: brainstormLog({ id: "question-1", title: "Who merges a wave?", text: "Each task, or the wave once?", from: ["idea-1"] }),
     decision: brainstormLog({ id: "decision-1", title: "The wave merges once", text: "One review and one merge per wave.", from: ["question-1"] }),
-    plan: brainstormLog({ id: "plan-1", plan_name: PLAN_NAME, approved: "yes", architect: "no", factory_plans: [PLAN], from: ["decision-1"] }, { id: "plan-2", plan_name: WAITING_PLAN_NAME, approved: "yes", architect: "no", factory_plans: [], after: [`plan-1: ${WAITING_REASON}`], from: ["decision-1"] }),
+    plan: brainstormLog({ id: "plan-1", plan_name: PLAN_NAME, approved: "yes", architect: "no", factory_plans: [PLAN], from: ["decision-1"], after: [], parked: "no" }, { id: "plan-2", plan_name: WAITING_PLAN_NAME, approved: "yes", architect: "no", factory_plans: [], after: [`plan-1: ${WAITING_REASON}`], from: ["decision-1"] }),
     specification: brainstormLog(
       { ...specification, plan_name: PLAN_NAME, repo: "", estimate: "two days" },
       { ...specification, id: "specification-2", title: "feat(waves): draw the waves", plan_name: WAITING_PLAN_NAME, repo: "", estimate: "one day" },

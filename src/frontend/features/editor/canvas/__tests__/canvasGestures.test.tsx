@@ -27,6 +27,14 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({
 }))
 
 import { CanvasEditor } from "@/features/editor/canvas/CanvasEditor"
+import { INK_MARGIN } from "@/features/editor/canvas/camera/useCanvasCamera"
+
+/** Pan and zoom the ink is laid out for; its layer starts `INK_MARGIN` before the view. */
+function laidOutCamera(container: Element): { panX: number; panY: number; scale: number } {
+  const transform = inkLayer(container).querySelector("g")!.getAttribute("transform")!
+  const [, x, y, scale] = /translate\(([^,]+),([^)]+)\) scale\(([^)]+)\)/.exec(transform)!.map(Number)
+  return { panX: x! - INK_MARGIN, panY: y! - INK_MARGIN, scale: scale! }
+}
 
 const noop = () => {}
 const activeTab: TabContextValue = {
@@ -79,8 +87,8 @@ const stroke = (id: string, x: number, y: number): StrokeData => ({ id, points: 
 const note = { id: "note", x: 0, y: 0, width: 200, height: 40, text: "abc", color: "#000000", size: 16 }
 
 const clickButton = (root: Element, label: string) => fireEvent.click(root.querySelector(`button[aria-label="${label}"]`)!)
-/** The drawing layer: the canvas's only direct SVG child that is not the decorative dot grid. */
-const inkLayer = (root: Element) => root.querySelector('[tabindex="0"] > svg:not([aria-hidden])')!
+/** The drawing layer: the SVG in a box of its own, the dot grid lies directly on the canvas. */
+const inkLayer = (root: Element) => root.querySelector<SVGSVGElement>('[tabindex="0"] > div > svg')!
 const at = (clientX: number, clientY: number, init: PointerEventInit = {}) => ({ clientX, clientY, button: 0, buttons: 1, ...init })
 
 /** Releases the pointer over `target`, which only hears of it when no element holds the capture. */
@@ -131,8 +139,8 @@ describe("erasing", () => {
   function beginErase() {
     const { container, doc } = renderCanvas({ strokes: [stroke("first", 100, 100), stroke("second", 100, 300)] })
     // The editor picks its own zoom and pan, so they are read from the layer it draws.
-    const [, panX, panY, scale] = /translate\(([^,]+),([^)]+)\) scale\(([^)]+)\)/.exec(inkLayer(container).querySelector("g")!.getAttribute("transform")!)!.map(Number)
-    const over = (x: number, y: number, init: PointerEventInit) => at(x * scale! + panX!, y * scale! + panY!, init)
+    const { panX, panY, scale } = laidOutCamera(container)
+    const over = (x: number, y: number, init: PointerEventInit) => at(x * scale + panX, y * scale + panY, init)
     clickButton(container, "Eraser")
     fireEvent.pointerDown(inkLayer(container), over(500, 500, { pointerId: 1 }))
     return { container, over, ids: () => doc().strokes.map((s) => s.id) }
@@ -160,6 +168,104 @@ describe("erasing", () => {
     const { container, over, ids } = beginErase()
     fireEvent.pointerMove(inkLayer(container), over(120, 100, { pointerId: 1, button: -1, buttons: 0 }))
     expect(ids()).toEqual(["first", "second"])
+  })
+})
+
+describe("moving the camera", () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] }) })
+  afterEach(() => { vi.useRealTimers() })
+
+  const laidOut = (container: Element) => inkLayer(container).querySelector("g")!.getAttribute("transform")
+  const zoomShown = (container: Element) => /\d+%/.exec(container.textContent)![0]
+  /** One notch of a mouse wheel towards the user's screen. */
+  const notch = (target: Element) => {
+    const event = new WheelEvent("wheel", { deltaY: -120, clientX: 50, clientY: 50, bubbles: true, cancelable: true })
+    Object.defineProperty(event, "wheelDeltaY", { value: 120 })
+    act(() => { target.dispatchEvent(event) })
+  }
+
+  it("moves the finished picture and lays the canvas out once it settled", () => {
+    const { container } = renderCanvas({ strokes: [stroke("s1", 100, 100)], texts: [note] })
+    const before = laidOut(container)
+    act(() => { inkLayer(container).dispatchEvent(new WheelEvent("wheel", { deltaX: 4, deltaY: 30, bubbles: true, cancelable: true })) })
+    const windowLayer = container.querySelector<HTMLElement>("div.origin-top-left")!
+    expect(inkLayer(container).style.transform).toBe("translate(-4px, -30px) scale(1)")
+    expect(windowLayer.style.transform).toBe("translate(-4px, -30px) scale(1)")
+    expect(laidOut(container)).toBe(before)
+
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(inkLayer(container).style.transform).toBe("")
+    expect(windowLayer.style.transform).toBe("")
+    expect(laidOut(container)).not.toBe(before)
+  })
+
+  it("lays out at once when the view leaves the ink drawn beyond its edges", () => {
+    const { container } = renderCanvas({ strokes: [stroke("s1", 100, 100)] })
+    const before = laidOutCamera(container)
+    const pan = (deltaX: number) => act(() => { inkLayer(container).dispatchEvent(new WheelEvent("wheel", { deltaX, deltaY: 1, bubbles: true, cancelable: true })) })
+    pan(INK_MARGIN - 10)
+    expect(laidOutCamera(container)).toEqual(before)
+    pan(20)
+    expect(laidOutCamera(container).panX).toBeCloseTo(before.panX - INK_MARGIN - 10, 5)
+    expect(inkLayer(container).style.transform).toBe("")
+  })
+
+  it("shows the zoom while it still glides, and lays out at the zoom it ends at", () => {
+    const { container } = renderCanvas({})
+    notch(inkLayer(container))
+    act(() => { vi.advanceTimersByTime(100) })
+    expect(laidOut(container)).toContain("scale(0.5)")
+    expect(zoomShown(container)).not.toBe("50%")
+
+    act(() => { vi.advanceTimersByTime(1000) })
+    expect(Number(/scale\(([^)]+)\)/.exec(laidOut(container)!)![1])).toBeCloseTo(0.5 * Math.exp(0.12), 5)
+    expect(zoomShown(container)).toBe("56%")
+  })
+
+  const nestedCanvas = { id: "window", kind: "canvas" as const, canvas: emptyCanvasDoc(), x: 0, y: 0, width: 720, height: 480 }
+
+  it("ends a nested canvas's zoom where it was headed when the host's new zoom arrives on the way", () => {
+    const { container } = renderCanvas({ attachments: [nestedCanvas] })
+    const nested = container.querySelector("[data-canvas-attachment]")!
+    const hostScale = () => laidOutCamera(container).scale
+    const before = hostScale()
+    notch(inkLayer(container))
+    act(() => { vi.advanceTimersByTime(450) })
+    expect(hostScale()).toBe(before)
+    notch(inkLayer(nested))
+    act(() => { vi.advanceTimersByTime(1500) })
+    expect(hostScale()).not.toBe(before)
+    expect(zoomShown(nested)).toBe("56%")
+  })
+
+  it("leaves a fullscreen window where it is for a wheel over its title bar", () => {
+    const { container } = renderCanvas({ attachments: [nestedCanvas] })
+    fireEvent.click(container.querySelector('button[aria-label^="Expand"]')!)
+    notch(container.querySelector('button[aria-label^="Restore"]')!)
+    expect(container.querySelector<HTMLElement>("div.origin-top-left")!.style.transform).toBe("")
+  })
+
+  it("keeps a window and everything in it out of a screenshot's way", () => {
+    const { container } = renderCanvas({ attachments: [nestedCanvas] })
+    const card = container.querySelector(".canvas-card")!
+    expect(card).toHaveClass("pointer-events-auto")
+    fireEvent.click(container.querySelector('button[aria-label="Capture canvas"]')!)
+    expect(card).toHaveClass("pointer-events-none", "[&_*]:pointer-events-none!")
+  })
+
+  it("lands ink where the pen presses while the canvas still moves", () => {
+    const { container, doc } = renderCanvas({})
+    act(() => { inkLayer(container).dispatchEvent(new WheelEvent("wheel", { deltaX: 4, deltaY: 30, bubbles: true, cancelable: true })) })
+    const pen = { pointerType: "pen", pointerId: 3 }
+    fireEvent.pointerDown(inkLayer(container), at(100, 100, pen))
+    expect(inkLayer(container).style.transform).toBe("")
+    fireEvent.pointerMove(inkLayer(container), at(140, 100, pen))
+    fireEvent.pointerUp(inkLayer(container), at(140, 100, { ...pen, buttons: 0 }))
+
+    const { panX, panY, scale } = laidOutCamera(container)
+    const [x, y] = doc().strokes[0]!.points[0]!
+    expect(x! * scale + panX).toBeCloseTo(100, 0)
+    expect(y! * scale + panY).toBeCloseTo(100, 0)
   })
 })
 

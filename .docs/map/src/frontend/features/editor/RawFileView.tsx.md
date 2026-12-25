@@ -29,7 +29,6 @@ Invariants:
 
 ## Imported by
 
-- [`src/frontend/app/_components/TabContent.tsx`](../../app/_components/TabContent.tsx.md)
 - [`src/frontend/features/editor/DocumentEditor.tsx`](DocumentEditor.tsx.md)
 - [`src/frontend/features/editor/FileViewer.tsx`](FileViewer.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](RootFileView.tsx.md)
@@ -38,11 +37,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RawFileView`](#interface-RawFileView) | function | ×4 | ×5 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:12-22` |
+| [`RawFileView`](#interface-RawFileView) | function | ×3 | ×4 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:12-22` |
 
 <a id="interface-RawFileView"></a>
 
-**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:12-22` · function · ×4 files · ×5 uses
+**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:12-22` · function · ×3 files · ×4 uses
 
 ```tsx
 export function RawFileView({ path, kind }: { path: string; kind: "image" | "pdf" })

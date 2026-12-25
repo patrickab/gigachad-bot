@@ -6,9 +6,9 @@ Files are stored in the project or lie on disk, either in its workbench folder, 
 
 Consumes:
 - Shared document, notes and LaTeX template set resources, kept current elsewhere
+- The data layer's document delete and moves, which announce the files and re-read the lists themselves
 - The platform's file chooser: the browser's or the desktop app's
 - The branch context's chat move, for dragged chats
-- The new path the backend answers to a move
 
 Provides:
 - File creation: LaTeX on disk (a plain file, or a folder with `main.tex` from a template set), Markdown and unknown kinds stored in the project
@@ -18,8 +18,7 @@ Provides:
 - Delete with undo, including attached documents such as a PDF's extracted text
 
 Invariants:
-- Every action that succeeds refreshes the project lists it changed; an upload reads the list again only after all its files have settled, refused ones included
-- A document's move is announced before the lists are read again: until then an open editor still saves to the old path and would recreate the file there
+- Creating, uploading, importing and promoting read the project's list again here; an upload only after all its files have settled, refused ones included
 - Architecture sources never move
 - The pending delete key is `document:<scope>:<path>`: the sidebar hides the row by that exact key
 
@@ -28,7 +27,6 @@ State:
 
 Facts:
 - Creating or uploading a file under a taken name is refused and leaves the existing document alone, also while its deletion waits for undo and its row is hidden
-- Every path the backend reports as removed is announced, so tabs showing it close; a canvas only unlinked from the project stays shown
 - Any dragged path that is no canvas, stored file or architecture source is treated as a chat
 - Without the workbench there is no file type choice and new files are Markdown unless the typed name has its own extension
 
@@ -57,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkspaceDocuments`](#interface-useWorkspaceDocuments) | function | ×2 | ×2 | Loose notes and project documents of the sidebar, with the actions that change them. Every tab shares the lists,… | `src/frontend/features/navigation/useWorkspaceDocuments.ts:49-169` |
+| [`useWorkspaceDocuments`](#interface-useWorkspaceDocuments) | function | ×2 | ×2 | Loose notes and project documents of the sidebar, with the actions that change them. Every tab shares the lists,… | `src/frontend/features/navigation/useWorkspaceDocuments.ts:49-154` |
 | [`isStoredProjectFile`](#interface-isStoredProjectFile) | constant | ×1 | ×2 | Whether `path` is a file stored in a project (not a canvas or a file on disk), the kind that can move into a folder. | `src/frontend/features/navigation/useWorkspaceDocuments.ts:26` |
 
 <a id="interface-useWorkspaceDocuments"></a>
 
-**`useWorkspaceDocuments`** · `src/frontend/features/navigation/useWorkspaceDocuments.ts:49-169` · function · ×2 files · ×2 uses
+**`useWorkspaceDocuments`** · `src/frontend/features/navigation/useWorkspaceDocuments.ts:49-154` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkspaceDocuments({

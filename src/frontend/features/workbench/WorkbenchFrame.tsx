@@ -1,9 +1,14 @@
+/**
+ * The layout of a workbench: Neovim's page, the rendered pane, the chat drawer and their top-bar controls; works with ./WorkbenchSplit.
+ * - Invariant: a hidden pane stays mounted, so Neovim keeps its session
+ * - Trap: the side padding sits outside the measured area, the size measurement reads the content box
+ */
 "use client"
 
 import { useRef, type ReactNode } from "react"
-import { roundedPageClip } from "@/components/ui/TopBarFit"
-import { TopBarPill } from "@/features/navigation/TopBar"
-import { InTopBar } from "@/features/navigation/TopBarSlots"
+import { roundedPageClip } from "@/components/ui/top-bar/TopBarFit"
+import { TopBarPill } from "@/components/ui/top-bar/TopBar"
+import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
 import { cn } from "@/lib/utils"
 import { PageResizeHandles, WorkbenchViewSwitch, usePaneLayout, type PaneLayout, type WorkbenchView } from "./WorkbenchSplit"
 

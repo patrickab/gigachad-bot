@@ -1,23 +1,13 @@
 // The chat's context readout in the top bar: the last turn's tokens against the selected model's context window.
 "use client"
 
-import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
+import { TopBarExtra, useTopBarFit } from "@/components/ui/top-bar/TopBarFit"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { useResource } from "@/hooks/useResource"
 import { useStore } from "@/hooks/useStore"
 import { piCatalogResource } from "@/lib/client"
 import { gatewayModelId } from "@/lib/models"
-import { cn } from "@/lib/utils"
-
-export function compactTokens(tokens: number): string {
-  return tokens >= 1000 ? `${(tokens / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(tokens)
-}
-
-/** Context readout tone, by tokens not share: long contexts get slow, costly and forgetful whatever the window. Bold past 200k, yellow past 400k. */
-export function contextTone(tokens: number | null): string {
-  if (tokens === null || tokens <= 200_000) return ""
-  return tokens <= 400_000 ? "font-semibold" : "font-semibold text-warning"
-}
+import { cn, compactTokens, contextTone } from "@/lib/utils"
 
 /** A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected model's context window, tokens only when it is unknown. Hidden before the first turn. Styled like the model chip's label. */
 export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: string }) {

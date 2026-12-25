@@ -11,7 +11,8 @@
 // - Stores without the writer lock (it never writes the session file) and takes the lock only to close an idle
 //   process, which waits for no turn; the lock is taken by bare id, so a terminal Pi holding the session refuses
 //   nothing either
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `SET_AGENT_METHODS`.
+// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `SET_AGENT_METHODS`. `toolLimit.ts` serves
+// a definition with a tool limit through `replaceSetup`.
 import { isDeepStrictEqual } from "node:util";
 
 import type { AgentDefinition, Json, SessionId } from "harness-bridge";
@@ -19,13 +20,14 @@ import type { AgentDefinition, Json, SessionId } from "harness-bridge";
 import { validatePiDefinition } from "../definition";
 import { closeProcessUnlessRunning } from "./lifecycle";
 import type { OperationGroup } from "./sessionMethods";
+import type { Sessions } from "./sessions";
 
 /** The service method of the `Engine` operation of the same name; input `{ id, agent }`. */
 export const SET_AGENT_METHODS = {
   setAgent: "sessions.setAgent",
 } as const;
 
-type SetAgentInput = { id: SessionId; agent: AgentDefinition };
+export type SetAgentInput = { id: SessionId; agent: AgentDefinition };
 
 function withoutCopiedFiles(agent: AgentDefinition): AgentDefinition {
   const { agentDirFiles: _, ...extras } = (agent.extras ?? {}) as { [field: string]: Json };
@@ -37,18 +39,20 @@ function isProcessOutdated(stored: AgentDefinition | undefined, agent: AgentDefi
   return stored === undefined || !isDeepStrictEqual(withoutCopiedFiles(stored), withoutCopiedFiles(agent));
 }
 
+export async function replaceSetup(sessions: Sessions, { id, agent }: SetAgentInput): Promise<void> {
+  await sessions.getSession(id);
+  await validatePiDefinition(agent);
+  const isOutdated = isProcessOutdated(await sessions.setupOf(id), agent);
+  await sessions.storeSetup(id, agent);
+  const isProcessIdle = sessions.liveSessionOf(id) !== undefined && sessions.runningTurnOf(id) === undefined;
+  if (isOutdated && isProcessIdle) await closeProcessUnlessRunning(sessions, id);
+}
+
 const setAgent: OperationGroup = {
   capabilities: [],
   methods: [SET_AGENT_METHODS.setAgent],
   register: ({ service, sessions }) => {
-    service.registerMethod(SET_AGENT_METHODS.setAgent, async ({ id, agent }: SetAgentInput): Promise<void> => {
-      await sessions.getSession(id);
-      await validatePiDefinition(agent);
-      const isOutdated = isProcessOutdated(await sessions.setupOf(id), agent);
-      await sessions.storeSetup(id, agent);
-      const isProcessIdle = sessions.liveSessionOf(id) !== undefined && sessions.runningTurnOf(id) === undefined;
-      if (isOutdated && isProcessIdle) await closeProcessUnlessRunning(sessions, id);
-    });
+    service.registerMethod(SET_AGENT_METHODS.setAgent, (input: SetAgentInput) => replaceSetup(sessions, input));
   },
 };
 

@@ -1,13 +1,14 @@
 /**
- * Output limits of a task's agent (coder, documenter), counted over its Pi session branch, without Pi or I/O.
+ * Output limits of a task's agent (coder, documenter), counted over its session's entries, without Pi or I/O: for a Pi
+ * coder (`pi/task-session.ts`, `pi/factory-agent.ts`) and a thread coder (`thread-task.ts`) alike.
  * - Tokens are the `usage.output` of assistant messages (thinking included); a span counts those after the last entry
  *   that opens it, so a runner restart inside a round loses nothing
  * - Round span: opened by a `factory-round` entry. Report span: also by a file change or a report call; the call's own
  *   message is not counted
  * - Each telling is a `custom_message` entry of its own type: told once per span, a new span may be told again
  * - The stop told in the current round means: no more tool calls, the round ends blocked with `OUTPUT_LIMIT_REASON`
- *   (`pi/task-session.ts` acts on it); `outputSpan` also serves the orchestrator's notice with its own span and type
- * - A thread coder (`thread-task.ts`) has only the stop: `isStopDue` adds its active run's output, which no entry holds yet
+ *   (the host acts on it); `outputSpan` also serves the orchestrator's notice with its own span and type
+ * - `boundaryDrafts` is what an agent is told at a step boundary: a sync of its worktree, then its limit
  */
 import type { Settings } from "../answers.ts";
 import { isRecord } from "../base/util.ts";
@@ -63,13 +64,6 @@ export function isOutputStopped(entries: Iterable<SessionEntry>): boolean {
   return outputSpan(entries, opensRound, OUTPUT_STOP_TYPE).isTold;
 }
 
-/** Whether the round's output, `entries` plus an active run's `runOutputTokens`, reached an untold stop under `settings`. */
-export function isStopDue(entries: Iterable<SessionEntry>, runOutputTokens: number, settings: Settings): boolean {
-  const { outputStopTokens = 0 } = settings;
-  const round = outputSpan(entries, opensRound, OUTPUT_STOP_TYPE);
-  return outputStopTokens > 0 && !round.isTold && round.tokens + runOutputTokens >= outputStopTokens;
-}
-
 /** The telling due now under the task's settings, null when none; a limit absent or 0 never fires. */
 export function dueTelling(entries: readonly SessionEntry[], settings: Settings): OutputTelling | null {
   const { outputReportTokens = 0, outputStopTokens = 0 } = settings;
@@ -88,4 +82,17 @@ export function tellingDraft(telling: OutputTelling, settings: Settings) {
       ? `You have written ${settings.outputReportTokens} output tokens since your last file change or report. Report now through factory_ask_supervisor: where you are, what is unclear, what you would do next.`
       : `This round reached its output limit of ${settings.outputStopTokens} tokens. Write your report now as text, with no tool call. It ends with a handoff for the tasks after yours, at most ten lines: what you found that the request did not say, where you deviated from a contract and why, what a later task should not repeat. Since your task is stopped, add the state of each file and the next steps. Do no further work: every tool call is refused.`;
   return { type: "custom_message" as const, customType: telling === "report" ? OUTPUT_REPORT_TYPE : OUTPUT_STOP_TYPE, content: text, display: true };
+}
+
+/**
+ * The messages due at a step boundary of a running agent. `goesOn`: another model request follows anyway. A report is
+ * asked only of an agent that goes on; the stop always gets its one handoff turn.
+ */
+export async function boundaryDrafts<SyncDraft>(entries: readonly SessionEntry[], settings: Settings, goesOn: boolean, sync: () => Promise<SyncDraft | undefined>) {
+  const telling = dueTelling(entries, settings);
+  // A stopped coder may only write its handoff: no conflict to resolve is put before it.
+  const isStopping = telling === "stop" || isOutputStopped(entries);
+  const synced = isStopping ? undefined : await sync();
+  const isTold = telling === "stop" || (telling === "report" && (goesOn || synced !== undefined));
+  return [...(synced === undefined ? [] : [synced]), ...(isTold ? [tellingDraft(telling, settings)] : [])];
 }

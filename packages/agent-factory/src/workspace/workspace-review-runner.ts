@@ -17,14 +17,13 @@ import { join } from "node:path";
 import type { Finding } from "../answers.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { taskMap } from "../agents/context-map.ts";
-import { composedPrompt, withRoleSlot } from "../agents/role-child.ts";
+import { agentWay, composedPrompt, withRoleSlot } from "../agents/role-child.ts";
 import { loadTaskFiles } from "../base/config.ts";
-import { agentEngine } from "../base/engine.ts";
 import { treeDiff, git } from "../base/git.ts";
 import { runJob } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
-import { errorText } from "../base/util.ts";
+import { errorText, oneLine } from "../base/util.ts";
 import { runReviewer, verdictEnding, type ReviewerRun } from "../task/reviewer.ts";
 import { approvedFrom } from "../task/state.ts";
 import { dropReviewSnapshot, reviewDir, reviewJob, reviewSnapshotRef } from "./workspace-review.ts";
@@ -41,7 +40,8 @@ function outcomeOf(run: ReviewerRun): ReviewOutcome {
   const usd = run.usage.cost;
   if (run.edited.length > 0) return failedOutcome(`the reviewer changed ${run.edited.join(", ")}, so its verdict is void`, usd);
   if (run.status === "malformed") return failedOutcome("the reviewer ended without a valid verdict", usd);
-  if (run.status !== "ok") return failedOutcome("the reviewer's run did not end cleanly", usd);
+  const why = run.error === undefined ? "" : ` (${oneLine(run.error)})`;
+  if (run.status !== "ok") return failedOutcome(`the reviewer's run did not end cleanly${why}`, usd);
   return { verdict: approvedFrom(run.status, run.findings) ? "approve" : "changes", findings: run.findings.map(findingLine), usd };
 }
 
@@ -81,7 +81,8 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
   const tier = roleTier(settings, "reviewer");
   const agent = { tier, model: settings.models[tier], thinking: null };
   const log = (text: string) => console.error(text);
-  const isThread = (await agentEngine(log)) !== null;
+  const session = { dir: join(reviewDir(record.id), "session"), id: crypto.randomUUID() };
+  const way = await agentWay(session, null);
   const slotRequest = { repo, commit: snapshot, owner: { kind: "workspace" as const, id: record.id }, child: false, cancelled: isStopping };
   return withRoleSlot(slotRequest, async (slot, folder) => {
     const map = await taskMap(folder, diff.paths);
@@ -91,13 +92,15 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
       briefInstruction(record.review?.brief),
       "Judge its robustness too: failure paths, races and edge cases.",
       "This review opens no preview and judges no UI: the user checks that. List no `ui_checks`.",
-      `Only blocker and major findings ask for changes; minor ones are kept. Finish with ${verdictEnding(isThread)}.`,
+      `Only blocker and major findings ask for changes; minor ones are kept. Finish with ${verdictEnding(way === "thread")}.`,
     ].join("\n");
     const prompt = composedPrompt(await compose("reviewer", { root: folder, ...map.inputs, request: record.title, instruction }));
     return runReviewer({
       slot,
-      dir: join(reviewDir(record.id), "session"),
-      sessionId: crypto.randomUUID(),
+      dir: session.dir,
+      sessionId: session.id,
+      waveWay: null,
+      way,
       agentRole: "reviewer",
       handle: `reviewer:${record.id}`,
       caller: { kind: "workspace", id: record.id },

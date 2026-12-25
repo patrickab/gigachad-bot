@@ -5,7 +5,7 @@
  * - `goalNamesMapDirectory`: whether a goal names any, by the same rule; the orchestrator's model tier depends on it
  * - `taskMap` (coder, documenter, reviewer, scout): the index of directories only, the `description` views of the task's
  *   directories, and the repository owner's writer instructions for file notes
- * - A map or instructions that cannot be read never fail a launch: the part names the error and points to `map_read`
+ * - A map or instructions that cannot be read never fail a launch: the part names the error
  * - `agentMapView` (`map.agentView`): every part a role's launch may hold, rendered as above, with token estimates
  * - Each reads the map once and projects index and views from that read: `readDirectories`, which opens no note log, or
  *   the whole `readRepository` where files or `full` views are shown
@@ -76,9 +76,9 @@ function mapContext(index: RepositoryIndex, views: DirectoryMapView[]): MapConte
   return { inputs: { mapIndex, mapViews: renderMapViews(views) }, delivered };
 }
 
-/** The map parts of a launch whose map cannot be read: the error, and where the agent reads the map. */
+/** The map parts of a launch whose map cannot be read: the error alone, as not every role has a tool to read the map. */
 function unreadableMap(error: unknown): MapContext {
-  return { inputs: { mapIndex: `The map could not be read (${errorText(error)}): read it with map_read.` }, delivered: [] };
+  return { inputs: { mapIndex: `The map could not be read (${errorText(error)}).` }, delivered: [] };
 }
 
 /** The repository owner's writer instructions for file notes; absent without any, the error when unreadable. */
