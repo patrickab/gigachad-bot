@@ -2,6 +2,7 @@
  * The factory's own list of tasks, kept outside any Pi session: one JSON file per task, `<factoryHome>/tasks/<id>.json`.
  * - The task lock `<id>.lock` (`lock.ts`): whoever checks a task's state and then acts on it holds it, and a spawned
  *   runner holds it until it exits
+ * - `taskStart` reads a task's start command from the record or from `<id>.start` beside it; nothing here writes that file
  */
 import type { TaskRole } from "../answers.ts";
 import { readdir, readFile, rm } from "node:fs/promises";
@@ -9,7 +10,7 @@ import { userInfo } from "node:os";
 import { join } from "node:path";
 import { lockFile } from "../base/lock.ts";
 import { factoryHome } from "../base/settings.ts";
-import { byId, errorText, ifMissing, nonEmpty, writeAtomic } from "../base/util.ts";
+import { byId, errorText, FactoryError, ifMissing, nonEmpty, writeAtomic } from "../base/util.ts";
 
 export interface TaskRecord {
   id: string;
@@ -33,7 +34,7 @@ export interface TaskRecord {
   origin: string | null;
   /**
    * The `/factory start ...` command `launchTask` sent; a retry of a task without a state sends it again. Once Pi ran,
-   * the session's first user message holds the same text.
+   * the session's first user message holds the same text. Send what `taskStart` answers, not this field.
    */
   start: string;
   /** Which system prompt the task's agent starts with, on every runner start; absent: coder. */
@@ -83,6 +84,10 @@ function taskPath(id: string): string {
   return join(tasksDir(), `${id}.json`);
 }
 
+function taskStartPath(id: string): string {
+  return join(tasksDir(), `${id}.start`);
+}
+
 /** Where the detached runner of a task writes its stdout and stderr. */
 export function taskLogPath(id: string): string {
   return join(tasksDir(), `${id}.log`);
@@ -107,6 +112,14 @@ export async function readTask(id: string): Promise<TaskRecord> {
   } catch (error) {
     throw new Error(`${path}: ${errorText(error)}`);
   }
+}
+
+/** The task's `/factory start ...` command: the record's own `start`, else the content of `<id>.start`; an empty one counts as missing. */
+export async function taskStart(record: Pick<TaskRecord, "id"> & Partial<Pick<TaskRecord, "start">>): Promise<string> {
+  const path = taskStartPath(record.id);
+  const start = nonEmpty(record.start) ?? nonEmpty(await ifMissing(readFile(path, "utf8"), ""));
+  if (start === undefined) throw new FactoryError("not_found", `task ${record.id} has no start command: none in its record and none in ${path}`);
+  return start;
 }
 
 /** The ids the task files are named by, whether or not they hold a valid record. */

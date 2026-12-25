@@ -12,6 +12,7 @@ Provides:
 - Usage of a group, usage between two readings, and its memory peak from a chosen moment on
 - CPU and memory pressure of a group or the whole machine
 - The names of the factory's slices and where their groups lie
+- Where the user manager's socket lies, also for a process with `XDG_RUNTIME_DIR` unset or empty: then `/run/user/<uid>`
 
 Invariants:
 - A missing, unreadable or malformed file never throws: that figure alone is null
@@ -21,6 +22,7 @@ Invariants:
 Facts:
 - A group is gone as soon as its last process ended: read a command's figures before that
 - A missing factory slice means that nothing runs in it only when the user manager is reachable, since systemd removes empty slices
+- A non-empty `XDG_RUNTIME_DIR` wins, also one that holds no manager: then the manager counts as unreachable
 - A peak between two readings is null unless it rose in between, so it is never an overestimate
 - Resetting the memory peak needs kernel 6.12; on older ones the tracked peak is null
 - The end of a memory peak tracker must be called: it closes the open file
@@ -50,7 +52,7 @@ Facts:
 | [`STANDING_SLICE`](#interface-STANDING_SLICE) | constant | ×3 | ×3 | Lies inside the agents' slice and holds its standing runners, which stay up without work of their own. | `packages/agent-factory/src/base/control-group.ts:18` |
 | [`sliceControlGroup`](#interface-sliceControlGroup) | function | ×3 | ×6 | The group of a factory slice of this user; a unit in it is the subdirectory of the unit's name. | `packages/agent-factory/src/base/control-group.ts:66-70` |
 | [`HEAVY_SLICE`](#interface-HEAVY_SLICE) | constant | ×2 | ×5 | Holds one unit per measured command that runs now, nothing else. | `packages/agent-factory/src/base/control-group.ts:20` |
-| [`isUserManagerReachable`](#interface-isUserManagerReachable) | function | ×2 | ×2 | Whether a systemd user manager accepts connections of this process; says nothing about `systemd-run` on PATH. | `packages/agent-factory/src/base/control-group.ts:201-211` |
+| [`isUserManagerReachable`](#interface-isUserManagerReachable) | function | ×2 | ×2 | Whether a systemd user manager accepts connections of this process; says nothing about `systemd-run` on PATH. | `packages/agent-factory/src/base/control-group.ts:209-218` |
 | [`readCpuWeight`](#interface-readCpuWeight) | function | ×2 | ×2 | The group's share of a busy CPU next to its siblings (default 100). | `packages/agent-factory/src/base/control-group.ts:73-75` |
 | [`readGroupUsage`](#interface-readGroupUsage) | function | ×2 | ×3 | What the group used since it began, everything that ever ran in it included. | `packages/agent-factory/src/base/control-group.ts:78-87` |
 | [`unitsInGroup`](#interface-unitsInGroup) | function | ×2 | ×3 | The names of the units directly inside a group, null when it does not exist. systemd removes an empty slice: with the… | `packages/agent-factory/src/base/control-group.ts:182-189` |
@@ -65,6 +67,7 @@ Facts:
 | [`stalledShare`](#interface-stalledShare) | function | ×1 | ×1 | The share (0..1) of an interval that was stalled, from the stalled time at its two ends. | `packages/agent-factory/src/base/control-group.ts:166-171` |
 | [`trackMemoryPeak`](#interface-trackMemoryPeak) | function | ×1 | ×2 | Follows the group's memory peak from now on; `end` answers it in bytes, once, and must be called. A write to… | `packages/agent-factory/src/base/control-group.ts:121-149` |
 | [`usageBetween`](#interface-usageBetween) | function | ×1 | ×1 | What one group used between two readings of it. | `packages/agent-factory/src/base/control-group.ts:106-114` |
+| [`userRuntimeDirectory`](#interface-userRuntimeDirectory) | function | ×1 | ×2 | Where the user manager's socket lies: the `XDG_RUNTIME_DIR` of `env`, else systemd's standard place, as for a command… | `packages/agent-factory/src/base/control-group.ts:204-206` |
 
 <a id="interface-AGENTS_SLICE"></a>
 
@@ -108,10 +111,10 @@ Holds one unit per measured command that runs now, nothing else.
 
 <a id="interface-isUserManagerReachable"></a>
 
-**`isUserManagerReachable`** · `packages/agent-factory/src/base/control-group.ts:201-211` · function · ×2 files · ×2 uses
+**`isUserManagerReachable`** · `packages/agent-factory/src/base/control-group.ts:209-218` · function · ×2 files · ×2 uses
 
 ```ts
-export function isUserManagerReachable(runtimeDirectory = process.env.XDG_RUNTIME_DIR): Promise<boolean>
+export function isUserManagerReachable(runtimeDirectory = userRuntimeDirectory()): Promise<boolean>
 ```
 
 Whether a systemd user manager accepts connections of this process; says nothing about `systemd-run` on PATH.
@@ -254,3 +257,14 @@ export function usageBetween(first: MachineUsage, last: MachineUsage): MachineUs
 What one group used between two readings of it.
 - A peak is known only when the group's peak rose in between, else null: never an overestimate
 - `trackMemoryPeak` answers the memory peak also when it did not rise; the kernel has no such reset for processes
+
+<a id="interface-userRuntimeDirectory"></a>
+
+**`userRuntimeDirectory`** · `packages/agent-factory/src/base/control-group.ts:204-206` · function · ×1 files · ×2 uses
+
+```ts
+export function userRuntimeDirectory(env: Record<string, string | undefined> = process.env): string
+```
+
+Where the user manager's socket lies: the `XDG_RUNTIME_DIR` of `env`, else systemd's standard place, as for a command
+started with a bare environment. An empty value counts as unset, as the XDG specification has it.

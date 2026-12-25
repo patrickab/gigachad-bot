@@ -5,23 +5,27 @@ What a Pi session without a task gets: factory notices, the waves widget, scouts
 A supervisor session is one in which a user and an agent direct the factory instead of working on a task. This module keeps it informed while work runs in the background: notices reach the agent, and a widget above the editor shows the running waves and agents. It ends when the session is given a task of its own.
 
 Consumes:
-- The notifier's looks, for notices and for the widget's data
+- The notifier's looks, for notices, the widget's data and whether the session's work is still open
 - The session branch: the last assistant message's time and the cards still to be ruled on
 
 Provides:
 - The hooks the extension runs while the session holds no task, and the `/factory` verbs models, show and waves
 - The `/factory-defaults` command
 - The supervisor's `scout` tool and a `map_read` that starts hidden
+- For an engine session (RPC mode) with open work of its own: a delivery record naming this process, so the tool server delivers once the process is gone
 
 Invariants:
 - A notice reaches the model only as its brief in a hidden message; the whole notice is a transcript entry Pi never sends to the model
 - The widget exists only in the interactive terminal, not in RPC, JSON or print mode
+- A terminal session writes no delivery record and removes one left for its id
+- The delivery record outlives the process's shutdown; it goes when nothing is open or the session gets a task
 - Every look that delivers widget data replaces the widget's input object: the built tree and table are reused by the input's identity
 
 State:
 - In memory per session: the notifier, the widget's data, the tree and table built from it, its folding and size, and the spinner timer
 
 Facts:
+- Taking the delivery back at the session's start is not awaited, since it may start the tool server; a failure goes to stderr
 - The repository is resolved before the old notifier stops, so no wait lies between its stop and the new one's start
 - The brainstorm tools are registered at the end of the turn that opened the brainstorm, so the next model request has them
 - While a drawn line shows something working, a timer asks for a render every spinner frame (60 ms); the tree and agents table are built again only for a new look or a new second

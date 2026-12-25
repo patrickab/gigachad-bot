@@ -12,13 +12,14 @@ Provides:
 - The lock that whoever checks a task's state and then starts a runner on it or removes it must hold; a message to a live runner goes to its inbox without it
 - The rules for tags, which group tasks by path-like prefixes
 - Reading only the records of known task ids, and finding a task by its id or unique prefix without parsing the others
+- A task's start command from either stored form: the record's own field, else the file `<id>.start` beside it; with neither, or only empty ones, an error that names the task and the file
 
 Invariants:
 - A spawned runner holds the task's lock until it exits
 - The id in a record must match its file name, and only UUID-shaped ids are read, so an id never holds a path separator
 
 State:
-- `<factoryHome>/tasks/` holds `<id>.json`, `<id>.log` for the runner's output and `<id>.lock`
+- `<factoryHome>/tasks/` holds `<id>.json`, `<id>.log` for the runner's output and `<id>.lock`; an `<id>.start` there is read but not written or removed by this file
 
 Facts:
 - Listing skips invalid records silently, while reading one by id throws
@@ -81,26 +82,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskRecord`](#interface-TaskRecord) | interface | ×19 | ×73 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
-| [`listTasks`](#interface-listTasks) | function | ×9 | ×13 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`. | `packages/agent-factory/src/task/tasks.ts:125-128` |
-| [`readTask`](#interface-readTask) | function | ×9 | ×12 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:100-110` |
-| [`tasksWithIds`](#interface-tasksWithIds) | function | ×8 | ×8 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:131-133` |
-| [`writeTask`](#interface-writeTask) | function | ×5 | ×9 |  | `packages/agent-factory/src/task/tasks.ts:95-97` |
-| [`sessionTask`](#interface-sessionTask) | function | ×4 | ×8 | The record of the task whose Pi session is `sessionId`. | `packages/agent-factory/src/task/tasks.ts:143-145` |
-| [`tagInGroup`](#interface-tagInGroup) | function | ×3 | ×3 | Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`. | `packages/agent-factory/src/task/tasks.ts:64-66` |
-| [`ContractStamp`](#interface-ContractStamp) | type | ×2 | ×5 | A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). | `packages/agent-factory/src/task/tasks.ts:53` |
-| [`lockTask`](#interface-lockTask) | function | ×2 | ×3 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:155-157` |
-| [`taskLockPath`](#interface-taskLockPath) | function | ×2 | ×5 |  | `packages/agent-factory/src/task/tasks.ts:91-93` |
-| [`taskLogPath`](#interface-taskLogPath) | function | ×2 | ×4 | Where the detached runner of a task writes its stdout and stderr. | `packages/agent-factory/src/task/tasks.ts:87-89` |
-| [`tasksDir`](#interface-tasksDir) | function | ×2 | ×3 |  | `packages/agent-factory/src/task/tasks.ts:78-80` |
-| [`isTaskTag`](#interface-isTaskTag) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:59-61` |
-| [`removeTask`](#interface-removeTask) | function | ×1 | ×2 | Removes the record, its runner log and its lock. The branch and session file stay. | `packages/agent-factory/src/task/tasks.ts:148-152` |
-| [`systemUser`](#interface-systemUser) | function | ×1 | ×1 | The tag of a task started without one: the system user's name. | `packages/agent-factory/src/task/tasks.ts:69-76` |
-| [`taskByIdOrPrefix`](#interface-taskByIdOrPrefix) | function | ×1 | ×1 | The record of the task whose id is `id` or starts with it, reading only the records that match; errors as `byId`. | `packages/agent-factory/src/task/tasks.ts:136-140` |
+| [`TaskRecord`](#interface-TaskRecord) | interface | ×19 | ×73 |  | `packages/agent-factory/src/task/tasks.ts:15-51` |
+| [`listTasks`](#interface-listTasks) | function | ×9 | ×13 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`. | `packages/agent-factory/src/task/tasks.ts:138-141` |
+| [`readTask`](#interface-readTask) | function | ×9 | ×12 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:105-115` |
+| [`tasksWithIds`](#interface-tasksWithIds) | function | ×8 | ×8 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:144-146` |
+| [`writeTask`](#interface-writeTask) | function | ×5 | ×9 |  | `packages/agent-factory/src/task/tasks.ts:100-102` |
+| [`sessionTask`](#interface-sessionTask) | function | ×4 | ×8 | The record of the task whose Pi session is `sessionId`. | `packages/agent-factory/src/task/tasks.ts:156-158` |
+| [`tagInGroup`](#interface-tagInGroup) | function | ×3 | ×3 | Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`. | `packages/agent-factory/src/task/tasks.ts:65-67` |
+| [`ContractStamp`](#interface-ContractStamp) | type | ×2 | ×5 | A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). | `packages/agent-factory/src/task/tasks.ts:54` |
+| [`lockTask`](#interface-lockTask) | function | ×2 | ×3 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:168-170` |
+| [`taskLockPath`](#interface-taskLockPath) | function | ×2 | ×5 |  | `packages/agent-factory/src/task/tasks.ts:96-98` |
+| [`taskLogPath`](#interface-taskLogPath) | function | ×2 | ×4 | Where the detached runner of a task writes its stdout and stderr. | `packages/agent-factory/src/task/tasks.ts:92-94` |
+| [`taskStart`](#interface-taskStart) | function | ×2 | ×2 | The task's `/factory start ...` command: the record's own `start`, else the content of `&lt;id>.start`; an empty one… | `packages/agent-factory/src/task/tasks.ts:118-123` |
+| [`tasksDir`](#interface-tasksDir) | function | ×2 | ×3 |  | `packages/agent-factory/src/task/tasks.ts:79-81` |
+| [`isTaskTag`](#interface-isTaskTag) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:60-62` |
+| [`removeTask`](#interface-removeTask) | function | ×1 | ×2 | Removes the record, its runner log and its lock. The branch and session file stay. | `packages/agent-factory/src/task/tasks.ts:161-165` |
+| [`systemUser`](#interface-systemUser) | function | ×1 | ×1 | The tag of a task started without one: the system user's name. | `packages/agent-factory/src/task/tasks.ts:70-77` |
+| [`taskByIdOrPrefix`](#interface-taskByIdOrPrefix) | function | ×1 | ×1 | The record of the task whose id is `id` or starts with it, reading only the records that match; errors as `byId`. | `packages/agent-factory/src/task/tasks.ts:149-153` |
 
 <a id="interface-TaskRecord"></a>
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:14-50` · interface · ×19 files · ×73 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:15-51` · interface · ×19 files · ×73 uses
 
 ```ts
 export interface TaskRecord
@@ -108,7 +110,7 @@ export interface TaskRecord
 
 <a id="interface-listTasks"></a>
 
-**`listTasks`** · `packages/agent-factory/src/task/tasks.ts:125-128` · function · ×9 files · ×13 uses
+**`listTasks`** · `packages/agent-factory/src/task/tasks.ts:138-141` · function · ×9 files · ×13 uses
 
 ```ts
 export async function listTasks(repo?: string): Promise<TaskRecord[]>
@@ -118,7 +120,7 @@ Every task, oldest first; only those of `repo` when given. Reads every record: w
 
 <a id="interface-readTask"></a>
 
-**`readTask`** · `packages/agent-factory/src/task/tasks.ts:100-110` · function · ×9 files · ×12 uses
+**`readTask`** · `packages/agent-factory/src/task/tasks.ts:105-115` · function · ×9 files · ×12 uses
 
 ```ts
 export async function readTask(id: string): Promise<TaskRecord>
@@ -128,7 +130,7 @@ The record in `<id>.json`. Throws an `Error` naming the file when `id` is no tas
 
 <a id="interface-tasksWithIds"></a>
 
-**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:131-133` · function · ×8 files · ×8 uses
+**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:144-146` · function · ×8 files · ×8 uses
 
 ```ts
 export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, TaskRecord>>
@@ -138,7 +140,7 @@ The records of the tasks `ids` by id, oldest first, reading no other; a missing 
 
 <a id="interface-writeTask"></a>
 
-**`writeTask`** · `packages/agent-factory/src/task/tasks.ts:95-97` · function · ×5 files · ×9 uses
+**`writeTask`** · `packages/agent-factory/src/task/tasks.ts:100-102` · function · ×5 files · ×9 uses
 
 ```ts
 export async function writeTask(record: TaskRecord): Promise<void>
@@ -146,7 +148,7 @@ export async function writeTask(record: TaskRecord): Promise<void>
 
 <a id="interface-sessionTask"></a>
 
-**`sessionTask`** · `packages/agent-factory/src/task/tasks.ts:143-145` · function · ×4 files · ×8 uses
+**`sessionTask`** · `packages/agent-factory/src/task/tasks.ts:156-158` · function · ×4 files · ×8 uses
 
 ```ts
 export async function sessionTask(sessionId: string): Promise<TaskRecord | undefined>
@@ -156,7 +158,7 @@ The record of the task whose Pi session is `sessionId`.
 
 <a id="interface-tagInGroup"></a>
 
-**`tagInGroup`** · `packages/agent-factory/src/task/tasks.ts:64-66` · function · ×3 files · ×3 uses
+**`tagInGroup`** · `packages/agent-factory/src/task/tasks.ts:65-67` · function · ×3 files · ×3 uses
 
 ```ts
 export function tagInGroup(tag: string, group: string): boolean
@@ -166,7 +168,7 @@ Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`.
 
 <a id="interface-ContractStamp"></a>
 
-**`ContractStamp`** · `packages/agent-factory/src/task/tasks.ts:53` · type · ×2 files · ×5 uses
+**`ContractStamp`** · `packages/agent-factory/src/task/tasks.ts:54` · type · ×2 files · ×5 uses
 
 ```ts
 export type ContractStamp
@@ -176,7 +178,7 @@ A contract as a task saw it: the hash of the whole and of each fact (by its path
 
 <a id="interface-lockTask"></a>
 
-**`lockTask`** · `packages/agent-factory/src/task/tasks.ts:155-157` · function · ×2 files · ×3 uses
+**`lockTask`** · `packages/agent-factory/src/task/tasks.ts:168-170` · function · ×2 files · ×3 uses
 
 ```ts
 export async function lockTask(id: string): Promise<void>
@@ -186,7 +188,7 @@ Takes the task's lock for this process. Throws a `busy` FactoryError of one sent
 
 <a id="interface-taskLockPath"></a>
 
-**`taskLockPath`** · `packages/agent-factory/src/task/tasks.ts:91-93` · function · ×2 files · ×5 uses
+**`taskLockPath`** · `packages/agent-factory/src/task/tasks.ts:96-98` · function · ×2 files · ×5 uses
 
 ```ts
 export function taskLockPath(id: string): string
@@ -194,7 +196,7 @@ export function taskLockPath(id: string): string
 
 <a id="interface-taskLogPath"></a>
 
-**`taskLogPath`** · `packages/agent-factory/src/task/tasks.ts:87-89` · function · ×2 files · ×4 uses
+**`taskLogPath`** · `packages/agent-factory/src/task/tasks.ts:92-94` · function · ×2 files · ×4 uses
 
 ```ts
 export function taskLogPath(id: string): string
@@ -202,9 +204,19 @@ export function taskLogPath(id: string): string
 
 Where the detached runner of a task writes its stdout and stderr.
 
+<a id="interface-taskStart"></a>
+
+**`taskStart`** · `packages/agent-factory/src/task/tasks.ts:118-123` · function · ×2 files · ×2 uses
+
+```ts
+export async function taskStart(record: Pick<TaskRecord, "id"> & Partial<Pick<TaskRecord, "start">>): Promise<string>
+```
+
+The task's `/factory start ...` command: the record's own `start`, else the content of `<id>.start`; an empty one counts as missing.
+
 <a id="interface-tasksDir"></a>
 
-**`tasksDir`** · `packages/agent-factory/src/task/tasks.ts:78-80` · function · ×2 files · ×3 uses
+**`tasksDir`** · `packages/agent-factory/src/task/tasks.ts:79-81` · function · ×2 files · ×3 uses
 
 ```ts
 export function tasksDir(): string
@@ -212,7 +224,7 @@ export function tasksDir(): string
 
 <a id="interface-isTaskTag"></a>
 
-**`isTaskTag`** · `packages/agent-factory/src/task/tasks.ts:59-61` · function · ×1 files · ×1 uses
+**`isTaskTag`** · `packages/agent-factory/src/task/tasks.ts:60-62` · function · ×1 files · ×1 uses
 
 ```ts
 export function isTaskTag(tag: string): boolean
@@ -220,7 +232,7 @@ export function isTaskTag(tag: string): boolean
 
 <a id="interface-removeTask"></a>
 
-**`removeTask`** · `packages/agent-factory/src/task/tasks.ts:148-152` · function · ×1 files · ×2 uses
+**`removeTask`** · `packages/agent-factory/src/task/tasks.ts:161-165` · function · ×1 files · ×2 uses
 
 ```ts
 export async function removeTask(id: string): Promise<void>
@@ -230,7 +242,7 @@ Removes the record, its runner log and its lock. The branch and session file sta
 
 <a id="interface-systemUser"></a>
 
-**`systemUser`** · `packages/agent-factory/src/task/tasks.ts:69-76` · function · ×1 files · ×1 uses
+**`systemUser`** · `packages/agent-factory/src/task/tasks.ts:70-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function systemUser(): string
@@ -240,7 +252,7 @@ The tag of a task started without one: the system user's name.
 
 <a id="interface-taskByIdOrPrefix"></a>
 
-**`taskByIdOrPrefix`** · `packages/agent-factory/src/task/tasks.ts:136-140` · function · ×1 files · ×1 uses
+**`taskByIdOrPrefix`** · `packages/agent-factory/src/task/tasks.ts:149-153` · function · ×1 files · ×1 uses
 
 ```ts
 export async function taskByIdOrPrefix(id: string): Promise<TaskRecord>

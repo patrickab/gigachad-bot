@@ -22,7 +22,7 @@ import { readFactoryStates } from "../task/session-inbox.ts";
 import { cancelScouts } from "../agents/scouts.ts";
 import { droppedWork, sendToRestingTask } from "../task/task-steps.ts";
 import { refusal, type TaskActionName, type TaskView } from "../task/task-views.ts";
-import { lockTask, taskByIdOrPrefix, taskLockPath, type TaskRecord } from "../task/tasks.ts";
+import { lockTask, taskByIdOrPrefix, taskLockPath, taskStart, type TaskRecord } from "../task/tasks.ts";
 import { byId, FactoryError, nonEmpty, short } from "../base/util.ts";
 import { waveFinal, type FoldedTask, type NewWaveEvent } from "./wave-record.ts";
 import { appendWaveEvents, findWave, listWaves, pokeWave } from "./wave-store.ts";
@@ -191,7 +191,7 @@ export async function retryRestingTask(record: TaskRecord, env?: RunnerEnv): Pro
   // never started: it gets its start command again.
   const statesBefore = await withTaskLock(record, (view) => requireAction(record, view, "tasks.retry"), async (view) => {
     const { count } = await readFactoryStates(record.sessionDir, record.sessionId);
-    await sendToRestingTask(record, view.state === null ? record.start : "/factory retry", env);
+    await sendToRestingTask(record, view.state === null ? await taskStart(record) : "/factory retry", env);
     return count;
   });
   await requireRunnerStarted(record, statesBefore);

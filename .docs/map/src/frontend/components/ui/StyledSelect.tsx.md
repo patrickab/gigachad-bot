@@ -8,13 +8,14 @@ Consumes:
 Provides:
 - Keyboard choice from the trigger: arrows open the list, then change the value; Home and End pick the ends directly
 - Escape closes an open list wherever the focus is, except in a terminal, and reaches nothing around it, such as the dialog holding the select
+- Escape with the focus inside the select puts it back on the trigger; focus elsewhere stays where it is
 
 State:
 - Whether the list is open, local
 
 Facts:
 - Every pick closes the list, arrow keys included: a second arrow press opens it again
-- Escape does not move the focus: with an option focused, closing the list removes the focused element
+- The Escape layer takes the key in the window's capture phase, so a key handler on the select's own box would not see it
 - The list is placed in the trigger's box, not in a portal, so a clipping ancestor cuts it off
 - The class prop styles only the inline variant and is ignored for the box
 

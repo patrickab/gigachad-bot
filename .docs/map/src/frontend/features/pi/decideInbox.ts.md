@@ -7,10 +7,12 @@ The owner's decisions arise in several places: structured questions asked by age
 Consumes:
 - The brainstorm overview's cards
 - The backend's open structured asks, each with exactly one recommended option
+- The nodes of the factory's work graph, to file items under them
 
 Provides:
 - The inbox items with a unique id, a title, their context and the time they have waited since
 - The lettered options found in a question's text, and a short age label
+- The same items by the plan, wave or task each belongs to, for the plan graph
 
 Invariants:
 - Coder questions, blocked or interrupted tasks and orchestrator questions to the supervisor are not collected; a structured ask is listed whoever asked it, also a wave or a task
@@ -20,6 +22,8 @@ Facts:
 - Only questions of cards whose dot is `needsYou` count, so those of parked cards stay out
 - A plan without specifications is not offered for approval
 - Lettered options are recognised only as `(a) … (b) …` in order from `a`, at least two and at most up to `h`
+- An ask belongs to its task, else its wave; one that names only a session or a node outside the work graph is in the inbox alone
+- A brainstorm question is filed under every plan that lists it as open
 
 ## Directory
 

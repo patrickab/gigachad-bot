@@ -197,9 +197,16 @@ export function countProcesses(group: string): number | null {
   }
 }
 
+/**
+ * Where the user manager's socket lies: the `XDG_RUNTIME_DIR` of `env`, else systemd's standard place, as for a command
+ * started with a bare environment. An empty value counts as unset, as the XDG specification has it.
+ */
+export function userRuntimeDirectory(env: Record<string, string | undefined> = process.env): string {
+  return env.XDG_RUNTIME_DIR || `/run/user/${process.getuid?.()}`;
+}
+
 /** Whether a systemd user manager accepts connections of this process; says nothing about `systemd-run` on PATH. */
-export function isUserManagerReachable(runtimeDirectory = process.env.XDG_RUNTIME_DIR): Promise<boolean> {
-  if (!runtimeDirectory) return Promise.resolve(false);
+export function isUserManagerReachable(runtimeDirectory = userRuntimeDirectory()): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = connect(join(runtimeDirectory, "systemd", "private"));
     socket.once("connect", () => {

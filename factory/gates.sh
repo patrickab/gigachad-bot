@@ -23,8 +23,14 @@
 # - The machine file (packages/machine-settings): the script takes `cores` from the caller's file through
 #   scripts/machine-settings.sh, and `factory slot` sees that file too. The steps get a GIGACHAD_MACHINE_FILE that does not
 #   exist, so no test depends on the machine. A refused file is 75, unless FACTORY_TEST_JOBS makes it unneeded
-# - Steps run in parallel (vitest on half the cores then), at low priority (`nice`): the app, its backend and genai-host
-#   stay responsive while a check runs
+# - All steps but desktop run in parallel (`run_steps`), agent-factory's suite beside the other packages (`check_packages`), at
+#   low priority (`nice`): the app, its backend and genai-host stay responsive while a check runs
+#   - Measured with the full run on 8 booked cores: in parallel 153 and 163 s, the test steps one after another 185 to 202 s
+#   - Parallel costs about 40 percent more CPU time, and its limit holds it back in 9 of 10 periods instead of 1 of 4
+# - Core budget: a run with a step that needs cores (`needs_cores`) books them once for all its steps: it starts itself
+#   again as `factory slot --use suite|probe -- bash factory/gates.sh --booked-steps` (`run_booked_steps`). That inner run takes the
+#   selection from a file, runs the steps and leaves their exit codes in another; the outer one selects, repairs and
+#   reports. Nothing is booked inside a booking (FACTORY_SLOT_HELD), without a `factory` that has `slot`, or by --dry-run
 # - Output, once all ended: a passed step is one line (and one per flaky run), a failed one the summary of its failures
 #   (`summary`: failing tests with their error, type and lint errors), at most 50 lines, and the path of its full log, kept in
 #   `<git common dir>/check-logs/` (the last 20 runs, and the last 20 with test times). The factory hands this output to
@@ -57,8 +63,9 @@
 #   same, it is skipped: a fix in the backend repeats no frontend test. A run narrowed to some tests has a scope of its
 #   own, so its pass never counts for the whole step. A step's test that starts to read a file outside its paths needs a
 #   line in `set_reached_steps`
-# - A test suite runs on every core of the machine but one, at most 10 (`test_workers`; inside a factory test slot: on
-#   the slot's FACTORY_TEST_JOBS), each pytest worker with a database of its own. Flaky tests: failed pytest tests run once more, alone
+# - Every test runner gets the booked cores as workers (FACTORY_TEST_JOBS), without a booking every core of the machine but
+#   one, at most 10 (`test_workers`). Each pytest worker has a database of its own; a single Python test file needs none and
+#   runs in pytest's own process. Flaky tests: failed pytest tests run once more, alone
 #   (`--last-failed`), vitest and bun retry a failed test once, a failed bun test file runs once more, alone
 #   (`test_package`, which runs every bun suite). What passes on the rerun passes the step, a `flaky:` line below the
 #   step's says so
@@ -89,8 +96,7 @@
 # - The root package.json is a bun workspace of genai-host and packages/*: one bun.lock and one node_modules at the root.
 #   packages/<name>/ are libraries with their own package.json, README, types and tests. The `packages` step runs
 #   `bun run types` and the tests in each package (with --changed: each one a change reaches), agent-factory's without
-#   src/scenarios/, its release's check, and beside the other packages (`check_packages`); a package change also reaches
-#   genai-host's steps, which import them
+#   src/scenarios/, its release's check; a package change also reaches genai-host's steps, which import them
 # - pi-extensions/ has no packages and no tests of its own: types cover it with genai-host's node_modules
 #   (pi-extensions/tsconfig.json). The factory plugin is not here: it is a Pi user extension, tested in its own repo
 set -euo pipefail
@@ -110,14 +116,16 @@ fi
 # all the run created, its temp folder $2 last. It starts the container itself: a `docker run` killed with the run could
 # still create one after the clean-up.
 own_run() {
-    local run_pid="$1" folder="$2" attempt
+    local run_pid="$1" folder="$2" attempt silent_pipe
     local container="${folder##*/}"
+    # `read` on a pipe nobody writes to stands in for `sleep`: many runs wait at once, and each look would start a process.
+    exec {silent_pipe}<> <(:)
     while [[ ! -e $folder/ended ]] && running "$run_pid"; do
         if [[ -e $folder/postgres-wanted && ! -e $folder/postgres-started ]]; then
             start_postgres "$container" "$folder" >"$folder/postgres-log" 2>&1 || touch "$folder/postgres-failed"
             touch "$folder/postgres-started"
         fi
-        sleep 0.2
+        read -r -t 0.2 -u "$silent_pipe" || true
     done
     [[ ! -e $folder/postgres-wanted ]] || timeout 60 docker rm --force --volumes "$container"
     # Again while a process that is still ending writes to the folder, or a test left a folder it cannot write to.
@@ -162,14 +170,12 @@ fi
 
 source deploy/lib.sh
 
-# Command prefixes: the caller's variables that locate the machine file, and the steps' ones, which hide it.
+# Command prefix: the caller's variables that locate the machine file, which the steps do not see.
 with_machine_file=(env -u GIGACHAD_MACHINE_FILE
     ${GIGACHAD_MACHINE_FILE:+GIGACHAD_MACHINE_FILE="$GIGACHAD_MACHINE_FILE"}
     ${XDG_CONFIG_HOME:+XDG_CONFIG_HOME="$XDG_CONFIG_HOME"})
 export GIGACHAD_MACHINE_FILE="$TMPDIR/no-machine-file"
 unset XDG_CONFIG_HOME
-# Assignments alone: the core budget names a command by the first word after `env NAME=value ...`. Empty counts as not set.
-without_machine_file=(env XDG_CONFIG_HOME= GIGACHAD_MACHINE_FILE="$GIGACHAD_MACHINE_FILE")
 
 # Tells the run's owner that the run ended, and waits until it removed everything.
 end_run() {
@@ -183,9 +189,10 @@ end_run() {
     done
     printf 'note: %s could not be removed\n' "$TMPDIR" >&2
 }
-trap end_run EXIT
+# The booked part of a run is not its end.
+[[ ${1:-} == --booked-steps ]] || trap end_run EXIT
 
-changed_mode=0 affected_mode=0 fix=0 reuse=0 dry_run=0
+changed_mode=0 affected_mode=0 fix=0 reuse=0 dry_run=0 booked_steps=0
 while [[ ${1:-} == --* ]]; do
     case "$1" in
         --changed) changed_mode=1 ;;
@@ -193,6 +200,7 @@ while [[ ${1:-} == --* ]]; do
         --fix) fix=1 ;;
         --reuse) reuse=1 ;;
         --dry-run) dry_run=1 ;;
+        --booked-steps) booked_steps=1 ;;  # only for `run_booked_steps`
         *) printf 'unknown option %s\n' "$1" >&2; exit 2 ;;
     esac
     shift
@@ -486,8 +494,8 @@ fill_submodules() {
 
 fill_submodules || exit "$INFRA"
 
-# How many workers a test suite runs on: a test slot's FACTORY_TEST_JOBS, else every core but one, at most 10. More
-# barely shorten a suite (pytest: 1:42 on 10, 1:24 on 19), and suites that run side by side overload the machine.
+# How many workers a test suite runs on: a test slot's FACTORY_TEST_JOBS, else every core but one, at most 10:
+# each of the suites that run side by side starts that many.
 test_workers() {
     local cores
     if [[ -n ${FACTORY_TEST_JOBS:-} ]]; then
@@ -640,6 +648,7 @@ narrow_to_affected_tests() {
             tests/test_*.py|tests/*/test_*.py) ! is_narrowed python || python_tests+=("$file") ;;
             src/frontend/*.test.*) ! is_narrowed frontend || frontend_files+=("${file#src/frontend/}") ;;
             genai-host/*.test.*) ! is_narrowed genai-host || genai_host_files+=("$file") ;;
+            packages/agent-factory/src/scenarios/*) ;;  # as in `run_package_tests`
             packages/*.test.*) [[ " ${package_dirs[*]} " == *" $(test_root "$file")/ "* ]] || package_tests+=("$file") ;;
         esac
     done <<<"$affected"
@@ -679,17 +688,6 @@ postgres_url() {
 # Runs a command; --dry-run prints it instead.
 run() {
     if [[ $dry_run -eq 1 ]]; then printf '%s\n' "$*"; else "$@"; fi
-}
-
-# Runs a test command through `factory slot -- ...` (the machine's shared test slots) when the `factory` command has
-# `slot` and the caller does not hold one (FACTORY_SLOT_HELD); else as it is.
-slot_run() {
-    local prefix=()
-    if [[ -z ${FACTORY_SLOT_HELD:-} ]] && command -v factory >/dev/null 2>&1 && [[ $(factory --help 2>/dev/null) == *'factory slot'* ]]; then
-        # It books cores by the machine file, which its command must not see.
-        prefix=("${with_machine_file[@]}" factory slot -- "${without_machine_file[@]}")
-    fi
-    run "${prefix[@]}" "$@"
 }
 
 # Lets ruff and eslint repair the files that changed since the target branch; the lint step reports what is left.
@@ -775,6 +773,13 @@ measure_suite() {
     junit_report="$record.xml"
 }
 
+# Whether the selected Python tests share one file, which `--dist loadfile` could not spread over workers.
+is_single_python_file() {
+    local files
+    mapfile -t files < <(printf '%s\n' "${python_tests[@]%%::*}" | sort -u)
+    [[ ${#python_tests[@]} -gt 0 && ${#files[@]} -eq 1 ]]
+}
+
 step_python() {
     local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache selection measured junit_report
     has_no_affected_test python ${#python_tests[@]} && return
@@ -786,18 +791,18 @@ step_python() {
     cache="$(mktemp -d)"
     # Each worker has a database of its own (tests/conftest.py).
     selection=("${python_tests[@]}")
-    [[ $named_tests -gt 0 ]] || selection+=(-n "$worker_count" --dist loadfile)
+    is_single_python_file || selection+=(-n "$worker_count" --dist loadfile)
     measure_suite python
     : "${junit_report:=$TMPDIR/python-tests.xml}"
     # xunit1 names each test's file.
     selection+=(--junitxml="$junit_report" -o junit_family=xunit1)
-    slot_run "${measured[@]}" env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" "${selection[@]}" || status=$?
+    run "${measured[@]}" env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" "${selection[@]}" || status=$?
     print_junit_skips python "$junit_report"
     # Exit 1 is failed tests: those run once more, alone. Anything else (collection, usage) is not flaky.
     if [[ $status -eq 1 ]]; then
         printf '\n-- rerunning the failed tests once\n'
         status=0
-        slot_run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" --last-failed || status=$?
+        run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" --last-failed || status=$?
         [[ $status -eq 0 ]] && printf 'flaky: the failed tests passed on the rerun\n'
     fi
     # The node ids for `failed_targets`: pytest's output cuts them short, its cache does not.
@@ -821,7 +826,7 @@ step_frontend() {
     measure_suite frontend
     : "${junit_report:=$TMPDIR/frontend-tests.xml}"
     args+=(--reporter=default --reporter=junit --outputFile.junit="$junit_report")
-    (cd src/frontend && slot_run "${measured[@]}" node_modules/.bin/vitest "${args[@]}") || status=$?
+    (cd src/frontend && run "${measured[@]}" node_modules/.bin/vitest "${args[@]}") || status=$?
     print_junit_skips frontend "$junit_report"
     return "$status"
 }
@@ -857,7 +862,7 @@ run_package_script() {
     case "$target" in
         *:test) run_package_suite "${target%:test}" ;;
         *:types) run_in_folder "$target" run bun run types ;;
-        *) run_in_folder "$target" slot_run bun run "${target##*:}" ;;
+        *) run_in_folder "$target" run bun run "${target##*:}" ;;
     esac
 }
 
@@ -899,7 +904,7 @@ test_package() {
     output="$(mktemp)"
     measure_suite "$folder"
     [[ -z $junit_report ]] || report_options=(--reporter=junit --reporter-outfile="$junit_report")
-    run_in_folder "$target" slot_run "${measured[@]}" "${bun_test[@]}" --parallel="$worker_count" "${report_options[@]}" "${tests[@]}" >"$output" 2>&1 || status=1
+    run_in_folder "$target" run "${measured[@]}" "${bun_test[@]}" --parallel="$worker_count" "${report_options[@]}" "${tests[@]}" >"$output" 2>&1 || status=1
     # Without its last line the run broke off, by a test that exits the only worker: the files after it never ran.
     if [[ $status -ne 0 ]] && ! grep -qE '^Ran [0-9]+ tests? across ' "$output"; then
         printf -- '-- broke off: %s\n' "$target" >>"$output"  # read by `failed_bun_targets`
@@ -910,7 +915,7 @@ test_package() {
         printf '\n%s\n' "$RERUN_MARK"
         status=0
         for file in "${files[@]}"; do
-            if run_in_folder "$file" slot_run "${bun_test[@]}" "./${file#"$folder"/}"; then flaky+=("$file"); else status=1; fi
+            if run_in_folder "$file" run "${bun_test[@]}" "./${file#"$folder"/}"; then flaky+=("$file"); else status=1; fi
         done
         [[ ${#flaky[@]} -eq 0 ]] || printf 'flaky: passed when run again alone: %s\n' "${flaky[*]}"
     fi
@@ -940,10 +945,15 @@ run_in_folder() {
     return 1
 }
 
-# The test files of package folder $1 on disk: new ones git does not track yet too, deleted ones not.
+# The test files of package folder $1.
 package_test_files() {
+    files_on_disk "$1/*.test.*"
+}
+
+# The files of pathspec $1 on disk: new ones git does not track yet too, deleted ones not.
+files_on_disk() {
     local files file
-    files="$(git ls-files --cached --others --exclude-standard -- "$1/*.test.*")" || return
+    files="$(git ls-files --cached --others --exclude-standard -- "$1")" || return
     while IFS= read -r file; do
         [[ ! -f $file ]] || printf '%s\n' "$file"
     done <<<"$files"
@@ -1019,7 +1029,7 @@ step_packages() {
 step_c4() {
     [[ $dry_run -eq 1 ]] || command -v node >/dev/null || { infra 'node is missing, the C4 service runs on it'; return; }
     need_c4_packages || return
-    (cd src/c4 && slot_run node --test --test-reporter=spec "${c4_files[@]}")
+    (cd src/c4 && run node --test --test-concurrency="$worker_count" --test-reporter=spec "${c4_files[@]}")
 }
 
 # The generated API types match what the backend's schema generates now.
@@ -1055,11 +1065,11 @@ step_desktop() {
     target="$(cd -- "$(git rev-parse --git-common-dir)" && pwd)/desktop-target"
     next_env="$(mktemp)"
     cp src/frontend/next-env.d.ts "$next_env"
-    (cd src/frontend && slot_run npm run build) || status=1
+    (cd src/frontend && run npm run build) || status=1
     cp "$next_env" src/frontend/next-env.d.ts
     rm -f "$next_env"
     [[ $status -eq 0 ]] || return "$status"
-    slot_run env CARGO_TARGET_DIR="$target" "${desktop_mise[@]}" cargo tauri build --bundles deb
+    run env CARGO_TARGET_DIR="$target" "${desktop_mise[@]}" cargo tauri build --bundles deb
 }
 
 # The tree the working tree holds now, untracked files included, without touching the real index.
@@ -1261,7 +1271,6 @@ remove_old_logs() {
 logs="$(mktemp -d)"
 kept="$(git rev-parse --git-common-dir)/check-logs/$(date +%Y%m%d-%H%M%S)-$$"
 declare -A pids exit_codes skipped
-# The desktop build rewrites next-env.d.ts and .next/types, which the types step reads: it starts after the others end.
 start_step() {
     local step=$1
     if has_passed_before "$step"; then
@@ -1276,20 +1285,144 @@ wait_for_step() {
     exit_codes[$1]=0
     wait "${pids[$1]}" || exit_codes[$1]=$?
 }
+
+# Runs the steps, in the one place that knows their order: side by side, each test runner with all workers. The desktop
+# build comes last: it rewrites next-env.d.ts and .next/types, which the types step reads.
+run_steps() {
+    local step
+    for step in "${steps[@]}"; do
+        [[ $step == desktop ]] || start_step "$step"
+    done
+    for step in "${steps[@]}"; do
+        [[ $step == desktop ]] || wait_for_step "$step"
+    done
+    if [[ " ${steps[*]} " == *" desktop "* ]]; then
+        start_step desktop
+        wait_for_step desktop
+    fi
+}
+
+# Whether step $1 runs more than checks of types, lint and the API: tests, a package's script or the desktop build.
+needs_cores() {
+    ! has_passed_before "$1" || return 1
+    case "$1" in
+        lint|types|openapi) return 1 ;;
+        python) ! has_no_affected_test python ${#python_tests[@]} >/dev/null ;;
+        frontend) ! has_no_affected_test frontend ${#frontend_files[@]} >/dev/null ;;
+        genai-host) ! has_no_affected_test genai-host ${#genai_host_files[@]} >/dev/null ;;
+        packages)
+            if [[ ${#package_targets[@]} -gt 0 ]]; then
+                printf '%s\n' "${package_targets[@]}" | grep -qv ':types$'
+            else
+                [[ $((${#package_dirs[@]} + ${#package_tests[@]})) -gt 0 ]]
+            fi ;;
+    esac
+}
+
+# Whether this run books cores for its steps: one needs them, and nobody holds them for the run already.
+must_book() {
+    local step
+    [[ $dry_run -eq 0 && -z ${FACTORY_SLOT_HELD:-} ]] || return 1
+    for step in "${steps[@]}"; do
+        ! needs_cores "$step" || { has_factory_slot; return; }
+    done
+    return 1
+}
+
+has_factory_slot() {
+    command -v factory >/dev/null 2>&1 && [[ $(factory --help 2>/dev/null) == *'factory slot'* ]]
+}
+
+# What the run books its cores for: `suite` when it executes more than half of the test files of a large suite.
+booking_use() {
+    local suite step
+    for suite in python frontend packages/agent-factory; do
+        step="${suite%%/*}"
+        [[ " ${steps[*]} " == *" $step "* ]] && ! has_passed_before "$step" || continue
+        if (($(selected_test_files "$suite" | wc -l) * 2 > $(suite_test_files "$suite" | wc -l))); then
+            echo suite
+            return
+        fi
+    done
+    echo probe
+}
+
+# Every test file of suite $1: python, frontend or a package's folder.
+suite_test_files() {
+    case "$1" in
+        python) files_on_disk ':(glob)tests/**/test_*.py' ;;
+        frontend) files_on_disk 'src/frontend/*.test.*' ;;
+        packages/*) package_test_files "$1" | grep -v '^packages/agent-factory/src/scenarios/' ;;
+    esac
+}
+
+# The test files of suite $1 that this run executes, each once.
+selected_test_files() {
+    local suite="$1"
+    case "$suite" in
+        python)
+            if [[ ${#python_tests[@]} -gt 0 ]]; then
+                printf '%s\n' "${python_tests[@]%%::*}" | sort -u
+                return
+            fi ;;
+        frontend)
+            if [[ ${#frontend_files[@]} -gt 0 ]]; then
+                printf '%s\n' "${frontend_files[@]}"
+                return
+            elif [[ $frontend_all -eq 0 ]]; then
+                changed_frontend_tests
+                return
+            fi ;;
+        packages/*)
+            if [[ " ${package_targets[*]} " != *" $suite:test "* \
+                && (${#package_targets[@]} -gt 0 || " ${package_dirs[*]} " != *" $suite/ "*) ]]; then
+                printf '%s\n' "${package_targets[@]}" "${package_tests[@]}" | grep "^$suite/.*\.test\." | sort -u
+                return
+            fi ;;
+    esac
+    is_narrowed "$suite" || suite_test_files "$suite"
+}
+
+# The frontend tests that `vitest --changed` picks. None without packages: the step itself waits for them or fails.
+changed_frontend_tests() {
+    [[ -d src/frontend/node_modules ]] || return 0
+    (cd src/frontend && node_modules/.bin/vitest list --filesOnly --changed "$base" 2>/dev/null | grep '\.test\.') || true
+}
+
+# What `run_booked_steps` and the run it starts hand each other.
+selection_file="$TMPDIR/selection" exit_codes_file="$TMPDIR/exit-codes"
+
+# Runs the steps in a run of this script that holds cores (its name in the core budget: `bash factory/gates.sh`). Without
+# that run's exit codes the environment is broken: the message of `factory slot`, which exits 127 then, stays the last line.
+run_booked_steps() {
+    local status=0
+    declare -p steps base affected_mode named_tests reuse step_keys logs type_projects eslint_files narrowed_steps \
+        python_tests frontend_files frontend_all genai_host_files c4_files package_dirs package_targets package_tests >"$selection_file"
+    # In the background: a signal ends `wait` at once, a foreground command would hold it back.
+    "${with_machine_file[@]}" factory slot --use "$(booking_use)" -- bash factory/gates.sh --booked-steps &
+    wait $! || status=$?
+    [[ ! -f $exit_codes_file ]] || return 0
+    [[ $status -eq 127 ]] || printf 'broken environment: the booked steps broke off with exit code %s\n' "$status" >&2
+    exit "$INFRA"
+}
+
+if [[ $booked_steps -eq 1 ]]; then
+    source "$selection_file"
+    run_steps
+    declare -p exit_codes >"$exit_codes_file"
+    exit 0
+fi
+
 # Before any step starts: they check, and --reuse records, the repaired files.
 if [[ $fix -eq 1 && " ${steps[*]} " == *" lint "* ]] && ! has_passed_before lint; then
     fix_changed_files >"$logs/fix" 2>&1
     [[ $reuse -eq 0 ]] || compute_step_keys
 fi
-for step in "${steps[@]}"; do
-    [[ $step == desktop ]] || start_step "$step"
-done
-for step in "${steps[@]}"; do
-    [[ $step == desktop ]] || wait_for_step "$step"
-done
-if [[ " ${steps[*]} " == *" desktop "* ]]; then
-    start_step desktop
-    wait_for_step desktop
+if must_book; then
+    run_booked_steps
+    source "$exit_codes_file"
+else
+    run_steps
 fi
 failed=() broken=() reasons=()
 for step in "${steps[@]}"; do

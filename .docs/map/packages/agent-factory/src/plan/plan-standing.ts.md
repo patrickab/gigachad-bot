@@ -7,29 +7,25 @@ The start of plans, the notes to sessions and the answers shown to people all ne
 Consumes:
 - The brainstorm's plan and specification records
 - The waves of every store the plan records name, read beforehand by the caller
-- Each store's recorded landing or failed landing, and the log and runner lock of its architect, the agent that writes the contracts between the specifications
-- Whether the repository folder of a store still to land exists
+- Each store's recorded landing or failed landing, and the log of its architect, the agent that writes the contracts between its specifications
 - The same checks that refuse an approved plan's start
 
 Provides:
 - The standing of every plan of a brainstorm, with its links and whether each is fulfilled
-- A plan's coarse status for the relation graph, from its stores, their waves and its specifications
+- A plan's coarse status from its stores and their waves
 
 Invariants:
 - Writes nothing
 - A plan has started once its record names a store; from then on its links no longer decide its state
 - Plan links form no loop: with one, the standings would wait for each other and never settle
-- A store that never landed and has no wave and no specification of the plan is not waited for, as in the landing; a plan none of whose stores landed never reads landed by this
 
 Facts:
-- A link is fulfilled once every store of the linked plan, leftover ones aside, recorded a landing, also when a later wave reopened that plan; the plan's own `done` needs no wave declared since
-- A store still to land whose repository folder is gone makes the plan stuck even while a wave is open or an architect works
-- Any other obstacle of a started plan is hidden while a wave is open, an architect's runner lives, or an asked-for architect has not begun its first turn; a failed turn or one whose runner died hides nothing
-- A specification whose repository no longer resolves is matched to its store by the folder name of its recorded path, so judging does not throw
+- A link is fulfilled once every store of the linked plan recorded a landing, also when a later wave reopened that plan; the plan's own `done` needs no wave declared since
 - A failed landing counts only while no wave of the plan ended after it, since a later end lands the plan again
 - A specification without any wave does not make a plan stuck: its wave may still be declared after another landing
+- A store without waves whose latest architect turn failed makes the plan stuck, unless another wave of the plan is open
 - A link to a deleted plan makes an approved plan stuck and is missing from the listed links
-- Judging runs git for a plan that may start, and per specification for a plan with an unlanded store without waves
+- Judging a plan that may start checks its repositories with git, not only the records
 
 ## Directory
 

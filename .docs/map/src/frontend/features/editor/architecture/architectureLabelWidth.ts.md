@@ -1,23 +1,12 @@
 # `src/frontend/features/editor/architecture/architectureLabelWidth.ts`
 
-Measures how wide an architecture card must be to show its whole title and kind label.
-
-Consumes:
-- The page's handwriting font and the title and kind CSS classes, which the hidden measuring spans copy
+Holds the narrowest width an architecture card can be drawn with or resized to.
 
 Provides:
-- The narrowest width for a title and kind, never below the general minimum
-- A promise that settles once fonts have loaded, after which callers must measure again
-
-Invariants:
-- The cached widths are dropped when fonts finish loading, since earlier ones were taken in the fallback font
-
-State:
-- Module-wide cache of widths per title and kind, and two hidden spans on the page body
+- One minimum width shared by drawing a new card and resizing one
 
 Facts:
-- The font is set on the spans explicitly because they live on the body, outside the surface that sets it
-- Without a document (on the server) it answers the general minimum
+- A saved card narrower than this keeps its width; the card's resize floor is the smaller of the two
 
 ## Directory
 

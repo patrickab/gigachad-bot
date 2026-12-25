@@ -1,12 +1,13 @@
 """Which steps and tests factory/gates.sh selects for a change, read from its dry run, how it judges flaky tests, which
-skipped tests it names, that a run leaves nothing behind, what it takes from the machine file and the main checkout, and
-the test times a full run records.
+skipped tests it names, that a run leaves nothing behind, what it takes from the machine file and the main checkout, how
+it books cores, and the test times a full run records.
 
 Runs in a committed copy of this working tree, so the import graph and the selected test files are the real ones. Only
 the sources of UNREAD_PARTS are emptied there: no test may expect an import between them.
 """
 
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import re
@@ -63,7 +64,8 @@ def gates_result(repository: Path, *arguments: str, **variables: str) -> subproc
     home = repository.parent / "home"
     home.mkdir(exist_ok=True)
     fake_command(home, "docker", "echo 'No such image' >&2; exit 1")
-    fake_command(home, "bun", f'REPO_MAP_PARSE_WORKERS=0 exec {shutil.which("bun")} "$@"')
+    if not (home / "bun").exists():  # `recorded_runners` has one of its own
+        fake_command(home, "bun", f'REPO_MAP_PARSE_WORKERS=0 exec {shutil.which("bun")} "$@"')
     environment = environment_with(home, **{"HOME": str(home), "FACTORY_SLOT_HELD": "1", **variables})
     command = ["bash", "factory/gates.sh", *arguments]
     return subprocess.run(command, cwd=repository, env=environment, text=True, capture_output=True, check=False)
@@ -320,31 +322,6 @@ def test_a_run_takes_its_workers_from_the_machine_file_its_tests_do_not_see(
     run_gates(repository_copy, "packages/sample:test", **caller)
 
 
-def test_factory_slot_books_by_the_machine_file_its_command_does_not_see(repository_copy, sample_package, machine_file) -> None:
-    (sample_package / "a.test.ts").write_text(SEES_NO_MACHINE_FILE_TEST)
-    seen_by_slot = machine_file.with_name("seen-by-slot")
-    slot_command = machine_file.with_name("slot-command")
-    home = repository_copy.parent / "home"
-    home.mkdir(exist_ok=True)
-    slot = f"""
-        [[ $1 == slot ]] || {{ echo "factory slot"; exit; }}
-        echo "$GIGACHAD_MACHINE_FILE" >{seen_by_slot}
-        shift 2
-        printf '%s\\n' "$@" >{slot_command}
-        exec "$@"
-    """
-    fake_command(home, "factory", slot)
-
-    run_gates(repository_copy, "packages/sample:test", FACTORY_SLOT_HELD="", GIGACHAD_MACHINE_FILE=str(machine_file))
-
-    (home / "factory").unlink()
-    assert seen_by_slot.read_text().strip() == str(machine_file)
-    # The core budget names a command by what follows `env NAME=value ...`: an option of env would become the name.
-    env, *words = slot_command.read_text().splitlines()
-    command_words = [word for word in words[: words.index("bun")] if not re.match(r"[A-Za-z_]\w*=", word)]
-    assert (env, command_words) == ("env", [])
-
-
 def test_a_refused_machine_file_is_a_broken_environment_unless_the_workers_are_booked(
     repository_copy, sample_package, machine_file
 ) -> None:
@@ -420,6 +397,19 @@ test("silent", { skip: true }, () => {});
 PASSING_BUN = 'import { test } from "bun:test";\ntest("runs", () => {});\n'
 
 
+@contextmanager
+def sample_tests(repository: Path, samples: dict[str, str]) -> Iterator[None]:
+    """The test files *samples*, by path, and what the frontend's and the diagram service's runner need."""
+    links = [repository / "src/frontend/node_modules", repository / "src/c4/node_modules"]
+    links[0].symlink_to(REPOSITORY / "src/frontend/node_modules")
+    links[1].symlink_to(repository)  # the samples import no package
+    for path, source in samples.items():
+        (repository / path).write_text(source)
+    yield
+    for path in [*links, *(repository / sample for sample in samples)]:
+        path.unlink()
+
+
 @pytest.fixture
 def skipping_tests(repository_copy: Path) -> Iterator[list[str]]:
     """A test file per step: all but genai-host's skip tests, the package's fails too."""
@@ -430,14 +420,8 @@ def skipping_tests(repository_copy: Path) -> Iterator[list[str]]:
         "packages/memory-store/skipping.test.ts": SKIPPING_BUN,
         "src/c4/skipping.test.ts": SKIPPING_NODE,
     }
-    links = [repository_copy / "src/frontend/node_modules", repository_copy / "src/c4/node_modules"]
-    links[0].symlink_to(REPOSITORY / "src/frontend/node_modules")
-    links[1].symlink_to(repository_copy)  # the sample imports no package
-    for path, source in samples.items():
-        (repository_copy / path).write_text(source)
-    yield list(samples)
-    for path in [*links, *(repository_copy / sample for sample in samples)]:
-        path.unlink()
+    with sample_tests(repository_copy, samples):
+        yield list(samples)
 
 
 def test_skipped_tests_are_named_with_their_reason_below_a_passed_or_failed_step(repository_copy, skipping_tests) -> None:
@@ -643,3 +627,192 @@ def test_a_run_leaves_no_folder_process_or_container(repository_copy, tmp_path, 
     assert wait_for(lambda: not list(temp_dir.iterdir()), CLEAN_UP_SECONDS)
     assert not still_running([int(process_id)], CLEAN_UP_SECONDS)
     assert not has_docker or not run_containers(temp_dir)
+
+
+BOOKED_CORES = 3
+# Records what it was asked for, then runs the command on its cores.
+FAKE_SLOT = f"""
+[[ $1 == slot ]] || {{ echo "factory slot"; exit; }}
+[[ $2 == --use && $4 == -- ]] || exit 2
+echo "slot $3 $GIGACHAD_MACHINE_FILE" >>"$HOME/events"
+shift 4
+printf '%s\\n' "$@" >"$HOME/slot-command"
+FACTORY_TEST_JOBS={BOOKED_CORES} FACTORY_SLOT_HELD=1 exec "$@"
+"""
+
+
+def run_events(repository: Path) -> list[str]:
+    """What the fake commands of the last run recorded, in order."""
+    events = repository.parent / "home/events"
+    return events.read_text().splitlines() if events.exists() else []
+
+
+@pytest.fixture(scope="module")
+def install_factory(repository_copy: Path) -> Iterator[Callable[[str], None]]:
+    """`install_factory(body)`: put a fake `factory` on the runs' PATH and forget earlier events."""
+    home = repository_copy.parent / "home"
+    home.mkdir(exist_ok=True)
+
+    def install(body: str) -> None:
+        (home / "events").unlink(missing_ok=True)
+        fake_command(home, "factory", body)
+
+    yield install
+    (home / "factory").unlink(missing_ok=True)
+
+
+def test_factory_slot_books_by_the_machine_file_its_command_does_not_see(
+    repository_copy, sample_package, machine_file, install_factory
+) -> None:
+    (sample_package / "a.test.ts").write_text(SEES_NO_MACHINE_FILE_TEST)
+    install_factory(FAKE_SLOT)
+
+    run_gates(repository_copy, "packages/sample:test", FACTORY_SLOT_HELD="", GIGACHAD_MACHINE_FILE=str(machine_file))
+
+    assert run_events(repository_copy) == [f"slot probe {machine_file}"]
+    # The core budget names a command by its first two words after `env NAME=value ...`.
+    words = (repository_copy.parent / "home/slot-command").read_text().splitlines()
+    if words[0] == "env":
+        words = [word for word in words[1:] if not re.match(r"[A-Za-z_]\w*=", word)]
+    assert words[:2] == ["bash", "factory/gates.sh"]
+
+
+@contextmanager
+def recorded_runners(home: Path) -> Iterator[None]:
+    """Record the start, with its arguments, and the end of every `node` and `bun test`."""
+    record = """
+        echo "start $*" >>"$HOME/events"
+        {real} "$@"; code=$?
+        echo "end" >>"$HOME/events"; exit $code
+    """
+    bun = shutil.which("bun")
+    fake_command(home, "node", record.format(real=shutil.which("node")))
+    fake_command(home, "bun", f'[[ $1 == test ]] || exec {bun} "$@"\n{record.format(real=bun)}')
+    yield
+    (home / "node").unlink()
+    (home / "bun").unlink()
+
+
+WORKER_COUNT_PYTEST = """
+import os
+from pathlib import Path
+
+def test_runs() -> None:
+    with (Path(os.environ["HOME"]) / "events").open("a") as events:
+        events.write(f"pytest workers={os.environ.get('PYTEST_XDIST_WORKER_COUNT')}\\n")
+"""
+
+
+@pytest.fixture(scope="module")
+def booked_run_events(repository_copy: Path, install_factory) -> list[str]:
+    """The events of a run of every test step, each on tests of its own, on the cores of a fake `factory slot`."""
+    samples = {
+        "tests/test_first_sample.py": WORKER_COUNT_PYTEST,
+        "tests/test_second_sample.py": WORKER_COUNT_PYTEST,
+        "src/frontend/sample.test.ts": PASSING_BUN.replace("bun:test", "vitest"),
+        "genai-host/sample.test.ts": PASSING_BUN,
+        "packages/memory-store/sample.test.ts": PASSING_BUN,
+        "src/c4/sample.test.ts": PASSING_BUN.replace("bun:test", "node:test"),
+    }
+    install_factory(FAKE_SLOT)
+    with sample_tests(repository_copy, samples), recorded_runners(repository_copy.parent / "home"):
+        run_gates(repository_copy, *samples, FACTORY_SLOT_HELD="", GIGACHAD_MACHINE_FILE="")
+    return run_events(repository_copy)
+
+
+def test_a_run_of_several_test_steps_books_once_before_any_step(booked_run_events) -> None:
+    assert [event.split()[0] for event in booked_run_events].count("slot") == 1
+    assert booked_run_events[0].split() == ["slot", "probe"]
+
+
+def test_every_test_runner_gets_exactly_the_booked_cores_as_workers(booked_run_events) -> None:
+    workers = re.findall(r"(?:pytest workers|--maxWorkers|--parallel|--test-concurrency)=(\S+)", "\n".join(booked_run_events))
+
+    assert workers == [str(BOOKED_CORES)] * 6  # two of them the Python files'
+
+
+# Refuses to run the booked command: which cores a run asks for is known by then.
+REFUSING_SLOT = """
+[[ $1 == slot ]] || { echo "factory slot"; exit; }
+echo "slot $3" >>"$HOME/events"
+echo "factory: refused" >&2
+exit 127
+"""
+
+
+@pytest.mark.parametrize(
+    ("arguments", "bookings"),
+    [
+        (["python"], ["slot suite"]),
+        (["frontend", "lint"], ["slot suite"]),
+        (["packages"], ["slot suite"]),
+        (["packages/agent-factory:test"], ["slot suite"]),
+        (["genai-host"], ["slot probe"]),
+        (["tests/test_text_merge.py::test_name"], ["slot probe"]),
+        (["packages/agent-factory/src/task/gates.test.ts"], ["slot probe"]),
+        (["lint"], []),
+        (["types", "packages/memory-store:types"], []),
+        (["--dry-run", "python"], []),
+    ],
+    ids=" ".join,
+)
+def test_a_run_books_a_suite_for_most_of_a_large_suite_and_nothing_without_tests(
+    repository_copy, install_factory, arguments, bookings
+) -> None:
+    install_factory(REFUSING_SLOT)
+
+    run = gates_result(repository_copy, *arguments, FACTORY_SLOT_HELD="")
+
+    assert run_events(repository_copy) == bookings
+    if bookings:
+        assert (run.returncode, run.stderr.splitlines()[-1]) == (75, "factory: refused")
+
+
+@pytest.mark.parametrize(("path", "use"), [("tests/fakes.py", "suite"), ("src/lib/text_merge.py", "probe")])
+def test_an_affected_run_books_a_suite_when_it_reaches_most_of_one(repository_copy, install_factory, path, use) -> None:
+    python_tests = sorted((repository_copy / "tests").glob("test_*.py"))
+    if use == "suite":
+        for test_file in python_tests[: len(python_tests) * 2 // 3]:
+            test_file.write_text(f"import tests.fakes\n{test_file.read_text()}")
+        git(repository_copy, "commit", "-qam", "most tests import the fakes")
+    with (repository_copy / path).open("a") as changed_file:
+        changed_file.write("\n")
+    install_factory(REFUSING_SLOT)
+
+    gates_result(repository_copy, "--affected", FACTORY_SLOT_HELD="")
+
+    git(repository_copy, "checkout", "-q", ".")
+    if use == "suite":
+        git(repository_copy, "reset", "-q", "--hard", "HEAD~1")
+    assert run_events(repository_copy) == [f"slot {use}"]
+
+
+def test_booked_steps_that_break_off_never_pass(repository_copy, install_factory) -> None:
+    install_factory('[[ $1 == slot ]] || { echo "factory slot"; exit; }\nexit 0')
+
+    run = gates_result(repository_copy, "tests/test_text_merge.py", FACTORY_SLOT_HELD="")
+
+    assert run.returncode == 75
+    assert "all passed" not in run.stdout
+
+
+def test_a_run_inside_a_booked_one_books_nothing(repository_copy, install_factory) -> None:
+    install_factory(REFUSING_SLOT)
+
+    run_gates(repository_copy, "tests/test_text_merge.py", FACTORY_SLOT_HELD="1", FACTORY_TEST_JOBS="2")
+
+    assert run_events(repository_copy) == []
+
+
+def test_without_factory_slot_the_workers_come_from_the_machine_file(
+    repository_copy, genai_host_samples, machine_file, install_factory
+) -> None:
+    (genai_host_samples / "a.test.ts").write_text(PASSING_BUN)
+    install_factory('echo "usage: factory <action>"')
+    with recorded_runners(repository_copy.parent / "home"):
+        run_gates(
+            repository_copy, "genai-host/samples/a.test.ts", FACTORY_SLOT_HELD="", GIGACHAD_MACHINE_FILE=str(machine_file)
+        )
+
+    [started, _] = run_events(repository_copy)
+    assert "--parallel=3 " in started

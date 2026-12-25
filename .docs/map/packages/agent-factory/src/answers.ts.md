@@ -172,7 +172,7 @@ Facts:
 | [`TASK_ROLES`](#interface-TASK_ROLES) | constant | ×9 | ×14 | Which system prompt a task's agent starts with; absent: coder. | `packages/agent-factory/src/answers.ts:92` |
 | [`Tier`](#interface-Tier) | type | ×9 | ×28 |  | `packages/agent-factory/src/answers.ts:96` |
 | [`Finding`](#interface-Finding) | interface | ×8 | ×21 |  | `packages/agent-factory/src/answers.ts:43-50` |
-| [`MachineUsage`](#interface-MachineUsage) | type | ×8 | ×17 | Every figure is null when it could not be measured. | `packages/agent-factory/src/answers.ts:684-691` |
+| [`MachineUsage`](#interface-MachineUsage) | type | ×8 | ×15 | Every figure is null when it could not be measured. | `packages/agent-factory/src/answers.ts:684-691` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×7 | ×31 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `packages/agent-factory/src/answers.ts:863-879` |
 | [`BrainstormLook`](#interface-BrainstormLook) | type | ×7 | ×16 |  | `packages/agent-factory/src/answers.ts:355` |
 | [`StoredSettings`](#interface-StoredSettings) | type | ×7 | ×15 | Settings as stored or given: every key optional. | `packages/agent-factory/src/answers.ts:102` |
@@ -446,7 +446,7 @@ export interface Finding
 
 <a id="interface-MachineUsage"></a>
 
-**`MachineUsage`** · `packages/agent-factory/src/answers.ts:684-691` · type · ×8 files · ×17 uses
+**`MachineUsage`** · `packages/agent-factory/src/answers.ts:684-691` · type · ×8 files · ×15 uses
 
 ```ts
 export type MachineUsage

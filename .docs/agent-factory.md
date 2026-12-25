@@ -157,7 +157,14 @@ flowchart LR
 
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
   (`AGENTS.md`, "Testing"). Call the same script from any CI added later, so both judge the same thing.
-  - Test steps run through `factory slot -- <command>` when the `factory` command has `slot` and `FACTORY_SLOT_HELD` is not set (the factory's own gate runs already hold their cores; the variable passes through `env -i`). A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
+  - A run books its cores once, before its first step: it starts its steps through `factory slot --use suite|probe -- bash factory/gates.sh ...`,
+    and every test runner gets the booked cores as workers
+    - `suite` when it executes more than half of the test files of the Python tests, the frontend or `packages/agent-factory`, else `probe`
+    - No booking: lint, types and openapi alone, `--dry-run`, a `factory` command without `slot`, or `FACTORY_SLOT_HELD` set
+      (the factory's own gate runs already hold their cores)
+    - The steps run in parallel, agent-factory's suite beside the other packages, desktop last. The test steps one after another
+      took about 20 percent longer on 8 booked cores (figures: the header of `factory/gates.sh`)
+  - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
   - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
     with the target. Docs alone run nothing. A path outside the known projects runs everything.
   - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
@@ -165,7 +172,7 @@ flowchart LR
     steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
   - `--reuse`: a step is skipped when it passed on the same files before, counting only files whose change reaches it. A
     run narrowed to some tests never counts as a pass of the whole step.
-  - Hermetic (`env -i`), steps in parallel at low priority, each suite on at most 10 workers, each pytest worker with
+  - Hermetic (`env -i`), at low priority. Without booked cores a suite runs on every core but one, at most 10. Each pytest worker has
     a database of its own. A failed test, in the bun suites (`packages`, `genai-host`) a failed test file, is rerun once, alone:
     passing then, the step passes and says `flaky`. A bun run that broke off, or whose failure names no test file, stays failed.
   - Output: a passed step is one line, a failed one a summary (at most 50 lines) and the path of its full log
