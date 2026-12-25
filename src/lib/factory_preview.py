@@ -20,13 +20,16 @@
   task's primary repository checkout, for its shared packages), `{database_url}` (with `database: true`), `{data_dir}`,
   `{user}` (the login name the backend runs under) and, in a workspace's live preview only, `{worktree_path}`
 - `lib.workspace_preview` runs live previews of factory workspaces on this module's internals (section, ports,
-  database, processes, state, lock): its state keys start with `live-` and share the state root, lock and port range
+  database, processes, state, locks): its state keys start with `live-` and share the state root, locks and port range
 - The section's optional `setup` commands run one after the other in the checkout before the processes start (the
   export has no installed packages); each must exit 0 within `SETUP_TIMEOUT_SECONDS`
 - State is one directory per task under `$XDG_STATE_HOME/gigachad-bot/factory-previews`: `state.json`, a log per
   process, `setup.log`, `checkout/` and `data/`. Every backend worker reads it and a preview outlives a backend reload,
   nothing stops it but `stop_preview`, which `lib.preview_cleanup` calls once its task is gone or its review long
-  over. A lock file beside the directories makes starts and stops take turns across workers
+  over
+- Locks, over all workers: one per preview (`_preview_lock`) for starting, stopping or otherwise changing it, the slow
+  work included, so a stop waits for a running start. One shared by all (`_locked`) only for choosing ports and writing
+  the state that takes them; nothing slow runs under it. Whoever needs both takes the preview's first
 - A recorded process counts only while `/proc` shows it with the start time and boot it was recorded with, so state
   left by a reboot or a reused pid reads as `failed` and its process group is never signalled (Linux only)
 - `through_gate` moves a preview's loopback URL onto the gate (`backend/preview_gate.py`): the browser cannot reach
@@ -87,7 +90,7 @@ TERMINATE_WAIT_SECONDS = 5.0
 KILL_WAIT_SECONDS = 2.0
 LOG_TAIL_BYTES = 1500
 SETUP_TIMEOUT_SECONDS = 300
-# A PostgreSQL that does not answer must not hold the preview lock, and every start, stop and task delete behind it.
+# A PostgreSQL that does not answer must not hold a preview's lock, and its stop and task delete behind it.
 DATABASE_CONNECT_TIMEOUT_SECONDS = 10
 REVIEW_KEY_PREFIX = "review-"
 # A review start gives up this long before the factory kills it (`review_preview.ready_timeout_s`), so its own
@@ -340,7 +343,7 @@ def start_preview(task: FactoryTaskRef) -> Preview:
     the database, a setup command or a process fails.
     """
     gate_url = preview_gate_url()  # before anything starts: a failure leaves nothing running
-    with _locked():
+    with _preview_lock(task.id):
         _reap()
         existing = _read_state(task.id)
         if existing is not None:
@@ -363,7 +366,7 @@ def start_review_preview(task_id: str, worktree: Path) -> str:
     """
     key = _review_key(task_id)
     task = _reviewed_commit(task_id, worktree)
-    with _locked():
+    with _preview_lock(key):
         _reap()
         existing = _read_state(key)
         if existing is not None:
@@ -412,17 +415,19 @@ def _reviewed_commit(task_id: str, worktree: Path) -> FactoryTaskRef:
 
 
 def _launch(task: FactoryTaskRef, key: str, is_review: bool) -> PreviewState:
-    """Export *task*'s code and start its preview under state key *key*. Hold the lock; a failure leaves nothing."""
+    """Export *task*'s code and start its preview under state key *key*. Hold its lock; a failure leaves nothing."""
     directory = _task_directory(key)
     checkout = directory / "checkout"
     config = _exported_config(task, checkout, is_review)
     paths = {"repo_path": task.repo}
     try:
-        state = _new_state(key, config, paths, with_review_gate=is_review)
+        with _locked():
+            state = _new_state(key, config, paths, with_review_gate=is_review)
+            _write_state(state)
         if state.database is not None:
             _create_empty_database(state.database)
     except Exception:
-        shutil.rmtree(directory, ignore_errors=True)  # only the export so far
+        shutil.rmtree(directory, ignore_errors=True)  # only the export and the ports' record so far
         raise
     try:
         _start_processes(state, config, checkout, paths, with_review_gate=is_review)
@@ -439,7 +444,7 @@ def _preview_processes(config: PreviewConfig, with_review_gate: bool) -> list[Pr
 
 def _new_state(key: str, config: PreviewConfig, paths: dict[str, str], with_review_gate: bool) -> PreviewState:
     """The record of a preview under *key* that runs nothing yet: its ports taken, its URLs filled, its database
-    named but not made. Hold the lock; the state is not written yet.
+    named but not made. Hold `_locked` until the state is written: only a written state holds its ports.
 
     *paths* are the path placeholders (`repo_path`, `worktree_path`) and their values.
     """
@@ -531,7 +536,7 @@ def stop_preview(task_id: str) -> None:
 
     Nothing to stop is fine. `PreviewError` when the database cannot be dropped: the state stays for another try.
     """
-    with _locked():
+    with _preview_lock(task_id):
         _reap()
         state = _read_state(task_id)
         if state is not None:
@@ -639,10 +644,20 @@ def _task_directory(task_id: str) -> Path:
 
 @contextmanager
 def _locked() -> Iterator[None]:
-    """Hold the previews' lock: one start or stop at a time over all workers, so no two take the same port."""
+    """Hold the lock all previews share, so no two take the same port. Nothing slow runs under it."""
     root = _state_root()
     root.mkdir(parents=True, exist_ok=True)
     with (root / "lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+@contextmanager
+def _preview_lock(key: str) -> Iterator[None]:
+    """Hold the preview *key* alone. Never take it while holding `_locked` or another preview's."""
+    folder = state_dir() / "factory-preview-locks"  # apart from the state root, whose directories are the previews
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / f"{key}.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
 

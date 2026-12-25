@@ -1,6 +1,6 @@
 """The `imported_threads` record and the original files behind it.
 
-- A record is found by thread and by path and is gone with the thread's ownership
+- A record is found by thread and by its original's session id and is gone with the thread's ownership
 - Lists open only the originals of listed threads, and parse a file again only after it changed
 """
 
@@ -57,20 +57,19 @@ def opened_files(monkeypatch) -> list[Path]:
     return opened
 
 
-def test_a_record_is_found_by_thread_and_by_path(postgres_pool, owners):
+def test_a_record_is_found_by_thread_and_by_original(postgres_pool, owners):
     imports = ThreadImports(postgres_pool)
     read_only = ImportedThread("pi-import:abc", "omp", Path("/x/omp.jsonl"), False, None, archived=True)
     record_import(postgres_pool, _continued())
     record_import(postgres_pool, read_only)
 
     assert imports.by_thread("continued") == _continued()
-    assert imports.by_path(Path("/x/omp.jsonl")) == read_only
+    assert imports.of_originals(["abc", "unknown"]) == [("abc", _continued())]
     assert imports.by_threads(["continued", "pi-import:abc", "other"]) == {
         "continued": _continued(),
         "pi-import:abc": read_only,
     }
     assert imports.by_thread("other") is None
-    assert imports.by_path(Path("/nowhere.jsonl")) is None
 
 
 def test_archiving_reaches_a_listener_on_another_connection(postgres_pool, owners, database_url):
@@ -91,7 +90,7 @@ def test_the_record_disappears_with_the_threads_ownership(postgres_pool, owners)
     owners.forget("continued")
 
     assert imports.by_thread("continued") is None
-    assert imports.by_path(SESSION_PATH) is None
+    assert imports.of_originals(["abc"]) == []
 
 
 def test_only_the_originals_of_listed_threads_are_opened_and_again_only_after_a_change(

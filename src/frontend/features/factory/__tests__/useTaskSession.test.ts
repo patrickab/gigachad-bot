@@ -54,6 +54,25 @@ describe("useTaskSession", () => {
     expect(hook.result.current.transcript?.items).toHaveLength(1)
   })
 
+  it("does not read a running session while it is not needed, and reads at once when it is needed again", async () => {
+    vi.useFakeTimers()
+    api.fetchLegacySessionItems.mockImplementation(async () => read(1))
+    const hook = renderHook(({ revision, isNeeded }) => useTaskSession("s1", revision, true, isNeeded), {
+      initialProps: { revision: "a", isNeeded: true },
+    })
+    await act(async () => {})
+
+    hook.rerender({ revision: "b", isNeeded: false })
+    await act(async () => { await vi.advanceTimersByTimeAsync(3 * TIMELINE_POLL_MS) })
+    expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(1)
+
+    api.fetchLegacySessionItems.mockImplementation(async () => read(2))
+    hook.rerender({ revision: "b", isNeeded: true })
+    await act(async () => {})
+    expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(2)
+    expect(hook.result.current.transcript?.items).toHaveLength(2)
+  })
+
   it("keeps the transcript object while a poll reads the same items, and replaces it when one is added or the read completes", async () => {
     vi.useFakeTimers()
     api.fetchLegacySessionItems.mockImplementation(async () => read(2, false))

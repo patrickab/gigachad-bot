@@ -1,22 +1,22 @@
-"""Plan queries and retrieve citation-ready Brave evidence."""
+"""Retrieve citation-ready web evidence from the Brave LLM-context API for the chat's `web_search` tool (`lib.tools`).
+
+The chat model writes the query and picks the search depth, so no model is called here.
+"""
 
 from __future__ import annotations
 
 import os
 import re
-from typing import Any
 from urllib.parse import urlparse
 
 import httpx
 
-from lib import completions
-from lib.llm_json import extract_json_from_llm
 from lib.toolcalling import Source
 from lib.upstream import tls_context
 
 BRAVE_CONTEXT_URL = "https://api.search.brave.com/res/v1/llm/context"
 
-# Brave LLM-context request parameters per planner complexity.
+# Brave LLM-context request parameters per query complexity.
 SEARCH_PROFILES: dict[str, dict[str, int]] = {
     "easy": {
         "count": 12,
@@ -37,19 +37,6 @@ SEARCH_PROFILES: dict[str, dict[str, int]] = {
         "maximum_number_of_tokens_per_url": 2048,
     },
 }
-
-QUERY_PLANNER_PROMPT = """Convert the user's request into one precise web-search query.
-
-Return only a JSON object with these keys:
-- complexity: easy, medium, or complex
-- search_query: a concise search-engine query
-
-Classify easy as one stable fact or a narrow definition. Classify medium as an
-explanation, comparison, or current claim requiring several sources. Classify
-complex as multi-part, contested, technical, or time-sensitive research.
-Preserve explicit domain filters, dates, languages, and recency constraints in
-search_query. Do not answer the user's request."""
-
 
 def source_label(url: str, used: set[str]) -> str:
     """Return a short unique slug from the hostname, suffixed `-2`, `-3` on collisions within *used*."""
@@ -105,34 +92,11 @@ def evidence_prompt(sources: list[Source]) -> str:
     )
 
 
-def search_plan(raw_query: str, plan: dict[str, Any]) -> tuple[str, dict[str, int]]:
-    """Pick the query and Brave profile from a planner reply, defaulting to the raw query and `medium`."""
-    complexity = plan.get("complexity")
-    query = plan.get("search_query")
-    if not isinstance(query, str) or not query.strip():
-        query = raw_query
-    query = query.strip()[:600]
-    if not query:
-        raise ValueError("Search query is empty.")
-    return query, SEARCH_PROFILES.get(complexity, SEARCH_PROFILES["medium"])
-
-
-def plan_query(raw_query: str, model: str) -> tuple[str, dict[str, int]]:
-    """Plan with the caller's fast model, falling back safely when it cannot plan JSON."""
-    try:
-        reply = completions.text(
-            model,
-            completions.build_messages(raw_query, system_prompt=QUERY_PLANNER_PROMPT),
-            response_format={"type": "json_object"},
-        )
-        return search_plan(raw_query, extract_json_from_llm(reply or "{}"))
-    except Exception:
-        # ponytail: one failed planning call must not turn a usable user query into a failed search.
-        return search_plan(raw_query, {"complexity": "medium", "search_query": raw_query})
-
-
-async def brave_sources(query: str, profile: dict[str, int]) -> list[Source]:
-    """Raises on a misconfigured key or an exhausted quota; the caller renders the message."""
+async def brave_sources(query: str, complexity: str) -> list[Source]:
+    """Raises on an unknown complexity, a misconfigured key or an exhausted quota; the caller renders the message."""
+    profile = SEARCH_PROFILES.get(complexity)
+    if profile is None:
+        raise ValueError(f"Unknown complexity `{complexity}`, expected one of: {', '.join(SEARCH_PROFILES)}.")
     key = os.environ.get("BRAVE_API_KEY")
     if not key:
         raise RuntimeError("Web search is not configured. Set BRAVE_API_KEY on the backend.")

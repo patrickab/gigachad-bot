@@ -2,7 +2,7 @@
 // `pi-bare` declares `contextFold` and `contextPrune`, a fold and a prune record written during a turn arrive live as
 // `context_folded` / `context_pruned` items equal by id to the stored transcript's (`at` = the record's entry time),
 // a record that does not resolve gives no item, and the stored items read the same from a new service that runs no Pi
-// process.
+// process. The freed tokens of prune records are checked on the pure mapping.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -13,6 +13,7 @@ import { promisify } from "node:util";
 import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
 import { stopService } from "../../src/pi/client";
+import { contextEditItems } from "../../src/pi/contextEdits";
 import {
   FAKE_PI_MODEL,
   fakePiPrompt,
@@ -58,6 +59,34 @@ afterAll(async () => {
   await engine.close();
   await stopService(stateDir);
   await rm(root, { recursive: true, force: true });
+});
+
+test("each of several prune records counts the outputs of its own pruned calls", () => {
+  const header = { turn: "turn" as TurnId, at: new Date(0).toISOString() };
+  const resultItem = (callId: string, outputLength: number): TranscriptItem => ({
+    ...header,
+    id: `result-${callId}`,
+    type: "tool_result",
+    callId,
+    output: "x".repeat(outputLength),
+    isError: false,
+  });
+  const precedingItems = [resultItem("a", 400), resultItem("b", 200), resultItem("c", 41), resultItem("d", 2)];
+  const freedTokensOfPruning = (...callIds: string[]) => {
+    const record = {
+      header: { ...header, id: "prune" },
+      customType: "context-prune-summary",
+      content: "summary",
+      details: { toolCallRefs: callIds.map((toolCallId) => ({ toolCallId })) },
+    };
+    const [pruned] = contextEditItems(record, precedingItems, []) as PrunedItem[];
+    return pruned!.freedTokens;
+  };
+
+  expect(freedTokensOfPruning("a", "b")).toBe(149);
+  expect(freedTokensOfPruning("c")).toBe(9);
+  expect(freedTokensOfPruning("d")).toBe(0);
+  expect(freedTokensOfPruning("a", "missing")).toBeNull();
 });
 
 test("pi-bare declares contextFold and contextPrune", async () => {

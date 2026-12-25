@@ -1,8 +1,9 @@
-"""Built-in tools: the workspace agent, the OCR card."""
+"""Built-in tools: the workspace agent, web search, the OCR card."""
 
 import base64
 from typing import Any
 
+import httpx
 import pytest
 
 from config import TEST_MODEL
@@ -52,6 +53,51 @@ async def test_workspace_agent_without_a_sandbox_service_degrades_instead_of_rai
 
     assert outcome.error is not None
     assert outcome.content
+
+
+@pytest.fixture
+def brave_requests(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    """Answer every Brave request with one source and collect the request bodies."""
+    requests: list[dict[str, Any]] = []
+
+    async def post(_client: httpx.AsyncClient, url: str, *, json: dict[str, Any], **_: Any) -> httpx.Response:
+        requests.append(json)
+        source = {"url": "https://example.org", "title": "Example", "snippets": ["evidence"]}
+        return httpx.Response(200, json={"grounding": {"generic": [source]}}, request=httpx.Request("POST", url))
+
+    monkeypatch.setenv("BRAVE_API_KEY", "test-key")
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    return requests
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("arguments", "url_limit"),
+    [({}, 8), ({"complexity": "easy"}, 4), ({"complexity": "medium"}, 8), ({"complexity": "complex"}, 16)],
+)
+async def test_web_search_complexity_decides_the_search_depth_without_a_model_call(
+    monkeypatch: pytest.MonkeyPatch, brave_requests: list[dict[str, Any]], arguments: dict[str, str], url_limit: int
+) -> None:
+    model_calls: list[str] = []
+    monkeypatch.setattr(completions, "text", lambda model, *_, **__: model_calls.append(model))
+    monkeypatch.setattr(completions, "stream", lambda model, *_, **__: model_calls.append(model))
+    context = ToolContext(model=TEST_MODEL, opts=ToolOptions())
+
+    outcome = await tools.BUILTIN_TOOLS.execute("web_search", {"query": "brave llm context", **arguments}, context)
+
+    assert outcome.error is None
+    assert model_calls == []
+    assert [(request["q"], request["maximum_number_of_urls"]) for request in brave_requests] == [("brave llm context", url_limit)]
+
+
+@pytest.mark.asyncio
+async def test_web_search_refuses_an_unknown_complexity(brave_requests: list[dict[str, Any]]) -> None:
+    context = ToolContext(model=TEST_MODEL, opts=ToolOptions())
+
+    outcome = await tools.BUILTIN_TOOLS.execute("web_search", {"query": "x", "complexity": "huge"}, context)
+
+    assert outcome.error is not None
+    assert brave_requests == []
 
 
 @pytest.mark.asyncio

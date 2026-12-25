@@ -213,7 +213,7 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 - `run.sh` syncs Python once and exports `GIGACHAD_DEPS_SYNCED=1`, so `run-backend.sh`/`run-frontend.sh` skip their own sync (it would race on the shared venv).
 - Default groups (`dev`, `sandbox-plot`) come with every `uv sync` and `uv run`; production's `--no-dev` drops only `dev`, so `polars` stays.
 - `pyproject.toml` requires uv 0.13+ (`required-version`): an older uv refuses rather than rewriting `uv.lock`.
-- Development npm installs (`src/backend/install_deps.py`) run `npm ci` only when `package.json`, the lock or `.npmrc` changed since the last successful install (stamp: `node_modules/.gigachad-npm-inputs.sha256`). Production runs `npm ci` on every start.
+- Launcher npm installs (`src/backend/install_deps.py`: development's frontend and C4 service, production's C4 service) run `npm ci` only when `package.json`, the lock or `.npmrc` changed since the last successful install (stamp: `node_modules/.gigachad-npm-inputs.sha256`).
 - `run.sh` restarts only the frontend when it crashes or its dependencies changed (a commit to the npm inputs, or a replaced `node_modules`), and each start installs them: Next breaks when its packages change underneath it.
 - Keep the seven-day release cooldown (`exclude-newer`, `.npmrc`'s `min-release-age`) and disabled npm install scripts (`ignore-scripts`). Review required scripts before running them explicitly.
 - Cooldown and automated lock resolution do not replace security review. Review Dependabot diffs for all three locks.
@@ -293,7 +293,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 - A backend restart (deploy, crash, dev reload) loses a factory call in flight: the caller gets no answer, the CLI is killed with the unit (a dev reload leaves it to finish unanswered). Runners already started live on in their own systemd scope; one started without a scope (no user manager reachable) sits in the backend's cgroup and dies with it.
 - **Never bind FastAPI to a LAN, Tailnet or wildcard address.**
 - Starts after `gigachad-bot-genai-host.service`, reaching it via `GIGACHAD_GENAI_HOST_URL=http://127.0.0.1:8301`, set in its unit, **not** in `$ENV`: development's genai-host holds the default `127.0.0.1:8300`.
-- Starts the stateless LikeC4 service, points `C4_SERVICE_URL` at it, stops it on exit; `npm ci` against its lockfile on each start. If unavailable, architecture routes return 503, everything else works.
+- Starts the stateless LikeC4 service, points `C4_SERVICE_URL` at it, stops it on exit; a start runs `npm ci` when its npm inputs changed. If unavailable, architecture routes return 503, everything else works.
 - Serves the repo map's explorer (`repo-map-explorer.service`, `127.0.0.1:4350`, another address through `REPO_MAP_EXPLORER_URL`) in the factory's Docs view; only that view needs it.
 
 Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not parse credentials).
@@ -342,6 +342,7 @@ Other machines, for switching hosts and for agents' jobs: [gigachad-network.md](
   - genai-host restart or redeploy: the unit's service keeps running and stays the unit's.
   - Service crash: the keeper starts a new one within 15 s. genai-host starts one itself when it needs the service first; that one lives in genai-host's cgroup and is ended by genai-host's next restart, until the next deploy (below) or a crash hands it back.
   - harness-bridge update: the deferred genai-host job restarts the keeper right before genai-host (`ran pi engine: keeper restarted`). The new keeper replaces the older service once it is idle, from the unit, before genai-host can. A service running a turn refuses and stays: the keeper retries every 15 s, but genai-host, restarted meanwhile, may replace it first once idle (when the new harness-bridge serves a method the old one lacks); that one is genai-host's again.
+- Needs `rg` (package `ripgrep`) on the unit's `PATH`: the engine's thread search runs it, and fails with an error without it. Full and landed master runs report `failed pi engine` on a host without it and deploy the rest.
 - Needs `bwrap` (package `bubblewrap`, Arch: `sudo pacman -S bubblewrap`) on the unit's `PATH`, and a kernel that allows unprivileged user namespaces. A thread that runs during or after its merge gets the main checkout as a read-only mount through it ([Architecture](architecture.md), Reading sessions).
   - Check as the service user: `bwrap --bind / / --ro-bind "$REPO" "$REPO" true` exits 0.
   - Without it those turns fail with a message naming bubblewrap; turns in a worktree run as before.
@@ -381,14 +382,14 @@ A moved supervisor thread gets no factory notices:
   - Production follows `master`: another branch is pushed and the deploy skipped.
   - Range = what production runs (prod HEAD) .. `origin/master` after a fetch, so earlier pushed commits go out too.
   - Areas of a gigachad range, first match per path: nothing, push alone (`.docs/`, `tests/`, `factory/`, `factory.yaml`, top-level `*.md`) · frontend (`src/frontend/`: builds the UI, a failed build keeps the former one) · genai-host (`genai-host/`) · backend (everything else). Factory kind: the factory update below.
-  - Any of backend/genai-host/frontend first updates the production clone (rebase, `uv sync`, `npm ci` on changed lockfiles).
+  - Any of backend/genai-host/frontend first updates the production clone (rebase, main checkout's packages on changed lockfiles).
 - The network: every host deploys itself, nothing is copied between hosts.
   - A run that moved production tells the other hosts (`POST /api/deploy/catch-up`, Tailscale identity), each then runs `redeploy.sh catch-up`. A host that was off catches up by `gigachad-bot-catch-up.timer`.
   - A catch-up merges `origin/master` into the main checkout's `master`, deploys the range and tells nobody. Local commits origin lacks are kept: `master` moves to the merge of both once the quick gates passed on it, else the catch-up fails and `master` stays.
   - An area a run did not finish stays in `~/.local/state/gigachad-bot/deploy-owed`: every later run deploys it again, a catch-up also when nothing new landed.
   - Landings are first come, first served: the later one merges the earlier one in, runs its gates on both together and pushes. A conflict or a failing gate refuses the push and needs a person.
   - The caller's login needs [host access](gigachad-network.md#host-access) on every host.
-- Production never installs dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/c4/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. A commit whose lockfiles differ from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. genai-host still installs on start.
+- A deploy installs no dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/frontend/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. `src/c4`'s packages are installed by the backend's start. A commit whose `uv.lock` or frontend lockfile differs from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. genai-host still installs on start.
   - The `agent-venv` overlay holds no console scripts: the main venv's are added to it, shebang pointed at the overlay's python.
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
 - `XDG_STATE_HOME`, `PI_CODING_AGENT_DIR` and `MEMORY_STORE_ROOT` of the caller act on the deploy when set, also on its deferred job. An agent session's private agent folder (`<agent dir>/harness-bridge/launch/<id>/agent`) counts as the user's `<agent dir>`.

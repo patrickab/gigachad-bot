@@ -34,6 +34,8 @@
 // - Each session's status line `agent-proc` (`<n> running`, null once none runs) goes out through `deps.status` only when
 //   the watcher sees its count change; the counts reported live in memory, so a restarted genai-host reports every session
 //   with runs again, clearing a line a dead tmux server left behind
+// - A pass watches the sessions side by side, so a slow report holds up no other session's in that pass (the next pass
+//   still waits for it); one session's runs are handled in turn, its status line last
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, createReadStream, createWriteStream, openSync } from "node:fs";
@@ -469,17 +471,15 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     await deps.wake(record.session, toWakeLine(maskFor(record.session, record.name)(line))).catch(logFailure(`notify wake for agent-${record.name}`));
   }
 
-  /** Set the `agent-proc` line of every session whose count differs from the one last reported. */
-  function reportRunningCounts(runningCounts: Map<SessionId, number>): void {
-    for (const [session, count] of runningCounts) {
-      if (endedSessions.has(session) || reportedRunningCounts.get(session) === count) continue;
-      try {
-        deps.status(session, STATUS_KEY, count > 0 ? `${count} running` : null);
-        reportedRunningCounts.set(session, count);
-      } catch (error) {
-        // Not recorded as reported: the next pass tries again
-        console.error(`terminal: status line of ${session} not set: ${errorMessage(error)}`);
-      }
+  /** Set the session's `agent-proc` line if its count differs from the one last reported. */
+  function reportRunningCount(session: SessionId, count: number): void {
+    if (endedSessions.has(session) || reportedRunningCounts.get(session) === count) return;
+    try {
+      deps.status(session, STATUS_KEY, count > 0 ? `${count} running` : null);
+      reportedRunningCounts.set(session, count);
+    } catch (error) {
+      // Not recorded as reported: the next pass tries again
+      console.error(`terminal: status line of ${session} not set: ${errorMessage(error)}`);
     }
   }
 
@@ -488,8 +488,14 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     // Taken before the windows: a run started during the pass has no window in them and would count as lost
     const runsOfPass = [...openRuns];
     const windows = runsOfPass.length > 0 ? await liveWindows() : new Map<string, string>();
-    const runningCounts = new Map([...sessionsWithRuns].map((session) => [session, 0]));
-    for (const [key, record] of runsOfPass) {
+    const runsBySession = Map.groupBy(runsOfPass, ([, record]) => record.session);
+    await Promise.all([...sessionsWithRuns].map((session) => watchSession(session, runsBySession.get(session) ?? [], windows)));
+  }
+
+  /** One session's part of a pass. */
+  async function watchSession(session: SessionId, runs: [string, RunRecord][], windows: Map<string, string>): Promise<void> {
+    let runningCount = 0;
+    for (const [key, record] of runs) {
       // A `start` during the pass took over the name and its files
       const isReplaced = openRuns.get(key) !== record;
       if (isReplaced || endedSessions.has(record.session)) continue;
@@ -497,7 +503,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
       try {
         const state = await runState(record, paths, windows);
         if (state.isRunning) {
-          runningCounts.set(record.session, (runningCounts.get(record.session) ?? 0) + 1);
+          runningCount += 1;
           await checkNotify(record, paths);
           continue;
         }
@@ -510,7 +516,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
         console.error(`terminal: watching agent-${record.name} of ${record.session} failed: ${errorMessage(error)}`);
       }
     }
-    reportRunningCounts(runningCounts);
+    reportRunningCount(session, runningCount);
   }
 
   const recordedRunsWatched = watchRecordedRuns();

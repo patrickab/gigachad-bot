@@ -73,6 +73,7 @@ export function sandboxAssetUrl(assetPath: string): string {
   return `${getApiBase()}/assets/${encodePath(assetPath)}`
 }
 
+/** SSE feed of a share link's canvas, see `backend/routes/share_links.py`. */
 export function canvasMutationStreamUrl(endpoint: CanvasEndpoint, sinceRevision: number): string {
   return `${getApiBase()}${endpoint}/stream${toQuery({ sinceRevision })}`
 }
@@ -80,6 +81,11 @@ export function canvasMutationStreamUrl(endpoint: CanvasEndpoint, sinceRevision:
 /** WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to ws(s). */
 export function apiWsUrl(path: string): string {
   return `${getApiBase().replace(/^http/, "ws")}${path}`
+}
+
+/** The page's one WebSocket for the canvases it follows, see `backend/routes/canvases.py`. */
+export function canvasSocketUrl(): string {
+  return apiWsUrl("/canvases/ws")
 }
 
 /** WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`. */

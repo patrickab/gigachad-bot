@@ -131,6 +131,7 @@ esac
     fake_address_reader(binaries)
     fake_command(binaries, "systemd-run", f'echo "$*" >>{log}/systemd-run\n')
     fake_command(binaries, "pi", "echo 1\n")
+    fake_command(binaries, "rg", "exit 0\n")
     fake_command(
         binaries,
         "agent-subvol",
@@ -198,10 +199,10 @@ def deployment(tmp_path: Path, cloned_repositories: Path) -> Deployment:
 
     shutil.copytree(cloned_repositories, tmp_path, symlinks=True, dirs_exist_ok=True)
     landed, prod, main = tmp_path / "landed", tmp_path / "prod", tmp_path / "main"
-    (prod / "src/c4/node_modules").mkdir(parents=True)
     (main / "src/c4/node_modules").mkdir(parents=True)
     (main / "src/c4/node_modules/package").write_text("from main\n")
-    (main / "src/frontend/node_modules").mkdir()
+    (main / "src/frontend/node_modules").mkdir(parents=True)
+    (main / "src/frontend/node_modules/package").write_text("from main\n")
     install_python_environment(main)
     environment = environment_with(
         binaries,
@@ -557,18 +558,20 @@ def test_full_deploy_of_what_genai_host_runs_requests_its_deferred_restart(deplo
     assert has_line(report_lines(done), "deferred genai-host: restart requested")
 
 
-def test_lockfile_change_takes_the_main_checkouts_packages_without_installing(deployment: Deployment):
-    (deployment.main / "src/c4/package-lock.json").write_text("lock 2\n")
+def test_lockfile_change_takes_the_main_checkouts_frontend_packages_and_leaves_c4_to_the_start(deployment: Deployment):
+    (deployment.main / "src/frontend/package-lock.json").write_text("lock 2\n")
+    commit(deployment.landed, "src/frontend/package-lock.json", "lock 2\n")
+    # The main checkout need not be at the C4 lock file: production installs from its own.
     commit(deployment.landed, "src/c4/package-lock.json", "lock 2\n")
     landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 5\n")
 
     done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
 
     assert done.returncode == 0, done.stderr
-    assert (deployment.prod / "src/c4/node_modules/package").read_text() == "from main\n"
-    assert not (deployment.prod / "src/c4/node_modules.previous").exists()
-    assert has_line(report_lines(done), "ran c4 deps")
-    assert deployment.calls("npm") == [] and deployment.calls("uv") == []
+    assert (deployment.prod / "src/frontend/node_modules/package").read_text() == "from main\n"
+    assert not (deployment.prod / "src/frontend/node_modules.previous").exists()
+    assert not (deployment.prod / "src/c4/node_modules").exists()
+    assert not [call for call in deployment.calls("npm") if call.startswith("ci")] and deployment.calls("uv") == []
 
 
 def test_lockfile_differing_from_the_main_checkout_stops_before_the_switch(deployment: Deployment):
@@ -690,6 +693,20 @@ def test_missing_pi_engine_unit_fails_the_run(
 
     assert has_line(lines, expected_line)
     assert done.returncode == (1 if is_failure_expected else 0), done.stderr
+
+
+def test_a_host_without_rg_fails_that_step_and_deploys_the_rest(deployment: Deployment):
+    # The host's own rg lies in the folders of the tools the script needs, so the lookup itself is faked.
+    deployment.environment["BASH_FUNC_command%%"] = '() { [[ $* != "-v rg" ]] && builtin command "$@"; }'
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 13\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 1, done.stderr
+    lines = report_lines(done)
+    assert has_line(lines, "failed pi engine: no rg on PATH")
+    assert has_line(lines, "ran backend")
+    assert has_line(lines, "ran pi engine")
 
 
 def test_failure_ending_the_run_is_in_the_hook_logs_last_lines(deployment: Deployment):

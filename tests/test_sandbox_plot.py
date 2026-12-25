@@ -41,7 +41,7 @@ async def test_sandbox_plot_repairs_fast_script_once(
     monkeypatch.setattr(completions, "text", reply)
     monkeypatch.setattr(sandbox, "run_script", run_script)
 
-    outcome = await _plot(sandbox, **PLOT_REQUEST, small_model="provider/small-model")
+    outcome = await _plot(sandbox, **PLOT_REQUEST)
 
     assert (outcome.summary, outcome.error) == ("1 trace", None)
     assert outcome.detail["script"] == "repaired script"

@@ -177,6 +177,10 @@ class _Project:
             self.files.append(path)
         return self.files
 
+    def add_files(self, slug: str, paths: list[str]) -> None:
+        for path in paths:
+            self.add_file(slug, path)
+
     def remove_file(self, slug: str, path: str) -> list[str]:
         self.files.remove(path)
         return self.files
@@ -718,7 +722,7 @@ def test_host_access_admits_a_home_file_without_listing_the_clones_worktrees(tmp
         clone.mkdir()
         git(clone, "init", "-q")
     listed = []
-    monkeypatch.setattr(git_worktree, "list_worktrees", lambda root: listed.append(root) or [])
+    monkeypatch.setattr(git_worktree, "linked_worktree_paths", lambda root: listed.append(root) or [])
     (tmp_path / "notes.md").write_text("hi")
 
     assert mounted_roots(*clones, host_access=True).contains(tmp_path / "notes.md")

@@ -43,6 +43,8 @@ export interface FactoryRead<T> {
   show: (restMs: number) => () => void
   /** Read again, settling once a read begun after this call ended. Never rejects. */
   refresh: () => Promise<void>
+  /** `refresh` while a visible reader shows the read, else nothing: its notice is read once one shows. */
+  refreshIfShown: () => void
 }
 
 /** Every read asked for so far, by action and then by params. */
@@ -135,7 +137,9 @@ function createFactoryRead<T>(readValue: () => Promise<T>): FactoryRead<T> {
     return () => { visibleReaders.delete(reader) }
   }
 
-  return { resource, readAtMs: () => readAtMs, failure: () => failure, watch, show, refresh }
+  const refreshIfShown = () => { if (visibleReaders.size > 0) void refresh() }
+
+  return { resource, readAtMs: () => readAtMs, failure: () => failure, watch, show, refresh, refreshIfShown }
 }
 
 /** One key for equal content, whatever the order of the params; an undefined param counts as absent. */
@@ -153,6 +157,11 @@ export function factoryRead<A extends FactoryReadAction>({ action, params }: Fac
   const created = createFactoryRead(() => readAnswer(action, params))
   reads[action].set(key, created)
   return created
+}
+
+/** Read `action` again for every view showing it, without the rest after a notice: for a change the user just made. */
+export function refreshShownFactoryReads(action: FactoryReadAction): void {
+  reads[action].forEach((read) => read.refreshIfShown())
 }
 
 /** The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. */

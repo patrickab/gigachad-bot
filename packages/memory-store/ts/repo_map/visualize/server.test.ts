@@ -6,6 +6,8 @@ import { connect, type AddressInfo } from "node:net";
 import { readMapViews, readNote, resolveStore, writeNote, writeOverview, type KnownRepository } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import * as snapshotModule from "../notes/snapshot.ts";
+import { summarizeGraph } from "./client-lib.ts";
+import { loadRepositories, loadSummary } from "./client/data.ts";
 import { readMapGraph } from "./graph.ts";
 import { startViewer, type Viewer } from "./server.ts";
 import type { FileNode, MapGraph, NodePage, SearchIndex, ViewerAssets } from "./types.ts";
@@ -163,6 +165,46 @@ test("two recorded repositories are both listed and each answers its own documen
   expect(fileNode(betaGraph, "src/beta-only.ts").path).toBe("src/beta-only.ts");
 });
 
+test("the summary of a repository holds the counts its graph gives, and the start page's load requests no graph", async () => {
+  const root = createTemporaryDirectory();
+  const alphaDir = await createRecordedRepository(root, "alpha");
+  await writeNoteOfB(alphaDir, root, "The constant b.");
+  await createRecordedRepository(root, "beta");
+  const viewer = await startTestViewer(root);
+  const expectedSummaries = [
+    summarizeGraph(await fetchGraph(viewer, "alpha")),
+    summarizeGraph(await fetchGraph(viewer, "beta")),
+  ];
+  // The page requests relative to its own URL, which only a browser resolves
+  const realFetch = globalThis.fetch;
+  const requests: string[] = [];
+  const pageFetch = spyOn(globalThis, "fetch").mockImplementation((async (path: string, init?: RequestInit) => {
+    const url = new URL(path, viewer.url);
+    const response = await realFetch(url, init);
+    requests.push(`${url.pathname} ${response.status}`);
+    return response;
+  }) as typeof fetch);
+  const loadStartPage = async () => {
+    const repositories = await loadRepositories();
+    return Promise.all(repositories.map((repository) => loadSummary(repository.name)));
+  };
+
+  try {
+    expect(await loadStartPage()).toEqual(expectedSummaries);
+    expect(requests.splice(0).sort()).toEqual(["/api/repositories 200", "/api/summary 200", "/api/summary 200"]);
+
+    expect(await loadStartPage()).toEqual(expectedSummaries);
+    expect(requests.splice(0).sort()).toEqual(["/api/repositories 200", "/api/summary 304", "/api/summary 304"]);
+
+    await writeNoteOfB(alphaDir, root, "The constant b.", "");
+    await writeRepositoryFile(alphaDir, "src/b.ts", "export const b = 2;\n");
+    const [alphaSummary] = await loadStartPage();
+    expect(alphaSummary!.fileCountByState.stale).toBe(1);
+  } finally {
+    pageFetch.mockRestore();
+  }
+});
+
 test("a missing parameter, an unknown name, a path-shaped name and an unavailable repository are 404", async () => {
   const root = createTemporaryDirectory();
   await createRecordedRepository(root, "alpha");
@@ -233,6 +275,39 @@ test("a note written and a repository recorded after the start show in the next 
   expect((await fetchGraph(viewer, "beta")).repository).toBe("beta");
 });
 
+test("a poll naming the current revision is answered unchanged until a note of the repository changes", async () => {
+  const root = createTemporaryDirectory();
+  const alphaDir = await createRecordedRepository(root, "alpha");
+  const viewer = await startTestViewer(root);
+  const revision = (await fetch(graphUrl(viewer, "alpha"))).headers.get("etag")!;
+  const poll = () => fetch(graphUrl(viewer, "alpha"), { headers: { "if-none-match": revision } });
+
+  const unchanged = await poll();
+  expect({ status: unchanged.status, body: await unchanged.text() }).toEqual({ status: 304, body: "" });
+
+  await writeNoteOfB(alphaDir, root, "The constant b.");
+  const changed = await poll();
+  expect(changed.status).toBe(200);
+  expect(changed.headers.get("etag")).not.toBe(revision);
+  expect(fileNode((await changed.json()) as MapGraph, "src/b.ts").summary).toBe("The constant b.");
+});
+
+test("a poll after an edit of only a note's description gets the graph with a new views hash", async () => {
+  const root = createTemporaryDirectory();
+  const alphaDir = await createRecordedRepository(root, "alpha");
+  await writeNoteOfB(alphaDir, root, "The constant b.");
+  const viewer = await startTestViewer(root);
+  const first = await fetch(graphUrl(viewer, "alpha"));
+  const revision = first.headers.get("etag")!;
+  const { viewsHash } = (await first.json()) as MapGraph;
+
+  await writeNoteOfB(alphaDir, root, "The constant b.", "Holds the constant b.");
+  const changed = await fetch(graphUrl(viewer, "alpha"), { headers: { "if-none-match": revision } });
+
+  expect(changed.status).toBe(200);
+  expect(((await changed.json()) as MapGraph).viewsHash).not.toBe(viewsHash);
+});
+
 async function fetchPage(viewer: Viewer, name: string, nodeId: string): Promise<NodePage> {
   const response = await fetch(new URL(`api/page?repository=${encodeURIComponent(name)}&node=${encodeURIComponent(nodeId)}`, viewer.url));
   expect(response.status).toBe(200);
@@ -240,7 +315,7 @@ async function fetchPage(viewer: Viewer, name: string, nodeId: string): Promise<
   return response.json() as Promise<NodePage>;
 }
 
-async function writeNoteOfB(repositoryDir: string, root: string, summary: string): Promise<void> {
+async function writeNoteOfB(repositoryDir: string, root: string, summary: string, description = "Holds b."): Promise<void> {
   const { contentHash } = await readNote(repositoryDir, "src/b.ts", { store: "alpha", root });
   await writeNote({
     repositoryDir,
@@ -250,7 +325,7 @@ async function writeNoteOfB(repositoryDir: string, root: string, summary: string
     contentHash: contentHash!,
     author: { role: "coder", id: "c-1" },
     summary,
-    description: "Holds b.",
+    description,
     consumes: [],
     provides: [],
   });

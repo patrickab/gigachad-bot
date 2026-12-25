@@ -327,7 +327,7 @@ Deeper behavior from here on.
       already after 5 minutes while fewer than 20 preview ports are free
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
   - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
-    (without `releases` and `cache`, following symlinks only into the factory folder and the memory store) and the memory
+    (without `releases`, `cache` and `run-facts`, following symlinks only into the factory folder and the memory store) and the memory
     stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, for agents' session transcripts alone once
     per 10 s, and once per started watch for what changed before it stood. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice; the board, the task view and the Pi tab's
     factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling.
@@ -767,6 +767,8 @@ thread-workspaces).
   - Idle: a preview not selected for 15 minutes stops, checked every 10, unless an agent's browser has it open. The
     browser selects it again every 5 minutes while its tab is in view, so only previews out of sight stop
   - A stopped preview keeps its address, which the agent was told at thread start
+  - Once ready, a preview reads `ready` while its processes live, also while one reloads or hangs; HTTP probes run only
+    while it starts and when the agent's browser opens it
   - An ended workspace's preview (processes, state directory, database) is dropped by the backend's periodic sweep
     (`src/lib/preview_cleanup.py`), also when nobody opens the thread; it drops nothing while the factory does not answer
   - The same sweep drops the preview of a task that no longer exists, whoever removed it, and a review preview older

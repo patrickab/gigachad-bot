@@ -1,4 +1,6 @@
 // Git worktrees of the mounted roots: listing, switching, creating and removing them, with their questions.
+// - The selection per mount lives in localStorage; useCodeMounts keys the mount tree request with it
+// - The mounts are known only from that tree's answer, so the request's worktrees must not depend on them
 "use client"
 
 import { useState } from "react"
@@ -193,8 +195,8 @@ export function useWorktrees(mounts: string[]) {
     }
   }
 
-  /** Worktree paths the mounts show instead of their clone, for the file tree request. */
-  const activeWorktrees = mounts.map((mount) => active[mount]).filter(Boolean)
+  /** Stored worktree selections, for the file tree request: the server ignores those no mount has. */
+  const activeWorktrees = Object.values(active)
 
   return { activeWorktrees, folder }
 }

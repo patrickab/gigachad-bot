@@ -12,7 +12,7 @@ export async function openPdfAnnotations(path: string): Promise<string> {
   return key
 }
 
-/** API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. */
+/** API path of one canvas's snapshot and `/mutations` routes: the owner's by key, or a share link's (with `/stream`). */
 export type CanvasEndpoint = string & { readonly __canvasEndpoint: unique symbol }
 
 export function canvasEndpoint(canvasKey: string): CanvasEndpoint {

@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING
 from lib import git_worktree
 from lib.atomic_write import write_atomically
 from lib.file_walk import build_tree, walk_files
-from lib.git import GitError, remembered_main_checkout
+from lib.git import remembered_main_checkout
 from lib.host_access import host_readable, linked_worktree_of
 from lib.wiki_links import resolve_wiki_content
 
@@ -122,21 +122,13 @@ class FileRoots:
     # ─── path safety ───
 
     def worktrees_of(self, root: Path) -> list[Path]:
-        """Linked worktrees of a registered clone root, empty for other roots. Listed once per instance."""
+        """Linked worktrees of a registered clone root, empty for other roots. Read once per instance."""
         if self._worktrees is None:
-            self._worktrees = {}
-            for candidate in self._roots:
-                if not git_worktree.is_clone(candidate):
-                    continue
-                try:
-                    listed = git_worktree.list_worktrees(candidate)
-                except GitError:
-                    continue
-                self._worktrees[candidate] = [Path(worktree.path) for worktree in listed if not worktree.is_main]
+            self._worktrees = {candidate: git_worktree.linked_worktree_paths(candidate) for candidate in self._roots}
         return self._worktrees.get(root, [])
 
     def _accessible_roots(self, target: Path) -> list[Path]:
-        """Registered roots holding *target*, else the clone worktrees holding it, so worktrees cost git calls only when used."""
+        """Registered roots holding *target*, else the clone worktrees holding it, read only then."""
         holding = [root for root in self._roots if target.is_relative_to(root)]
         return holding or [worktree for root in self._roots for worktree in self.worktrees_of(root) if target.is_relative_to(worktree)]
 

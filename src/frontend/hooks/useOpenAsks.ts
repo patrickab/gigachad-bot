@@ -8,7 +8,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePageVisible, usePolling } from "@/hooks/usePolling"
-import { createResource, listOpenAsks, onResourcesReset } from "@/lib/client"
+import { createResource, KEEP_EQUAL, listOpenAsks, onResourcesReset } from "@/lib/client"
 import type { Ask } from "@/lib/domain/decisions"
 
 const POLL_MS = 10_000
@@ -20,7 +20,7 @@ const isUnanswered = (ask: Ask) => !answeredIds.has(ask.id)
 
 const openAsksResource = createResource<readonly Ask[]>(
   async () => (await listOpenAsks()).filter(isUnanswered),
-  { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) },
+  KEEP_EQUAL,
 )
 
 const readOpenAsks = () => openAsksResource.load().then(() => {}, () => {})

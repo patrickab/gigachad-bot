@@ -8,7 +8,7 @@ import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { clearChips, stageChip } from "@/features/chat/composer/composerChips"
 import { fetchPiFiles, keepLocalFile, pastePiVideo, uploadFile, type PiFileScope } from "@/lib/client"
 import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "../PiComposer"
-import type { ExtensionDialog } from "../types"
+import type { ExtensionDialog, PiCommand } from "../types"
 
 vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: vi.fn() }))
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
@@ -52,7 +52,7 @@ function plainAndHtmlClipboard(text: string) {
   return { files: [], items, types: Object.keys(byType), getData: (type: string) => byType[type] ?? "" }
 }
 
-interface ComposerUpdate { disabled: boolean; insertion: PiInsertion | null; dialog?: ExtensionDialog }
+interface ComposerUpdate { disabled: boolean; insertion: PiInsertion | null; dialog?: ExtensionDialog; commands?: PiCommand[]; areCommandsLoading?: boolean }
 
 function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn(), statusLines = {} as Record<string, string> } = {}) {
   const onSubmit = vi.fn<(submit: PiSubmit) => void | Promise<boolean>>()
@@ -62,7 +62,8 @@ function renderComposer({ running = false, disabled = false, onAbort = vi.fn(asy
       files={files}
       running={running}
       disabled={props.disabled}
-      commands={[]}
+      commands={props.commands ?? []}
+      areCommandsLoading={props.areCommandsLoading}
       dialog={props.dialog}
       notices={[]}
       statusLines={statusLines}
@@ -197,6 +198,19 @@ describe("PiComposer", () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it("says in the / menu that the thread's commands load, and shows them once they arrived", async () => {
+    const { textbox, update } = renderComposer()
+    update({ disabled: false, insertion: null, areCommandsLoading: true })
+    textbox.focus()
+    typeInto(textbox, "/dep")
+    expect(await screen.findByText("Loading the thread's commands…")).toBeInTheDocument()
+
+    update({ disabled: false, insertion: null, commands: [{ name: "deploy", source: "extension" }] })
+
+    expect(await screen.findByRole("option", { name: /\/deploy/ })).toBeInTheDocument()
+    expect(screen.queryByText("Loading the thread's commands…")).toBeNull()
   })
 
   it("appends an insertion to the draft once the composer is enabled, once per id", async () => {

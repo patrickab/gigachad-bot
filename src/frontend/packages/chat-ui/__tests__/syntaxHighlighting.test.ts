@@ -22,6 +22,14 @@ describe("highlightCode", () => {
     }
   })
 
+  it("carries one colour per token and no light variant", async () => {
+    const html = await highlightCode("const a = 'x' // note", "typescript")
+    const tokenStyles = [...html.matchAll(/<span style="([^"]*)"/g)].map(([, style]) => style)
+    expect(tokenStyles.length).toBeGreaterThan(1)
+    for (const style of tokenStyles) expect(style).toMatch(/^--shiki-dark:[^;]+$/)
+    expect(html).not.toContain("--shiki-light")
+  })
+
   it("colours a language other grammars embed on its own", async () => {
     const fresh = await loadFreshHighlighting()
     const source = "local x = 'a'"

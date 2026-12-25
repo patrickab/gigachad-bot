@@ -1,6 +1,6 @@
 // A factory agent's session as a read-only transcript. Consumes `GET /api/threads/legacy/<id>/items` (`fetchLegacySessionItems`,
 // contract legacy-session-transcript: the persisted Pi session file as ThreadItems), provides `useTaskSession` (the transcript,
-// read again whenever the task moves) for `TaskSession`.
+// read again whenever the task moves, while its owner needs it) for `TaskSession`.
 import { useEffect, useMemo, useState } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePolling } from "@/hooks/usePolling"
@@ -56,19 +56,20 @@ function sessionReader(sessionId: string, show: (transcript: Transcript) => void
 /**
  * The transcript of the session `sessionId`, null until the first read.
  *
+ * - Read only while `isNeeded`: at once when it becomes needed, the transcript read last stays held meanwhile
  * - Read again whenever `revision` changes, so the read when a task stops still lands, and every `TIMELINE_POLL_MS` while `running`
  * - The poll pauses while the page is hidden or the app tab is not in front, and reads once when either returns
  * - `sessionId` is empty until the task is known, then read at once; once known it is fixed per mount: key the owner by task
  * - A failed read keeps the transcript and sets `error`, the next successful one clears it
  */
-export function useTaskSession(sessionId: string, revision: string, running: boolean): { transcript: Transcript | null; error: string } {
+export function useTaskSession(sessionId: string, revision: string, running: boolean, isNeeded = true): { transcript: Transcript | null; error: string } {
   const [transcript, setTranscript] = useState<Transcript | null>(null)
   const [error, setError] = useState("")
   const read = useMemo(() => sessionReader(sessionId, setTranscript, setError), [sessionId])
   const isTabActive = useTabActive()
 
-  useEffect(() => { read() }, [read, revision])
-  usePolling(read, { intervalMs: TIMELINE_POLL_MS, active: running && isTabActive })
+  useEffect(() => { if (isNeeded) read() }, [read, revision, isNeeded])
+  usePolling(read, { intervalMs: TIMELINE_POLL_MS, active: isNeeded && running && isTabActive })
 
   return { transcript, error }
 }

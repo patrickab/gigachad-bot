@@ -55,6 +55,7 @@ const commandFailure = (command: FactoryTaskCommand) => `Could not ${command} th
  * - The task comes from its repo's task list (`useFactoryTasks` keeps it current), undefined until the list has it
  * - The timeline is read on whenever the task moves and, while a runner holds it, on a poll; the diff follows its
  *   growth while the Changes or Handoff pane is shown or review comments are pending
+ * - The session is read only while the Session pane is shown
  * - A command or message answers the task as the core has it then, the list is read again after it
  * - Review comments on the diff go out as one message with "Send review", the round it opens arrives the same way
  */
@@ -67,12 +68,15 @@ export function TaskView({ repo, taskId, onBack }: {
   const task = useFactoryTask(taskId)
   useTabWorkingDirectory(task?.repo)
   const timeline = useTaskTimeline(taskId, taskRevision(task), task?.running ?? false)
-  const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false)
   const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, taskRevision(task))
   const handoff = task?.running ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane>("session")
   const pane = chosen === "handoff" && !handoff ? "session" : chosen
   const panes = PANES.filter((one) => one.value !== "handoff" || handoff)
+  const showsSession = pane === "session"
+  const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false, showsSession)
+  // A failed read is repeated only while the session shows: elsewhere its error would stay
+  const sessionError = showsSession ? session.error : ""
   const showsDiff = pane === "changes" || pane === "handoff"
   const { diff, review } = useTaskReview(taskId, task, timeline.entries.length, showsDiff, refresh)
   const [panelOpen, setPanelOpen] = useState(true)
@@ -125,7 +129,7 @@ export function TaskView({ repo, taskId, onBack }: {
           />
           {!panelOpen && <PanelToggleButton open={false} onClick={() => setPanelOpen(true)} openLabel="Open agent" closeLabel="Close agent" />}
         </div>
-        <ErrorText className="px-3 py-1">{commandError || review.sendError || tasksError || diff.error || session.error || lastMessageError}</ErrorText>
+        <ErrorText className="px-3 py-1">{commandError || review.sendError || tasksError || diff.error || sessionError || lastMessageError}</ErrorText>
         <div id="task-pane" role="tabpanel" aria-labelledby={`task-tab-${pane}`} className="min-h-0 flex-1">
           {!task ? (
             <div className="flex h-full items-center justify-center text-xs text-ink-faint">Loading task</div>

@@ -12,19 +12,22 @@
  *   anything else is 404. No file path is derived from a URL and no asset file is read while serving
  * - /api/repositories lists and the document routes read or check at the moment of the request: no loop, no timer,
  *   so an idle server reads nothing and a new or changed repository needs no restart. The page detects changes by
- *   fetching the graph again (graphOf's JSON is deterministic)
+ *   asking for the graph again
+ * - /api/graph and /api/summary answers carry the repository's revision as the ETag; a request naming it in
+ *   If-None-Match is answered 304 without building the document
+ * - /api/summary?repository=<name> answers what the start page shows of a repository, so it loads no graph
  * - /api/graph?repository=<name>, /api/page?repository=<name>&node=<id> and /api/search-index?repository=<name>
  *   (contract explorer-api) answer from the viewer's one RepositoryReader of graph.ts: the last snapshot of the
  *   repository while a check at the request shows it unchanged, else a fresh read; the node id only selects a view of
  *   the read map, never joined into a path
- * - /api/graph, /api/page, /api/search-index: a missing parameter, an unknown or unavailable name and an unknown node
+ * - /api/graph, /api/summary, /api/page, /api/search-index: a missing parameter, an unknown or unavailable name and an unknown node
  *   are 404 (RepositoryNotFoundError, NodeNotFoundError of graph.ts), any other read failure 500; each with a
  *   text/plain message
  * - Takes the assets as a value and the documents from graph.ts; never imports the page, the client or the loader
  * - The fixed-route handler and the listen with port retry are adapted from OpenWiki (src/visualize/server.ts), MIT,
  *   licence text in ts/visualize/vendor/LICENSE.openwiki.txt
  */
-import { createServer, type Server, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { isIP, type AddressInfo } from "node:net";
 import { listRepositories } from "../index.ts";
 import { createRepositoryReader, NodeNotFoundError, RepositoryNotFoundError, type RepositoryReader } from "./graph.ts";
@@ -65,7 +68,7 @@ export interface Viewer {
   stop(): Promise<void>;
 }
 
-type RouteHandler = (query: URLSearchParams, response: ServerResponse) => void | Promise<void>;
+type RouteHandler = (query: URLSearchParams, response: ServerResponse, request: IncomingMessage) => void | Promise<void>;
 
 function answer(response: ServerResponse, status: number, contentType: string, body: string): void {
   response.writeHead(status, { "content-type": `${contentType}; charset=utf-8` });
@@ -88,16 +91,20 @@ function isNotFound(error: unknown): boolean {
   return error instanceof RepositoryNotFoundError || error instanceof NodeNotFoundError;
 }
 
+function answerDocument(response: ServerResponse, document: unknown): void {
+  answer(response, 200, "application/json", JSON.stringify(document));
+}
+
 /**
- * A route answering the JSON document `read` gives for the query's `parameters`, read now.
+ * A route that reads now what the query's `parameters` name and answers it with `respond`.
  *
  * - A missing parameter and a not-found read are 404, any other failure 500
  */
 function documentRoute<Name extends string>(
   parameters: readonly Name[],
-  read: (values: Record<Name, string>) => Promise<unknown>,
+  respond: (values: Record<Name, string>, response: ServerResponse, request: IncomingMessage) => Promise<void>,
 ): RouteHandler {
-  return async (query, response) => {
+  return async (query, response, request) => {
     const missingParameter = parameters.find((parameter) => query.get(parameter) === null);
     if (missingParameter !== undefined) {
       answer(response, 404, "text/plain", `missing the parameter "${missingParameter}"`);
@@ -105,26 +112,52 @@ function documentRoute<Name extends string>(
     }
     const values = Object.fromEntries(parameters.map((parameter) => [parameter, query.get(parameter)!])) as Record<Name, string>;
     try {
-      answer(response, 200, "application/json", JSON.stringify(await read(values)));
+      await respond(values, response, request);
     } catch (error) {
       answer(response, isNotFound(error) ? 404 : 500, "text/plain", errorMessage(error));
     }
   };
 }
 
-/** GET /api/graph?repository=<name>: the repository's document. */
+function heldRevisionOf(request: IncomingMessage): string | undefined {
+  return request.headers["if-none-match"]?.replaceAll('"', "");
+}
+
+/** `document` under its revision, or 304 without a body when it is null: the request holds that revision. */
+function answerRevisioned(response: ServerResponse, revision: string, document: object | null): void {
+  response.setHeader("etag", `"${revision}"`);
+  if (document === null) response.writeHead(304).end();
+  else answerDocument(response, document);
+}
+
+/** GET /api/graph?repository=<name>: the repository's document, or 304 when the request holds its revision. */
 function graphRoute(reader: RepositoryReader): RouteHandler {
-  return documentRoute([REPOSITORY_PARAMETER], (values) => reader.graph(values.repository));
+  return documentRoute([REPOSITORY_PARAMETER], async (values, response, request) => {
+    const { revision, graph } = await reader.graph(values.repository, heldRevisionOf(request));
+    answerRevisioned(response, revision, graph);
+  });
+}
+
+/** GET /api/summary?repository=<name>: the repository's overview line and file counts, or 304 as the graph's route. */
+function summaryRoute(reader: RepositoryReader): RouteHandler {
+  return documentRoute([REPOSITORY_PARAMETER], async (values, response, request) => {
+    const { revision, summary } = await reader.summary(values.repository, heldRevisionOf(request));
+    answerRevisioned(response, revision, summary);
+  });
 }
 
 /** GET /api/page?repository=<name>&node=<id>: the page of one node. */
 function nodePageRoute(reader: RepositoryReader): RouteHandler {
-  return documentRoute([REPOSITORY_PARAMETER, NODE_PARAMETER], (values) => reader.page(values.repository, values.node));
+  return documentRoute([REPOSITORY_PARAMETER, NODE_PARAMETER], async (values, response) =>
+    answerDocument(response, await reader.page(values.repository, values.node)),
+  );
 }
 
 /** GET /api/search-index?repository=<name>: the repository's search index. */
 function searchIndexRoute(reader: RepositoryReader): RouteHandler {
-  return documentRoute([REPOSITORY_PARAMETER], (values) => reader.searchIndex(values.repository));
+  return documentRoute([REPOSITORY_PARAMETER], async (values, response) =>
+    answerDocument(response, await reader.searchIndex(values.repository)),
+  );
 }
 
 /** GET /api/repositories: the listing, read now. */
@@ -149,6 +182,7 @@ function routeTable(assets: ViewerAssets, root: string | undefined): Map<string,
     ["/styles.css", textRoute("text/css", assets.stylesCss)],
     ["/api/repositories", repositoriesRoute(root)],
     ["/api/graph", graphRoute(reader)],
+    ["/api/summary", summaryRoute(reader)],
     ["/api/page", nodePageRoute(reader)],
     ["/api/search-index", searchIndexRoute(reader)],
   ]);
@@ -279,7 +313,7 @@ export async function startViewer(options: ViewerOptions): Promise<Viewer> {
     const { path, query } = splitRequestTarget(request.url ?? "");
     const route = routes.get(path);
     if (route === undefined) answerNotFound(response);
-    else void route(query, response);
+    else void route(query, response, request);
   });
   const bound = await listen(server, host, options.port);
   return {

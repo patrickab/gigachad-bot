@@ -3,10 +3,11 @@
  *
  * - Types only, and repo-map types imported only as types from ts/index.ts: the browser bundle imports this file
  * - The list of repositories is `KnownRepository[]` exactly as `listRepositories` answers it; no own shape
+ * - The graph's nodes hold only what the page draws and lists: notes and overviews come with a node's page
  * - Built by graph.ts and export.ts; read by client.ts, server.ts, export.ts and assets.ts
  * - A node's page is the map view of ts/views at detail full, unchanged: the page holds no rendering of its own
  */
-import type { DirectoryMapView, DirectoryView, FileMapView, FileState, FileView, KnownRepository } from "../index.ts";
+import type { DirectoryMapView, FileMapView, FileState, KnownRepository } from "../index.ts";
 
 /** What every node carries, whatever its kind. */
 interface NodeBase {
@@ -24,14 +25,10 @@ export interface FileNode extends NodeBase {
   kind: "file";
   /** The working tree's size in bytes; absent when unknown (the file was gone at the read, or the caller passed no sizes). */
   bytes?: number;
-  /** The snapshot's view, unchanged: status with its reason, note, imports, importedBy. */
-  file: FileView;
 }
 
 export interface DirectoryNode extends NodeBase {
   kind: "directory";
-  /** The snapshot's view, unchanged: the overview with its stale reasons, or null. */
-  directory: DirectoryView;
 }
 
 export type MapNode = FileNode | DirectoryNode;
@@ -52,6 +49,8 @@ export interface MapGraph {
   edges: MapEdge[];
   /** Files of the snapshot that parsed with errors or not at all: `diagnostics.parseErrorFiles.length`. */
   parseErrorFileCount: number;
+  /** Hash of the snapshot's file and directory views: with the rest of the document, the page's only test of "the map changed". */
+  viewsHash: string;
 }
 
 /** The page of one node: its map view at detail "full" (`full` and `interfaces` present), exactly as ts/views builds it. */

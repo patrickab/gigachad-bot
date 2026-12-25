@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
-import type { NeovimDocument } from "@/features/editor/NeovimEditor"
+import type { NeovimDocument, NeovimStatus } from "@/features/editor/NeovimEditor"
 import type { NeovimCommand } from "@/features/editor/neovimProtocol"
 import { announceFileMove, type ChangeEvent } from "@/lib/client"
 
@@ -33,6 +33,7 @@ interface Session {
 }
 const editor = vi.hoisted(() => ({
   session: null as Session | null,
+  status: { state: "running" } as NeovimStatus,
   ops: {
     restart: vi.fn(),
     setContent: vi.fn<(text: string, path?: string) => boolean>(() => true),
@@ -53,7 +54,7 @@ vi.mock("@/features/editor/NeovimEditor", () => ({
         default: return false
       }
     }
-    return { terminal: null, status: { state: "running" }, restart: ops.restart, send }
+    return { terminal: null, status: editor.status, restart: ops.restart, send }
   },
 }))
 
@@ -85,6 +86,7 @@ afterEach(() => {
   vi.useRealTimers()
   vi.clearAllMocks()
   editor.session = null
+  editor.status = { state: "running" }
 })
 
 describe("useWorkbenchEditor", () => {
@@ -135,6 +137,27 @@ describe("useWorkbenchEditor", () => {
 
     act(() => result.current.restart())
     expect(session().document?.content).toBe("agent edit")
+  })
+
+  it("reads a shown file no further while the session is stopped, and once after a restart", async () => {
+    const { result, rerender } = await openEditor()
+    vi.useFakeTimers()
+    editor.status = { state: "stopped", message: "Neovim stopped" }
+    editor.ops.openFile.mockReturnValue(false)
+    api.loadFileViewerText.mockClear()
+
+    rerender({ path: CHAPTER })
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    expect(api.loadFileViewerText).not.toHaveBeenCalled()
+
+    // The restarted session takes a few tries to open
+    editor.status = { state: "running" }
+    act(() => result.current.restart())
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    editor.ops.openFile.mockReturnValue(true)
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    expect(api.loadFileViewerText).toHaveBeenCalledExactlyOnceWith(CHAPTER)
+    expect(result.current.shownText).toBe(textOf(CHAPTER))
   })
 
   it("saves each file under the path Neovim names, one write at a time", async () => {

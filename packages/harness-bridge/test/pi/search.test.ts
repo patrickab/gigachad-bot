@@ -1,11 +1,11 @@
 // `search` on the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: a word of a turn's user
 // or assistant text finds its session with a snippet and a transcript item id, an abandoned branch never matches,
 // the workspace filter, the wanted sessions and the limit hold, and a session file a terminal Pi wrote is found. The search group's handler
-// on a faked listing: a file larger than the window the search reads at once matches in order, also a text at a
-// window's edge or in other letter case beyond Latin-1; a running session is read live; a file removed after the
-// listing or during the search is skipped while other read errors reject.
+// on a faked listing: what ripgrep (`rg`, needed on the PATH) must not drop, namely other letter case, text JSON
+// escapes, a query taken literally and a hidden, binary-looking file; a running session is read live; a file removed
+// after the listing or during the search is skipped, while a missing `rg` or an unreadable file rejects.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,7 +14,7 @@ import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import type { CatalogueEntry } from "../../src/pi/catalogue";
-import searchGroup, { SCAN_WINDOW_BYTES, type SearchInput } from "../../src/pi/service/search";
+import searchGroup, { type SearchInput } from "../../src/pi/service/search";
 import type { GroupContext } from "../../src/pi/service/sessionMethods";
 import type { Sessions } from "../../src/pi/service/sessions";
 import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, streamedText } from "../support/fakePi";
@@ -24,6 +24,7 @@ const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TEST_TIMEOUT_MS = 30_000;
+const LARGE_TEXT_LENGTH = 1024 * 1024;
 
 let root: string;
 let agentDir: string;
@@ -242,9 +243,21 @@ async function sessionFileWith(text: string): Promise<string> {
   return file.write();
 }
 
-test("files larger than a window match in listing order, newest first", async () => {
+/** Runs `action` with the process's environment variable `name` set to `value`. */
+async function withEnvironment<Result>(name: string, value: string, action: () => Promise<Result>): Promise<Result> {
+  const previous = process.env[name];
+  process.env[name] = value;
+  try {
+    return await action();
+  } finally {
+    if (previous === undefined) delete process.env[name];
+    else process.env[name] = previous;
+  }
+}
+
+test("large session files match in listing order, newest first", async () => {
   const word = uniqueWord();
-  const padding = "x".repeat(3 * SCAN_WINDOW_BYTES);
+  const padding = "x".repeat(LARGE_TEXT_LENGTH);
   const oldestFile = await sessionFileWith(`oldest ${word}`);
   const largeFile = await sessionFileWith(`${padding} large ${word}`);
   const largeFileWithoutMatch = await sessionFileWith(padding);
@@ -258,33 +271,52 @@ test("files larger than a window match in listing order, newest first", async ()
   ]);
 });
 
-const TEXTS_AT_WINDOW_EDGE = [
-  { name: "ASCII in other letter case", query: "window edge", text: "Window EDGE" },
+const QUERIES_AND_TEXTS = [
+  { name: "ASCII in other letter case", query: "letter case", text: "Letter CASE" },
   { name: "beyond Latin-1 in other letter case", query: "страница 𐐨", text: "СТРАНИЦА 𐐀" },
   { name: "longer in UTF-8 than the query", query: "kkkkkkkk", text: "\u212a".repeat(8) },
-  { name: "escaped in JSON", query: 'a "quoted"\n\\line', text: 'A "QUOTED"\n\\LINE' },
+  { name: "an umlaut", query: "über", text: "ÜBER" },
+  { name: "a double quote", query: 'a "quoted" word', text: 'A "Quoted" word' },
+  { name: "a newline and a backslash", query: "first\n\\second", text: "First\n\\Second" },
+  { name: "a leading dash", query: "--files", text: "rg --files" },
+  { name: "regex characters", query: "a.*(b)[c]$", text: "a.*(b)[c]$" },
 ];
 
-test.each(TEXTS_AT_WINDOW_EDGE)(
-  "a text at the edge of a window is found: $name",
-  async ({ query, text }) => {
-    const textBytes = Buffer.byteLength(JSON.stringify(text)) - 2;
-    const paddingMark = "padding starts here";
-    const unpadded = new TerminalSessionFile(root);
-    unpadded.user(paddingMark);
-    const paddingStart = unpadded.content().indexOf(paddingMark);
+test.each(QUERIES_AND_TEXTS)("a query finds its text: $name", async ({ query, text }) => {
+  const file = await sessionFileWith(text);
 
-    for (let bytesBeforeEdge = 0; bytesBeforeEdge <= textBytes; bytesBeforeEdge++) {
-      const file = new TerminalSessionFile(root);
-      const paddingLength = SCAN_WINDOW_BYTES - paddingStart - bytesBeforeEdge;
-      file.user(`${"x".repeat(paddingLength)}${text}${"y".repeat(SCAN_WINDOW_BYTES)}`);
-      const textStart = Buffer.from(file.content()).indexOf(JSON.stringify(text).slice(1, -1));
-      expect(textStart).toBe(SCAN_WINDOW_BYTES - bytesBeforeEdge);
-      expect(await searchListing([await file.write()], query)).toHaveLength(1);
-    }
-  },
-  TEST_TIMEOUT_MS,
-);
+  expect((await searchListing([file], query)).map((match) => match.snippet)).toEqual([text]);
+});
+
+test("regex characters in a query are taken literally", async () => {
+  const file = await sessionFileWith("abbbc");
+
+  expect(await searchListing([file], "ab*c")).toEqual([]);
+});
+
+test("a binary-looking file in a hidden, ignored folder is found, whatever the user's rg config says", async () => {
+  const word = uniqueWord();
+  const folder = join(root, `.hidden-${crypto.randomUUID()}`);
+  await mkdir(folder);
+  await writeFile(join(folder, ".ignore"), "*\n");
+  const session = new TerminalSessionFile(root);
+  session.user(word);
+  const file = join(folder, "session.jsonl");
+  // A NUL byte makes the file look binary.
+  await writeFile(file, `${session.content()}\0\n`);
+  const config = join(folder, "ripgreprc");
+  await writeFile(config, "--max-filesize=1\n");
+
+  const matches = await withEnvironment("RIPGREP_CONFIG_PATH", config, () => searchListing([file], word));
+  expect(matches).toHaveLength(1);
+});
+
+test("a search without rg on the PATH is refused with an error naming rg", async () => {
+  const file = await sessionFileWith("some text");
+
+  const search = withEnvironment("PATH", root, () => searchListing([file], "some text"));
+  await expect(search).rejects.toMatchObject({ code: "unavailable", message: expect.stringContaining("rg") });
+});
 
 test("a session file removed during the search is no match, a running session is read live", async () => {
   const word = uniqueWord();
@@ -310,9 +342,10 @@ test("a session file removed after the listing is no match, the others still mat
   expect(matches).toHaveLength(1);
 });
 
-test("a read error other than a missing file rejects the search", async () => {
-  const unreadableFile = join(root, `directory-${crypto.randomUUID()}.jsonl`);
-  await mkdir(unreadableFile);
+test("a session file rg cannot read rejects the search", async () => {
+  const unreadableFile = await sessionFileWith("secret");
+  await chmod(unreadableFile, 0);
 
-  await expect(searchListing([unreadableFile], uniqueWord())).rejects.toMatchObject({ code: "EISDIR" });
+  await expect(searchListing([unreadableFile], "secret")).rejects.toMatchObject({ code: "unavailable" });
+  await rm(unreadableFile);
 });

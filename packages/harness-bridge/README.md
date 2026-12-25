@@ -573,6 +573,7 @@ const engine = await connectPi({
 
 **The service**
 - One long-lived process per state dir: it owns the Pi processes, one writer lock per session and the durable event log; clients talk to it over a unix socket (`<stateDir>/service.sock`, or `/tmp/harness-bridge-pi-<hash of the state dir>.sock` when that path is too long for a socket)
+- At its start it removes a session's event log not written to for 7 days, and then answers a session cursor from before that with `cursor_expired`. Logs begun before this removal existed stay, as does the all-scope log
 - `connectPi` connects to the running service, or starts it detached with the client's own runtime (`process.execPath`); its output goes to `<stateDir>/service.log`
 - Exactly one serves a state dir, however many start at once: it holds a lock the kernel frees when its process dies (an abstract unix socket, so Linux only, and seen only within one network namespace), from its start until its shutdown is complete. The others exit at once
 - A client that needs a service while the previous one shuts down starts one again until it serves, for up to 15 s. A shutdown that hangs therefore blocks the state dir until its process is ended
@@ -699,7 +700,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 **Marks, deletion, search**
 - Marks are kept in `<stateDir>/marks.json`: another state dir sees none, and a session continued in the terminal keeps them
 - `deleteSession` interrupts a running turn first, then removes the session file, its setup, marks, tool gate and what the service keeps of it; the workspace and its forks stay. A session held by a terminal Pi is refused `open_elsewhere`, but a turn the service ran for it has been interrupted by then
-- `search` keeps no index: each call scans the session files again, newest first, parsing only a file whose raw text holds the query. Measured on 4,135 real files (2.3 GB): about 2.5 s for a query nothing holds. Its memory peaks with the largest matching file, not with the number of files or matches. Sessions a terminal Pi wrote are found too
+- `search` keeps no index: each call has ripgrep (`rg`, needed on the service's `PATH`, else the search rejects `unavailable`) name the session files whose raw text holds the query, then parses only those, newest first. `rg` 16.0.0 folds no case for 56 letters of Unicode 16 and 17. Its memory peaks with the largest matching file, not with the number of files or matches. Sessions a terminal Pi wrote are found too
 - `search` answers newest session first, at most one match per session (the first matching text of its conversation). Case-insensitive and literal, over the user and assistant text of the active branch only (a message sent with an output schema by what the user sent, not by the schema instructions). The query is trimmed and must be 2 to 200 characters, at most 50 matches, else `invalid_input`. `workspace` and `sessions` narrow the sessions before that limit applies; an empty `sessions` matches nothing
 
 **Usage and structured output**

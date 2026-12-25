@@ -1966,23 +1966,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/canvases/{canvas_key}/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Stream Canvas */
-        get: operations["stream_canvas_api_canvases__canvas_key__stream_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/canvases/{canvas_key}": {
         parameters: {
             query?: never;
@@ -11278,43 +11261,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CanvasRevision"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    stream_canvas_api_canvases__canvas_key__stream_get: {
-        parameters: {
-            query?: {
-                sinceRevision?: number;
-            };
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                canvas_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
