@@ -25,6 +25,7 @@ import { machineInsightOf } from "./insights-machine.ts";
 import { contextOf, folderWaitsOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
 import { runtimeOf } from "./insights-runtime.ts";
 import { roundsOf, specificationsOf } from "./insights-specs.ts";
+import { summaryOf } from "./insights-summary.ts";
 import { taskTimesOf } from "./insights-task-times.ts";
 import { readToolFailures, type ToolFailure } from "../agents/tool-failures.ts";
 
@@ -69,6 +70,7 @@ export function insightsOf(input: InsightsInput): Insights {
   const rows = waves.flatMap(scopedRows);
   const waveTasks = waves.map(tasksOf);
   const tasks = waveTasks.flatMap((part) => part.tasks);
+  const taskTimes = taskTimesOf(tasks, waves, facts);
   return {
     version: ANSWER_VERSIONS.insights,
     scope: input.scope === "wave" ? { kind: "wave", wave: input.wave.id, tag: input.wave.tag, plan: input.wave.plan } : { kind: "all" },
@@ -94,7 +96,8 @@ export function insightsOf(input: InsightsInput): Insights {
     errors: errorsOf(waves, facts, input.scope),
     specifications: input.scope === "all" ? specificationsOf(waves, facts) : null,
     machine: machineInsightOf(waves, facts, input.window),
-    taskTimes: taskTimesOf(tasks, waves, facts),
+    taskTimes,
+    summary: input.scope === "all" ? summaryOf(waves, tasks, taskTimes, input.failures ?? [], at) : null,
   };
 }
 

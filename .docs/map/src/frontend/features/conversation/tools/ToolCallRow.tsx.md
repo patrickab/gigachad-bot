@@ -6,12 +6,11 @@ The desktop chat and agent thread transcript show tool calls this way unless the
 
 Consumes:
 - A tool call and its run in Pi's protocol shapes; the chat adapts its own calls to them
+- The row frame, which shows the call's state and opens and closes the details
 - The state and nesting depth of nested calls from the threads domain code
 
 Provides:
-- Status of a call: running, done, failed or not run (no result and not streaming)
 - A clickable preview that opens a workspace file through the caller or a web page in a new tab
-- The last five output lines under a collapsed row while the tool runs
 - Highlighted code in place of the command line and full input, when the caller passes it
 
 Invariants:
@@ -25,7 +24,7 @@ Facts:
 - Only edit tools start open, all others start collapsed
 - A diff shows only for a finished call that did not fail and whose result carries `details`, in place of the text output
 - The agent thread transcript passes the patch of a file change as `details.diff`, so a finished edit in a thread that carries one shows its diff
-- Images in a result are not shown here; the thread transcript shows them outside the fold. An otherwise empty output shows nothing instead of "(no output)" when the result holds image blocks, which neither the chat nor the thread transcript passes
+- Images in a result are not shown here; the thread transcript shows them outside the fold. An otherwise empty output shows nothing instead of "(no output)" when the result holds image blocks
 - A running call without output says "Running…", because "(no output)" would claim it had finished
 - A file preview opens only when the caller passes a file opener; URL schemes other than http(s) are never clickable
 - Arguments are compared shallowly because streaming re-parses them on every frame

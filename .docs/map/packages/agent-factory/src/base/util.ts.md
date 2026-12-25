@@ -126,6 +126,7 @@ Facts:
 - [`packages/agent-factory/src/release.ts`](../release.ts.md)
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
 - [`packages/agent-factory/src/stats/insights-machine.ts`](../stats/insights-machine.ts.md)
+- [`packages/agent-factory/src/stats/insights-summary.ts`](../stats/insights-summary.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)
@@ -215,8 +216,8 @@ Facts:
 | [`oneLine`](#interface-oneLine) | function | ×16 | ×32 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:98-100` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×28 |  | `packages/agent-factory/src/base/util.ts:172-174` |
 | [`isBusy`](#interface-isBusy) | re-export | ×12 | ×13 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`plural`](#interface-plural) | function | ×12 | ×50 |  | `packages/agent-factory/src/base/util.ts:102-104` |
 | [`outputTail`](#interface-outputTail) | function | ×11 | ×23 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:62-64` |
-| [`plural`](#interface-plural) | function | ×11 | ×48 |  | `packages/agent-factory/src/base/util.ts:102-104` |
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×8 | ×12 |  | `packages/agent-factory/src/base/util.ts:135` |
 | [`addUsage`](#interface-addUsage) | function | ×8 | ×10 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:138` |
 | [`byId`](#interface-byId) | function | ×6 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:161-170` |
@@ -305,6 +306,14 @@ export function nonEmpty(value: unknown): string | undefined
 
 **`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×12 files · ×13 uses
 
+<a id="interface-plural"></a>
+
+**`plural`** · `packages/agent-factory/src/base/util.ts:102-104` · function · ×12 files · ×50 uses
+
+```ts
+export function plural(count: number, word: string): string
+```
+
 <a id="interface-outputTail"></a>
 
 **`outputTail`** · `packages/agent-factory/src/base/util.ts:62-64` · function · ×11 files · ×23 uses
@@ -314,14 +323,6 @@ export function outputTail(output: string, chars: number = ERROR_TAIL_CHARS): st
 ```
 
 The trimmed end of a command's output, `"killed"` when it printed nothing.
-
-<a id="interface-plural"></a>
-
-**`plural`** · `packages/agent-factory/src/base/util.ts:102-104` · function · ×11 files · ×48 uses
-
-```ts
-export function plural(count: number, word: string): string
-```
 
 <a id="interface-NO_USAGE"></a>
 

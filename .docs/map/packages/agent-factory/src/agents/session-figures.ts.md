@@ -45,6 +45,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/stats/insights-errors.ts`](../stats/insights-errors.ts.md)
+- [`packages/agent-factory/src/stats/insights-summary.ts`](../stats/insights-summary.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/stats/tool-failures.ts`](../stats/tool-failures.ts.md)
@@ -55,7 +56,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isProbe`](#interface-isProbe) | function | ×3 | ×3 | Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`), an… | `packages/agent-factory/src/agents/session-figures.ts:44-51` |
+| [`isProbe`](#interface-isProbe) | function | ×4 | ×4 | Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`), an… | `packages/agent-factory/src/agents/session-figures.ts:44-51` |
 | [`sumFigures`](#interface-sumFigures) | function | ×2 | ×2 | Several agents' figures as one, `peakContext` the largest; null for none. | `packages/agent-factory/src/agents/session-figures.ts:240-259` |
 | [`FILE_CHANGE_TOOLS`](#interface-FILE_CHANGE_TOOLS) | constant | ×1 | ×1 | The tools whose call changes a file. | `packages/agent-factory/src/agents/session-figures.ts:21` |
 | [`isCommandExitResult`](#interface-isCommandExitResult) | function | ×1 | ×1 | Whether a failed result is a bash command that ran and exited non-zero: its result, not a failure; 126/127 (not run)… | `packages/agent-factory/src/agents/session-figures.ts:29-33` |
@@ -66,7 +67,7 @@ Facts:
 
 <a id="interface-isProbe"></a>
 
-**`isProbe`** · `packages/agent-factory/src/agents/session-figures.ts:44-51` · function · ×3 files · ×3 uses
+**`isProbe`** · `packages/agent-factory/src/agents/session-figures.ts:44-51` · function · ×4 files · ×4 uses
 
 ```ts
 export function isProbe(toolName: string, text: string): boolean

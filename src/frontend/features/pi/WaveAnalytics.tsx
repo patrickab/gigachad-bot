@@ -1,4 +1,7 @@
 // The Factory sidebar's Analytics tab: the factory's `insights` answer for all waves or one.
+// - All waves open with what stands out (./InsightSummary); every chart below it is collapsed under "Details", drawn when opened.
+//   One wave, or an answer without a summary (an older factory release), shows its charts at once
+// - A wave named there becomes the scope, also one the session's own list does not hold
 // - Every figure is the answer's: this file only formats and maps it onto chart rows (./InsightCharts, contract insights-ui)
 // - Per-role figures come as a partial record by role: views list the present roles in the answer's key order
 // - Outliers become their role row's `ChartPoint`s, so box mode draws them; each opens its agent window (./agentWindow),
@@ -15,19 +18,20 @@
 "use client"
 
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react"
-import type { AgentType, FiveNumbers, InsightOutlier, Insights, RoleInsight, RoleSum, TrendPoint, WaveTable } from "agent-factory/answers"
+import type { AgentType, FiveNumbers, InsightOutlier, Insights, RoleInsight, RoleSum, WaveTable } from "agent-factory/answers"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { callFactory } from "@/lib/client"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
 import {
-  DistributionChart, formatShare, presentEntries, StackedBarChart, TrendChart, type ChartPoint, type ChartRow, type StackedRow,
+  DistributionChart, formatShare, presentEntries, StackedBarChart, type ChartPoint, type ChartRow, type StackedRow,
 } from "./InsightCharts"
 import { BlockerViews, ErrorLogView } from "./InsightBlockers"
 import { ContextViews } from "./InsightContext"
 import { RuntimeViews } from "./InsightRuntime"
 import { SpecificationsTable } from "./InsightSpecifications"
+import { SummaryViews, type OpenWave } from "./InsightSummary"
 import { InsightSwimlanes } from "./InsightSwimlanes"
 import { formatCost, formatDuration, formatTokens } from "./subagents"
 import { nextWaveSort, roleSumCellText, sortedWaveRows, waveCellText, waveColumns, type WaveSort } from "./waveAnalytics"
@@ -44,8 +48,6 @@ type Wave = { id: string; tag: string }
 type Read<T> = { value: T } | { problem: string } | null
 type Formatter = (value: number) => string
 type RoleEntry = [AgentType, RoleInsight]
-
-const formatRounds: Formatter = (rounds) => rounds.toFixed(1)
 
 function known(value: number | null, format: Formatter): string {
   return value === null ? UNKNOWN : format(value)
@@ -85,24 +87,48 @@ function ReadState<T>({ read, children }: { read: Read<T>; children: (value: T) 
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode {
   const [scope, setScope] = useState(ALL_WAVES)
   const read = useFactoryRead(scope, loadInsights)
-  const selectedWave = waves.find((wave) => wave.id === scope)
-  const scopeOptions = [{ value: ALL_WAVES, label: "All waves" }, ...waves.map((wave) => ({ value: wave.id, label: wave.tag }))]
+  /** The last wave opened from the summary: other sessions' waves are not in `waves`. */
+  const [openedWave, setOpenedWave] = useState<Wave | null>(null)
+  const listed = openedWave && !waves.some((wave) => wave.id === openedWave.id) ? [...waves, openedWave] : waves
+  const selectedWave = listed.find((wave) => wave.id === scope)
+  const openWave: OpenWave = (wave) => {
+    setOpenedWave(wave)
+    setScope(wave.id)
+  }
+  const scopeOptions = [{ value: ALL_WAVES, label: "All waves" }, ...listed.map((wave) => ({ value: wave.id, label: wave.tag }))]
 
   return (
     <div className="flex flex-col gap-3 font-sans text-[12px] text-ink-muted">
-      <div className="flex items-center gap-2 text-[10px]">
+      <div className="flex flex-wrap items-center gap-2 text-[10px]">
         <span aria-hidden>Scope</span>
         <div className="w-48">
           <StyledSelect ariaLabel="Scope" value={scope} onChange={setScope} options={scopeOptions} />
         </div>
+        {scope !== ALL_WAVES && (
+          <button type="button" onClick={() => setScope(ALL_WAVES)} className="whitespace-nowrap rounded px-1 text-ink-muted hover:bg-hover hover:text-ink">
+            Back to all waves
+          </button>
+        )}
       </div>
-      <ReadState read={read}>{(answer) => <Insights answer={answer} />}</ReadState>
+      <ReadState read={read}>{(answer) => <Insights answer={answer} onOpenWave={openWave} />}</ReadState>
       {selectedWave && <WaveDrillDown key={selectedWave.id} wave={selectedWave} />}
     </div>
   )
 }
 
-function Insights({ answer }: { answer: Insights }) {
+function Insights({ answer, onOpenWave }: { answer: Insights; onOpenWave: OpenWave }) {
+  if (!answer.summary) return <InsightDetails answer={answer} />
+  return (
+    <>
+      <SummaryViews summary={answer.summary} at={answer.at} onOpenWave={onOpenWave} />
+      <Drawer title="Details">
+        <div className="flex flex-col gap-3 pt-2"><InsightDetails answer={answer} /></div>
+      </Drawer>
+    </>
+  )
+}
+
+function InsightDetails({ answer }: { answer: Insights }) {
   const openAgentWindow = useAgentWindow()
   const isAllWaves = answer.scope.kind === "all"
   const roles = presentEntries(answer.roles)
@@ -139,7 +165,6 @@ function Insights({ answer }: { answer: Insights }) {
         </Section>
       )}
       {hasOutliers && <Outliers roles={roles} openAgentWindow={openAgentWindow} />}
-      {isAllWaves && <Trend trend={answer.trend ?? []} />}
       <p className={NOTE}>{answer.estimated}</p>
     </>
   )
@@ -316,27 +341,19 @@ function OutlierLine({ outlier, openAgentWindow }: { outlier: InsightOutlier; op
   )
 }
 
-function Trend({ trend }: { trend: TrendPoint[] }) {
-  const trendPoints = (value: (point: TrendPoint) => number | null) =>
-    trend.map((point) => ({ key: point.plan, label: point.plan, value: value(point) }))
+/** A closed section whose content mounts once opened. */
+function Drawer({ title, children }: { title: string; children: ReactNode }) {
+  const [isOpen, setOpen] = useState(false)
   return (
-    <Section title="Trend">
-      <TrendChart title="Cost per task" points={trendPoints((point) => point.costPerTask)} formatValue={formatCost} />
-      <TrendChart title="Duration per task" points={trendPoints((point) => point.durationPerTask)} formatValue={formatDuration} />
-      <TrendChart title="Cache share" points={trendPoints((point) => point.cacheShare)} formatValue={formatShare} />
-      <TrendChart title="Rounds per task" points={trendPoints((point) => point.roundsPerTask)} formatValue={formatRounds} />
-    </Section>
+    <details onToggle={(event) => setOpen(event.currentTarget.open)} className="flex flex-col gap-1">
+      <summary className={`${SECTION_TITLE} cursor-pointer`}>{title}</summary>
+      {isOpen && children}
+    </details>
   )
 }
 
 function WaveDrillDown({ wave }: { wave: Wave }) {
-  const [isOpen, setOpen] = useState(false)
-  return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)} className="flex flex-col gap-1">
-      <summary className={`${SECTION_TITLE} cursor-pointer`}>Agents of {wave.tag}</summary>
-      {isOpen && <WaveTableRead wave={wave} />}
-    </details>
-  )
+  return <Drawer title={`Agents of ${wave.tag}`}><WaveTableRead wave={wave} /></Drawer>
 }
 
 function WaveTableRead({ wave }: { wave: Wave }) {

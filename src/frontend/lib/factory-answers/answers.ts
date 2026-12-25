@@ -820,6 +820,29 @@ export type TaskTime = {
   /** Over its discarded rounds; a sum is null when any part of it is unknown. */
   discarded: { rounds: number; agentCpuMs: number | null; commandCpuMs: number | null; cost: number | null };
 };
+/** A wave a finding or the costliest list names; `figure`: its own figure in words. */
+export type SummaryWave = { wave: string; tag: string; figure: string };
+/** One notable fact of the recent waves in words, with the comparison behind it. `worse`/`better`: against the baseline; `note`: within the recent waves. */
+export type InsightFinding = { key: string; tone: "worse" | "better" | "note"; title: string; detail: string; waves: SummaryWave[] };
+/** The waves begun on one UTC day (`YYYY-MM-DD`). `tasks`: merged; `sentBackShare`: of the tasks with recorded rounds, those a check, a review, a conflict, a retry or the like sent back; a round a message opened does not count. */
+export type InsightDay = { day: string; tasks: number; costPerTask: number | null; taskMs: number | null; sentBackShare: number | null };
+/** What stands out in the waves begun from `from` to the answer's `at`, against those from `baselineFrom` to `from`. */
+export type InsightSummary = {
+  from: string;
+  baselineFrom: string;
+  /** Merged tasks of each span. */
+  recentTasks: number;
+  baselineTasks: number;
+  /** Fewer merged tasks or waves than the rules need, in the recent span; `findings` is then empty. */
+  isTooSmall: boolean;
+  /** The same for the span before: nothing is then called better or worse. */
+  isBaselineTooSmall: boolean;
+  findings: InsightFinding[];
+  /** Oldest first, the days without a merged task left out. */
+  days: InsightDay[];
+  /** Recent waves whose cost per merged task is an outlier (above Q3 + 1.5 x IQR), most dollars first. */
+  costliest: SummaryWave[];
+};
 /** The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave, `trend` only for all. */
 export interface Insights {
   version: number;
@@ -857,6 +880,8 @@ export interface Insights {
   machine: { from: string; to: string; machines: MachineInsight[] };
   /** One per task of `tasks`, same order. */
   taskTimes: TaskTime[];
+  /** null in a wave scope; absent in the answer of a release before it. */
+  summary?: InsightSummary | null;
 }
 /** Data a derivation could not know; `why`: one line. */
 export interface Unknown {

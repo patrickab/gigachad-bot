@@ -82,7 +82,7 @@ export function DistributionChart({ title, rows, formatValue }: ChartProps): Rea
   )
 }
 
-/** A small chart of one value per plan, oldest first; a null value is a gap, never 0. */
+/** A small chart of one value per point in time, oldest first; a null value is a gap, never 0. */
 export function TrendChart({ title, points, formatValue }: { title: string; points: TrendPoint[]; formatValue: (value: number) => string }): ReactNode {
   const knownValues = points.flatMap((point) => (point.value === null ? [] : [point.value]))
   const latestKnown = [...points].reverse().find((point) => point.value !== null)
