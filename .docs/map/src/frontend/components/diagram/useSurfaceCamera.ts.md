@@ -15,12 +15,14 @@ Provides:
 - The first cards that reach a canvas shown empty are framed, unless the user pressed or moved it before: a card drawn there stays under the pen
 - Wheel and pinch zoom that keep the point under the pointer, two-finger pan, and keys while the surface itself has the focus
 - In an editable diagram, a card that gets the keyboard focus, and a connection's label input that gets any focus, is brought into view
+- Revealing a card, or on request only its top left corner of a given size
 - The diagrams' zoom range at a host scale of 1
 
 Invariants:
 - After the first cards were framed, new nodes alone never move the camera, except in a `fit` view that is still settling
 - The effect that applies a hold must stay an effect, not a layout effect: React Flow takes over new nodes in an effect too, and both have to show in the same frame
 - A resized box keeps its centre only when `hostScale` is given; elsewhere the camera stays
+- A reveal glides with `interpolate: "linear"`: React Flow's default glide changes the zoom on the way, and a second reveal in the middle of it would keep that zoom
 
 State:
 - Whether the first cards still wait to be framed, in a ref: until they are, or until the user or a hold takes the camera

@@ -76,12 +76,16 @@ class FakeAgentBrowser {
 }
 
 const IDLE_RELEASE_MS = 10 * 60_000;
+const SCARCE_RELEASE_MS = 5 * 60_000;
 
 let directory: string;
 let agentBrowser: FakeAgentBrowser;
 let sessions: AgentBrowser;
 let browserTool: Tool;
 let nowMs: number;
+let isScarce: boolean;
+let openedPreviews: string[];
+let previewError: string | null;
 
 /** The adapter as a freshly started genai-host has it, with its profiles under `profileRoot`. */
 function startSessions(profileRoot: string): AgentBrowser {
@@ -89,6 +93,8 @@ function startSessions(profileRoot: string): AgentBrowser {
     runner: agentBrowser.run,
     profileRoot: join(directory, profileRoot),
     idleReleaseMs: IDLE_RELEASE_MS,
+    scarceReleaseMs: SCARCE_RELEASE_MS,
+    isScarce: () => isScarce,
     now: () => nowMs,
   });
 }
@@ -98,7 +104,13 @@ beforeEach(async () => {
   agentBrowser = new FakeAgentBrowser(directory);
   nowMs = 0;
   sessions = startSessions("profiles");
-  [browserTool] = createBrowserTools(sessions);
+  isScarce = false;
+  openedPreviews = [];
+  previewError = null;
+  [browserTool] = createBrowserTools(sessions, async (_session, url) => {
+    openedPreviews.push(url);
+    return { error: previewError };
+  });
 });
 
 afterEach(async () => {
@@ -238,6 +250,36 @@ test("the stream port is read anew after agent-browser restarted", async () => {
   expect(await sessions.streamPort(TEST_SESSION)).toBe(4002);
 });
 
+test("watching starts no browser: neither its stream port nor its viewport", async () => {
+  expect(await sessions.runningStreamPort(TEST_SESSION)).toBeUndefined();
+  await sessions.setViewport(TEST_SESSION, 960, 1704);
+  expect(agentBrowser.isRunning).toBe(false);
+
+  await callBrowser({ command: "open example.com" });
+  expect(agentBrowser.commands).toContainEqual(["--json", "set", "viewport", "960", "1704"]);
+  expect(await sessions.runningStreamPort(TEST_SESSION)).toBe(4001);
+});
+
+describe("opening an address", () => {
+  test.each([
+    ["open http://127.0.0.1:8150/app", ["http://127.0.0.1:8150/app"]],
+    ["goto localhost:8150", ["http://localhost:8150"]],
+    ["tab new http://127.0.0.1:8150", ["http://127.0.0.1:8150"]],
+    ["open https://example.com/?next=http://127.0.0.1:8150", []],
+    ["fill @e1 http://127.0.0.1:8150", []],
+  ])("%s starts the preview at %p", async (command, urls) => {
+    expect((await callBrowser({ command })).isError).toBe(false);
+    expect(openedPreviews).toEqual(urls);
+  });
+
+  test("a preview that does not start fails the command with the reason", async () => {
+    previewError = "npm ERR! missing script";
+    const result = await callBrowser({ command: "open http://127.0.0.1:8150" });
+    expect(result).toMatchObject({ isError: true, text: expect.stringContaining("npm ERR! missing script") });
+    expect(ranCommandNames()).not.toContain("open");
+  });
+});
+
 test("a viewport asked for while the browser starts survives the start", async () => {
   await Promise.all([sessions.streamPort(TEST_SESSION), sessions.setViewport(TEST_SESSION, 960, 1704)]);
   const viewportCommands = agentBrowser.commands.filter((command) => command.includes("viewport"));
@@ -280,6 +322,20 @@ describe("idle release", () => {
     sessions.viewerClosed(TEST_SESSION);
     expect(await sessions.releaseIdle()).toEqual([]);
     nowMs = 3 * IDLE_RELEASE_MS;
+    expect(await sessions.releaseIdle()).toEqual([basename(agentBrowser.profileDirectory)]);
+  });
+
+  test("while the machine is scarce 5 unused minutes are enough, watched or not", async () => {
+    await callBrowser({ command: "open example.com" });
+    sessions.viewerOpened(TEST_SESSION);
+    isScarce = true;
+    nowMs = SCARCE_RELEASE_MS - 1;
+    expect(await sessions.releaseIdle()).toEqual([]);
+
+    nowMs = SCARCE_RELEASE_MS;
+    sessions.takeControl(TEST_SESSION, "panel-socket");
+    expect(await sessions.releaseIdle()).toEqual([]);
+    sessions.releaseControl(TEST_SESSION, "panel-socket");
     expect(await sessions.releaseIdle()).toEqual([basename(agentBrowser.profileDirectory)]);
   });
 

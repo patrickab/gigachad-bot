@@ -2,21 +2,21 @@
 
 Shared parts of diagrams drawn with React Flow: canvas with camera, cards, details panel, routed connections.
 
-A diagram feature brings its own content; what every such diagram needs beneath that lives here. The feature turns its cards into React Flow nodes with `nestedNodes.ts` and draws each in the frame of `DiagramCard.tsx`, which holds the border, fill, selection and focus look; an editable diagram merges each rebuilt list into the live one, so selection and measurements survive.
+A diagram feature brings its own content; what every such diagram needs beneath that lives here. The feature turns its cards into React Flow nodes with `nestedNodes.ts` and draws each in the frame of `DiagramCard.tsx`, which holds the border, fill, selection and focus look. An editable diagram merges each rebuilt list into the live one, so selection and measurements survive; a read-only one passes it through `useUnchangedItems.ts`, so only cards and connections with new content render again.
 
-`DiagramSurface.tsx` shows the nodes on a canvas to pan and zoom, for viewing or for editing; an editable one is usable without any card. `useSurfaceCamera.ts` frames the first view and moves it afterwards, also to a card that gets the keyboard focus out of sight, and `useDiagramDetail.ts` tells a card how much is readable at the zoom on the screen. `useConnectionRoutes.ts` answers where each connection runs: an editable diagram hands over its live nodes, a read-only one with known card sizes hands over its cards and has them routed frame by frame. `DiagramLine.tsx` draws a connection along the answered points inside the feature's own edge type. `DiagramDetails.tsx` lays a diagram out with the details of the selected item, beside it or in a sheet below it by the room there is, and closes them on Escape before anything around the diagram sees the key.
+`DiagramSurface.tsx` shows the nodes on a canvas to pan and zoom, for viewing or for editing; an editable one is usable without any card. `useSurfaceCamera.ts` frames the first view and moves it afterwards, in an editable diagram also to a card that gets the keyboard focus out of sight, and `useDiagramDetail.ts` tells a card how much is readable at the zoom on the screen. `useConnectionRoutes.ts` answers where each connection runs: an editable diagram hands over its live nodes, a read-only one with known card sizes hands over its cards and has them routed frame by frame. `DiagramLine.tsx` draws a connection along the answered points inside the feature's own edge type. `DiagramDetails.tsx` lays a diagram out with the details of the selected item, beside it or in a sheet below it by the room there is, and closes them on Escape before anything around the diagram sees the key.
 
 ## Boundaries
 
 - Knows nothing of a diagram's content, such as architecture kinds or factory plans: it depends on shared hooks, `src/frontend/components/ui` and `src/frontend/lib`, not on features
 - Nodes must be listed with parents before their children, as `nestedNodes.ts` returns them; the routing of dragged frames relies on that order
 - A feature loads its diagram through a lazy module: a static import of the canvas pulls React Flow into the importer's bundle
-- The factory's plan graph uses the nesting, the frame routing and the zoom range from here, but has a canvas, camera and lines of its own
 
 ## Where to change
 
 - Change when connections are rerouted, or how they stay inside a frame: `src/frontend/components/diagram/useConnectionRoutes.ts`
 - Fix selection or a drag being lost when a diagram is rebuilt: `src/frontend/components/diagram/nestedNodes.ts`
+- Fix cards of a read-only diagram rendering again although nothing in them changed: `src/frontend/components/diagram/useUnchangedItems.ts`
 - Change the zoom range, the first view, or what wheel, pinch, keys and focus do to the view: `src/frontend/components/diagram/useSurfaceCamera.ts`
 - Change from which zoom on cards show less, or how much thicker lines and borders get then: `src/frontend/components/diagram/DiagramSurface.css`, `src/frontend/components/diagram/useDiagramDetail.ts`
 - Change from which width on the details sit beside the diagram, or how they close: `src/frontend/components/diagram/DiagramDetails.tsx`

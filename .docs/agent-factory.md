@@ -223,8 +223,7 @@ Deeper behavior from here on.
     defaults: `packages/machine-settings/README.md`
   - Checks go first, then merges, then agents, the oldest first in each. `factory slot --use
     check|suite|probe|measurement -- <command>` names the kind, default `probe`
-  - A browser counts 2 cores, all together at most 8, and never waits: one started while the budget is full runs over it
-    until a command ends
+  - Browsers and app slots book no cores. A CPU quota limits each browser to 2 cores, all together to 4
 - **Pi extension** (the package's `src/pi/`): runs the pipeline inside the task's own Pi session, every step a
   `custom` entry in the session file (the task is rebuilt from them after a restart); gives every Pi session the
   `factory` tool and `/factory` commands; delivers notices.
@@ -282,8 +281,8 @@ Deeper behavior from here on.
       (`restart_on`, `keeps_running`), `sync` runs a language's own package manager when its lockfile changed. A new
       language needs a start command, a sync command and its restart paths, no factory code
     - An agent's app is freed with its folder, at the latest after 30 minutes without use
-    - Unused apps are frozen after 5 minutes, compressed into swap when memory gets short, ended after 30 minutes or
-      when memory runs out. Next to an app in use, another starts only while memory and CPU allow. The memory limits
+    - Unused apps are frozen after 5 minutes, compressed into swap when memory gets short, ended after 30 minutes. While
+      CPU (load above the machine's cores) or memory is scarce, they end after 5 minutes. Next to an app in use, another starts only while memory and CPU allow. The memory limits
       are the machine file's `app...Mb` entries
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
   - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`

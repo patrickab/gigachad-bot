@@ -15,6 +15,10 @@ const START_BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevat
 const ERROR_LOG_CLASS = "max-h-64 max-w-full overflow-auto whitespace-pre-wrap break-words text-left font-mono text-[11px] text-danger scrollbar-thin"
 
 export interface PreviewActions extends PreviewStart {
+  /** Stop the preview, which closes its tab. */
+  close: () => void
+  /** Changes when the user opened the preview: its tab comes to the front. */
+  revealKey: string | null
   /** Null when the repo does not offer the preview as the app. */
   openApp: (() => void) | null
 }

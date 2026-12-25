@@ -57,6 +57,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/main.ts`](main.ts.md)
 - [`packages/harness-bridge/src/pi/service/models.ts`](models.ts.md)
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](moveSession.ts.md)
+- [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
@@ -67,7 +68,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceApi`](#interface-ServiceApi) | type | ×11 | ×14 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:60-80` |
+| [`ServiceApi`](#interface-ServiceApi) | type | ×12 | ×15 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:60-80` |
 | [`ServiceLaunch`](#interface-ServiceLaunch) | type | ×2 | ×4 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/service/server.ts:47-55` |
 | [`ServiceModule`](#interface-ServiceModule) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/server.ts:82` |
 | [`ServiceSettings`](#interface-ServiceSettings) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/server.ts:35-44` |
@@ -77,7 +78,7 @@ Facts:
 
 <a id="interface-ServiceApi"></a>
 
-**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:60-80` · type · ×11 files · ×14 uses
+**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:60-80` · type · ×12 files · ×15 uses
 
 ```ts
 export type ServiceApi

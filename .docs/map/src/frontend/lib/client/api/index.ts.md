@@ -96,6 +96,7 @@ Facts:
 | [`postThread`](threads.ts.md#interface-postThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`readArchitecture`](architecture.ts.md#interface-readArchitecture) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/api/index.ts:12` |
 | [`readThreadWorkspace`](threadWorkspace.ts.md#interface-readThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:18` |
+| [`renameThread`](threads.ts.md#interface-renameThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`searchThreads`](threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`threadImageUrl`](threads.ts.md#interface-threadImageUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`currentConnectionPool`](../http/request.ts.md#interface-currentConnectionPool) | re-export | ×0 | ×0 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
@@ -334,6 +335,12 @@ Defined in [`src/frontend/lib/client/api/architecture.ts`](architecture.ts.md#in
 **`readThreadWorkspace`** · `src/frontend/lib/client/api/index.ts:18` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](threadWorkspace.ts.md#interface-readThreadWorkspace)
+
+<a id="interface-renameThread"></a>
+
+**`renameThread`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-renameThread)
 
 <a id="interface-searchThreads"></a>
 

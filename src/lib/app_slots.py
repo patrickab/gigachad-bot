@@ -23,7 +23,8 @@
 - A claim that needs a cold start next to an app in use waits while memory or CPU is short (`_shortage`), then fails
   with the reason. The first app of a pool always starts
 - `maintain` runs on a schedule (`lib.preview_cleanup`): an unused app is frozen, compressed into swap once memory gets
-  short, and ended after its `idle_stop_s` or when memory runs out. Apps in use are never touched
+  short, and ended after its `idle_stop_s`, or already after `IDLE_SECONDS` while the machine is scarce of CPU or memory
+  (`_is_scarce`). Apps in use are never touched
 - What an app takes to start and which free memory counts as short are the `app...Mb` entries of `lib.machine_settings`,
   read once per claim and `maintain` run, before anything is touched: a refused machine file changes nothing
 - A slot's processes run in a systemd slice of their own: it is what gets frozen, and they outlive the service that
@@ -102,7 +103,8 @@ KILL_WAIT_SECONDS = 5.0
 CPU_WAIT_PERCENT = 60.0
 SHORTAGE_WAIT_SECONDS = 120.0
 SHORTAGE_POLL_SECONDS = 2.0
-FREEZE_AFTER_SECONDS = 300
+# Unused this long, an app is idle: frozen, or ended while CPU or memory is scarce.
+IDLE_SECONDS = 300
 # A claim nobody used for this long is taken back.
 CLAIM_EXPIRY_SECONDS = 1800
 # Longer than any claim command can run: until then one of a released holder may still be about to take a slot.
@@ -271,10 +273,10 @@ def maintain() -> dict[str, str]:
                 done[state.task_id] = "removed"
             elif not state.processes:
                 continue
-            elif idle_seconds > _idle_seconds(state) or _available_memory_mb() < settings.app_stop_below_mb:
+            elif idle_seconds > _idle_seconds(state) or (idle_seconds > IDLE_SECONDS and _is_scarce(settings)):
                 _end(state, {process.name for process in state.processes})
                 done[state.task_id] = "stopped"
-            elif idle_seconds > FREEZE_AFTER_SECONDS and not state.is_frozen and _set_frozen(state, True):
+            elif idle_seconds > IDLE_SECONDS and not state.is_frozen and _set_frozen(state, True):
                 state.is_frozen = True
                 _write_state(state)
                 done[state.task_id] = "frozen"
@@ -786,6 +788,15 @@ def _idle_seconds(state: SlotState) -> int:
 def _available_memory_mb() -> int:
     lines = Path("/proc/meminfo").read_text().splitlines()
     return next(int(line.split()[1]) // 1024 for line in lines if line.startswith("MemAvailable:"))
+
+
+def _is_scarce(settings: MachineSettings) -> bool:
+    """More work than cores or too little free memory; the same rule closes thread browsers (genai-host, `isMachineScarce`)."""
+    return _load() > settings.cores or _available_memory_mb() < settings.app_stop_below_mb
+
+
+def _load() -> float:
+    return os.getloadavg()[0]
 
 
 def _cpu_wait_percent() -> float:

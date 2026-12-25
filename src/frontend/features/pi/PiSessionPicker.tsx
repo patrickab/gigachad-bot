@@ -131,7 +131,7 @@ function SessionRowView({ entry: { row, hit, first = true }, status, repositorie
   const repository = piSessionRepository(row, repositories)
   const project = repository?.name ?? shortPath(row.cwd)
   const worktree = piSessionWorktree(row, repository)
-  return <SessionCard density="spacious" title={row.title} mark={status ? <PiStatusDot status={status} /> : null} at={Date.parse(row.updatedAt)} now={now}
+  return <SessionCard density="spacious" title={row.title} mark={status ? <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} /> : null} at={Date.parse(row.updatedAt)} now={now}
     snippet={hit && snippetText(hit)}
     place={<span className="min-w-0 truncate">{worktree ? `${project} · ${worktree}` : project}</span>} />
 }

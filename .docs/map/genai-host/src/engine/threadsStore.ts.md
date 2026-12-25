@@ -44,17 +44,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FrozenHarness`](#interface-FrozenHarness) | type | ×1 | ×1 |  | `genai-host/src/engine/threadsStore.ts:40` |
-| [`FrozenIndex`](#interface-FrozenIndex) | type | ×1 | ×1 |  | `genai-host/src/engine/threadsStore.ts:41` |
-| [`ThreadsStore`](#interface-ThreadsStore) | type | ×1 | ×3 |  | `genai-host/src/engine/threadsStore.ts:44-58` |
-| [`openThreadsStore`](#interface-openThreadsStore) | function | ×1 | ×1 |  | `genai-host/src/engine/threadsStore.ts:66-142` |
-| [`FrozenThread`](#interface-FrozenThread) | type | ×0 | ×0 |  | `genai-host/src/engine/threadsStore.ts:42` |
-| [`MovedThread`](#interface-MovedThread) | type | ×0 | ×0 |  | `genai-host/src/engine/threadsStore.ts:39` |
+| [`FrozenHarness`](#interface-FrozenHarness) | type | ×1 | ×1 |  | `genai-host/src/engine/threadsStore.ts:41` |
+| [`FrozenIndex`](#interface-FrozenIndex) | type | ×1 | ×1 |  | `genai-host/src/engine/threadsStore.ts:42` |
+| [`ThreadsStore`](#interface-ThreadsStore) | type | ×1 | ×3 |  | `genai-host/src/engine/threadsStore.ts:45-59` |
+| [`openThreadsStore`](#interface-openThreadsStore) | function | ×1 | ×1 |  | `genai-host/src/engine/threadsStore.ts:67-143` |
+| [`FrozenThread`](#interface-FrozenThread) | type | ×0 | ×0 |  | `genai-host/src/engine/threadsStore.ts:43` |
+| [`MovedThread`](#interface-MovedThread) | type | ×0 | ×0 | `title`: blank once the thread was renamed, its Pi session's own title then counts. | `genai-host/src/engine/threadsStore.ts:40` |
 | [`THREADS_STORE_DIRECTORY`](#interface-THREADS_STORE_DIRECTORY) | constant | ×0 | ×0 | One store for every genai-host of the host. | `genai-host/src/engine/threadsStore.ts:37` |
 
 <a id="interface-FrozenHarness"></a>
 
-**`FrozenHarness`** · `genai-host/src/engine/threadsStore.ts:40` · type · ×1 files · ×1 uses
+**`FrozenHarness`** · `genai-host/src/engine/threadsStore.ts:41` · type · ×1 files · ×1 uses
 
 ```ts
 export type FrozenHarness
@@ -62,7 +62,7 @@ export type FrozenHarness
 
 <a id="interface-FrozenIndex"></a>
 
-**`FrozenIndex`** · `genai-host/src/engine/threadsStore.ts:41` · type · ×1 files · ×1 uses
+**`FrozenIndex`** · `genai-host/src/engine/threadsStore.ts:42` · type · ×1 files · ×1 uses
 
 ```ts
 export type FrozenIndex
@@ -70,7 +70,7 @@ export type FrozenIndex
 
 <a id="interface-ThreadsStore"></a>
 
-**`ThreadsStore`** · `genai-host/src/engine/threadsStore.ts:44-58` · type · ×1 files · ×3 uses
+**`ThreadsStore`** · `genai-host/src/engine/threadsStore.ts:45-59` · type · ×1 files · ×3 uses
 
 ```ts
 export type ThreadsStore
@@ -78,7 +78,7 @@ export type ThreadsStore
 
 <a id="interface-openThreadsStore"></a>
 
-**`openThreadsStore`** · `genai-host/src/engine/threadsStore.ts:66-142` · function · ×1 files · ×1 uses
+**`openThreadsStore`** · `genai-host/src/engine/threadsStore.ts:67-143` · function · ×1 files · ×1 uses
 
 ```ts
 export function openThreadsStore(directory: string = THREADS_STORE_DIRECTORY): ThreadsStore
@@ -86,7 +86,7 @@ export function openThreadsStore(directory: string = THREADS_STORE_DIRECTORY): T
 
 <a id="interface-FrozenThread"></a>
 
-**`FrozenThread`** · `genai-host/src/engine/threadsStore.ts:42` · type · ×0 files · ×0 uses
+**`FrozenThread`** · `genai-host/src/engine/threadsStore.ts:43` · type · ×0 files · ×0 uses
 
 ```ts
 export type FrozenThread
@@ -94,11 +94,13 @@ export type FrozenThread
 
 <a id="interface-MovedThread"></a>
 
-**`MovedThread`** · `genai-host/src/engine/threadsStore.ts:39` · type · ×0 files · ×0 uses
+**`MovedThread`** · `genai-host/src/engine/threadsStore.ts:40` · type · ×0 files · ×0 uses
 
 ```ts
 export type MovedThread
 ```
+
+`title`: blank once the thread was renamed, its Pi session's own title then counts.
 
 <a id="interface-THREADS_STORE_DIRECTORY"></a>
 

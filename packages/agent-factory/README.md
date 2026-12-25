@@ -175,7 +175,7 @@ Every gate step, `factory slot` and `factory borrow` command books cores from on
 - **Uses**: `check` a step of `gates`; `suite` the other steps of a wave's or plan's landing and of a proof; `probe` those of a task's merge, and `factory slot` without `--use`; `measurement` runs with no other booked command beside it
 - `--use <use>` counts only as the first argument of `factory slot`; `--use=<use>` is not supported
 - **Order**: checks, then merges, then agents, the oldest first in each. A later one passes only on cores those ahead cannot use now, and not where it would delay an older one that waited over 10 minutes
-- **Browsers** never wait: each live one counts 2 cores, all together at most 8 and never so many that no suite could start. One started while the budget is full runs over it until a command ends
+- **Browsers** book nothing and take no cores from commands: a CPU quota limits each to 2 cores, all together to 4
 
 ## Install
 

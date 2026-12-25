@@ -4,11 +4,12 @@ The graph of the agent factory's plans, waves and tasks: what it shows, how it c
 
 The agent factory builds plans in waves (groups of coding tasks) and answers the plans of one brainstorm (their common planning record), with their waves and tasks, as one graph with their dependencies; the factory panel's Plans tab shows it here. The rules are pure and separate from the display parts.
 
-The panel loads `PlanGraph.tsx` on demand through `LazyPlanGraph.ts`; it holds the selection and puts the details of the selected card beside or below the drawing. `planGraphModel.ts` decides which cards and connections are visible, what belongs to a highlighted card, which plans a plan may still wait for and how a state reads to the owner, and `planGraphLayout.ts` gives visible cards their position and size, dependencies running from left to right. `PlanGraphSurface.tsx` draws that as a surface to pan and zoom; it keeps which cards are open and where the camera stands, so a new answer of the factory changes neither while cards are shown. `PlanGraphDetails.tsx` lets the owner approve a plan or change its links where the factory offers that for the plan; it hands each change to its caller and shows the factory's refusal as given, and stays mounted until the change is accepted.
+The panel loads `PlanGraph.tsx` on demand through `LazyPlanGraph.ts`; it holds the selection, puts the details of the selected card into the shared details panel beside or below the drawing, and runs the owner's changes of a plan, keeping each plan's lock and refusal while other cards are selected. `planGraphModel.ts` decides which cards and connections are visible, what is known of a card, which plans a plan may still wait for and how a state reads to the owner, and `planGraphLayout.ts` gives visible cards their position and size, dependencies running from left to right. `PlanGraphSurface.tsx` hands that to the app's shared diagram surface, which draws it and holds the camera; it keeps which cards are open, so a new answer of the factory changes neither while cards are shown, and gives each `PlanGraphCard.tsx` all it shows, so that only cards whose content changed render again. `PlanGraphDetails.tsx` says everything about the selected card, leads to related cards and agents, and offers the changes the factory allows for a plan, showing a refusal as given.
 
 ## Boundaries
 
 - Only `LazyPlanGraph.ts` may load `PlanGraph.tsx`: a static import puts React Flow and libavoid into the panel's bundle
+- Canvas, camera, card frame, lines and the details panel's box come from `src/frontend/components/diagram`: what they lack is added there, not here
 
 ## Parent
 
@@ -19,11 +20,11 @@ The panel loads `PlanGraph.tsx` on demand through `LazyPlanGraph.ts`; it holds t
 | Name                                                              | Description |
 | ----------------------------------------------------------------- | --- |
 | [`LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)               | Loads the factory panel's plan graph only when it is first shown, and only in the browser. |
-| [`PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)                     | The plan graph of the factory panel: the drawing of plans, waves and tasks with a details strip for the selected card. |
+| [`PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)                     | The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card. |
 | [`PlanGraphCard.tsx`](planGraph/PlanGraphCard.tsx.md)             | Draws one card of the plan graph: a plan, wave or task with its title, state and progress. |
 | [`PlanGraphConnection.tsx`](planGraph/PlanGraphConnection.tsx.md) | Draws one connection of the plan graph, from a dependency to the card that waits for it. |
-| [`PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)       | The details strip of the plan graph's selected card: full text, links both ways, and the changes allowed on a plan. |
-| [`PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md)       | The drawing surface of the plan graph: shows plans left to right, opens them in place, pans and zooms. |
+| [`PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)       | The content of the plan graph's details panel: what a selected plan, wave or task does, needs and allows. |
+| [`PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md)       | The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on. |
 | [`StateDot.tsx`](planGraph/StateDot.tsx.md)                       | The coloured dot for the state of a plan, wave or task, shared by the plan graph's cards and details strip. |
 | [`planGraphLayout.ts`](planGraph/planGraphLayout.ts.md)           | Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents. |
 | [`planGraphModel.ts`](planGraph/planGraphModel.ts.md)             | The rules of the plan graph: which plans, waves and tasks are shown, what connects them, and how states are worded. |

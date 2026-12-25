@@ -42,14 +42,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FinishedCall`](#interface-FinishedCall) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:35-41` |
-| [`McpServerSide`](#interface-McpServerSide) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:43-51` |
-| [`handleMcpRequest`](#interface-handleMcpRequest) | function | ×1 | ×1 | Answers one `/mcp` request of an authenticated caller. | `packages/harness-bridge/src/tools/mcp.ts:56-65` |
-| [`McpCaller`](#interface-McpCaller) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/mcp.ts:28-33` |
+| [`FinishedCall`](#interface-FinishedCall) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:38-44` |
+| [`McpServerSide`](#interface-McpServerSide) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:46-55` |
+| [`handleMcpRequest`](#interface-handleMcpRequest) | function | ×1 | ×1 | Answers one `/mcp` request of an authenticated caller. | `packages/harness-bridge/src/tools/mcp.ts:60-67` |
+| [`McpCaller`](#interface-McpCaller) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/mcp.ts:31-36` |
 
 <a id="interface-FinishedCall"></a>
 
-**`FinishedCall`** · `packages/harness-bridge/src/tools/mcp.ts:35-41` · type · ×1 files · ×1 uses
+**`FinishedCall`** · `packages/harness-bridge/src/tools/mcp.ts:38-44` · type · ×1 files · ×1 uses
 
 ```ts
 export type FinishedCall
@@ -57,7 +57,7 @@ export type FinishedCall
 
 <a id="interface-McpServerSide"></a>
 
-**`McpServerSide`** · `packages/harness-bridge/src/tools/mcp.ts:43-51` · type · ×1 files · ×1 uses
+**`McpServerSide`** · `packages/harness-bridge/src/tools/mcp.ts:46-55` · type · ×1 files · ×1 uses
 
 ```ts
 export type McpServerSide
@@ -65,7 +65,7 @@ export type McpServerSide
 
 <a id="interface-handleMcpRequest"></a>
 
-**`handleMcpRequest`** · `packages/harness-bridge/src/tools/mcp.ts:56-65` · function · ×1 files · ×1 uses
+**`handleMcpRequest`** · `packages/harness-bridge/src/tools/mcp.ts:60-67` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleMcpRequest(request: Request, caller: McpCaller, side: McpServerSide): Promise<Response>
@@ -75,7 +75,7 @@ Answers one `/mcp` request of an authenticated caller.
 
 <a id="interface-McpCaller"></a>
 
-**`McpCaller`** · `packages/harness-bridge/src/tools/mcp.ts:28-33` · type · ×0 files · ×0 uses
+**`McpCaller`** · `packages/harness-bridge/src/tools/mcp.ts:31-36` · type · ×0 files · ×0 uses
 
 ```ts
 export type McpCaller

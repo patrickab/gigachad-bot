@@ -18,6 +18,7 @@
         "completion-bridge": "workspace:*",
         "harness-bridge": "workspace:*",
         "linkedom": "^0.16.0",
+        "machine-settings": "workspace:*",
         "memory-store": "workspace:*",
         "turndown": "^7.2.0",
       },

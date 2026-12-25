@@ -150,7 +150,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`ModelProvider`](domain/types.ts.md#interface-ModelProvider) | type | ×5 | ×12 |  | `src/frontend/lib/domain/types.ts:195` |
 | [`NestedToolCall`](domain/threads.ts.md#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:267-275` |
 | [`PendingMessage`](domain/threads.ts.md#interface-PendingMessage) | type | ×5 | ×7 | A message sent as `steer` or `queue` (a follow-up) that the harness has not read yet. | `src/frontend/lib/domain/threads.ts:167` |
-| [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×5 | ×47 |  | `src/frontend/lib/domain/threads.ts:22` |
+| [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×5 | ×48 |  | `src/frontend/lib/domain/threads.ts:22` |
 | [`UiPart`](domain/threads.ts.md#interface-UiPart) | type | ×5 | ×13 | Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). `toolCallId`… | `src/frontend/lib/domain/threads.ts:332` |
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×5 | ×5 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:10` |
 | [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×5 | ×5 | Checks a factory answer against the types this frontend knows; never throws. | `src/frontend/lib/domain/factoryAnswers.ts:811-815` |
@@ -433,7 +433,7 @@ export type ThreadSummary
 
 A thread as lists and headers show it; `role` is null or absent for a plain coding thread.
 `harnessSessionId` is the harness's own id of the session (Pi's, Claude's), null or absent until the harness started it; the factory files a
-thread's work under it.
+thread's work under it. `isSupervisor`: it started a factory wave.
 `imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
 
 **`FactoryTask`** · `src/frontend/lib/domain/factory.ts:168-205` · interface · ×12 files · ×32 uses
@@ -708,7 +708,7 @@ export type PendingMessage
 
 A message sent as `steer` or `queue` (a follow-up) that the harness has not read yet.
 
-**`ThreadId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×5 files · ×47 uses
+**`ThreadId`** · `src/frontend/lib/domain/threads.ts:22` · type · ×5 files · ×48 uses
 
 ```ts
 export type ThreadId

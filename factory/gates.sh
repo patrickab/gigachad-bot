@@ -381,14 +381,26 @@ infra() {
     return "$INFRA"
 }
 
-# Waits up to 5 minutes for a node_modules a worktree is still copying (`agent-worktree create --background`), then
-# brings it in line with the worktree's lockfile.
+# Whether `agent-worktree create --background` still copies packages into this worktree.
+is_copying_packages() {
+    local pid_file
+    pid_file="$(git rev-parse --absolute-git-dir)/agent-worktree.pid"
+    [[ -f $pid_file ]] && kill -0 "$(<"$pid_file")" 2>/dev/null
+}
+
+# Waits up to 5 minutes for a node_modules that is still being copied, then brings it in line with the worktree's
+# lockfile. Fails at once when nobody copies one: the run may hold cores others wait for.
 need_node_modules() {
     local dir="$1" tries=0
     [[ $dry_run -eq 1 ]] && return 0
     [[ $dir != . ]] || adopt_root_workspace
     while [[ ! -d $dir/node_modules ]]; do
-        ((tries++ < 60)) || { infra "$dir/node_modules is missing, install the packages in the main checkout"; return; }
+        if ! is_copying_packages || ((tries++ >= 60)); then
+            # The copy may have ended between the two checks.
+            [[ -d $dir/node_modules ]] && break
+            infra "$dir/node_modules is missing, install the packages in the main checkout"
+            return
+        fi
         sleep 5
     done
     sync_node_modules "$dir"

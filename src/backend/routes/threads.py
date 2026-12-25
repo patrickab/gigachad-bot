@@ -126,6 +126,7 @@ from lib import (
     thread_workspaces,
     usage_report,
 )
+from lib.factory_supervisors import supervisor_session_ids
 from lib.file_roots import FileRoots
 from lib.genai_host import ContractModel
 from lib.postgres_pool import get_postgres_pool
@@ -236,6 +237,10 @@ class ModelBody(ContractModel):
 
 class PinBody(ContractModel):
     pinned: bool
+
+
+class TitleBody(ContractModel):
+    title: str
 
 
 class ArchiveBody(ContractModel):
@@ -707,6 +712,16 @@ async def _with_open_secrets(summaries: list[engine.ThreadSummary]) -> list[engi
     ]
 
 
+def _with_supervisors(summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]:
+    supervisor_ids = supervisor_session_ids()
+    return [
+        summary.model_copy(update={"is_supervisor": True})
+        if summary.harness_session_id in supervisor_ids or summary.thread_id in supervisor_ids
+        else summary
+        for summary in summaries
+    ]
+
+
 async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, ImportedThread]) -> list[engine.ThreadSummary]:
     """Summaries of the threads in *thread_ids* order: engine threads from the engine, read-only imports from files."""
     read_only_imports = [
@@ -717,6 +732,7 @@ async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, Importe
     read_only_ids = {imported.thread_id for imported in read_only_imports}
     engine_summaries = await engine.list_threads([thread_id for thread_id in thread_ids if thread_id not in read_only_ids])
     engine_summaries = await _with_open_secrets(engine_summaries)
+    engine_summaries = await asyncio.to_thread(_with_supervisors, engine_summaries)
     read_only_summaries = await asyncio.to_thread(_read_only_summaries, read_only_imports)
     engine_summaries = await asyncio.to_thread(_with_imports, engine_summaries, imports_by_thread)
     summaries_by_id = {summary.thread_id: summary for summary in engine_summaries}
@@ -1024,6 +1040,12 @@ async def get_configuration(thread_id: OwnedThread, configs: Configs) -> ThreadC
 @http_router.put("/{thread_id}/pin", status_code=204, dependencies=[changes_thread])
 async def put_pin(thread_id: EngineThread, body: PinBody, announce: AnnounceChanged) -> None:
     await engine.set_pinned(thread_id, body.pinned)
+    announce(thread_id)
+
+
+@http_router.put("/{thread_id}/title", status_code=204, dependencies=[changes_thread])
+async def put_title(thread_id: EngineThread, body: TitleBody, announce: AnnounceChanged) -> None:
+    await engine.rename_thread(thread_id, body.title)
     announce(thread_id)
 
 

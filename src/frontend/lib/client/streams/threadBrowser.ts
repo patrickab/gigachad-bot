@@ -5,6 +5,8 @@
 // - Input goes out only while the last `gigachad.status` says this socket holds control; otherwise it is dropped here
 // - Reconnects with capped backoff until `close()`: an upstream restart (1012) or a browser that cannot start (1011, its
 //   reason is reported) is retried; a refusal of the login or thread (1008, 4404) is final
+// - Watching starts no browser: `isRunning` says whether one runs, `start()` starts it. Its idle shutdown closes the socket (1012), and
+//   the next one waits for the agent or `start()`
 // - Its own small reconnect loop rather than `connection.ts`: a browser that fails to start must not mark the whole app offline
 import { threadBrowserUrl } from "../urls"
 
@@ -19,6 +21,8 @@ export interface BrowserStatus {
   isAgentActing: boolean
   /** ISO 8601 time the agent's last action finished; null: none since genai-host started. */
   lastAgentActionAt: string | null
+  /** Whether a browser runs; null while genai-host looks. */
+  isRunning: boolean | null
 }
 
 /** One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. */
@@ -73,6 +77,8 @@ export interface ThreadBrowserSession {
   setControl(take: boolean): void
   /** Ask the host to resize the page viewport (CSS pixels); kept and sent again on every reconnect. */
   setViewport(size: { width: number; height: number }): void
+  /** Start the browser when none runs; kept until the socket is open. */
+  start(): void
   /** Close the socket and stop reconnecting. */
   close(): void
 }
@@ -114,11 +120,11 @@ function parsePages(message: Record<string, unknown>): BrowserPage[] {
 }
 
 function parseStatus(message: Record<string, unknown>): BrowserStatus | null {
-  const { holder, isHeldByYou, isAgentActing, lastAgentActionAt } = message
+  const { holder, isHeldByYou, isAgentActing, lastAgentActionAt, isRunning } = message
   const isHolder = holder === "agent" || holder === "human"
   const isLastActionTime = lastAgentActionAt === null || typeof lastAgentActionAt === "string"
   if (!isHolder || typeof isHeldByYou !== "boolean" || typeof isAgentActing !== "boolean" || !isLastActionTime) return null
-  return { holder, isHeldByYou, isAgentActing, lastAgentActionAt }
+  return { holder, isHeldByYou, isAgentActing, lastAgentActionAt, isRunning: typeof isRunning === "boolean" ? isRunning : null }
 }
 
 /** Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. */
@@ -130,6 +136,13 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
   let failedAttempts = 0
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined
   let viewport: { width: number; height: number } | null = null
+  let isStartDue = false
+
+  function sendStart(): void {
+    if (!isStartDue || !isOpen) return
+    isStartDue = false
+    send({ type: "gigachad.start" })
+  }
 
   function sendViewport(): void {
     if (viewport) send({ type: "gigachad.viewport", ...viewport })
@@ -186,6 +199,7 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
       isOpen = true
       listener.onConnection({ state: "open", closeReason: null })
       sendViewport()
+      sendStart()
     }
     current.onmessage = (event) => {
       if (socket === current) receive(current, event.data)
@@ -211,6 +225,10 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
     setViewport(size) {
       viewport = size
       sendViewport()
+    },
+    start() {
+      isStartDue = true
+      sendStart()
     },
     close() {
       if (isClosed) return

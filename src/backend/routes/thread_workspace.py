@@ -1,12 +1,13 @@
 """`/api/threads/{thread_id}/workspace`: a thread's factory workspace and its live preview (contract thread-workspaces).
 
 - Every route needs host access and the thread's ownership (`owned_thread`: another user's or unknown answers 404)
-- In a preview (contract own-threads) a thread it did not create answers 409 on `review`, `land` and `rename`; `preview/select`
-  answers its state like `GET` and starts nothing, as the browser selects whenever a tab comes to the front
+- In a preview (contract own-threads) a thread it did not create answers 409 on `review`, `land` and `rename`; the
+  `preview/...` routes answer its state like `GET` and change nothing
 - Answers the workspace (`lib.thread_workspaces`) with its preview (`lib.workspace_preview`); an ended workspace
   (landed, released) has no preview
-- `GET` never starts a preview; `POST .../preview/select` (a tab coming to the front) starts the open workspace's;
-  it answers 503 with the reason when the preview cannot be set up (no free ports or database, invalid `preview` section)
+- Of these routes only `POST .../preview/select` (the user opens it) starts the open workspace's preview, `preview/keep`
+  counts a running one as used (its panel is in view), `preview/stop` ends it (the user closes it). `select` answers 503
+  with the reason when the preview cannot be set up (no free ports or database, invalid `preview` section)
 - `review`, `land` and `rename` (the branch, so it says what the work is about) of a thread without a workspace
   answer 409; a factory refusal on any route answers as `routes.factory.factory_result` maps it, `{"detail": {code, message, detail?}}`
 - `review` has the thread's agent start review, fixes and merge with its own brief (its tool `review_fix_merge`,
@@ -23,6 +24,7 @@
 """
 
 import asyncio
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
@@ -98,13 +100,32 @@ async def post_rename(thread_id: OwnedThread, pool: Pool, body: RenameWorkspace)
 
 @router.post("/{thread_id}/workspace/preview/select")
 async def post_select_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
+    return await _after_preview_change(
+        pool, thread_id, lambda workspace: workspace_preview.select(workspace.id, Path(workspace.repo), Path(workspace.path)),
+    )
+
+
+@router.post("/{thread_id}/workspace/preview/keep")
+async def post_keep_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
+    return await _after_preview_change(pool, thread_id, lambda workspace: workspace_preview.keep(workspace.id))
+
+
+@router.post("/{thread_id}/workspace/preview/stop")
+async def post_stop_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
+    return await _after_preview_change(pool, thread_id, lambda workspace: workspace_preview.stop(workspace.id))
+
+
+async def _after_preview_change(
+    pool: ConnectionPool, thread_id: str, change: Callable[[ThreadWorkspace], WorkspacePreview | None],
+) -> ThreadWorkspaceState:
+    """The thread's state after *change* of its workspace's preview; unchanged without an open workspace of its own."""
     workspace = await factory_result(thread_workspaces.workspace_of(pool, thread_id))
     if workspace is None or workspace.is_ended or workspace.path is None:
         return await _state_of(pool, workspace)
     if await asyncio.to_thread(is_foreign_thread, thread_id):
         return await _state_of(pool, workspace)
     with http_errors((PreviewError, 503, None)):
-        preview = await asyncio.to_thread(workspace_preview.select, workspace.id, Path(workspace.repo), Path(workspace.path))
+        preview = await asyncio.to_thread(change, workspace)
     return ThreadWorkspaceState(workspace=await thread_workspaces.with_working_sessions(pool, workspace), preview=preview)
 
 

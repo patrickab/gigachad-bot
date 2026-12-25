@@ -7,12 +7,13 @@ import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib
 import { SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
-const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>() }))
+const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => api.threads,
   fetchPiRepositories: async () => [],
   readThreadWorkspace: async (threadId: string): Promise<ThreadWorkspaceState> => ({ workspace: api.workspaces[threadId] ?? null, preview: null }),
+  renameThread: (threadId: string, title: string) => api.rename(threadId, title),
   archiveThread: (threadId: string, archived: boolean) => api.archive(threadId, archived),
 }))
 vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
@@ -46,6 +47,7 @@ afterEach(() => {
   api.threads = []
   api.workspaces = {}
   api.archive.mockReset()
+  api.rename.mockReset()
 })
 
 it("lists the sessions of the last hour and older ones waiting for the user, none archived, by what they need, and opens a picked one", async () => {
@@ -87,6 +89,46 @@ it("shows the card again and says so when archiving fails", async () => {
   await archiveCard("other")
   await waitFor(() => expect(cards()).toEqual(["other"]))
   expect(screen.getByText(/no backend/)).toBeInTheDocument()
+})
+
+it("renames a session in place, and keeps the typed name when that fails", async () => {
+  api.threads = [thread("other", MINUTE)]
+  api.rename.mockRejectedValueOnce(new Error("no backend"))
+  await renderInbox(["other"])
+  fireEvent.click(screen.getByRole("button", { name: "Rename other" }))
+  const field = screen.getByRole("textbox", { name: "Name of other" })
+  fireEvent.change(field, { target: { value: "Roadmap" } })
+  await act(async () => { fireEvent.keyDown(field, { key: "Enter" }) })
+  expect(screen.getByText(/no backend/)).toBeInTheDocument()
+  expect(field).toHaveValue("Roadmap")
+
+  api.rename.mockImplementation(async (threadId, title) => { api.threads = api.threads.map((listed) => listed.threadId === threadId ? { ...listed, title } : listed) })
+  await act(async () => { fireEvent.keyDown(field, { key: "Enter" }) })
+  await waitFor(() => expect(cards()).toEqual(["Roadmap"]))
+  expect(api.rename).toHaveBeenLastCalledWith("other", "Roadmap")
+})
+
+it("keeps the typed name while the session changes its group or grows too old", async () => {
+  api.threads = [{ ...thread("other", 300 * MINUTE), status: "running" }, thread("still", MINUTE)]
+  await renderInbox(["other", "still"])
+  fireEvent.click(screen.getByRole("button", { name: "Rename other" }))
+  const field = screen.getByRole("textbox", { name: "Name of other" })
+  fireEvent.change(field, { target: { value: "Roadmap" } })
+
+  api.threads = [thread("other", 300 * MINUTE), { ...thread("still", MINUTE), status: "waiting" }]
+  await act(async () => { sessionRowList().invalidate() })
+  await waitFor(() => expect(screen.getByRole("region", { name: "Needs you" })).toBeInTheDocument())
+  expect(screen.getByRole("textbox", { name: "Name of other" })).toBe(field)
+  expect(field).toHaveValue("Roadmap")
+
+  fireEvent.keyDown(field, { key: "Escape" })
+  expect(cards()).toEqual(["still"])
+})
+
+it("marks the dot of a session that started a wave", async () => {
+  api.threads = [{ ...thread("lead", MINUTE), status: "running", isSupervisor: true }, { ...thread("worker", 2 * MINUTE), status: "running" }]
+  await renderInbox(["lead", "worker"])
+  expect(screen.getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Supervisor, Running", "Running"])
 })
 
 const workspace = (state: ThreadWorkspace["state"], followUp: ThreadWorkspace["follow_up"] = null): ThreadWorkspace => ({

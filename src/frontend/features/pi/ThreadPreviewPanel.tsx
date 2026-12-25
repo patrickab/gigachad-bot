@@ -32,7 +32,7 @@ export function ThreadPreviewPanel({ preview, actions, isShownAsApp }: PreviewPr
 
 export function PreviewTab(props: PreviewProps & { isShownAsApp: boolean }) {
   return (
-    <PinnedPanel id="preview" label="Preview" icon={MonitorPlay} order={PREVIEW_TAB_ORDER}>
+    <PinnedPanel id="preview" label="Preview" icon={MonitorPlay} order={PREVIEW_TAB_ORDER} onClose={props.actions.close} revealKey={props.actions.revealKey}>
       <ThreadPreviewPanel {...props} />
     </PinnedPanel>
   )

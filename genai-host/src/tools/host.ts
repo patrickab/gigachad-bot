@@ -120,6 +120,7 @@ export async function startToolHost({
       holdMerge: backend.holdWorkspaceMerge,
       resumeMerge: backend.resumeWorkspaceMerge,
       requestWorktree: backend.requestWorktree,
+      openPreview: backend.openWorkspacePreview,
     },
   };
   const tools: Tool[] = factories.flatMap((factory) => factory(deps));
@@ -168,6 +169,7 @@ async function listSessions(engine: Engine): Promise<KnownSession[]> {
     title: summary.title || null,
     workspace: summary.workspace,
     status: summary.status,
+    updatedAt: summary.updatedAt,
   }));
 }
 

@@ -4,12 +4,13 @@ The chat with a language model: conversation view, message box, attachments, too
 
 Each tab of the app can hold one chat, with its own messages, enabled tools and history file. The message box and its placement are also used by agent sessions, so a change to them shows in both.
 
-A message starts in the message box (`composer/`), which, unless an empty chat has a folder picked to start an agent session in, hands text and attachments to `useChatTurns.ts`. That step re-reads active attachments that refer to an app document or a file on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace, while `ChatContainer.tsx` draws them as question and answer pairs. When an answer completes, its diagrams and plots are stored as documents, then `useChatPersistence.ts` saves the chat, provided it has a history file by then. A stopped or failed answer is saved too, unless another device continued the chat meanwhile. A failed save after an answer is told to the user.
+A message starts in the message box (`composer/`), which, unless an empty chat has a folder picked to start an agent session in, hands text and attachments to `useChatTurns.ts`. That step re-reads active attachments that refer to an app document or a file on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace, while `ChatContainer.tsx` draws them as question and answer pairs. When an answer completes, its diagrams and plots are stored as documents, then `useChatPersistence.ts` saves the chat, provided it has a history file by then; a stopped or failed answer is saved too. If another device continued the chat meanwhile, the new turn is stored behind that device's turns and the tab shows both, while an edit of an earlier question is refused. A failed or refused save is told to the user beside the message box.
 
 ## Boundaries
 
 - Scrolling, turn cards and tool call rows come from `src/frontend/features/conversation/`, which agent sessions share; the chat's own content is drawn here, and so are the message box and attachment views that agent sessions also use
 - Which kind of result a tool call carries is decided in `lib/toolCalls.ts`; `toolRenderers.tsx` picks the display of that result by that kind, while the call's row follows the tool name
+- Whether another device continued a chat is decided in `lib/chatTurn.ts` alone
 - The app shell (`src/frontend/app/_components/`) and the agent session view (`src/frontend/features/pi/`) build on this directory
 
 ## Where to change
@@ -18,7 +19,7 @@ A message starts in the message box (`composer/`), which, unless an empty chat h
 - Change what the model reads of an attached file: `src/frontend/features/chat/attachments.ts`, `src/frontend/features/chat/useChatTurns.ts`
 - Change what happens when an earlier question is edited: `src/frontend/features/chat/useChatTurns.ts`
 - Change how a chat opens at a search hit: `src/frontend/features/chat/ChatContainer.tsx`, `src/frontend/features/chat/ChatPicker.tsx`
-- Change what happens when two devices continue the same chat: `src/frontend/features/chat/useChatPersistence.ts`
+- Change how a tab takes in the turns another device added to its chat: `src/frontend/features/chat/useChatPersistence.ts`
 - Change the greeting and position of the message box in an empty conversation: `src/frontend/features/chat/ComposerDock.tsx`
 
 ## Parent
@@ -40,7 +41,7 @@ A message starts in the message box (`composer/`), which, unless an empty chat h
 | [`ContextUsage.tsx`](chat/ContextUsage.tsx.md)               | Shows in the top bar how much of the model's context window the chat's last turn used. |
 | [`EnabledToolsContext.tsx`](chat/EnabledToolsContext.tsx.md) | Keeps which tools the model may call in each tab's chat, and remembers the last choice for new chats. |
 | [`attachToComposer.ts`](chat/attachToComposer.ts.md)         | Attaches an existing file to the chat composer as a live reference to its source. |
-| [`attachments.ts`](chat/attachments.ts.md)                   | The rules for chat attachments: what the model reads of them, their URLs, and refreshing files they refer to. |
+| [`attachments.ts`](chat/attachments.ts.md)                   | The rules for chat attachments: what the model reads of them, their URLs, refreshing referenced files, deleting uploads. |
 | [`chatStore.ts`](chat/chatStore.ts.md)                       | Holds one tab's chat messages and usage, and streams the model's reply into them. |
 | [`tokenPacer.ts`](chat/tokenPacer.ts.md)                     | Smooths streamed reply text, so it appears at a steady pace instead of in bursts. |
 | [`toolRenderers.tsx`](chat/toolRenderers.tsx.md)             | Draws a chat's tool call: its row and, below it, the result such as a plot, diagram, sources or files. |

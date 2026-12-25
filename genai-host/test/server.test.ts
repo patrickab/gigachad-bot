@@ -16,6 +16,7 @@ const TOKENS = { full: "full-token", gateway: "gateway-token" };
 /** Sessions whose browser never starts: the route answers its status before the upstream exists. */
 const idleSessions: BrowserStreamSessions = {
   streamPort: () => new Promise(() => undefined),
+  runningStreamPort: () => new Promise(() => undefined),
   setViewport: async () => undefined,
   takeControl: () => undefined,
   releaseControl: () => undefined,
@@ -51,7 +52,7 @@ test("one websocket handler serves engine event sockets and browser stream socke
     const events = await firstMessage(address, `${EVENTS_PATH}?session=thread-1`, TOKENS.full);
     const refused = await firstMessage(address, `${BROWSER_STREAM_PATH}?session=thread-1`, TOKENS.gateway);
 
-    expect(browser).toEqual({ type: "gigachad.status", holder: "agent", isHeldByYou: false, isAgentActing: false, lastAgentActionAt: null });
+    expect(browser).toEqual({ type: "gigachad.status", holder: "agent", isHeldByYou: false, isAgentActing: false, lastAgentActionAt: null, isRunning: null });
     expect(events).toEqual({ type: "error", error: { code: "unavailable", message: "no engine" } });
     expect(refused).toBe("closed");
   } finally {

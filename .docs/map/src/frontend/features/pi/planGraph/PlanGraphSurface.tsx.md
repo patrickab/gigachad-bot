@@ -1,32 +1,34 @@
 # `src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`
 
-The drawing surface of the plan graph: shows plans left to right, opens them in place, pans and zooms.
+The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on.
 
-Joins the steps that make the picture: the model decides which cards are visible, the layout places them, the shared diagram code routes the connections, and React Flow draws the result read-only. It also controls the camera, so that cards do not jump away while data changes.
+Joins the steps that make the picture: the model decides which cards are visible, the layout places them, and the shared diagram parts route the connections and draw canvas, cards and lines. It keeps which cards are open and whether ended plans show, so a new answer of the factory changes neither.
 
 Consumes:
 - The factory's work graph, the plans to show and the selected card's id
-- The shared connection routing and card nesting of the diagram components
+- The shared diagram surface with its camera, line, connection routing and card nesting
 
 Provides:
-- The graph filling its parent's box, with a switch for ended plans and a button that fits all into view
-- Reports of the selected card, and null when a press on the empty surface or Escape clears the selection
+- The graph filling its parent's box, with plan counts, agents at work and the switch for ended plans in the surface's toolbar
+- Reports of the selected card, and null when a press on the empty surface clears the selection; Escape is not handled here
+- All a card shows as its node's `data`, the same object while its content is the same
 
 Invariants:
-- Once framed, new data and a resized box leave the camera alone; it moves for a selected or keyboard-focused card, on opening or closing cards, on the ended switch and on request
+- `factsById`, `shownPlanIds` and `onSelect` must keep their identity while unchanged: a new `onSelect` renders every card, the other two compute the graph again
 - The node and edge type tables stay at module level: new ones per render would remount every card
 - Nodes carry their measured size from the start, taken from the layout's constants, so the first frame is final
 - Nodes stay in card order, contents right after their card: the Tab key walks them in this order
+- The camera is told which card to hold before a card opens or closes or the ended switch turns, not after
 
 State:
-- The open cards, the ended switch and the camera, in memory per mounted surface
+- The open cards and the ended switch, in memory per mounted surface; the camera belongs to the shared surface
 
 Facts:
-- React Flow mounts only once the box has a size and there is a card: mounted inside a hidden panel it would frame nothing
-- Opening a card shifts the camera by as much as the layout moved that card, so it stays under the pointer
+- Selecting or focusing brings only an area of a closed card's size into view: an open card's whole frame can be larger than the box
+- Lit are only the cards that a lit connection joins; frames and contents of the chain stay normal, all else is dimmed
+- Selecting changes the emphasis of nearly every card, so it renders nearly all of them; it is the most expensive action of a large graph
+- Times are words in the card's data, so a clock tick renders only the cards whose words change
 - Switching ended plans holds the selected card in place; without one on the surface the graph is framed again
-- The first view does not go below a readable zoom; what does not fit has to be panned to
-- A connection without a route yet is not drawn
 - A selected id without a visible card highlights and dims nothing
 
 ## Directory

@@ -58,10 +58,10 @@ Facts:
 **`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:26-28` · function · ×22 files · ×27 uses
 
 ```tsx
-export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?: boolean })
+export function StatusDot({ tone, hollow = false, large = false }: { tone: StatusTone; hollow?: boolean; large?: boolean })
 ```
 
-Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring.
+Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor.
 
 <a id="interface-StatusTone"></a>
 

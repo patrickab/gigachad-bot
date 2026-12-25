@@ -1,15 +1,15 @@
 // The preview of a thread's workspace and what keeps it running (contract thread-workspaces), for the desktop's Pi tab and the phone.
 // - Reads the thread's shared workspace state (`features/threads/threadWorkspace.ts`) and adds no poll of its own; a thread
 //   without a workspace, whose repo has no preview or whose workspace ended has none
-// - Selecting keeps the preview warm (the backend runs the two most recently selected per repo and stops one not selected for
-//   15 minutes): coming into view selects it, and again every `KEEP_ALIVE_MS` and on the page's return while it is in
-//   view, unless the preview failed (a selection would restart it). Out of view or on a hidden page it never does; every answer is `set` on the shared resource
+// - Only the user (`usePreviewControl`) and the agent (its browser opening the preview's address) start a preview, never its mere
+//   view. While a running one is in view it is kept every `KEEP_ALIVE_MS` and on the page's return, else the backend stops it as
+//   idle. Every answer is `set` on the shared resource
 "use client"
 
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
-import { selectThreadPreview, threadWorkspaceResource } from "@/lib/client"
+import { keepThreadPreview, selectThreadPreview, stopThreadPreview, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace, WorkspacePreview } from "@/lib/domain/threads"
 
 /** Well below the backend's `IDLE_SECONDS`, so a preview in view never counts as idle. */
@@ -27,47 +27,57 @@ function isOpenWorkspace(workspace: ThreadWorkspace | null | undefined): boolean
   return !!workspace && workspace.state !== "landed" && workspace.state !== "released"
 }
 
-/** Select the thread's preview: `select` runs once each time it comes into view while the workspace is open. */
-function useSelectOnActivation(threadId: string, isActive: boolean, isWorkspaceOpen: boolean, select: () => void): void {
-  // The thread selected in the current activation, null while out of view
-  const selectedThreadId = useRef<string | null>(null)
-  useEffect(() => {
-    if (!isActive) {
-      selectedThreadId.current = null
-      return
-    }
-    if (!isWorkspaceOpen || selectedThreadId.current === threadId) return
-    selectedThreadId.current = threadId
-    select()
-  }, [threadId, isActive, isWorkspaceOpen, select])
-}
-
-/** Select the preview again while the user has it in view, so the backend does not stop it as idle. */
-function useKeepAlive(isKept: boolean, select: () => void): void {
+/** Keep the preview while the user has it in view, so the backend does not stop it as idle. */
+function useKeepAlive(isKept: boolean, keep: () => void): void {
   useEffect(() => {
     if (!isKept) return
-    const selectInView = () => { if (document.visibilityState === "visible") select() }
-    const timer = setInterval(selectInView, KEEP_ALIVE_MS)
-    document.addEventListener("visibilitychange", selectInView)
+    const keepInView = () => { if (document.visibilityState === "visible") keep() }
+    const timer = setInterval(keepInView, KEEP_ALIVE_MS)
+    document.addEventListener("visibilitychange", keepInView)
     return () => {
       clearInterval(timer)
-      document.removeEventListener("visibilitychange", selectInView)
+      document.removeEventListener("visibilitychange", keepInView)
     }
-  }, [isKept, select])
+  }, [isKept, keep])
 }
 
-/** The thread's preview, selected while `isActive`; undefined until the workspace is read (`readError` says why that failed), null when there is none. */
-export function useWorkspacePreview(threadId: string, isActive: boolean): PreviewStart & { preview: WorkspacePreview | null | undefined; readError: string | null } {
-  const { state, error: readError } = useThreadWorkspaceState(threadId)
+export interface PreviewControl extends PreviewStart {
+  stop: () => void
+  /** How often the user opened the preview here. */
+  openCount: number
+}
+
+/** Starting and stopping the thread's preview for the user. */
+export function usePreviewControl(threadId: string): PreviewControl {
+  const [openCount, setOpenCount] = useState(0)
   const selectPreview = useCallback(async () => {
     threadWorkspaceResource(threadId).set(await selectThreadPreview(threadId))
   }, [threadId])
-  const { run, pending, error } = useAsyncAction(selectPreview, "Could not start the preview")
-  const start = useCallback(() => void run(), [run])
-  const isWorkspaceOpen = isOpenWorkspace(state?.workspace)
-  useSelectOnActivation(threadId, isActive, isWorkspaceOpen, start)
+  const stopPreview = useCallback(async () => {
+    threadWorkspaceResource(threadId).set(await stopThreadPreview(threadId))
+  }, [threadId])
+  const { run: runSelection, pending: isStarting, error: startError, setError: setStartError } = useAsyncAction(selectPreview, "Could not start the preview")
+  const { run: runStop, error: stopError } = useAsyncAction(stopPreview, "Could not stop the preview")
+  const start = useCallback(() => {
+    setOpenCount((count) => count + 1)
+    void runSelection()
+  }, [runSelection])
+  const stop = useCallback(() => {
+    setStartError("")
+    void runStop()
+  }, [runStop, setStartError])
+  const error = startError || stopError
+  return useMemo(() => ({ start, stop, isStarting, error, openCount }), [start, stop, isStarting, error, openCount])
+}
 
-  const preview = isWorkspaceOpen ? state?.preview : state ? null : undefined
-  useKeepAlive(isActive && !!preview && preview.state !== "failed", start)
-  return { preview, readError, start, isStarting: pending, error }
+/** The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that failed), null when there is none. */
+export function useWorkspacePreview(threadId: string, isInView: boolean): { preview: WorkspacePreview | null | undefined; readError: string | null } {
+  const { state, error: readError } = useThreadWorkspaceState(threadId)
+  const keep = useCallback(() => {
+    // A failed keep is no news to the user: the next one comes, and the poll shows a stopped preview.
+    keepThreadPreview(threadId).then((answer) => threadWorkspaceResource(threadId).set(answer), () => {})
+  }, [threadId])
+  const preview = isOpenWorkspace(state?.workspace) ? state?.preview : state ? null : undefined
+  useKeepAlive(isInView && (preview?.state === "ready" || preview?.state === "starting"), keep)
+  return { preview, readError }
 }

@@ -265,7 +265,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 - genai-host serves one MCP server, `gigachad` (`genai-host/src/tools/`): terminal, web, browser, intercom, secrets, memory, widgets, file previews, project plugins, review and merge, worktree request. Each thread gets a grant for the tools its role lists, the plugin tools only when its project has a plugin. Deleting the thread revokes it.
 - Supervisor threads also get agent-factory's tools, through a grant issued by the `factory` CLI. Other threads have them from agent-factory's Pi extension, hidden until `/skill:factory` or `/skill:brainstorm`.
 - **Secrets**: a tool asks, the user answers in the browser with a `bw://` or `op://` reference or a value. A value is never stored, logged or shown to the agent, which gets a handle. The owner's allow list (`GIGACHAD_SECRETS_FILE`) is refused when others can read it.
-- **Browser**: every thread has its own agent-browser session. The Browser panel watches it over genai-host and can take control; while it does, the agent's actions are refused.
+- **Browser**: every thread has its own agent-browser session. The Browser panel watches it over genai-host, which starts no browser, and can take control; while it does, the agent's actions are refused.
 - **Memory**: memory-store's `user_memory` plugin owns format and rules. Only genai-host and its Pi extension use it, the memory window included (`/api/pi/memory/*` relays). No Python code touches memory.
 - **Widgets**: `show_widget` shows the user an HTML page in the thread. The pages are untrusted: served and framed in a sandbox with an opaque origin. Fetch, sockets and form posts are blocked, but scripts, styles and images load from any https address, so a page can still send data out in a URL. Each version is a UI-only part of the thread.
   - Script errors of an open widget are stored as pending context (at most three per version) and reach the agent before the next message.
@@ -344,9 +344,9 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 | | Task preview (`lib/factory_preview.py`) | Live preview (`lib/workspace_preview.py`) |
 | --- | --- | --- |
 | Shows | A plain export of a task's code | The workspace's folder, with hot reload |
-| Starts | From the task view | When its workspace opens and when the user selects it. Reading its status restarts one that crashed |
+| Starts | From the task view | When the user opens it, or the agent opens its address with the `browser` tool. Reading its status restarts one that crashed |
 | Database | Empty | Empty, or a fresh copy of the development database (`database: copy`) |
-| Ends | On stop or task removal | When idle for 15 minutes with no agent's browser on it, when two others of the repository are newer, or with its workspace |
+| Ends | On stop or task removal | When the user closes it, when idle for 15 minutes with no agent's browser on it, when two others of the repository are newer, or with its workspace |
 
 - Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes and ends unused ones.
 - All four are defined by the `preview` section of `factory.yaml` and share ports 8100-8199, the state root and one file lock.

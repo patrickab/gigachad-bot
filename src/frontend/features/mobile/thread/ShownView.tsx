@@ -1,7 +1,7 @@
 // The full-screen view of what a phone session shows (`shown.tsx`): a widget, a file or the worktree's app preview.
 // - A widget shows its newest version, so an agent's edit updates it while open; its script errors go to the agent as on the desktop
 // - Untrusted pages stay in `HtmlFrame`; only a widget's sandboxed page and the preview open in a browser tab of their own
-// - The app preview runs while it is shown here (`useWorkspacePreview`)
+// - Opening the app preview starts it, and it is kept while shown here (`useWorkspacePreview.ts`); going back leaves it to its idle stop
 "use client"
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
@@ -9,7 +9,7 @@ import { createPortal } from "react-dom"
 import { ChevronLeft, ExternalLink, RotateCw } from "lucide-react"
 import { HtmlFrame } from "@/components/content/HtmlFrame"
 import { isFramed, PreviewBody } from "@/features/pi/PreviewBody"
-import { useWorkspacePreview } from "@/features/pi/useWorkspacePreview"
+import { usePreviewControl, useWorkspacePreview } from "@/features/pi/useWorkspacePreview"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { reportWidgetError, threadWidgetPageUrl, type LiveThreadState } from "@/lib/client"
@@ -71,7 +71,10 @@ function ShownFileView({ threadId, file, onClose }: ShownProps & { file: string 
 }
 
 function AppPreviewView({ threadId, onClose }: ShownProps) {
-  const { preview, readError, ...start } = useWorkspacePreview(threadId, true)
+  const { preview, readError } = useWorkspacePreview(threadId, true)
+  const control = usePreviewControl(threadId)
+  const { start } = control
+  useEffect(start, [start])
   const [reloadRound, setReloadRound] = useState(0)
   const actions = preview?.url && isFramed(preview) && (
     <>
@@ -81,7 +84,7 @@ function AppPreviewView({ threadId, onClose }: ShownProps) {
   )
   return (
     <FullScreen title="App preview" onClose={onClose} actions={actions}>
-      {preview ? <PreviewBody preview={preview} actions={start} reloadRound={reloadRound} />
+      {preview ? <PreviewBody preview={preview} actions={control} reloadRound={reloadRound} />
         : <EmptyNote>{preview === null ? "This session has no app preview" : readError ?? "Loading…"}</EmptyNote>}
     </FullScreen>
   )

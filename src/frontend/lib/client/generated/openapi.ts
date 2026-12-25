@@ -2566,6 +2566,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Title */
+        put: operations["put_title_api_threads__thread_id__title_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/archive": {
         parameters: {
             query?: never;
@@ -3073,6 +3090,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/workspace/preview/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Keep Preview */
+        post: operations["post_keep_preview_api_threads__thread_id__workspace_preview_keep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/workspace/preview/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Stop Preview */
+        post: operations["post_stop_preview_api_threads__thread_id__workspace_preview_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/workspace/diff": {
         parameters: {
             query?: never;
@@ -3244,6 +3295,26 @@ export interface paths {
          * @description Let the held merge follow the running review again, since the user wants it after all.
          */
         post: operations["post_workspace_resume_api_internal_tools_threads__thread_id__workspace_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/workspace/preview/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Open Preview
+         * @description Start the thread's app preview when the address is its own, and answer once it is reachable.
+         */
+        post: operations["post_open_preview_api_internal_tools_threads__thread_id__workspace_preview_open_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5293,6 +5364,22 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /**
+         * PreviewOpenBody
+         * @description The address the agent's browser is about to open.
+         */
+        PreviewOpenBody: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * PreviewOpened
+         * @description Why the preview at the address does not answer; None when it does or the address is none of a preview.
+         */
+        PreviewOpened: {
+            /** Error */
+            error: string | null;
+        };
         /** ProjectData */
         ProjectData: {
             /** Name */
@@ -6111,6 +6198,11 @@ export interface components {
             parentThreadId?: string | null;
             /** Harnesssessionid */
             harnessSessionId?: string | null;
+            /**
+             * Issupervisor
+             * @default false
+             */
+            isSupervisor: boolean;
             imported?: components["schemas"]["ImportedFrom"] | null;
         };
         /**
@@ -6150,6 +6242,11 @@ export interface components {
         ThreadWorkspaceState: {
             workspace: components["schemas"]["ThreadWorkspace"] | null;
             preview: components["schemas"]["WorkspacePreview"] | null;
+        };
+        /** TitleBody */
+        TitleBody: {
+            /** Title */
+            title: string;
         };
         /** TokenCount */
         TokenCount: {
@@ -11982,6 +12079,43 @@ export interface operations {
             };
         };
     };
+    put_title_api_threads__thread_id__title_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitleBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_archive_api_threads__thread_id__archive_post: {
         parameters: {
             query?: never;
@@ -12955,6 +13089,76 @@ export interface operations {
             };
         };
     };
+    post_keep_preview_api_threads__thread_id__workspace_preview_keep_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadWorkspaceState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_stop_preview_api_threads__thread_id__workspace_preview_stop_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadWorkspaceState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_workspace_diff_api_threads__thread_id__workspace_diff_get: {
         parameters: {
             query?: never;
@@ -13253,6 +13457,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_open_preview_api_internal_tools_threads__thread_id__workspace_preview_open_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewOpenBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOpened"];
+                };
             };
             /** @description Validation Error */
             422: {

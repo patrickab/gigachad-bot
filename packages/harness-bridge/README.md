@@ -613,6 +613,7 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 | `dialogs`, `statusItems` | `dialogs.ts` | `pendingDialogs`, `answerDialog`; extensions' status lines and notices as `status` / `notice` items |
 | `commands` | `commands.ts` | `commands`, `runCommand`: Pi's extension commands, prompt templates and skills |
 | `modelSwitch` | `modelSwitch.ts` | `setModel` |
+| `rename` | `rename.ts` | `rename`: Pi's own session name, also shown by a terminal Pi |
 | `contextUsage` | `contextUsage.ts` | `contextUsage`, `contextBreakdown` |
 | `contextFold`, `contextPrune` | `contextEdits.ts` | `context_folded` / `context_pruned` items, live and stored |
 | `injectContext`, `idleContext` | `injectedContext.ts` | `injectContext` (see "On Pi" under "Session setup and injected context") |
@@ -766,6 +767,9 @@ What a tool gets and returns:
 
 - A `call` that throws answers `isError: true` with the error's message as text
 - The server sets no idle or request timeout: a call may block as long as its tool waits
+- A client may still give up on a long call by its own timeout (Pi's MCP client after 60 s)
+  - The server sends it a progress notification every `progressIntervalMs` (option of `createToolServer`, default 15 s), but only when the client passed a progress token with the call
+  - The client's timeout must restart on progress, as Pi's does
 - `createToolServer` rejects with `EngineError` `invalid_input` for two tools of one name, a fixed token naming a tool not in `tools`, two equal fixed tokens, or an unreadable or malformed `statePath` file
 
 ### Name a role's tools and run it

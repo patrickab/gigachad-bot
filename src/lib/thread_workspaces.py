@@ -483,7 +483,7 @@ async def workspace_targets(cwd: Path) -> WorkspaceTargets | None:
 async def open_workspace(
     cwd: Path, title: str, owner: str, target: str | None = None, released_id: str | None = None
 ) -> OpenedWorkspace | None:
-    """Open a workspace for a new thread in *cwd*, select its preview and write its context file.
+    """Open a workspace for a new thread in *cwd*, prepare its preview (it runs nothing yet) and write its context file.
 
     It forks from and lands on the branch *target*, the repository's default branch without one. With *released_id* it goes
     on with that released workspace, on its branch.
@@ -504,7 +504,7 @@ async def open_workspace(
         if workspace.path is None:
             raise UpstreamContractError(f"The factory opened workspace {workspace.id} without a folder")
         folder = Path(workspace.path)
-        preview = await asyncio.to_thread(workspace_preview.select, workspace.id, Path(workspace.repo), folder)
+        preview = await asyncio.to_thread(workspace_preview.prepare, workspace.id, Path(workspace.repo), folder)
         context_file = await asyncio.to_thread(_write_context_file, workspace, preview)
     except BaseException:
         await release_unbound(workspace.id)
@@ -1572,7 +1572,7 @@ def _write_context_file(workspace: ThreadWorkspace, preview: WorkspacePreview | 
         f"which lands on `{workspace.target}`; commit your work to that branch."
     )
     if preview is not None:
-        text += f" The worktree's running app answers at {preview.agent_url}."
+        text += f" The worktree's app answers at {preview.agent_url}: opening that address with the `browser` tool starts it."
     text += (
         "\nStore a commit message the user agrees on in the chat with"
         f" `factory workspaces.commitMessage '{{\"id\": \"{workspace.id}\", \"message\": \"<title>\\n\\n<body>\"}}'`"

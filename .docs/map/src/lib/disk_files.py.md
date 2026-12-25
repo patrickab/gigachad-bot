@@ -7,10 +7,12 @@ File roots are the folders on disk the app may read and write. A write through t
 Consumes:
 - The file roots decide which paths are allowed and do the actual writing
 - The user's change scope supplies the database connection and records the change
+- The text merge that refuses conflicts
 
 Provides:
 - Exclusive create and overwrite, each followed by one recorded document change
 - Recording alone, for callers that already wrote or deleted the files themselves
+- A write over a base text, which merges in what the file got since and raises, writing nothing, when both changed the same lines
 
 Invariants:
 - A change is keyed by the file's path as written on disk, so callers of the record functions must pass the resolved path
@@ -19,6 +21,8 @@ Facts:
 - The disk write and the change record are not atomic: when recording fails, the file is already written
 - Disk files have no version, so their change rows carry none
 - Several removals are recorded in one transaction
+- The base is compared and the file then replaced in two steps, without a lock: a write by another program in between is lost
+- A write over a base recreates a file that is gone
 
 ## Directory
 
