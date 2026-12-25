@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from tests.shell import REPOSITORY, bash_output
+from tests.shell import REPOSITORY, bash_output, environment_with, fake_command
 
 
 def _gone(pid: int) -> bool:
@@ -34,6 +34,19 @@ stop_tree 2 "$parent"
     assert sum(map(float, grace_pauses)) == 2
     assert _gone(parent) and _gone(child)
     assert str(child) in done.stderr
+
+
+def test_the_launchers_npm_install_holds_the_lock_a_deploy_waits_for(tmp_path: Path):
+    lock = tmp_path / "git/packages.lock"
+    lock.parent.mkdir()
+    binaries = tmp_path / "bin"
+    binaries.mkdir()
+    fake_command(binaries, "git", f'[[ " $* " != *" rev-parse "* ]] || echo {lock.parent}\n')
+    fake_command(binaries, "uv", f"if flock -n {lock} true; then echo free; else echo held; fi\n")
+
+    installed = bash_output(f"source {REPOSITORY / 'deploy/lib.sh'}; install_frontend_deps", environment_with(binaries))
+
+    assert installed == "held\n"
 
 
 AREA_CASES = [

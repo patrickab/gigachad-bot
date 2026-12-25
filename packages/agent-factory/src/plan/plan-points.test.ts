@@ -114,6 +114,8 @@ describe("the plan's list", () => {
     const next = await storeWave("p/next", "2025-01-01T00:00:02.000Z");
     const later = await storeWave("p/later", "2025-01-01T00:00:03.000Z", "queued");
     await recordWavePoints(view, []);
+    // The wave that took them moved on: the next one must not get them again.
+    await appendWaveEvent(next, { kind: "stage", stage: "reviewing", reason: null });
     await recordWavePoints(view, []);
 
     const minorIds = wavePoints(view, []).filter((point) => point.kind === "minor").map((point) => point.id);

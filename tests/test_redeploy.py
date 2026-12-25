@@ -1,10 +1,14 @@
 """redeploy.sh's modes and the unit installer against real git repositories and fake services."""
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
+import threading
+import time
 
 import pytest
 
@@ -402,6 +406,69 @@ def test_a_ui_build_replaces_packages_that_differ_from_the_main_checkouts(deploy
     deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
 
     assert (deployment.prod / "src/frontend/node_modules/.package-lock.json").read_text() == "newer\n"
+
+
+def start_install(deployment: Deployment, lock: str, seconds: float) -> subprocess.Popen[bytes]:
+    """An install in the main checkout that has removed the packages and writes them back after *seconds*."""
+    packages = deployment.main / "src/frontend/node_modules"
+    (packages / ".package-lock.json").unlink()
+    (packages / "package").unlink()
+    install = f"sleep {seconds}; echo installed >{packages}/package; echo newer >{packages}/.package-lock.json"
+    git_dir = deployment.main / ".git"
+    if lock == "packages.lock":
+        ready = deployment.root / "install-started"
+        process = subprocess.Popen(["flock", str(git_dir / lock), "bash", "-c", f"touch {ready}; {install}"], start_new_session=True)
+        while not ready.exists():
+            time.sleep(0.01)
+        return process
+    process = subprocess.Popen(["bash", "-c", install], start_new_session=True)
+    started = Path(f"/proc/{process.pid}/stat").read_text().rsplit(") ", 1)[1].split()[19]
+    (git_dir / lock).write_text(f"{process.pid} {started}\n")
+    # Without a parent that waits for it, an ended process would still count as running.
+    threading.Thread(target=process.wait, daemon=True).start()
+    return process
+
+
+@pytest.mark.parametrize("lock", ["packages.lock", "factory-after-merge.pid"])
+def test_a_ui_build_waits_for_a_running_install(deployment: Deployment, lock: str):
+    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
+    start_install(deployment, lock, 4)
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    assert (deployment.prod / "src/frontend/node_modules/package").read_text() == "installed\n"
+    assert has_line(report_lines(done), "ran frontend")
+
+
+@pytest.mark.parametrize("lock", ["packages.lock", "factory-after-merge.pid"])
+def test_an_install_that_does_not_end_keeps_the_former_ui_and_packages(deployment: Deployment, lock: str):
+    deployment.environment["GIGACHAD_PACKAGES_LIMIT_SECONDS"] = "1"
+    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
+    install = start_install(deployment, lock, 50)
+    try:
+        done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    finally:
+        os.killpg(install.pid, signal.SIGKILL)
+
+    assert done.returncode == 1
+    assert has_line(report_lines(done), "failed frontend: an install in")
+    assert (deployment.prod / "src/frontend/node_modules/.package-lock.json").read_text() == "installed\n"
+    assert deployment.calls("npm") == []
+    assert "frontend" in (deployment.state / "deploy-owed").read_text().splitlines()
+
+
+def test_packages_of_a_cut_off_install_are_not_taken(deployment: Deployment):
+    (deployment.main / "src/frontend/node_modules/.package-lock.json").unlink()
+    # Its process is gone, another one has its pid.
+    (deployment.main / ".git/factory-after-merge.pid").write_text(f"{os.getpid()} 1\n")
+    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 1
+    assert has_line(report_lines(done), "failed frontend: an install in")
+    assert (deployment.prod / "src/frontend/node_modules/.package-lock.json").read_text() == "installed\n"
 
 
 def test_catch_up_stops_before_production_when_the_main_checkout_cannot_follow(deployment: Deployment):
