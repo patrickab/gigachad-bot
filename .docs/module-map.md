@@ -829,7 +829,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── histories.py                      HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete.
 │   │   │   ├── jupyter.py                        Lets the browser run notebooks: starts and stops a notebook's kernel and relays traffic to the Jupyter server.
 │   │   │   ├── latex.py                          HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates.
-│   │   │   ├── machines.py                       `/api/machines`: the machines whose compute agents may use (`lib.machines`), for the settings. Host access only.
+│   │   │   ├── machines.py                       HTTP API to list, replace and probe the machines whose compute agents may use, and to list switchable hosts.
 │   │   │   ├── models.py                         HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts.
 │   │   │   ├── neovim.py                         WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection.
 │   │   │   ├── ocr.py                            Streams the text and LaTeX formulas a vision model reads out of an image.
@@ -1330,7 +1330,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── sessions/                     The phone's start list: agent sessions and chats in one list, newest first, searchable and with actions per row.
 │   │   │   │   │   ├── OpenAsks.tsx              The decisions agents wait for (contract decision-asks-api), above the phone's sessions: each question opens a sheet…
 │   │   │   │   │   ├── SessionActions.tsx        The actions on one session as the rows of a bottom sheet: pin, archive and delete an agent session (sessions list and…
-│   │   │   │   │   ├── SessionList.tsx           The phone's start list: agent sessions and chats together, newest first, with a search by content, title and folder.
+│   │   │   │   │   ├── SessionsScreen.tsx        The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, what waits and what runs first, then…
 │   │   │   │   │   └── sessionEntries.ts         Merges agent sessions, chats and search hits into the one list the phone shows.
 │   │   │   │   ├── thread/                       One agent session on the phone: its live conversation, the changes of its worktree and the factory work it supervises.
 │   │   │   │   │   ├── ShownView.tsx             The full-screen view of what a phone session shows (`shown.tsx`): a widget, a file or the worktree's app preview.
@@ -1344,7 +1344,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── shown.tsx                 Opening what a phone session shows (widgets, files, its app preview) above the chat, and the card that does it in the…
 │   │   │   │   │   ├── transcriptParts.tsx       How each kind of transcript entry looks on the phone: messages, reasoning, tool calls, notices and injected context.
 │   │   │   │   │   └── transcriptRows.ts         Turns a transcript's items into the phone's rows: runs of tool calls and thoughts become one row of steps.
-│   │   │   │   ├── ui.tsx                        The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, section headings, segmented views and…
+│   │   │   │   ├── ui.tsx                        The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, choice sheet and header picker, section…
 │   │   │   │   └── workbench/                    Workbench documents on the phone: a list by project, and a page per document to read, edit its source and ask its agent.
 │   │   │   │       ├── DocumentChatSheet.tsx     The chat about a workbench document on the phone, as a sheet that slides over the document.
 │   │   │   │       ├── DocumentScreen.tsx        The phone's page for one workbench document: Markdown or the built LaTeX PDF, its source to edit, and its agent chat.

@@ -40,7 +40,6 @@ Facts:
 - [`src/frontend/app/m/chat/page.tsx`](../../app/m/chat/page.tsx.md)
 - [`src/frontend/app/m/document/page.tsx`](../../app/m/document/page.tsx.md)
 - [`src/frontend/app/m/file/page.tsx`](../../app/m/file/page.tsx.md)
-- [`src/frontend/app/m/sessions/page.tsx`](../../app/m/sessions/page.tsx.md)
 - [`src/frontend/app/m/task/page.tsx`](../../app/m/task/page.tsx.md)
 - [`src/frontend/app/m/thread/page.tsx`](../../app/m/thread/page.tsx.md)
 - [`src/frontend/app/m/wave/page.tsx`](../../app/m/wave/page.tsx.md)
@@ -51,6 +50,7 @@ Facts:
 - [`src/frontend/features/mobile/files/DiskFileScreen.tsx`](files/DiskFileScreen.tsx.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](files/FileBrowser.tsx.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](new/NewSession.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](workbench/DocumentScreen.tsx.md)
 

@@ -51,7 +51,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`histories.py`](routes/histories.py.md)               | HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete. |
 | [`jupyter.py`](routes/jupyter.py.md)                   | Lets the browser run notebooks: starts and stops a notebook's kernel and relays traffic to the Jupyter server. |
 | [`latex.py`](routes/latex.py.md)                       | HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates. |
-| [`machines.py`](routes/machines.py.md)                 | `/api/machines`: the machines whose compute agents may use (`lib.machines`), for the settings. Host access only. |
+| [`machines.py`](routes/machines.py.md)                 | HTTP API to list, replace and probe the machines whose compute agents may use, and to list switchable hosts. |
 | [`models.py`](routes/models.py.md)                     | HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts. |
 | [`neovim.py`](routes/neovim.py.md)                     | WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection. |
 | [`ocr.py`](routes/ocr.py.md)                           | Streams the text and LaTeX formulas a vision model reads out of an image. |

@@ -147,7 +147,7 @@ tailscale serve status
 ```
 
 - Permit port 8447 in the tailnet's ACLs to your own devices only: the development backend treats a request without a Tailscale login as the local user, with host access.
-- Grant your login [host access](#host-access).
+- Grant your login [host access](gigachad-network.md#host-access).
 
 ### 7. Verify
 
@@ -329,17 +329,7 @@ Secret allow list (names agents may use through `terminal` `start` `secrets` and
 - Role restriction: a sidecar `roles/<role>.secrets` lists the names that role may use, one per line; no sidecar means every allow-listed name. Terminal Pi (role `supervisor`) is never restricted.
 - Masking: `terminal` replaces every injected value in its logs, results, wake lines, exit reports and notices. It guards against accidental leakage only, not an agent that encodes a value on purpose or reads the allow-list file with its own shell.
 
-Machines agents may send jobs to (settings, "gigachad network"; tools `request_gpu_runner`, `request_cpu_runner`, `request_ci_runner`; `src/lib/machines.py`):
-
-- List: `~/.config/gigachad/machines.json` (`GIGACHAD_MACHINES_FILE` overrides), shared by development and production of one host; each host has its own.
-- The user's other Linux machines on the tailnet (`tailscale status`) are listed by themselves, without a task: none is contacted over SSH before one is allowed.
-- The composer's host dropdown lists the hosts and opens the one picked at `https://<tailnet address>/`. It can be picked while its `/healthz` answers there: that host needs its own gigachad behind Tailscale Serve on port 443. The draft's text goes along, in the address's fragment, and opens in the checkout of the same name.
-- A machine needs Linux, `screen` and `flock`, for GPU jobs `nvidia-smi`. Nothing is installed on it and no root is needed. The machine gigachad runs on needs `screen` too.
-- SSH runs as the service user without a prompt: `ssh -o BatchMode=yes <address> true` must succeed from the backend's environment. A key with a passphrase needs an agent the service reaches (`SSH_AUTH_SOCK`), an unknown host key one login by hand first.
-- Reservations are the `screen` sessions named `gigachad-*` on the machine: `screen -ls` lists them, `screen -S <name> -X quit` frees one with its job.
-- Jobs run through `scripts/machine-job.sh`, which the tools' answers name. A project keeps its data and environment in `~/gigachad-jobs/<project>/shared` on the machine, every job has its own `runs/<session>` beside it.
-  - Run folders are never deleted: remove old ones by hand when a disk fills up.
-- A machine that ends a user's processes at logout (`KillUserProcesses=yes`) also ends the reservation.
+Other machines, for switching hosts and for agents' jobs: [gigachad-network.md](gigachad-network.md).
 
 `gigachad-bot-pi-engine.service` (the Pi engine, the only engine of development and production: harness-bridge's Pi service, holding the Pi processes of every thread genai-host's engine bridge drives):
 
@@ -397,7 +387,7 @@ A moved supervisor thread gets no factory notices:
   - A catch-up merges `origin/master` into the main checkout's `master`, deploys the range and tells nobody. Local commits origin lacks are kept: `master` moves to the merge of both once the quick gates passed on it, else the catch-up fails and `master` stays.
   - An area a run did not finish stays in `~/.local/state/gigachad-bot/deploy-owed`: every later run deploys it again, a catch-up also when nothing new landed.
   - Landings are first come, first served: the later one merges the earlier one in, runs its gates on both together and pushes. A conflict or a failing gate refuses the push and needs a person.
-  - The caller's login needs [host access](#host-access) on every host.
+  - The caller's login needs [host access](gigachad-network.md#host-access) on every host.
 - Production never installs dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/c4/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. A commit whose lockfiles differ from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. genai-host still installs on start.
   - The `agent-venv` overlay holds no console scripts: the main venv's are added to it, shebang pointed at the overlay's python.
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
@@ -546,32 +536,7 @@ Once per production host, before service startup:
 - Serve publishes the backend, which also serves the host's UI.
 - The other routes, development's among them: [Publish the Tailscale Serve routes](#6-publish-the-tailscale-serve-routes). Serve accepts any HTTPS port; only Funnel is limited to 443, 8443 and 10000.
 
-### Host access
-
-| Identity | Authority |
-| --- | --- |
-| Host-capable login | Host-user execution through OMP, Neovim, factory, and files outside mounts, excluding credential stores |
-| Other login | Own mounted roots only |
-| Trusted ingress | Tailscale v1.92+ accepts `gigachad.local/cap/host` and forwards `Tailscale-App-Capabilities`, stripping client-supplied copies |
-| Backend / gate | Trust only private ingress to loopback (`src/backend/identity.py`) |
-
-1. Grant host access in Tailnet policy, not `$ENV`. Add to Access controls without removing existing rules:
-
-   ```jsonc
-   "hosts": { "gigachad-backend": "<backend tailnet IP>" }, // one entry and one `dst` per host
-   "grants": [
-     // ...existing grants...
-     {
-       "src": ["<your Tailscale login>"],
-       "dst": ["gigachad-backend"],
-       "app": { "gigachad.local/cap/host": [{}] }
-     }
-   ]
-   ```
-
-2. Check `/api/config`: `host_access` is `true` for granted logins, `false` otherwise.
-
-- Missing grants or unsupported Serve flags fail closed.
+- Then grant your login [host access](gigachad-network.md#host-access).
 
 ## 3. Configure the Vercel frontend
 
