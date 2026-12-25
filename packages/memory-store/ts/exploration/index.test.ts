@@ -1,14 +1,14 @@
 /**
- * The exploration library: what each role's tool may write, which writes are refused, starting one, and loading whole
- * reports of findings and verdicts.
+ * The exploration library: what each role's tool may write, which writes are refused, starting one, loading whole
+ * reports of findings and verdicts, and resolving and reopening findings.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  addFindings, explorationTool, findingProposal, readFindings, renderReport, settleFindings, startExploration,
-  type ExplorationRole, type FindingProposal, type FindingVerdict,
+  addFindings, explorationTool, findingProposal, isJudgementDue, readFindings, renderReport, reopenFinding, resolveFinding,
+  settleFindings, startExploration, type ExplorationRole, type FindingProposal, type FindingVerdict, type Resolution,
 } from "./index.ts";
 
 const EXPLORATION = "shop/explorations/locking";
@@ -207,6 +207,104 @@ test("a duplicate of a rejected finding takes a new verdict, one of a confirmed 
     { status: "confirmed", status_reason: "seen", duplicate_of: "" },
     { status: "duplicate", duplicate_of: "finding-2" },
   ]);
+});
+
+const RESOLUTION: Resolution = { resolution: "fixed", commit: "abc1234", reason: "closed in a finally" };
+const resolve = (id: string, resolution: Record<string, unknown> = {}) =>
+  resolveFinding(EXPLORATION, id, { ...RESOLUTION, ...resolution } as Resolution, "supervisor", { root });
+const reopen = (id: string) => reopenFinding(EXPLORATION, id, "supervisor", { root });
+const listedIds = async (data: Record<string, unknown> = {}) =>
+  (await call("finder", { op: "list", data })).text.match(/^finding-\d+/gm) ?? [];
+const dueIds = async () => {
+  const findings = await readFindings(EXPLORATION, { root });
+  return findings.filter((finding) => isJudgementDue(finding, findings)).map(({ id }) => id);
+};
+
+test("resolving and reopening leave the verdict as it is and only append to the log", async () => {
+  await addAll([proposalOf()]);
+  await settleAll([{ id: "finding-1", status: "rejected", status_reason: "guarded" }]);
+  const judged = await findingsFile();
+
+  await resolve("finding-1");
+  await resolve("finding-1", { resolution: "obsolete", commit: "def5678" });
+  expect(await readFindings(EXPLORATION, { root })).toMatchObject([
+    { status: "rejected", status_reason: "guarded", resolution: "obsolete", resolved_commit: "def5678", resolved_on: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
+  ]);
+  await reopen("finding-1");
+  expect(await readFindings(EXPLORATION, { root })).toMatchObject([
+    { status: "rejected", status_reason: "guarded", resolution: null, resolved_commit: "", resolved_on: "", resolution_reason: "" },
+  ]);
+  expect((await findingsFile()).startsWith(judged)).toBe(true);
+  await expect(reopen("finding-1")).rejects.toMatchObject({ code: "refused" });
+});
+
+test.each<[string, Record<string, unknown>]>([
+  ["resolution", { resolution: null }],
+  ["resolution", { resolution: "done" }],
+  ["resolved_commit", { commit: "abc" }],
+  ["resolved_commit", { commit: undefined }],
+  ["resolution_reason", { reason: " " }],
+  ["resolution_reason", { reason: "two\nlines" }],
+  ["resolved_on", { resolved_on: "2020-01-01" }],
+])("an incomplete resolution is refused naming %s: %p", async (field, resolution) => {
+  await add();
+  const before = await findingsFile();
+  await expect(resolve("finding-1", resolution)).rejects.toMatchObject({ code: "invalid", message: expect.stringContaining(field) });
+  expect(await findingsFile()).toBe(before);
+});
+
+test.each([
+  ["fixed", 2],
+  ["obsolete", 2],
+  ["dropped", 1],
+] as const)("a finding reported again after it was resolved as %s is held %i times", async (resolution, count) => {
+  await addAll([proposalOf()]);
+  await resolve("finding-1", { resolution });
+  await addAll([proposalOf()]);
+  await addAll([proposalOf()]);
+  expect(await readFindings(EXPLORATION, { root })).toHaveLength(count);
+});
+
+test("neither a proposal nor a verdict sets a resolution", async () => {
+  expect(() => findingProposal({ ...PROPOSAL, resolution: "fixed" })).toThrow("resolution");
+  await add();
+  await expectRefused(() => add({ resolution: "fixed" }), "resolution");
+  await expectRefused(() => judge("finding-1", 1, { resolution: "fixed" }), "resolution");
+  const verdict = { id: "finding-1", status: "confirmed", status_reason: "seen", resolution: "fixed" } as FindingVerdict;
+  expect(await settleAll([verdict])).toEqual([{ id: "finding-1", refusal: expect.stringContaining("resolution") }]);
+});
+
+test("a finding stored before resolutions existed reads as open, and can be judged and resolved", async () => {
+  await add();
+  const storedBefore = (await findingsFile()).replace(',"resolution":null,"resolved_commit":"","resolved_on":"","resolution_reason":""', "");
+  expect(storedBefore).not.toContain("resol");
+  await writeFile(join(root, EXPLORATION, "findings.jsonl"), storedBefore);
+
+  expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ resolution: null, resolved_commit: "" }]);
+  expect(await shownInFull("finding-1")).not.toContain("undefined");
+  expect(await settleAll([{ id: "finding-1", status: "confirmed", status_reason: "reproduced" }])).toEqual([]);
+  await resolve("finding-1");
+  expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ status: "confirmed", resolution: "fixed" }]);
+});
+
+test("duplicates of a resolved finding, also through a chain, are neither listed nor due until it is reopened", async () => {
+  await addAll([1, 2, 3].map((line) => proposalOf({ line })));
+  await settleAll([{ id: "finding-2", status: "duplicate", status_reason: "same", duplicate_of: "finding-1" }]);
+  await judge("finding-1", 1, { status: "duplicate", status_reason: "same", duplicate_of: "finding-3" });
+  // A duplicate of a rejected finding is due for judgement while it is open.
+  await judge("finding-3", 3, { status: "rejected", status_reason: "guarded" });
+  await resolve("finding-3");
+
+  expect(await listedIds()).toEqual([]);
+  expect(await listedIds({ all: true })).toEqual(["finding-1", "finding-2", "finding-3"]);
+  expect(await shownInFull("finding-2")).toContain("finding-2");
+  expect(await dueIds()).toEqual([]);
+  expect((await call("finder", { op: "list" })).text).toContain("bug: 0 open, 3 resolved");
+  await expect(reopen("finding-2")).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("finding-3") });
+
+  await reopen("finding-3");
+  expect(await listedIds()).toEqual(["finding-1", "finding-2", "finding-3"]);
+  expect(await dueIds()).toEqual(["finding-1"]);
 });
 
 test("list narrows by rank, kind, area and status", async () => {

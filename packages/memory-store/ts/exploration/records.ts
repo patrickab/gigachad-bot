@@ -3,6 +3,8 @@
  * it, proposed by a finder and settled by a judge.
  * - The descriptions are what agents read in the generated tool. It lists no options for a choice, so each choice's
  *   description names them
+ * - A resolution says what became of a finding afterwards. It stands beside the verdict and never changes it; its four
+ *   fields are set together and emptied together. A finding stored before they existed lacks them
  * - The reason of a verdict is named `status_reason`: a log's tool keeps `reason` for the why of any write and never
  *   passes it on as a field
  * - Rules that hold on every write path live in `validate`, not in a role's schema: a direct write to the log passes no
@@ -15,6 +17,13 @@ export const FINDING_KINDS = ["bug", "security", "performance", "structure", "ma
 /** From the highest impact to the lowest, the order of the report. */
 export const RANKS = ["critical", "high", "medium"] as const;
 export const STATUSES = ["proposed", "confirmed", "rejected", "duplicate"] as const;
+export const RESOLUTIONS = ["fixed", "obsolete", "dropped"] as const;
+
+/** The resolution fields of a finding that has none. */
+export const OPEN_RESOLUTION = { resolution: null, resolved_commit: "", resolved_on: "", resolution_reason: "" };
+
+const COMMIT = /^[0-9a-f]{7,40}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const EXPLORATION_FIELDS = {
   goal: text({ required: true, describe: "what the exploration is to find out" }),
@@ -46,6 +55,13 @@ const FINDING_FIELDS = {
   }),
   status_reason: text({ describe: "why the finding has its verdict; every verdict brings its own" }),
   duplicate_of: line({ describe: "the id of the finding it repeats, for status duplicate; that finding must not be a duplicate itself" }),
+  resolution: choice(RESOLUTIONS, {
+    nullable: true,
+    describe: `one of ${RESOLUTIONS.join(", ")}; what became of the finding, dropped: dropped on purpose; null while it is open`,
+  }),
+  resolved_commit: line({ describe: "the commit the resolution was checked at" }),
+  resolved_on: line({ describe: "the date of the resolution" }),
+  resolution_reason: line({ describe: "why the finding has its resolution" }),
 };
 
 function refuse(field: string, rule: string): never {
@@ -67,11 +83,44 @@ function refuseWrongBoundary(kind: string, boundary: readonly string[] | undefin
   if (new Set(boundary).size < 2) refuse("boundary", `must name at least two different folders, got ${JSON.stringify(boundary)}`);
 }
 
+/** The fields are undefined for a finding stored before they existed. */
+function refuseWrongResolution(values: Partial<Finding>): void {
+  const { resolution = null, resolved_commit = "", resolved_on = "", resolution_reason = "" } = values;
+  const isOpen = resolution === null && resolved_commit === "" && resolved_on === "" && resolution_reason === "";
+  if (isOpen) return;
+  if (resolution === null) refuse("resolution", "is required with a commit, date or reason of a resolution");
+  if (!COMMIT.test(resolved_commit)) refuse("resolved_commit", `must be 7 to 40 hex digits, got ${JSON.stringify(resolved_commit)}`);
+  if (!DATE.test(resolved_on)) refuse("resolved_on", `must be a date YYYY-MM-DD, got ${JSON.stringify(resolved_on)}`);
+  if (isBlank(resolution_reason)) refuse("resolution_reason", "must say why the finding is resolved");
+}
+
+/**
+ * The finding whose resolution resolves `finding`: itself, or for a duplicate the one it repeats, through a chain of
+ * duplicates; undefined while `finding` is open.
+ */
+export function resolvingFinding(finding: Finding, findings: readonly Finding[]): Finding | undefined {
+  if (finding.resolution) return finding;
+  if (finding.status !== "duplicate") return undefined;
+  const original = findings.find(({ id }) => id === finding.duplicate_of);
+  return original && resolvingFinding(original, findings);
+}
+
+export function isResolved(finding: Finding, findings: readonly Finding[]): boolean {
+  return resolvingFinding(finding, findings) !== undefined;
+}
+
+/** Whether `finding` is resolved because its problem is gone from the source, not dropped on purpose. */
+export function isResolvedAsGone(finding: Finding, findings: readonly Finding[]): boolean {
+  const resolution = resolvingFinding(finding, findings)?.resolution;
+  return resolution === "fixed" || resolution === "obsolete";
+}
+
 function validateFinding({ id, values, changes, items }: RecordWrite<typeof FINDING_FIELDS>): void {
   refuseBlankRequired(FINDING_FIELDS, values);
   const isLineNumber = Number.isInteger(values.line) && values.line >= 1;
   if (!isLineNumber) refuse("line", `must be a whole number from 1, got ${values.line}`);
   refuseWrongBoundary(values.kind, values.boundary);
+  refuseWrongResolution(values);
 
   const isEdit = items.some((item) => item.id === id);
   const isEditOfStatus = isEdit && changes.status !== undefined;
@@ -98,7 +147,7 @@ export const EXPLORATION_RECORD = record("exploration", {
 });
 
 export const FINDING_RECORD = record("finding", {
-  describe: "One finding of the exploration",
+  describe: "One finding of the exploration; list leaves out the resolved ones unless data holds all: true.",
   fields: FINDING_FIELDS,
   validate: validateFinding,
 });
