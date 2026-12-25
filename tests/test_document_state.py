@@ -8,10 +8,11 @@ writes a test can produce are deliberate PDF mirrors. Any other file below that
 root is a policy violation.
 """
 
+from io import BytesIO
 import json
 from types import SimpleNamespace
 
-from fastapi import HTTPException
+from fastapi import HTTPException, UploadFile
 import pytest
 
 from backend.routes import documents as route
@@ -146,6 +147,24 @@ def test_a_creation_its_project_cannot_list_leaves_the_name_free(alice, monkeypa
 
     meta = create_document(alice, slug, "spec.md", "second try")
     assert alice.docs.read_bytes(meta.path)[0] == b"second try"
+
+
+def upload_document(alice, slug, name, content):
+    """`POST /api/documents/write-binary`, queueing no extraction."""
+    upload = UploadFile(BytesIO(content), filename=name)
+    return route.write_binary_document(upload, slug, alice.projects, alice.docs, alice.assets, publish=lambda *_: None)
+
+
+def test_an_upload_under_a_stored_documents_name_is_refused_and_changes_nothing(alice, monkeypatch):
+    monkeypatch.setattr(attachment_materialize.extract_queue, "enqueue", lambda _pdf: None)
+    slug = alice.projects.create_project("Thesis")["slug"]
+    key = upload_document(alice, slug, "paper.pdf", b"%PDF first").path
+
+    assert status_of(lambda: upload_document(alice, slug, "paper.pdf", b"%PDF second")) == 409
+
+    assert alice.docs.read_bytes(key)[0] == b"%PDF first"
+    assert alice.projects.list_files(slug) == [key]
+    assert alice.assets.read("PDFs/paper.pdf").content == b"%PDF first"
 
 
 def test_a_creation_leaves_chat_uploads_of_that_name_alone(alice):

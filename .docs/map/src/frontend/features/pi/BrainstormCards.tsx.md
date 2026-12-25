@@ -2,10 +2,10 @@
 
 Cards for brainstorm ideas, plans and fast-lane tasks, plus the editable record pieces that documents and inbox reuse.
 
-A brainstorm is the shared record of ideas, questions, decisions and plans the agent factory works from. The factory panel lists these cards; a card stays short and links on to the idea's or plan's full document and to the inbox of open questions. The same pieces for renaming, deleting, editing texts, answering and approving are reused by the document page, so edits behave alike in both places; the plan graph approves plans through controls of its own.
+A brainstorm is the shared record of ideas, questions, decisions and plans the agent factory works from. The factory panel lists these cards; a card stays short and links on to the idea's or plan's full document and to the inbox of open questions. The same pieces for renaming, deleting, editing texts, answering, parking and approving are reused by the document page, so edits behave alike in both places; the plan graph approves plans through controls of its own.
 
 Consumes:
-- Cards already derived from the brainstorm answer by the overview model; stages, dots and counts are not computed from raw logs here
+- Cards already derived from the brainstorm answer by the overview model; stages, dots, counts and a plan's offered park action are not computed from raw logs here
 - The brainstorm's edit, add and purge actions, passed in through the caller's actions object
 - The list of editable fields per record kind, which decides what a record's title and text fields are
 - An agent window host from context; without one, the agent rows of ideas and tasks are not drawn, and those in a plan's or fast-lane card's tree are drawn but open nothing
@@ -14,13 +14,14 @@ Consumes:
 Provides:
 - Record editing in place, with a reason, for the brainstorm record kinds a card may edit; points and feedback are not among them
 - The answer field and the one way an answer to an open question is recorded, used by documents and the Decide inbox
-- Approval and architect controls of a plan that has not started
+- Park and Unpark of an idea, and of a plan where its work node offers it
+- Approval and architect controls of a plan that has not started and is not parked
 
 Invariants:
 - Every edit, add and purge goes through the caller's run function, so a refusal shows where the caller bound it: on the card, or on the row in the Decide inbox
 - An answer is recorded as exactly one decision whose sources are the question and its ideas: first non-blank line is the title, the rest the text
 - The architect switch is disabled once a plan is approved, because the architect is read at the plan's start
-- Approval controls show only while the plan has not started
+- Approval controls show only while the plan has not started and is not parked
 
 State:
 - Renaming, editing and answer drafts live in component state; an answer draft clears after a successful send or Escape and is lost when its field unmounts, for example when its inbox row is collapsed
@@ -68,22 +69,22 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`OverviewActions`](#interface-OverviewActions) | interface | ×2 | ×11 | What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on this card, answers success), plan… | `src/frontend/features/pi/BrainstormCards.tsx:51-59` |
 | [`AnswerField`](#interface-AnswerField) | function | ×1 | ×1 | An answer field: Enter sends the draft, Esc clears it, leaving keeps it; the draft clears once `onSend` answers true.… | `src/frontend/features/pi/BrainstormCards.tsx:205-246` |
-| [`ApprovalControls`](#interface-ApprovalControls) | function | ×1 | ×1 | A not yet started plan's architect switch and approval button; the architect is read at the start, so approval fixes it. | `src/frontend/features/pi/BrainstormCards.tsx:340-355` |
+| [`ApprovalControls`](#interface-ApprovalControls) | function | ×1 | ×1 | A not yet started plan's architect switch and approval button; the architect is read at the start, so approval fixes it. | `src/frontend/features/pi/BrainstormCards.tsx:344-360` |
 | [`CardFacts`](#interface-CardFacts) | function | ×1 | ×1 | A card's numbers: an idea's decided and open counts, a plan's progress, open points and cost. | `src/frontend/features/pi/BrainstormCards.tsx:328-331` |
 | [`DOT_LABEL`](#interface-DOT_LABEL) | constant | ×1 | ×2 |  | `src/frontend/features/pi/BrainstormCards.tsx:67-69` |
 | [`DocumentLink`](#interface-DocumentLink) | function | ×1 | ×2 | A link to the document `target`. | `src/frontend/features/pi/BrainstormCards.tsx:181-183` |
 | [`Dot`](#interface-Dot) | function | ×1 | ×4 |  | `src/frontend/features/pi/BrainstormCards.tsx:97-103` |
 | [`FAINT_CLASS`](#interface-FAINT_CLASS) | constant | ×1 | ×5 |  | `src/frontend/features/pi/BrainstormCards.tsx:75` |
-| [`FastLaneCardView`](#interface-FastLaneCardView) | function | ×1 | ×1 | A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, then its task as a one-agent… | `src/frontend/features/pi/BrainstormCards.tsx:448-465` |
+| [`FastLaneCardView`](#interface-FastLaneCardView) | function | ×1 | ×1 | A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, then its task as a one-agent… | `src/frontend/features/pi/BrainstormCards.tsx:453-470` |
 | [`LinesField`](#interface-LinesField) | function | ×1 | ×3 | A lines field (a specification's today, requirements, constraints) as a list; its Edit button edits it in place with a… | `src/frontend/features/pi/BrainstormCards.tsx:157-178` |
 | [`OpenQuestion`](#interface-OpenQuestion) | function | ×1 | ×2 | An open question: its title, full text and answer field, always shown, since it waits on the owner. | `src/frontend/features/pi/BrainstormCards.tsx:249-263` |
-| [`OverviewCardView`](#interface-OverviewCardView) | function | ×1 | ×1 | One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), an unstarted plan's… | `src/frontend/features/pi/BrainstormCards.tsx:401-444` |
-| [`ParkToggle`](#interface-ParkToggle) | function | ×1 | ×1 |  | `src/frontend/features/pi/BrainstormCards.tsx:333-337` |
+| [`OverviewCardView`](#interface-OverviewCardView) | function | ×1 | ×1 | One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), an unstarted plan's… | `src/frontend/features/pi/BrainstormCards.tsx:406-449` |
+| [`ParkToggle`](#interface-ParkToggle) | function | ×1 | ×1 | Park or Unpark: an idea has one of them always, a plan where the factory offers it. | `src/frontend/features/pi/BrainstormCards.tsx:334-341` |
 | [`ROW_CLASS`](#interface-ROW_CLASS) | constant | ×1 | ×4 |  | `src/frontend/features/pi/BrainstormCards.tsx:71` |
 | [`RecordEntry`](#interface-RecordEntry) | type | ×1 | ×5 | A record a card, document or line edits. | `src/frontend/features/pi/BrainstormCards.tsx:62` |
 | [`RecordRow`](#interface-RecordRow) | function | ×1 | ×10 | A record's row with its hover buttons (`extraButtons` first, then rename and delete); renaming replaces the row, delete… | `src/frontend/features/pi/BrainstormCards.tsx:106-131` |
 | [`RecordTexts`](#interface-RecordTexts) | function | ×1 | ×4 | A record's text fields, edited in place; a specification's carry their labels (Today, Requirements, Constraints). | `src/frontend/features/pi/BrainstormCards.tsx:148-154` |
-| [`RefusalNotice`](#interface-RefusalNotice) | function | ×1 | ×1 | The core's message for a card's last failed action, with a Dismiss. | `src/frontend/features/pi/BrainstormCards.tsx:358-365` |
+| [`RefusalNotice`](#interface-RefusalNotice) | function | ×1 | ×1 | The core's message for a card's last failed action, with a Dismiss. | `src/frontend/features/pi/BrainstormCards.tsx:363-370` |
 | [`SpecificationLineView`](#interface-SpecificationLineView) | function | ×1 | ×1 | A specification line: dot, title (opening the plan `planId`'s document on its tab), stage and repository. | `src/frontend/features/pi/BrainstormCards.tsx:278-291` |
 | [`SpecificationStage`](#interface-SpecificationStage) | function | ×1 | ×1 | A specification's stage: a button to the plan detail once the plan started, plain text before; nothing without a stage. | `src/frontend/features/pi/BrainstormCards.tsx:266-275` |
 | [`TaskLineView`](#interface-TaskLineView) | function | ×1 | ×2 | A task: its agents' rows; its dot and title while it has none. | `src/frontend/features/pi/BrainstormCards.tsx:301-309` |
@@ -114,7 +115,7 @@ An answer field: Enter sends the draft, Esc clears it, leaving keeps it; the dra
 
 <a id="interface-ApprovalControls"></a>
 
-**`ApprovalControls`** · `src/frontend/features/pi/BrainstormCards.tsx:340-355` · function · ×1 files · ×1 uses
+**`ApprovalControls`** · `src/frontend/features/pi/BrainstormCards.tsx:344-360` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ApprovalControls({ card, actions }: { card: PlanCard; actions: OverviewActions })
@@ -168,7 +169,7 @@ export const FAINT_CLASS
 
 <a id="interface-FastLaneCardView"></a>
 
-**`FastLaneCardView`** · `src/frontend/features/pi/BrainstormCards.tsx:448-465` · function · ×1 files · ×1 uses
+**`FastLaneCardView`** · `src/frontend/features/pi/BrainstormCards.tsx:453-470` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FastLaneCardView({ card }: { card: FastLaneCard })
@@ -199,7 +200,7 @@ An open question: its title, full text and answer field, always shown, since it 
 
 <a id="interface-OverviewCardView"></a>
 
-**`OverviewCardView`** · `src/frontend/features/pi/BrainstormCards.tsx:401-444` · function · ×1 files · ×1 uses
+**`OverviewCardView`** · `src/frontend/features/pi/BrainstormCards.tsx:406-449` · function · ×1 files · ×1 uses
 
 ```tsx
 export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
@@ -215,11 +216,13 @@ One idea or plan: its title row (the title opens its document; a plan's is its t
 
 <a id="interface-ParkToggle"></a>
 
-**`ParkToggle`** · `src/frontend/features/pi/BrainstormCards.tsx:333-337` · function · ×1 files · ×1 uses
+**`ParkToggle`** · `src/frontend/features/pi/BrainstormCards.tsx:334-341` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ParkToggle({ idea, actions }: { idea: BrainstormIdea; actions: OverviewActions })
+export function ParkToggle({ card, actions }: { card: OverviewCard; actions: OverviewActions })
 ```
+
+Park or Unpark: an idea has one of them always, a plan where the factory offers it.
 
 <a id="interface-ROW_CLASS"></a>
 
@@ -267,7 +270,7 @@ A record's text fields, edited in place; a specification's carry their labels (T
 
 <a id="interface-RefusalNotice"></a>
 
-**`RefusalNotice`** · `src/frontend/features/pi/BrainstormCards.tsx:358-365` · function · ×1 files · ×1 uses
+**`RefusalNotice`** · `src/frontend/features/pi/BrainstormCards.tsx:363-370` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RefusalNotice({ refusal, onDismiss }: { refusal: string; onDismiss: () => void })

@@ -34,7 +34,6 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/factory/useFactoryTasks.ts`](../features/factory/useFactoryTasks.ts.md)
-- [`src/frontend/features/mobile/factory/FactoryHome.tsx`](../features/mobile/factory/FactoryHome.tsx.md)
 - [`src/frontend/features/pi/FactoryRelease.tsx`](../features/pi/FactoryRelease.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](../features/pi/FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/useBrainstorm.ts`](../features/pi/useBrainstorm.ts.md)
@@ -45,11 +44,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFactoryRead`](#interface-useFactoryRead) | function | ×7 | ×9 | The answer of the factory's `action` with `params` (null reads nothing), kept current while the reader is visible: page… | `src/frontend/hooks/useFactoryRead.ts:26-43` |
+| [`useFactoryRead`](#interface-useFactoryRead) | function | ×6 | ×8 | The answer of the factory's `action` with `params` (null reads nothing), kept current while the reader is visible: page… | `src/frontend/hooks/useFactoryRead.ts:26-43` |
 
 <a id="interface-useFactoryRead"></a>
 
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:26-43` · function · ×7 files · ×9 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:26-43` · function · ×6 files · ×8 uses
 
 ```ts
 export function useFactoryRead<A extends FactoryReadAction>(

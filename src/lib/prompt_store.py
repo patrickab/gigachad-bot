@@ -6,6 +6,7 @@ includes from ``templates/prompts/_blocks/*.md``.
 
 from __future__ import annotations
 
+from contextlib import suppress
 from functools import cached_property
 import logging
 from pathlib import Path
@@ -15,7 +16,7 @@ from typing import TYPE_CHECKING
 import yaml
 
 import config
-from lib.data_store import DataStore, StorageNotFoundError, create_text, overwrite_text, read_text_or
+from lib.data_store import ABSENT, DataStore, StorageConflictError, StorageNotFoundError, create_text, overwrite_text, read_text_or
 from lib.storage_namespace import PROMPT
 
 if TYPE_CHECKING:
@@ -47,18 +48,18 @@ def seed_prompts(store: DataStore) -> None:
 
     An existing collection is authoritative, including deleted prompts. Defaults
     remain source assets; all subsequent editor writes go to persistent storage.
+    The files appear at once: `lib.settings_sync` takes one missing from the collection for a deleted one.
     """
     source = config.TEMPLATES / "prompts"
     if not source.is_dir() or store.exists(PROMPT):
         return
-    store.mkdir(PROMPT)
-    for path in source.rglob("*"):
-        relative = path.relative_to(source).as_posix()
-        key = f"{PROMPT}/{relative}"
-        if path.is_dir():
-            store.mkdir(key)
-        else:
-            store.write_bytes(key, path.read_bytes())
+    keys = {path: f"{PROMPT}/{path.relative_to(source).as_posix()}" for path in source.rglob("*")}
+    # Another host's prompts may have arrived since the check above: they stay, the exchange brings the rest
+    with suppress(StorageConflictError):
+        store.apply([(key, path.read_bytes(), ABSENT) for path, key in keys.items() if path.is_file()], [])
+    # The folders outlive their last prompt, so an emptied collection is not seeded again
+    for key in (PROMPT, *(key for path, key in keys.items() if path.is_dir())):
+        store.mkdir(key)
 
 
 class PromptNameConflict(Exception):

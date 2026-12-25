@@ -3,7 +3,12 @@
 // - The handoff and the brief's final message are the core's `lastMessage` (`useTaskLastMessage`), never a timeline entry: the
 //   coder's last entry may be the commit message it was asked for
 // - The shown state comes from `states.ts`: an unknown stored state shows as "Unknown state"
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
 // - `taskReview` reads the diff and sends its review comments as one message, only while the core accepts `tasks.message`
+=======
+// - The session is read only while its pane is shown (`useTaskSession`)
+// - Diff review comments go out as one message (`taskReview`), only while the core accepts `tasks.message`
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 "use client"
 
 import { useState } from "react"
@@ -68,17 +73,25 @@ export function TaskView({ repo, taskId, onBack }: {
   const task = useFactoryTask(taskId)
   useTabWorkingDirectory(task?.repo)
   const timeline = useTaskTimeline(taskId, taskRevision(task), task?.running ?? false)
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
+=======
+  const diff = useTaskDiff(taskId, timeline.entries.length, task !== undefined && task.state !== null)
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
   const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, taskRevision(task))
   const handoff = task?.running ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane>("session")
   const pane = chosen === "handoff" && !handoff ? "session" : chosen
   const panes = PANES.filter((one) => one.value !== "handoff" || handoff)
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
   const showsSession = pane === "session"
   const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false, showsSession)
   // A failed read is repeated only while the session shows: elsewhere its error would stay
   const sessionError = showsSession ? session.error : ""
   const showsDiff = pane === "changes" || pane === "handoff"
   const { diff, review } = useTaskReview(taskId, task, timeline.entries.length, showsDiff, refresh)
+=======
+  const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false, pane === "session")
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
   const [panelOpen, setPanelOpen] = useState(true)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const { run, pending, error: commandError } = useAsyncAction(async (command: FactoryTaskCommand) => {

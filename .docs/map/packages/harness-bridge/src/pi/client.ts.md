@@ -13,6 +13,7 @@ Consumes:
 Provides:
 - Method calls whose failures arrive as the service's own `EngineError`
 - Event streams that can be resumed from a cursor
+- A closed connection reopened by the next call or event subscription, so a consumer can keep one client across service restarts
 - Stopping the service of a state dir and waiting until its process is gone
 
 Invariants:
@@ -23,11 +24,12 @@ Invariants:
 - A start settles only once the spawned process serves, is gone or is still alive 15 s after its SIGTERM; settling earlier would let a start race loser take over the socket later
 - A spawned service that gave way while none can be reached is followed by another, until one serves or 15 s have passed since the first
 - An iteration its consumer left is done at once and drops the events that had already arrived; one that ends otherwise yields them first
+- On an open connection, events without a cursor subscribe at the call, not at the first read, so none between the two are missed
 - With `replaceOutdatedSources` a service counts as older when its source fingerprint is missing or differs from this process's own, whatever its version and methods, and only while the sources on disk are still this process's
 - A process whose own sources changed on disk replaces nothing with that option, but starts a service when none runs; this also rules out a replacement at every connect
 
 State:
-- One socket connection with its pending calls and open event iterations; one refresh attempt at a time shared by waiting calls
+- One socket connection with its pending calls and open event iterations; one refresh attempt at a time shared by waiting calls and subscriptions
 - This process's own source fingerprint per list of extra modules, for the life of the process
 
 Facts:
@@ -39,9 +41,10 @@ Facts:
 - Closing the connection from this side ends every open event iteration as done, a lost connection rejects them `unavailable`: a consumer sharing the connection cannot tell the first from a regular end
 - A busy service with only a lower protocol version, and no missing method, is called without any error or log line, also where a method changed shape
 - A service with a higher protocol version is accepted as long as it has every method this client serves
-- Method calls reconnect a closed connection, unless this client was closed; events use the current one and fail `unavailable`
-- Replacing a service ends open event iterations `unavailable`; the consumer resumes them from its cursor
-- Events without a cursor subscribe at the call, not at the first read; an unread subscription stays open on the service until ended or the connection closes
+- Method calls and event subscriptions reconnect a closed connection, unless this client was closed
+- A subscription on a closed connection is made once the service is reached: without a cursor, events before that are not delivered
+- Open event iterations are never moved to a new connection: a lost or replaced service ends them `unavailable`, and the consumer resumes from its cursor
+- An unread subscription stays open on the service until ended or the connection closes
 - Events wait in an unbounded queue until the consumer reads them
 - A frame that is no JSON closes the connection, with the same effect as losing it
 - A started service keeps the environment and Pi command of the client that started it
@@ -73,15 +76,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:101-160` |
-| [`RunningServiceOnly`](#interface-RunningServiceOnly) | type | ×1 | ×1 | For a client that only uses a service another client starts: how long it waits for one while none runs. | `packages/harness-bridge/src/pi/client.ts:66` |
-| [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with… | `packages/harness-bridge/src/pi/client.ts:73-87` |
-| [`stopService`](#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:242-253` |
-| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 | One connection to a running service. | `packages/harness-bridge/src/pi/client.ts:256-400` |
+| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:103-168` |
+| [`RunningServiceOnly`](#interface-RunningServiceOnly) | type | ×1 | ×1 | For a client that only uses a service another client starts: how long it waits for one while none runs. | `packages/harness-bridge/src/pi/client.ts:68` |
+| [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with… | `packages/harness-bridge/src/pi/client.ts:75-89` |
+| [`stopService`](#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:250-261` |
+| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 | One connection to a running service. | `packages/harness-bridge/src/pi/client.ts:284-428` |
 
 <a id="interface-ServiceClient"></a>
 
-**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:101-160` · class · ×2 files · ×4 uses
+**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:103-168` · class · ×2 files · ×4 uses
 
 ```ts
 export class ServiceClient
@@ -91,7 +94,7 @@ A client's connection to the service of its state dir, moved to a newer service 
 
 <a id="interface-RunningServiceOnly"></a>
 
-**`RunningServiceOnly`** · `packages/harness-bridge/src/pi/client.ts:66` · type · ×1 files · ×1 uses
+**`RunningServiceOnly`** · `packages/harness-bridge/src/pi/client.ts:68` · type · ×1 files · ×1 uses
 
 ```ts
 export type RunningServiceOnly
@@ -101,7 +104,7 @@ For a client that only uses a service another client starts: how long it waits f
 
 <a id="interface-connectService"></a>
 
-**`connectService`** · `packages/harness-bridge/src/pi/client.ts:73-87` · function · ×1 files · ×1 uses
+**`connectService`** · `packages/harness-bridge/src/pi/client.ts:75-89` · function · ×1 files · ×1 uses
 
 ```ts
 export async function connectService(
@@ -117,7 +120,7 @@ older, as long as the sources on disk are still this process's.
 
 <a id="interface-stopService"></a>
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:242-253` · function · ×1 files · ×1 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:250-261` · function · ×1 files · ×1 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>
@@ -128,7 +131,7 @@ A service that is already stopping is not waited for: its process may still use 
 
 <a id="interface-ServiceConnection"></a>
 
-**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:256-400` · class · ×0 files · ×0 uses
+**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:284-428` · class · ×0 files · ×0 uses
 
 ```ts
 export class ServiceConnection

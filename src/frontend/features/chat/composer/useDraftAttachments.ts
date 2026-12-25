@@ -93,10 +93,10 @@ export function useDraftAttachments(chatId: string, slug: string | null) {
     if (!extract) setAttachments((prev) => prev.map((a) => a.name === name ? { ...a, noExtract: true } : a))
   }, [])
 
-  const edit = async (name: string, content: string) => {
+  const edit = async (name: string, content: string, base?: string) => {
     const attachment = attachments.find((a) => a.name === name)
     if (!attachment) return
-    const saved = await saveAttachmentEdit(attachment, content)
+    const saved = await saveAttachmentEdit(attachment, content, base)
     replaceNamed(name, () => saved)
     return attachmentText(saved)
   }
@@ -127,6 +127,6 @@ export function useDraftAttachments(chatId: string, slug: string | null) {
     openPreview,
     closePreview: () => setPreviewName(null),
     /** Save an edit of the previewed attachment, undefined while none is open. */
-    editPreview: previewName == null ? undefined : (content: string) => edit(previewName, content),
+    editPreview: previewName == null ? undefined : (content: string, base?: string) => edit(previewName, content, base),
   }
 }

@@ -7,9 +7,10 @@
 - `python -m lib.machines hosts` prints the other hosts' addresses, for `redeploy.sh`, which tells them of a deploy
 - Role `host`: runs gigachad itself, may take tests (`ci`). Role `workhorse`: compute only, reached over SSH, without root
 - Nothing is installed on a machine: every probe and reservation is a bash script over the user's own `ssh`, so keys, jump
-  hosts and aliases come from `~/.ssh/config`. It needs Linux with `screen` and `flock`, for GPUs `nvidia-smi`
-- A reservation is a `screen` session on the machine, its name says what it holds (`gigachad-gpu-c2-g0-1a2b3c4d`: two
-  cores and GPU 0). The machine is thus the one place that knows them, whichever gigachad asked
+  hosts and aliases come from `~/.ssh/config`. It needs Linux with `tmux` or `screen`, and `flock`, for GPUs `nvidia-smi`
+- A reservation is a `tmux` session on the machine, without `tmux` a `screen` session. Its name says what it holds
+  (`gigachad-gpu-c2-g0-1a2b3c4d`: two cores and GPU 0). The machine is thus the one place that knows them, whichever
+  gigachad asked
 - On this machine it runs in a systemd scope of its own, so a restart of the backend leaves the job running, and gets none of
   the backend's settings and secrets (`_local_environment`)
 - It ends by itself: its shell exits after `IDLE_SECONDS` at the prompt, never while a job runs in the foreground
@@ -53,32 +54,55 @@ _BUSY_GPU_SHARE = 0.95
 _SSH = ("ssh", "-o", "BatchMode=yes", "-o", f"ConnectTimeout={_CONNECT_SECONDS}", "-o", "ControlMaster=no")
 _SESSION = re.compile(r"\.gigachad-(?:ci|cpu|gpu)-c(\d+)-g(\d+|x)-[0-9a-f]{8}\b")
 
-_PROBE = r"""
+# `scripts/machine-job.sh` finds the sessions the same way. The tmux server is gigachad's own: the user's sessions and
+# configuration stay out of it. Without `TMUX_TMPDIR`, which an agent's shell may set, everyone finds the same server.
+_SESSIONS = r"""
 export LC_ALL=C
+own_tmux() { env -u TMUX_TMPDIR tmux -L gigachad -f /dev/null "$@"; }
+# Sessions with variables of their own need tmux 3.2
+has_tmux() {
+  command -v tmux >/dev/null && tmux -V | awk '{
+    sub(/^[^0-9]*/, "", $2); split($2, v, ".")
+    exit !($2 == "" || v[1] + 0 > 3 || (v[1] + 0 == 3 && v[2] + 0 >= 2))
+  }'
+}
+sessions() {
+  if command -v tmux >/dev/null; then own_tmux ls -F '.#{session_name}' 2>/dev/null; fi
+  if command -v screen >/dev/null; then screen -ls | grep -F .gigachad-; fi
+}
+"""
+
+_PROBE = _SESSIONS + r"""
 echo "cores $(nproc)"
 echo "load $(cut -d' ' -f1 /proc/loadavg)"
 awk '/^MemTotal:/ {print "memory_total", $2} /^MemAvailable:/ {print "memory_free", $2}' /proc/meminfo
-for tool in screen flock; do command -v $tool >/dev/null || echo "missing $tool"; done
+has_tmux || command -v screen >/dev/null || echo "missing tmux 3.2"
+command -v flock >/dev/null || echo "missing flock"
 command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=index,memory.total,memory.free,utilization.gpu,name \
   --format=csv,noheader,nounits | sed 's/^/gpu /'
-command -v screen >/dev/null && screen -ls | grep -F .gigachad- | sed 's/^/session /'
+sessions | sed 's/^/session /'
 exit 0
 """
 
-# The lock's descriptor is closed for screen, which would otherwise hold the lock as long as the session lives.
-_RESERVE = r"""
-export LC_ALL=C
+# The lock's descriptor is closed for the session, which would otherwise hold the lock as long as it lives.
+# Its variables are set per session: the tmux server keeps those it was started with for every later one.
+_RESERVE = _SESSIONS + r"""
 exec 9>"/tmp/gigachad-reserve-$(id -u).lock" && flock -w 5 9 || exit 1
-held=$(screen -ls | grep -oE '\.gigachad-(ci|cpu|gpu)-c[0-9]+-g([0-9]+|x)-')
+held=$(sessions | grep -oE '\.gigachad-(ci|cpu|gpu)-c[0-9]+-g([0-9]+|x)-')
 cores=$(printf '%s\n' "$held" | sed -nE 's/.*-c([0-9]+)-.*/\1/p' | awk '{sum += $1} END {print sum + 0}')
 [ $((cores + CORES)) -le "$(nproc)" ] || exit 75
+set -- "TMOUT=$IDLE"
 if [ "$GPU" != x ]; then
   printf '%s\n' "$held" | grep -q -- "-g$GPU-" && exit 75
-  export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU
+  set -- "$@" CUDA_DEVICE_ORDER=PCI_BUS_ID "CUDA_VISIBLE_DEVICES=$GPU"
 fi
-TMOUT=$IDLE screen -dmS "$NAME" bash -l 9>&-
+if has_tmux; then
+  own_tmux new-session -d -s "$NAME" "${@/#/-e}" bash -l 9>&-
+else
+  env "$@" screen -dmS "$NAME" bash -l 9>&-
+fi
 sleep 0.3
-screen -ls | grep -qF ".$NAME" || { echo "screen did not start the session" >&2; exit 1; }
+sessions | grep -qF ".$NAME" || { echo "the session did not start" >&2; exit 1; }
 """
 
 
@@ -166,7 +190,7 @@ class HostChoice(BaseModel):
 
 
 class Runner(BaseModel):
-    """A reserved place on a machine: the `screen` session to run the job in."""
+    """A reserved place on a machine: the session to run the job in."""
 
     machine: str
     ssh: str | None
@@ -311,8 +335,30 @@ async def _gigachad_origin(client: httpx.AsyncClient, address: str | None) -> st
         return None
 
 
+async def other_host_addresses() -> list[str]:
+    """The tailnet addresses of the network's other hosts."""
+    return [
+        machine.address for machine in await known_machines()
+        if machine.role == "host" and machine.ssh is not None and machine.address is not None
+    ]
+
+
+async def tailnet_login() -> str | None:
+    """The login this machine belongs to on the tailnet, as Serve names it to the other hosts; None without a tailnet."""
+    output = await _tailnet_status()
+    if output is None or _parse_tailnet(output) is None:
+        return None
+    status = json.loads(output)
+    return status["User"][str(status["Self"]["UserID"])]["LoginName"]
+
+
 async def _tailnet() -> tuple[str, dict[str, str]] | None:
     """This machine's tailnet address, and the name by address of the user's other Linux machines; None without a tailnet."""
+    output = await _tailnet_status()
+    return None if output is None else _parse_tailnet(output)
+
+
+async def _tailnet_status() -> bytes | None:
     try:
         process = await asyncio.create_subprocess_exec(
             "tailscale", "status", "--json", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL
@@ -327,7 +373,7 @@ async def _tailnet() -> tuple[str, dict[str, str]] | None:
     finally:
         if process.returncode is None:
             process.kill()
-    return _parse_tailnet(stdout) if process.returncode == 0 else None
+    return stdout if process.returncode == 0 else None
 
 
 def _parse_tailnet(output: bytes) -> tuple[str, dict[str, str]] | None:
@@ -449,6 +495,5 @@ async def _run(
 if __name__ == "__main__":
     if sys.argv[1:] != ["hosts"]:
         sys.exit("usage: python -m lib.machines hosts")
-    for known in asyncio.run(known_machines()):
-        if known.role == "host" and known.ssh is not None and known.address is not None:
-            print(known.address)
+    for host_address in asyncio.run(other_host_addresses()):
+        print(host_address)

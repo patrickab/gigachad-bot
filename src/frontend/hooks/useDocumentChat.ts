@@ -2,9 +2,15 @@
 // Shared by the desktop workbench chat (`features/workbench`) and the phone's document chat (`features/mobile/workbench`).
 // - The item's binding keeps its session names, the ids it holds are thread ids (old Pi session ids are carried over by the backend)
 // - The lead's rules (its lines, when it is owed) live in `lib/workbenchLead`, shared with the phone's document chat
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
 // - Whether the thread holds a user message is read once per opened chat from its live transcript (`liveThread`), which the
 //   chat view shows too, so the transcript is downloaded once. A chat shows only after that answer: no prompt can be sent
 //   without it, and a later message never changes it
+=======
+// - Whether a thread holds a user message comes from its live thread (imported history included), held while `enabled`,
+//   and is kept from its first load: a command sent meanwhile leaves the lead owed. The composers stay disabled until
+//   that load, so no prompt goes out before it is known
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 "use client"
 
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react"
@@ -41,6 +47,7 @@ export interface DocumentChat {
   reset: (model: ModelRef | null) => void
 }
 
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
 /** A chat the backend opened for the file at `path`. */
 interface ArrivedChat {
   path: string
@@ -66,6 +73,26 @@ function useLiveThreadState(threadId: string | undefined): LiveThreadState | nul
   const store = threadId ? liveThread(threadId).store : null
   const read = () => store?.get() ?? null
   return useSyncExternalStore(store?.subscribe ?? subscribeToNothing, read, read)
+=======
+const subscribeToNothing = () => () => {}
+
+/** Whether the loaded transcript holds a user message, null while it is not loaded. */
+function hasLoadedUserMessage({ isLoaded, thread }: LiveThreadState): boolean | null {
+  return isLoaded ? thread.transcript.items.some((item) => item.kind === "user") : null
+}
+
+/** Whether the thread of `chat` held a user message when first loaded after `chat` opened, null until then. */
+function useHadUserMessage(chat: OpenedWorkbenchChat | null, isHeld: boolean): boolean | null {
+  const live = chat && isHeld ? liveThread(chat.thread.threadId) : null
+  useEffect(() => live?.attach(), [live])
+  const read = () => (live ? hasLoadedUserMessage(live.store.get()) : null)
+  const loaded = useSyncExternalStore(live?.store.subscribe ?? subscribeToNothing, read, read)
+  const [first, setFirst] = useState<{ chat: OpenedWorkbenchChat; hadUserMessage: boolean } | null>(null)
+  if (first && first.chat === chat) return first.hadUserMessage
+  // Set while rendering, so the answer is there in the same render that enables the composer
+  if (chat && loaded !== null) setFirst({ chat, hadUserMessage: loaded })
+  return loaded
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 }
 
 /**
@@ -123,7 +150,13 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
     return () => { cancelled = true }
   }, [enabled, path, requested, openedId])
 
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
   const owed = !!shown && !leadSent.has(shown.chat.thread.threadId) && isLeadOwed(shown.chat, shown.hasUserMessage)
+=======
+  const hadUserMessage = useHadUserMessage(current, enabled)
+  // Counts as owed while the transcript is unknown: a pending PDF must not be sent anything yet
+  const owed = !!current && !!shownId && !leadSent.has(shownId) && isLeadOwed(current, hadUserMessage === true)
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
   const pdfText = current?.pdfText ?? null
   const pending = owed && pdfText?.state === "pending"
 
@@ -136,7 +169,7 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
     }
   }, { intervalMs: PDF_TEXT_POLL_MS, active: enabled && pending && !incoming, runWhileHidden: true })
 
-  const shownLead = owed && current && !pending ? workbenchLead(lead(current.cwd), current) : undefined
+  const shownLead = owed && current && !pending && hadUserMessage !== null ? workbenchLead(lead(current.cwd), current) : undefined
 
   const onLeadSent = () => {
     if (!current || !shownId) return

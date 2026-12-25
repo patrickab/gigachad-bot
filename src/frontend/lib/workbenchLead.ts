@@ -1,8 +1,13 @@
 // The file lead of a workbench chat (contract workbench-chat): the lines that name a chat's file to its thread, when a
 // prompt owes them, and how they lead it. UI-free; the desktop workbench chat (`features/workbench`, `features/pi/ThreadView`)
 // and the phone's document chat (`features/mobile/workbench`) both build their first prompt from here.
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
 // - A lead is owed while the thread's transcript (an imported history included) holds no user message, or the file moved
 //   away from the thread (the opened chat's link), never by a message count; a moved thread is marked informed (`markWorkbenchChatInformed`) once the lead went out
+=======
+// - Whether a lead is owed comes from the thread's transcript (no user message yet) and the opened chat (the file moved
+//   away from the thread), never from a message count; a moved thread is marked informed (`markWorkbenchChatInformed`) once the lead went out
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 // - A Pi command (`/name`) never carries the lead: the command must stay first
 import type { OpenedWorkbenchChat, ThreadItem } from "@/lib/client"
 import type { SendMode } from "@/lib/domain/threads"

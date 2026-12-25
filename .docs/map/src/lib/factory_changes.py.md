@@ -17,6 +17,7 @@ Provides:
 
 Invariants:
 - The releases folder and symlinks leading outside the two roots must stay unwatched: they hold tens of thousands to millions of folders
+- The run-facts folder stays unwatched while no view reads it: the factory records measurements there, and each notice makes open views re-read
 - Runner locks must stay noticed: a runner that ends removes its lock, which tells its end; one killed outright leaves the lock file as it was, which causes no notice
 - A transcript notice that waits for its interval never delays the notice of another change
 - Folders are watched one by one, not recursively, because a recursive watch follows every symlink below it

@@ -72,7 +72,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`http_errors`](#interface-http_errors) | function | ×25 | ×121 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:28-36` |
+| [`http_errors`](#interface-http_errors) | function | ×25 | ×122 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:28-36` |
 | [`content_policy`](#interface-content_policy) | function | ×3 | ×5 | User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there. | `src/backend/http_plumbing.py:130-135` |
 | [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:99-101` |
 | [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event. | `src/backend/http_plumbing.py:77-85` |
@@ -86,7 +86,7 @@ Facts:
 
 <a id="interface-http_errors"></a>
 
-**`http_errors`** · `src/backend/http_plumbing.py:28-36` · function · ×25 files · ×121 uses
+**`http_errors`** · `src/backend/http_plumbing.py:28-36` · function · ×25 files · ×122 uses
 
 ```python
 def http_errors(*rules: Rule) -> Iterator[None]

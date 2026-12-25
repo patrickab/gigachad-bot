@@ -32,9 +32,11 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/ErrorBoundary.tsx`](../../components/ui/ErrorBoundary.tsx.md)
+- [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
 - [`src/frontend/features/pi/agentWindow.ts`](agentWindow.ts.md)
+- [`src/frontend/features/pi/factoryTab.ts`](factoryTab.ts.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](useThreadWork.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
@@ -48,12 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadFactory`](#interface-ThreadFactory) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadFactory.tsx:25-32` |
-| [`useThreadFactory`](#interface-useThreadFactory) | function | ×1 | ×1 | The Factory panel and top bar fields of thread `threadId`, whose folder is `repo`. | `src/frontend/features/pi/useThreadFactory.tsx:35-66` |
+| [`ThreadFactory`](#interface-ThreadFactory) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadFactory.tsx:31-38` |
+| [`useThreadFactory`](#interface-useThreadFactory) | function | ×1 | ×1 | The Factory panel and top bar fields of thread `threadId`, whose folder is `repo`. | `src/frontend/features/pi/useThreadFactory.tsx:41-75` |
 
 <a id="interface-ThreadFactory"></a>
 
-**`ThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:25-32` · interface · ×1 files · ×1 uses
+**`ThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:31-38` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ThreadFactory
@@ -61,7 +63,7 @@ export interface ThreadFactory
 
 <a id="interface-useThreadFactory"></a>
 
-**`useThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:35-66` · function · ×1 files · ×1 uses
+**`useThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:41-75` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadFactory(threadId: string, repo: string): ThreadFactory

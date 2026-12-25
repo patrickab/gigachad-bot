@@ -22,6 +22,11 @@ const GRAPHS: Record<string, Graph> = {
   "chain": { cards: closed(["a", "b", "c"]), connections: connections("a>b", "b>c") },
   "branch and join": { cards: closed(["a", "b", "c", "d"]), connections: connections("a>b", "a>c", "b>d", "c>d") },
   "link skipping a layer": { cards: closed(["a", "b", "c"]), connections: connections("a>b", "b>c", "a>c") },
+  "dense many-to-many with links that skip columns": {
+    cards: closed(numbered("t", 20)),
+    connections: connections(...numbered("t", 20).flatMap((id, index) =>
+      index < 4 ? [] : [`t${index % 4}>${id}`, `t${index - 3}>${id}`, `t${index - 1}>${id}`])),
+  },
   "target listed before its source": { cards: closed(["b", "a"]), connections: connections("a>b") },
   "open plan with an open wave": {
     cards: [
@@ -87,6 +92,30 @@ describe.each(Object.entries(GRAPHS))("%s", (_name, graph) => {
   it("answers the same for the same input", () => {
     expect(layout(structuredClone(graph))).toEqual(placed)
   })
+})
+
+it("aligns columns with even gaps, also across groups and unconnected siblings", () => {
+  const { cards, connections: links } = GRAPHS["dense many-to-many with links that skip columns"]
+  const placed = layout({ cards: [...cards, ...closed(["x", "y", "apart"])], connections: [...links, ...connections("x>y")] })
+  const lefts = [...new Set(placed.map((card) => card.position.x))].sort((a, b) => a - b)
+  const columnSteps = new Set(lefts.slice(1).map((left, index) => left - lefts[index]))
+  expect(columnSteps.size).toBe(1)
+})
+
+it("leaves even gaps between the cards of a column", () => {
+  const placed = layout(GRAPHS["many unconnected siblings"])
+  const column = placed.filter((card) => card.id.startsWith("free") && card.position.x === 0)
+  const gaps = new Set(column.slice(1).map((card, index) => card.position.y - bottom(column[index])))
+  expect(gaps.size).toBe(1)
+})
+
+it("widens the gap between columns for the lines that run in it", () => {
+  const gapAfter = (graph: Graph) => cardOf(layout(graph), "b0").position.x - right(cardOf(layout(graph), "a0"))
+  const pairs = (count: number): Graph => ({
+    cards: closed([...numbered("a", count), ...numbered("b", count)]),
+    connections: connections(...numbered("", count).flatMap((index) => [`a${index}>b${index}`, `a0>b${index}`])),
+  })
+  expect(gapAfter(pairs(12))).toBeGreaterThan(gapAfter(pairs(2)))
 })
 
 it("fills a compact block with unconnected siblings, apart from the connected ones", () => {

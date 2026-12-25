@@ -60,7 +60,7 @@ Facts:
 | [`projectsResource`](#interface-projectsResource) | constant | ×5 | ×8 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:74` |
 | [`modelsResource`](#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:31` |
 | [`rootTreeResource`](#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:94` |
-| [`architectureResource`](#interface-architectureResource) | constant | ×3 | ×7 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:103-106` |
+| [`architectureResource`](#interface-architectureResource) | constant | ×3 | ×8 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:103-106` |
 | [`notesResource`](#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:77` |
 | [`promptsResource`](#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:37` |
 | [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:197-260` |
@@ -124,7 +124,7 @@ The file mounts' tree, keyed by the worktree paths shown instead of their clones
 
 <a id="interface-architectureResource"></a>
 
-**`architectureResource`** · `src/frontend/lib/client/state/resources.ts:103-106` · constant · ×3 files · ×7 uses
+**`architectureResource`** · `src/frontend/lib/client/state/resources.ts:103-106` · constant · ×3 files · ×8 uses
 
 ```ts
 export const architectureResource

@@ -61,6 +61,8 @@
     the thread on every worker: while any socket is open, the process holds one Postgres LISTEN each
     (`ThreadSecrets.changes`, `ThreadUiParts.changes`, `ThreadToolStatus.changes` and `.notices`), like the one for
     `thread_changes` ready before the first socket handles a frame
+  - Postgres repeats nothing sent while a LISTEN was down: once it stands again, this process's sockets are closed
+    (1012), and the browser reconnects and reads again. A `tool_notice` sent meanwhile is lost: none is stored
 - `/{id}/ui-parts` lists the thread's UI-only parts (`lib.thread_ui_parts`); genai-host adds them through
   `backend.routes.tool_server`
 - `/{id}/tool-status` lists the tool-server status lines set now (`lib.thread_tool_status`); genai-host sets them
@@ -386,15 +388,21 @@ class _ThreadConnection:
         self.owners = owners
         self.imports = imports
         self.user_id = user_id
-        self.outbox: asyncio.Queue[Frame] = asyncio.Queue()
+        # None closes the socket.
+        self.outbox: asyncio.Queue[Frame | None] = asyncio.Queue()
         self.subscriptions: dict[str, asyncio.Task[None]] = {}
 
     def post(self, frame: Frame) -> None:
         self.outbox.put_nowait(frame)
 
+    def request_reconnect(self) -> None:
+        """Close the socket after the frames posted so far: the browser reconnects and reads again."""
+        self.outbox.put_nowait(None)
+
     async def write(self) -> None:
-        while True:
-            await self.websocket.send_json(await self.outbox.get())
+        while (frame := await self.outbox.get()) is not None:
+            await self.websocket.send_json(frame)
+        await self.websocket.close(code=status.WS_1012_SERVICE_RESTART)
 
     async def subscribe(self, thread_id: str, cursor: engine.Cursor | None) -> None:
         self.unsubscribe(thread_id)
@@ -517,9 +525,14 @@ class _ChangeRelay[Payload]:
             await task
 
     async def _relay_forever(self, has_tried: asyncio.Event) -> None:
+        has_missed_changes = False
         while True:
             try:
                 async with self._changes() as payloads:
+                    if has_missed_changes:
+                        # Only now: a page that read again before the LISTEN could miss a change again
+                        _reconnect_all_sockets()
+                        has_missed_changes = False
                     has_tried.set()
                     async for payload in payloads:
                         thread_id, frame = self._frame_of(payload)
@@ -530,6 +543,7 @@ class _ChangeRelay[Payload]:
             except Exception:
                 # Like `backend.sync`'s listener: a lost LISTEN is retried, sockets keep working meanwhile.
                 log.exception("Listening for %s failed; retrying", self._frame_type)
+            has_missed_changes = True
             has_tried.set()
             await asyncio.sleep(CHANGES_LISTEN_RETRY_SECONDS)
 
@@ -539,6 +553,12 @@ class _ChangeRelay[Payload]:
             for connection in connections:
                 if thread_id in connection.subscriptions:
                     connection.post(frame)
+
+
+def _reconnect_all_sockets() -> None:
+    for connections in _connections_by_user.values():
+        for connection in connections:
+            connection.request_reconnect()
 
 
 def _changed_frame(frame_type: str) -> Callable[[str], tuple[str, Frame]]:

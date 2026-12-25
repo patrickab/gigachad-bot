@@ -63,13 +63,13 @@ Facts:
 | [`useFactoryTasks`](#interface-useFactoryTasks) | function | ×6 | ×6 | Tasks of the repo at path `repo`, newest first (started here or from the CLI), and its waves. | `src/frontend/features/factory/useFactoryTasks.ts:40-54` |
 | [`useFactoryTask`](#interface-useFactoryTask) | function | ×3 | ×4 | The task `id` as the last read list has it, undefined until a view read one. | `src/frontend/features/factory/useFactoryTasks.ts:77-95` |
 | [`useTaskLastMessage`](#interface-useTaskLastMessage) | function | ×3 | ×3 | What the coder of task `id` said last, as the core's `tasks.get` answers it; null until read or while it has said… | `src/frontend/features/factory/useFactoryTasks.ts:130-148` |
+| [`useOlderTasks`](#interface-useOlderTasks) | function | ×2 | ×2 | The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the… | `src/frontend/features/factory/useFactoryTasks.ts:57-66` |
 | [`FactoryLaunch`](#interface-FactoryLaunch) | interface | ×1 | ×2 | A start the user sent whose task is not in the list yet: on its way, or refused with `error`. | `src/frontend/features/factory/useFactoryTasks.ts:151-156` |
 | [`dismissLaunch`](#interface-dismissLaunch) | function | ×1 | ×1 |  | `src/frontend/features/factory/useFactoryTasks.ts:212-214` |
 | [`launchTask`](#interface-launchTask) | function | ×1 | ×1 | Start a task without waiting for it: the start shows as a launch until the task is in its repo's list, or stays with… | `src/frontend/features/factory/useFactoryTasks.ts:196-201` |
 | [`retryLaunch`](#interface-retryLaunch) | function | ×1 | ×1 | Send the refused launch `id` of `repo` again. | `src/frontend/features/factory/useFactoryTasks.ts:204-210` |
 | [`startTask`](#interface-startTask) | function | ×1 | ×1 | Start a task and wait for the core to accept it; rejects with its refusal. The list holds the task afterwards, if it… | `src/frontend/features/factory/useFactoryTasks.ts:175-178` |
 | [`useFactoryLaunches`](#interface-useFactoryLaunches) | function | ×1 | ×1 | The launches of the repo at path `repo`, oldest first. | `src/frontend/features/factory/useFactoryTasks.ts:217-219` |
-| [`useOlderTasks`](#interface-useOlderTasks) | function | ×1 | ×1 | The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the… | `src/frontend/features/factory/useFactoryTasks.ts:57-66` |
 | [`useTaskRepo`](#interface-useTaskRepo) | function | ×1 | ×1 | The repo of task `id` as the core's `tasks.get` answers it, or the core's refusal; both null while asked. | `src/frontend/features/factory/useFactoryTasks.ts:108-121` |
 
 <a id="interface-useFactoryTasks"></a>
@@ -114,6 +114,16 @@ What the coder of task `id` said last, as the core's `tasks.get` answers it; nul
 - Read on mount and again whenever `revision` changes (the owner passes a value that moves with the task)
 - `id` is fixed per mount: key the owner by task
 - A failed read keeps the message and sets `error`, the next successful one clears it
+
+<a id="interface-useOlderTasks"></a>
+
+**`useOlderTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:57-66` · function · ×2 files · ×2 uses
+
+```ts
+export function useOlderTasks(repo: string, current: FactoryTask[], isWanted: boolean): { olderTasks: FactoryTask[]; isLoading: boolean; error: string | null; refresh: () => Promise<void> }
+```
+
+The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the first answer.
 
 <a id="interface-FactoryLaunch"></a>
 
@@ -173,16 +183,6 @@ export function useFactoryLaunches(repo: string): FactoryLaunch[]
 ```
 
 The launches of the repo at path `repo`, oldest first.
-
-<a id="interface-useOlderTasks"></a>
-
-**`useOlderTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:57-66` · function · ×1 files · ×1 uses
-
-```ts
-export function useOlderTasks(repo: string, current: FactoryTask[], isWanted: boolean): { olderTasks: FactoryTask[]; isLoading: boolean; error: string | null; refresh: () => Promise<void> }
-```
-
-The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the first answer.
 
 <a id="interface-useTaskRepo"></a>
 

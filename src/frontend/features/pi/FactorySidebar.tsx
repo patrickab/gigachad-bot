@@ -10,8 +10,8 @@
 // The brainstorm is the flat overview (contract brainstorm-overview): sections in model order, each a list of idea and plan
 // cards, and the repo's fast-lane tasks (./fastLaneCards, `useFastLaneTasks`) as cards of Building and Landed; a card or reference opens a document (BrainstormDocument.tsx) in place of the list (contract brainstorm-document),
 // with "Back to the list" above it.
-// The brainstorm and the fast-lane tasks are read only while the Plans tab shows in the open file panel; the last answers stay
-// in place meanwhile.
+// The brainstorm, the fast-lane tasks, the open asks and "Decided for you" are read only while the Plans tab shows in the open
+// file panel; the last answers stay in place meanwhile.
 // Consumes `useBrainstorm`, `brainstormOverview` and `brainstormDocument`; a plan detail opens its architect's agent window;
 // the cards open agents' windows themselves (contract agent-window).
 // - Section open state lives here, keyed by section key, so it survives brainstorm refreshes and a visit to a document
@@ -25,8 +25,13 @@
 // - The brainstorm saves and restores the panel's scroll position (`scrollerRef`) on its way to a document and back
 // - Above the groups the Decide section (./DecideInbox, model ./decideInbox) lists what needs the owner, each once; it shows
 //   while it has items, starts open, and holds which row is expanded so a card's link opens and scrolls to its row
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
 // - The inbox's structured asks (contract decision-asks-api) come from `useOpenAsks`, read only while the Plans tab shows;
 //   an answered one leaves at once. "Decided for you" is read only then too
+=======
+// - The inbox's structured asks (contract decision-asks-api) are read after each answer and, while the Plans tab, its app tab
+//   and the page show, at once and every `ASK_POLL_MS`; a failed read lists none and leaves the rest of the inbox as it is
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 // - At the Plans panel's end (not inside the brainstorm) "Decided for you" (./DecidedForYou) lists the decisions taken for the
 //   owner in the session `origin`, whether or not a brainstorm or inbox items exist: collapsed at first, hidden while it has
 //   neither entries nor a read error
@@ -50,9 +55,14 @@ import { PillTabs } from "@/components/ui/PillTabs"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
+import { useTabActive } from "@/contexts/TabContext"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
 import { useOpenAsks } from "@/hooks/useOpenAsks"
 import { FACTORY_VIEWS } from "@/lib/client"
+=======
+import { usePolling } from "@/hooks/usePolling"
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
@@ -64,6 +74,7 @@ import { BrainstormDocument } from "./BrainstormDocument"
 import { documentOf, OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
 import { FactoryDocs } from "./FactoryDocs"
 import { FactoryReleaseRow } from "./FactoryRelease"
+import { FACTORY_TAB_ID } from "./factoryTab"
 import { DecideInbox } from "./DecideInbox"
 import { DecidedForYouList, useDecidedForYou } from "./DecidedForYou"
 import { decisionItems, decisionsByNode, type DecisionItem } from "./decideInbox"
@@ -77,14 +88,17 @@ import { useFastLaneTasks } from "./useFastLaneTasks"
 import type { SessionFactory } from "./useSessionWaves"
 import { WaveAnalytics } from "./WaveAnalytics"
 
-/** The panel's pinned tab in the file panel. */
-const FACTORY_TAB_ID = "factory"
 /** First of the file panel's pinned tabs, before `/btw`. */
 const FACTORY_TAB_ORDER = 0
 /** localStorage key prefix of the open document, followed by the brainstorm store. */
 const DOCUMENT_STORAGE_PREFIX = "brainstorm-document:"
 /** localStorage key of the owner's open and closed Plans groups. */
 const PLAN_GROUPS_STORAGE_KEY = DEVICE_SETTINGS.factoryPlanGroups.key
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
+=======
+/** How often the open structured asks are read again while shown. */
+const ASK_POLL_MS = 10_000
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 const BUTTON_CLASS = "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"
 const SECTION_CLASS = "flex w-full min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
@@ -200,6 +214,7 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
   const tabIdPrefix = useId()
   const isPanelShown = usePanelTabShown(FACTORY_TAB_ID)
   const [openTab, setOpenTab] = useUserSetting("factory_panel_tab")
+  const isPlansShown = isPanelShown && openTab === "plans"
   const [planScope, setPlanScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
   const [planView, setPlanView] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanView)
   const ownIds = useMemo(() => (origin === null ? null : new Set([origin, ...otherOwnIds])), [origin, otherOwnIds])
@@ -296,6 +311,30 @@ function SectionToggle({ title, count, isOpen, onToggle, children }: {
 }
 
 const NO_IDS: readonly string[] = []
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
+=======
+const NO_ASKS: readonly Ask[] = []
+
+/** The backend's open structured asks, read every `ASK_POLL_MS` while shown; none after a failed read. */
+function useOpenAsks(isShown: boolean): { asks: readonly Ask[]; refresh: () => void } {
+  const [asks, setAsks] = useState<readonly Ask[]>(NO_ASKS)
+  const isMounted = useRef(true)
+  const refresh = useCallback(() => {
+    // Started inside a promise so even a synchronous failure counts as a failed read
+    Promise.resolve().then(() => listOpenAsks()).then(
+      (openAsks) => isMounted.current && setAsks(openAsks),
+      () => isMounted.current && setAsks(NO_ASKS),
+    )
+  }, [])
+  useEffect(() => {
+    isMounted.current = true
+    return () => { isMounted.current = false }
+  }, [])
+  const isTabActive = useTabActive()
+  usePolling(refresh, { intervalMs: ASK_POLL_MS, active: isShown && isTabActive })
+  return { asks, refresh }
+}
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 
 /** The "Decided for you" section below the Plans panel's content: hidden without entries or a read error, closed at first. */
 function DecidedForYouSection({ origin, isShown }: { origin: string | null; isShown: boolean }) {
@@ -359,7 +398,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
   shownOwnerIds?: ReadonlySet<string> | null
   /** `graph` falls back to the list while the answer has no `work`. */
   view?: PlanView
-  /** False while mounted but hidden: the brainstorm and the fast-lane tasks are then not read. */
+  /** False while mounted but hidden: the brainstorm, the fast-lane tasks and the open asks are then not read. */
   isShown?: boolean
 }) {
   const openAgentWindow = useAgentWindow()
@@ -385,7 +424,11 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
       readAtMs, shownTaskIds(allCards),
     ), [fastLaneTasks, readAtMs, allCards, shownOwnerIds],
   )
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
   const { asks, markAnswered } = useOpenAsks({ isShown })
+=======
+  const { asks, refresh: refreshAsks } = useOpenAsks(isShown)
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
   const decisions = useMemo(() => (shownOwnerIds === null ? decisionItems(allCards, asks) : decisionItems(
     allCards.filter((card) => isOwnedBy(card, shownOwnerIds)),
     asks.filter(({ asker }) => !asker.session || shownOwnerIds.has(asker.session)),

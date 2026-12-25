@@ -206,7 +206,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×97 | ×330 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](#interface-FactoryError) | class | ×97 | ×333 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](#interface-errorText) | function | ×72 | ×165 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×40 | ×184 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:116-118` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×33 | ×41 |  | `packages/agent-factory/src/base/util.ts:14` |
@@ -241,7 +241,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×97 files · ×330 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×97 files · ×333 uses
 
 ```ts
 export class FactoryError extends Error

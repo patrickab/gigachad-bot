@@ -7,9 +7,10 @@ Runs either as a full deploy from the app's deploy button or by itself after the
 
 Consumes:
 - deploy/lib.sh for addresses, the state folder, waiting helpers and the mapping from changed files to service areas
-- The main checkout's installed packages: production snapshots the C4 service's node_modules and overlays its Python environment
+- The main checkout's installed packages: production snapshots the frontend's node_modules and overlays its Python environment
 - The installed systemd user units of the backend, genai-host, preview gate and Pi engine
 - `agent-subvol` and `agent-venv` on PATH
+- `rg` on PATH for the Pi engine's thread search, which the deploy only checks for
 
 Provides:
 - A landing made live, called by factory.yaml's after_land hook
@@ -21,16 +22,18 @@ Invariants:
 - It re-runs itself in an environment of its own, which takes HOME, LANG, the two checkout paths, the SSH agent socket and, when set, XDG_STATE_HOME, PI_CODING_AGENT_DIR and MEMORY_STORE_ROOT from the calling shell and drops the rest
 - A PI_CODING_AGENT_DIR that is an agent session's private folder (<agent folder>/harness-bridge/launch/<id>/agent) becomes <agent folder> before anything uses it, else pi update would miss the user's packages
 - A deploy does not restart the Pi service itself, which holds running threads: the genai-host job restarts its keeper, which replaces an older service once that is idle
-- The Python, frontend and C4 lockfiles of the commit to deploy equal the main checkout's, else the run stops before anything is switched; bun.lock is not compared
+- The Python and frontend lockfiles of the commit to deploy equal the main checkout's, else the run stops before anything is switched; bun.lock and the C4 lockfile are not compared
 - A backend or preview gate that does not come up is reported and the run goes on, failing at its end: the next run compares from the new HEAD and would take the areas behind it as unchanged
-- Only a full deploy and the genai-host restart job store failures as pending: runs of the after_land hook, an upstream's included, show theirs in their own output, and storing them would fail the next landed run again
+- Only a full deploy, a catch-up and the genai-host restart job store failures as pending: runs of the after_land hook, an upstream's included, show theirs in their own output, and storing them would fail the next landed run again
 
 State:
 - Reports in the folder deploys of gigachad's state folder (XDG_STATE_HOME, default ~/.local/state)
 - Failures not yet told to anyone in deploy-failures.pending beside them
-- What is deployed is read from the production worktree's HEAD alone; no record says which areas were completed
+- What is deployed is read from the production worktree's HEAD; areas a run began and did not finish are listed in deploy-owed
 
 Facts:
+- A PATH without rg is a `failed pi engine` step on full, landed-master and catch-up runs, also when the unit is already running; the run goes on and the engine is still started, and the genai-host restart job does not check it
+- The C4 service's packages are not installed or copied here: run-backend.sh installs them at start when its npm inputs changed
 - Steps that still end the run after the production worktree moved, and so skip the areas behind them: the dependency steps, and a genai-host restart job that cannot be started
 - The start limit of the backend has to stay above what run-backend.sh may take: npm ci plus up to 30 s for each of three helper services
 - The start limit counts checks one second apart; a check against a port that is open but does not answer adds up to 2 s, so such a wait lasts longer than the limit says

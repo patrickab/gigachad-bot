@@ -5,7 +5,8 @@ Writes the opening lines that tell a document chat's agent which file it is abou
 A document's chat is an ordinary agent thread that does not know its file. The first prompt therefore starts with a lead: lines naming the file, project or canvas. The desktop workbench and the phone's document chat both build it here.
 
 Consumes:
-- The opened chat from the backend: whether it has a user message, which threads the file moved away from, and any PDF text or templates
+- The opened chat from the backend: which threads the file moved away from, and any PDF text or templates
+- Whether the thread holds a user message, which the caller reads from its transcript
 
 Provides:
 - The lead lines, and whether a thread is still owed them
@@ -112,7 +113,7 @@ Whether the file moved away from the shown thread since it was last told the fil
 **`isLeadOwed`** · `src/frontend/lib/workbenchLead.ts:46-48` · function · ×1 files · ×1 uses
 
 ```ts
-export function isLeadOwed(chat: OpenedWorkbenchChat): boolean
+export function isLeadOwed(chat: OpenedWorkbenchChat, hasUserMessage: boolean): boolean
 ```
 
 Whether the shown thread still has to be told its file: it holds no user message, or the file moved.

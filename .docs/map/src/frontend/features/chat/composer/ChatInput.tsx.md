@@ -6,10 +6,11 @@ Used by chat tabs, agent tabs and workbench chats, which switch features on and 
 
 Consumes:
 - A conversation key, under which unsent text and chips are kept
-- Optional suggestion source, picker, video storage and file filter from the owner
+- Optional suggestion source with a note line under its suggestions, picker, video storage and file filter from the owner
 
 Provides:
 - The user's message with its attachments, on send
+- A report to the owner of each edit the user types into the draft, not of text set from outside
 - A handle other features use to add files or stored attachments, change the text or focus the box
 
 Invariants:

@@ -26,6 +26,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/ui/ConnectionStatus.tsx`](ConnectionStatus.tsx.md)
+- [`src/frontend/components/ui/PanelToggleButton.tsx`](PanelToggleButton.tsx.md)
 - [`src/frontend/features/chat/composer/ChatInput.tsx`](../../features/chat/composer/ChatInput.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../../features/factory/FactoryBoard.tsx.md)
@@ -58,12 +59,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusDot`](#interface-StatusDot) | function | ×24 | ×30 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
+| [`StatusDot`](#interface-StatusDot) | function | ×25 | ×31 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
 | [`StatusTone`](#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
 
 <a id="interface-StatusDot"></a>
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:31-42` · function · ×24 files · ×30 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:31-42` · function · ×25 files · ×31 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false, large = false, icon: Icon, className }: {

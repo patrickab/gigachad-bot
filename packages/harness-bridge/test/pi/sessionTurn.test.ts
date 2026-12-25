@@ -4,8 +4,9 @@
 // without a run ending its turn, a Pi process exiting right after its last records, a turn whose Pi process is gone as
 // the service looks for outside entries still ending and freeing its session, a send made as soon as `turn.ended` is
 // seen (an extension makes the look for outside entries slow, so a session freed only after it fails), every event of a turn logged before
-// its awaitTurn resolves (the service's marks reads held through a named pipe make that order deterministic), and no
-// process left after the service stops.
+// its awaitTurn resolves (the service's marks reads held through a named pipe make that order deterministic), an entry
+// an idle Pi appends while the service looks at another not counting as outside, and no process left after the service
+// stops.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, open, readdir, readFile, rename, rm, writeFile, type FileHandle } from "node:fs/promises";
@@ -74,6 +75,38 @@ export default function slowEntries() {
     if (!isEntriesRequest) return receive(line);
     setTimeout(() => receive(line), ${ENTRIES_DELAY_MS});
   };
+}
+`;
+
+/** How long after its turn the extension below appends its entry: long enough for the look at turn end to be over. */
+const IDLE_APPEND_DELAY_MS = 200;
+/**
+ * A Pi extension that appends an entry once idle after its first turn and another while the look for that one waits
+ * for `get_entries`. Each of its processes adds its pid to `startsFile`.
+ */
+const appendDuringIdleLookExtension = (startsFile: string) => `
+import { appendFileSync } from "node:fs";
+
+export default function appendDuringIdleLook(pi) {
+  appendFileSync(${JSON.stringify(startsFile)}, process.pid + "\\n");
+  let isIdleLookAhead = false;
+  const receive = fakePiWire.receive;
+  fakePiWire.receive = (line) => {
+    if (isIdleLookAhead && line.includes('"type":"get_entries"')) {
+      isIdleLookAhead = false;
+      pi.appendEntry("appended-during-look", {});
+    }
+    receive(line);
+  };
+  let hasAppended = false;
+  pi.on("agent_settled", () => {
+    if (hasAppended) return;
+    hasAppended = true;
+    setTimeout(() => {
+      isIdleLookAhead = true;
+      pi.appendEntry("appended-idle", {});
+    }, ${IDLE_APPEND_DELAY_MS});
+  });
 }
 `;
 
@@ -246,6 +279,24 @@ test("a send made as soon as turn.ended is seen is accepted, however long the lo
   const nextTurn = await engine.send(slow.id, { message: [{ type: "text", text: fakePiPrompt("next", reply(FINAL_ANSWER)) }] });
 
   expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
+});
+
+test("an entry Pi appends while the idle look waits for its entries is not taken for another writer's", async () => {
+  const extension = join(root, "appendDuringIdleLook.mjs");
+  const startsFile = join(root, "appendDuringIdleLook.starts");
+  await writeFile(extension, appendDuringIdleLookExtension(startsFile));
+  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+  const appending = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
+
+  const turn = await engine.send(appending.id, { message: [{ type: "text", text: fakePiPrompt("first", reply(FINAL_ANSWER)) }] });
+  await engine.awaitTurn(turn);
+  const file = await sessionFileOf(appending.id);
+  while (!(await readFile(file, "utf8")).includes("appended-during-look")) await Bun.sleep(10);
+  const nextTurn = await engine.send(appending.id, { message: [{ type: "text", text: fakePiPrompt("next", reply(FINAL_ANSWER)) }] });
+  await engine.awaitTurn(nextTurn);
+
+  // A session behind its file is restarted for its next turn.
+  expect((await readFile(startsFile, "utf8")).trim().split("\n")).toHaveLength(1);
 });
 
 test("awaitTurn asked after turn.ended still answers only once the session is announced", async () => {

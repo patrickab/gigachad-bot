@@ -158,12 +158,11 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
 | [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:428-437` |
 | [`InlineConfirm`](ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×4 | ×5 | One-line yes/no question: Enter on the question answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:12-34` |
-| [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
+| [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:11-28` |
 | [`PickerGroup`](ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×4 | ×6 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`PopoverSelector`](ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:75-168` |
 | [`SelectionBubble`](ui/SelectionBubble.tsx.md#interface-SelectionBubble) | function | ×4 | ×4 | Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the… | `src/frontend/components/ui/SelectionBubble.tsx:6-28` |
 | [`SessionCard`](ui/SessionCard.tsx.md#interface-SessionCard) | function | ×4 | ×4 |  | `src/frontend/components/ui/SessionCard.tsx:24-48` |
-| [`TopBarPanelButton`](ui/PanelToggleButton.tsx.md#interface-TopBarPanelButton) | function | ×4 | ×4 | Opens a side panel from a pill of the top bar. | `src/frontend/components/ui/PanelToggleButton.tsx:31-37` |
 | [`useTopBarFit`](ui/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/TopBarFit.tsx:23-25` |
 | [`Field`](ui/Field.tsx.md#interface-Field) | function | ×3 | ×18 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×3 | ×6 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:95-170` |
@@ -229,6 +228,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`PreviewControls`](ui/CommandPicker.tsx.md#interface-PreviewControls) | function | ×1 | ×2 | The clickable part of a picker's preview, which lets the pointer through elsewhere: a press on it keeps the picker open… | `src/frontend/components/ui/CommandPicker.tsx:153-156` |
 | [`SIDEBAR_CARD_CLASS`](ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×1 | ×1 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:31` |
 | [`TREE_META_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 | The meta columns' text: small, monospace, tabular. | `src/frontend/components/ui/TreeGuides.tsx:27` |
+| [`TopBarPanelButton`](ui/PanelToggleButton.tsx.md#interface-TopBarPanelButton) | function | ×1 | ×1 | Shows one panel from a pill of a bar: `isShown` marks the panel in view, `isActive` puts a dot on one something works… | `src/frontend/components/ui/PanelToggleButton.tsx:33-40` |
 | [`TreeActionButton`](ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` |
 | [`TreeContinuingGuides`](ui/TreeGuides.tsx.md#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
@@ -511,7 +511,7 @@ export function InlineConfirm({ question, busy, onYes, onNo }: {
 
 One-line yes/no question: Enter on the question answers yes, Escape no, both answers are also buttons.
 
-**`PanelToggleButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:9-26` · function · ×4 files · ×7 uses
+**`PanelToggleButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:11-28` · function · ×4 files · ×7 uses
 
 ```tsx
 export function PanelToggleButton({ open, onClick, openLabel, closeLabel, side = "right" }: {
@@ -555,14 +555,6 @@ Speech bubble button whose tip touches the lower-left corner of a text selection
 ```tsx
 export function SessionCard({ density, title, mark, place, at, now, snippet }: SessionCardProps)
 ```
-
-**`TopBarPanelButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:31-37` · function · ×4 files · ×4 uses
-
-```tsx
-export function TopBarPanelButton({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void })
-```
-
-Opens a side panel from a pill of the top bar.
 
 **`useTopBarFit`** · `src/frontend/components/ui/TopBarFit.tsx:23-25` · function · ×4 files · ×4 uses
 
@@ -1201,6 +1193,14 @@ export const TREE_META_TEXT
 ```
 
 The meta columns' text: small, monospace, tabular.
+
+**`TopBarPanelButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:33-40` · function · ×1 files · ×1 uses
+
+```tsx
+export function TopBarPanelButton({ icon: Icon, label, isShown, isActive = false, onClick }: { icon: LucideIcon; label: string; isShown: boolean; isActive?: boolean; onClick: () => void })
+```
+
+Shows one panel from a pill of a bar: `isShown` marks the panel in view, `isActive` puts a dot on one something works in.
 
 **`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` · function · ×1 files · ×5 uses
 

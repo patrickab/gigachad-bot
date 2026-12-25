@@ -40,21 +40,20 @@ Facts:
 ## Imported by
 
 - [`src/frontend/lib/client/api/index.ts`](index.ts.md)
-- [`src/frontend/lib/client/api/workbench.ts`](workbench.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`sendToThread`](#interface-sendToThread) | function | ×6 | ×7 |  | `src/frontend/lib/client/api/threads.ts:123-125` |
-| [`fetchThreadItems`](#interface-fetchThreadItems) | function | ×5 | ×5 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:80-84` |
+| [`fetchThreadItems`](#interface-fetchThreadItems) | function | ×4 | ×4 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:80-84` |
 | [`archiveThread`](#interface-archiveThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:152-154` |
-| [`fetchThreadHistory`](#interface-fetchThreadHistory) | function | ×3 | ×3 | An imported thread's history before the import, read from its original file (contract imported-threads). | `src/frontend/lib/client/api/threads.ts:117-121` |
 | [`ThreadListFilter`](#interface-ThreadListFilter) | interface | ×2 | ×5 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
 | [`deleteThread`](#interface-deleteThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:156-158` |
 | [`fetchLegacySessionItems`](#interface-fetchLegacySessionItems) | function | ×2 | ×2 | The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). | `src/frontend/lib/client/api/threads.ts:110-114` |
 | [`fetchThreadBranches`](#interface-fetchThreadBranches) | function | ×2 | ×4 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:58-60` |
 | [`fetchThreadDefaults`](#interface-fetchThreadDefaults) | function | ×2 | ×3 | The harness, model and thinking a new coding thread in `cwd` starts on when created without a model. | `src/frontend/lib/client/api/threads.ts:53-55` |
+| [`fetchThreadHistory`](#interface-fetchThreadHistory) | function | ×2 | ×2 | An imported thread's history before the import, read from its original file (contract imported-threads). | `src/frontend/lib/client/api/threads.ts:117-121` |
 | [`interruptThread`](#interface-interruptThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:136-138` |
 | [`pinThread`](#interface-pinThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:144-146` |
 | [`reportWidgetError`](#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent, with the next message. | `src/frontend/lib/client/api/threads.ts:299-302` |
@@ -104,7 +103,7 @@ export function sendToThread(threadId: ThreadId, text: string, images: OutgoingI
 
 <a id="interface-fetchThreadItems"></a>
 
-**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:80-84` · function · ×5 files · ×5 uses
+**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:80-84` · function · ×4 files · ×4 uses
 
 ```ts
 export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal): Promise<TranscriptItem[]>
@@ -119,16 +118,6 @@ The whole persisted transcript, oldest first.
 ```ts
 export function archiveThread(threadId: ThreadId, archived: boolean): Promise<void>
 ```
-
-<a id="interface-fetchThreadHistory"></a>
-
-**`fetchThreadHistory`** · `src/frontend/lib/client/api/threads.ts:117-121` · function · ×3 files · ×3 uses
-
-```ts
-export async function fetchThreadHistory(threadId: ThreadId, signal?: AbortSignal): Promise<LegacySessionItems>
-```
-
-An imported thread's history before the import, read from its original file (contract imported-threads).
 
 <a id="interface-ThreadListFilter"></a>
 
@@ -175,6 +164,16 @@ export function fetchThreadDefaults(cwd: string, signal?: AbortSignal): Promise<
 ```
 
 The harness, model and thinking a new coding thread in `cwd` starts on when created without a model.
+
+<a id="interface-fetchThreadHistory"></a>
+
+**`fetchThreadHistory`** · `src/frontend/lib/client/api/threads.ts:117-121` · function · ×2 files · ×2 uses
+
+```ts
+export async function fetchThreadHistory(threadId: ThreadId, signal?: AbortSignal): Promise<LegacySessionItems>
+```
+
+An imported thread's history before the import, read from its original file (contract imported-threads).
 
 <a id="interface-interruptThread"></a>
 

@@ -1,12 +1,20 @@
 // Tests of the "Decided for you" list: one line per entry with and without an alternative, and an overrule posting the entry's
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
 // id, correction and decider, after which the re-read entry shows overruled with its delivery state. Hidden, nothing is read.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
+=======
+// id, correction and decider, after which the re-read entry shows overruled with its delivery state. Nothing is read while the
+// list, its app tab or the page is hidden.
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 
 const api = vi.hoisted(() => ({ listDecided: vi.fn(), overruleDecided: vi.fn() }))
 vi.mock("@/lib/client/api", () => ({ ...api, ApiError: class extends Error {} }))
 
+import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { DecidedForYouList, useDecidedForYou } from "../DecidedForYou"
 
 const DECIDER = { session: "s1", wave: "w1", task: null }
@@ -19,15 +27,35 @@ const WITHOUT_ALTERNATIVE: DecidedEntry = {
   decidedBy: "supervisor", decider: { session: "s1", wave: null, task: null }, overrule: null,
 }
 
-function Decided() {
-  const { entries, readError, refresh } = useDecidedForYou("s1")
+function Decided({ isShown = true }: { isShown?: boolean }) {
+  const { entries, readError, refresh } = useDecidedForYou("s1", isShown)
   return <DecidedForYouList entries={entries} readError={readError} onOverruled={refresh} />
 }
 
 const rowOf = (what: string) => screen.getByText(what).closest("li") as HTMLElement
 
+interface Visibility { isShown: boolean; isTabActive: boolean; isPageVisible: boolean }
+
+const SHOWN: Visibility = { isShown: true, isTabActive: true, isPageVisible: true }
+
+function DecidedInTab({ isShown, isTabActive }: Visibility) {
+  return (
+    <TabContext.Provider value={{ tab: { id: "tab-1" }, isActive: isTabActive } as TabContextValue}>
+      <Decided isShown={isShown} />
+    </TabContext.Provider>
+  )
+}
+
+const setPageVisible = (isPageVisible: boolean) => {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(isPageVisible ? "visible" : "hidden")
+  vi.spyOn(document, "hidden", "get").mockReturnValue(!isPageVisible)
+  document.dispatchEvent(new Event("visibilitychange"))
+}
+
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
   api.listDecided.mockReset()
   api.overruleDecided.mockReset()
 })
@@ -59,6 +87,29 @@ describe("DecidedForYou", () => {
     expect(rowOf("Store in PostgreSQL")).toHaveTextContent("orchestrator")
     expect(rowOf("Plan: split the task")).not.toHaveTextContent("instead of")
     expect(rowOf("Plan: split the task")).toHaveTextContent("supervisor")
+  })
+
+  it.each<[string, Partial<Visibility>]>([
+    ["the list is hidden", { isShown: false }],
+    ["another app tab is in front", { isTabActive: false }],
+    ["the page is hidden", { isPageVisible: false }],
+  ])("reads nothing while %s, and at once when shown again, keeping the entries", async (_name, hidden) => {
+    vi.useFakeTimers()
+    api.listDecided.mockResolvedValue([WITH_ALTERNATIVE])
+    const { rerender } = render(<DecidedInTab {...SHOWN} />)
+    const show = async (visibility: Visibility) => act(async () => {
+      setPageVisible(visibility.isPageVisible)
+      rerender(<DecidedInTab {...visibility} />)
+    })
+    await act(async () => {})
+
+    await show({ ...SHOWN, ...hidden })
+    await act(() => vi.advanceTimersByTimeAsync(120_000))
+    expect(api.listDecided).toHaveBeenCalledTimes(1)
+    expect(screen.getByText("Store in PostgreSQL")).toBeInTheDocument()
+
+    await show(SHOWN)
+    expect(api.listDecided).toHaveBeenCalledTimes(2)
   })
 
   it("shows a failed read's error", async () => {

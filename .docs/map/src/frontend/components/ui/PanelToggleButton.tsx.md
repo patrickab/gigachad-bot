@@ -9,27 +9,28 @@ Provides:
 
 - [`src/frontend/components/ui/`](../ui.md)
 
+## Imports
+
+- [`src/frontend/components/ui/StatusDot.tsx`](StatusDot.tsx.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+
 ## Imported by
 
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](../../features/factory/TaskView.tsx.md)
 - [`src/frontend/features/navigation/SidebarBody.tsx`](../../features/navigation/SidebarBody.tsx.md)
-- [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
-- [`src/frontend/features/pi/useThreadBrowser.tsx`](../../features/pi/useThreadBrowser.tsx.md)
-- [`src/frontend/features/pi/useThreadFindings.tsx`](../../features/pi/useThreadFindings.tsx.md)
-- [`src/frontend/features/pi/useThreadPreview.tsx`](../../features/pi/useThreadPreview.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PanelToggleButton`](#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
-| [`TopBarPanelButton`](#interface-TopBarPanelButton) | function | ×4 | ×4 | Opens a side panel from a pill of the top bar. | `src/frontend/components/ui/PanelToggleButton.tsx:31-37` |
+| [`PanelToggleButton`](#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:11-28` |
+| [`TopBarPanelButton`](#interface-TopBarPanelButton) | function | ×1 | ×1 | Shows one panel from a pill of a bar: `isShown` marks the panel in view, `isActive` puts a dot on one something works… | `src/frontend/components/ui/PanelToggleButton.tsx:33-40` |
 
 <a id="interface-PanelToggleButton"></a>
 
-**`PanelToggleButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:9-26` · function · ×4 files · ×7 uses
+**`PanelToggleButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:11-28` · function · ×4 files · ×7 uses
 
 ```tsx
 export function PanelToggleButton({ open, onClick, openLabel, closeLabel, side = "right" }: {
@@ -45,10 +46,10 @@ Icon button toggling the panel on `side`: its close icon while `open`, its open 
 
 <a id="interface-TopBarPanelButton"></a>
 
-**`TopBarPanelButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:31-37` · function · ×4 files · ×4 uses
+**`TopBarPanelButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:33-40` · function · ×1 files · ×1 uses
 
 ```tsx
-export function TopBarPanelButton({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void })
+export function TopBarPanelButton({ icon: Icon, label, isShown, isActive = false, onClick }: { icon: LucideIcon; label: string; isShown: boolean; isActive?: boolean; onClick: () => void })
 ```
 
-Opens a side panel from a pill of the top bar.
+Shows one panel from a pill of a bar: `isShown` marks the panel in view, `isActive` puts a dot on one something works in.

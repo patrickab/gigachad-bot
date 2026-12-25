@@ -1,5 +1,5 @@
-// A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share, the Factory button
-// (in the tab bar's `brainstorm` slot) that reveals the file panel's Factory tab, and the composer's repo label, which opens the
+// A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share,
+// and the composer's repo label, which opens the
 // repo's `.docs` wiki view (./RepoWiki) when it has one.
 // - Active agents: the count is `stats.subActive`, the factory's active agent rows (`header.activeAgents`) the view counted; with an agent
 //   window host (`useAgentWindow`) the count opens one `AgentLine` per row, each opening that agent's window
@@ -10,10 +10,9 @@
 // - Context readout: a breakdown (any harness with `contextUsage`) opens `ContextUsagePopover`; without one it is the total alone
 "use client"
 
-import { ArrowLeft, Check, Factory, LoaderCircle, Plus } from "lucide-react"
+import { ArrowLeft, Check, LoaderCircle, Plus } from "lucide-react"
 import { useState, type ComponentProps, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { TopBarPanelButton } from "@/components/ui/PanelToggleButton"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { compactTokens, contextTone } from "@/features/chat/ContextUsage"
 import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
@@ -293,8 +292,6 @@ export interface PiTopBarSlots {
   thinking: HTMLElement | null
   model: HTMLElement | null
   usage: HTMLElement | null
-  brainstorm: HTMLElement | null
-  panels: HTMLElement | null
 }
 
 /**
@@ -302,14 +299,12 @@ export interface PiTopBarSlots {
  *
  * They show the running session's or thread's (`header`), or before it runs `controls` and `harnessChoice`, what a new one starts on.
  */
-export function PiTopBar({ slots, header, controls, harnessChoice, modelProps, panelButtons }: {
+export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }: {
   slots: PiTopBarSlots
   header: PiTopBarHeader | null
   controls?: PiModelControls
   harnessChoice?: HarnessChoice
   modelProps: PiCatalogProps
-  /** Open the closed side panels: the agent's browser, the preview. */
-  panelButtons?: ReactNode
 }) {
   const shown = header?.controls ?? controls
   const shownHarnessChoice = header ? header.harnessChoice : harnessChoice
@@ -319,8 +314,6 @@ export function PiTopBar({ slots, header, controls, harnessChoice, modelProps, p
       {shown && <PiModelDropdown controls={shown} modelProps={modelProps} chatColumn={header?.column} harnessChoice={shownHarnessChoice} />}
     </>, slots.model)}
     {slots.usage && header && createPortal(<PiUsage stats={header.controls.stats} context={header.controls.context} harnessSessionId={header.controls.harnessSessionId} activeAgents={header.activeAgents} />, slots.usage)}
-    {slots.brainstorm && header?.onOpenFactory && createPortal(<TopBarPanelButton icon={Factory} label="Factory" onClick={header.onOpenFactory} />, slots.brainstorm)}
-    {slots.panels && panelButtons && createPortal(panelButtons, slots.panels)}
   </>
 }
 
@@ -348,12 +341,10 @@ export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusT
   )
 }
 
-/** What a Pi tab's top bar shows of a running session or thread: a panel's header plus the turn column and the Factory button. */
+/** What a Pi tab's top bar shows of a running session or thread: a panel's header plus the turn column. */
 export type PiTopBarHeader = PiPanelHeader & {
   /** The transcript's turn column, which the model dropdown's name makes way for like a chat's. */
   column?: HTMLElement | null
-  /** Opens the right panel on the Factory tab; absent where there is no factory panel. */
-  onOpenFactory?: () => void
 }
 /**
  * The header of a session or thread in a side panel (a workbench chat), one pill per control like a Pi tab's top bar: live dot, harness

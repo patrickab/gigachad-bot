@@ -272,7 +272,7 @@ const WORK_GRAPH: Spec<WorkGraph> = {
     nodes: {
       array: {
         fields: {
-          kind: "string", id: "string", title: "string", state: "string", why: { nullable: "string" },
+          kind: "string", id: "string", title: "string", state: "string", why: { nullable: "string" }, waitingFor: { optional: "string" },
           progress: { nullable: { fields: { done: "number", total: "number" } } }, parent: { nullable: "string" },
           after: WORK_LINKS, actions: STRINGS,
         },
@@ -309,7 +309,7 @@ const BRAINSTORM: Spec<Brainstorm> = {
               array: {
                 fields: itemFields({
                   plan_name: "string", approved: "string", architect: "string", factory_plans: STRINGS, priority: "number", ...FROM,
-                  after: STRINGS,
+                  after: STRINGS, parked: "string",
                 }),
               },
             },

@@ -16,11 +16,12 @@ Provides:
 - That one Pi service serves a state dir until its shutdown is complete, and the limits of that: Linux only, one network namespace, a hanging shutdown blocks the state dir
 - What a read-only session needs on the machine (bubblewrap, GNU `env`, unprivileged user namespaces) and what its read-only mount does not cover
 - When to use a side question (`btw`) instead of a message: only for output the agent need not remember
+- When `setAgent` closes an idle Pi process: only for a change beyond the copied agent dir files, which otherwise arrive with the next process start
 - The list of what the Pi engine cannot do or forgets when its service restarts
 - When a changed source replaces a running service (`replaceOutdatedSources`), why only one client per state dir may ask for it, and why that client has to be restarted after an update
+- What the Pi engine's step hook does: how long a held step waits, what ends it and how `stop` ends a turn
 
 Facts:
-- It contradicts itself on `setAgent`: the setup section says an idle process keeps its old setup until it ends, the Pi engine section says `setAgent` closes an idle process at once
 - Its claim that only the `tools` entry loads the MCP SDK is wrong: the Pi engine's structured output imports the SDK's JSON Schema validator at runtime
 - Its limits do not mention that an interrupt waits without a bound for a Pi process that does not answer
 - A project's place file counts only as committed on the default branch: uncommitted edits and other branches have no effect

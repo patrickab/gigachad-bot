@@ -28,6 +28,8 @@ Facts:
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/lib/model_provider_store.py`](../../lib/model_provider_store.py.md)
 - [`src/lib/neovim_session.py`](../../lib/neovim_session.py.md)
+- [`src/lib/postgres_pool.py`](../../lib/postgres_pool.py.md)
+- [`src/lib/settings_sync.py`](../../lib/settings_sync.py.md)
 - [`src/lib/user_settings.py`](../../lib/user_settings.py.md)
 
 ## Imported by
@@ -38,15 +40,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BackendConfig`](#interface-BackendConfig) | class | ×0 | ×0 | The stored model defaults and what this login may use. | `src/backend/routes/config.py:20-32` |
-| [`get_config`](#interface-get_config) | function | ×0 | ×0 |  | `src/backend/routes/config.py:37-45` |
-| [`get_settings`](#interface-get_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:49-50` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/config.py:17` |
-| [`update_settings`](#interface-update_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:54-55` |
+| [`BackendConfig`](#interface-BackendConfig) | class | ×0 | ×0 | The stored model defaults and what this login may use. | `src/backend/routes/config.py:23-35` |
+| [`get_config`](#interface-get_config) | function | ×0 | ×0 |  | `src/backend/routes/config.py:40-48` |
+| [`get_settings`](#interface-get_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:52-53` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/config.py:20` |
+| [`sync_settings`](#interface-sync_settings) | function | ×0 | ×0 | Take over what another host of the user has newer and answer what this one has newer. | `src/backend/routes/config.py:62-66` |
+| [`update_settings`](#interface-update_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:57-58` |
 
 <a id="interface-BackendConfig"></a>
 
-**`BackendConfig`** · `src/backend/routes/config.py:20-32` · class · ×0 files · ×0 uses
+**`BackendConfig`** · `src/backend/routes/config.py:23-35` · class · ×0 files · ×0 uses
 
 ```python
 class BackendConfig(BaseModel)
@@ -59,7 +62,7 @@ so the schema still lists the model defaults as required.
 
 <a id="interface-get_config"></a>
 
-**`get_config`** · `src/backend/routes/config.py:37-45` · function · ×0 files · ×0 uses
+**`get_config`** · `src/backend/routes/config.py:40-48` · function · ×0 files · ×0 uses
 
 ```python
 def get_config(
@@ -70,7 +73,7 @@ def get_config(
 
 <a id="interface-get_settings"></a>
 
-**`get_settings`** · `src/backend/routes/config.py:49-50` · function · ×0 files · ×0 uses
+**`get_settings`** · `src/backend/routes/config.py:52-53` · function · ×0 files · ×0 uses
 
 ```python
 def get_settings(store: UserSettingsStore = Depends(get_user_settings)) -> UserSettings
@@ -78,15 +81,27 @@ def get_settings(store: UserSettingsStore = Depends(get_user_settings)) -> UserS
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/config.py:17` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/config.py:20` · constant · ×0 files · ×0 uses
 
 ```python
 router
 ```
 
+<a id="interface-sync_settings"></a>
+
+**`sync_settings`** · `src/backend/routes/config.py:62-66` · function · ×0 files · ×0 uses
+
+```python
+def sync_settings(
+    changes: dict[str, SettingChange], identity: RequestIdentity = Depends(get_request_identity)
+) -> dict[str, SettingChange]
+```
+
+Take over what another host of the user has newer and answer what this one has newer.
+
 <a id="interface-update_settings"></a>
 
-**`update_settings`** · `src/backend/routes/config.py:54-55` · function · ×0 files · ×0 uses
+**`update_settings`** · `src/backend/routes/config.py:57-58` · function · ×0 files · ×0 uses
 
 ```python
 def update_settings(changes: UserSettings, store: UserSettingsStore = Depends(get_user_settings)) -> UserSettings

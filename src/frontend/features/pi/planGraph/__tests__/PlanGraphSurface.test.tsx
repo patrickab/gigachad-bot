@@ -76,6 +76,19 @@ it("keeps opened cards and the ended switch when new work brings changed states"
   expect(screen.getAllByText("Finished")).toHaveLength(3)
 })
 
+it("offers parked plans when nothing else is drawn, and shows one selected from outside", () => {
+  const work = { nodes: [node("plan", "current", "parked")] }
+  const { rerender } = render(surface(work))
+  expect(hasCard("current")).toBe(false)
+  press("Show 1 parked plan")
+  expect(hasCard("current")).toBe(true)
+  press("Hide 1 parked plan")
+
+  rerender(surface(work, "current"))
+
+  expect(hasCard("current")).toBe(true)
+})
+
 it("frames the next plan after hiding the ended plans emptied the surface", () => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800)
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600)
@@ -157,6 +170,34 @@ it("opens nothing for a selection in a plan that is not shown", () => {
 
   rerender(surface({ nodes }, "foreign-wave"))
   expect(["current", "first", "ended", "foreign", "foreign-wave"].filter(hasCard)).toEqual(["current"])
+})
+
+it("opens and closes the waves of one plan together, also a wave of a later answer", () => {
+  const wave = (id: string, plan: string) => [
+    node("wave", id, "running", { parent: plan }),
+    node("task", `${id}-task`, "running", { parent: id }),
+  ]
+  const nodes = [
+    node("plan", "current", "running"), node("plan", "other", "running"),
+    ...wave("first", "current"), ...wave("second", "current"), ...wave("foreign", "other"),
+  ]
+  const shownPlanIds = new Set(["current", "other"])
+  const plans = (work: WorkGraph) =>
+    <PlanGraphSurface work={work} shownPlanIds={shownPlanIds} factsById={new Map()} nowMs={0} selectedId={null} onSelect={ignoreSelection} />
+  const shownTasks = () => ["first-task", "second-task", "late-task", "foreign-task"].filter(hasCard)
+  const { rerender } = render(plans({ nodes }))
+  press("Open Title of current")
+  press("Open Title of other")
+
+  press("Open Title of first")
+  expect(shownTasks()).toEqual(["first-task", "second-task"])
+
+  rerender(plans({ nodes: [...nodes, ...wave("late", "current")] }))
+  expect(shownTasks()).toEqual(["first-task", "second-task", "late-task"])
+
+  press("Close Title of second")
+  expect(shownTasks()).toEqual([])
+  expect(["first", "second", "late", "foreign"].filter(hasCard)).toEqual(["first", "second", "late", "foreign"])
 })
 
 it("renders only the changed card again, for a new answer and for a card opened beside it", () => {

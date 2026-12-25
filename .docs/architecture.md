@@ -96,7 +96,7 @@ A new setting goes into exactly one registry:
 
 | Follows | Registry | Stored in |
 | --- | --- | --- |
-| The user, to every device | `lib/settings/userSettings.ts` (defaults), `lib/user_settings.py` (schema) | `users.settings`, only what the user changed; cached in `localStorage` for the first paint |
+| The user, to every device | `lib/settings/userSettings.ts` (defaults), `lib/user_settings.py` (schema) | `users.settings`, only what the user changed; cached in `localStorage` for the first paint; the owner's follow to the other hosts (`lib/settings_sync.py`) |
 | The device | `lib/settings/deviceSettings.ts` | `localStorage` only |
 
 ## Identity and access

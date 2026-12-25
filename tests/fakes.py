@@ -53,6 +53,11 @@ class MemoryDataStore:
         self._modified[key] = datetime.now(UTC)
         return Revision(hashlib.sha256(content).hexdigest())
 
+    def create_bytes(self, key: str, content: bytes) -> Revision:
+        if key in self._documents:
+            raise FileExistsError(key)
+        return self.write_bytes(key, content)
+
     def apply(
         self, writes: list[tuple[str, bytes, Revision | None]], deletes: list[str], *,
         meta: dict[str, dict[str, Any]] | None = None, expected_deletes: dict[str, Revision] | None = None,

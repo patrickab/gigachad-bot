@@ -164,15 +164,13 @@ class _Project:
         return list(self.files)
 
     def list_named_files(self, slug: str) -> list[tuple[str, str]]:
-        return [(f, Path(f).name) for f in self.files]
+        other_projects = tuple(f for f in self.files if f.startswith("project/") and not f.startswith(f"project/{slug}/"))
+        return [(f, Path(f).name) for f in self.files if f not in other_projects]
 
     def extraction_marks(self, slug: str) -> dict[str, str]:
         return {}
 
-    def unmark_extraction(self, slug: str, path: str) -> None:
-        """Nothing is ever marked here."""
-
-    def add_file(self, slug: str, path: str) -> list[str]:
+    def add_file(self, slug: str, path: str, extraction_of: str | None = None) -> list[str]:
         if path not in self.files:
             self.files.append(path)
         return self.files

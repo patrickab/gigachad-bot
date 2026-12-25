@@ -306,8 +306,9 @@ Deeper behavior from here on.
     task, review or workspace preview or a claimed app; `start` feeds the review preview, a failure is only reported
     - To see them: start a thread (role `coding`) in the folder the command prints, `<data dir>/plans/repositories/gigachad-bot`,
       which the composer's project picker lists; then Factory, Plans, Graph, Global
-    - The brainstorm and its plans' and waves' logs are a copy; waves, agents and costs are read live from the real factory.
-      A wave declared after the feeding is missing until the preview is fed again, which also drops changes to the copy
+    - The brainstorm and its plans' and waves' logs are a copy; tasks, running processes and agents are read live from the
+      real factory. A wave's own events after the feeding, and a wave declared since, are missing until the preview is fed
+      again, which also drops changes to the copy
     - Invariant: a fed preview never changes the real factory. `factory/preview_factory.py` stands in for its `factory` command and
       lets through only what the factory's catalogue marks `mutates: false`; approving a plan or changing links writes the
       copy and starts nothing. Everything else is refused, `grants.*` too: a supervisor thread does not start there
@@ -572,8 +573,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate
   runs, the merged commit range). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
-- **Factory panel in a Pi tab** (`features/pi/FactorySidebar.tsx`): the top bar's Factory button reveals the file panel's
-  Factory tab (opening a brainstorm first when the session has none), with three tabs: Plans (the brainstorm, below), Analytics
+- **Factory panel in a Pi tab** (`features/pi/FactorySidebar.tsx`): the Factory button in the file panel's
+  own bar reveals its Factory tab (opening a brainstorm first when the session has none), with three tabs: Plans (the brainstorm, below), Analytics
   (`WaveAnalytics.tsx`: `insights` over all waves or one of the session) and Docs (`FactoryDocs.tsx`: what an agent loads of the
   repository's map). It shows only under the agent window host (`agentWindow.ts`, provided by `WorkspaceSurface.tsx`); every agent
   click in it opens that agent's floating window (`features/factory/AgentWindow.tsx`) by handle, never the task view.
@@ -593,10 +594,11 @@ A task keeps the settings it started with; a wave resolves its settings once at 
     and the chain of records a plan came from
   - The accent dot only marks what needs the owner
   - The owner renames, edits texts in place, deletes (cards and question, decision, specification lines) and parks or
-    unparks an idea; every edit takes an optional Reason stored on the log line
+    unparks an idea, or a plan where its `work` node offers it (a parked plan stands under Parked and waits on nobody);
+    every edit takes an optional Reason stored on the log line
   - A Local/Global switch lists the session's own work (default) or every session's in the repo, also records without an
-    owner; the core refuses changes to another session's record, except parking, unparking
-    and deleting an idea, which stays with its session
+    owner; the core refuses changes to another session's record, except parking and unparking
+    an idea or plan, and deleting an idea, which stays with its session
   - A Tree/Graph switch (per device, Graph first) shows the plans in scope as this list or as a graph (`planGraph/`) that opens
     plans into waves and tasks; an answer without `work` (older release) has only the list
   - A selected card's details panel answers its open decisions, approves or links a plan and leads to its related cards and
@@ -771,8 +773,8 @@ thread-workspaces).
     while it starts and when the agent's browser opens it
   - An ended workspace's preview (processes, state directory, database) is dropped by the backend's periodic sweep
     (`src/lib/preview_cleanup.py`), also when nobody opens the thread; it drops nothing while the factory does not answer
-  - The same sweep drops the preview of a task that no longer exists, whoever removed it, and a review preview older
-    than 12 hours, which a killed runner left. An existing task's preview runs until it is stopped
+  - The same sweep drops the preview of a task that no longer exists, whoever removed it, and a task or review preview
+    older than 12 hours since its start, also one in use: a pane closed without Stop or a killed runner left it
 - **Needs a factory release with the `workspaces.*` actions**; an older one fails every affected thread start
   - The brief and the agreed commit message need one whose `workspaces.review` takes `brief` and that has
     `workspaces.commitMessage`: before it, a review with a brief does not start and a message cannot be stored

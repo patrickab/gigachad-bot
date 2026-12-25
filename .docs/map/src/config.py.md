@@ -53,6 +53,7 @@ Facts:
 - [`src/lib/prompt_store.py`](lib/prompt_store.py.md)
 - [`src/lib/references.py`](lib/references.py.md)
 - [`src/lib/research.py`](lib/research.py.md)
+- [`src/lib/settings_sync.py`](lib/settings_sync.py.md)
 - [`src/lib/thread_owners.py`](lib/thread_owners.py.md)
 - [`src/lib/thread_workspaces.py`](lib/thread_workspaces.py.md)
 - [`src/lib/usage_report.py`](lib/usage_report.py.md)
@@ -75,12 +76,12 @@ Facts:
 | [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:74-76` |
 | [`is_development`](#interface-is_development) | function | ×1 | ×1 | Whether this process runs as a local development checkout. | `src/config.py:43-45` |
 | [`is_preview`](#interface-is_preview) | function | ×1 | ×1 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:58-60` |
+| [`is_production`](#interface-is_production) | function | ×1 | ×1 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 | [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, written by genai-host; None when threads are not restricted. | `src/config.py:63-66` |
 | [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty. | `src/config.py:48-50` |
 | [`REMOTE_ROOT`](#interface-REMOTE_ROOT) | constant | ×0 | ×0 |  | `src/config.py:12` |
 | [`TEMPLATES`](#interface-TEMPLATES) | constant | ×0 | ×0 |  | `src/config.py:17` |
 | [`WORKBENCH`](#interface-WORKBENCH) | constant | ×0 | ×0 |  | `src/config.py:15` |
-| [`is_production`](#interface-is_production) | function | ×0 | ×0 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 
 <a id="interface-state_dir"></a>
 
@@ -206,6 +207,16 @@ def is_preview() -> bool
 
 Whether this backend runs in a preview, beside the instance that owns the real state.
 
+<a id="interface-is_production"></a>
+
+**`is_production`** · `src/config.py:38-40` · function · ×1 files · ×1 uses
+
+```python
+def is_production() -> bool
+```
+
+Whether this process runs as the production deployment.
+
 <a id="interface-own_threads_file"></a>
 
 **`own_threads_file`** · `src/config.py:63-66` · function · ×1 files · ×1 uses
@@ -249,13 +260,3 @@ TEMPLATES
 ```python
 WORKBENCH
 ```
-
-<a id="interface-is_production"></a>
-
-**`is_production`** · `src/config.py:38-40` · function · ×0 files · ×0 uses
-
-```python
-def is_production() -> bool
-```
-
-Whether this process runs as the production deployment.

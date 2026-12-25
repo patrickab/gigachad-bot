@@ -47,7 +47,7 @@ from lib.document_service import (
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
 from lib.references import References
-from lib.storage_namespace import GRAPH, NOTE, architecture_prefix, project_document
+from lib.storage_namespace import GRAPH, NOTE, architecture_prefix
 from lib.text_merge import TextMergeConflict, TextMergeError
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
@@ -232,7 +232,7 @@ def write_document(
     scope = DocumentScope(req.slug)
     with http_errors(*_DOCUMENT_ERRORS, (TextMergeConflict, 409, _CHANGED_MEANWHILE), (TextMergeError, 500, None)):
         if req.create:
-            key, stored = document_service.create(store, docs, scope, name, req.content), None
+            key, stored = document_service.create(store, docs, scope, name, req.content.encode()), None
         else:
             key, stored = document_service.write(store, docs, assets, scope, name, req.content, req.base)
     return WrittenDocument(**file_meta(key).model_dump(), content=None if req.base is None else stored)
@@ -247,19 +247,18 @@ def write_binary_document(
     assets: AssetStore = Depends(get_asset_store),
     publish: ExtractionPublisher = Depends(get_extraction_publisher),
 ) -> FileMeta:
-    """Write a binary file (e.g. PDF) to the project's documents/ directory.
+    """Store a new binary file (e.g. PDF) in the project's documents/ directory.
 
+    - A taken name answers 409 and nothing of the file is stored
     - PDFs are also synced into the shared library and queued for extraction, as on add-to-project,
       and their Markdown joins the project's files once done
     """
     with http_errors((FileNotFoundError, 404, "Project not found")):
         store.require(slug)
     name = _upload_name(file)
-    key = project_document(slug, name)
     content = file.file.read()
-    docs.write_bytes(key, content)
-    store.add_file(slug, key)
-    store.unmark_extraction(slug, key)
+    with http_errors(*_DOCUMENT_ERRORS):
+        key = document_service.create(store, docs, DocumentScope(slug), name, content)
     if kind_of(name) == "pdf":
         sync_pdf(assets, name, content, partial(publish, slug, key))
     return file_meta(key)

@@ -42,13 +42,14 @@ Facts:
 - [`src/lib/postgres_data_store.py`](postgres_data_store.py.md)
 - [`src/lib/project_rename.py`](project_rename.py.md)
 - [`src/lib/references.py`](references.py.md)
+- [`src/lib/settings_sync.py`](settings_sync.py.md)
 - [`src/lib/share_links.py`](share_links.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserScope`](#interface-UserScope) | class | ×11 | ×30 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:29-63` |
+| [`UserScope`](#interface-UserScope) | class | ×12 | ×31 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:29-63` |
 | [`like_prefix`](#interface-like_prefix) | function | ×2 | ×9 | LIKE pattern for descendants of *key* with wildcards escaped. Empty key matches everything. | `src/lib/changes.py:22-25` |
 | [`EVENT_KEYS`](#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/changes.py:19` |
 | [`head_cursor`](#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/changes.py:89-92` |
@@ -56,7 +57,7 @@ Facts:
 
 <a id="interface-UserScope"></a>
 
-**`UserScope`** · `src/lib/changes.py:29-63` · class · ×11 files · ×30 uses
+**`UserScope`** · `src/lib/changes.py:29-63` · class · ×12 files · ×31 uses
 
 ```python
 class UserScope

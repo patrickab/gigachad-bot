@@ -1,11 +1,11 @@
 // The open_elsewhere refusal of the Pi service (contract `pi-open-elsewhere`): the pure decision over tables of
 // process lists, then `SessionWriterLocks.withWriter` against a real stand-in Pi process outside this process tree, then
 // a service of its own on the fake Pi beside a stand-in terminal Pi: neither a run Pi started itself nor the start-up
-// entries of a Pi started for something else than a turn (listing the commands, a side question) block a later write;
-// and queued messages whose turn is refused leave a notice each.
+// entries of a Pi started for something else than a turn (listing the commands, a side question) block a later write,
+// nor does what an idle Pi appends by itself, which yet hides no outside write before it; and queued messages whose turn is refused leave a notice each.
 import { afterAll, describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -356,6 +356,23 @@ const SELF_START_EXTENSION = `export default function (pi) {
 /** Keeps the run going past the command's own answer, so its last write is the run's and not the command's. */
 const SLOW_REPLY = streamedText(["started ", "by the ", "extension"], { pauseMs: 100 });
 
+/** The test extension's command that appends a message without a run once the file its arguments name exists. */
+const QUIET_APPEND_COMMAND = "quiet-append";
+const QUIET_APPEND_EXTENSION = `import { existsSync } from "node:fs";
+export default function (pi) {
+  pi.registerCommand(${JSON.stringify(QUIET_APPEND_COMMAND)}, {
+    description: "Appends a message once a file exists",
+    handler: (flagFile) => {
+      const poll = setInterval(() => {
+        if (!existsSync(flagFile)) return;
+        clearInterval(poll);
+        pi.sendMessage({ customType: "open-elsewhere-test", content: "quiet", display: true }, { triggerTurn: false });
+      }, ${PROCESS_POLL_INTERVAL_MS});
+    },
+  });
+}
+`;
+
 /** Reads `events` to the end of the running turn; answers how it ended. */
 async function nextTurnEnd(events: AsyncIterator<EngineEvent>): Promise<EngineEvent> {
   while (true) {
@@ -403,7 +420,12 @@ async function startServiceWithSession(extensionCode?: string) {
       const terminalPid = await startOrphan([terminalPi, "-e", STAND_IN_CODE, "--session", id], workspace);
       await waitFor(async () => (await commandLineOf(terminalPid)).includes(id), "the session is open in the stand-in");
     };
-    return { engine, id, runUserTurn, startTerminalPi, openInTerminalPi, stop };
+    const sessionFile = async () => {
+      const sessionsDirectory = join(agentDir, "sessions");
+      const files = await readdir(sessionsDirectory, { recursive: true });
+      return join(sessionsDirectory, files.find((file) => file.endsWith(`_${id}.jsonl`))!);
+    };
+    return { engine, id, testDirectory, runUserTurn, startTerminalPi, openInTerminalPi, sessionFile, stop };
   } catch (error) {
     await stop();
     throw error;
@@ -428,6 +450,43 @@ test(
       }
 
       await runUserTurn("after the run");
+    } finally {
+      await stop();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test.each([
+  { name: "a message after it is accepted", isWrittenOutside: false },
+  { name: "an outside write before it still refuses a message", isWrittenOutside: true },
+])(
+  "with a terminal Pi in the same folder, an idle Pi appends without a run: $name",
+  async ({ isWrittenOutside }) => {
+    const service = await startServiceWithSession(QUIET_APPEND_EXTENSION);
+    const { engine, id, testDirectory, runUserTurn, startTerminalPi, sessionFile, stop } = service;
+    try {
+      await runUserTurn("before the append");
+      await startTerminalPi();
+      const flagFile = join(testDirectory, "append-now");
+      await engine.runCommand(id, { name: QUIET_APPEND_COMMAND, args: flagFile });
+      if (isWrittenOutside) {
+        const outsideEntry = { type: "custom", id: "0utside1", parentId: null, timestamp: new Date().toISOString() };
+        await appendFile(await sessionFile(), `${JSON.stringify({ ...outsideEntry, customType: "outside" })}\n`);
+      }
+
+      const events = engine.events({ session: id })[Symbol.asyncIterator]();
+      try {
+        const appended = events.next();
+        await writeFile(flagFile, "");
+        expect((await appended).value).toMatchObject({ type: "item.added" });
+      } finally {
+        await events.return?.();
+      }
+
+      const refusal = await refusalOf(runUserTurn("after the append"));
+      if (isWrittenOutside) expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
+      else expect(refusal).toBeNull();
     } finally {
       await stop();
     }

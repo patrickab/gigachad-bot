@@ -85,6 +85,10 @@ class DirectoryFiles:
     def __init__(self, root: Path) -> None:
         self._root = root.resolve()
 
+    def directory(self, prefix: str) -> Path:
+        """Absolute directory of the storage keys under *prefix*."""
+        return self._path(prefix) if prefix else self._root
+
     def _path(self, key: str) -> Path:
         path = (self._root / validate_key(key)).resolve()
         if not path.is_relative_to(self._root):
@@ -137,7 +141,7 @@ class DirectoryFiles:
         return [path for path in candidates if path.is_file() and not path.is_symlink()]
 
     def list(self, prefix: str = "", *, recursive: bool = False) -> list[Entry]:
-        base = self._path(prefix) if prefix else self._root
+        base = self.directory(prefix)
         entries: dict[str, Entry] = {}
         for path in self._files_under(base):
             relative = path.relative_to(base)
@@ -178,6 +182,11 @@ class ArchitectureStore:
             if is_linked and (root / WORKSPACE_ARCHITECTURE_DIR).is_dir():
                 return cls(DirectoryFiles(root), WORKSPACE_ARCHITECTURE_DIR)
         return cls(docs, architecture_prefix(slug))
+
+    @property
+    def folder(self) -> Path | None:
+        """Absolute directory the sources lie in on disk, None for a workspace in the database."""
+        return self._files.directory(self._root) if isinstance(self._files, DirectoryFiles) else None
 
     def key(self, relative: str) -> str:
         """Storage key of a workspace-relative path."""

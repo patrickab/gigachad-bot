@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/plan/plan-standing.ts`
 
-Decides where each plan stands: draft, waiting, ready, running, landed, cancelled or stuck, and why
+Decides where each plan stands: draft, parked, waiting, ready, running, landed, cancelled or stuck, and why
 
 The start of plans, the notes to sessions and the answers shown to people all need the same judgement of a plan, so it is made in this one place. It combines the plan's approval, its links to other plans, its waves, its landings and its architect's turns, over all repositories the plan touches.
 
@@ -23,6 +23,7 @@ Invariants:
 - A store that never landed and has no wave and no specification of the plan is not waited for, as in the landing; a plan none of whose stores landed never reads landed by this
 
 Facts:
+- An unapproved plan reads parked when its record says `parked: yes`, else draft; a plan waiting for a parked one names it as parked
 - A link is fulfilled once every store of the linked plan, leftover ones aside, recorded a landing, also when a later wave reopened that plan; the plan's own `done` needs no wave declared since
 - A store still to land whose repository folder is gone makes the plan stuck even while a wave is open or an architect works
 - Any other obstacle of a started plan is hidden while a wave is open, an architect's runner lives, or an asked-for architect has not begun its first turn; a failed turn or one whose runner died hides nothing
@@ -66,7 +67,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PlanStanding`](#interface-PlanStanding) | type | ×5 | ×6 | `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: its links to live plans. | `packages/agent-factory/src/plan/plan-standing.ts:39` |
-| [`planStandings`](#interface-planStandings) | function | ×4 | ×4 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:167-230` |
+| [`planStandings`](#interface-planStandings) | function | ×4 | ×4 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:167-231` |
 | [`planStoreWaves`](#interface-planStoreWaves) | function | ×4 | ×4 | The waves of every store the plan records of `look` name, whatever their age or stage, by store. | `packages/agent-factory/src/plan/plan-standing.ts:48-51` |
 | [`planStatusOf`](#interface-planStatusOf) | function | ×1 | ×1 | The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:83-93` |
 | [`standingLandingFailure`](#interface-standingLandingFailure) | function | ×1 | ×1 | The failed landing no later wave end made obsolete; undefined when there is none. | `packages/agent-factory/src/plan/plan-standing.ts:96-99` |
@@ -83,7 +84,7 @@ export type PlanStanding
 
 <a id="interface-planStandings"></a>
 
-**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:167-230` · function · ×4 files · ×4 uses
+**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:167-231` · function · ×4 files · ×4 uses
 
 ```ts
 export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook, wavesOfStore: WavesOfStore): Promise<Map<string, PlanStanding>>

@@ -6,7 +6,8 @@ directory. Binary frames carry terminal bytes both ways, text frames carry JSON 
 - client -> server: `open` first (`OpenMessage`), then `resize`, `saved` and `clipboard` (answers by `id`), `set_content`,
   `open_file`, `renamed`, `insert_lines`, `insert_frame`, `insert_image`, `background` and `message` (the `_Control` models
   below). A frame that fits none of them is ignored
-- server -> client: `save {id, path, content}` on `:w`, `clipboard_read {id, path}` when Neovim pastes from `+` or `*` (no
+- server -> client: `save {id, path, content, base}` on `:w` (`base`: the stored text `content` was made from),
+  `clipboard_read {id, path}` when Neovim pastes from `+` or `*` (no
   answer within 15 s, or a closed socket, shows "Clipboard did not answer" and pastes the last copy), `yank {content}`,
   `selection {path, start_line, end_line, text}` (visual-mode `<leader>a` with `ask_keymap`), `switched {path}` (Neovim
   itself showed another file's buffer, not after `open_file`), `open_failed {path, message}`, `leave` (normal-mode `<Esc>`,
@@ -251,8 +252,9 @@ class _BrowserSaves:
         finally:
             self._pending.pop(request_id, None)
 
-    async def save(self, path: str, text: str) -> str:
-        result = await self._ask({"type": "save", "path": path, "content": text}, _SAVE_TIMEOUT_SECONDS)
+    async def save(self, path: str, text: str, base: str) -> str:
+        frame = {"type": "save", "path": path, "content": text, "base": base}
+        result = await self._ask(frame, _SAVE_TIMEOUT_SECONDS)
         if result.get("error"):
             raise SaveFailed(str(result["error"]))
         return str(result.get("content", text))

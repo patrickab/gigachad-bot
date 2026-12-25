@@ -18,14 +18,15 @@ Setting up a new host from scratch: [deployment.md, "Bring up a new machine"](de
  browser / phone
       |  HTTPS over Tailscale: login and host access checked by each host
       v
-  host A  <--- "deploy catch-up", HTTPS --->  host B      each: own sessions, files, settings, factory
+  host A  <- catch-up, selections: HTTPS ->  host B      each: own sessions, files, factory
       |                                         |
       +------------- SSH, jobs only ------------+--->  workhorse (no gigachad on it)
 ```
 
 - **Host**: runs gigachad. May take tests (`ci`) beside `cpu` and `gpu` jobs.
 - **Workhorse**: compute only, reached over SSH. Nothing is installed on it and no root is needed.
-- Nothing is shared between hosts: sessions, files and settings stay on the machine they were made on. Switching the host opens the other machine's gigachad, it does not move a session.
+- The owner's selections (settings, model catalog and defaults, system prompts) are exchanged between the hosts by `src/lib/settings_sync.py`: the newest change wins.
+- Everything else stays on the machine it was made on: sessions, files, the list of machines, keys and logins. A synced model answers only where its login exists. Switching the host opens the other machine's gigachad, it does not move a session.
 - HTTPS and SSH are separate permissions: a host you can open may still refuse jobs, and the other way round.
 
 ### Finding machines
@@ -81,9 +82,9 @@ Setting up a new host from scratch: [deployment.md, "Bring up a new machine"](de
 
 - List: `~/.config/gigachad/machines.json` (`GIGACHAD_MACHINES_FILE` overrides), shared by development and production of one host; each host has its own.
 - Preference weighs the free machines against each other. One set to "Only when named" takes a job only when the agent names it.
-- A machine needs Linux, `screen` and `flock`, for GPU jobs `nvidia-smi`. The machine gigachad runs on needs `screen` too.
+- A machine needs Linux, `tmux` (3.2 or newer) or `screen`, and `flock`, for GPU jobs `nvidia-smi`. The same holds for the machine gigachad runs on.
 - SSH runs as the service user without a prompt: `ssh -o BatchMode=yes <address> true` must succeed from the backend's environment. A key with a passphrase needs an agent the service reaches (`SSH_AUTH_SOCK`), an unknown host key one login by hand first.
-- Reservations are the `screen` sessions named `gigachad-*` on the machine: `screen -ls` lists them, `screen -S <name> -X quit` frees one with its job. One without a job ends by itself after 15 minutes.
+- Reservations are sessions named `gigachad-*` on the machine, in a `tmux` server of gigachad's own: `tmux -L gigachad ls` lists them, `tmux -L gigachad kill-session -t <name>` frees one with its job. A machine without such a `tmux` holds them in `screen`: `screen -ls`, `screen -S <name> -X quit`. One without a job ends by itself after 15 minutes.
 - Jobs run through `scripts/machine-job.sh`, which the tools' answers name. A project keeps its data and environment in `~/gigachad-jobs/<project>/shared` on the machine, every job has its own `runs/<session>` beside it.
   - Run folders are never deleted: remove old ones by hand when a disk fills up.
 - A machine that ends a user's processes at logout (`KillUserProcesses=yes`) also ends the reservation.
@@ -101,5 +102,6 @@ Setting up a new host from scratch: [deployment.md, "Bring up a new machine"](de
 ## Code
 
 - `src/lib/machines.py`: finding, probing and reserving machines. `src/backend/routes/machines.py`: its API, host access only.
+- `src/lib/settings_sync.py`: the exchange of the owner's selections.
 - `src/backend/identity.py`: login and host access.
 - `src/frontend/features/settings/MachinesWindow.tsx`: the settings. `src/frontend/lib/hostHandoff.ts`: what goes along to another host.

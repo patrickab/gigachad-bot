@@ -37,7 +37,7 @@ export type ToolDeps = {
 /** What a job needs, as the backend's `lib/machines.py` reads it; `machine` names one instead of the best. */
 export type RunnerRequest = { task: "ci" | "cpu" | "gpu"; cores?: number; memory_gb?: number; vram_gb?: number; machine?: string };
 
-/** The reserved `screen` session on a machine; `ssh` is null for the machine gigachad runs on. */
+/** The reserved session on a machine; `ssh` is null for the machine gigachad runs on. */
 export type Runner = {
   machine: string;
   ssh: string | null;

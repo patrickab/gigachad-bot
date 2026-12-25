@@ -1,4 +1,5 @@
 // @vitest-environment node
+// Tests of connection routing (../edgeRouting.ts, ../edgeRoutingWorker.ts) with the real libavoid library.
 import { fileURLToPath } from "node:url"
 import { beforeAll, describe, expect, it } from "vitest"
 import { bendPoint, edgeAttachments, type Point, type RouteCard } from "@/lib/domain/edgeRouting"
@@ -35,6 +36,23 @@ describe("routeEdges", () => {
     const route = routeEdges(cards, [{ id: "e", source: "source", target: "target", bend: 0 }], style)!.get("e")!
     expect([route[0].x, route[route.length - 1].x]).toEqual([200, 600])
     expect(crosses(route, cards[1])).toBe(false)
+  })
+
+  it("crosses other lines in the rightward style instead of running back around the card it leaves", () => {
+    // A wave of the plan graph: 12 tasks that two tasks two columns on wait for, and a few the column between
+    const task = (id: string, column: number, row: number) => card(id, column * 304, row * 136, { width: 256, height: 112 })
+    const sources = Array.from({ length: 12 }, (_, row) => task(`source${row}`, 0, row))
+    const between = [task("between0", 1, 10), task("between1", 1, 11)]
+    const targets = [task("target0", 2, 10), task("target1", 2, 11)]
+    const links = [
+      ...sources.flatMap((source) => targets.map((target) => [source, target])),
+      [sources[2], between[0]], ...sources.slice(9).map((source) => [source, between[1]]),
+    ]
+    const edges = links.map(([source, target]) => ({ id: `${source.id} ${target.id}`, source: source.id, target: target.id, bend: 0 }))
+    const style = { sides: "rightward", clearance: 10, nudgeGap: 6 } as const
+    const routes = routeEdges([...sources, ...between, ...targets], edges, style)!
+    const leftmost = Math.min(...[...routes.values()].flatMap((route) => route.map((point) => point.x)))
+    expect(leftmost).toBe(256)
   })
 
   it("never runs two connections along the same stretch, even when they cross different frames", () => {

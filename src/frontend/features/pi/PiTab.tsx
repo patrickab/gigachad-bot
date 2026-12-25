@@ -3,7 +3,7 @@
 // - The tab's controls render into the tab bar's slots (`PiTopBar`): harness, thinking, model, context use; cost and cached share sit
 //   in the composer's row (`ThreadComposerUsage`), with the subagents' and factory agents' cost in brackets
 // - `ThreadTab` plugs the thread parts (contract thread-tab-parts) into `ThreadView`: shell, held follow-ups, turn actions, /btw,
-//   subagent roster, factory panel and header, findings panel and button, browser panel, workspace controls (they place themselves in the bar) and preview (its panel goes into the aside), context
+//   subagent roster, factory panel and header, findings, browser and preview panels (each with its button in the file panel's bar), workspace controls, context
 //   breakdown, search focus. Re-render trap: a streamed delta must re-render
 //   neither the top bar nor the composer, so hooks that read the transcript's items sit in `ThreadTabView` over a memoized
 //   `ThreadView`, or in their own component (roster, cost readout); `ThreadTab` itself reads no items
@@ -121,7 +121,7 @@ export function newThreadSessionKey(repo: string): string {
 const NO_STATUS_LINES = {}
 const NO_COMMANDS: PiCommand[] = []
 const NO_NOTICES: Notice[] = []
-const NO_SLOTS: PiTopBarSlots = { thinking: null, model: null, usage: null, brainstorm: null, panels: null }
+const NO_SLOTS: PiTopBarSlots = { thinking: null, model: null, usage: null }
 
 /**
  * What the subagents of `rows` cost, null while none reported a cost.
@@ -204,11 +204,11 @@ function ThreadUsageReadout({ threadId, factoryCost }: { threadId: string; facto
   return <ThreadComposerUsage threadId={threadId} subCost={subCost} />
 }
 
-/** A thread view's header with the factory's Factory button and active agents, which the top bar's readout counts. */
-function withFactoryHeader(header: ThreadHeaderProps, { activeAgents, onOpenFactory }: ThreadFactory["header"]): ThreadHeaderProps {
+/** A thread view's header with the factory's active agents, which the top bar's readout counts. */
+function withFactoryHeader(header: ThreadHeaderProps, { activeAgents }: ThreadFactory["header"]): ThreadHeaderProps {
   const activeCount = activeAgents?.length ?? 0
   const stats = activeCount > 0 ? { ...header.controls.stats, subActive: activeCount } : header.controls.stats
-  return { ...header, activeAgents, onOpenFactory, controls: { ...header.controls, stats } }
+  return { ...header, activeAgents, controls: { ...header.controls, stats } }
 }
 
 const MemoizedThreadView = memo(ThreadView)
@@ -253,7 +253,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
         cwd={cwd ?? repo}
         files={{ repo }}
         layout="tab"
-        renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} panelButtons={<>{findings.openButton}{browser.openButton}{preview.openButton}</>} />}
+        renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
         composerLeading={(header) => <span className="flex min-w-0 items-center"><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}</span>}
         composerTrailing={() => <ThreadUsageReadout threadId={threadId} factoryCost={factory.header.cost} />}
         firstSubmit={firstSubmit}
@@ -263,7 +263,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
         followUps={followUps}
         turnActions={turnActions}
         composerRoster={composerRoster}
-        aside={<>{factory.aside}{sideQuestion.panel}{browser.panel}{preview.panel}{workspace.panel}{findings.panel}</>}
+        aside={<>{factory.aside}{sideQuestion.panel}{browser}{preview}{workspace.panel}{findings}</>}
       />
     </ThreadWidgets>
   )

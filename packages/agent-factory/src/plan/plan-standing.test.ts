@@ -37,7 +37,7 @@ class World {
   }
 
   /** A plan record with one specification; `approved` unless said otherwise. */
-  async plan(planName: string, record: { approved?: "yes" | "no"; after?: string[] } = {}): Promise<string> {
+  async plan(planName: string, record: { approved?: "yes" | "no"; parked?: "yes"; after?: string[] } = {}): Promise<string> {
     await this.specification(planName);
     return (await this.brainstorm.logs.plan.add({ plan_name: planName, approved: "yes", ...record }, "user")).id;
   }
@@ -151,6 +151,7 @@ const link = (id: string, fulfilled: boolean, reason: string | null = null): Wor
 
 const CASES: Case[] = [
   { name: "not approved", state: "draft", arrange: (world) => world.plan("p", { approved: "no" }) },
+  { name: "set aside", state: "parked", arrange: (world) => world.plan("p", { approved: "no", parked: "yes" }) },
   { name: "approved without links", state: "ready", arrange: (world) => world.plan("p") },
   {
     name: "approved, its start refused by an open question",
@@ -445,6 +446,16 @@ const CASES: Case[] = [
     after: [link("plan-1", false)],
     async arrange(world) {
       await world.plan("dependency", { approved: "no" });
+      return world.plan("p", { after: ["plan-1"] });
+    },
+  },
+  {
+    name: "behind a parked plan",
+    state: "waiting",
+    why: ["plan-1", "is parked"],
+    after: [link("plan-1", false)],
+    async arrange(world) {
+      await world.plan("dependency", { approved: "no", parked: "yes" });
       return world.plan("p", { after: ["plan-1"] });
     },
   },

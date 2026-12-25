@@ -12,6 +12,7 @@ Consumes:
 
 Provides:
 - Every endpoint that succeeds answers the full model after the change, so a client needs no second read.
+- Every such answer, of reads and writes alike, names in `folder` the absolute directory of the sources on disk, which clients watch; null for a workspace in the database.
 - `created` lists per operation the element id, file path or view id it made, null when it made none.
 - A project without an architecture yet reads as an empty model, not as an error.
 - A source save that names its `base` merges in what the source got since; changes to the same lines answer 409 and write nothing.
@@ -51,20 +52,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewSourceFile`](#interface-NewSourceFile) | class | ×0 | ×0 |  | `src/backend/routes/architecture.py:55-57` |
-| [`OperationsRequest`](#interface-OperationsRequest) | class | ×0 | ×0 |  | `src/backend/routes/architecture.py:41-44` |
-| [`SourceFile`](#interface-SourceFile) | class | ×0 | ×0 | A hand edit of a source. `base` is the text it was made from; without it the source is overwritten unchecked. | `src/backend/routes/architecture.py:47-52` |
-| [`WorkspaceResponse`](#interface-WorkspaceResponse) | class | ×0 | ×0 |  | `src/backend/routes/architecture.py:35-38` |
-| [`apply_operations`](#interface-apply_operations) | function | ×0 | ×0 | Model, view and layout edits (``{"op": "layout", ...}``), applied all or nothing. New files come from ``createSystem``… | `src/backend/routes/architecture.py:82-93` |
-| [`create_source`](#interface-create_source) | function | ×0 | ×0 | Add a source file as written (empty by default); it must parse. | `src/backend/routes/architecture.py:113-127` |
-| [`delete_source`](#interface-delete_source) | function | ×0 | ×0 | Deletes every ``path`` together (a system with its modules). Connections and view entries naming their elements go with… | `src/backend/routes/architecture.py:131-148` |
-| [`read_workspace`](#interface-read_workspace) | function | ×0 | ×0 | The whole model; a project without an architecture yet has an empty one. | `src/backend/routes/architecture.py:65-78` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/architecture.py:30` |
-| [`write_source`](#interface-write_source) | function | ×0 | ×0 | Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show. Connections and view… | `src/backend/routes/architecture.py:97-109` |
+| [`NewSourceFile`](#interface-NewSourceFile) | class | ×0 | ×0 |  | `src/backend/routes/architecture.py:58-60` |
+| [`OperationsRequest`](#interface-OperationsRequest) | class | ×0 | ×0 |  | `src/backend/routes/architecture.py:44-47` |
+| [`SourceFile`](#interface-SourceFile) | class | ×0 | ×0 | A hand edit of a source. `base` is the text it was made from; without it the source is overwritten unchecked. | `src/backend/routes/architecture.py:50-55` |
+| [`WorkspaceResponse`](#interface-WorkspaceResponse) | class | ×0 | ×0 |  | `src/backend/routes/architecture.py:36-41` |
+| [`apply_operations`](#interface-apply_operations) | function | ×0 | ×0 | Model, view and layout edits (``{"op": "layout", ...}``), applied all or nothing. New files come from ``createSystem``… | `src/backend/routes/architecture.py:91-102` |
+| [`create_source`](#interface-create_source) | function | ×0 | ×0 | Add a source file as written (empty by default); it must parse. | `src/backend/routes/architecture.py:122-136` |
+| [`delete_source`](#interface-delete_source) | function | ×0 | ×0 | Deletes every ``path`` together (a system with its modules). Connections and view entries naming their elements go with… | `src/backend/routes/architecture.py:140-157` |
+| [`read_workspace`](#interface-read_workspace) | function | ×0 | ×0 | The whole model; a project without an architecture yet has an empty one. | `src/backend/routes/architecture.py:74-87` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/architecture.py:31` |
+| [`write_source`](#interface-write_source) | function | ×0 | ×0 | Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show. Connections and view… | `src/backend/routes/architecture.py:106-118` |
 
 <a id="interface-NewSourceFile"></a>
 
-**`NewSourceFile`** · `src/backend/routes/architecture.py:55-57` · class · ×0 files · ×0 uses
+**`NewSourceFile`** · `src/backend/routes/architecture.py:58-60` · class · ×0 files · ×0 uses
 
 ```python
 class NewSourceFile(BaseModel)
@@ -72,7 +73,7 @@ class NewSourceFile(BaseModel)
 
 <a id="interface-OperationsRequest"></a>
 
-**`OperationsRequest`** · `src/backend/routes/architecture.py:41-44` · class · ×0 files · ×0 uses
+**`OperationsRequest`** · `src/backend/routes/architecture.py:44-47` · class · ×0 files · ×0 uses
 
 ```python
 class OperationsRequest(BaseModel)
@@ -80,7 +81,7 @@ class OperationsRequest(BaseModel)
 
 <a id="interface-SourceFile"></a>
 
-**`SourceFile`** · `src/backend/routes/architecture.py:47-52` · class · ×0 files · ×0 uses
+**`SourceFile`** · `src/backend/routes/architecture.py:50-55` · class · ×0 files · ×0 uses
 
 ```python
 class SourceFile(BaseModel)
@@ -90,7 +91,7 @@ A hand edit of a source. `base` is the text it was made from; without it the sou
 
 <a id="interface-WorkspaceResponse"></a>
 
-**`WorkspaceResponse`** · `src/backend/routes/architecture.py:35-38` · class · ×0 files · ×0 uses
+**`WorkspaceResponse`** · `src/backend/routes/architecture.py:36-41` · class · ×0 files · ×0 uses
 
 ```python
 class WorkspaceResponse(BaseModel)
@@ -98,7 +99,7 @@ class WorkspaceResponse(BaseModel)
 
 <a id="interface-apply_operations"></a>
 
-**`apply_operations`** · `src/backend/routes/architecture.py:82-93` · function · ×0 files · ×0 uses
+**`apply_operations`** · `src/backend/routes/architecture.py:91-102` · function · ×0 files · ×0 uses
 
 ```python
 async def apply_operations(
@@ -116,7 +117,7 @@ element kinds), ``createModule`` (beside its system, extending it with one conta
 
 <a id="interface-create_source"></a>
 
-**`create_source`** · `src/backend/routes/architecture.py:113-127` · function · ×0 files · ×0 uses
+**`create_source`** · `src/backend/routes/architecture.py:122-136` · function · ×0 files · ×0 uses
 
 ```python
 async def create_source(
@@ -131,7 +132,7 @@ Add a source file as written (empty by default); it must parse.
 
 <a id="interface-delete_source"></a>
 
-**`delete_source`** · `src/backend/routes/architecture.py:131-148` · function · ×0 files · ×0 uses
+**`delete_source`** · `src/backend/routes/architecture.py:140-157` · function · ×0 files · ×0 uses
 
 ```python
 async def delete_source(
@@ -148,7 +149,7 @@ leaves an empty model.
 
 <a id="interface-read_workspace"></a>
 
-**`read_workspace`** · `src/backend/routes/architecture.py:65-78` · function · ×0 files · ×0 uses
+**`read_workspace`** · `src/backend/routes/architecture.py:74-87` · function · ×0 files · ×0 uses
 
 ```python
 async def read_workspace(
@@ -162,7 +163,7 @@ The whole model; a project without an architecture yet has an empty one.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/architecture.py:30` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/architecture.py:31` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -170,7 +171,7 @@ router
 
 <a id="interface-write_source"></a>
 
-**`write_source`** · `src/backend/routes/architecture.py:97-109` · function · ×0 files · ×0 uses
+**`write_source`** · `src/backend/routes/architecture.py:106-118` · function · ×0 files · ×0 uses
 
 ```python
 async def write_source(file: SourceFile, store: ArchitectureStore = Depends(get_architecture_store)) -> WorkspaceResponse

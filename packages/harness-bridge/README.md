@@ -449,6 +449,8 @@ if (place.version !== thread.placeVersion) {
 - When it takes effect:
   - Every start of the session's harness process after `setAgent` resolves loads the new definition
   - A process running at the call (an idle one not yet closed too) keeps its setup, MCP tokens included, until it ends: never interrupted or restarted
+  - The Pi engine closes an idle process only when the new definition differs from the previous one in more than `extras.agentDirFiles`
+    - So changed copied files reach the session with its next process start and never cause one; a change of prompt, tools, skills, extensions or servers closes the idle process at once
   - `contextBreakdown` and `fork`'s copy read the new definition at once
   - Context files are read at the call, as at `createSession`
 - An equal definition changes nothing observable: no event, no restart, the harness's prompt unchanged
@@ -565,7 +567,7 @@ const engine = await connectPi({
 | `agentDir` | `piAgentDir()` | Pi's agent dir; the session files below `<agentDir>/sessions` are the engine's sessions |
 | `stateDir` | `<agentDir>/harness-bridge` | The service's own state: event log, session setups, catalogue index, running turns, `service.log`. Never inside `<agentDir>/sessions` |
 | `piCommand` | `["pi"]` | The argv that runs Pi, without Pi's own arguments |
-| `runningServiceOnly` | none: start and replace | `{ waitMs }`: this client never starts or replaces the service, neither now nor at a reconnect. While none runs, connecting and calls wait up to `waitMs` for one another process starts |
+| `runningServiceOnly` | none: start and replace | `{ waitMs }`: this client never starts or replaces the service, neither now nor at a reconnect. While none runs, connecting, calls and event subscriptions wait up to `waitMs` for one another process starts |
 | `replaceOutdatedSources` | `false` | Replaces an idle service started from other sources than this process, as long as this process's sources are still those on disk (see "Replacement" below). Set it in one client per state dir only: clients of different checkouts would replace each other's service in turns. Connect with it right at the process's start, when its own sources are recorded. Without effect beside `runningServiceOnly` |
 
 - Rejects `invalid_input` for an agent dir that is no directory, a state dir inside `<agentDir>/sessions`, an empty `piCommand`, or a running service of that state dir that serves another agent dir
@@ -587,7 +589,7 @@ const engine = await connectPi({
   - A client with the option compares it, instead of version and methods, with the fingerprint of its own process; a differing or missing one counts as older
   - A client whose own sources changed on disk replaces nothing and uses the running service on: during an update the tree may be incomplete or lack packages. So restart that client once the update is complete, packages included; it still starts a service when none runs
   - It compares when it connects, so a busy service is replaced by a later connect, once idle
-- Pi processes: one per session while it works; an idle one is closed 30 minutes after it started or its last turn ended (Pi's cache warming window: Pi warms an idle session's prompt cache only in its living process), and at once by `setAgent`. The next turn starts a new one from the session file, with the session's current setup, extensions, settings and context files
+- Pi processes: one per session while it works; an idle one is closed 30 minutes after it started or its last turn ended (Pi's cache warming window: Pi warms an idle session's prompt cache only in its living process), and at once by a `setAgent` that changes more than the copied files (`extras.agentDirFiles`). The next turn starts a new one from the session file, with the session's current setup, extensions, settings and context files
 
 **Durability**
 - Restarting a consumer never ends a running turn; `events(scope, from)` with an earlier cursor continues with the next event, without gap or duplicate

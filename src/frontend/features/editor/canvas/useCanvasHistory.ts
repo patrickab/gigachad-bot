@@ -51,6 +51,11 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
     setRedoStack([])
   }, [])
 
+  // For writes that continue a gesture which a paste or an undo may have ended meanwhile, like typing.
+  const snapshotUnlessOpen = useCallback(() => {
+    if (!gestureRef.current) snapshot()
+  }, [snapshot])
+
   // Writing through this keeps `liveRef` in step within the same tick: two mutations can
   // land back to back before React re-renders (a cross-canvas stroke drop removes here
   // and adds there), and the second must not read the pre-first document.
@@ -120,5 +125,5 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
   const undo = useCallback(() => travel("undo"), [travel])
   const redo = useCallback(() => travel("redo"), [travel])
 
-  return { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotOnce, endGesture, undo, redo, canUndo: undoStack.length > 0, canRedo: redoStack.length > 0 }
+  return { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotUnlessOpen, snapshotOnce, endGesture, undo, redo, canUndo: undoStack.length > 0, canRedo: redoStack.length > 0 }
 }

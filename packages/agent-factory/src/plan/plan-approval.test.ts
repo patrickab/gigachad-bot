@@ -163,6 +163,16 @@ test("renaming an approved plan that waits moves its specifications with it; a s
   expect(await specificationNames()).toEqual(["first", "later", "later"]);
 }, 30_000);
 
+test("another session parks a plan, and changes nothing else of it", async () => {
+  const { brainstorm } = await plannedRepo("cleared");
+  const { id, seq } = await brainstorm.logs.plan.add({ plan_name: "p", approved: "no" }, "user");
+  const owned = await brainstorm.logs.plan.edit(id, { sessions: ["other-session"] }, "user", seq);
+  const edit = (data: Record<string, unknown>) => performUserCall(brainstorm, "plan", { op: "edit", id, based_on_seq: owned.seq, data }, USER_CONTEXT);
+
+  await expect(edit({ parked: "yes", priority: 1 })).rejects.toMatchObject({ code: "refused" });
+  expect(await edit({ parked: "yes" })).toMatchObject({ item: { parked: "yes", sessions: ["other-session"] } });
+});
+
 test("a running or stuck plan is not deleted; a landed, a cancelled and a never started one is", async () => {
   const { repo, brainstorm } = await plannedRepo("deleted");
   const purge = (id: string) => performUserCall(brainstorm, "plan", { op: "purge", id }, USER_CONTEXT);

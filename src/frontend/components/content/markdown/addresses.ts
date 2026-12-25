@@ -1,7 +1,8 @@
 // Which link and image addresses of a text without a folder of its own may leave it: the last step after Streamdown's sanitizer.
 // - The sanitizer has already dropped dangerous schemes, so a scheme that is left is safe for a link
 // - Document-relative addresses would resolve against the app's own page, `//host` leaves for another site: both show as blocked
-// - An empty `<a id>` or `<a name>` is a jump target (anchors.ts), not a link. One with text may be a link the sanitizer took the address from: blocked
+// - An `<a id>` or `<a name>` without `href` is a jump target (anchors.ts), not a link, whatever it holds: no address is left to block,
+//   also where the sanitizer dropped a dangerous one
 // - Only what is listed as safe passes: an address nobody thought of is blocked
 // - Replaces Streamdown's rehype-harden, which copies the whole tree on every parse and lets document-relative addresses through
 
@@ -36,9 +37,9 @@ function isSafeImageSet(srcSet: unknown): boolean {
 }
 
 /** Whether `node`, an `a` element, only marks a place to jump to. */
-function isJumpTarget({ properties = {}, children = [] }: HastNode): boolean {
+function isJumpTarget({ properties = {} }: HastNode): boolean {
   const isNamed = properties.id !== undefined || properties.name !== undefined
-  return isNamed && properties.href === undefined && children.length === 0
+  return isNamed && properties.href === undefined
 }
 
 function blocked(properties: HastNode["properties"], children: HastNode[]): HastNode {

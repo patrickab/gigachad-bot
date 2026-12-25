@@ -2,8 +2,9 @@
 // - Routing runs in web workers (edgeRoutingWorker.ts, the only module that
 //   imports libavoid), since a dense diagram takes seconds. Without a worker or
 //   the library every request answers null and connections stay unrouted
-// - Geometry: attach slots on card sides, elbows, bends, rounded paths, and a
-//   route stretched after its cards until the next one arrives
+// - Geometry: attach slots on card sides, elbows, bends, rounded paths, and what
+//   is drawn until a route arrives: a route stretched after its cards, or for a
+//   left-to-right diagram one stepped around the cards
 import { appPath } from "@/lib/paths"
 import { centre, type Point, type Rect } from "./edgeBend"
 import type { RoutingAnswer, RoutingRequest } from "./edgeRoutingWorker"
@@ -41,6 +42,9 @@ export interface RoutingStyle {
   /** Gap between parallel stretches of different connections. */
   nudgeGap: number
 }
+
+/** Of a left-to-right diagram with narrow gaps between its columns; its layout sizes those gaps by these. */
+export const RIGHTWARD_ROUTING: RoutingStyle = { sides: "rightward", clearance: 10, nudgeGap: 6 }
 
 /** What to route: every connection around every card, all in one go. */
 export interface RouteInput {
@@ -141,6 +145,68 @@ export function stretchedRoute(route: Point[], before: RouteEnds, after: RouteEn
   if (isHorizontal(route[route.length - 2], last)) lastCorner.y = to.y
   else lastCorner.x = to.x
   return [from, ...corners, to]
+}
+
+/** Whether no segment of a right-angled route runs through a card. */
+export function isClearOfCards(route: readonly Point[], cards: readonly Rect[]): boolean {
+  // Routes may touch a card's border, where they start and end
+  const touch = 0.5
+  return route.slice(1).every((to, index) => {
+    const from = route[index]
+    return cards.every((card) =>
+      Math.max(from.x, to.x) <= card.x + touch || Math.min(from.x, to.x) >= card.x + card.width - touch
+      || Math.max(from.y, to.y) <= card.y + touch || Math.min(from.y, to.y) >= card.y + card.height - touch)
+  })
+}
+
+/** How far from a card a stepped route turns. */
+const STEP_APPROACH = 12
+
+interface CardColumn { left: number, right: number, cards: Rect[] }
+
+/** Cards whose horizontal extents overlap, from left to right. */
+function cardColumns(cards: readonly Rect[]): CardColumn[] {
+  const columns: CardColumn[] = []
+  for (const card of cards.toSorted((a, b) => a.x - b.x)) {
+    const column = columns.at(-1)
+    if (column && card.x < column.right) {
+      column.right = Math.max(column.right, card.x + card.width)
+      column.cards.push(card)
+    } else columns.push({ left: card.x, right: card.x + card.width, cards: [card] })
+  }
+  return columns
+}
+
+/** The height nearest to `y` at which a line passes all of a column's cards. */
+function passingHeight(y: number, { cards }: CardColumn): number {
+  const isBlocked = (height: number) =>
+    cards.some((card) => height > card.y - STEP_APPROACH / 2 && height < card.y + card.height + STEP_APPROACH / 2)
+  if (!isBlocked(y)) return y
+  const besideCards = cards.flatMap((card) => [card.y - STEP_APPROACH, card.y + card.height + STEP_APPROACH])
+  return besideCards.filter((height) => !isBlocked(height)).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0]
+}
+
+/**
+ * A right-angled route from the right side of `source` to the left side of `target` that steps past the columns in between.
+ *
+ * Routes to one target share their last turn and stretch. `cards` are all of the diagram's, `source` and `target` among them.
+ */
+export function steppedRoute(source: Rect, target: Rect, cards: readonly Rect[]): Point[] {
+  const columns = cardColumns(cards)
+  const columnOf = (card: Rect) => columns.findIndex((column) => column.left <= card.x && card.x < column.right)
+  const [sourceColumn, targetColumn] = [columnOf(source), columnOf(target)]
+  const end = { x: target.x, y: centre(target).y }
+  let y = centre(source).y
+  const route: Point[] = [{ x: source.x + source.width, y }]
+  const stepTo = (height: number, x: number) => {
+    if (height !== y) route.push({ x, y }, { x, y: height })
+    y = height
+  }
+  for (let index = sourceColumn + 1; index < targetColumn; index++) {
+    stepTo(passingHeight(y, columns[index]), columns[index - 1].right + STEP_APPROACH)
+  }
+  stepTo(end.y, columns[targetColumn].left - STEP_APPROACH)
+  return [...route, end]
 }
 
 // Soft avoidance: connections sharing a card side get their own slot on it

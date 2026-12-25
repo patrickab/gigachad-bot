@@ -1,6 +1,6 @@
 // The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of gigachad's MCP tool server: a place for
 // a job on one of the user's machines (backend `src/lib/machines.py`, which chooses and reserves).
-// - The answer tells the agent the commands of `scripts/machine-job.sh` for the `screen` session it got. The agent runs them
+// - The answer tells the agent the commands of `scripts/machine-job.sh` for the session it got. The agent runs them
 //   in its `terminal` tool, which shows the log and wakes it with the job's exit status
 // - Nothing is released by a tool: the session ends with its job, and an idle one ends by itself
 import { resolve } from "node:path";
@@ -32,7 +32,7 @@ function runnerTool(deps: ToolDeps, task: RunnerRequest["task"], job: string, pr
     name: `request_${task}_runner`,
     description:
       `Reserve a place for ${job} on the least loaded suitable machine of the user's network. ` +
-      "Returns the machine, a reserved `screen` session on it and how to run the job there.",
+      "Returns the machine, a reserved session on it and how to run the job there.",
     inputSchema: { type: "object", properties, additionalProperties: false },
     async call(input, { signal }) {
       const needs = (isRecord(input) ? input : {}) as Omit<RunnerRequest, "task">;

@@ -9,9 +9,9 @@
  *
  * Calls pass through unreshaped apart from the contract's JSON
  * forms: base64 image data in and out, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
- * use; all threads share that connection. A failed call keeps it, whatever its code: closing it would fail the other threads'
- * calls and streams. It is forgotten, and the next use connects anew, when connecting failed or an event stream failed
- * `unavailable`: the engine's client reopens a lost socket for calls only. It never starts or replaces the
+ * use; all threads share that connection. A failed call or event stream keeps it, whatever its code: closing it would fail
+ * the other threads' calls and streams. Only a failed connect is tried anew on the next use; a lost socket is reopened by
+ * the engine's client at the next call or event subscription. It never starts or replaces the
  * engine service, whose turns would end with genai-host's next restart: the keeper (`piService.ts`) does, and a call made
  * while no service runs waits for it.
  * Every method passes through: a harness lacking a capability is refused `unsupported` by the engine itself. An error
@@ -173,7 +173,7 @@ async function connectPiThreads(): Promise<Engine> {
 }
 
 /**
- * A bridge over `connect`, called lazily on first use and again after it failed or an event stream failed `unavailable`;
+ * A bridge over `connect`, called lazily on first use and again after it failed;
  * roles are read from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
  * `pinnedModel` replaces the model of every thread start and model change, with a thinking level it has;
  * `factoryGrants` holds agent-factory's grants; `configVersions` each thread's last applied config version
@@ -212,15 +212,10 @@ export function createEngineBridge({
     if (connection) return connection;
     const opening = connect();
     connection = opening;
-    opening.catch(() => forgetConnection(opening));
+    opening.catch(() => {
+      if (connection === opening) connection = undefined;
+    });
     return opening;
-  }
-
-  /** Close `failed` and let the next use reconnect; a newer connection stays. */
-  function forgetConnection(failed: Promise<Engine>): void {
-    if (connection !== failed) return;
-    connection = undefined;
-    void failed.then((stale) => stale.close()).catch(() => undefined);
   }
 
   async function answering(produce: () => Promise<Response>): Promise<Response> {
@@ -377,9 +372,8 @@ export function createEngineBridge({
 
   async function relayEvents(ws: ServerWebSocket<EngineSocketData>, from: EventCursor | undefined): Promise<void> {
     const stream = ws.data.engineEvents;
-    const streamConnection = engine();
     try {
-      const iterator = (await streamConnection).events(stream.scope, from)[Symbol.asyncIterator]();
+      const iterator = (await engine()).events(stream.scope, from)[Symbol.asyncIterator]();
       stream.stop = () => void iterator.return?.();
       if (stream.isClosed) stream.stop();
       while (!stream.isClosed) {
@@ -388,7 +382,6 @@ export function createEngineBridge({
         ws.send(encodeJson(next.value));
       }
     } catch (error) {
-      if (error instanceof EngineError && error.code === "unavailable") forgetConnection(streamConnection);
       const engineError = error instanceof EngineError ? error : new EngineError("unavailable", String(error));
       if (!stream.isClosed) sendError(ws, engineError);
     }

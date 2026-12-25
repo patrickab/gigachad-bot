@@ -1,18 +1,21 @@
-// The factory part of a Pi tab's thread (contract thread-tab-parts): the Factory panel for `ThreadView`'s `aside` and the top bar's
-// Factory button and active agents.
+// The factory part of a Pi tab's thread (contract thread-tab-parts): the Factory panel and its button in the file
+// panel's bar for `ThreadView`'s `aside`, and the top bar's active agents.
 // - The thread's factory work, under every id it may be recorded by, comes from `useThreadWork`
 // - `header.cost` is what the factory ran for the thread (under any of these ids) cost, null while no read knows it
-// - Shown only under an agent window host; the panel only while the thread has factory work (brainstorm or waves) or an error
+// - Shown only under an agent window host; the button always, the panel only while the thread has factory work (brainstorm or waves) or an error
 // - `FactorySidebar` loads when it first shows; it takes `revealKey` on mount, so the click that loads it reveals it too
 // - Consumes `useThreadWork`, `FactorySidebar` and `callFactory("brainstorm.open")`
 "use client"
 
 import dynamic from "next/dynamic"
+import { Factory } from "lucide-react"
 import { useCallback, useState, type ReactNode } from "react"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
+import { PanelLauncher } from "@/features/editor/FilePanel"
 import { callFactory } from "@/lib/client"
 import type { FactoryAgentRow } from "@/lib/domain/factory"
 import { useAgentWindow } from "./agentWindow"
+import { FACTORY_TAB_ID } from "./factoryTab"
 import type { PiTopBarHeader } from "./PiTopBar"
 import { useThreadWork } from "./useThreadWork"
 import { describeError } from "@/lib/utils"
@@ -22,10 +25,13 @@ const LazyFactorySidebar = dynamic(
   { ssr: false },
 )
 
+/** Last in the file panel's bar, after the preview (2). */
+const FACTORY_LAUNCHER_ORDER = 3
+
 export interface ThreadFactory {
-  /** The Factory panel, null while there is none to show. */
+  /** The Factory button and panel, null without an agent window host. */
   aside: ReactNode | null
-  header: Pick<PiTopBarHeader, "onOpenFactory" | "activeAgents"> & {
+  header: Pick<PiTopBarHeader, "activeAgents"> & {
     /** Dollars the factory's agents cost for the thread, null while unknown. */
     cost: number | null
   }
@@ -57,10 +63,13 @@ export function useThreadFactory(threadId: string, repo: string): ThreadFactory 
 
   const error = openError ?? readError
   const hasFactoryWork = brainstorm !== null || waves.length > 0
-  const isPanelShown = isFactoryShown && (hasFactoryWork || openError !== null)
+  const isPanelShown = hasFactoryWork || openError !== null
   const revealKey = factoryRequests > 0 ? String(factoryRequests) : null
-  const aside = isPanelShown
+  const panel = isPanelShown
     ? <ErrorBoundary resetLabel="Reload factory panel"><LazyFactorySidebar factory={{ brainstorm, waves }} origin={origin} otherOwnIds={otherOwnIds} revealKey={revealKey} error={error} /></ErrorBoundary>
     : null
-  return { aside, header: { activeAgents, cost, onOpenFactory: isFactoryShown ? () => void openFactory() : undefined } }
+  const aside = isFactoryShown
+    ? <><PanelLauncher id={FACTORY_TAB_ID} label="Factory" icon={Factory} order={FACTORY_LAUNCHER_ORDER} onOpen={() => void openFactory()} />{panel}</>
+    : null
+  return { aside, header: { activeAgents, cost } }
 }

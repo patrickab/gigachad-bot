@@ -46,6 +46,7 @@ Facts:
 
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
+- [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](wave-declare.ts.md)
@@ -60,8 +61,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TaskStates`](#interface-TaskStates) | type | ×5 | ×12 | Task states by wave task key; a key missing or null means no state is known yet. | `packages/agent-factory/src/wave/wave-tasks.ts:18` |
+| [`startsTasks`](#interface-startsTasks) | constant | ×5 | ×6 | Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the… | `packages/agent-factory/src/wave/wave-tasks.ts:36` |
 | [`stackOf`](#interface-stackOf) | function | ×4 | ×4 | The stack of the task `key`: the tasks it reaches through `after`, transitively, that are not `done`, predecessors… | `packages/agent-factory/src/wave/wave-tasks.ts:70-86` |
-| [`startsTasks`](#interface-startsTasks) | constant | ×4 | ×5 | Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the… | `packages/agent-factory/src/wave/wave-tasks.ts:36` |
 | [`validateTaskSpecs`](#interface-validateTaskSpecs) | function | ×3 | ×5 | Checks task specs a wave adds against the keys it has: an object each, unique key of `[A-Za-z0-9._-]+`, non-empty… | `packages/agent-factory/src/wave/wave-tasks.ts:177-206` |
 | [`waveTaskState`](#interface-waveTaskState) | function | ×3 | ×7 | A wave task's state: `pending` before it started (`cancelled` when dropped), `running` once started but before its… | `packages/agent-factory/src/wave/wave-tasks.ts:24-27` |
 | [`checkFileOverlaps`](#interface-checkFileOverlaps) | function | ×2 | ×3 | Refuses tasks that may change the same file in parallel: two of `tasks` (the wave's open ones, `isOpenTask`) with… | `packages/agent-factory/src/wave/wave-tasks.ts:224-238` |
@@ -87,6 +88,16 @@ export type TaskStates
 
 Task states by wave task key; a key missing or null means no state is known yet.
 
+<a id="interface-startsTasks"></a>
+
+**`startsTasks`** · `packages/agent-factory/src/wave/wave-tasks.ts:36` · constant · ×5 files · ×6 uses
+
+```ts
+export const startsTasks
+```
+
+Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the next).
+
 <a id="interface-stackOf"></a>
 
 **`stackOf`** · `packages/agent-factory/src/wave/wave-tasks.ts:70-86` · function · ×4 files · ×4 uses
@@ -97,16 +108,6 @@ export function stackOf(fold: WaveFold, key: string, states: TaskStates): string
 
 The stack of the task `key`: the tasks it reaches through `after`, transitively, that are not `done`, predecessors
 first. The walk stops at a `done` task; a key no task has is part of the stack. A cycle (hand-edited log) ends the walk.
-
-<a id="interface-startsTasks"></a>
-
-**`startsTasks`** · `packages/agent-factory/src/wave/wave-tasks.ts:36` · constant · ×4 files · ×5 uses
-
-```ts
-export const startsTasks
-```
-
-Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the next).
 
 <a id="interface-validateTaskSpecs"></a>
 

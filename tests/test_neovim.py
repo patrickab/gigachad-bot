@@ -72,7 +72,7 @@ async def test_write_persists_through_save_and_failed_save_keeps_buffer_modified
     saved: asyncio.Queue[str] = asyncio.Queue()
     rejections = iter([False, True, False])
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         await saved.put(text)
         if next(rejections):
             raise RuntimeError("stale revision")
@@ -109,7 +109,7 @@ async def test_write_persists_through_save_and_failed_save_keeps_buffer_modified
 async def test_base_content_opens_readonly_left_diff_and_only_working_buffer_saves(neovim_home):
     saved: asyncio.Queue[str] = asyncio.Queue()
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         await saved.put(text)
         return text
 
@@ -195,7 +195,7 @@ async def _shows(session: NeovimSession, text: str) -> None:
 async def test_yank_and_delete_notify_with_linewise_and_charwise_text(neovim_home):
     yanked: asyncio.Queue[str] = asyncio.Queue()
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         return text
 
     session = NeovimSession.spawn("notes.md", "alpha beta\ngamma\n", rows=24, cols=80, cwd=neovim_home)
@@ -223,7 +223,7 @@ async def test_escape_in_normal_mode_leaves_after_the_users_own_escape_mapping(n
     )
     left: asyncio.Queue[None] = asyncio.Queue()
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         return text
 
     session = NeovimSession.spawn("notes.md", "alpha\n", rows=24, cols=80, cwd=neovim_home)
@@ -243,7 +243,7 @@ async def test_escape_in_normal_mode_leaves_after_the_users_own_escape_mapping(n
 
 @requires_nvim
 async def test_set_text_applies_hunks_without_moving_the_cursor_and_leaves_the_buffer_unmodified(neovim_home):
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         return text
 
     session = NeovimSession.spawn(
@@ -269,7 +269,7 @@ async def test_set_text_applies_hunks_without_moving_the_cursor_and_leaves_the_b
 async def test_set_text_merges_into_a_modified_buffer_which_stays_modified(neovim_home):
     saved: asyncio.Queue[str] = asyncio.Queue()
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         await saved.put(text)
         return text
 
@@ -298,7 +298,7 @@ async def test_set_text_merges_into_a_modified_buffer_which_stays_modified(neovi
 async def test_write_after_the_file_changed_on_disk_saves_the_merged_text(neovim_home, tmp_path):
     saved: asyncio.Queue[str] = asyncio.Queue()
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         await saved.put(text)
         return text
 
@@ -328,10 +328,57 @@ async def test_write_after_the_file_changed_on_disk_saves_the_merged_text(neovim
 
 
 @requires_nvim
+async def test_write_names_the_disk_text_it_merged_with_as_base_also_after_a_refused_write(neovim_home, tmp_path):
+    saves: list[tuple[str, str]] = []
+    refusals = iter([True, False])
+
+    async def save(path: str, text: str, base: str) -> str:
+        saves.append((text, base))
+        if next(refusals):
+            raise RuntimeError("stale revision")
+        return text
+
+    file = tmp_path / "notes.md"
+    file.write_text("a\nb\nc\n")
+    async with _editing(file, neovim_home, save) as session:
+        session.write_input(b"Gox\x1b")
+        await _evaluates_to(session, "[getline('$'), mode()]", ["x", "n"])
+        file.write_text("A\nb\nc\n")
+        with pytest.raises(NeovimRpcError, match="stale revision"):
+            await asyncio.wait_for(session._rpc.request("nvim_command", "w"), 10)
+
+        file.write_text("Z\nb\nc\n")
+        await asyncio.wait_for(session._rpc.request("nvim_command", "w"), 10)
+
+    assert saves == [("A\nb\nc\nx\n", "A\nb\nc\n"), ("Z\nb\nc\nx\n", "Z\nb\nc\n")]
+
+
+@requires_nvim
+async def test_write_of_a_document_without_a_file_names_the_last_agreed_text_as_base(neovim_home):
+    bases: list[str] = []
+
+    async def save(path: str, text: str, base: str) -> str:
+        bases.append(base)
+        return text
+
+    session = NeovimSession.spawn("notes.md", "a\n", rows=24, cols=80, cwd=neovim_home)
+    drain = asyncio.create_task(_drain(session))
+    try:
+        await asyncio.wait_for(session.connect(save, lambda text: None), 15)
+        await session.set_text("b\n", "notes.md")
+        await asyncio.wait_for(session._rpc.request("nvim_command", "w"), 10)
+    finally:
+        await session.close()
+        await drain
+
+    assert bases == ["b\n"]
+
+
+@requires_nvim
 async def test_rename_keeps_the_unsaved_text_and_the_next_write_merges_with_the_renamed_file(neovim_home, tmp_path):
     saved: asyncio.Queue[str] = asyncio.Queue()
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         await saved.put(text)
         return text
 
@@ -368,7 +415,7 @@ async def test_set_text_during_a_write_waits_for_it_and_merges_into_the_stored_t
     answer = asyncio.Event()
     file = tmp_path / "notes.md"
 
-    async def save(path: str, text: str) -> str:  # the browser's round trip, it stores the text once answered
+    async def save(path: str, text: str, base: str) -> str:  # the browser's round trip, it stores the text once answered
         await saved.put(text)
         await answer.wait()
         file.write_text(text)
@@ -409,7 +456,7 @@ async def test_set_text_during_a_write_waits_for_it_and_merges_into_the_stored_t
 async def test_write_fails_without_writing_when_the_changed_file_cannot_be_merged(neovim_home, tmp_path, disk, error):
     saved: asyncio.Queue[str] = asyncio.Queue()
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         await saved.put(text)
         return text
 
@@ -440,7 +487,7 @@ async def test_write_fails_without_writing_when_the_changed_file_cannot_be_merge
 async def test_the_save_after_a_failed_merge_still_merges_with_the_changed_file(neovim_home, tmp_path, monkeypatch):
     saved: asyncio.Queue[str] = asyncio.Queue()
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         await saved.put(text)
         return text
 
@@ -482,7 +529,7 @@ def test_only_readable_absolute_documents_have_a_disk_file(tmp_path):
 async def test_visual_ask_keymap_reports_the_selected_lines_only_when_requested(neovim_home):
     selections: asyncio.Queue[dict] = asyncio.Queue()
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         return text
 
     session = NeovimSession.spawn("main.tex", "a\nb\nc\nd\n", rows=24, cols=80, cwd=neovim_home)
@@ -520,7 +567,7 @@ async def _editing(first: Path, home: Path, save, read_clipboard=None):
         await drain
 
 
-async def _store(path: str, text: str) -> str:
+async def _store(path: str, text: str, base: str) -> str:
     return text
 
 
@@ -532,7 +579,7 @@ async def _buffer_state(session: NeovimSession, path: Path) -> dict:
 async def test_each_document_saves_to_its_own_path_and_equal_basenames_do_not_collide(neovim_home, tmp_path):
     saved: asyncio.Queue[tuple[str, str]] = asyncio.Queue()
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         await saved.put((path, text))
         return text
 
@@ -836,7 +883,7 @@ async def test_paste_asks_the_browser_for_the_shown_file_and_pastes_its_answer(n
         browser.send({"type": "clipboard", "id": read["id"], "text": "XY"})
 
         save = await browser.next_frame("save")
-        assert save["content"] == "aXYbc\n"
+        assert (save["content"], save["base"]) == ("aXYbc\n", "abc\n")
         browser.send({"type": "saved", "id": save["id"], "content": save["content"]})
 
 
@@ -947,7 +994,7 @@ async def test_no_kind_of_write_creates_the_virtual_file_or_reads_one_that_is_th
     `:w!` saves through the caller."""
     saved: asyncio.Queue[str] = asyncio.Queue()
 
-    async def save(path: str, text: str) -> str:
+    async def save(path: str, text: str, base: str) -> str:
         await saved.put(text)
         return text
 

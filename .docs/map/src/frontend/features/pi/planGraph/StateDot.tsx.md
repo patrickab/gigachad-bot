@@ -14,6 +14,7 @@ Provides:
 Facts:
 - The dot is hidden from screen readers, so the state's words must stand beside it
 - The ring of a waiting node follows the diagram's stroke scale, else it vanishes zoomed out
+- The colours of building, review and merging are the theme's green with another hue, as the palette has no token for them
 
 ## Directory
 
@@ -35,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StateDot`](#interface-StateDot) | function | ×3 | ×8 |  | `src/frontend/features/pi/planGraph/StateDot.tsx:19-22` |
+| [`StateDot`](#interface-StateDot) | function | ×3 | ×8 |  | `src/frontend/features/pi/planGraph/StateDot.tsx:22-25` |
 
 <a id="interface-StateDot"></a>
 
-**`StateDot`** · `src/frontend/features/pi/planGraph/StateDot.tsx:19-22` · function · ×3 files · ×8 uses
+**`StateDot`** · `src/frontend/features/pi/planGraph/StateDot.tsx:22-25` · function · ×3 files · ×8 uses
 
 ```tsx
 export function StateDot({ tone, className }: { tone: StateTone; className?: string })

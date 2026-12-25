@@ -138,6 +138,19 @@ def test_an_edits_result_carries_its_patch(tmp_path):
     assert items[-1]["result"] == {"content": "Replaced", "isError": False, "images": [], "diff": "@@ -1 +1 @@"}
 
 
+def test_a_result_carries_the_card_of_its_details(tmp_path):
+    card = {"v": 1, "kind": "task", "title": "task started"}
+    result = _message(
+        "r1", "a1", role="toolResult", toolCallId="call-1", toolName="factory", isError=False,
+        content=[{"type": "text", "text": "started"}], details={"card": card},
+    )  # fmt: skip
+    path = _write(tmp_path / "pi.jsonl", [*PI_ENTRIES[:6], result])
+
+    items = pi_session_files.read_transcript(path, SESSION_ID).items
+
+    assert items[-1]["result"] == {"content": "started", "isError": False, "images": [], "card": card}
+
+
 def test_a_result_carries_how_long_its_tool_ran(tmp_path):
     result = _message(
         "r1", "a1", role="toolResult", toolCallId="call-1", toolName="bash", isError=False,
@@ -239,6 +252,7 @@ def test_find_by_file_name_or_by_header(tmp_path):
     assert pi_session_files.find_session_file("unknown", roots) is None
 
 
+<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
 LIVE_FILE = f"sessions/-repo/t_{SESSION_ID}.jsonl"
 ARCHIVED_FILE = f"sessions-archive/-repo/t_{SESSION_ID}.jsonl"
 UNNAMED_FILE = "sessions/-repo/run.jsonl"
@@ -275,6 +289,39 @@ def test_lookup_follows_what_happened_to_the_files(tmp_path, first_files, change
 
     expected_path = None if expected_file is None else tmp_path / expected_file
     assert pi_session_files.find_session_file(SESSION_ID, roots) == expected_path
+=======
+def test_a_second_lookup_walks_no_folder_and_a_moved_or_replaced_file_is_found_anew(tmp_path, monkeypatch):
+    live_root, archive_root = tmp_path / "sessions", tmp_path / "sessions-archive"
+    roots = [live_root, archive_root]
+    live = _write(live_root / "-repo" / "session.jsonl", PI_ENTRIES)
+    assert pi_session_files.find_session_file(SESSION_ID, roots) == live
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "walk", lambda *args, **kwargs: pytest.fail("walked the folders"))
+        assert pi_session_files.find_session_file(SESSION_ID, roots) == live
+
+    archived = archive_root / "-repo" / "session.jsonl"
+    archived.parent.mkdir(parents=True)
+    live.rename(archived)
+    assert pi_session_files.find_session_file(SESSION_ID, roots) == archived
+
+    _write(archived, [{**PI_ENTRIES[0], "id": "another"}])
+    successor = _write(live_root / "-repo" / "successor.jsonl", PI_ENTRIES)
+    assert pi_session_files.find_session_file(SESSION_ID, roots) == successor
+
+
+def test_an_appended_line_shows_in_the_next_read_and_a_caller_cannot_change_it(tmp_path):
+    path = _write(tmp_path / "pi.jsonl", PI_ENTRIES[:5])
+    pi_session_files.read_transcript(path, SESSION_ID).items[0]["images"].clear()
+    pi_session_files.read_transcript(path, SESSION_ID).items[0]["images"].clear()
+
+    assert pi_session_files.read_transcript(path, SESSION_ID).items == EXPECTED_PI_ITEMS[:1]
+
+    with path.open("a") as file:
+        file.write(json.dumps(_message("a9", "u1", role="assistant", content=[{"type": "text", "text": "done"}])) + "\n")
+    items = pi_session_files.read_transcript(path, SESSION_ID).items
+    assert [item["itemId"] for item in items] == ["u1", "a9"]
+>>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 
 
 def test_listing_is_newest_first_with_archived_state(tmp_path):

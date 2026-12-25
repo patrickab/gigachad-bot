@@ -45,9 +45,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`InTopBar`](#interface-InTopBar) | function | ×8 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:49-52` |
 | [`TopBarSlotProvider`](#interface-TopBarSlotProvider) | function | ×4 | ×10 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/features/navigation/TopBarSlots.tsx:20-28` |
-| [`TopBarSlot`](#interface-TopBarSlot) | function | ×3 | ×36 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/features/navigation/TopBarSlots.tsx:31-35` |
+| [`TopBarSlot`](#interface-TopBarSlot) | function | ×3 | ×32 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/features/navigation/TopBarSlots.tsx:31-35` |
 | [`useHasTopBarSlot`](#interface-useHasTopBarSlot) | function | ×2 | ×2 | Whether every one of `names` has a mounted slot, for layouts that differ when their controls live in the top bar. | `src/frontend/features/navigation/TopBarSlots.tsx:43-46` |
-| [`useTopBarSlot`](#interface-useTopBarSlot) | function | ×2 | ×7 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:38-40` |
+| [`useTopBarSlot`](#interface-useTopBarSlot) | function | ×2 | ×5 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:38-40` |
 | [`TopBarSlotName`](#interface-TopBarSlotName) | type | ×0 | ×0 | Named places in a tab's top bar that the surface underneath renders controls into. `reasoning`, `model` and `usage`… | `src/frontend/features/navigation/TopBarSlots.tsx:5` |
 
 <a id="interface-InTopBar"></a>
@@ -72,7 +72,7 @@ A scope of top-bar slots: consumers below see only the slots registered inside i
 
 <a id="interface-TopBarSlot"></a>
 
-**`TopBarSlot`** · `src/frontend/features/navigation/TopBarSlots.tsx:31-35` · function · ×3 files · ×36 uses
+**`TopBarSlot`** · `src/frontend/features/navigation/TopBarSlots.tsx:31-35` · function · ×3 files · ×32 uses
 
 ```tsx
 export function TopBarSlot({ name, children }: { name: TopBarSlotName; children: (ref: RefCallback<HTMLElement>) => ReactNode })
@@ -92,7 +92,7 @@ Whether every one of `names` has a mounted slot, for layouts that differ when th
 
 <a id="interface-useTopBarSlot"></a>
 
-**`useTopBarSlot`** · `src/frontend/features/navigation/TopBarSlots.tsx:38-40` · function · ×2 files · ×7 uses
+**`useTopBarSlot`** · `src/frontend/features/navigation/TopBarSlots.tsx:38-40` · function · ×2 files · ×5 uses
 
 ```tsx
 export function useTopBarSlot(name: TopBarSlotName): HTMLElement | null

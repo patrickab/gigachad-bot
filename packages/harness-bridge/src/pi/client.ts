@@ -23,6 +23,8 @@
 //   client process started after the change; this one still starts a service when none runs
 // - `events` without a cursor subscribes at the call, not at the first `next()`: "from now" is the call's now. Such a
 //   subscription stays open on the service until it is iterated and ended or the connection closes
+// - A connection the service closed is reconnected by the next `call` or `events` subscription, the latter
+//   subscribing once the service is reached: "from now" is then that moment. Open iterations are not resumed
 // - An iteration its consumer left (`return`) is done at once: events that arrived before are dropped, while one that
 //   ends otherwise still yields them first
 // - A frame that is no JSON closes the connection, as a lost connection does
@@ -124,11 +126,11 @@ export class ServiceClient {
 
   /**
    * The scope's events after `from`, on the connection current when iteration starts; without `from` from this call
-   * on, on the connection current now.
+   * on, on the connection current now. A connection the service closed is reconnected first.
    */
   events(scope: EventScope, from?: Cursor): AsyncIterable<EngineEvent> {
-    if (from === undefined) return this.connection.events(scope);
-    return { [Symbol.asyncIterator]: () => this.connection.events(scope, from)[Symbol.asyncIterator]() };
+    if (from === undefined) return this.eventsOnOpenConnection(scope);
+    return { [Symbol.asyncIterator]: () => this.eventsOnOpenConnection(scope, from)[Symbol.asyncIterator]() };
   }
 
   /** Closes this connection only: its open iterations end, the service keeps running. */
@@ -137,7 +139,13 @@ export class ServiceClient {
     return this.connection.close();
   }
 
-  /** One attempt at a time, shared by the calls that wait for it. */
+  private eventsOnOpenConnection(scope: EventScope, from?: Cursor): AsyncIterable<EngineEvent> {
+    // Subscribes at once: after a wait, events between the call and the subscription would be missed
+    if (this.connection.isOpen) return this.connection.events(scope, from);
+    return deferredEvents(this.refreshConnection().then(() => this.connection.events(scope, from)));
+  }
+
+  /** One attempt at a time, shared by the calls and subscriptions that wait for it. */
   private refreshConnection(): Promise<void> {
     this.replacement ??= this.tryRefresh().finally(() => (this.replacement = null));
     return this.replacement;
@@ -250,6 +258,26 @@ export async function stopService(stateDir: string): Promise<void> {
   await connection.call(CORE_METHODS.stop);
   await connection.closed;
   await waitForExit(connection.service.pid);
+}
+
+/** The events of an iterable that exists once `opening` resolves; a failed `opening` fails the iteration. */
+function deferredEvents(opening: Promise<AsyncIterable<EngineEvent>>): AsyncIterable<EngineEvent> {
+  // Nobody need ever iterate, and an unobserved rejection would end the process
+  opening.catch(() => {});
+  return {
+    [Symbol.asyncIterator]() {
+      const iterating = opening.then((events) => events[Symbol.asyncIterator]());
+      iterating.catch(() => {});
+      return {
+        next: async () => (await iterating).next(),
+        // Done at once: the consumer waits neither for the connection nor for its failure
+        return: async () => {
+          void iterating.then((iterator) => iterator.return?.()).catch(() => {});
+          return { done: true, value: undefined };
+        },
+      };
+    },
+  };
 }
 
 /** One connection to a running service. */
