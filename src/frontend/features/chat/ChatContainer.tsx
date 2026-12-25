@@ -302,7 +302,6 @@ export function ChatContainer({
             onColumnChange={attachColumn}
           />
         </TurnEditsPaused.Provider>
-<<<<<<< 285736f2989705b7927a4bd810142ed595dd784f
         {loadFailure && (
           <div className="absolute inset-0 flex items-center justify-center px-4">
             {/* A card of its own: the text is too faint on the ocean backdrop */}
@@ -310,7 +309,7 @@ export function ChatContainer({
               <LoadFailure message={<span className="text-ink-muted">{loadFailure.message}</span>} onRetry={loadFailure.onRetry} />
             </div>
           </div>
-=======
+        )}
         {/* A chat has no side question: comments only, kept with its draft */}
         {column && draftKey && (
           <PassageComments
@@ -319,7 +318,6 @@ export function ChatContainer({
             read={readAnswerPassage}
             onComment={(passage, note) => stageChip(draftKey, { label: commentLabel(note), text: passageMessage(passage, note) })}
           />
->>>>>>> e105ebc517e684c05128dac625ab84777c757816
         )}
         <ComposerDock dock={dock} animate={launchedChatId === chatId}>
           <ChatInput
