@@ -1,6 +1,7 @@
 /**
  * Tool calls that ended in an error, recorded by every agent's pi (`recordToolFailures`: `pi/factory-agent.ts` for the
- * factory roles, `pi/index.ts` for the supervisor): one `tool-failure` item per call, `by` its role.
+ * factory roles, `pi/index.ts` for the supervisor) and for an engine thread by its follower (`recordToolFailure`:
+ * `agents/thread-transcript.ts`): one `tool-failure` item per call, `by` its role.
  * - Plan known and its store folder present: `<memoryStoreRoot()>/<store>/run/tool-failures.jsonl`
  * - Otherwise (the supervisor, a standalone task, a missing store): `<factoryHome()>/tool-failures.jsonl`
  * - A bash command that ran and exited non-zero is its result, not a failure, and is not recorded unless it is a probe
@@ -15,7 +16,7 @@ import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { appendToolFailure, toolFailureLog } from "../base/run-facts.ts";
 import { memoryStoreRoot } from "../base/store.ts";
-import { isCommandExitResult, isProbe } from "../agents/session-figures.ts";
+import { isCommandExitResult, isProbe } from "./session-figures.ts";
 
 export const MAX_ERROR_CHARS = 2000;
 
@@ -25,6 +26,27 @@ const resultText = (result: unknown): string => {
   const content = (result as { content?: { type: string; text?: string }[] } | undefined)?.content ?? [];
   return content.filter((part) => part.type === "text").map((part) => part.text ?? "").join("\n");
 };
+
+/** Records the call if it failed, attributed to the role and plan `attribute` names (null: nothing is recorded). */
+export async function recordToolFailure(
+  call: { tool: string; args: unknown; result: unknown; agent: string },
+  attribute: () => Promise<{ role: string; plan: string | null } | null>,
+): Promise<void> {
+  const error = resultText(call.result);
+  const isUncountedExitResult = isCommandExitResult(call.tool, error) && !isProbe(call.tool, error);
+  if (isUncountedExitResult) return;
+  try {
+    const attribution = await attribute();
+    if (attribution === null) return;
+    const { role, plan } = attribution;
+    const store = plan !== null && existsSync(join(memoryStoreRoot(), plan)) ? plan : null;
+    const args = call.args as { action?: unknown } | undefined;
+    const action = typeof args?.action === "string" ? args.action : "";
+    await appendToolFailure(store, { tool: call.tool, action, error: error.slice(0, MAX_ERROR_CHARS), agent: call.agent }, role);
+  } catch (error) {
+    console.error("factory: recording a tool failure failed", error);
+  }
+}
 
 /** Records every failed tool call of `pi`, attributed to the role and plan `attribute` names at its end (null: nothing is recorded). */
 export function recordToolFailures(
@@ -36,22 +58,10 @@ export function recordToolFailures(
     argsByCall.set(event.toolCallId, event.args);
   });
   pi.on("tool_execution_end", async (event, ctx) => {
-    const args = argsByCall.get(event.toolCallId) as { action?: unknown } | undefined;
+    const args = argsByCall.get(event.toolCallId);
     argsByCall.delete(event.toolCallId);
     if (!event.isError) return;
-    const error = resultText(event.result);
-    const isUncountedExitResult = isCommandExitResult(event.toolName, error) && !isProbe(event.toolName, error);
-    if (isUncountedExitResult) return;
-    try {
-      const attribution = await attribute(ctx);
-      if (attribution === null) return;
-      const { role, plan } = attribution;
-      const store = plan !== null && existsSync(join(memoryStoreRoot(), plan)) ? plan : null;
-      const action = typeof args?.action === "string" ? args.action : "";
-      await appendToolFailure(store, { tool: event.toolName, action, error: error.slice(0, MAX_ERROR_CHARS), agent: ctx.sessionManager.getSessionId() }, role);
-    } catch (error) {
-      console.error("factory: recording a tool failure failed", error);
-    }
+    await recordToolFailure({ tool: event.toolName, args, result: event.result, agent: ctx.sessionManager.getSessionId() }, () => attribute(ctx));
   });
 }
 

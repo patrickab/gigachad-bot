@@ -1,29 +1,17 @@
 /**
- * What is read of a task's Pi session from outside it: its session file's entries (factory states, the task's main
- * branch) and its inbox, the file of messages a runner (`runner.ts`) sends to Pi as follow-ups.
+ * What is read of a task's Pi session from outside it: its factory states, the task's main
+ * branch and its inbox, the file of messages a runner (`runner.ts`) sends to Pi as follow-ups.
  * - An inbox line is `{"text": ...}\n`; `<inbox>.read` holds how many bytes were sent, written atomically before the
  *   send, so no line goes out twice
  * - A withdrawn line is blanked in place: the offsets of the lines around it hold
  */
 import { open, readFile } from "node:fs/promises";
-import { sessionFile } from "../agents/agent-runs.ts";
+import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { rebuild, type StateData } from "./state.ts";
-import { ifMissing, isRecord, jsonLines, writeAtomic } from "../base/util.ts";
+import { ifMissing, isRecord, writeAtomic } from "../base/util.ts";
 
 /** Set to `1` in the environment of the Pi a runner starts: that Pi holds a task's session (`tool.ts` reads it). */
 export const TASK_SESSION_ENV = "FACTORY_TASK_SESSION";
-
-/**
- * The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line
- * is skipped. With `customType` a line is parsed only if it holds the type's name: most of a session is tool output, and
- * every state read would parse all of it.
- */
-export async function sessionEntries(path: string | null, customType?: string): Promise<Record<string, unknown>[]> {
-  const text = path === null ? "" : await ifMissing(readFile(path, "utf8"), "");
-  if (customType === undefined) return jsonLines(text);
-  const lines = text.split("\n").filter((line) => line.includes(`"${customType}"`));
-  return jsonLines(lines.join("\n")).filter((entry) => entry.type === "custom" && entry.customType === customType);
-}
 
 /** The `factory-state` entries of the session file so far: how many, and the data of the last one. */
 export async function readFactoryStates(sessionDir: string, sessionId: string): Promise<{ count: number; last: StateData | undefined }> {

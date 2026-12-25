@@ -637,11 +637,13 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 | `dialogs`, `statusItems` | `dialogs.ts` | `pendingDialogs`, `answerDialog`; extensions' status lines and notices as `status` / `notice` items |
 | `commands` | `commands.ts` | `commands`, `runCommand`: Pi's extension commands, prompt templates and skills |
 | `modelSwitch` | `modelSwitch.ts` | `setModel` |
+| `modelRequests` | `modelRequests.ts` (requests read in `src/pi/transcriptItems.ts`) | `modelRequests`, `model.request` events: one per assistant message of a turn, also of sessions that ran before |
 | `rename` | `rename.ts` | `rename`: Pi's own session name, also shown by a terminal Pi |
 | `contextUsage` | `contextUsage.ts` | `contextUsage`, `contextBreakdown` |
 | `contextFold`, `contextPrune` | `contextEdits.ts` | `context_folded` / `context_pruned` items, live and stored |
 | `injectContext`, `idleContext` | `injectedContext.ts` | `injectContext` (see "On Pi" under "Session setup and injected context") |
 | `toolHooks` | `toolHooks.ts` (client side in `src/pi/runHooks.ts`) | `createSession` / `attachHooks` with `beforeTool`: the session's Pi processes load `src/pi/toolHookExtension.ts` for its whole life (also after `setAgent` and restarts); a call waits unrun while no connection holds the hook, and any failure leaves the tool unrun |
+| `stepHooks` | `stepHooks.ts` (client side in `src/pi/runHooks.ts`) | `createSession` / `attachHooks` with `afterStep` (see "Step hook") |
 | `archive`, `pin` | `marks.ts` (storage in `src/pi/marks.ts`) | `archive`, `pin`, and the marks in `list` |
 | `search` | `search.ts` | `search` over the conversations of every session file |
 | `checkpoints` | `checkpoints.ts` | `checkpoints`, `rewind`, `removeTurn`: the conversation only (see "Limits") |
@@ -650,6 +652,8 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 | `usage` | `usageMeters.ts` | `usage`: no meters (see "Limits") |
 | `btw` | `btw.ts` (asked in Pi by `src/pi/piExtension.ts`) | `btw`, `handoff` (see "Ask on the side", "Hand off") |
 | `structuredOutput` | `structuredOutput.ts` (reading the result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
+| `toolLimit` | `toolLimit.ts` (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit`: tools outside it are neither declared nor callable |
+| `resourceUsage` | `resourceUsage.ts` (measured in `src/pi/piProcess.ts`) | `resourceUsage`: each Pi process runs in a systemd scope of its own, which ends with the service's unit only where that unit ends its whole group (`KillMode`); figures are null where the service cannot start one |
 
 Gated by no capability and built: `setAgent` (`setAgent.ts`), `moveSession` (`moveSession.ts`: an idle session's next turns run in another folder, with `{ readOnly: true }` without being able to change it, see "Read-only sessions"; rewrites the header line of its file), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).
 
@@ -684,6 +688,13 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - `attachHooks` requires `beforeTool` exactly on a gated session, else `invalid_input`
 - A `createSession` whose run hooks cannot be registered deletes the session it just created and rejects with the registration error, so no session is left behind. If that `deleteSession` itself fails, the session stays and the caller sees only the registration error
 - Deleting a session removes its tool gate and its waiting tool calls
+- An allowance with `input` runs the tool with that input instead
+
+**Step hook (`afterStep`)**
+- Pi stops at its `turn_end` until the step is decided; a session without the hook is not held
+- While a connection holds the hook, deciding has no time limit. A step no connection holds waits 5 minutes for one, then its turn ends `interrupted` as by `interrupt` (pending messages are dropped); `interrupt`, the Pi process exiting and `deleteSession` end it too
+- `stop`: Pi 1.11 lets a handler at `turn_end` ask for more turns but not for an end, so the engine's extension records `harness-bridge.step-stop` and aborts the run without a model request. That record makes the turn read `completed`, and the empty aborted answer Pi writes counts nowhere (no item, model request or usage); any other abort reads `interrupted`
+- Not seen: a tool result that ends the run by itself (an extension's `terminate`) still gets an `afterStep` call
 
 **Rewind and removeTurn**
 - They move the leaf of the session's tree with Pi's own tree navigation, inside the session's Pi process (one is started when none runs), then append the rewind record (one `custom` entry `harness-bridge.rewind`, data `{ request }`) so the move survives a reload. The transcript, the session list and the checkpoints ignore the record

@@ -28,20 +28,24 @@ import images from "./images";
 import injectedContext from "./injectedContext";
 import lifecycle from "./lifecycle";
 import marks from "./marks";
+import modelRequests from "./modelRequests";
 import { ModelList } from "./models";
 import liveProgress from "./liveProgress";
 import modelSwitch from "./modelSwitch";
 import { SESSION_METHODS } from "./protocol";
 import moveSession from "./moveSession";
 import rename from "./rename";
+import resourceUsage from "./resourceUsage";
 import runUsage from "./runUsage";
 import search from "./search";
 import type { ServiceApi, ServiceModule } from "./server";
 import sessionDeletion from "./sessionDeletion";
 import setAgent from "./setAgent";
+import stepHooks from "./stepHooks";
 import { Sessions, type CreateSessionInput, type ListOptions } from "./sessions";
 import structuredOutput from "./structuredOutput";
 import toolHooks from "./toolHooks";
+import toolLimit from "./toolLimit";
 import turnControl, { TurnControl } from "./turnControl";
 import usageMeters from "./usageMeters";
 
@@ -85,6 +89,10 @@ const OPERATION_GROUPS: readonly OperationGroup[] = [
   structuredOutput,
   btw,
   toolHooks,
+  toolLimit,
+  modelRequests,
+  resourceUsage,
+  stepHooks,
 ];
 
 /** The capabilities of `pi-bare` as the built-in operation groups declare them. */

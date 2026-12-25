@@ -41,12 +41,10 @@ import { proofView } from "../central/central.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { changeId, git, taskBase, treeDiff, type TaskDiff } from "../base/git.ts";
 import { liveRunners, messageTask, type RunnerEnv } from "../task/launch.ts";
-import { composedPrompt, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
+import { agentWay, composedPrompt, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
 import { gatesSection, runReviewer, STUB_PREFIX, verdictEnding, type ReviewerRun } from "../task/reviewer.ts";
-import { agentEngine } from "../base/engine.ts";
 import type { Exec } from "../base/run.ts";
-import { sessionFile } from "../agents/agent-runs.ts";
-import { sessionEntries } from "../task/session-inbox.ts";
+import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import type { Finding, UiCheck } from "../answers.ts";
 import { approvedFrom, type StateData, type Task, followUpMessages, type GateData, rejectingLines, type ReviewData, type ReviewStatus } from "../task/state.ts";
@@ -55,7 +53,7 @@ import { errorText, isBusy, NO_USAGE, oneLine } from "../base/util.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import type { NewWaveEvent, WaveFold, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
-import { waveReviewsDir, appendWaveEvents, readWave, waveSlotDependencies } from "./wave-store.ts";
+import { waveReviewsDir, appendWaveEvents, declaredWay, readWave, waveSlotDependencies } from "./wave-store.ts";
 import { stackOf, type TaskStates } from "./wave-tasks.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import { previewInstruction, recordedUiChecks, withWavePreview, type PreviewState, type WavePreviewRequest } from "./review-preview.ts";
@@ -140,6 +138,11 @@ export type WaveReviewerRun = ReviewerRun & { verdict: "approved" | "rejected" |
 /** A final review's preview: the commit's declaration and this review's browser session and screenshot directory. */
 type ReviewPreviewInput = Pick<WavePreviewRequest, "declaration" | "waveId" | "session" | "screenshots">;
 
+/** Whether the reviewer of the wave's review session `sessionId` runs as a thread: what its prompt is worded for. */
+async function isReviewThread(waveId: string, sessionId: string): Promise<boolean> {
+  return (await agentWay({ dir: waveReviewsDir(waveId), id: sessionId }, await declaredWay(waveId))) === "thread";
+}
+
 /**
  * Resumes the reviewer session of `taskId` (the task under review, its change from `base` on; null: the wave's fit
  * pass, in the session of the wave's id), in a reading folder at `commit`, on the prompt `prompt` builds for
@@ -164,7 +167,7 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
   const reviewIn = async (slot: PiSlot, folder: string, previewState: PreviewState | null) => {
     const composed = await prompt(folder, previewState);
     const previewValues = previewState?.isReady ? previewState.values : {};
-    const run = await runReviewer({ slot, dir, sessionId, agentRole: "reviewer", handle: `reviewer:${fold.id}`, caller: { kind: "wave", id: fold.id }, agent, rolePrompt: prompts.reviewer, prompt: composed.text, promptParts: composed.parts, diff, changed, diffName, base, values: { ...values, ...previewValues }, cancelled: deps.cancelled, log: deps.log });
+    const run = await runReviewer({ slot, dir, sessionId, waveWay: await declaredWay(fold.id), agentRole: "reviewer", handle: `reviewer:${fold.id}`, caller: { kind: "wave", id: fold.id }, agent, rolePrompt: prompts.reviewer, prompt: composed.text, promptParts: composed.parts, diff, changed, diffName, base, values: { ...values, ...previewValues }, cancelled: deps.cancelled, log: deps.log });
     return { ...run, preview: previewState };
   };
   const run = await withRoleSlot(slotRequest, (slot, folder) =>
@@ -219,7 +222,7 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   const diff = await treeDiff(exec, fold.repo, since?.tree ?? base, tree);
   // A finding's `unchanged` claim is checked against the task's whole change, not the incremental diff.
   const changed = since === null ? diff.paths : (await git(exec, fold.repo, ["diff", "--name-only", base, tree])).split("\n").filter((path) => path !== "");
-  const isThread = (await agentEngine(deps.log)) !== null;
+  const isThread = await isReviewThread(fold.id, record.id);
   // A fresh thread holds no earlier review; a Pi session holds only this task's earlier rounds.
   const sessionReviews = isThread ? [] : reviews.filter((review) => review.sessionId === record.id);
   const contracts = await contractsSection(fold, sessionReviews.at(-1)?.contracts ?? null);
@@ -247,8 +250,8 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   deps.log(`review of task ${key}, round ${round}`);
   const run = await runWaveReviewer(fold, prompt, { diff, changed, diffName: `${key}-round-${round}`, commit, base }, record.id, deps);
   if (run === null) return null;
-  const { sessionId, agent, verdict, status, findings, usage, wallMs } = run;
-  return { kind: "task_review", key, taskId: record.id, round, tree, base, change, contracts: contracts.hash, sessionId, agent, verdict, status, findings, usage, wallMs };
+  const { sessionId, agent, verdict, status, findings, usage, wallMs, error } = run;
+  return { kind: "task_review", key, taskId: record.id, round, tree, base, change, contracts: contracts.hash, sessionId, agent, verdict, status, findings, usage, wallMs, ...(error === undefined ? {} : { error }) };
 }
 
 /** The UI checks of `tasks`: each `ui` test, named with its task key and file. */
@@ -269,7 +272,7 @@ export type FinalReviewRun = Omit<WaveReviewerRun, "uiChecks"> & { uiChecks: UiC
  * its change is user-visible. Null when cut short.
  */
 export async function reviewFit(fold: WaveFold, input: { commit: string; round: number; diff: TaskDiff }, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
-  const isThread = (await agentEngine(deps.log)) !== null;
+  const isThread = await isReviewThread(fold.id, fold.id);
   // Its session holds no task review: the contracts in full.
   const contracts = await contractsSection(fold, null);
   const text = (lines: string[]): string => lines.join("\n").trim();
@@ -328,6 +331,7 @@ export function reviewedCommand(review: WaveTaskReview | WaveTaskPass, sessionFi
     approved: review.verdict === "approved",
     findings: review.findings,
     uiChecks: review.uiChecks,
+    error: review.error,
     model: review.agent.model,
     sessionFile: sessionFilePath,
     usage: review.usage,

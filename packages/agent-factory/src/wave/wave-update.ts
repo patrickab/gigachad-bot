@@ -1,6 +1,6 @@
 /**
  * A declared wave adjusted: `updateTask` (`tasks.update`) and `updateWave` (`waves.update`), a coder's handover
- * (`handOver`), and the wave runner's side of a task's launch (`launchSpec`).
+ * (`handOver`), a message its done task refused (`noteUndelivered`), and the wave runner's side of a task's launch (`launchSpec`).
  * - Every change is an `update` event in the wave's log, checked and appended under its log lock
  * - A pending task's text keeps every handover: one is appended to the text read under the lock, and a `tasks.update`
  *   that replaces the text carries along those appended since it was called, which its caller cannot have seen
@@ -337,4 +337,19 @@ export async function handOver(waveId: string, fromTaskId: string, key: string, 
   }
   await messageTask(record, handover, undefined);
   return `sent to task ${key} as a message`;
+}
+
+/**
+ * A message accepted for the wave's task `taskId` that reached its coder's host once it was done: told to the supervisor,
+ * as a handover to an ended task is, so it is not lost. A removed wave has nobody left to tell.
+ */
+export async function noteUndelivered(waveId: string, taskId: string, message: string): Promise<void> {
+  try {
+    await appendWaveEvents(waveId, (fold) => {
+      const key = fold.tasks.find((task) => task.id === taskId)?.key ?? short(taskId);
+      return [{ kind: "note", text: `Message not delivered, task ${key} is done: ${message}`, taskId, to: key }];
+    });
+  } catch (error) {
+    if (!(error instanceof FactoryError && error.code === "not_found")) throw error;
+  }
 }

@@ -1,7 +1,7 @@
 // Operation group of a running turn's live usage, which the client's `onUsage` hook (`../runHooks.ts`) long-polls.
 // No `Engine` operation answers it and no event carries it, so it declares no capability.
 // - `runUsage.next` `{ id, after? }` answers `RunUsagePoll`: at once when the session's usage version differs from
-//   `after` (or no turn runs), else once it changes, the turn ends, the service stops or `LONG_POLL_MS` passed. So a
+//   `after` (or no turn runs), else once it changes, the turn ends, the service stops or `LONG_POLL_MS` (`longPoll.ts`) passed. So a
 //   call never stays open on an idle session, and one whose client closed its connection ends within that bound
 // - A version is `<service epoch>:<count>`: a version of an earlier service always differs from the current one
 // - A usage update: Pi's live `message_update.usage` of the open assistant message, an assistant `message_end`, or
@@ -26,6 +26,7 @@ import type { PiRecord } from "../piProcess";
 import type { PiAssistantMessage, PiToolResultMessage, PiUsage } from "../sessionFile";
 import { addUsage, contextTokensOf } from "../transcriptItems";
 import type { LiveSession } from "./liveSession";
+import { LongPollWaiters } from "./longPoll";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
@@ -45,8 +46,6 @@ export type RunUsagePoll = {
   isTurnRunning: boolean;
 };
 
-const LONG_POLL_MS = 10_000;
-
 /** One session's usage: the turn it sums, its sums and the callers waiting for the next change. */
 type SessionUsage = {
   version: string;
@@ -55,7 +54,7 @@ type SessionUsage = {
   endedMessagesUsage: TurnUsage;
   openMessageUsage: PiUsage | null;
   latestMessageUsage: PiUsage | null;
-  wakeWaiters: (() => void)[];
+  pollWaiters: LongPollWaiters;
 };
 
 const runUsageGroup: OperationGroup = {
@@ -79,10 +78,10 @@ class RunUsage {
     private readonly sessions: Sessions,
   ) {
     sessions.onLiveSessionStarted((live) => live.observe((event) => this.takePiEvent(live, event)));
-    sessions.onTurnEnded((id) => this.wake(this.usageOf(id)));
+    sessions.onTurnEnded((id) => this.usageOf(id).pollWaiters.wakeAll());
     sessions.onSessionDeleted((id) => this.usageBySession.delete(id));
     service.onStop(() => {
-      for (const usage of this.usageBySession.values()) this.wake(usage);
+      for (const usage of this.usageBySession.values()) usage.pollWaiters.wakeAll();
     });
   }
 
@@ -90,22 +89,12 @@ class RunUsage {
     await this.sessions.getSession(query.id);
     const usage = this.usageOf(query.id);
     const isWaitNeeded = query.after === usage.version && this.isTurnRunning(query.id);
-    if (isWaitNeeded) await this.nextChange(usage);
+    if (isWaitNeeded) await usage.pollWaiters.wait();
     return { version: usage.version, report: usage.report, isTurnRunning: this.isTurnRunning(query.id) };
   }
 
   private isTurnRunning(id: SessionId): boolean {
     return this.sessions.runningTurnOf(id) !== undefined;
-  }
-
-  private nextChange(usage: SessionUsage): Promise<void> {
-    const changed = Promise.withResolvers<void>();
-    usage.wakeWaiters.push(changed.resolve);
-    const timeout = setTimeout(changed.resolve, LONG_POLL_MS);
-    return changed.promise.finally(() => {
-      clearTimeout(timeout);
-      usage.wakeWaiters = usage.wakeWaiters.filter((wake) => wake !== changed.resolve);
-    });
   }
 
   private takePiEvent(live: LiveSession, event: PiRecord): void {
@@ -131,11 +120,7 @@ class RunUsage {
     this.updateCount += 1;
     usage.version = this.versionOf(this.updateCount);
     usage.report = { turn: encodeTurnId(live.id, turnKey), run, context: contextOf(usage.latestMessageUsage) };
-    this.wake(usage);
-  }
-
-  private wake(usage: SessionUsage): void {
-    for (const wake of usage.wakeWaiters.splice(0)) wake();
+    usage.pollWaiters.wakeAll();
   }
 
   private usageOf(id: SessionId): SessionUsage {
@@ -148,7 +133,7 @@ class RunUsage {
       endedMessagesUsage: emptyUsage(),
       openMessageUsage: null,
       latestMessageUsage: null,
-      wakeWaiters: [],
+      pollWaiters: new LongPollWaiters(),
     };
     this.usageBySession.set(id, created);
     return created;

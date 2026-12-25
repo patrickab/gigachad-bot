@@ -21,7 +21,7 @@ const FOREIGN_THREAD_MESSAGE =
 /** Methods that only read the thread they name. */
 const READ_METHODS: ReadonlySet<string> = new Set<keyof Engine>([
   "getSession", "transcript", "checkpoints", "contextUsage", "contextBreakdown", "pendingDialogs", "pendingMessages",
-  "sessionUsage",
+  "sessionUsage", "modelRequests", "resourceUsage",
 ]);
 
 /** Methods that name no thread and change none. */

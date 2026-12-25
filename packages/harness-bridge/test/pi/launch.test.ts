@@ -265,6 +265,16 @@ test("a session agent dir builds without bin when the user's agent dir has none"
   expect(await lstat(join(agentDir, "bin")).catch(() => null)).toBeNull();
 });
 
+test("a toolLimit name Pi would read as a modifier is ignored", async () => {
+  const world = await launchWorld("tool-limit-modifiers");
+  const agent: AgentDefinition = { ...EMPTY_AGENT, tools: ["read"], toolLimit: { only: ["read", "+bash", "-read"] } };
+
+  const launch = await buildPiLaunch(launchInput(world, agent));
+
+  const [allowlist] = valuesOf(launch.args, "--tools");
+  expect(allowlist.split(",").filter((name) => /^[+-]/.test(name))).toEqual([]);
+});
+
 describe("launch with extras.codemode", () => {
   const CODEMODE_SHAPES: [label: string, agent: AgentDefinition, tools: string[], extensions: string[]][] = [
     ["built-in tools", { ...EMPTY_AGENT, tools: ["read", "bash"] }, ["read", "bash", "codemode"], []],

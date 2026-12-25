@@ -16,8 +16,7 @@ import { join } from "node:path";
 import type { TaskDiff } from "../base/git.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
-import { runRoleChild, type RoleLaunch, type RoleRun } from "../agents/role-child.ts";
-import { agentEngine } from "../base/engine.ts";
+import { launchWay, runRoleChild, type RoleLaunch, type RoleRun } from "../agents/role-child.ts";
 import { UI_CHECK_RESULTS, type AgentLaunch, type Finding, type Severity, type UiCheck, type UiCheckResult, type Usage } from "../answers.ts";
 import type { GateData, ReviewStatus } from "./state.ts";
 import { addUsage, isRecord, NO_USAGE, piUsage } from "../base/util.ts";
@@ -210,6 +209,8 @@ export interface ReviewerRun {
   wallMs: number;
   /** What the reviewer changed in its worktree (put back, `status` failed): paths, or that HEAD moved; empty: nothing. */
   edited: string[];
+  /** Why its run ended `failed`. */
+  error?: string;
 }
 
 export interface ReviewerLaunch extends RoleLaunch {
@@ -230,13 +231,13 @@ export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
   const { kind, id } = input.caller;
   const workspaceValue: Record<string, string> = kind === "workspace" && id !== null ? { [REVIEW_WORKSPACE_ENV]: id } : {};
   const values = { ...input.values, ...workspaceValue, [REVIEW_DIFF_ENV]: diffFile, FACTORY_BASE: input.base };
-  const first = await runRoleChild("reviewer", { ...input, values });
+  const way = await launchWay(input);
+  const first = await runRoleChild("reviewer", { ...input, values, way });
   if (first === null) return abortedRun(input.agent);
   const firstOutput = runOutput(first);
   // A thread is gone after its run, and its turn already failed when its handoff missed the schema.
-  const isThread = (await agentEngine(input.log)) !== null;
-  const isFollowUpDue = !isThread && isVerdictMissing(first, firstOutput, input);
-  const last = isFollowUpDue ? await runRoleChild("reviewer", { ...input, values, prompt: VERDICT_FOLLOW_UP, promptParts: undefined }) : first;
+  const isFollowUpDue = way === "pi" && isVerdictMissing(first, firstOutput, input);
+  const last = isFollowUpDue ? await runRoleChild("reviewer", { ...input, values, way, prompt: VERDICT_FOLLOW_UP, promptParts: undefined }) : first;
   if (last === null) return abortedRun(input.agent);
   const output = isFollowUpDue ? runOutput(last) : firstOutput;
   // A cancelled or failed run never yields a verdict, even when a verdict call is already in the stream.
@@ -254,6 +255,7 @@ export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
     usage: isFollowUpDue ? addUsage(firstOutput.usage, output.usage) : output.usage,
     wallMs: isFollowUpDue ? first.durationMs + last.durationMs : last.durationMs,
     edited: last.edited,
+    ...(last.end.kind === "failed" && last.end.error !== null ? { error: last.end.error } : {}),
   };
 }
 

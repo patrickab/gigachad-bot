@@ -5,7 +5,8 @@
  *   the first place that knows whether the run was aborted; it is not awaited there: Pi defers every prompt,
  *   `/factory cancel` included, until those handlers return
  * - What a message does by the task's state is `routeMessage`'s (`task/ops.ts`): `input` takes its route and refuses
- *   with a notification, `before_agent_start` applies it to the user message's run
+ *   with a notification, `before_agent_start` applies it to the user message's run; one a done wave task refuses also
+ *   becomes a note of the wave
  * - The verbs, the round's end and the rest after a run are `task/ops.ts`'s, shared with thread coders
  *   (`task/thread-task.ts`); `taskWave` and `retitleTask` serve both (the task runner imports them)
  * - The task's record is read by the id in the Pi's assignment; only a user's own Pi, which has none, finds it by session
@@ -14,10 +15,11 @@
  *   as Pi writes those only after the handler. Pi holds the entries of a session without a message back from its file,
  *   but not here: a pi-slot's host creates the file before the Pi opens it (`pool/pi-slot-host-runner.ts`)
  * - `factory_note` and `factory_ask_supervisor` check a call through `decideNote`/`decideAsk` (`task/tool-outbox.ts`,
- *   shared with thread coders); only the ask's two Pi checks (alone in its message, no queued message) are this file's
+ *   shared with thread coders)
  * - `factory.yaml` and the role prompts come from the task's base commit, never from the tree the coder edits
  * - The coder's scouts (`scout-tool.ts`) are owed to it: its turn end waits for their reports
- * - Output limits (`task/output-limits.ts`), read from the branch: a turn end tells the agent to report or stop; after
+ * - Output limits (`task/output-limits.ts`, `boundaryDrafts` shared with thread coders), read from the branch: a turn
+ *   end tells the agent to report or stop; after
  *   the stop every tool call is refused and terminates the run, and the round ends `blocked` without its pipeline
  * - The task worktree: a system prompt section names it and the main checkout, and a file-writing tool (`write`,
  *   `edit`, `hashline_edit`) is refused a path that resolves outside it (`task/worktree-sync.ts`, shared with thread
@@ -50,9 +52,9 @@ import type { State } from "../answers.ts";
 import { withContractsLock } from "../wave/contracts.ts";
 import { snapshotCommit } from "../base/git.ts";
 import { syncRecords } from "../plan/sync-facts.ts";
-import { boundarySync, SYNC_MESSAGE_TYPE, worktreeRefusal } from "../task/worktree-sync.ts";
+import { boundarySync, syncDraft, worktreeRefusal } from "../task/worktree-sync.ts";
 import { DONE_REFUSAL, TASK_ID_VALUE } from "../task/launch.ts";
-import { dueTelling, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, tellingDraft } from "../task/output-limits.ts";
+import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL } from "../task/output-limits.ts";
 import {
   askSupervisor,
   conflictMessage,
@@ -81,10 +83,10 @@ import { testFiles } from "../task/task-shape.ts";
 import { readTask, sessionTask, signalTaskChanged, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { errorText, FactoryError, isRecord, short } from "../base/util.ts";
 import { DECISION_ASK_PARAMS } from "../base/decision-ask.ts";
-import { decideAsk, decideNote } from "../task/tool-outbox.ts";
+import { askTurnRefusal, decideAsk, decideNote } from "../task/tool-outbox.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
 import { appendWaveEvents, readWave } from "../wave/wave-store.ts";
-import { handOver } from "../wave/wave-update.ts";
+import { handOver, noteUndelivered } from "../wave/wave-update.ts";
 import { agentValue, isFactoryPi } from "./agent-values.ts";
 import { registerFeedbackTool } from "./feedback-tool.ts";
 import { mapToolContext, registerMapTools } from "./map-tools.ts";
@@ -295,8 +297,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     const current = session.snapshot;
     if (current?.state !== "running") return;
     const content = await boundarySync(session.runner.run, ctx.cwd, current.task, await sessionRecord(ctx), syncRecords);
-    if (content === null) return;
-    return { type: "custom_message", customType: SYNC_MESSAGE_TYPE, content, display: true };
+    return content === null ? undefined : syncDraft(content);
   };
 
   /**
@@ -338,8 +339,8 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
         const outcome = decideAsk(params, current);
         if ("refusal" in outcome) return fail(outcome.refusal);
         const { question, ask } = outcome;
-        if (lastAssistantToolCalls(ctx.sessionManager.getBranch()) > 1) return fail("call it alone, with no other tool call in the same message: the turn could not end with it");
-        if (ctx.hasPendingMessages()) return fail("a message is queued for you: read it first, then ask if the question still stands");
+        const turnRefusal = askTurnRefusal(lastAssistantToolCalls(ctx.sessionManager.getBranch()), ctx.hasPendingMessages());
+        if (turnRefusal !== null) return fail(turnRefusal);
         // decideAsk accepts only a running task's snapshot.
         askSupervisor(deps(ctx), current!, question, ask ?? undefined);
         return { ...toolText("Question recorded. Stop now: the answer arrives as the next message.", { question }), terminate: true };
@@ -428,6 +429,9 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       }
       if (route.kind === "done") {
         ctx.ui.notify(`factory: this task ${DONE_REFUSAL}`, "error");
+        // Only a wave's task refuses a done message, so its record names the wave.
+        const { wave, id } = (await sessionRecord(ctx))!;
+        await noteUndelivered(wave!, id, event.text);
         return { action: "handled" };
       }
       if (route.kind === "blocked") {
@@ -464,15 +468,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     async turnEnd(event, ctx) {
       const current = session.snapshot;
       if (current?.state !== "running" || event.outcome !== "completed") return;
-      const branch = ctx.sessionManager.getBranch();
-      const telling = dueTelling(branch, current.task.settings);
-      // A stopped coder may only write its handoff: no conflict to resolve is put before it.
-      const isStopping = telling === "stop" || isOutputStopped(branch);
-      const synced = isStopping ? undefined : await syncedMessage(ctx);
-      // A report is asked only of an agent that goes on; the stop always gets its one handoff turn.
-      const goesOn = event.toolResults.length > 0 || synced !== undefined;
-      const isTold = telling === "stop" || (telling === "report" && goesOn);
-      const drafts = [...(synced === undefined ? [] : [synced]), ...(isTold ? [tellingDraft(telling, current.task.settings)] : [])];
+      const drafts = await boundaryDrafts(ctx.sessionManager.getBranch(), current.task.settings, event.toolResults.length > 0, () => syncedMessage(ctx));
       if (drafts.length === 0) return;
       return { entries: [...event.entries, ...drafts], continue: true };
     },

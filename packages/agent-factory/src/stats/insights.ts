@@ -26,7 +26,7 @@ import { contextOf, folderWaitsOf, overheadOf, parallelismOf, toolInputOf, waiti
 import { runtimeOf } from "./insights-runtime.ts";
 import { roundsOf, specificationsOf } from "./insights-specs.ts";
 import { taskTimesOf } from "./insights-task-times.ts";
-import { readToolFailures, type ToolFailure } from "./tool-failures.ts";
+import { readToolFailures, type ToolFailure } from "../agents/tool-failures.ts";
 
 /** The same note as a wave table's, for a scope without a table. */
 const ESTIMATED = `Estimated: tool argument and result tokens (tool_*_out_tokens, tool_*_in_tokens, output toolArguments and text) are characters divided by ${CHARS_PER_TOKEN}.`;

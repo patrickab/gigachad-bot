@@ -3,7 +3,7 @@
  * `syncWorktree` of `central/sync.ts`. Rounds that conflict with the tip are not synced: the task's merge hands that
  * conflict to the coder.
  * - `boundarySync` is the sync at a coder's turn or run boundary, never while a tool runs, for both coder paths: the
- *   Pi task session (`pi/task-session.ts`) and a thread coder's run end (`thread-task.ts`). Outside a wave the
+ *   Pi task session (`pi/task-session.ts`) and a thread coder's step and run ends (`thread-task.ts`). Outside a wave the
  *   mainBranch is the repository's target and only a green tip (`targetGate`) merges. The coder is told only of a
  *   conflict, or, outside a wave, of an affected sync: a wave's orchestrator hears of the rest from the wave's sync record
  * - A task on a stack commit is not synced: its merge, which starts once the stack landed, brings the mainBranch in
@@ -21,6 +21,9 @@ import type { TaskRecord } from "./tasks.ts";
 
 /** Custom type of the message that tells the coder of a sync of its worktree. */
 export const SYNC_MESSAGE_TYPE = "factory-sync";
+
+/** The message that carries `content`, what the coder must read of a sync. */
+export const syncDraft = (content: string) => ({ type: "custom_message" as const, customType: SYNC_MESSAGE_TYPE, content, display: true });
 
 /**
  * Merges the mainBranch's tip into the worktree `cwd` of a running coder's `task`; the text the coder must read of it,

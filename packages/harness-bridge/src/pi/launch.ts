@@ -5,6 +5,9 @@
 //   extensions (plus `builtin:mcp` with MCP servers, since `--no-extensions` drops it), the tools as `--tools +a,+b`
 //   after `--no-builtin-tools` (`+` picks built-ins without dropping extension or MCP tools), `--no-tools` without
 //   any tool source
+// - A definition's `toolLimit`: `except` as `--exclude-tools`, which Pi applies to every tool. `only` as a plain
+//   `--tools a,b` allowlist instead of the `+` form, with an `mcp__` entry, without which Pi keeps unlisted MCP tools
+//   callable from codemode
 // - With `extras.codemode`: also `--extension builtin:codemode` and `+codemode` in the one `--tools` list (so never
 //   `--no-tools`); without it neither appears, so nothing can activate codemode
 // - Without a setup (a session started in the terminal): what a terminal Pi loads, the user's agent dir and no
@@ -55,6 +58,18 @@ const EMPTY_SYSTEM_PROMPT = " ";
 const PI_MCP_EXTENSION = "builtin:mcp";
 const PI_CODEMODE_EXTENSION = "builtin:codemode";
 const PI_CODEMODE_TOOL = "codemode";
+const PI_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "read",
+  "bash",
+  "powershell",
+  "edit",
+  "write",
+  "grep",
+  "find",
+  "ls",
+]);
+/** Matches no tool, but makes Pi's allowlist filter MCP tools too. */
+const MCP_FILTER_ENTRY = "mcp__";
 /** Pi session ids are UUIDs; anything else must not become a path segment of `stateDir`. */
 const SAFE_SESSION_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
@@ -213,8 +228,25 @@ function toolArguments(definition: ResolvedPiDefinition): string[] {
     definition.isCodemodeEnabled;
   if (!hasToolSources) return ["--no-tools"];
   const selectedTools = [...definition.tools, ...(definition.isCodemodeEnabled ? [PI_CODEMODE_TOOL] : [])];
+  const { toolLimit } = definition;
+  if (toolLimit !== undefined && "only" in toolLimit) {
+    return ["--no-builtin-tools", "--tools", toolAllowlist(toolLimit.only, selectedTools)];
+  }
   const toolSelection = selectedTools.length === 0 ? [] : ["--tools", selectedTools.map((tool) => `+${tool}`).join(",")];
-  return ["--no-builtin-tools", ...toolSelection];
+  const excludedTools = toolLimit === undefined ? [] : toolLimit.except.filter(isToolName);
+  const toolExclusion = excludedTools.length === 0 ? [] : ["--exclude-tools", excludedTools.join(",")];
+  return ["--no-builtin-tools", ...toolSelection, ...toolExclusion];
+}
+
+/** The `--tools` allowlist of `only`: naming a built-in tool the definition leaves out would turn it on. */
+function toolAllowlist(only: string[], selectedTools: string[]): string {
+  const isWithinSelection = (name: string) => !PI_BUILTIN_TOOL_NAMES.has(name) || selectedTools.includes(name);
+  return [...only.filter(isToolName).filter(isWithinSelection), MCP_FILTER_ENTRY].join(",");
+}
+
+/** Pi reads `*` as a pattern, `,` as a separator and a leading `+` or `-` as a modifier; no tool name holds any. */
+function isToolName(name: string): boolean {
+  return !name.includes("*") && !name.includes(",") && !/^[+-]/.test(name);
 }
 
 /** The environment without its unset variables, as a Pi process takes it. */

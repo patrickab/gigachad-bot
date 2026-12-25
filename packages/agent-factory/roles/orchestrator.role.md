@@ -3,10 +3,9 @@
 # decision gates); defaults.model only satisfies the role file format.
 name: orchestrator
 defaults: { harness: pi-bare, model: set-per-run }
-tools: [read, grep, find, ls]
+tools: [read, grep, find, ls, bash]
 serverTools:
-  factory: [factory, scout, feedback, contract_write, map_read, ask_supervisor, app, browser, bash]
-contextFiles: ["role:read-only-shell.md"]
+  factory: [factory, scout, feedback, contract_write, map_read, ask_supervisor, app, browser]
 # The parameters of Pi's `orchestration_done` (`ORCHESTRATION_DONE_PARAMS`, src/pi/reviewer-tool.ts): keep both in step.
 # An answer turn on a coder's question sends its own schema (src/wave/orchestrator.ts): an ending that is no closing and
 # carries no answer; the coder gets the answer only from the turn's tasks.message.

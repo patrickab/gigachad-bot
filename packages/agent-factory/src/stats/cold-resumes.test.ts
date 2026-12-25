@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { TurnId } from "harness-bridge";
+import type { ModelId, ModelRequest, TurnId } from "harness-bridge";
 import type { AgentRole } from "../agents/agent-roles.ts";
 import { recordAgentLaunch, type AgentCaller } from "../agents/agent-runs.ts";
 import { piMessages } from "../agents/thread-transcript.ts";
@@ -44,19 +44,24 @@ describe("coldResumes", () => {
     expect(coldResumes(entries, "coder", []).map((resume) => resume.entry)).toEqual(cold);
   });
 
-  test("two thread turns more than the cache lifetime apart are no cold resume, two such Pi requests are", () => {
-    const threadTurn = (id: string, minutes: number) => {
-      const usage = { inputTokens: 100, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 1000, costUsd: 0.5 };
-      const answer = { id, turn: id as TurnId, at: time(minutes), type: "assistant", text: "done" } as const;
-      const [message] = piMessages([answer], { status: "completed", usage }, "p/m");
-      return { type: "message", id, timestamp: time(minutes), message };
+  test("a long thread turn is no cold resume, a request after the cache's lifetime with an unread cache is one", () => {
+    const threadRequest = (minutes: number, cacheRead: number, cacheWrite: number): ModelRequest => {
+      const usage = { inputTokens: 100, outputTokens: 10, cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite, costUsd: 0.5 };
+      const at = time(minutes);
+      return { turn: "t" as TurnId, model: "p/m" as ModelId, startedAt: at, endedAt: at, usage, costsUsd: null, callIds: [`call-${minutes}`], outcome: "tool_calls" };
     };
-    const piRequest = (id: string, minutes: number) => request(id, minutes, { cacheWrite: 1000 });
-    const coldEntries = (call: typeof threadTurn | typeof piRequest) =>
-      coldResumes([call("a1", 1), user("u2", 70), call("a2", 71)], "coder", []).map((resume) => resume.entry);
+    // One turn of 140 minutes: its tools run long, the cache is kept until the last request.
+    const requests = [threadRequest(1, 0, 1000), threadRequest(70, 1000, 0), threadRequest(140, 0, 1000)];
+    // Each call's result comes just before the next request.
+    const items = requests.flatMap(({ callIds: [callId], startedAt }, index) => {
+      const call = { id: callId!, turn: "t" as TurnId, at: startedAt, callId: callId! };
+      const result = { ...call, id: `result-${index}`, at: requests[index + 1]?.startedAt ?? startedAt, type: "tool_result" as const, output: "ok", isError: false };
+      return [{ ...call, type: "tool_call" as const, name: "read", input: {} }, result];
+    });
+    const entries = piMessages(items, requests, { status: "completed", usage: null }, "p/m").map(({ message, endedAt }, index) => ({ type: "message", id: `e${index}`, timestamp: new Date(endedAt).toISOString(), message }));
 
-    expect(coldEntries(threadTurn)).toEqual([]);
-    expect(coldEntries(piRequest)).toEqual(["a2"]);
+    expect(coldResumes(entries, "coder", []).map((resume) => resume.entry)).toEqual(["e4"]);
+    expect(coldResumes(entries.slice(0, 4), "coder", [])).toEqual([]);
   });
 
   test("computes the numbers of a cold resume", () => {

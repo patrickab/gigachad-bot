@@ -35,6 +35,7 @@ import { basename, dirname, join } from "node:path";
 import { Log, record, type Fold } from "memory-store";
 import type { DecisionAsk, Unknown, WaveDeclaration, WaveDependency } from "../answers.ts";
 import type { FactoryCard } from "../base/card.ts";
+import type { AgentWay } from "../base/engine.ts";
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
 import { currentFactoryRoot, factoryHome, WAVE_RUNNER_ENTRY, waveLockPath, wavesDir } from "../base/settings.ts";
 import { lockFile, lockHeld, lockRunner, withLock } from "../base/lock.ts";
@@ -319,6 +320,17 @@ export async function readWaveSyncs(waveId: string): Promise<WaveSync[]> {
 export async function readWave(id: string): Promise<WaveFile> {
   const log = await linkedLog(id);
   return waveFileOf(await keptState(log, id), log);
+}
+
+/** The way the wave declared (`pi` for one declared without it); null for no wave and for one that does not exist. */
+export async function declaredWay(waveId: string | null): Promise<AgentWay | null> {
+  if (waveId === null) return null;
+  try {
+    return (await readWave(waveId)).declaration.way ?? "pi";
+  } catch (error) {
+    if (error instanceof FactoryError && error.code === "not_found") return null;
+    throw error;
+  }
 }
 
 /** The log of an existing wave; `not_found` for a missing one or a dangling link. */

@@ -16,7 +16,7 @@ import { workGraph } from "../plan/work-graph.ts";
 import { planNameOf } from "../wave/wave-store.ts";
 import { planStageFields, specificationState } from "./plan-answer.ts";
 import { insightsOf, type InsightWave } from "../stats/insights.ts";
-import type { ToolFailure } from "../stats/tool-failures.ts";
+import type { ToolFailure } from "../agents/tool-failures.ts";
 import type { AgentReading, LaunchFact, RunFacts } from "../base/run-facts.ts";
 import { agentTable, factoryTree, LISTED_WINDOW, type TreeInput, type TreeWave } from "./view-rows.ts";
 

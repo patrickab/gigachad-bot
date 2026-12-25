@@ -91,9 +91,9 @@ export const DEFAULT_THINKING: ThinkingLevel = "medium";
  * One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round
  * judged, `tree` the task worktree's tree it judged on `base` (the next review's diff starts there while the base stays),
  * `contracts` the hash of the contracts' text in its prompt (null: none), `change` the patch id of `tree` against
- * `base`: a later round with the same change takes an approval over unreviewed.
+ * `base`: a later round with the same change takes an approval over unreviewed. `error`: why a failed run failed.
  */
-export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null };
+export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null; error?: string };
 /** A passed `round` of a task without a review of its own: `tree` on `base` goes on to its merge as it is, and tasks stack on it. */
 export type WaveTaskPass = { at: string; key: string; taskId: string; round: number; tree: string; base: string };
 /**

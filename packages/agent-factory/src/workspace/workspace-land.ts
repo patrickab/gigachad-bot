@@ -251,7 +251,7 @@ async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff:
   const settings = resolveSettings([await loadSettings(record.repo)]);
   const slotRequest = { repo: record.repo, commit: snapshot, owner: caller, child: true, cancelled: () => false };
   const run = await withRoleSlot(slotRequest, (slot) =>
-    writeCommitMessage({ slot, dir: join(landsDir(), record.id, "committer"), caller, diff, fallbackTitle: record.title, settings, log: (text) => console.error(text), cancelled: () => false }),
+    writeCommitMessage({ slot, dir: join(landsDir(), record.id, "committer"), caller, waveWay: null, diff, fallbackTitle: record.title, settings, log: (text) => console.error(text), cancelled: () => false }),
   );
   if (run === null) return commitMessageFallback(record.title);
   const cost = { role: "committer" as const, usd: run.usage.cost, at: new Date().toISOString() };

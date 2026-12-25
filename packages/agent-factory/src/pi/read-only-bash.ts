@@ -1,18 +1,15 @@
 /**
- * The read-only guard of `bash` for the roles that never write (reviewers, orchestrator, architect, scout): a command
- * that writes is refused before it runs, naming the rule it breaks (`bashRefusal`).
+ * The read-only guard of the roles that never write (reviewers, orchestrator, architect, scout): a command of `bash`
+ * that writes is refused before it runs, naming the rule it breaks (`bashRefusal`), and so is such a `git` call.
  * - Every simple command of the line is checked (`&&`, `;`, `|`, `$(...)`, `bash -c "..."`, `xargs`, `find -exec`)
  * - Reads, searches, tests and type checks pass; they may write caches
  * - A guard against a slip, not a sandbox: an odd read-only command may be refused, and the worktree check after a
  *   reviewer's or orchestrator's run is what holds the rule
- * - On Pi the guard blocks Pi's own `bash`; a thread of a read-only role has no built-in bash and gets
- *   `READ_ONLY_BASH_TOOL` of the agent tool table (`agent-tools.ts`) instead: the same check, then the command in `cwd`
+ * - It blocks Pi's own `bash`, in a Pi process and in a thread's Pi (`thread-shell.ts`); the `git` tool
+ *   (`git-tool.ts`) asks `gitRefusal`
+ * - No runtime import: a thread's Pi loads it at its start
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { obj, str, type Static } from "@earendil-works/pi-schema";
-import type { AgentTool, AgentToolResult } from "./agent-tools.ts";
-import { agentChildEnv } from "./agent-values.ts";
-import { gitRefusal, limitedOutput } from "./git-tool.ts";
 
 /** `>` or `>>` to anything but `/dev/null` or a descriptor (`2>&1`); not the `>` of `=>`, `->` or `<>`. */
 const WRITING_REDIRECTION = /(?<![=\-<>])>>?(?!>)(?!\s*(?:&|\/dev\/null\b))/;
@@ -43,6 +40,61 @@ const WRAPPERS: Record<string, readonly string[]> = {
 const SHELL_KEYWORDS = ["{", "}", "!", "if", "then", "else", "elif", "do", "while", "until"];
 const FIND_EXEC_ACTIONS = ["-exec", "-execdir", "-ok", "-okdir"];
 const GIT_GLOBAL_FLAGS = ["--no-pager", "-P"];
+
+const READ_ONLY_SUBCOMMANDS = ["log", "show", "diff", "blame", "grep", "rev-parse", "ls-files", "ls-tree", "cat-file", "branch", "tag", "worktree", "status", "remote", "for-each-ref", "ls-remote"];
+const LIST_FLAGS = ["--list", "-l"];
+const isListedWithFlag = (rest: readonly string[]) => rest.some((arg) => LIST_FLAGS.includes(arg));
+/** `git branch` options that only select or format a listing; `-d`, `-m`, `-c` and the like are absent on purpose. */
+const BRANCH_LISTING_OPTIONS = [
+  "--list", "--all", "--remotes", "--contains", "--no-contains", "--merged", "--no-merged", "--points-at",
+  "--verbose", "--show-current", "--sort", "--format", "--color", "--no-color", "--ignore-case",
+];
+const BRANCH_LISTING_SHORT_OPTIONS = /^-[alrvi]+$/;
+const BRANCH_LISTING_TRIGGERS = ["-a", "-r", "-l", "--all", "--remotes", "--list", "--contains", "--show-current"];
+const isBranchListingOption = (arg: string) =>
+  BRANCH_LISTING_SHORT_OPTIONS.test(arg) || BRANCH_LISTING_OPTIONS.includes(arg.split("=")[0]);
+/** A branch listing: a listing flag (also inside a cluster like `-ar`), and no option that writes. */
+function isBranchListing(rest: readonly string[]): boolean {
+  const options = rest.filter((arg) => arg.startsWith("-"));
+  if (!options.every(isBranchListingOption)) return false;
+  return options.some((arg) => BRANCH_LISTING_TRIGGERS.includes(arg.split("=")[0]) || /^-[a-z]*[alr][a-z]*$/.test(arg));
+}
+const isRemoteListing = (rest: readonly string[]) => rest.every((arg) => arg === "-v" || arg === "--verbose");
+/** The subcommands that only list, and whether their arguments ask for a listing. */
+const LIST_ONLY_SUBCOMMANDS: Record<string, (rest: readonly string[]) => boolean> = {
+  branch: isBranchListing,
+  tag: isListedWithFlag,
+  remote: isRemoteListing,
+  worktree: (rest) => rest[0] === "list",
+};
+/** `--output` writes a file; `--open-files-in-pager` (`-O` of grep) and `--upload-pack` (ls-remote) start a program. */
+const WRITING_LONG_OPTIONS = ["--output", "--open-files-in-pager", "--upload-pack", "--exec"];
+const SHELL_METACHARACTERS = /[;&|<>`\n]|\$\(/;
+
+const LIST_ONLY_TEXT = "branch only as a listing (--list, -a, -r, --contains), tag only with --list, remote only with -v, worktree only as worktree list";
+export const ALLOWED_GIT_TEXT = `allowed: ${READ_ONLY_SUBCOMMANDS.join(", ")} (${LIST_ONLY_TEXT})`;
+
+/** Git accepts any unambiguous prefix of a long option, so a prefix of a writing one counts too. */
+function isWritingOption(arg: string): boolean {
+  if (arg.startsWith("-O")) return true;
+  const name = arg.split("=")[0];
+  const isLongOption = name.startsWith("--") && name.length > 2;
+  return isLongOption && WRITING_LONG_OPTIONS.some((option) => option.startsWith(name));
+}
+
+/** Why `git <args>` is refused, or null when it is a read-only command. */
+export function gitRefusal(args: readonly string[]): string | null {
+  const [subcommand, ...rest] = args;
+  if (subcommand === undefined) return `no git subcommand given; ${ALLOWED_GIT_TEXT}`;
+  const metacharacterArg = args.find((arg) => SHELL_METACHARACTERS.test(arg));
+  if (metacharacterArg !== undefined) return `"${metacharacterArg}" holds a shell metacharacter: no chaining, piping or redirection; pass one git command`;
+  if (!READ_ONLY_SUBCOMMANDS.includes(subcommand)) return `"git ${subcommand}" is not read-only or not allowed; ${ALLOWED_GIT_TEXT}`;
+  const isListing = LIST_ONLY_SUBCOMMANDS[subcommand];
+  if (isListing !== undefined && !isListing(rest)) return `"git ${subcommand}" only lists: ${LIST_ONLY_TEXT}`;
+  const writingOption = rest.find(isWritingOption);
+  if (writingOption !== undefined) return `"${writingOption}" writes a file or starts a program`;
+  return null;
+}
 
 /** Why `command` is refused for a read-only role, or null when it only reads or checks. */
 export function bashRefusal(command: string): string | null {
@@ -97,6 +149,7 @@ function isInPlaceFlag(arg: string): boolean {
   return arg.startsWith("--in-place") || (isShortCluster && arg.slice(1).split(".")[0].includes("i"));
 }
 
+/** Why the shell's `git <args>` writes, its global options skipped. */
 function gitCommandRefusal(args: readonly string[]): string | null {
   let index = 0;
   while (index < args.length) {
@@ -130,22 +183,3 @@ export function guardReadOnlyBash(pi: ExtensionAPI): void {
 
 const refusalText = (refusal: string) =>
   `Refused by the read-only guard, nothing ran: ${refusal}. Never edit or create a file: your shell is for reading and checking.`;
-
-const BASH_PARAMS = obj({ command: str({ description: "The command line, run by bash in the workspace" }) });
-
-export const READ_ONLY_BASH_TOOL: AgentTool = {
-  name: "bash",
-  label: "Bash",
-  description: "Run one bash command line in the workspace to read and check: a command that writes is refused before it runs. Answers stdout, then stderr.",
-  promptSnippet: "Run a read-only shell command: read, search, test and type check",
-  parameters: BASH_PARAMS,
-  async execute({ command }: Static<typeof BASH_PARAMS>, { cwd, signal }): Promise<AgentToolResult> {
-    const refusal = bashRefusal(command);
-    if (refusal !== null) return { text: refusalText(refusal), isError: true };
-    const child = Bun.spawn(["bash", "-c", command], { cwd, signal, stdout: "pipe", stderr: "pipe", stdin: "ignore", env: agentChildEnv() });
-    const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
-    const output = limitedOutput(stdout + stderr);
-    if (exitCode !== 0) return { text: `${output}\n[exit code ${exitCode}]`, isError: true };
-    return { text: output, isError: false };
-  },
-};

@@ -14,7 +14,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionId, SessionSummary, TurnId } from "harness-bridge";
+import type {
+  AgentDefinition,
+  Engine,
+  EngineEvent,
+  HarnessId,
+  ModelId,
+  RunUsage,
+  SessionId,
+  SessionSummary,
+  TurnId,
+} from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
 import { isLiveEvent } from "../../src/conformance/subject";
@@ -23,8 +33,10 @@ import { decodeTurnId } from "../../src/pi/ids";
 import {
   askDialog,
   FAKE_PI_COMMANDS,
+  FAKE_PI_MESSAGE_USAGE,
   FAKE_PI_MODEL,
   FAKE_PI_SECOND_MODEL,
+  failingTurn,
   fakePiNativeCommand,
   fakePiPrompt,
   foldContext,
@@ -40,6 +52,8 @@ const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "You are a test.", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const FINAL_ANSWER = "the final answer";
+/** How long the run's usage may take to reach `onUsage` after the turn ended. */
+const USAGE_REPORT_TIMEOUT_MS = 2000;
 /** Large enough that Pi's last records are still unread in the pipe when its process exits. */
 const LONG_ANSWER = "x".repeat(512 * 1024);
 /** A Pi extension that ends its process right after Pi wrote `agent_settled`. */
@@ -53,12 +67,39 @@ export default function exitAfterSettle() {
 }
 `;
 
-/** A Pi extension that ends its process at the first `get_entries` request, unanswered. */
-const EXIT_AT_ENTRIES_REQUEST_EXTENSION = `
-export default function exitAtEntriesRequest() {
+/**
+ * A Pi extension that answers no `get_entries` of its run and ends its process right after Pi wrote
+ * `agent_settled`, so Pi is always gone before such a request is answered. Only for a run that fails: after any
+ * other answer Pi waits for the service before it settles.
+ */
+const EXIT_WITH_ENTRIES_UNANSWERED_EXTENSION = `
+export default function exitWithEntriesUnanswered() {
+  let isRunning = false;
   const receive = fakePiWire.receive;
   fakePiWire.receive = (line) => {
-    if (line.includes('"type":"get_entries"')) process.exit(0);
+    if (!isRunning || !line.includes('"type":"get_entries"')) receive(line);
+  };
+  const send = fakePiWire.send;
+  fakePiWire.send = (line) => {
+    if (line.includes('"type":"agent_start"')) isRunning = true;
+    send(line);
+    if (line.includes('"type":"agent_settled"')) process.exit(0);
+  };
+}
+`;
+
+/** A Pi extension that ends its process at the first `get_entries` request after `agent_settled`, unanswered. */
+const EXIT_AT_ENTRIES_REQUEST_EXTENSION = `
+export default function exitAtEntriesRequest() {
+  let hasSettled = false;
+  const send = fakePiWire.send;
+  fakePiWire.send = (line) => {
+    if (line.includes('"type":"agent_settled"')) hasSettled = true;
+    send(line);
+  };
+  const receive = fakePiWire.receive;
+  fakePiWire.receive = (line) => {
+    if (hasSettled && line.includes('"type":"get_entries"')) process.exit(0);
     receive(line);
   };
 }
@@ -251,6 +292,33 @@ test("the last records of a Pi process that exits at once are taken before its t
   expect(result.status).toBe("completed");
   const { items } = await engine.transcript(exiting.id);
   expect(items.at(-1)).toMatchObject({ type: "assistant", text: LONG_ANSWER, turn });
+});
+
+test("a request of a Pi process gone before its entry was read is still announced and counted", async () => {
+  const extension = join(root, "exitWithEntriesUnanswered.mjs");
+  await writeFile(extension, EXIT_WITH_ENTRIES_UNANSWERED_EXTENSION);
+  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+  const lastUsage = Promise.withResolvers<void>();
+  let runOutputTokens = 0;
+  const onUsage = (usage: RunUsage) => {
+    runOutputTokens = usage.run.outputTokens;
+    if (runOutputTokens === FAKE_PI_MESSAGE_USAGE.output) lastUsage.resolve();
+    return "continue" as const;
+  };
+  const exiting = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace, hooks: { onUsage } });
+  const events = engine.events({ session: exiting.id })[Symbol.asyncIterator]();
+
+  const turn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt(failingTurn("overloaded")) }] });
+  const result = await engine.awaitTurn(turn);
+  const streamed = await collect(events, isTurnEnded);
+
+  expect(result).toMatchObject({ status: "failed", message: "overloaded" });
+  const { items: storedRequests } = await engine.modelRequests(exiting.id);
+  const announcedRequests = streamed.flatMap((event) => (event.type === "model.request" ? [event.request] : []));
+  expect(storedRequests).toHaveLength(1);
+  expect(announcedRequests).toEqual(storedRequests);
+  await Promise.race([lastUsage.promise, Bun.sleep(USAGE_REPORT_TIMEOUT_MS)]);
+  expect(runOutputTokens).toBe(FAKE_PI_MESSAGE_USAGE.output);
 });
 
 test("a turn ends and frees its session when its Pi process is gone as the service looks for outside entries", async () => {

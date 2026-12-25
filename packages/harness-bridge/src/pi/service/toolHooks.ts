@@ -9,7 +9,7 @@
 //   (`../toolHookExtension.ts`) from a gated `LiveSession`; it is a waiting call here, never a dialog (`dialogs.ts`
 //   skips it through `isToolApprovalRequest`), and lives in the service's memory only
 // - `next` long-polls a session's oldest waiting call that the caller is not deciding already; it answers `null` after
-//   `LONG_POLL_MS` or at the service's stop, so a poll of a closed connection ends within that bound. Nobody tracks
+//   `LONG_POLL_MS` (`longPoll.ts`) or at the service's stop, so a poll of a closed connection ends within that bound. Nobody tracks
 //   who holds a hook: a call waits, undecided and not run, until some connection decides it, also one that attaches
 //   after the one holding the hook was closed or lost
 // - `decide` hands the decision to the waiting extension as the dialog's value; a call decided already, cancelled or
@@ -42,6 +42,7 @@ import {
 import { expandHome } from "../../places/expandHome";
 import { isPlainObject } from "../../values";
 import type { LiveSession } from "./liveSession";
+import { LongPollWaiters } from "./longPoll";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
@@ -63,7 +64,6 @@ export type NextCall = { requestId: string; call: ToolCallRequest } | null;
 
 export type DecideInput = { requestId: string; decision: ToolDecision };
 
-const LONG_POLL_MS = 10_000;
 /** Pi's tools that write the file their `path` names. */
 const PATH_WRITING_TOOLS: ReadonlySet<string> = new Set(["write", "edit"]);
 /** Pi's codemode tool: its script's calls are gated one by one, so the script's own call writes nothing. */
@@ -109,7 +109,7 @@ export async function writeToolGate(stateDir: string, id: SessionId, gate: ToolG
 class ToolGates {
   /** In the order Pi asked them. */
   private readonly waitingCalls = new Map<string, WaitingCall>();
-  private wakeWaiters: (() => void)[] = [];
+  private readonly pollWaiters = new LongPollWaiters();
 
   constructor(
     private readonly api: ServiceApi,
@@ -120,7 +120,7 @@ class ToolGates {
       void live.exited.then(() => this.dropCallsOf(live));
     });
     sessions.onTurnEnded((id) => this.cancelCallsOfEndedTurns(id));
-    api.onStop(() => this.wake());
+    api.onStop(() => this.pollWaiters.wakeAll());
     sessions.onSessionDeleted((id) => this.forgetSession(id));
   }
 
@@ -131,7 +131,7 @@ class ToolGates {
 
   async next(input: NextCallInput): Promise<NextCall> {
     await this.sessions.getSession(input.id);
-    const offered = this.firstWaitingCall(input) ?? (await this.nextArrival().then(() => this.firstWaitingCall(input)));
+    const offered = this.firstWaitingCall(input) ?? (await this.pollWaiters.wait().then(() => this.firstWaitingCall(input)));
     return offered === undefined ? null : { requestId: offered.requestId, call: offered.call };
   }
 
@@ -145,21 +145,6 @@ class ToolGates {
   private firstWaitingCall(input: NextCallInput): WaitingCall | undefined {
     const deciding = new Set(input.deciding);
     return [...this.waitingCalls.values()].find((waiting) => waiting.call.session === input.id && !deciding.has(waiting.requestId));
-  }
-
-  /** Resolves at the next call's arrival, the service's stop or after `LONG_POLL_MS`. */
-  private nextArrival(): Promise<void> {
-    const arrived = Promise.withResolvers<void>();
-    this.wakeWaiters.push(arrived.resolve);
-    const timeout = setTimeout(arrived.resolve, LONG_POLL_MS);
-    return arrived.promise.finally(() => {
-      clearTimeout(timeout);
-      this.wakeWaiters = this.wakeWaiters.filter((wake) => wake !== arrived.resolve);
-    });
-  }
-
-  private wake(): void {
-    for (const wake of this.wakeWaiters.splice(0)) wake();
   }
 
   private takePiEvent(live: LiveSession, event: PiRecord): void {
@@ -182,7 +167,7 @@ class ToolGates {
     };
     const requestId = JSON.stringify([live.id, piRequestId]);
     this.waitingCalls.set(requestId, { requestId, call, live, piRequestId, turnKey });
-    this.wake();
+    this.pollWaiters.wakeAll();
   }
 
   private answer(live: LiveSession, piRequestId: string, answer: ToolApprovalAnswer): void {
@@ -206,7 +191,7 @@ class ToolGates {
     for (const waiting of [...this.waitingCalls.values()]) {
       if (waiting.call.session === id) this.waitingCalls.delete(waiting.requestId);
     }
-    this.wake();
+    this.pollWaiters.wakeAll();
   }
 
   private dropCallsOf(live: LiveSession): void {

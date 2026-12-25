@@ -6,7 +6,7 @@
  * - Trap: Pi stamps a message with its start and the entry with its end; a thread's transcript has the end only, so its
  *   model call starts at the message before it
  * - Estimates (tool argument and result tokens) are characters / `CHARS_PER_TOKEN` of `agent-contexts.ts`, rounded up
- * - The one home of the file-change tools (`task/output-limits.ts`), of the bash exit rule (`stats/tool-failures.ts`) and
+ * - The one home of the file-change tools (`task/output-limits.ts`), of the bash exit rule (`agents/tool-failures.ts`) and
  *   of the probe rule (`stats/insights-errors.ts`, `stats/plan-report.ts`): a probe is counted apart, never as a failed call
  * - Imports at run time only `base/util.ts`, `metrics.ts` and `agent-contexts.ts`, so a runner-loaded module may import it
  */

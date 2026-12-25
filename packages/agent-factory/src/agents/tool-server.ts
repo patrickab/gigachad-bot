@@ -11,8 +11,11 @@
  * - State under `<factoryHome>/tool-server/`; each server's loopback port is kept (`port`, `supervisor-port`), picked
  *   free on the first start and reused by every restart, so a thread's MCP url stays valid; bound tokens survive
  *   restarts (`state.json`, `supervisor-state.json`); an issued, unbound grant lives in the process only
+ * - The process is of the current release (`currentFactoryRoot`), whichever release starts it. A client of the current
+ *   release that finds one of another release has it retire (`retire`, see the runner) and starts its successor; one
+ *   from before `retire` is ended with SIGTERM. A client of any other release uses the process as it is
  * - Thread records `<factoryHome>/threads/<engine session id>.json`: written by the launcher before each run, read by
- *   `agent-call.ts`, dropped by `revokeThread`
+ *   `agent-call.ts` and the shell of a reading thread (`pi/thread-shell.ts`), dropped by `revokeThread`
  * - Supervisor bindings `<factoryHome>/supervisors/<session id>.json`: written by the process when it binds a
  *   supervisor grant, dropped with the session's tokens on `revoke`; a session never has both a record and a binding.
  *   A supervisor's session is gigachad's id of its thread; the engine's id, where it differs, is the binding's
@@ -29,18 +32,22 @@ import { createInterface } from "node:readline";
 import type { McpServer, SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { lockFile, lockHeld, procStart, startRunner } from "../base/lock.ts";
-import { factoryHome } from "../base/settings.ts";
+import { currentFactoryRoot, factoryHome, ownFactoryRoot } from "../base/settings.ts";
 import { FactoryError, writeAtomic, type FactoryErrorCode } from "../base/util.ts";
+import { threadRecordIn } from "../base/thread-record.ts";
 
 export const TOOL_SERVER_NAME = "factory";
 
 const START_TIMEOUT_MS = 30_000;
+/** How long a retiring process waits for its issued grants to be bound or revoked. */
+export const GRANT_BIND_TIMEOUT_MS = 60_000;
+const RETIRE_TIMEOUT_MS = GRANT_BIND_TIMEOUT_MS + START_TIMEOUT_MS;
 /** Between two tries of one process to have the tool server run for its delivery record. */
 const DELIVERY_START_INTERVAL_MS = 5 * 60_000;
 const POLL_MS = 50;
 const LOG_TAIL_LINES = 20;
-// `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is not this directory.
-const RUNNER_PATH = join(import.meta.dirname, "tool-server-runner.ts");
+/** The process's entry below its factory root. */
+const RUNNER_ENTRY = "src/agents/tool-server-runner.ts";
 
 export type Grant = { role: string; tools: readonly string[] };
 
@@ -49,7 +56,8 @@ export type ControlRequest =
   | { op: "bind"; grant: string; session: string; engineSession?: string }
   | { op: "revokeGrant"; grant: string }
   | { op: "revoke"; session: string }
-  | { op: "wake"; session: string; line: string };
+  | { op: "wake"; session: string; line: string }
+  | { op: "retire" };
 
 /** `grant` and `mcpServer` answer `issue` only; a refusal's `code` is `failed` unless given. */
 export type ControlAnswer = { ok: true; url: string; grant?: string; mcpServer?: McpServer } | { ok: false; error: string; code?: FactoryErrorCode };
@@ -64,8 +72,11 @@ export type SupervisorBinding = { session: string; engineSession?: string; works
 /** The Pi process that delivers the session's notices while it runs: its pid and start time (`procStart`). */
 export type DeliveryRecord = { session: string; pid: number; start: string };
 
-/** The assignment file shape of a pi-slot host plus the thread's workspace as given (a symlink is not resolved). */
-export type ThreadRecord = { role: string; systemPrompt: string; values: Record<string, string>; startedAt: number; workspace: string };
+/**
+ * The assignment file shape of a pi-slot host plus the thread's workspace as given (a symlink is not resolved).
+ * `factoryRoot`: the factory root of the release that launched the run; its tool calls run from there.
+ */
+export type ThreadRecord = { role: string; systemPrompt: string; values: Record<string, string>; startedAt: number; workspace: string; factoryRoot?: string };
 
 /** The tool server's files: control socket, kit state, kept port, pid lock and log. */
 export function toolServerPaths() {
@@ -83,7 +94,7 @@ export function toolServerPaths() {
 }
 
 export function threadRecordPath(session: string): string {
-  return join(factoryHome(), "threads", `${session}.json`);
+  return threadRecordIn(factoryHome(), session);
 }
 
 export function supervisorBindingsDir(): string {
@@ -215,16 +226,23 @@ export async function revokeSession(session: string): Promise<void> {
 }
 
 /** Sends one request to the running process, starting it when none listens; a refused request throws `failed`. */
-async function control(request: ControlRequest): Promise<Extract<ControlAnswer, { ok: true }>> {
-  await ensureToolServer();
+export async function control(request: ControlRequest): Promise<Extract<ControlAnswer, { ok: true }>> {
+  // A grant lives in the process that issued it: replacing that one first would lose it.
+  const isAboutAGrant = request.op === "bind" || request.op === "revokeGrant";
+  await ensureToolServer({ isReplacing: !isAboutAGrant });
+  const answer = await send(request);
+  if (!answer.ok) throw new FactoryError(answer.code ?? "failed", `the tool server refused ${request.op}: ${answer.error}`);
+  return answer;
+}
+
+/** One request over the control socket of the listening process. */
+async function send(request: ControlRequest): Promise<ControlAnswer> {
   const socket = createConnection(toolServerPaths().socket);
   try {
     await once(socket, "connect");
     socket.write(`${JSON.stringify(request)}\n`);
     const [line] = (await once(createInterface({ input: socket }), "line")) as [string];
-    const answer = JSON.parse(line) as ControlAnswer;
-    if (!answer.ok) throw new FactoryError(answer.code ?? "failed", `the tool server refused ${request.op}: ${answer.error}`);
-    return answer;
+    return JSON.parse(line) as ControlAnswer;
   } finally {
     socket.destroy();
   }
@@ -242,9 +260,47 @@ async function isListening(socketPath: string): Promise<boolean> {
   }
 }
 
-async function ensureToolServer(): Promise<void> {
+/** The process holding the lock and its factory root; null while none runs or the holder is a client starting one. */
+async function lockedServer(): Promise<{ pid: number; factoryRoot: string } | null> {
+  const { lock } = toolServerPaths();
+  const pid = Number((await readFile(lock, "utf8").catch(() => "")).split(" ")[0]);
+  if (!(pid > 0)) return null;
+  const commandLine = await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
+  const entrySuffix = `/${RUNNER_ENTRY}`;
+  const entry = commandLine.split("\0").find((argument) => argument.endsWith(entrySuffix));
+  if (entry === undefined) return null;
+  return { pid, factoryRoot: entry.slice(0, -entrySuffix.length) };
+}
+
+/** The pid of a server this process must replace: one of another release than its own, which is the current one. */
+async function outdatedServer(): Promise<number | null> {
+  const currentRoot = await currentFactoryRoot();
+  if (ownFactoryRoot !== currentRoot) return null;
+  const server = await lockedServer();
+  return server === null || server.factoryRoot === currentRoot ? null : server.pid;
+}
+
+/** Has the process `pid` give up the lock and the control socket, so that a successor can start. */
+async function retireServer(pid: number): Promise<void> {
+  // No connection: another client has it retiring already.
+  const answer = await send({ op: "retire" }).catch(() => null);
+  // A release from before `retire` can only be ended.
+  if (answer?.ok === false) process.kill(pid, "SIGTERM");
+  const deadline = Date.now() + RETIRE_TIMEOUT_MS;
+  while ((await lockedServer())?.pid === pid) {
+    if (Date.now() > deadline) throw new FactoryError("failed", `the tool server ${pid} of another release did not retire within ${RETIRE_TIMEOUT_MS} ms`);
+    await Bun.sleep(POLL_MS);
+  }
+}
+
+/** Has a process listen; `isReplacing`: one of another release gives way when this process is of the current one. */
+export async function ensureToolServer({ isReplacing } = { isReplacing: true }): Promise<void> {
   const paths = toolServerPaths();
-  if (await isListening(paths.socket)) return;
+  if (await isListening(paths.socket)) {
+    const outdated = isReplacing ? await outdatedServer() : null;
+    if (outdated === null) return;
+    await retireServer(outdated);
+  }
   // A caller that finds the lock held waits for the process its holder starts.
   const isStartedHere = await lockFile(paths.lock, "the tool server is starting").then(
     () => true,
@@ -254,7 +310,10 @@ async function ensureToolServer(): Promise<void> {
     },
   );
   if (isStartedHere) {
-    await startRunner({ lock: paths.lock, argv: [RUNNER_PATH], env: process.env, log: paths.log, cwd: paths.dir, isStanding: true });
+    const runner = join(await currentFactoryRoot(), RUNNER_ENTRY);
+    // The starter's pid keeps the command line unlike a retiring starter's own, which `spawnDetached` would wait out.
+    const argv = [runner, `--started-by=${process.pid}`];
+    await startRunner({ lock: paths.lock, argv, env: process.env, log: paths.log, cwd: paths.dir, isStanding: true });
   }
   await serverReady();
 }

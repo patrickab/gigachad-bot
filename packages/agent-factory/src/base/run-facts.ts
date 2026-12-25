@@ -1,7 +1,7 @@
 /**
  * The recorded run facts (contract run-facts): their types and enumerations, the one writer (`recordRunFact`,
  * `storeText`) and the one reader (`readRunFacts`, `readRecentCommands`, `readPromptText`); also the tool-failure log's record and location,
- * which `stats/tool-failures.ts` builds on, so a failed write here can land in it.
+ * which `agents/tool-failures.ts` builds on, so a failed write here can land in it.
  * - Store under `<factoryHome()>/run-facts/`, outside every session folder: `waves/<wave>.jsonl` (a wave's facts),
  *   `plans/<plan>.jsonl` (spec inputs), `unscoped.jsonl` (facts of no wave), `sessions/<session>` (the wave of a
  *   session's launch), `texts/<sha256>` (each text once), `machine/` (what commands, agents and the machine cost)
@@ -45,8 +45,11 @@ export type LaunchFact = OnMachine & {
   usage: MachineUsage | null;
 };
 
-/** What an agent's processes used from the start of this launch of `session` until `at`; a later reading replaces it. */
-export type AgentReading = { at: string; session: string; machine: string; usage: MachineUsage };
+/**
+ * What an agent's processes used from the start of this launch of `session` until `at`; a later reading replaces it.
+ * `firstRequestMs`: from the launch to the agent's first model request; null while it made none, absent in older readings.
+ */
+export type AgentReading = { at: string; session: string; machine: string; usage: MachineUsage; firstRequestMs?: number | null };
 
 export type RuntimeSpan = OnMachine & {
   wave: string; kind: SpanKind; agent: string | null; startedAt: string; endedAt: string;
@@ -141,7 +144,7 @@ export function machineName(): string {
   return hostname();
 }
 
-// The tool-failure log (its reader and the agents' recorder are stats/tool-failures.ts)
+// The tool-failure log (its reader and the agents' recorder are agents/tool-failures.ts)
 
 const TOOL_FAILURE_LOG = "tool-failures.jsonl";
 

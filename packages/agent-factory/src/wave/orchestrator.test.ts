@@ -19,6 +19,8 @@ import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-st
 import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { recordOrchestration, type OrchestrationDoneParams } from "../pi/reviewer-tool.ts";
 import { agentConfigPath, resolveSettings, roleTier } from "../base/settings.ts";
+import { configuredWay } from "../base/engine.ts";
+import { runWave } from "./wave-runner.ts";
 import { stopProcesses } from "../base/spawn.ts";
 import { facts } from "../base/store.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
@@ -52,7 +54,7 @@ async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: 
   git(repo, "branch", "main-plan-w1");
   const store = plan ?? `plan-${id}`;
   writeStore(join(caseDir, "stores"), store, { memories: {}, docs: {} });
-  await createWave({ id, repo, tag, plan: store, title: "feat: w", request: "r", goal, branch: "main-plan-w1", target: "main", base, origin: null, createdAt: new Date().toISOString(), overrides, ...(after === undefined ? {} : { after }), ...(thinking === undefined ? {} : { thinking }) });
+  await createWave({ id, repo, tag, plan: store, title: "feat: w", request: "r", goal, branch: "main-plan-w1", target: "main", base, origin: null, createdAt: new Date().toISOString(), overrides, way: configuredWay(), ...(after === undefined ? {} : { after }), ...(thinking === undefined ? {} : { thinking }) });
   for (const event of events) await appendWaveEvent(id, event);
   return { id, repo };
 }
@@ -360,6 +362,18 @@ async function stopToolServer(): Promise<void> {
   const pid = Number(readFileSync(lock, "utf8").split(" ")[0]);
   await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
 }
+
+test("an orchestrating wave of way thread without a reachable engine ends blocked with that reason", async () => {
+  writeFileSync(agentConfigPath(), "engine:\n  agents: true\n");
+  const { id } = await orchestrateableWave("GOAL", []);
+  // No engine key: nothing to connect to.
+  writeFileSync(agentConfigPath(), "{}\n");
+
+  await runWave(id);
+
+  const { fold, events } = await readWave(id);
+  expect([fold.stage, events.findLast((event) => event.kind === "stage")]).toMatchObject(["blocked", { reason: "infra", detail: expect.stringContaining("cannot be reached") }]);
+});
 
 // Last in the file: from here on this process's engine stays connected (see the header).
 test("an orchestrating turn as a thread ends with its closing handoff, its decisions in the wave contract", async () => {

@@ -47,7 +47,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { withLock } from "../base/lock.ts";
-import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
+import { agentWay, composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -69,7 +69,7 @@ import { CONTRACT_DIR, contractNote, contractsByStability, readContract } from "
 import { FactoryError, short } from "../base/util.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { untoldContractChanges, untoldHandoffs, untoldMessages, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFold } from "./wave-record.ts";
-import { waveDir, appendWaveEvent, readWave, readWaveSyncs, waveSlotDependencies } from "./wave-store.ts";
+import { waveDir, appendWaveEvent, declaredWay, readWave, readWaveSyncs, waveSlotDependencies } from "./wave-store.ts";
 import type { Json, JsonSchema } from "harness-bridge";
 import { agentEngine } from "../base/engine.ts";
 import { askThread } from "../agents/thread-transcript.ts";
@@ -85,6 +85,11 @@ export const ORCHESTRATOR_TURN_LOCK = "turn.lock";
 /** The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's reviews; the id holds the wave, so `findSession` finds this wave's session. */
 export function orchestratorHome(waveId: string): { dir: string; sessionId: string } {
   return { dir: join(waveDir(waveId), "orchestrator"), sessionId: `orchestrator-${waveId}` };
+}
+
+async function orchestratorWay(waveId: string): ReturnType<typeof agentWay> {
+  const { dir, sessionId } = orchestratorHome(waveId);
+  return agentWay({ dir, id: sessionId }, await declaredWay(waveId));
 }
 
 /** The orchestrator's closing of a wave, restated in full by every `orchestration_done`. */
@@ -317,7 +322,7 @@ function sinceLastTurn({ messages, contractChanges, handoffs, syncMessages, isEm
 
 type TurnKind = "orchestrate" | "answer" | "rule_on_block" | "rule_on_rejection" | "relay" | "changelog";
 
-export type TurnDeps = { cancelled: () => boolean; signal: AbortSignal; log: (text: string) => void; recordClosing: RecordClosing };
+export type TurnDeps = { cancelled: () => boolean; signal: AbortSignal; log: (text: string) => void; recordClosing: RecordClosing; turnFailed?: (error: string) => void };
 
 /** How a thread's turn ends: its output schema (null: the role file's handoff) and the prompt's last line that says so. */
 type ThreadHandoff = { schema: JsonSchema | null; ending: string };
@@ -386,11 +391,11 @@ async function orchestratorAgent(fold: WaveFold): Promise<AgentLaunch> {
  */
 async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind: TurnKind; subject: OrchestratorTurn; prompt: (folder: string, map: MapContext) => Promise<{ text: string; parts?: ComposedPrompt["parts"] }>; questionTask: string | null; handoff?: ThreadHandoff }, deps: TurnDeps): Promise<TurnRun | null> {
   const handoff = turn.handoff ?? CLOSING_HANDOFF;
-  const isThread = (await agentEngine(deps.log)) !== null;
-  const endingSection = isThread ? ["", handoff.ending] : [];
   const { dir, sessionId } = orchestratorHome(fold.id);
   await mkdir(dir, { recursive: true });
   return await withLock(join(dir, ORCHESTRATOR_TURN_LOCK), `the orchestrator of wave ${fold.tag} is busy`, Number.POSITIVE_INFINITY, async () => {
+    const way = await orchestratorWay(fold.id);
+    const endingSection = way === "thread" ? ["", handoff.ending] : [];
     const wave = await readWave(fold.id);
     const { events } = wave;
     const untold = await untoldItems(wave.fold, events);
@@ -406,7 +411,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
       const prompt = [...sinceLastTurn(untold), turnPrompt.text, ...endingSection].join("\n");
       const values = { [ORCHESTRATOR_PLAN_ENV]: fold.plan, [ORCHESTRATOR_WAVE_ENV]: fold.id, [ORCHESTRATOR_WORKTREE_ENV]: folder, ...(turn.questionTask === null ? {} : { [ORCHESTRATOR_QUESTION_TASK_ENV]: turn.questionTask }) };
       const systemMap = { mapIndex: map.inputs.mapIndex };
-      const launch = { slot, systemMap, dir, sessionId, agentRole: "orchestrator" as const, handle: `orchestrator:${fold.id}`, caller: { kind: "wave" as const, id: fold.id }, agent, rolePrompt: undefined, prompt, promptParts: turnPrompt.parts, values, log: deps.log, cancelled: deps.cancelled, ...(handoff.schema === null ? {} : { outputSchema: handoff.schema }) };
+      const launch = { slot, systemMap, dir, sessionId, agentRole: "orchestrator" as const, handle: `orchestrator:${fold.id}`, caller: { kind: "wave" as const, id: fold.id }, agent, rolePrompt: undefined, prompt, promptParts: turnPrompt.parts, values, log: deps.log, cancelled: deps.cancelled, waveWay: await declaredWay(fold.id), way, ...(handoff.schema === null ? {} : { outputSchema: handoff.schema }) };
       const run = await runRoleChild("orchestrator", launch);
       // The index in the system prompt delivers no directory; only an orchestrating turn's brief holds the goal's views.
       const briefViews = turn.kind === "orchestrate" ? map.delivered : [];
@@ -414,6 +419,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
       return run;
     });
     if (run === null || run.end.kind === "cancelled" || deps.cancelled()) return null;
+    if (run.end.kind === "failed") deps.turnFailed?.(run.end.error ?? "its run ended without an error message");
     const isSettled = run.end.kind === "settled";
     const toldHandoffs = handoffs.length === 0 ? {} : { handoffs: handoffs.map(({ key }) => key) };
     const toldSyncs = syncMessages.length === 0 ? {} : { syncs: syncMessages.length };
@@ -513,7 +519,7 @@ export async function writeChangelog(fold: WaveFold & { plan: string }, deps: Tu
     `Wave ${fold.tag} passed its review and is about to merge. Write its changelog entry as your whole answer, from what you know of the wave as it was built; call no tool and change nothing:`,
     CHANGELOG_FORMAT,
   ].join("\n");
-  const engine = await agentEngine(deps.log);
+  const engine = await agentEngine(await orchestratorWay(fold.id), deps.log);
   const { dir, sessionId } = orchestratorHome(fold.id);
   const cutShort = new Promise<null>((resolve) => {
     if (deps.signal.aborted) resolve(null);

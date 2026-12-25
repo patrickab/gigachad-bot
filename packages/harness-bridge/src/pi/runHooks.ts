@@ -28,6 +28,8 @@
 //   `FAILED_HOOK_DECISION`, a deny reason goes out as one line. A call this connection could not answer (it closed,
 //   the service was lost) stays waiting, its tool not run, and is offered again to the next poll of any connection.
 //   The poll resumes across a lost connection like the event stream, and ends when the session is gone
+// - `afterStep` (capability `stepHooks`, `service/stepHooks.ts`): fixed at `createSession`, polled and decided as
+//   `beforeTool` is, so a step this connection could not decide stays waiting; a throwing hook continues
 // - `createSession` with `hooks` answers a session with its hooks registered or leaves none: a failed registration
 //   deletes the new session again before its failure is rethrown
 // Created per connection by `engine.ts`, which hands it the engine itself: every follow-up goes through the engine's
@@ -41,9 +43,11 @@ import {
   type RunEnd,
   type RunEndDecision,
   type RunHooks,
+  type RunStep,
   type RunUsage,
   type SessionId,
   type SessionSummary,
+  type StepDecision,
   type ToolCallRequest,
   type ToolDecision,
   type TranscriptItem,
@@ -56,37 +60,55 @@ import type { ServiceClient } from "./client";
 import type { ToolGate } from "./launch";
 import { SESSION_METHODS } from "./service/protocol";
 import { RUN_USAGE_METHODS, type RunUsagePoll, type RunUsageQuery, type RunUsageReport } from "./service/runUsage";
-import {
-  TOOL_HOOK_METHODS,
-  type DecideInput,
-  type IsGatedInput,
-  type NextCall,
-  type NextCallInput,
-} from "./service/toolHooks";
+import { STEP_HOOK_METHODS } from "./service/stepHooks";
+import { TOOL_HOOK_METHODS } from "./service/toolHooks";
 
 const RUN_END_FALLBACK: RunEndDecision = { action: "done" };
 const FAILED_HOOK_DECISION: ToolDecision = { allow: false, reason: "beforeTool hook failed" };
+const FAILED_STEP_DECISION: StepDecision = { action: "continue" };
 const USAGE_FALLBACK: UsageDecision = "continue";
 const MAX_RESUME_ATTEMPTS = 5;
 const RESUME_PAUSE_MS = 200;
 
+/** What a session's creation fixes for the hooks it can have. */
+export type HookSetup = { toolGate: ToolGate | undefined; hasStepHook: boolean };
+
+/** The service methods of one hook the service waits on: whether a session has it, its next ask and its answer. */
+type AskMethods = { isHooked: string; next: string; decide: string };
+
+const TOOL_CALL_ASKS: AskMethods = {
+  isHooked: TOOL_HOOK_METHODS.isGated,
+  next: TOOL_HOOK_METHODS.nextCall,
+  decide: TOOL_HOOK_METHODS.decide,
+};
+const STEP_ASKS: AskMethods = {
+  isHooked: STEP_HOOK_METHODS.isHooked,
+  next: STEP_HOOK_METHODS.nextStep,
+  decide: STEP_HOOK_METHODS.decide,
+};
+
+/** An ask of the service as `next` answers it: a tool call (`call`) or a step (`step`). */
+type Ask = { requestId: string; call?: ToolCallRequest; step?: RunStep };
+type AnswerAsk = (ask: Ask) => Promise<ToolDecision | StepDecision>;
+
 export class ConnectionRunHooks {
   private readonly followers = new Map<SessionId, SessionFollower>();
-  private readonly toolCallDeciders = new Map<SessionId, ToolCallDecider>();
+  private readonly toolCallDeciders = new Map<SessionId, AskDecider>();
+  private readonly stepDeciders = new Map<SessionId, AskDecider>();
 
   constructor(
     private readonly engine: Engine,
     private readonly connection: ServiceClient,
   ) {}
 
-  /** Creates a session through `create`, gated when `hooks` has `beforeTool`, with `hooks` registered on this connection. */
+  /** Creates a session through `create` with what `hooks` needs from creation, and registers `hooks` on this connection. */
   async createHookedSession(
     hooks: RunHooks | undefined,
-    create: (toolGate: ToolGate | undefined) => Promise<SessionSummary>,
+    create: (setup: HookSetup) => Promise<SessionSummary>,
   ): Promise<SessionSummary> {
     const beforeTool = hooks?.beforeTool;
     const toolGate = beforeTool === undefined ? undefined : { alsoTools: beforeTool.alsoTools ?? [] };
-    const created = await create(toolGate);
+    const created = await create({ toolGate, hasStepHook: hooks?.afterStep !== undefined });
     if (hooks === undefined) return created;
     try {
       await this.register(created.id, hooks);
@@ -100,26 +122,41 @@ export class ConnectionRunHooks {
 
   /** Registers `hooks` for the session on this connection, replacing an earlier registration. */
   async attach(id: SessionId, hooks: RunHooks): Promise<void> {
-    const query: IsGatedInput = { id };
-    const isGated = await this.connection.call<boolean>(TOOL_HOOK_METHODS.isGated, query);
-    const hasBeforeTool = hooks.beforeTool !== undefined;
-    if (hasBeforeTool !== isGated) {
-      const creation = isGated ? "with" : "without";
-      throw new EngineError("invalid_input", `Session ${id} was created ${creation} beforeTool; attach it ${creation} one`);
-    }
+    await this.requireAsCreated(id, "beforeTool", TOOL_CALL_ASKS, hooks.beforeTool !== undefined);
+    await this.requireAsCreated(id, "afterStep", STEP_ASKS, hooks.afterStep !== undefined);
     await this.register(id, hooks);
+  }
+
+  private async requireAsCreated(id: SessionId, hook: string, asks: AskMethods, isGiven: boolean): Promise<void> {
+    const isHooked = await this.isHookedSession(id, asks);
+    if (isGiven === isHooked) return;
+    const creation = isHooked ? "with" : "without";
+    throw new EngineError("invalid_input", `Session ${id} was created ${creation} ${hook}; attach it ${creation} one`);
+  }
+
+  private async isHookedSession(id: SessionId, asks: AskMethods): Promise<boolean> {
+    try {
+      return await this.connection.call<boolean>(asks.isHooked, { id });
+    } catch (error) {
+      // An older, still busy service without the hook's methods has no session hooked with it
+      if (error instanceof EngineError && error.code === "outdated") return false;
+      throw error;
+    }
   }
 
   /** Ends every hook of this connection. */
   close(): void {
     for (const follower of this.followers.values()) follower.stop();
     this.followers.clear();
-    for (const decider of this.toolCallDeciders.values()) decider.stop();
-    this.toolCallDeciders.clear();
+    for (const deciders of [this.toolCallDeciders, this.stepDeciders]) {
+      for (const decider of deciders.values()) decider.stop();
+      deciders.clear();
+    }
   }
 
   private async register(session: SessionId, hooks: RunHooks): Promise<void> {
-    this.registerBeforeTool(session, hooks.beforeTool);
+    this.registerDecider(this.toolCallDeciders, session, TOOL_CALL_ASKS, toolCallAnswer(hooks.beforeTool));
+    this.registerDecider(this.stepDeciders, session, STEP_ASKS, stepAnswer(hooks));
     const isFollowNeeded = hooks.onRunEnd !== undefined || hooks.onUsage !== undefined;
     const current = this.followers.get(session);
     if (!isFollowNeeded) {
@@ -140,38 +177,57 @@ export class ConnectionRunHooks {
     }
   }
 
-  private registerBeforeTool(session: SessionId, beforeTool: RunHooks["beforeTool"]): void {
-    const current = this.toolCallDeciders.get(session);
-    if (beforeTool === undefined) {
+  private registerDecider(
+    deciders: Map<SessionId, AskDecider>,
+    session: SessionId,
+    asks: AskMethods,
+    answerAsk: AnswerAsk | undefined,
+  ): void {
+    const current = deciders.get(session);
+    if (answerAsk === undefined) {
       current?.stop();
-      this.toolCallDeciders.delete(session);
+      deciders.delete(session);
       return;
     }
-    if (current !== undefined) return current.replaceBeforeTool(beforeTool);
-    const decider = new ToolCallDecider(this.connection, session, beforeTool, () => {
-      if (this.toolCallDeciders.get(session) === decider) this.toolCallDeciders.delete(session);
+    if (current !== undefined) return current.replaceAnswer(answerAsk);
+    const decider = new AskDecider(this.connection, session, asks, answerAsk, () => {
+      if (deciders.get(session) === decider) deciders.delete(session);
     });
-    this.toolCallDeciders.set(session, decider);
+    deciders.set(session, decider);
   }
 }
 
-/** Decides the waiting tool calls of one gated session with its `beforeTool`; see the header. */
-class ToolCallDecider {
-  /** The request ids of the calls being decided now: the poll is not offered them again. */
+function toolCallAnswer(beforeTool: RunHooks["beforeTool"]): AnswerAsk | undefined {
+  if (beforeTool === undefined) return undefined;
+  return async ({ call }) => {
+    const decision = await answerOrFallback(() => beforeTool.decide(call!), FAILED_HOOK_DECISION);
+    return decision.allow ? decision : { allow: false, reason: oneLine(decision.reason) };
+  };
+}
+
+function stepAnswer(hooks: RunHooks): AnswerAsk | undefined {
+  if (hooks.afterStep === undefined) return undefined;
+  return ({ step }) => answerOrFallback(() => hooks.afterStep!(step!), FAILED_STEP_DECISION);
+}
+
+/** Long-polls what one session's hook is asked and answers each ask; see the header. */
+class AskDecider {
+  /** The request ids of the asks being decided now: the poll is not offered them again. */
   private readonly deciding = new Set<string>();
   private isStopped = false;
 
   constructor(
     private readonly connection: ServiceClient,
     private readonly session: SessionId,
-    private beforeTool: NonNullable<RunHooks["beforeTool"]>,
+    private readonly asks: AskMethods,
+    private answerAsk: AnswerAsk,
     private readonly onEnded: () => void,
   ) {
     void this.poll();
   }
 
-  replaceBeforeTool(beforeTool: NonNullable<RunHooks["beforeTool"]>): void {
-    this.beforeTool = beforeTool;
+  replaceAnswer(answerAsk: AnswerAsk): void {
+    this.answerAsk = answerAsk;
   }
 
   stop(): void {
@@ -187,15 +243,14 @@ class ToolCallDecider {
       try {
         if (isReconnectNeeded) {
           // Answered at once, unlike the long poll: it tells a service reached again from one that stays away.
-          const gateQuery: IsGatedInput = { id: this.session };
-          await this.connection.call<boolean>(TOOL_HOOK_METHODS.isGated, gateQuery);
+          await this.connection.call<boolean>(this.asks.isHooked, { id: this.session });
           isReconnectNeeded = false;
           failedAttempts = 0;
         }
-        const query: NextCallInput = { id: this.session, deciding: [...this.deciding] };
-        const waiting = await this.connection.call<NextCall>(TOOL_HOOK_METHODS.nextCall, query);
+        const query = { id: this.session, deciding: [...this.deciding] };
+        const waiting = await this.connection.call<Ask | null>(this.asks.next, query);
         failedAttempts = 0;
-        if (waiting !== null && !this.isStopped) void this.decide(waiting.requestId, waiting.call);
+        if (waiting !== null && !this.isStopped) void this.decide(waiting);
       } catch (error) {
         const isConnectionLost = error instanceof EngineError && error.code === "unavailable";
         if (this.isStopped || !isConnectionLost || failedAttempts === MAX_RESUME_ATTEMPTS) break;
@@ -207,19 +262,17 @@ class ToolCallDecider {
     this.stop();
   }
 
-  /** Decides one call; a call left unanswered keeps waiting in the service and is offered again. */
-  private async decide(requestId: string, call: ToolCallRequest): Promise<void> {
-    this.deciding.add(requestId);
-    await ignoringFailure(this.answer(requestId, call));
-    this.deciding.delete(requestId);
+  /** Decides one ask; one left unanswered keeps waiting in the service and is offered again. */
+  private async decide(ask: Ask): Promise<void> {
+    this.deciding.add(ask.requestId);
+    await ignoringFailure(this.answer(ask));
+    this.deciding.delete(ask.requestId);
   }
 
-  private async answer(requestId: string, call: ToolCallRequest): Promise<void> {
-    const beforeTool = this.beforeTool;
-    const decision = await answerOrFallback(() => beforeTool.decide(call), FAILED_HOOK_DECISION);
+  private async answer(ask: Ask): Promise<void> {
+    const decision = await this.answerAsk(ask);
     if (this.isStopped) return;
-    const answer: DecideInput = { requestId, decision: decision.allow ? decision : { allow: false, reason: oneLine(decision.reason) } };
-    await this.connection.call(TOOL_HOOK_METHODS.decide, answer);
+    await this.connection.call(this.asks.decide, { requestId: ask.requestId, decision });
   }
 }
 

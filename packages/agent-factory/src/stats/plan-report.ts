@@ -42,7 +42,7 @@ import type { Spent, TaskAgents } from "../task/state.ts";
 import { selectionText, type TestSelection } from "../task/gates.ts";
 import { facts, memoryStoreRoot } from "../base/store.ts";
 import { AGENT_ROLES, type AgentRole } from "../agents/agent-roles.ts";
-import { readToolFailures, type ToolFailure } from "./tool-failures.ts";
+import { readToolFailures, type ToolFailure } from "../agents/tool-failures.ts";
 import { isProbe } from "../agents/session-figures.ts";
 import { tasksWithIds } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, dollars, duration, errorText, FactoryError, kiloTokens, oneLine, plural, short, writeAtomic } from "../base/util.ts";
