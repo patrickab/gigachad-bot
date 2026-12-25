@@ -4,6 +4,8 @@ import type { AgentRow, BrainstormLook, FactoryTree, TreeRow, WaveView, Workspac
 import type { MapReport } from "../agents/map-use.ts";
 import { agent, EMPTY_TABLE, NOW, PLAN, planView, wave, waveFold, waveLook, waveTask, workspace } from "./view-fixtures.ts";
 import { agentTable, factoryTree, LISTED_WINDOW, type PlanIdentity, type TreeInput, type TreeWave } from "./view-rows.ts";
+import { ANSWER_SAMPLES } from "../answer-samples.ts";
+import { insightsCard } from "./cards.ts";
 
 const MINUTE = 60_000;
 const minutesBeforeNow = (minutes: number) => new Date(Date.parse(NOW) - minutes * MINUTE).toISOString();
@@ -335,4 +337,15 @@ test("factoryTree shows a session's brainstorm as one closed first row of its re
   const liveIds = Object.values(brainstorm.logs).flatMap((brainstormLog) => brainstormLog.items.map((brainstormItem) => brainstormItem.id));
   expect(liveIds.filter((id) => !shownNames.has(id))).toEqual([]);
   expect(treeRows(factoryTree(empty, NOW)).some((row) => row.kind === "brainstorm")).toBe(false);
+});
+
+test("the insights card says what stands out, a line per finding", () => {
+  const sample = ANSWER_SAMPLES.insights;
+  const finding = { key: "costPerTask", tone: "worse" as const, title: "A merged task costs $3.00, 50% more than before", detail: "Before: $2.00.", waves: [] };
+  const summary = { ...sample.summary!, from: "2025-03-24", baselineFrom: "2025-02-24", isTooSmall: false, findings: [finding] };
+
+  expect(insightsCard({ ...sample, summary }).text).toContain(
+    "Stands out since 2025-03-24, against 2025-02-24 to then:\nworse: A merged task costs $3.00, 50% more than before. Before: $2.00.\n",
+  );
+  expect(insightsCard({ ...sample, summary: null }).text).not.toContain("Stands out");
 });

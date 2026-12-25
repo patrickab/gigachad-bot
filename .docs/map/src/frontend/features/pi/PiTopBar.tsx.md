@@ -29,7 +29,7 @@ Facts:
 - A harness counts as single-provider when all its models name it as their provider; it then gets one tab and its own Manage models
 - With nothing kept yet, a single-provider harness offers all its models; once the user has dropped every one, its list is empty
 - The model dropdown stays available without models while a harness choice exists, so a person can still switch away
-- Cost in brackets is that of subagents and factory agents: left out below half a cent or when null, and absent in docked threads
+- Cost in brackets is that of the factory agents: left out below half a cent or when null, and absent in docked threads
 - Active agents open as a list only with an agent window host; otherwise only the count shows
 - The repository label is a button only when the repository has a docs folder
 

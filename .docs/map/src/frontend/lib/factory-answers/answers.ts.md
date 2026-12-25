@@ -43,6 +43,7 @@ Facts:
 - [`src/frontend/features/pi/InsightContext.tsx`](../../features/pi/InsightContext.tsx.md)
 - [`src/frontend/features/pi/InsightRuntime.tsx`](../../features/pi/InsightRuntime.tsx.md)
 - [`src/frontend/features/pi/InsightSpecifications.tsx`](../../features/pi/InsightSpecifications.tsx.md)
+- [`src/frontend/features/pi/InsightSummary.tsx`](../../features/pi/InsightSummary.tsx.md)
 - [`src/frontend/features/pi/InsightSwimlanes.tsx`](../../features/pi/InsightSwimlanes.tsx.md)
 - [`src/frontend/features/pi/PlanTree.tsx`](../../features/pi/PlanTree.tsx.md)
 - [`src/frontend/features/pi/WaveAnalytics.tsx`](../../features/pi/WaveAnalytics.tsx.md)
@@ -72,21 +73,22 @@ Facts:
 | [`WorkGraph`](#interface-WorkGraph) | type | ×10 | ×16 |  | `src/frontend/lib/factory-answers/answers.ts:412` |
 | [`WorkNode`](#interface-WorkNode) | type | ×5 | ×56 |  | `src/frontend/lib/factory-answers/answers.ts:394-411` |
 | [`Tier`](#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:97` |
-| [`AgentRow`](#interface-AgentRow) | interface | ×3 | ×6 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:868-884` |
-| [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×3 | ×5 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `src/frontend/lib/factory-answers/answers.ts:908` |
+| [`AgentRow`](#interface-AgentRow) | interface | ×3 | ×6 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:893-909` |
+| [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×3 | ×5 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `src/frontend/lib/factory-answers/answers.ts:933` |
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×3 | ×15 |  | `src/frontend/lib/factory-answers/answers.ts:355` |
-| [`Insights`](#interface-Insights) | interface | ×3 | ×7 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `src/frontend/lib/factory-answers/answers.ts:824-860` |
-| [`MapAgentView`](#interface-MapAgentView) | interface | ×3 | ×6 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1094-1102` |
-| [`WavesListPart`](#interface-WavesListPart) | type | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:923` |
+| [`Insights`](#interface-Insights) | interface | ×3 | ×8 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `src/frontend/lib/factory-answers/answers.ts:847-885` |
+| [`MapAgentView`](#interface-MapAgentView) | interface | ×3 | ×6 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1119-1127` |
+| [`WavesListPart`](#interface-WavesListPart) | type | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:948` |
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×2 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `src/frontend/lib/factory-answers/answers.ts:37-43` |
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×2 | ×2 | A brainstorm record's item as memory-store stores it: its record's fields beside these. | `src/frontend/lib/factory-answers/answers.ts:14` |
 | [`COMMIT_TITLE_RE`](#interface-COMMIT_TITLE_RE) | constant | ×2 | ×2 | A conventional commit subject: the form the title of a task or wave must have. | `src/frontend/lib/factory-answers/answers.ts:91` |
 | [`CONTEXT_PART_KINDS`](#interface-CONTEXT_PART_KINDS) | constant | ×2 | ×3 | Every kind of part in an agent's first context. | `src/frontend/lib/factory-answers/answers.ts:597` |
 | [`FiveNumbers`](#interface-FiveNumbers) | type | ×2 | ×2 | Five-number summary of `n` known values; quartiles interpolated linearly between closest ranks (numpy's default). | `src/frontend/lib/factory-answers/answers.ts:576` |
 | [`GraphCommit`](#interface-GraphCommit) | type | ×2 | ×3 | A merged task's commit: git's short hash and its subject line. | `src/frontend/lib/factory-answers/answers.ts:365` |
-| [`MapViewPart`](#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1092` |
-| [`MapViewRole`](#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1088` |
-| [`OrchestratorView`](#interface-OrchestratorView) | interface | ×2 | ×2 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `src/frontend/lib/factory-answers/answers.ts:889-906` |
+| [`InsightSummary`](#interface-InsightSummary) | type | ×2 | ×4 | What stands out in the waves begun from `from` to the answer's `at`, against those from `baselineFrom` to `from`. | `src/frontend/lib/factory-answers/answers.ts:830-845` |
+| [`MapViewPart`](#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1117` |
+| [`MapViewRole`](#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1113` |
+| [`OrchestratorView`](#interface-OrchestratorView) | interface | ×2 | ×2 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `src/frontend/lib/factory-answers/answers.ts:914-931` |
 | [`PlanAnswer`](#interface-PlanAnswer) | type | ×2 | ×3 | The answer of `plans.get`. `standing`: where the whole plan stands over all its repositories, as its node in… | `src/frontend/lib/factory-answers/answers.ts:350` |
 | [`RUNTIME_PARTS`](#interface-RUNTIME_PARTS) | constant | ×2 | ×2 | A wave's wall time split so that every instant counts in exactly one part, in this precedence; parts sum to `wallMs`. | `src/frontend/lib/factory-answers/answers.ts:621` |
 | [`RoleContext`](#interface-RoleContext) | type | ×2 | ×4 | Context cost of a role: tokens from its table rows with figures, `launch` from its agents' launch facts; null: no… | `src/frontend/lib/factory-answers/answers.ts:613-618` |
@@ -96,9 +98,9 @@ Facts:
 | [`SpecificationOutcome`](#interface-SpecificationOutcome) | type | ×2 | ×8 | A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null… | `src/frontend/lib/factory-answers/answers.ts:675-681` |
 | [`TIERS`](#interface-TIERS) | constant | ×2 | ×2 | The model tiers a project names; `roles` say which role runs on which. | `src/frontend/lib/factory-answers/answers.ts:96` |
 | [`Usage`](#interface-Usage) | type | ×2 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `src/frontend/lib/factory-answers/answers.ts:107` |
-| [`WaveListRow`](#interface-WaveListRow) | type | ×2 | ×2 | A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. | `src/frontend/lib/factory-answers/answers.ts:917` |
+| [`WaveListRow`](#interface-WaveListRow) | type | ×2 | ×2 | A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. | `src/frontend/lib/factory-answers/answers.ts:942` |
 | [`WaveView`](#interface-WaveView) | interface | ×2 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `src/frontend/lib/factory-answers/answers.ts:209-262` |
-| [`WavesListAnswer`](#interface-WavesListAnswer) | type | ×2 | ×2 | The answer of `waves.list`. | `src/frontend/lib/factory-answers/answers.ts:915` |
+| [`WavesListAnswer`](#interface-WavesListAnswer) | type | ×2 | ×2 | The answer of `waves.list`. | `src/frontend/lib/factory-answers/answers.ts:940` |
 | [`WorkKind`](#interface-WorkKind) | type | ×2 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:380` |
 | [`WorkLink`](#interface-WorkLink) | type | ×2 | ×3 | `fulfilled`: the dependency no longer holds the node back. `reason`: the text stored with a plan's link; null without… | `src/frontend/lib/factory-answers/answers.ts:391` |
 | [`ArchitectView`](#interface-ArchitectView) | interface | ×1 | ×1 | The plan's architect: its turns' sessions, cost in dollars. `usage` null: a turn that ran wrote no session file; `time`… | `src/frontend/lib/factory-answers/answers.ts:317-327` |
@@ -106,7 +108,7 @@ Facts:
 | [`BrainstormLog`](#interface-BrainstormLog) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:356` |
 | [`ContextPartKind`](#interface-ContextPartKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:598` |
 | [`ErrorLog`](#interface-ErrorLog) | type | ×1 | ×3 | Provider events in scope, oldest first; `incidents` count events of kind stop_reason or slow_response, `byProvider`… | `src/frontend/lib/factory-answers/answers.ts:667-672` |
-| [`FactoryTree`](#interface-FactoryTree) | interface | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:981-988` |
+| [`FactoryTree`](#interface-FactoryTree) | interface | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:1006-1013` |
 | [`GATE_KINDS`](#interface-GATE_KINDS) | constant | ×1 | ×1 | `merge_batch`: one run for several merges of the queue, recorded for the merge that ran it. | `src/frontend/lib/factory-answers/answers.ts:600` |
 | [`GateKind`](#interface-GateKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:601` |
 | [`GateTime`](#interface-GateTime) | type | ×1 | ×1 | Summed over gate facts; parallel gates overlap, so not part of the partition. `failed`: runs a check failed, not those… | `src/frontend/lib/factory-answers/answers.ts:624` |
@@ -115,6 +117,7 @@ Facts:
 | [`GraphSpan`](#interface-GraphSpan) | type | ×1 | ×2 | ISO times; `end` null while it runs or does not rest, never earlier than `start`. | `src/frontend/lib/factory-answers/answers.ts:363` |
 | [`GraphStatus`](#interface-GraphStatus) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:359` |
 | [`GraphTokens`](#interface-GraphTokens) | type | ×1 | ×2 | `input` the uncached input: the four never overlap. | `src/frontend/lib/factory-answers/answers.ts:361` |
+| [`InsightFinding`](#interface-InsightFinding) | type | ×1 | ×2 | One notable fact of the recent waves in words, with the comparison behind it. `worse`/`better`: against the baseline;… | `src/frontend/lib/factory-answers/answers.ts:826` |
 | [`InsightLane`](#interface-InsightLane) | type | ×1 | ×6 | One run of a wave on its timeline: ms since the wave began; `endMs` null when its time at work is unknown. | `src/frontend/lib/factory-answers/answers.ts:683` |
 | [`InsightOutlier`](#interface-InsightOutlier) | type | ×1 | ×4 | An agent row strictly above its role's `threshold` (Q3 + 1.5 × IQR within the scope); `agent`: its `&lt;type>:&lt;id>`… | `src/frontend/lib/factory-answers/answers.ts:580` |
 | [`MODEL_ROLES`](#interface-MODEL_ROLES) | constant | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:98` |
@@ -131,30 +134,30 @@ Facts:
 | [`SettingsSource`](#interface-SettingsSource) | type | ×1 | ×1 | Where a repository's stored settings come from: its `factory.yaml` as committed at the tip of its default branch. | `src/frontend/lib/factory-answers/answers.ts:105` |
 | [`Spread`](#interface-Spread) | type | ×1 | ×1 | Median and 95th percentile of the known values (linear interpolation, as `FiveNumbers`); null without one. | `src/frontend/lib/factory-answers/answers.ts:732` |
 | [`State`](#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `src/frontend/lib/factory-answers/answers.ts:23` |
+| [`SummaryWave`](#interface-SummaryWave) | type | ×1 | ×1 | A wave a finding or the costliest list names; `figure`: its own figure in words. | `src/frontend/lib/factory-answers/answers.ts:824` |
 | [`TASK_ROLES`](#interface-TASK_ROLES) | constant | ×1 | ×1 | Which system prompt a task's agent starts with; absent: coder. | `src/frontend/lib/factory-answers/answers.ts:93` |
 | [`TaskRole`](#interface-TaskRole) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:94` |
 | [`TaskTime`](#interface-TaskTime) | type | ×1 | ×1 | Where a task's time went, ms, each null when its source recorded nothing; the parts need not sum to its duration. | `src/frontend/lib/factory-answers/answers.ts:805-822` |
 | [`ToolFailures`](#interface-ToolFailures) | type | ×1 | ×2 | Failed calls of a tool, from the tool-failure logs; probes (`SessionFigures.probes`) are no failures. | `src/frontend/lib/factory-answers/answers.ts:652` |
 | [`ToolInputShare`](#interface-ToolInputShare) | type | ×1 | ×2 | Share of a role's summed tool input tokens (estimated: characters / CHARS_PER_TOKEN); most first. | `src/frontend/lib/factory-answers/answers.ts:639` |
-| [`TreeRow`](#interface-TreeRow) | interface | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:939-972` |
-| [`TrendPoint`](#interface-TrendPoint) | type | ×1 | ×2 | One landed plan's waves in scope, per done task; every per-task figure is null at 0 done tasks. | `src/frontend/lib/factory-answers/answers.ts:685` |
-| [`TypeTotal`](#interface-TypeTotal) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:998` |
-| [`Unknown`](#interface-Unknown) | interface | ×1 | ×1 | Data a derivation could not know; `why`: one line. | `src/frontend/lib/factory-answers/answers.ts:862-866` |
+| [`TreeRow`](#interface-TreeRow) | interface | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:964-997` |
+| [`TypeTotal`](#interface-TypeTotal) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:1023` |
+| [`Unknown`](#interface-Unknown) | interface | ×1 | ×1 | Data a derivation could not know; `why`: one line. | `src/frontend/lib/factory-answers/answers.ts:887-891` |
 | [`UsageSum`](#interface-UsageSum) | type | ×1 | ×1 | `MachineUsage` of several launches or commands: CPU fields summed over the known, peaks the highest known, each null… | `src/frontend/lib/factory-answers/answers.ts:753` |
-| [`WAVES_LIST_FULL_PARTS`](#interface-WAVES_LIST_FULL_PARTS) | constant | ×1 | ×1 | The parts of the full answer, which a call without `parts` gets. | `src/frontend/lib/factory-answers/answers.ts:925` |
+| [`WAVES_LIST_FULL_PARTS`](#interface-WAVES_LIST_FULL_PARTS) | constant | ×1 | ×1 | The parts of the full answer, which a call without `parts` gets. | `src/frontend/lib/factory-answers/answers.ts:950` |
 | [`WaveReview`](#interface-WaveReview) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:180-194` |
 | [`WaveStage`](#interface-WaveStage) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:133` |
 | [`WaveState`](#interface-WaveState) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:348` |
 | [`WaveTable`](#interface-WaveTable) | interface | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:537-549` |
 | [`WaveTableRow`](#interface-WaveTableRow) | interface | ×1 | ×5 | One agent of a wave. | `src/frontend/lib/factory-answers/answers.ts:500-520` |
-| [`WavesListParts`](#interface-WavesListParts) | type | ×1 | ×1 | Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones. | `src/frontend/lib/factory-answers/answers.ts:922` |
+| [`WavesListParts`](#interface-WavesListParts) | type | ×1 | ×1 | Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones. | `src/frontend/lib/factory-answers/answers.ts:947` |
 | [`WorkAction`](#interface-WorkAction) | type | ×1 | ×2 | What the owner may do to the node now through `brainstorm.call` (contract plan-links). | `src/frontend/lib/factory-answers/answers.ts:393` |
 | [`WorkState`](#interface-WorkState) | type | ×1 | ×6 | draft: a plan the owner has not approved. parked: such a plan set aside by the owner. waiting: starts by itself once… | `src/frontend/lib/factory-answers/answers.ts:389` |
-| [`WorkspaceView`](#interface-WorkspaceView) | type | ×1 | ×1 | The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. | `src/frontend/lib/factory-answers/answers.ts:1028-1078` |
-| [`WorkspacesListAnswer`](#interface-WorkspacesListAnswer) | type | ×1 | ×1 | The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. | `src/frontend/lib/factory-answers/answers.ts:1080` |
+| [`WorkspaceView`](#interface-WorkspaceView) | type | ×1 | ×1 | The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. | `src/frontend/lib/factory-answers/answers.ts:1053-1103` |
+| [`WorkspacesListAnswer`](#interface-WorkspacesListAnswer) | type | ×1 | ×1 | The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. | `src/frontend/lib/factory-answers/answers.ts:1105` |
 | [`ANSWER_VERSIONS`](#interface-ANSWER_VERSIONS) | constant | ×0 | ×0 | The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. | `src/frontend/lib/factory-answers/answers.ts:12` |
 | [`AgentRun`](#interface-AgentRun) | interface | ×0 | ×0 | One agent, wherever it ran (contract `metrics`). | `src/frontend/lib/factory-answers/answers.ts:551-572` |
-| [`AgentTable`](#interface-AgentTable) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:989-997` |
+| [`AgentTable`](#interface-AgentTable) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:1014-1022` |
 | [`ArchitectTurnView`](#interface-ArchitectTurnView) | type | ×0 | ×0 | `specifications`: a done turn's contracts per specification, else empty. | `src/frontend/lib/factory-answers/answers.ts:329` |
 | [`BRAINSTORM_RECORDS`](#interface-BRAINSTORM_RECORDS) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:354` |
 | [`BrainstormLook`](#interface-BrainstormLook) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:357` |
@@ -175,21 +178,22 @@ Facts:
 | [`FolderWaits`](#interface-FolderWaits) | type | ×0 | ×0 | Per role with a `slot_wait` span in scope: how long its launches waited for their folder. `peakInUse` and `cap`: the… | `src/frontend/lib/factory-answers/answers.ts:663` |
 | [`GraphAgent`](#interface-GraphAgent) | type | ×0 | ×0 | An agent node's launch (null while none is recorded), first-request cache share and its `contexts.get` handle. | `src/frontend/lib/factory-answers/answers.ts:367` |
 | [`InputTokens`](#interface-InputTokens) | type | ×0 | ×0 | Input tokens by kind, as reported; `uncached` is `Usage.input`. | `src/frontend/lib/factory-answers/answers.ts:425` |
+| [`InsightDay`](#interface-InsightDay) | type | ×0 | ×0 | The waves begun on one UTC day (`YYYY-MM-DD`). `tasks`: merged; `sentBackShare`: of the tasks with recorded rounds,… | `src/frontend/lib/factory-answers/answers.ts:828` |
 | [`InsightTask`](#interface-InsightTask) | type | ×0 | ×0 | A task of the scope that left `pending`. `cost`: its own runs and its scouts', its reviews not counted; `rounds`: 0… | `src/frontend/lib/factory-answers/answers.ts:578` |
 | [`LaunchComposition`](#interface-LaunchComposition) | type | ×0 | ×0 | Launch contexts of a role: chars summed over `launches`, `share` of their sum. | `src/frontend/lib/factory-answers/answers.ts:611` |
-| [`MAP_VIEW_ROLES`](#interface-MAP_VIEW_ROLES) | constant | ×0 | ×0 | `orchestrator` stands for the orchestrator and the architect, `coder` for every role launched on a task's paths. | `src/frontend/lib/factory-answers/answers.ts:1087` |
+| [`MAP_VIEW_ROLES`](#interface-MAP_VIEW_ROLES) | constant | ×0 | ×0 | `orchestrator` stands for the orchestrator and the architect, `coder` for every role launched on a task's paths. | `src/frontend/lib/factory-answers/answers.ts:1112` |
 | [`MachineSample`](#interface-MachineSample) | type | ×0 | ×0 | The whole machine at one moment. `heavy`: the group of all measured commands; `agents`: everything else the factory… | `src/frontend/lib/factory-answers/answers.ts:719-729` |
 | [`MapCoverage`](#interface-MapCoverage) | type | ×0 | ×0 | File counts of a repository's map by state. | `src/frontend/lib/factory-answers/answers.ts:605` |
-| [`MapPartKind`](#interface-MapPartKind) | type | ×0 | ×0 | `always`: in every launch context of the role; `on-demand`: in a launch whose goal or task names the directory. | `src/frontend/lib/factory-answers/answers.ts:1090` |
+| [`MapPartKind`](#interface-MapPartKind) | type | ×0 | ×0 | `always`: in every launch context of the role; `on-demand`: in a launch whose goal or task names the directory. | `src/frontend/lib/factory-answers/answers.ts:1115` |
 | [`MergeData`](#interface-MergeData) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:73-81` |
 | [`MinorFinding`](#interface-MinorFinding) | interface | ×0 | ×0 | A minor finding as stored (`TaskView.minors`, `WaveView.minors`): never starts a round, kept with its review's round. | `src/frontend/lib/factory-answers/answers.ts:65-72` |
 | [`ModelRole`](#interface-ModelRole) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:99` |
 | [`NoteData`](#interface-NoteData) | interface | ×0 | ×0 | A coder's note (`factory_note`); `task`: the wave task a handover goes to. | `src/frontend/lib/factory-answers/answers.ts:83-89` |
 | [`OrchestratorFigures`](#interface-OrchestratorFigures) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:476-484` |
 | [`OutputTokens`](#interface-OutputTokens) | type | ×0 | ×0 | Output tokens by kind. `reasoning`: as the provider reported it (`usage.reasoning`, 0 when absent); `toolArguments`:… | `src/frontend/lib/factory-answers/answers.ts:423` |
-| [`PLAN_MAP_KEYS`](#interface-PLAN_MAP_KEYS) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:936` |
-| [`PerTask`](#interface-PerTask) | interface | ×0 | ×0 | Per done task of the window's plans, each over the same tasks: `cost` and `time` the means of the tasks' own,… | `src/frontend/lib/factory-answers/answers.ts:1005-1013` |
-| [`PlanMap`](#interface-PlanMap) | type | ×0 | ×0 | A plan's map numbers, summed over its stores' map reports. | `src/frontend/lib/factory-answers/answers.ts:938` |
+| [`PLAN_MAP_KEYS`](#interface-PLAN_MAP_KEYS) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:961` |
+| [`PerTask`](#interface-PerTask) | interface | ×0 | ×0 | Per done task of the window's plans, each over the same tasks: `cost` and `time` the means of the tasks' own,… | `src/frontend/lib/factory-answers/answers.ts:1030-1038` |
+| [`PlanMap`](#interface-PlanMap) | type | ×0 | ×0 | A plan's map numbers, summed over its stores' map reports. | `src/frontend/lib/factory-answers/answers.ts:963` |
 | [`PlanSpecification`](#interface-PlanSpecification) | interface | ×0 | ×0 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `src/frontend/lib/factory-answers/answers.ts:331-342` |
 | [`PlanStageFields`](#interface-PlanStageFields) | type | ×0 | ×0 | What a plan's answers carry of its state besides the waves. | `src/frontend/lib/factory-answers/answers.ts:344` |
 | [`PlanState`](#interface-PlanState) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:279-299` |
@@ -218,16 +222,17 @@ Facts:
 | [`Timeout`](#interface-Timeout) | type | ×0 | ×0 | A limit a step ran into: what timed out, after how long. | `src/frontend/lib/factory-answers/answers.ts:109` |
 | [`ToolProbes`](#interface-ToolProbes) | type | ×0 | ×0 | Probes of a tool, from the tool-failure logs. | `src/frontend/lib/factory-answers/answers.ts:654` |
 | [`ToolUse`](#interface-ToolUse) | type | ×0 | ×0 | One tool's calls by one agent: `outTokens` their arguments written, `inTokens` their results read, both estimated. | `src/frontend/lib/factory-answers/answers.ts:427` |
-| [`TreeCount`](#interface-TreeCount) | type | ×0 | ×0 | `&lt;done>/&lt;total> tasks` or `&lt;done>/&lt;total> specifications`. | `src/frontend/lib/factory-answers/answers.ts:935` |
-| [`TreeHeader`](#interface-TreeHeader) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:973-980` |
-| [`TreeMark`](#interface-TreeMark) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:933` |
-| [`TreeRowKind`](#interface-TreeRowKind) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:930` |
-| [`TreeRowType`](#interface-TreeRowType) | type | ×0 | ×0 | The type column: an agent's role, or the stage of a row that is no single agent. | `src/frontend/lib/factory-answers/answers.ts:932` |
+| [`TreeCount`](#interface-TreeCount) | type | ×0 | ×0 | `&lt;done>/&lt;total> tasks` or `&lt;done>/&lt;total> specifications`. | `src/frontend/lib/factory-answers/answers.ts:960` |
+| [`TreeHeader`](#interface-TreeHeader) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:998-1005` |
+| [`TreeMark`](#interface-TreeMark) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:958` |
+| [`TreeRowKind`](#interface-TreeRowKind) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:955` |
+| [`TreeRowType`](#interface-TreeRowType) | type | ×0 | ×0 | The type column: an agent's role, or the stage of a row that is no single agent. | `src/frontend/lib/factory-answers/answers.ts:957` |
+| [`TrendPoint`](#interface-TrendPoint) | type | ×0 | ×0 | One landed plan's waves in scope, per done task; every per-task figure is null at 0 done tasks. | `src/frontend/lib/factory-answers/answers.ts:685` |
 | [`UI_CHECK_RESULTS`](#interface-UI_CHECK_RESULTS) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:52` |
 | [`UiCheck`](#interface-UiCheck) | interface | ×0 | ×0 | One check a reviewer ran (or could not run) in the task's running preview; it never rejects on its own. | `src/frontend/lib/factory-answers/answers.ts:55-63` |
 | [`UiCheckResult`](#interface-UiCheckResult) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:53` |
 | [`UsageSubject`](#interface-UsageSubject) | type | ×0 | ×0 | Whom a command or agent works for; every field null when unknown. | `src/frontend/lib/factory-answers/answers.ts:698` |
-| [`WAVES_LIST_SHORT_PARTS`](#interface-WAVES_LIST_SHORT_PARTS) | constant | ×0 | ×0 | The parts a call gets only by name. | `src/frontend/lib/factory-answers/answers.ts:927` |
+| [`WAVES_LIST_SHORT_PARTS`](#interface-WAVES_LIST_SHORT_PARTS) | constant | ×0 | ×0 | The parts a call gets only by name. | `src/frontend/lib/factory-answers/answers.ts:952` |
 | [`WaveDeclaration`](#interface-WaveDeclaration) | interface | ×0 | ×0 | Line 1 of a wave's file. `base`: the commit the wave branched from; `origin`: the declaring Pi session's id. `after`:… | `src/frontend/lib/factory-answers/answers.ts:151-179` |
 | [`WaveDependency`](#interface-WaveDependency) | interface | ×0 | ×0 | A cross-repository dependency of a plan wave: the primary checkout of the other repository and the full sha it is… | `src/frontend/lib/factory-answers/answers.ts:144` |
 | [`WaveFlow`](#interface-WaveFlow) | interface | ×0 | ×0 | How the wave's time flowed between its tasks and agents. | `src/frontend/lib/factory-answers/answers.ts:529-536` |
@@ -239,11 +244,11 @@ Facts:
 | [`WaveTaskState`](#interface-WaveTaskState) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:347` |
 | [`WaveTime`](#interface-WaveTime) | type | ×0 | ×0 | Wall time in ms. Parallel tasks sum, so the parts may exceed `total` (from its first `building` to its end or now). | `src/frontend/lib/factory-answers/answers.ts:264` |
 | [`WaveUpdate`](#interface-WaveUpdate) | type | ×0 | ×0 | One `update` event as `waves.get` shows it: the task's `key` (null: the wave's own) and the fields it changed. | `src/frontend/lib/factory-answers/answers.ts:205` |
-| [`WavesListPartsAnswer`](#interface-WavesListPartsAnswer) | type | ×0 | ×0 | The answer of `waves.list` with `parts`: `version` and the parts named, any other absent. | `src/frontend/lib/factory-answers/answers.ts:929` |
-| [`Window`](#interface-Window) | type | ×0 | ×0 | Which plans the per-task numbers span: `all` and `listed` every plan given (`listed`: a listing's window of `ms`),… | `src/frontend/lib/factory-answers/answers.ts:1000` |
-| [`WorkspaceConflict`](#interface-WorkspaceConflict) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:1015-1022` |
-| [`WorkspaceState`](#interface-WorkspaceState) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:1026` |
-| [`WorkspaceSync`](#interface-WorkspaceSync) | type | ×0 | ×0 | The answer of `workspaces.sync`; `reinstalled`: the package directories reinstalled. | `src/frontend/lib/factory-answers/answers.ts:1082` |
+| [`WavesListPartsAnswer`](#interface-WavesListPartsAnswer) | type | ×0 | ×0 | The answer of `waves.list` with `parts`: `version` and the parts named, any other absent. | `src/frontend/lib/factory-answers/answers.ts:954` |
+| [`Window`](#interface-Window) | type | ×0 | ×0 | Which plans the per-task numbers span: `all` and `listed` every plan given (`listed`: a listing's window of `ms`),… | `src/frontend/lib/factory-answers/answers.ts:1025` |
+| [`WorkspaceConflict`](#interface-WorkspaceConflict) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:1040-1047` |
+| [`WorkspaceState`](#interface-WorkspaceState) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:1051` |
+| [`WorkspaceSync`](#interface-WorkspaceSync) | type | ×0 | ×0 | The answer of `workspaces.sync`; `reinstalled`: the package directories reinstalled. | `src/frontend/lib/factory-answers/answers.ts:1107` |
 
 <a id="interface-AgentType"></a>
 
@@ -279,7 +284,7 @@ export type Tier
 
 <a id="interface-AgentRow"></a>
 
-**`AgentRow`** · `src/frontend/lib/factory-answers/answers.ts:868-884` · interface · ×3 files · ×6 uses
+**`AgentRow`** · `src/frontend/lib/factory-answers/answers.ts:893-909` · interface · ×3 files · ×6 uses
 
 ```ts
 export interface AgentRow extends AgentRun
@@ -289,7 +294,7 @@ One agent of a wave or a plan as one row (contract views-data/agent-row): its ru
 
 <a id="interface-BrainstormAnswer"></a>
 
-**`BrainstormAnswer`** · `src/frontend/lib/factory-answers/answers.ts:908` · type · ×3 files · ×5 uses
+**`BrainstormAnswer`** · `src/frontend/lib/factory-answers/answers.ts:933` · type · ×3 files · ×5 uses
 
 ```ts
 export type BrainstormAnswer
@@ -307,7 +312,7 @@ export type BrainstormRecordName
 
 <a id="interface-Insights"></a>
 
-**`Insights`** · `src/frontend/lib/factory-answers/answers.ts:824-860` · interface · ×3 files · ×7 uses
+**`Insights`** · `src/frontend/lib/factory-answers/answers.ts:847-885` · interface · ×3 files · ×8 uses
 
 ```ts
 export interface Insights
@@ -317,7 +322,7 @@ The `insights` answer: every final wave's kept figures (`all`), or one wave's (`
 
 <a id="interface-MapAgentView"></a>
 
-**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1094-1102` · interface · ×3 files · ×6 uses
+**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1119-1127` · interface · ×3 files · ×6 uses
 
 ```ts
 export interface MapAgentView
@@ -327,7 +332,7 @@ export interface MapAgentView
 
 <a id="interface-WavesListPart"></a>
 
-**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:923` · type · ×3 files · ×5 uses
+**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:948` · type · ×3 files · ×5 uses
 
 ```ts
 export type WavesListPart
@@ -393,9 +398,19 @@ export type GraphCommit
 
 A merged task's commit: git's short hash and its subject line.
 
+<a id="interface-InsightSummary"></a>
+
+**`InsightSummary`** · `src/frontend/lib/factory-answers/answers.ts:830-845` · type · ×2 files · ×4 uses
+
+```ts
+export type InsightSummary
+```
+
+What stands out in the waves begun from `from` to the answer's `at`, against those from `baselineFrom` to `from`.
+
 <a id="interface-MapViewPart"></a>
 
-**`MapViewPart`** · `src/frontend/lib/factory-answers/answers.ts:1092` · type · ×2 files · ×5 uses
+**`MapViewPart`** · `src/frontend/lib/factory-answers/answers.ts:1117` · type · ×2 files · ×5 uses
 
 ```ts
 export type MapViewPart
@@ -405,7 +420,7 @@ One part as the launch context renders it; `path` the directory of an on-demand 
 
 <a id="interface-MapViewRole"></a>
 
-**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1088` · type · ×2 files · ×4 uses
+**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1113` · type · ×2 files · ×4 uses
 
 ```ts
 export type MapViewRole
@@ -413,7 +428,7 @@ export type MapViewRole
 
 <a id="interface-OrchestratorView"></a>
 
-**`OrchestratorView`** · `src/frontend/lib/factory-answers/answers.ts:889-906` · interface · ×2 files · ×2 uses
+**`OrchestratorView`** · `src/frontend/lib/factory-answers/answers.ts:914-931` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface OrchestratorView
@@ -512,7 +527,7 @@ Tokens and cost (dollars) of model calls; `input` is uncached input tokens.
 
 <a id="interface-WaveListRow"></a>
 
-**`WaveListRow`** · `src/frontend/lib/factory-answers/answers.ts:917` · type · ×2 files · ×2 uses
+**`WaveListRow`** · `src/frontend/lib/factory-answers/answers.ts:942` · type · ×2 files · ×2 uses
 
 ```ts
 export type WaveListRow
@@ -532,7 +547,7 @@ A wave as every client sees it (the contract's shape); the core builds it from t
 
 <a id="interface-WavesListAnswer"></a>
 
-**`WavesListAnswer`** · `src/frontend/lib/factory-answers/answers.ts:915` · type · ×2 files · ×2 uses
+**`WavesListAnswer`** · `src/frontend/lib/factory-answers/answers.ts:940` · type · ×2 files · ×2 uses
 
 ```ts
 export type WavesListAnswer
@@ -608,7 +623,7 @@ Provider events in scope, oldest first; `incidents` count events of kind stop_re
 
 <a id="interface-FactoryTree"></a>
 
-**`FactoryTree`** · `src/frontend/lib/factory-answers/answers.ts:981-988` · interface · ×1 files · ×1 uses
+**`FactoryTree`** · `src/frontend/lib/factory-answers/answers.ts:1006-1013` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryTree
@@ -694,6 +709,16 @@ export type GraphTokens
 ```
 
 `input` the uncached input: the four never overlap.
+
+<a id="interface-InsightFinding"></a>
+
+**`InsightFinding`** · `src/frontend/lib/factory-answers/answers.ts:826` · type · ×1 files · ×2 uses
+
+```ts
+export type InsightFinding
+```
+
+One notable fact of the recent waves in words, with the comparison behind it. `worse`/`better`: against the baseline; `note`: within the recent waves.
 
 <a id="interface-InsightLane"></a>
 
@@ -846,6 +871,16 @@ export type State
 task of a wave passed its gates and waits for the wave's reviewer (`review-each.ts`), whose
 verdict comes as `/factory reviewed`.
 
+<a id="interface-SummaryWave"></a>
+
+**`SummaryWave`** · `src/frontend/lib/factory-answers/answers.ts:824` · type · ×1 files · ×1 uses
+
+```ts
+export type SummaryWave
+```
+
+A wave a finding or the costliest list names; `figure`: its own figure in words.
+
 <a id="interface-TASK_ROLES"></a>
 
 **`TASK_ROLES`** · `src/frontend/lib/factory-answers/answers.ts:93` · constant · ×1 files · ×1 uses
@@ -896,25 +931,15 @@ Share of a role's summed tool input tokens (estimated: characters / CHARS_PER_TO
 
 <a id="interface-TreeRow"></a>
 
-**`TreeRow`** · `src/frontend/lib/factory-answers/answers.ts:939-972` · interface · ×1 files · ×1 uses
+**`TreeRow`** · `src/frontend/lib/factory-answers/answers.ts:964-997` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface TreeRow
 ```
 
-<a id="interface-TrendPoint"></a>
-
-**`TrendPoint`** · `src/frontend/lib/factory-answers/answers.ts:685` · type · ×1 files · ×2 uses
-
-```ts
-export type TrendPoint
-```
-
-One landed plan's waves in scope, per done task; every per-task figure is null at 0 done tasks.
-
 <a id="interface-TypeTotal"></a>
 
-**`TypeTotal`** · `src/frontend/lib/factory-answers/answers.ts:998` · type · ×1 files · ×1 uses
+**`TypeTotal`** · `src/frontend/lib/factory-answers/answers.ts:1023` · type · ×1 files · ×1 uses
 
 ```ts
 export type TypeTotal
@@ -922,7 +947,7 @@ export type TypeTotal
 
 <a id="interface-Unknown"></a>
 
-**`Unknown`** · `src/frontend/lib/factory-answers/answers.ts:862-866` · interface · ×1 files · ×1 uses
+**`Unknown`** · `src/frontend/lib/factory-answers/answers.ts:887-891` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface Unknown
@@ -942,7 +967,7 @@ export type UsageSum
 
 <a id="interface-WAVES_LIST_FULL_PARTS"></a>
 
-**`WAVES_LIST_FULL_PARTS`** · `src/frontend/lib/factory-answers/answers.ts:925` · constant · ×1 files · ×1 uses
+**`WAVES_LIST_FULL_PARTS`** · `src/frontend/lib/factory-answers/answers.ts:950` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WAVES_LIST_FULL_PARTS
@@ -994,7 +1019,7 @@ One agent of a wave.
 
 <a id="interface-WavesListParts"></a>
 
-**`WavesListParts`** · `src/frontend/lib/factory-answers/answers.ts:922` · type · ×1 files · ×1 uses
+**`WavesListParts`** · `src/frontend/lib/factory-answers/answers.ts:947` · type · ×1 files · ×1 uses
 
 ```ts
 export type WavesListParts
@@ -1030,7 +1055,7 @@ behind a dependency that is cancelled or stuck).
 
 <a id="interface-WorkspaceView"></a>
 
-**`WorkspaceView`** · `src/frontend/lib/factory-answers/answers.ts:1028-1078` · type · ×1 files · ×1 uses
+**`WorkspaceView`** · `src/frontend/lib/factory-answers/answers.ts:1053-1103` · type · ×1 files · ×1 uses
 
 ```ts
 export type WorkspaceView
@@ -1040,7 +1065,7 @@ The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSION
 
 <a id="interface-WorkspacesListAnswer"></a>
 
-**`WorkspacesListAnswer`** · `src/frontend/lib/factory-answers/answers.ts:1080` · type · ×1 files · ×1 uses
+**`WorkspacesListAnswer`** · `src/frontend/lib/factory-answers/answers.ts:1105` · type · ×1 files · ×1 uses
 
 ```ts
 export type WorkspacesListAnswer
@@ -1070,7 +1095,7 @@ One agent, wherever it ran (contract `metrics`).
 
 <a id="interface-AgentTable"></a>
 
-**`AgentTable`** · `src/frontend/lib/factory-answers/answers.ts:989-997` · interface · ×0 files · ×0 uses
+**`AgentTable`** · `src/frontend/lib/factory-answers/answers.ts:1014-1022` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface AgentTable
@@ -1260,6 +1285,16 @@ export type InputTokens
 
 Input tokens by kind, as reported; `uncached` is `Usage.input`.
 
+<a id="interface-InsightDay"></a>
+
+**`InsightDay`** · `src/frontend/lib/factory-answers/answers.ts:828` · type · ×0 files · ×0 uses
+
+```ts
+export type InsightDay
+```
+
+The waves begun on one UTC day (`YYYY-MM-DD`). `tasks`: merged; `sentBackShare`: of the tasks with recorded rounds, those a check, a review, a conflict, a retry or the like sent back; a round a message opened does not count.
+
 <a id="interface-InsightTask"></a>
 
 **`InsightTask`** · `src/frontend/lib/factory-answers/answers.ts:578` · type · ×0 files · ×0 uses
@@ -1282,7 +1317,7 @@ Launch contexts of a role: chars summed over `launches`, `share` of their sum.
 
 <a id="interface-MAP_VIEW_ROLES"></a>
 
-**`MAP_VIEW_ROLES`** · `src/frontend/lib/factory-answers/answers.ts:1087` · constant · ×0 files · ×0 uses
+**`MAP_VIEW_ROLES`** · `src/frontend/lib/factory-answers/answers.ts:1112` · constant · ×0 files · ×0 uses
 
 ```ts
 export const MAP_VIEW_ROLES
@@ -1312,7 +1347,7 @@ File counts of a repository's map by state.
 
 <a id="interface-MapPartKind"></a>
 
-**`MapPartKind`** · `src/frontend/lib/factory-answers/answers.ts:1090` · type · ×0 files · ×0 uses
+**`MapPartKind`** · `src/frontend/lib/factory-answers/answers.ts:1115` · type · ×0 files · ×0 uses
 
 ```ts
 export type MapPartKind
@@ -1376,7 +1411,7 @@ Output tokens by kind. `reasoning`: as the provider reported it (`usage.reasonin
 
 <a id="interface-PLAN_MAP_KEYS"></a>
 
-**`PLAN_MAP_KEYS`** · `src/frontend/lib/factory-answers/answers.ts:936` · constant · ×0 files · ×0 uses
+**`PLAN_MAP_KEYS`** · `src/frontend/lib/factory-answers/answers.ts:961` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PLAN_MAP_KEYS
@@ -1384,7 +1419,7 @@ export const PLAN_MAP_KEYS
 
 <a id="interface-PerTask"></a>
 
-**`PerTask`** · `src/frontend/lib/factory-answers/answers.ts:1005-1013` · interface · ×0 files · ×0 uses
+**`PerTask`** · `src/frontend/lib/factory-answers/answers.ts:1030-1038` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PerTask
@@ -1395,7 +1430,7 @@ Per done task of the window's plans, each over the same tasks: `cost` and `time`
 
 <a id="interface-PlanMap"></a>
 
-**`PlanMap`** · `src/frontend/lib/factory-answers/answers.ts:938` · type · ×0 files · ×0 uses
+**`PlanMap`** · `src/frontend/lib/factory-answers/answers.ts:963` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlanMap
@@ -1663,7 +1698,7 @@ One tool's calls by one agent: `outTokens` their arguments written, `inTokens` t
 
 <a id="interface-TreeCount"></a>
 
-**`TreeCount`** · `src/frontend/lib/factory-answers/answers.ts:935` · type · ×0 files · ×0 uses
+**`TreeCount`** · `src/frontend/lib/factory-answers/answers.ts:960` · type · ×0 files · ×0 uses
 
 ```ts
 export type TreeCount
@@ -1673,7 +1708,7 @@ export type TreeCount
 
 <a id="interface-TreeHeader"></a>
 
-**`TreeHeader`** · `src/frontend/lib/factory-answers/answers.ts:973-980` · interface · ×0 files · ×0 uses
+**`TreeHeader`** · `src/frontend/lib/factory-answers/answers.ts:998-1005` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface TreeHeader
@@ -1681,7 +1716,7 @@ export interface TreeHeader
 
 <a id="interface-TreeMark"></a>
 
-**`TreeMark`** · `src/frontend/lib/factory-answers/answers.ts:933` · type · ×0 files · ×0 uses
+**`TreeMark`** · `src/frontend/lib/factory-answers/answers.ts:958` · type · ×0 files · ×0 uses
 
 ```ts
 export type TreeMark
@@ -1689,7 +1724,7 @@ export type TreeMark
 
 <a id="interface-TreeRowKind"></a>
 
-**`TreeRowKind`** · `src/frontend/lib/factory-answers/answers.ts:930` · type · ×0 files · ×0 uses
+**`TreeRowKind`** · `src/frontend/lib/factory-answers/answers.ts:955` · type · ×0 files · ×0 uses
 
 ```ts
 export type TreeRowKind
@@ -1697,13 +1732,23 @@ export type TreeRowKind
 
 <a id="interface-TreeRowType"></a>
 
-**`TreeRowType`** · `src/frontend/lib/factory-answers/answers.ts:932` · type · ×0 files · ×0 uses
+**`TreeRowType`** · `src/frontend/lib/factory-answers/answers.ts:957` · type · ×0 files · ×0 uses
 
 ```ts
 export type TreeRowType
 ```
 
 The type column: an agent's role, or the stage of a row that is no single agent.
+
+<a id="interface-TrendPoint"></a>
+
+**`TrendPoint`** · `src/frontend/lib/factory-answers/answers.ts:685` · type · ×0 files · ×0 uses
+
+```ts
+export type TrendPoint
+```
+
+One landed plan's waves in scope, per done task; every per-task figure is null at 0 done tasks.
 
 <a id="interface-UI_CHECK_RESULTS"></a>
 
@@ -1743,7 +1788,7 @@ Whom a command or agent works for; every field null when unknown.
 
 <a id="interface-WAVES_LIST_SHORT_PARTS"></a>
 
-**`WAVES_LIST_SHORT_PARTS`** · `src/frontend/lib/factory-answers/answers.ts:927` · constant · ×0 files · ×0 uses
+**`WAVES_LIST_SHORT_PARTS`** · `src/frontend/lib/factory-answers/answers.ts:952` · constant · ×0 files · ×0 uses
 
 ```ts
 export const WAVES_LIST_SHORT_PARTS
@@ -1864,7 +1909,7 @@ One `update` event as `waves.get` shows it: the task's `key` (null: the wave's o
 
 <a id="interface-WavesListPartsAnswer"></a>
 
-**`WavesListPartsAnswer`** · `src/frontend/lib/factory-answers/answers.ts:929` · type · ×0 files · ×0 uses
+**`WavesListPartsAnswer`** · `src/frontend/lib/factory-answers/answers.ts:954` · type · ×0 files · ×0 uses
 
 ```ts
 export type WavesListPartsAnswer
@@ -1874,7 +1919,7 @@ The answer of `waves.list` with `parts`: `version` and the parts named, any othe
 
 <a id="interface-Window"></a>
 
-**`Window`** · `src/frontend/lib/factory-answers/answers.ts:1000` · type · ×0 files · ×0 uses
+**`Window`** · `src/frontend/lib/factory-answers/answers.ts:1025` · type · ×0 files · ×0 uses
 
 ```ts
 export type Window
@@ -1884,7 +1929,7 @@ Which plans the per-task numbers span: `all` and `listed` every plan given (`lis
 
 <a id="interface-WorkspaceConflict"></a>
 
-**`WorkspaceConflict`** · `src/frontend/lib/factory-answers/answers.ts:1015-1022` · interface · ×0 files · ×0 uses
+**`WorkspaceConflict`** · `src/frontend/lib/factory-answers/answers.ts:1040-1047` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface WorkspaceConflict
@@ -1892,7 +1937,7 @@ export interface WorkspaceConflict
 
 <a id="interface-WorkspaceState"></a>
 
-**`WorkspaceState`** · `src/frontend/lib/factory-answers/answers.ts:1026` · type · ×0 files · ×0 uses
+**`WorkspaceState`** · `src/frontend/lib/factory-answers/answers.ts:1051` · type · ×0 files · ×0 uses
 
 ```ts
 export type WorkspaceState
@@ -1900,7 +1945,7 @@ export type WorkspaceState
 
 <a id="interface-WorkspaceSync"></a>
 
-**`WorkspaceSync`** · `src/frontend/lib/factory-answers/answers.ts:1082` · type · ×0 files · ×0 uses
+**`WorkspaceSync`** · `src/frontend/lib/factory-answers/answers.ts:1107` · type · ×0 files · ×0 uses
 
 ```ts
 export type WorkspaceSync

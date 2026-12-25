@@ -342,6 +342,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── insights-roles.ts             Computes the factory's statistics per agent role: context cost, tool input, coordination overhead and waiting.
 │   │   │   │   ├── insights-runtime.ts           Splits each wave's elapsed time into agents, checks, landing, and the waits in queues, for reviews and for answers.
 │   │   │   │   ├── insights-specs.ts             Compares what each specification asked for with what building it took: waves, tasks, rounds, cost and duration.
+│   │   │   │   ├── insights-summary.ts           The `summary` section of the `insights` answer: what stands out in the recent waves, said in words by fixed rules.
 │   │   │   │   ├── insights-task-times.ts        Computes where each task's time went (queue, model, tools, tests, review) and how much of its work was discarded.
 │   │   │   │   ├── insights.ts                   Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan.
 │   │   │   │   ├── plan-report.ts                Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary.
@@ -1423,6 +1424,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── InsightContext.tsx            Analytics views of what fills each agent role's context and what orchestrating the work costs
 │   │   │   │   ├── InsightRuntime.tsx            Analytics views of where the factory's running time went and how many agents worked in parallel
 │   │   │   │   ├── InsightSpecifications.tsx     Sortable Analytics table comparing each specification's size and inputs with what it cost and how long it took
+│   │   │   │   ├── InsightSummary.tsx            The top of the Factory sidebar's Analytics tab: the answer's `summary` of the recent waves against those before.
 │   │   │   │   ├── InsightSwimlanes.tsx          Timeline of one wave's agents: one bar per agent on a shared time axis, grouped by role
 │   │   │   │   ├── LegacySessionTab.tsx          Opens tabs that still point to an old Pi session: moves them to the matching thread or shows a read-only transcript
 │   │   │   │   ├── MemoryTool.tsx                Shows an agent's reads and changes of its long-term memory as readable rows in the transcript

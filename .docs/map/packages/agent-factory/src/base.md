@@ -104,11 +104,11 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`FactoryCard`](base/card.ts.md#interface-FactoryCard) | interface | ×13 | ×59 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:32-64` |
 | [`loadTaskFiles`](base/config.ts.md#interface-loadTaskFiles) | function | ×13 | ×20 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:249-259` |
 | [`isAncestor`](base/git.ts.md#interface-isAncestor) | function | ×12 | ×19 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:210-214` |
+| [`plural`](base/util.ts.md#interface-plural) | function | ×12 | ×50 |  | `packages/agent-factory/src/base/util.ts:102-104` |
 | [`recordRunFact`](base/run-facts.ts.md#interface-recordRunFact) | function | ×12 | ×15 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:253-259` |
 | [`resolveSettings`](base/settings.ts.md#interface-resolveSettings) | function | ×12 | ×14 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:375-386` |
 | [`unlockFile`](base/lock.ts.md#interface-unlockFile) | re-export | ×12 | ×18 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`isBusy`](base/util.ts.md#interface-isBusy) | re-export | ×11 | ×12 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`plural`](base/util.ts.md#interface-plural) | function | ×11 | ×48 |  | `packages/agent-factory/src/base/util.ts:102-104` |
 | [`lockHeld`](base/lock.ts.md#interface-lockHeld) | re-export | ×10 | ×16 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`memoryStoreRoot`](base/store.ts.md#interface-memoryStoreRoot) | function | ×10 | ×14 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
 | [`primaryCheckout`](base/git.ts.md#interface-primaryCheckout) | function | ×10 | ×18 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:138-141` |
@@ -419,6 +419,12 @@ export async function isAncestor(exec: Exec, root: string, ancestor: string, com
 
 Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise.
 
+**`plural`** · `packages/agent-factory/src/base/util.ts:102-104` · function · ×12 files · ×50 uses
+
+```ts
+export function plural(count: number, word: string): string
+```
+
 **`recordRunFact`** · `packages/agent-factory/src/base/run-facts.ts:253-259` · function · ×12 files · ×15 uses
 
 ```ts
@@ -439,12 +445,6 @@ merge per name over `defaults.yaml`.
 **`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×12 files · ×18 uses
 
 **`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×11 files · ×12 uses
-
-**`plural`** · `packages/agent-factory/src/base/util.ts:102-104` · function · ×11 files · ×48 uses
-
-```ts
-export function plural(count: number, word: string): string
-```
 
 **`lockHeld`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×10 files · ×16 uses
 

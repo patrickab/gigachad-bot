@@ -25,6 +25,7 @@ import {
   type FiveNumbers,
   type FolderWaits,
   type InsightOutlier,
+  type InsightSummary,
   type Insights,
   type MachineInsight,
   type MinorFinding,
@@ -639,6 +640,7 @@ export function insightsCard(answer: Insights): FactoryCard {
   const totalsLine = `${plural(answer.waves, "wave")}, ${plural(totals.tasks, "task")}, ${dollars(totals.cost)}, wall ${knownDuration(totals.wallMs)}, cache ${share(totals.cacheShare)}`;
   const sections = [
     `Totals: ${totalsLine}`,
+    ...summaryLines(answer.summary ?? null),
     "By role:",
     ...roleLines,
     ...(outliers.length === 0 ? [] : ["Outliers:", ...outliers]),
@@ -663,6 +665,13 @@ export function insightsCard(answer: Insights): FactoryCard {
     rows: [...row("at", answer.at), ...row("estimated", answer.estimated)],
     text: sections.join("\n"),
   });
+}
+
+/** What stands out in the recent waves, a line per finding. */
+function summaryLines(summary: InsightSummary | null): string[] {
+  if (summary === null || summary.findings.length === 0) return [];
+  const { from, baselineFrom, findings } = summary;
+  return [`Stands out since ${from}, against ${baselineFrom} to then:`, ...findings.map(({ tone, title, detail }) => `${tone}: ${title}. ${detail}`)];
 }
 
 const PREDATES_RUN_FACTS = "unknown: its waves predate the run facts";

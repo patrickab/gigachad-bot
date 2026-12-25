@@ -4079,7 +4079,26 @@ export const ANSWER_SAMPLES: {
           "cost": 0
         }
       }
-    ]
+    ],
+    "summary": {
+      "from": "2024-12-26T11:00:00.000Z",
+      "baselineFrom": "2024-11-28T11:00:00.000Z",
+      "recentTasks": 3,
+      "baselineTasks": 0,
+      "isTooSmall": true,
+      "isBaselineTooSmall": true,
+      "findings": [],
+      "days": [
+        {
+          "day": "2025-01-02",
+          "tasks": 3,
+          "costPerTask": 4.166666666666665,
+          "taskMs": 600000,
+          "sentBackShare": 0.3333333333333333
+        }
+      ],
+      "costliest": []
+    }
   },
   "workspaces.get": {
     "id": "5b1e0c7a-2222-4333-8444-955556666777",

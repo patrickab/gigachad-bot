@@ -3,7 +3,7 @@
 // - The tab row sits in `FactoryReleaseRow` (./FactoryRelease): tinted, with a promote button, while the factory is behind its master;
 //   its status is read only while the Factory tab shows in the open file panel
 // - Every tab stays mounted (the others `hidden`), so its state survives a switch; a tab with nothing to show says so in one line.
-//   Docs mounts on its first visit only: its answer is large
+//   Analytics and Docs mount on their first visit only: their answers are large
 // - `error` (a failed panel read or brainstorm open) shows under the tab row, above every tab
 // - Each tab's scroll position is saved on the way out and restored on the way back; the open tab is the per-user
 //   `factory_panel_tab` setting
@@ -176,7 +176,7 @@ const cardCountOf = (listed: readonly ListedSection[]): number =>
 /**
  * The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the panel.
  *
- * - Plans: the brainstorm; Analytics: the session's waves; Docs: the agents' view of the brainstorm repo's map; each says so
+ * - Plans: the brainstorm; Analytics: all waves of the machine, or one; Docs: the agents' view of the brainstorm repo's map; each says so
  *   when it has nothing to show
  */
 export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, revealKey = null, error = null }: {
@@ -197,7 +197,9 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
   const [planScope, setPlanScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
   const [planView, setPlanView] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanView)
   const ownIds = useMemo(() => (origin === null ? null : new Set([origin, ...otherOwnIds])), [origin, otherOwnIds])
-  const [isDocsVisited, setIsDocsVisited] = useState(false)
+  // Follows the setting, not the clicks: another mounted panel switches it too
+  const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<PanelTab>>(() => new Set([openTab]))
+  if (!visitedTabs.has(openTab)) setVisitedTabs(new Set([...visitedTabs, openTab]))
   const scrollTopByTab = useRef<Partial<Record<PanelTab, number>>>({})
 
   useLayoutEffect(() => {
@@ -207,7 +209,6 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
   const switchTab = (tab: PanelTab) => {
     scrollTopByTab.current[openTab] = scroller.current?.scrollTop ?? 0
     setOpenTab(tab)
-    if (tab === "docs") setIsDocsVisited(true)
   }
   const panelProps = (tab: PanelTab) => ({ tab, idPrefix: tabIdPrefix, isOpen: tab === openTab })
   const { brainstorm, waves } = factory
@@ -238,13 +239,11 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
           <DecidedForYouSection origin={origin} isShown={isPlansShown} />
         </FactoryTabPanel>
         <FactoryTabPanel {...panelProps("analytics")}>
-          {waves.length > 0
-            ? <WaveAnalytics waves={waves.map(({ id, tag }) => ({ id, tag }))} />
-            : <EmptyTabNote>This session has no waves yet.</EmptyTabNote>}
+          {visitedTabs.has("analytics") && <WaveAnalytics waves={waves.map(({ id, tag }) => ({ id, tag }))} />}
         </FactoryTabPanel>
         <FactoryTabPanel {...panelProps("docs")}>
           {brainstorm
-            ? (isDocsVisited || openTab === "docs") && <FactoryDocs key={brainstorm.repo} repo={brainstorm.repo} />
+            ? visitedTabs.has("docs") && <FactoryDocs key={brainstorm.repo} repo={brainstorm.repo} />
             : <EmptyTabNote>This session has no brainstorm, so no repository to show the map of.</EmptyTabNote>}
         </FactoryTabPanel>
       </SidePanelScroll>
