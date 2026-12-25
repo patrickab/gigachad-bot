@@ -14,6 +14,8 @@ from lib.naming import slugify
 from lib.storage_namespace import PROJECTS_META, project_dir, project_document_prefix, project_json
 
 if TYPE_CHECKING:
+    from uuid import UUID
+
     from psycopg_pool import ConnectionPool
 
     from lib.references import Released
@@ -52,12 +54,24 @@ def _sorted_by_name(files: dict[str, str | None]) -> list[tuple[str, str]]:
     return sorted(named, key=lambda item: item[1].lower())
 
 
-def project_states(pool: ConnectionPool, slugs: list[str]) -> list[tuple[str, dict[str, Any]]]:
-    """`(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is."""
+def project_states(pool: ConnectionPool, slugs: list[str], *, except_user: UUID | None = None) -> list[tuple[str, dict[str, Any]]]:
+    """`(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its owner."""
     keys = {project_json(slug): slug for slug in slugs}
     with pool.connection() as connection:
-        rows = connection.execute("SELECT key, content FROM documents WHERE key = ANY(%s) AND NOT is_dir", (list(keys),)).fetchall()
+        rows = connection.execute(
+            "SELECT key, content FROM documents WHERE key = ANY(%s) AND NOT is_dir AND user_id IS DISTINCT FROM %s",
+            (list(keys), except_user),
+        ).fetchall()
     return [(keys[key], json.loads(content)) for key, content in rows]
+
+
+def may_move_project_folders(pool: ConnectionPool, slug: str, *, user_id: UUID, has_host_access: bool) -> bool:
+    """Whether a rename by *user_id* of project *slug* may take the host's folders of that name along.
+
+    - Such folders (workbench, plugins) are one per host and named by slug, which is unique per user only
+    - Only a login with host access moves them, and never from under another user's project of that name
+    """
+    return has_host_access and not project_states(pool, [slug], except_user=user_id)
 
 
 class ProjectStore:

@@ -362,6 +362,12 @@ def test_an_owned_threads_image_is_served_as_its_mime_without_sniffing(fake, ali
     assert "immutable" in response.headers["cache-control"]
 
 
+def test_an_svg_image_is_sandboxed_so_it_runs_no_script_on_this_origin(fake, alice):
+    response = _client(alice).get("/api/threads/mine/images/img-1", params={"mime": "image/svg+xml"})
+
+    assert response.headers["content-security-policy"] == "sandbox"
+
+
 def test_an_image_id_holding_a_slash_reaches_the_engine(fake, alice):
     image_id = '["mine","turn/0",0]'
     response = _client(alice).get(f"/api/threads/mine/images/{quote(image_id, safe='')}", params={"mime": "image/png"})

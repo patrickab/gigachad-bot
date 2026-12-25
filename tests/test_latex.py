@@ -163,9 +163,29 @@ def test_build_runs_latexmk_in_the_files_directory_with_the_engine_from_the_magi
     directory, arguments = invocation.read_text(encoding="utf-8").splitlines()
     assert directory == str(document.parent)
     assert arguments == (
-        f"-g -pdfxe -interaction=nonstopmode -halt-on-error -file-line-error -synctex=1"
+        f"-norc -g -pdfxe -interaction=nonstopmode -halt-on-error -file-line-error -synctex=1"
         f" -outdir={document.parent}/.latex-build main.tex"
     )
+
+
+def test_build_runs_no_latexmkrc_of_the_documents_folder(tex_client, document, tmp_path, monkeypatch):
+    bin_directory = tmp_path / "bin"
+    bin_directory.mkdir()
+    marker = tmp_path / "rc-was-read"
+    (document.parent / "latexmkrc").write_text(f'system("touch {marker}");\n', encoding="utf-8")
+    # latexmk's own rule: it reads the rc files of the current folder unless `-norc` is given
+    fake_latexmk(
+        bin_directory,
+        monkeypatch,
+        f'case " $* " in *" -norc "*) ;; *) [ -f latexmkrc ] && touch "{marker}" ;; esac\n'
+        "mkdir -p .latex-build && echo pdf > .latex-build/main.pdf",
+    )
+
+    body = tex_client.post("/api/latex/build", json={"path": str(document)}).json()
+
+    assert not marker.exists()
+    assert body["ok"] is True
+    assert Path(body["pdf_path"]).read_text() == "pdf\n"
 
 
 def test_every_build_publishes_its_pdf_under_its_own_path_and_keeps_the_newest_three(tex_client, document, tmp_path, monkeypatch):

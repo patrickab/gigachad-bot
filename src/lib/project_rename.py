@@ -1,6 +1,8 @@
 """Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk path.
 
-A project rename also moves the project's workbench folders (`lib.workbench`) and rewrites absolute paths into them.
+A project rename also moves the project's workbench folders (`lib.workbench`) and rewrites absolute paths into them, when
+the folders are the renaming user's to move (`lib.project_store.may_move_project_folders`) and no other user's
+document names a path into them.
 Only documents and canvas log values whose stored text holds the old key or slug (the needle) are fetched, so a new
 kind of reference must name it literally or percent-encoded.
 What changes in a stored canvas is also logged as its next revision (`lib.canvas_store.log_rewrite`): an open canvas
@@ -10,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator, LiteralString
 from urllib.parse import quote
 
 from psycopg.errors import UniqueViolation
@@ -23,6 +25,7 @@ from lib.changes import UserScope
 from lib.clock import utc_now_iso
 from lib.data_store import StorageConflictError
 from lib.json_io import dump_json, load_json
+from lib.project_store import may_move_project_folders
 from lib.storage_namespace import (
     ATTACHMENT,
     CHAT,
@@ -174,7 +177,7 @@ def _is_escaped_in_json(needle: str) -> bool:
     return any(char in '"\\' or char < " " for char in needle)
 
 
-def _documents_naming(needle: str) -> tuple[str, tuple[Any, ...]]:
+def _documents_naming(needle: str) -> tuple[LiteralString, tuple[Any, ...]]:
     """SQL condition on `documents`, with its parameters, for the rewritable ones whose stored bytes may hold *needle*.
 
     - Stored JSON may also escape non-ASCII characters (`\\u00fc`): a needle JSON can escape selects every rewritable document
@@ -183,6 +186,22 @@ def _documents_naming(needle: str) -> tuple[str, tuple[Any, ...]]:
         return REWRITABLE_SQL, REWRITABLE_PARAMS
     # CASE fixes the order: PostgreSQL would run the cheaper-looking byte search first, also through large binary files.
     return f"CASE WHEN {REWRITABLE_SQL} THEN position(%s IN content) > 0 ELSE false END", (*REWRITABLE_PARAMS, needle.encode())
+
+
+def _is_named_by_other_users(scope: UserScope, slug: str, directory_moves: list[tuple[str, str]]) -> bool:
+    """Whether a document of another user holds a path into a folder of *directory_moves*, which end in *slug*.
+
+    - Their owner may have renamed the project since, so the slug's current owners do not tell
+    """
+    paths = ProjectReferences(slug, slug, directory_moves)  # Keeps the slug: only paths into the folders change.
+    naming_slug, naming_params = _documents_naming(slug)
+    with scope.pool.connection() as connection:
+        rows = connection.execute(
+            f"SELECT key, content FROM documents WHERE ({naming_slug}) AND NOT is_dir AND user_id IS DISTINCT FROM %s",
+            (*naming_params, scope.user_id),
+            binary=True,
+        ).fetchall()
+    return any(paths.content(key, bytes(content)) != bytes(content) for key, content in rows)
 
 
 def _rewrite_canvas_mutations(connection: Connection, user_id: UUID, value: Callable[[Any], Any], needle: str) -> None:
@@ -235,21 +254,28 @@ def renamed_documents(
 class PostgresProjectRenamer:
     """Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
 
-    Workbench folders under `config.WORKBENCH` move first and move back when the transaction fails.
+    Workbench folders under `config.WORKBENCH` that may move with the project do so first and move back when the transaction fails.
     """
 
-    def __init__(self, scope: UserScope) -> None:
+    def __init__(self, scope: UserScope, *, has_host_access: bool) -> None:
         self._scope = scope
+        self._has_host_access = has_host_access
 
     def rename(self, slug: str, new_slug: str, name: str) -> None:
         """Move a project's workbench folders, documents and assets to `new_slug` and rewrite references to them, in one transaction.
 
         - A folder that cannot move aborts the rename before the database changes, a taken one with StorageConflictError
+        - Folders that may not move stay where they are, and so do the stored paths into them
         """
         root = config.WORKBENCH
-        refs = ProjectReferences(slug, new_slug, workbench.directory_moves(root, slug, new_slug))
+        directory_moves = workbench.directory_moves(root, slug, new_slug)
+        may_move_folders = may_move_project_folders(
+            self._scope.pool, slug, user_id=self._scope.user_id, has_host_access=self._has_host_access,
+        )
+        moves_folders = may_move_folders and not _is_named_by_other_users(self._scope, slug, directory_moves)
+        refs = ProjectReferences(slug, new_slug, directory_moves if moves_folders else ())
         try:
-            moves = workbench.move_project_directories(root, slug, new_slug)
+            moves = workbench.move_project_directories(root, slug, new_slug) if moves_folders else []
         except FileExistsError as exc:
             raise StorageConflictError(str(exc)) from exc
         try:

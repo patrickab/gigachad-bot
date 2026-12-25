@@ -186,6 +186,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - `lib/project_rename.py` rewrites every exact reference and the key in one transaction, change records included. A document's rename or move records the new key or disk path, so other devices' tabs follow it. After a project rename only the acting device moves its tabs.
 - What a rename changes in a stored canvas is also logged as that canvas's next revision. Without it an open canvas keeps the old path and writes it back.
 - A project rename also moves its workbench folders on disk before the transaction. A failed transaction moves them back; a crash in between is not recovered.
+- Workbench and plugins folders are one per host: a rename moves them only for a login with host access, and only while no other user owns a project of the old slug (`may_move_project_folders` in `lib/project_store.py`). Workbench folders also stay while another user's document names a path into them (`lib/project_rename.py`). Otherwise they stay, as do the stored paths into them.
 - Renaming a file of a LaTeX project rewrites its references in `.tex` and `.bib` (`lib/latex_references.py`). A failure there is logged and keeps the rename.
 - Card, tab and file changes of `project.json` go through `ProjectStore`'s reread-and-reapply loop: devices edit it concurrently. Deleting a chat rewrites its tab list in the same commit, guarded and retried the same way (`ChatStore`).
 - A name in use is refused, never overwritten.
@@ -440,7 +441,7 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 - `page.tsx` runs inside the app with its full rights and `server.py` with the backend user's. Only `page.html` is sandboxed.
 - Written plugins import the module `gigachad` (`features/plugins/hostApi.ts`): add exports, never rename them.
 - A server starts on demand and stops ten minutes after its last use.
-- A project rename moves its plugins only for a login with host access, and only when the new name has none.
+- A project rename moves its plugins under the same rule as its workbench folders, and only when the new name has none.
 
 ## Architecture workspaces
 

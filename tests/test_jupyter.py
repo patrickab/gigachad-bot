@@ -759,7 +759,7 @@ def test_deleting_a_document_folder_shuts_down_the_kernels_of_its_notebooks(worl
     user_id, device_id = create_user_and_device(postgres_pool)
     scope = UserScope(postgres_pool, user_id, device_id)
     docs, assets = PostgresDataStore(scope), AssetStore(scope)
-    projects = ProjectStore(ChatStore(data_store=docs), rename=PostgresProjectRenamer(scope).rename)
+    projects = ProjectStore(ChatStore(data_store=docs), rename=PostgresProjectRenamer(scope, has_host_access=True).rename)
     slug = projects.create_project("Thesis")["slug"]
     nb = notebook(config.WORKBENCH / "latex" / slug / "paper" / "a.ipynb")
     projects.add_file(slug, str(nb))
