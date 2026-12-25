@@ -237,7 +237,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── wave-flow.ts                  Works out how well a wave used its time: coders running in parallel, the longest chain of dependent tasks, idle time.
 │   │   │   ├── answer-samples.ts                 Generated sample answers of the factory's published read actions, type-checked against the answer contract.
 │   │   │   ├── answer-shapes.json                Committed JSON shape of each versioned answer the factory publishes to clients, to notice breaking changes.
-│   │   │   ├── answers.ts                        Defines the data types of the factory's published answers: waves, plans, brainstorms, insights, workspaces, map views.
+│   │   │   ├── answers.ts                        Defines the data types of the factory's published answers: tasks, waves, plans, brainstorms, insights, releases.
 │   │   │   ├── base/                             Shared groundwork of the whole factory: running commands, git, locks, background processes, settings and stored facts.
 │   │   │   │   ├── card.ts                       Defines the card: the one data shape in which every factory event is shown to people and clients.
 │   │   │   │   ├── config.ts                     Reads and checks a repository's factory.yaml and its role prompts, the rules a factory task is held to.
@@ -1180,7 +1180,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── CanvasEditor.tsx          The infinite pan and zoom canvas itself: assembles ink, frames, attachment windows, text notes and toolbar.
 │   │   │   │   │   ├── CanvasResizeHandle.tsx    The corner grip that resizes text notes and attachment windows on the canvas.
 │   │   │   │   │   ├── CanvasTextNote.tsx        A text note on the canvas: rendered Markdown that turns into its source text while edited.
-│   │   │   │   │   ├── CanvasToolbar.tsx         The canvas toolbar and its reusable parts: ink tools with colour and width, select, capture, undo and redo.
+│   │   │   │   │   ├── CanvasToolbar.tsx         The desktop canvas toolbar: add menu, ink tools, lasso and screenshot selection, undo, redo and zoom.
 │   │   │   │   │   ├── CanvasWorkspace.tsx       The canvas mode of a tab: an unsaved scratch canvas, or the canvas document the user selected.
 │   │   │   │   │   ├── FileCanvasEditor.tsx      Full-screen editor for a canvas kept as a file in a file root, autosaving back to that file.
 │   │   │   │   │   ├── LazyCanvas.ts             Loads the canvas editors on demand, so pages that only might show a canvas stay small.
@@ -1221,7 +1221,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── FileSection.tsx           Renders one file of a diff, unified or side by side, with its review notes under their lines
 │   │   │   │   │   ├── LazyDiffViewer.ts         Loads the code review views (folder diff, branch diff) on demand, in the browser only
 │   │   │   │   │   ├── ReviewAnnotations.tsx     Shows review notes and the note editor below a diff line, with edit and delete
-│   │   │   │   │   ├── branchPatch.ts            Parses a branch's diff from the backend into files for the diff view, and words the message of its review
+│   │   │   │   │   ├── branchPatch.ts            Parses a branch's diff from the backend into files for the diff view
 │   │   │   │   │   ├── diffSelection.ts          Turns the browser's text selection in a diff into the anchor of a review note
 │   │   │   │   │   ├── diffTree.tsx              The changed-files tree of the diff views, with git status, line counts, note counts and totals
 │   │   │   │   │   ├── review.ts                 Review notes on diff lines: anchoring, finding the line again after changes, storage and review text
@@ -1264,7 +1264,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── WaveTree.tsx                  Nested containers of a board column: tracks and milestones around waves, waves around their done tasks
 │   │   │   │   ├── items.ts                      Defines how a workspace tab names a factory board or one of its tasks, and reads that name back
 │   │   │   │   ├── requestImages.tsx             Attaching images to a factory request or message: picking, pasting, listing and sending them
-│   │   │   │   ├── states.ts                     Decides how a factory task's state is worded, coloured and placed on the board
+│   │   │   │   ├── states.ts                     Decides which state a factory task shows, its colour and its column on the board
 │   │   │   │   ├── styles.ts                     Shared styles for the fields and buttons of the factory screens, so controls keep one shape
 │   │   │   │   ├── taskBrief.ts                  Writes a factory task up as readable text: its request, final message and what was said to and by its coder
 │   │   │   │   ├── taskReview.ts                 Holds a factory task's diff and the user's review comments on it, and sends them to its coder as one message

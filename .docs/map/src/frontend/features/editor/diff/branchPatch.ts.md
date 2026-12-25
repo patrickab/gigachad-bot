@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/diff/branchPatch.ts`
 
-Parses a branch's diff from the backend into files for the diff view, and words the message of its review
+Parses a branch's diff from the backend into files for the diff view
 
 The backend answers a factory task's or thread workspace's changes as one unified diff plus a list of files with line counts. This turns that answer into the per-file shape the diff components share with the folder diff.
 
@@ -11,7 +11,6 @@ Consumes:
 Provides:
 - Files in the backend's order; an unchanged file is the same object as before, so its rendered lines are not rebuilt
 - A mark on each file that is too large to show, with its real status and no lines
-- One review message from the comments, in path and line order
 
 Invariants:
 - Reuse of the previous object requires an equal stamp (section text, or the status of a file left out) and equal line counts

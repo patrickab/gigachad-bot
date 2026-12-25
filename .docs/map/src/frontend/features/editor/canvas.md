@@ -10,7 +10,7 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 
 - Code outside opens the canvas editors through `LazyCanvas.ts`, which must import canvas code only dynamically, so the editor stays out of other bundles
 - Document writes inside the editor go through the canvas history, otherwise two writes before the next render lose one of them
-- The PDF viewer builds on the ink rules, toolbar parts, history and live sync here, and the architecture editor on the toolbar parts, so a change to them reaches those too
+- The PDF viewer builds on the ink rules and ink controls, history and live sync here, so a change to them reaches it too
 - Attachment windows must not import the editor for nested canvases: it is passed to them as a function to avoid an import cycle
 
 ## Where to change
@@ -37,7 +37,7 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 | [`CanvasEditor.tsx`](canvas/CanvasEditor.tsx.md)                   | The infinite pan and zoom canvas itself: assembles ink, frames, attachment windows, text notes and toolbar. |
 | [`CanvasResizeHandle.tsx`](canvas/CanvasResizeHandle.tsx.md)       | The corner grip that resizes text notes and attachment windows on the canvas. |
 | [`CanvasTextNote.tsx`](canvas/CanvasTextNote.tsx.md)               | A text note on the canvas: rendered Markdown that turns into its source text while edited. |
-| [`CanvasToolbar.tsx`](canvas/CanvasToolbar.tsx.md)                 | The canvas toolbar and its reusable parts: ink tools with colour and width, select, capture, undo and redo. |
+| [`CanvasToolbar.tsx`](canvas/CanvasToolbar.tsx.md)                 | The desktop canvas toolbar: add menu, ink tools, lasso and screenshot selection, undo, redo and zoom. |
 | [`CanvasWorkspace.tsx`](canvas/CanvasWorkspace.tsx.md)             | The canvas mode of a tab: an unsaved scratch canvas, or the canvas document the user selected. |
 | [`FileCanvasEditor.tsx`](canvas/FileCanvasEditor.tsx.md)           | Full-screen editor for a canvas kept as a file in a file root, autosaving back to that file. |
 | [`LazyCanvas.ts`](canvas/LazyCanvas.ts.md)                         | Loads the canvas editors on demand, so pages that only might show a canvas stay small. |

@@ -33,6 +33,7 @@ Facts:
 - When the main checkout no longer has a `node_modules` in a package directory, the next refresh removes the slot's as well, if agent-subvol is installed; preparing a reused slot leaves it in place
 - Only the top of the worktree is refreshed: a directory inside it shares the git directory and is left as it is, without an error
 - A `node_modules` is searched only down to 4 levels below the main checkout, so a package directory more than 3 levels deep is not found
+- A folder that is gone while git still notes its worktree is created anew: the note is removed before `git worktree add`, which would refuse it
 
 ## Directory
 
@@ -56,6 +57,7 @@ Facts:
 - [`packages/agent-factory/src/pool/pi-slots.ts`](pi-slots.ts.md)
 - [`packages/agent-factory/src/pool/reading-folders.ts`](reading-folders.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
+- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/wave/review-preview.ts`](../wave/review-preview.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-sync.ts`](../workspace/workspace-sync.ts.md)
@@ -65,11 +67,12 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SlotDependencies`](#interface-SlotDependencies) | type | ×7 | ×12 | The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). | `packages/agent-factory/src/pool/pi-slots-folder.ts:34` |
-| [`refreshSlotPackages`](#interface-refreshSlotPackages) | function | ×3 | ×5 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:88-92` |
+| [`refreshSlotPackages`](#interface-refreshSlotPackages) | function | ×3 | ×5 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:89-93` |
 | [`SlotCheckout`](#interface-SlotCheckout) | type | ×1 | ×3 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:32` |
+| [`isRegisteredWorktree`](#interface-isRegisteredWorktree) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:142-147` |
 | [`prepareBareFolder`](#interface-prepareBareFolder) | function | ×1 | ×1 | `prepareSlotFolder` for a folder that is only read: the checkout and the dependency links, nothing installed. | `packages/agent-factory/src/pool/pi-slots-folder.ts:63-66` |
 | [`prepareSlotFolder`](#interface-prepareSlotFolder) | function | ×1 | ×2 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:54-60` |
-| [`removeSlotFolder`](#interface-removeSlotFolder) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:94-100` |
+| [`removeSlotFolder`](#interface-removeSlotFolder) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:95-101` |
 
 <a id="interface-SlotDependencies"></a>
 
@@ -83,7 +86,7 @@ The cross-repository dependencies a slot folder links, as shared checkouts of th
 
 <a id="interface-refreshSlotPackages"></a>
 
-**`refreshSlotPackages`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:88-92` · function · ×3 files · ×5 uses
+**`refreshSlotPackages`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:89-93` · function · ×3 files · ×5 uses
 
 ```ts
 export async function refreshSlotPackages(dir: string): Promise<string[]>
@@ -97,6 +100,14 @@ Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from 
 
 ```ts
 export type SlotCheckout
+```
+
+<a id="interface-isRegisteredWorktree"></a>
+
+**`isRegisteredWorktree`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:142-147` · function · ×1 files · ×1 uses
+
+```ts
+export async function isRegisteredWorktree(repo: string, dir: string): Promise<boolean>
 ```
 
 <a id="interface-prepareBareFolder"></a>
@@ -119,7 +130,7 @@ export async function prepareSlotFolder(repo: string, dir: string, checkout: Slo
 
 <a id="interface-removeSlotFolder"></a>
 
-**`removeSlotFolder`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:94-100` · function · ×1 files · ×1 uses
+**`removeSlotFolder`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:95-101` · function · ×1 files · ×1 uses
 
 ```ts
 export async function removeSlotFolder(repo: string, dir: string): Promise<void>

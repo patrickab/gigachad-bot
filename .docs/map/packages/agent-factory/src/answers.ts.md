@@ -1,15 +1,15 @@
 # `packages/agent-factory/src/answers.ts`
 
-Defines the data types of the factory's published answers: waves, plans, brainstorms, insights, workspaces, map views.
+Defines the data types of the factory's published answers: tasks, waves, plans, brainstorms, insights, releases.
 
 Clients such as gigachad-bot read these answers and need their types without pulling in the factory's code. The factory's own modules import the same definitions from here, so both sides share one vocabulary for tasks, waves (groups of tasks landed together), plans, agents and their costs. It also holds the rule for task and wave titles, so a client can check a title before it sends it.
 
 Provides:
-- One type definition per published answer, shared by the factory's modules and outside clients
-- The entry type of a task's timeline, which the detail texts and clients read
+- One type definition per published answer, shared by the factory's modules and outside clients, the task view, timeline, release status and resolved settings among them
+- The data of each kind of timeline entry, which is also what the factory's task session entries of that kind hold
 - The version number of the versioned answers, by which a client recognises a break
-- The closed lists of states, roles, model tiers and event kinds, several as runtime constants
-- The names of the parts a wave listing can be asked for: those of the full answer and the short ones that come only by name
+- The closed lists of states, task actions, roles, model tiers and event kinds, several as runtime constants
+- The names of the parts a wave listing can be asked for
 - The one pattern of a conventional commit subject, which the factory requires of a task or wave title
 
 Invariants:
@@ -19,14 +19,15 @@ Invariants:
 - In the insights answer an unknown cost or wall time is null, not 0; a role's token and call counts read 0 when its agents have no session figures
 
 Facts:
-- The short parts of waves.list have no sample and no committed shape of their own: they are built from fields the full answer's shape covers
+- answers.test.ts checks real task, timeline, settings and release answers against these types, unpublished fields included
+- The timeline's data is read from the session log unchecked, so entries an older factory wrote can lack fields or hold values the types no longer list
+- The short parts of waves.list have no sample and no committed shape of their own
 - The title pattern sets no length limit
-- waves.list also nests the workspace view of workspaces.get, though the comment on the versions names only brainstorm.get as nested
 - The answer of workspaces.get carries no `version` field although it is versioned; workspaces.list carries that version
-- The answer of map.agentView has no version at all, although the header comment says each answer carries one
+- The answer of map.agentView has no version, although the header comment says each answer carries one
 - An answer without a version counts as version 1
 - A workspace's `landed` state is not its last change when the repository has `merge_gates`: the full gates on the landed commit move on after it
-- A wave's parts of time can exceed its total because parallel tasks sum; the `parts` of a wave's runtime breakdown in insights instead count every instant once, while its gate and step sums can overlap
+- A wave's parts of time can exceed its total because parallel tasks sum; the `parts` of a wave's runtime breakdown in insights count every instant once
 - `Usage.input` is uncached input only; cache reads and writes are counted beside it
 - A wave's declaration stores how its agents run (`way`, absent in older records: `pi`), which a `WaveView` leaves out
 - A work graph node carries `waitingFor` only for a waiting wave or task that waits for no `after` link

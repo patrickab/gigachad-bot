@@ -3,13 +3,15 @@
 Lets the phone user choose which model answers a chat, grouped by provider.
 
 Consumes:
-- The model catalog with its unavailable models and the saved provider order
+- The picker groups of the model catalog from the shared model helpers: served models, saved provider order
 
 Provides:
-- Leaves out the models the gateway is known not to serve; while the backend cannot tell, it offers the whole catalog
+- The model sheet of a phone chat and of a new session
+- Tells whether a remembered model is still served; one that is gone counts as none
 
 Facts:
 - A current model missing from the catalog still shows but cannot be picked again
+- Rows of a Pi provider read `<provider>/<model>`, unlike the desktop picker, which drops the provider
 
 ## Directory
 

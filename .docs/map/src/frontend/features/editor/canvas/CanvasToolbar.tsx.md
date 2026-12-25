@@ -1,27 +1,18 @@
 # `src/frontend/features/editor/canvas/CanvasToolbar.tsx`
 
-The canvas toolbar and its reusable parts: ink tools with colour and width, select, capture, undo and redo.
+The desktop canvas toolbar: add menu, ink tools, lasso and screenshot selection, undo, redo and zoom.
 
-Besides the bar itself it holds the ink settings, the chosen tool, colour and width that decide what a new stroke looks like. The ink tools, buttons and settings are separate parts, so another drawing surface can use them without the canvas bar.
+The canvas editor renders it. It only arranges controls and reports the user's choices: the ink settings, pointer tool and history are owned by its caller.
 
 Consumes:
+- The ink settings and the pointer tool, held by the canvas editor
 - The top bar's drawing and view slots, when the surrounding tab offers both
 
 Provides:
-- The ink settings that new strokes on the canvas and on PDFs are drawn with
-- The pointer tool type: drawing by default, lasso selection and screenshot as exclusive modes
-
-Invariants:
-- Pen and highlighter keep their own colour while the size setting applies to both
-
-State:
-- Ink tool, size and colours live in component state per editor and reset when it unmounts
-- Recently used colours live in the colour popover
+- Drawing controls with a hint for the erasing, lasso and selection states, and view controls with capture, undo, redo and zoom
 
 Facts:
 - The bar moves into the app's top bar only when both slots exist, otherwise it shows inline above the canvas
-- The colour popover ignores outside presses while the browser's native colour picker is open, otherwise it would close mid-pick
-- New text notes take the pen colour, even while the highlighter is selected
 
 ## Directory
 

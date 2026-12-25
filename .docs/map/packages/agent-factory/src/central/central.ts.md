@@ -59,6 +59,7 @@ Central branches (contract central-branch): the one home of the concept, its ter
 | [`ProofView`](proof.ts.md#interface-ProofView) | re-export | ×6 | ×9 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:176` |
 | [`proofView`](proof.ts.md#interface-proofView) | re-export | ×6 | ×7 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:168` |
 | [`RULES`](#interface-RULES) | constant | ×5 | ×7 |  | `packages/agent-factory/src/central/central.ts:113-141` |
+| [`LandedCommits`](proof.ts.md#interface-LandedCommits) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:174` |
 | [`SyncHooks`](sync.ts.md#interface-SyncHooks) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:191` |
 | [`SyncRecords`](sync.ts.md#interface-SyncRecords) | re-export | ×4 | ×7 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:192` |
 | [`cleanUpCentral`](fork.ts.md#interface-cleanUpCentral) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/fork.ts | `packages/agent-factory/src/central/central.ts:156` |
@@ -73,7 +74,6 @@ Central branches (contract central-branch): the one home of the concept, its ter
 | [`landCentral`](land.ts.md#interface-landCentral) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/land.ts | `packages/agent-factory/src/central/central.ts:157` |
 | [`proofRests`](proof.ts.md#interface-proofRests) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:164` |
 | [`syncMessage`](sync.ts.md#interface-syncMessage) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:185` |
-| [`LandedCommits`](proof.ts.md#interface-LandedCommits) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:174` |
 | [`isPublished`](land.ts.md#interface-isPublished) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/land.ts | `packages/agent-factory/src/central/central.ts:157` |
 | [`proofKind`](proof.ts.md#interface-proofKind) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:162` |
 | [`proofNeedsAttention`](proof.ts.md#interface-proofNeedsAttention) | re-export | ×2 | ×3 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:163` |
@@ -137,6 +137,12 @@ Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface
 ```ts
 export const RULES: Record<CentralKind, CentralRules>
 ```
+
+<a id="interface-LandedCommits"></a>
+
+**`LandedCommits`** · `packages/agent-factory/src/central/central.ts:174` · re-export · ×4 files · ×4 uses
+
+Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface-LandedCommits)
 
 <a id="interface-SyncHooks"></a>
 
@@ -223,12 +229,6 @@ Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface
 **`syncMessage`** · `packages/agent-factory/src/central/central.ts:185` · re-export · ×3 files · ×3 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](sync.ts.md#interface-syncMessage)
-
-<a id="interface-LandedCommits"></a>
-
-**`LandedCommits`** · `packages/agent-factory/src/central/central.ts:174` · re-export · ×2 files · ×2 uses
-
-Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface-LandedCommits)
 
 <a id="interface-isPublished"></a>
 

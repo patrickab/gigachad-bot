@@ -7,6 +7,7 @@ Fast-lane tasks are started directly, without a plan and its waves, so no plan c
 Consumes:
 - The parsed `tasks.list` answer of the factory
 - The brainstorm overview's cards, to leave out tasks already shown there
+- The shared task state words, shown in lower case
 
 Provides:
 - The cards of the Building and Landed sections, newest change first

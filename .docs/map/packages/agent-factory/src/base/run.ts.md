@@ -114,8 +114,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×53 | ×273 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:193` |
-| [`Exec`](#interface-Exec) | type | ×18 | ×98 |  | `packages/agent-factory/src/base/run.ts:86` |
+| [`runCommand`](#interface-runCommand) | constant | ×53 | ×275 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:193` |
+| [`Exec`](#interface-Exec) | type | ×18 | ×100 |  | `packages/agent-factory/src/base/run.ts:86` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×6 | ×15 |  | `packages/agent-factory/src/base/run.ts:70-84` |
 | [`isSandboxCall`](#interface-isSandboxCall) | function | ×4 | ×5 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:34-36` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:195-225` |
@@ -132,7 +132,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:193` · constant · ×53 files · ×273 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:193` · constant · ×53 files · ×275 uses
 
 ```ts
 export const runCommand: Exec
@@ -142,7 +142,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:86` · type · ×18 files · ×98 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:86` · type · ×18 files · ×100 uses
 
 ```ts
 export type Exec

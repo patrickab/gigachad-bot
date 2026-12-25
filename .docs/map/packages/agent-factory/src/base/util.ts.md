@@ -212,13 +212,13 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×98 | ×338 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×72 | ×170 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×40 | ×185 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
+| [`errorText`](#interface-errorText) | function | ×72 | ×171 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`short`](#interface-short) | function | ×40 | ×186 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×33 | ×41 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×27 | ×57 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×22 | ×63 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×18 | ×37 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
-| [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×28 |  | `packages/agent-factory/src/base/util.ts:179-181` |
+| [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×27 |  | `packages/agent-factory/src/base/util.ts:179-181` |
 | [`isBusy`](#interface-isBusy) | re-export | ×12 | ×13 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`plural`](#interface-plural) | function | ×12 | ×50 |  | `packages/agent-factory/src/base/util.ts:109-111` |
 | [`outputTail`](#interface-outputTail) | function | ×11 | ×23 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
@@ -257,7 +257,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×72 files · ×170 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×72 files · ×171 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -265,7 +265,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×40 files · ×185 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×40 files · ×186 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -301,7 +301,7 @@ One line: each newline with the whitespace around it becomes one space (git outp
 
 <a id="interface-nonEmpty"></a>
 
-**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:179-181` · function · ×15 files · ×28 uses
+**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:179-181` · function · ×15 files · ×27 uses
 
 ```ts
 export function nonEmpty(value: unknown): string | undefined

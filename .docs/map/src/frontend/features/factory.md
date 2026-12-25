@@ -47,7 +47,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`WaveTree.tsx`](factory/WaveTree.tsx.md)                           | Nested containers of a board column: tracks and milestones around waves, waves around their done tasks |
 | [`items.ts`](factory/items.ts.md)                                   | Defines how a workspace tab names a factory board or one of its tasks, and reads that name back |
 | [`requestImages.tsx`](factory/requestImages.tsx.md)                 | Attaching images to a factory request or message: picking, pasting, listing and sending them |
-| [`states.ts`](factory/states.ts.md)                                 | Decides how a factory task's state is worded, coloured and placed on the board |
+| [`states.ts`](factory/states.ts.md)                                 | Decides which state a factory task shows, its colour and its column on the board |
 | [`styles.ts`](factory/styles.ts.md)                                 | Shared styles for the fields and buttons of the factory screens, so controls keep one shape |
 | [`taskBrief.ts`](factory/taskBrief.ts.md)                           | Writes a factory task up as readable text: its request, final message and what was said to and by its coder |
 | [`taskReview.ts`](factory/taskReview.ts.md)                         | Holds a factory task's diff and the user's review comments on it, and sends them to its coder as one message |

@@ -118,11 +118,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`waveFinal`](#interface-waveFinal) | constant | ×29 | ×52 |  | `packages/agent-factory/src/wave/wave-record.ts:70` |
-| [`WaveFile`](#interface-WaveFile) | interface | ×27 | ×75 |  | `packages/agent-factory/src/wave/wave-record.ts:215-219` |
+| [`waveFinal`](#interface-waveFinal) | constant | ×29 | ×53 |  | `packages/agent-factory/src/wave/wave-record.ts:70` |
+| [`WaveFile`](#interface-WaveFile) | interface | ×27 | ×76 |  | `packages/agent-factory/src/wave/wave-record.ts:215-219` |
 | [`WaveFold`](#interface-WaveFold) | interface | ×23 | ×150 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:248-294` |
 | [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×12 | ×35 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:213` |
-| [`WaveEvent`](#interface-WaveEvent) | type | ×12 | ×37 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:112-179` |
+| [`WaveEvent`](#interface-WaveEvent) | type | ×12 | ×36 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:112-179` |
 | [`WaveTaskReview`](#interface-WaveTaskReview) | type | ×5 | ×7 | One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round judged, `tree` the… | `packages/agent-factory/src/wave/wave-record.ts:96` |
 | [`waveCentral`](#interface-waveCentral) | constant | ×5 | ×8 | The wave's central branch as the shared code of `central/` takes it. | `packages/agent-factory/src/wave/wave-record.ts:297` |
 | [`FoldedTask`](#interface-FoldedTask) | type | ×4 | ×12 | A wave's task as the log knows it: `started` and `sessionId` set by the `task` event that started it. `dropped`: never… | `packages/agent-factory/src/wave/wave-record.ts:225-245` |
@@ -167,7 +167,7 @@ Facts:
 
 <a id="interface-waveFinal"></a>
 
-**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:70` · constant · ×29 files · ×52 uses
+**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:70` · constant · ×29 files · ×53 uses
 
 ```ts
 export const waveFinal
@@ -175,7 +175,7 @@ export const waveFinal
 
 <a id="interface-WaveFile"></a>
 
-**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:215-219` · interface · ×27 files · ×75 uses
+**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:215-219` · interface · ×27 files · ×76 uses
 
 ```ts
 export interface WaveFile
@@ -203,7 +203,7 @@ An event to append; `at` defaults to now.
 
 <a id="interface-WaveEvent"></a>
 
-**`WaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:112-179` · type · ×12 files · ×37 uses
+**`WaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:112-179` · type · ×12 files · ×36 uses
 
 ```ts
 export type WaveEvent

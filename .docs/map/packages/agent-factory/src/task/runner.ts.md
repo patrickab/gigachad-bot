@@ -29,7 +29,7 @@ Facts:
 - A `thread` agent whose engine cannot be reached does not start: the reason goes to the runner's log
 - On Pi the task's rounds are driven by the factory plugin inside Pi, so a message that leaves no `factory-state` entry means the plugin is not installed and the run is refused
 - On the engine this process drives the rounds itself through the thread task flow, and the Pi event handling below that branch does not run
-- Work in a checkout off the task's branch or in a rebase or merge is saved neither here nor by the next lease, which logs the reason and resets the folder
+- Work in a checkout off the task's branch or in a rebase or merge is not committed here; the next lease of the slot keeps it under a ref
 - Inbox lines wait while the task is `merging`, because the plugin would drop them
 - A line that arrives after the run closed is the sender's to deliver with a new runner
 - A merged or cancelled wave is not woken: its cancel would otherwise start a new wave runner after stopping the old one

@@ -17,6 +17,8 @@ Invariants:
 - A watched wave's task counts only once the wave names it as started: a fast coder may rest before the wave's view shows its id
 
 Facts:
+- A wait on a tag reads a wave of another tag only once, which relies on a wave's tag never changing
+- A wait on a tag keeps reading the recent waves, so one declared and ended between two polls is still answered
 - A cancelled task of a watched wave needs no attention, since the wave goes on without it
 - A queued wave that can still start keeps the wait going, unless it counts as interrupted because no runner is left to poke it
 - A workspace only holds the wait while it is landing or reviewing; it never counts as needing attention
@@ -52,7 +54,7 @@ Facts:
 | [`waitForTasks`](#interface-waitForTasks) | function | ×1 | ×1 | Polls the watched tasks and waves until all rest, one needs attention, the deadline passes or nothing is watched. A… | `packages/agent-factory/src/wave/wave-wait.ts:41-73` |
 | [`watchedIds`](#interface-watchedIds) | function | ×1 | ×1 | The tasks and gate proofs `ids` name (an id no task has may be a proof's). | `packages/agent-factory/src/wave/wave-wait.ts:76-88` |
 | [`watchedNothing`](#interface-watchedNothing) | constant | ×1 | ×1 | What a wait of workspaces alone watches. | `packages/agent-factory/src/wave/wave-wait.ts:33` |
-| [`watchedTag`](#interface-watchedTag) | function | ×1 | ×1 | The tasks and waves under `tag`. | `packages/agent-factory/src/wave/wave-wait.ts:101-103` |
+| [`watchedTag`](#interface-watchedTag) | function | ×1 | ×1 | The tasks and waves under `tag`. | `packages/agent-factory/src/wave/wave-wait.ts:101-113` |
 | [`watchedWave`](#interface-watchedWave) | function | ×1 | ×1 | The wave `waveId` and its started tasks. | `packages/agent-factory/src/wave/wave-wait.ts:91-98` |
 | [`WaitAnswer`](#interface-WaitAnswer) | type | ×0 | ×0 | `proofs` and `workspaces` only when the wait watches them: the answer of every other wait is as before. | `packages/agent-factory/src/wave/wave-wait.ts:30` |
 
@@ -107,7 +109,7 @@ What a wait of workspaces alone watches.
 
 <a id="interface-watchedTag"></a>
 
-**`watchedTag`** · `packages/agent-factory/src/wave/wave-wait.ts:101-103` · function · ×1 files · ×1 uses
+**`watchedTag`** · `packages/agent-factory/src/wave/wave-wait.ts:101-113` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchedTag(tag: string): Watched

@@ -6,6 +6,7 @@ These documents are any Markdown note or plot the canvas's add menu lists, among
 
 Consumes:
 - The file's text through the file viewer
+- The shared decision of what a text file's content is
 - The shared Markdown and plot renderers
 
 Provides:
@@ -15,9 +16,9 @@ Invariants:
 - A plot must be laid out at a width that does not change during a zoom gesture, otherwise Plotly redraws on every frame
 
 Facts:
-- The file name decides the view: .plot.json is a plot, everything else is treated as Markdown
+- A plot (`fileContentOf`: a .plot.json file or a Plotly figure in a .json file) is drawn, everything else is treated as Markdown
 - While a zoom runs the plot is hidden behind a placeholder and redraws once the zoom has settled
-- Load failures and malformed plots show a message in the window
+- Load failures and a .plot.json without a figure show a message in the window
 
 ## Directory
 

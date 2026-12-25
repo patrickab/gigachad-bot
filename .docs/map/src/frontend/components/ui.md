@@ -9,7 +9,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 ## Boundaries
 
 - Imports nothing from `features/` or `app/`: only shared contexts, hooks, `lib/` and the chat-ui package; the message box's formulas use their own, looser copy of the math rule in `src/frontend/components/content/markdown/math.ts`
-- Some state that several features read is defined here and supplied from outside: the top bar's fit is measured by the navigation feature and provided by the app shell
+- Some state that several features read is defined here and supplied from outside: the top bar's fit is measured by `top-bar/TopBar.tsx` and provided by the app shell
 - Any feature, app page or content viewer of the frontend may use these parts
 - The data table's props are a contract with plugins already written: add to them, never rename
 
@@ -19,7 +19,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 - Change where dialogs and floating windows are centered when sidebars are open: `src/frontend/components/ui/ContentArea.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
 - Change the send, stop or dictation button of the message box, or how its draft is edited and coloured: `src/frontend/components/ui/Composer.tsx`, `src/frontend/components/ui/ComposerEditor.tsx`, `src/frontend/components/ui/composerEditor`
 - Change nested lists: the sidebar, session and diff trees, or the factory's plan and docs trees, which are drawn separately: `src/frontend/components/ui/TreeGuides.tsx`, `src/frontend/components/ui/file-tree`
-- Adjust where documents, diffs and other surfaces that stay below the top bar start after the bar's height changes; the app shell sets a conversation's own offset: `src/frontend/components/ui/TopBarFit.tsx`
+- Change the top bar, its slots, how its controls collapse, or where pages below it start; the app shell sets a conversation's own offset: `src/frontend/components/ui/top-bar`
 - Change the surface colours and depth of cards, panels and columns: `src/frontend/components/ui/ElevatedContainer.tsx`, `src/frontend/components/ui/PillPopover.tsx`, `src/frontend/components/ui/SidePanel.tsx`
 
 ## Parent

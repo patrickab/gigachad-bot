@@ -58,6 +58,8 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 | [`proofView`](central/proof.ts.md#interface-proofView) | re-export | ×6 | ×7 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:168` |
 | [`proofView`](central/proof.ts.md#interface-proofView) | function | ×6 | ×7 |  | `packages/agent-factory/src/central/proof.ts:139-141` |
 | [`CentralBranch`](central/central.ts.md#interface-CentralBranch) | interface | ×4 | ×5 | One central branch, whatever its kind. | `packages/agent-factory/src/central/central.ts:28-39` |
+| [`LandedCommits`](central/proof.ts.md#interface-LandedCommits) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:174` |
+| [`LandedCommits`](central/proof.ts.md#interface-LandedCommits) | interface | ×4 | ×4 | Which commits the factory's own landings produced, read from records of higher areas. | `packages/agent-factory/src/central/proof.ts:75-80` |
 | [`RULES`](central/central.ts.md#interface-RULES) | constant | ×4 | ×6 |  | `packages/agent-factory/src/central/central.ts:113-141` |
 | [`SyncHooks`](central/sync.ts.md#interface-SyncHooks) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:191` |
 | [`SyncHooks`](central/sync.ts.md#interface-SyncHooks) | interface | ×4 | ×4 | What a kind hands in for its central branches. | `packages/agent-factory/src/central/sync.ts:185-198` |
@@ -86,8 +88,6 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 | [`syncMessage`](central/sync.ts.md#interface-syncMessage) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:185` |
 | [`syncMessage`](central/sync.ts.md#interface-syncMessage) | function | ×3 | ×3 | The message of an affected sync: `conflicts` first (resolving them comes before one's own work), the waves merged in… | `packages/agent-factory/src/central/sync.ts:329-341` |
 | [`CentralSync`](central/central.ts.md#interface-CentralSync) | interface | ×2 | ×2 |  | `packages/agent-factory/src/central/central.ts:143-154` |
-| [`LandedCommits`](central/proof.ts.md#interface-LandedCommits) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:174` |
-| [`LandedCommits`](central/proof.ts.md#interface-LandedCommits) | interface | ×2 | ×2 | Which commits the factory's own landings produced, read from records of higher areas. | `packages/agent-factory/src/central/proof.ts:75-80` |
 | [`isPublished`](central/land.ts.md#interface-isPublished) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/land.ts | `packages/agent-factory/src/central/central.ts:157` |
 | [`isPublished`](central/land.ts.md#interface-isPublished) | function | ×2 | ×2 | Whether a landing of the central branch is followed by the push and `hooks.after_land` (`rules.publishesOn`). | `packages/agent-factory/src/central/land.ts:158-160` |
 | [`proofKind`](central/proof.ts.md#interface-proofKind) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:162` |
@@ -171,6 +171,18 @@ export interface CentralBranch
 ```
 
 One central branch, whatever its kind.
+
+**`LandedCommits`** · `packages/agent-factory/src/central/central.ts:174` · re-export · ×4 files · ×4 uses
+
+Defined in [`packages/agent-factory/src/central/proof.ts`](central/proof.ts.md#interface-LandedCommits)
+
+**`LandedCommits`** · `packages/agent-factory/src/central/proof.ts:75-80` · interface · ×4 files · ×4 uses
+
+```ts
+export interface LandedCommits
+```
+
+Which commits the factory's own landings produced, read from records of higher areas.
 
 **`RULES`** · `packages/agent-factory/src/central/central.ts:113-141` · constant · ×4 files · ×6 uses
 
@@ -353,18 +365,6 @@ diff, cut at `SYNC_DIFF_LINES` in total; a file cut or left out is named with th
 ```ts
 export interface CentralSync
 ```
-
-**`LandedCommits`** · `packages/agent-factory/src/central/central.ts:174` · re-export · ×2 files · ×2 uses
-
-Defined in [`packages/agent-factory/src/central/proof.ts`](central/proof.ts.md#interface-LandedCommits)
-
-**`LandedCommits`** · `packages/agent-factory/src/central/proof.ts:75-80` · interface · ×2 files · ×2 uses
-
-```ts
-export interface LandedCommits
-```
-
-Which commits the factory's own landings produced, read from records of higher areas.
 
 **`isPublished`** · `packages/agent-factory/src/central/central.ts:157` · re-export · ×2 files · ×2 uses
 

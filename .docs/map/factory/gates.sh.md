@@ -14,6 +14,7 @@ Consumes:
 - The network, mise and the WebKitGTK headers, for the desktop build only
 - The caller's machine file, read through scripts/machine-settings.sh for the core count; not read when FACTORY_TEST_JOBS is set
 - A `types` script in the package.json of each package
+- The `name` and `workspace:` dependencies in each package's package.json, to find the packages that depend on a changed one
 - ty and import-linter in the .venv, configured in pyproject.toml, and ty-baseline.json, the known Python type errors
 
 Provides:
@@ -49,7 +50,7 @@ State:
 - A Cargo target directory in the shared git directory, used by every worktree
 
 Facts:
-- --changed checks the types of the packages whose own files changed, not of the packages that import them; --affected and a full run check every package
+- --changed checks the types of the packages whose own files changed and of those that depend on them through `workspace:` entries, directly or through others, but runs the tests of the changed packages only; --affected and a full run check the types of every package
 - A booked part that ends without its exit codes file makes the run 75, also when `factory slot` answers 0
 - `factory slot` runs in the background under `wait`, so that a signal to the run ends it at once instead of after the steps
 - The booking is a `suite` when the run executes more than half of the test files of the Python tests, the frontend or packages/agent-factory, else a `probe`; lint, types, openapi and a dry run book nothing

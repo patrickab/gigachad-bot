@@ -65,11 +65,12 @@ Facts:
 | [`startLandHook`](#interface-startLandHook) | function | ×2 | ×2 | Starts the detached runner of `hook` in its repository with `env` plus `landHookEnv`, once per landing. Nothing to run… | `packages/agent-factory/src/task/land-hook.ts:124-135` |
 | [`LandHookEnd`](#interface-LandHookEnd) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/land-hook.ts:58-65` |
 | [`PushOutcome`](#interface-PushOutcome) | interface | ×1 | ×1 | What a push of a landing or of a plan's central branch did. | `packages/agent-factory/src/task/land-hook.ts:51-56` |
-| [`endedLandHooksOf`](#interface-endedLandHooksOf) | function | ×1 | ×1 | The ended hooks `origin` declared. | `packages/agent-factory/src/task/land-hook.ts:208-219` |
 | [`landHooksDir`](#interface-landHooksDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/land-hook.ts:76` |
+| [`landHooksOf`](#interface-landHooksOf) | function | ×1 | ×1 | The hooks `origin` declared, read once: a hook that ends meanwhile cannot be missed by both answers. | `packages/agent-factory/src/task/land-hook.ts:208-219` |
 | [`pushPlanCentral`](#interface-pushPlanCentral) | function | ×1 | ×1 | Pushes `commit` as `refs/heads/&lt;branch>` to the remote of `target`'s upstream; its line is the pushed ref… | `packages/agent-factory/src/task/land-hook.ts:198-205` |
 | [`LandHook`](#interface-LandHook) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/land-hook.ts:30-42` |
 | [`LandedPush`](#interface-LandedPush) | interface | ×0 | ×0 | What the push of a landing did. | `packages/agent-factory/src/task/land-hook.ts:45-48` |
+| [`endedLandHooksOf`](#interface-endedLandHooksOf) | function | ×0 | ×0 | The ended hooks `origin` declared. | `packages/agent-factory/src/task/land-hook.ts:222-224` |
 | [`landHookEnv`](#interface-landHookEnv) | function | ×0 | ×0 | The variables the hook's commands get on top of the caller's environment. | `packages/agent-factory/src/task/land-hook.ts:100-103` |
 
 <a id="interface-pushLanded"></a>
@@ -112,16 +113,6 @@ export interface PushOutcome
 
 What a push of a landing or of a plan's central branch did.
 
-<a id="interface-endedLandHooksOf"></a>
-
-**`endedLandHooksOf`** · `packages/agent-factory/src/task/land-hook.ts:208-219` · function · ×1 files · ×1 uses
-
-```ts
-export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]>
-```
-
-The ended hooks `origin` declared.
-
 <a id="interface-landHooksDir"></a>
 
 **`landHooksDir`** · `packages/agent-factory/src/task/land-hook.ts:76` · constant · ×1 files · ×1 uses
@@ -129,6 +120,16 @@ The ended hooks `origin` declared.
 ```ts
 export const landHooksDir
 ```
+
+<a id="interface-landHooksOf"></a>
+
+**`landHooksOf`** · `packages/agent-factory/src/task/land-hook.ts:208-219` · function · ×1 files · ×1 uses
+
+```ts
+export async function landHooksOf(origin: string): Promise<{ ended: LandHookEnd[]; isRunning: boolean }>
+```
+
+The hooks `origin` declared, read once: a hook that ends meanwhile cannot be missed by both answers.
 
 <a id="interface-pushPlanCentral"></a>
 
@@ -158,6 +159,16 @@ export interface LandedPush extends PushOutcome
 ```
 
 What the push of a landing did.
+
+<a id="interface-endedLandHooksOf"></a>
+
+**`endedLandHooksOf`** · `packages/agent-factory/src/task/land-hook.ts:222-224` · function · ×0 files · ×0 uses
+
+```ts
+export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]>
+```
+
+The ended hooks `origin` declared.
 
 <a id="interface-landHookEnv"></a>
 

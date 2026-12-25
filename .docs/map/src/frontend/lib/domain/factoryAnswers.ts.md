@@ -6,7 +6,7 @@ The factory is released separately from this frontend, so an answer can be newer
 
 Consumes:
 - The factory release's published answer types and its lists of roles, gate kinds, context parts and wave list parts
-- The brainstorm record fields and the hand-written task and release types of this folder
+- The brainstorm record fields and the factory type aliases of this folder
 
 Provides:
 - For each supported action either the typed answer or a readable problem naming the field; it never throws
@@ -24,7 +24,7 @@ Facts:
 - A field the factory may leave out must be marked optional: absent and null are different, and null fails an optional field that is not nullable
 - A `waves.list` answer also has its nested brainstorm's version checked
 - The tree row table refers to itself through a getter; a plain property would read it before it exists
-- For `tasks.list` only the fields the Plans tab reads are checked
+- For `tasks.list` only the fields of `FactoryListedTask` are checked, so an older factory's answer passes
 
 ## Directory
 

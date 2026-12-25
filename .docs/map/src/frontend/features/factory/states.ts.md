@@ -1,15 +1,17 @@
 # `src/frontend/features/factory/states.ts`
 
-Decides how a factory task's state is worded, coloured and placed on the board
+Decides which state a factory task shows, its colour and its column on the board
 
-One place that turns the factory's recorded state into what the factory screens of desktop and phone show, so board, task screen and timeline agree. The Pi tab's task cards word the state themselves.
+One place that turns the factory's recorded state into what the factory screens of desktop and phone show, so board, task screen and timeline agree. The words for each shown state come from the factory domain file, which the agent tab's factory views use too.
 
 Consumes:
 - The factory's task record: its state, round, usage, whether it was interrupted and whether a runner holds it
+- The shared words for each shown state, which also tell a known state from an unknown one
 
 Provides:
 - Shown states beyond the factory's own: starting (no state yet), interrupted, and unknown for a state this frontend does not know
 - The board columns and which states wait on the user or supervisor
+- A one-line status of state and round
 - A revision text that changes when a task's state, round, time, runner or output changes; the task screens and the agent window read a task's details again on it
 
 Invariants:
