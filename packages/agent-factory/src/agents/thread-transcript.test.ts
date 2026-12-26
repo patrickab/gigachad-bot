@@ -1,12 +1,12 @@
 /**
  * The one reader of a session's entries (`agentSessionEntries`) on the Pi engine with harness-bridge's fake native
  * Pi: a thread's transcript in Pi's shapes, merged in time order with its session file's factory entries; and a followed
- * thread's events and run facts (`ThreadFollower`), how much of the thread it reads for them, and that it cancels the
- * thread's dialogs.
+ * thread's events and run facts (`ThreadFollower`), how much of the thread it reads for them, that it cancels the
+ * thread's dialogs, and when it writes the session's activity marker.
  * - No launch is recorded here, so prices are counted in the unscoped facts' file: `readRunFacts` shows them on launches only
  */
 import { expect, test } from "bun:test";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Engine, HarnessId, ModelId, TurnId, TurnUsage } from "harness-bridge";
 import { askDialog, busyUntilAborted, codemodeToolCall, compactContext, failingTurn, fakePiPrompt, pruneToolCalls, reply, revealSteer, streamedText, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
@@ -21,11 +21,13 @@ import { recordSessionThread } from "./agent-runs.ts";
 import { sessionUsage } from "./metrics.ts";
 import type { PiEvent } from "../base/pi-events.ts";
 import { readToolFailures } from "./tool-failures.ts";
-import { agentSessionEntries, askThread, ThreadFollower } from "./thread-transcript.ts";
+import { agentSessionEntries, askThread, threadActivityPath, ThreadFollower } from "./thread-transcript.ts";
 
 useCoreFixture();
 
 const ENGINE_TEST_TIMEOUT_MS = 60_000;
+/** File times come from the kernel's coarse clock and may lie this far before `Date.now()`. */
+const FILE_TIME_STEP_MS = 20;
 const NO_AGENT = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 type Entry = Record<string, unknown>;
@@ -230,6 +232,55 @@ test(
       await follower.close();
 
       expect(noting.reads.longestPage).toBeLessThan(calls.length);
+    } finally {
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a follower marks its session's activity at the first news, once per interval during a burst, and when the run ends and it closes",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    const activityIntervalMs = 1000;
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      const engine = (await connectEngine(() => {}))!;
+      const workspace = join(caseDir, "workspace");
+      mkdirSync(workspace, { recursive: true });
+      const thread = (await engine.createSession({ agent: NO_AGENT, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
+      const markerPath = threadActivityPath("marked-session-id");
+      const markedAt = () => statSync(markerPath).mtimeMs;
+      const itemTimes = async () => (await engine.transcript(thread)).items.map((item) => Date.parse(item.at));
+
+      const events: PiEvent[] = [];
+      const follower = await ThreadFollower.follow(engine, thread, { agent: { session: "marked-session-id", role: "scout", plan: null }, isNewThread: false, onEvent: (event) => void events.push(event), activityIntervalMs });
+      expect(existsSync(markerPath)).toBe(false);
+
+      const calls = Array.from({ length: 20 }, (_, index) => toolCall({ name: "bash", input: { command: `echo ${index}` }, output: `${index}` }));
+      const turn = await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(...calls, busyUntilAborted()) }] });
+      const marks: number[] = [];
+      await until(() => {
+        if (existsSync(markerPath) && marks.at(-1) !== markedAt()) marks.push(markedAt());
+        return marks.length > 1 && events.filter((event) => event.type === "tool_execution_end").length === calls.length;
+      });
+      const [firstNewsAt] = await itemTimes();
+      expect(marks[0] - firstNewsAt).toBeLessThan(activityIntervalMs);
+      // A mark's time is taken when its write is done, a little after the interval's start.
+      const gaps = marks.slice(1).map((mark, index) => mark - marks[index]);
+      expect(Math.min(...gaps)).toBeGreaterThan(activityIntervalMs / 2);
+      await until(async () => markedAt() >= Math.max(...(await itemTimes())));
+
+      await engine.interrupt(thread);
+      const result = await engine.awaitTurn(turn);
+      const beforeRunEnd = Date.now();
+      await follower.endRun(turn, result);
+      expect(markedAt()).toBeGreaterThan(beforeRunEnd - FILE_TIME_STEP_MS);
+      await Bun.sleep(2 * FILE_TIME_STEP_MS);
+      const beforeClose = Date.now();
+      await follower.close();
+      expect(markedAt()).toBeGreaterThan(beforeClose - FILE_TIME_STEP_MS);
     } finally {
       await pi.stop();
     }
