@@ -2,6 +2,13 @@
 
 # 2026-12-26
 
+## fix(factory): refuse to revert a single task of a merged wave
+
+*Factory task*
+
+- Deleting a merged task that belongs to a wave is now refused, so its code stays on the target branch. To take the code out, start a new task.
+- Merged tasks without a wave are still deleted together with their code.
+
 ## docs(changelog): add the entry of the merge that introduced the file
 
 *Interactive session*

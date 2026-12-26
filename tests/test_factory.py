@@ -37,7 +37,7 @@ def _view(task_id: str = TASK_ID, state: str | None = "done", running: bool = Fa
     """The part of a `tasks.get` answer the routes read; the core names no worktree in it."""
     return {
         "id": task_id, "repo": "/repo", "branch": "task", "state": state, "running": running,
-        "merged": None, "settings": {"branch": "main", "maxRounds": 3},
+        "merged": None, "wave": None, "settings": {"branch": "main", "maxRounds": 3},
     }
 
 
@@ -222,6 +222,23 @@ def test_removing_a_merged_task_reverts_its_commit(client, host, stopped_preview
     assert (repo / "a.txt").exists()
 
 
+@pytest.mark.parametrize("force", [False, True])
+def test_a_waves_merged_task_is_kept_with_its_code(client, host, stopped_previews, tmp_path, force):
+    repo, commit = _repo_with_merged_task(tmp_path)
+    _merged_host(host, repo, commit)
+    host.tasks[TASK_ID]["wave"] = "3f2a91c0"
+    state_before = _repository_state(repo)
+    params = {"id": TASK_ID, "force": force}
+
+    response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": params})
+
+    assert (response.status_code, response.json()["detail"]["code"]) == (409, "refused")
+    assert "belongs to a wave" in response.json()["detail"]["message"]
+    assert [action for action, _ in host.calls] == ["tasks.get"]
+    assert stopped_previews == []
+    assert _repository_state(repo) == state_before
+
+
 def test_a_failed_revert_keeps_the_task(client, host, stopped_previews, tmp_path):
     repo, commit = _repo_with_merged_task(tmp_path)
     (repo / "feature.txt").write_text("changed later\n")
@@ -369,13 +386,13 @@ def test_a_task_that_merged_nothing_is_removed_without_a_revert(client, host, st
 
 
 def test_a_task_whose_commit_is_not_on_the_checkout_is_kept(client, host, stopped_previews, tmp_path):
-    """A task of a wave: its commit stayed on the wave's branch, only the wave's one commit reached the target."""
+    """The target's history was rewritten: the task's change is on it, its commit is not."""
     repo, commit = _repo_with_merged_task(tmp_path)
     _git(repo, "reset", "-q", "--hard", "HEAD^")
     _git(repo, "branch", "-M", "main")
     (repo / "feature.txt").write_text("feature\n")
     _git(repo, "add", ".")
-    _git(repo, "commit", "-qm", "wave (squash)")
+    _git(repo, "commit", "-qm", "rewritten")
     _merged_host(host, repo, commit)
 
     response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})

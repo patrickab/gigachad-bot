@@ -20,7 +20,8 @@ Provides:
 Invariants:
 - Every route needs host access: factory actions run code on the host.
 - These routes keep no copy of the factory's records; elsewhere the backend does store factory data, such as overrules of its decisions and the state of previews.
-- Deleting a merged task checks first that its revert can run on the task's target; another checked-out branch, an open git operation, a conflict or uncommitted changes in the way refuse the delete before anything is removed.
+- A done task with a merged commit that belongs to a wave is never deleted here, also with `force`: its code stays, since other tasks of the wave may use it.
+- Deleting a merged task without a wave checks first that its revert can run on the task's target; another checked-out branch, an open git operation, a conflict or uncommitted changes in the way refuse the delete before anything is removed.
 - The revert runs last: it rewrites the checkout, which reloads a dev server and would cut the request.
 
 State:
@@ -69,27 +70,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factory_result`](#interface-factory_result) | function | ×3 | ×15 | Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, other failures escape to… | `src/backend/routes/factory.py:111-119` |
-| [`factory_task_ref`](#interface-factory_task_ref) | function | ×1 | ×2 | Where the code of the task *task_id* (id or unique prefix) is, from one core call. | `src/backend/routes/factory.py:238-244` |
-| [`FACTORY_ERROR_STATUS`](#interface-FACTORY_ERROR_STATUS) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:65-71` |
-| [`FactoryActionSpec`](#interface-FactoryActionSpec) | class | ×0 | ×0 | One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged. | `src/backend/routes/factory.py:84-91` |
-| [`FactoryActions`](#interface-FactoryActions) | class | ×0 | ×0 |  | `src/backend/routes/factory.py:94-95` |
-| [`FactoryCall`](#interface-FactoryCall) | class | ×0 | ×0 |  | `src/backend/routes/factory.py:76-81` |
-| [`FactoryImage`](#interface-FactoryImage) | class | ×0 | ×0 | The stored image's absolute path. | `src/backend/routes/factory.py:98-101` |
-| [`TaskId`](#interface-TaskId) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:73` |
-| [`factory_changes_socket`](#interface-factory_changes_socket) | function | ×0 | ×0 | Send `factory_changed` per notice of *changes* until the client leaves. | `src/backend/routes/factory.py:205-229` |
-| [`get_actions`](#interface-get_actions) | function | ×0 | ×0 | The core's actions: name -> `{summary, params (JSON schema), mutates}`. | `src/backend/routes/factory.py:178-180` |
-| [`get_factory_changes`](#interface-get_factory_changes) | function | ×0 | ×0 | The process's one watch of the factory's state. | `src/backend/routes/factory.py:199-201` |
-| [`get_task_diff`](#interface-get_task_diff) | function | ×0 | ×0 | The task's own code: a merged task's commit, else its branch or worktree against the core's base. | `src/backend/routes/factory.py:254-260` |
-| [`login_tag`](#interface-login_tag) | function | ×0 | ×0 | *login* as a one-segment tag: each character the core refuses in a tag replaced by `-`. | `src/backend/routes/factory.py:159-161` |
-| [`post_call`](#interface-post_call) | function | ×0 | ×0 | Run the core action *action* with *params* as the Pi session *origin*, if given; the answer is its result. | `src/backend/routes/factory.py:165-174` |
-| [`post_image`](#interface-post_image) | function | ×0 | ×0 | Store an image attached to a task's request or message, answer its absolute path. | `src/backend/routes/factory.py:184-193` |
-| [`post_task_question`](#interface-post_task_question) | function | ×0 | ×0 | A thread for one question about the task's changes: it can read the task's folder but not change it. | `src/backend/routes/factory.py:264-278` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:63` |
+| [`factory_result`](#interface-factory_result) | function | ×3 | ×15 | Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, other failures escape to… | `src/backend/routes/factory.py:113-121` |
+| [`factory_task_ref`](#interface-factory_task_ref) | function | ×1 | ×2 | Where the code of the task *task_id* (id or unique prefix) is, from one core call. | `src/backend/routes/factory.py:244-250` |
+| [`FACTORY_ERROR_STATUS`](#interface-FACTORY_ERROR_STATUS) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:67-73` |
+| [`FactoryActionSpec`](#interface-FactoryActionSpec) | class | ×0 | ×0 | One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged. | `src/backend/routes/factory.py:86-93` |
+| [`FactoryActions`](#interface-FactoryActions) | class | ×0 | ×0 |  | `src/backend/routes/factory.py:96-97` |
+| [`FactoryCall`](#interface-FactoryCall) | class | ×0 | ×0 |  | `src/backend/routes/factory.py:78-83` |
+| [`FactoryImage`](#interface-FactoryImage) | class | ×0 | ×0 | The stored image's absolute path. | `src/backend/routes/factory.py:100-103` |
+| [`TaskId`](#interface-TaskId) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:75` |
+| [`factory_changes_socket`](#interface-factory_changes_socket) | function | ×0 | ×0 | Send `factory_changed` per notice of *changes* until the client leaves. | `src/backend/routes/factory.py:211-235` |
+| [`get_actions`](#interface-get_actions) | function | ×0 | ×0 | The core's actions: name -> `{summary, params (JSON schema), mutates}`. | `src/backend/routes/factory.py:184-186` |
+| [`get_factory_changes`](#interface-get_factory_changes) | function | ×0 | ×0 | The process's one watch of the factory's state. | `src/backend/routes/factory.py:205-207` |
+| [`get_task_diff`](#interface-get_task_diff) | function | ×0 | ×0 | The task's own code: a merged task's commit, else its branch or worktree against the core's base. | `src/backend/routes/factory.py:260-266` |
+| [`login_tag`](#interface-login_tag) | function | ×0 | ×0 | *login* as a one-segment tag: each character the core refuses in a tag replaced by `-`. | `src/backend/routes/factory.py:165-167` |
+| [`post_call`](#interface-post_call) | function | ×0 | ×0 | Run the core action *action* with *params* as the Pi session *origin*, if given; the answer is its result. | `src/backend/routes/factory.py:171-180` |
+| [`post_image`](#interface-post_image) | function | ×0 | ×0 | Store an image attached to a task's request or message, answer its absolute path. | `src/backend/routes/factory.py:190-199` |
+| [`post_task_question`](#interface-post_task_question) | function | ×0 | ×0 | A thread for one question about the task's changes: it can read the task's folder but not change it. | `src/backend/routes/factory.py:270-284` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:65` |
 
 <a id="interface-factory_result"></a>
 
-**`factory_result`** · `src/backend/routes/factory.py:111-119` · function · ×3 files · ×15 uses
+**`factory_result`** · `src/backend/routes/factory.py:113-121` · function · ×3 files · ×15 uses
 
 ```python
 async def factory_result[Result](request: Awaitable[Result]) -> Result
@@ -100,7 +101,7 @@ Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}
 
 <a id="interface-factory_task_ref"></a>
 
-**`factory_task_ref`** · `src/backend/routes/factory.py:238-244` · function · ×1 files · ×2 uses
+**`factory_task_ref`** · `src/backend/routes/factory.py:244-250` · function · ×1 files · ×2 uses
 
 ```python
 async def factory_task_ref(task_id: str) -> FactoryTaskRef
@@ -110,7 +111,7 @@ Where the code of the task *task_id* (id or unique prefix) is, from one core cal
 
 <a id="interface-FACTORY_ERROR_STATUS"></a>
 
-**`FACTORY_ERROR_STATUS`** · `src/backend/routes/factory.py:65-71` · constant · ×0 files · ×0 uses
+**`FACTORY_ERROR_STATUS`** · `src/backend/routes/factory.py:67-73` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_ERROR_STATUS: dict[factory_cli.FactoryErrorCode, int]
@@ -118,7 +119,7 @@ FACTORY_ERROR_STATUS: dict[factory_cli.FactoryErrorCode, int]
 
 <a id="interface-FactoryActionSpec"></a>
 
-**`FactoryActionSpec`** · `src/backend/routes/factory.py:84-91` · class · ×0 files · ×0 uses
+**`FactoryActionSpec`** · `src/backend/routes/factory.py:86-93` · class · ×0 files · ×0 uses
 
 ```python
 class FactoryActionSpec(BaseModel)
@@ -128,7 +129,7 @@ One core action; the core's other keys (`help`, `repair`, ...) pass through unch
 
 <a id="interface-FactoryActions"></a>
 
-**`FactoryActions`** · `src/backend/routes/factory.py:94-95` · class · ×0 files · ×0 uses
+**`FactoryActions`** · `src/backend/routes/factory.py:96-97` · class · ×0 files · ×0 uses
 
 ```python
 class FactoryActions(BaseModel)
@@ -136,7 +137,7 @@ class FactoryActions(BaseModel)
 
 <a id="interface-FactoryCall"></a>
 
-**`FactoryCall`** · `src/backend/routes/factory.py:76-81` · class · ×0 files · ×0 uses
+**`FactoryCall`** · `src/backend/routes/factory.py:78-83` · class · ×0 files · ×0 uses
 
 ```python
 class FactoryCall(BaseModel)
@@ -144,7 +145,7 @@ class FactoryCall(BaseModel)
 
 <a id="interface-FactoryImage"></a>
 
-**`FactoryImage`** · `src/backend/routes/factory.py:98-101` · class · ×0 files · ×0 uses
+**`FactoryImage`** · `src/backend/routes/factory.py:100-103` · class · ×0 files · ×0 uses
 
 ```python
 class FactoryImage(BaseModel)
@@ -154,7 +155,7 @@ The stored image's absolute path.
 
 <a id="interface-TaskId"></a>
 
-**`TaskId`** · `src/backend/routes/factory.py:73` · constant · ×0 files · ×0 uses
+**`TaskId`** · `src/backend/routes/factory.py:75` · constant · ×0 files · ×0 uses
 
 ```python
 TaskId
@@ -162,7 +163,7 @@ TaskId
 
 <a id="interface-factory_changes_socket"></a>
 
-**`factory_changes_socket`** · `src/backend/routes/factory.py:205-229` · function · ×0 files · ×0 uses
+**`factory_changes_socket`** · `src/backend/routes/factory.py:211-235` · function · ×0 files · ×0 uses
 
 ```python
 async def factory_changes_socket(
@@ -174,7 +175,7 @@ Send `factory_changed` per notice of *changes* until the client leaves.
 
 <a id="interface-get_actions"></a>
 
-**`get_actions`** · `src/backend/routes/factory.py:178-180` · function · ×0 files · ×0 uses
+**`get_actions`** · `src/backend/routes/factory.py:184-186` · function · ×0 files · ×0 uses
 
 ```python
 async def get_actions() -> dict[str, Any]
@@ -184,7 +185,7 @@ The core's actions: name -> `{summary, params (JSON schema), mutates}`.
 
 <a id="interface-get_factory_changes"></a>
 
-**`get_factory_changes`** · `src/backend/routes/factory.py:199-201` · function · ×0 files · ×0 uses
+**`get_factory_changes`** · `src/backend/routes/factory.py:205-207` · function · ×0 files · ×0 uses
 
 ```python
 def get_factory_changes() -> FactoryChanges
@@ -194,7 +195,7 @@ The process's one watch of the factory's state.
 
 <a id="interface-get_task_diff"></a>
 
-**`get_task_diff`** · `src/backend/routes/factory.py:254-260` · function · ×0 files · ×0 uses
+**`get_task_diff`** · `src/backend/routes/factory.py:260-266` · function · ×0 files · ×0 uses
 
 ```python
 async def get_task_diff(task_id: TaskId) -> TaskDiff
@@ -204,7 +205,7 @@ The task's own code: a merged task's commit, else its branch or worktree against
 
 <a id="interface-login_tag"></a>
 
-**`login_tag`** · `src/backend/routes/factory.py:159-161` · function · ×0 files · ×0 uses
+**`login_tag`** · `src/backend/routes/factory.py:165-167` · function · ×0 files · ×0 uses
 
 ```python
 def login_tag(login: str) -> str
@@ -214,7 +215,7 @@ def login_tag(login: str) -> str
 
 <a id="interface-post_call"></a>
 
-**`post_call`** · `src/backend/routes/factory.py:165-174` · function · ×0 files · ×0 uses
+**`post_call`** · `src/backend/routes/factory.py:171-180` · function · ×0 files · ×0 uses
 
 ```python
 async def post_call(body: FactoryCall, identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> Any
@@ -224,7 +225,7 @@ Run the core action *action* with *params* as the Pi session *origin*, if given;
 
 <a id="interface-post_image"></a>
 
-**`post_image`** · `src/backend/routes/factory.py:184-193` · function · ×0 files · ×0 uses
+**`post_image`** · `src/backend/routes/factory.py:190-199` · function · ×0 files · ×0 uses
 
 ```python
 async def post_image(file: Annotated[UploadFile, File()]) -> dict[str, str]
@@ -234,7 +235,7 @@ Store an image attached to a task's request or message, answer its absolute path
 
 <a id="interface-post_task_question"></a>
 
-**`post_task_question`** · `src/backend/routes/factory.py:264-278` · function · ×0 files · ×0 uses
+**`post_task_question`** · `src/backend/routes/factory.py:270-284` · function · ×0 files · ×0 uses
 
 ```python
 async def post_task_question(
@@ -246,7 +247,7 @@ A thread for one question about the task's changes: it can read the task's folde
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/factory.py:63` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/factory.py:65` · constant · ×0 files · ×0 uses
 
 ```python
 router

@@ -2,7 +2,7 @@
 
 Explains what the agent factory is: architecture in one picture, features, terms, settings, installation, stored state.
 
-The starting point for anyone new to the factory, which runs coding agents in their own git worktrees, checks their work and lands it. It opens with a diagram of who works for whom and how finished tasks become a merged wave, and a table that leads to one document per large feature, then defines the terms the code assumes. It also documents what a repository has to declare to be worked on, what a machine needs, how agents running as engine threads differ from a terminal Pi, how heavy commands share the machine's cores, and how other hosts supervise the factory. Planning, central branches with workspaces, and the merge queue each have a document of their own.
+The starting point for anyone new to the factory, which runs coding agents in their own git worktrees, checks their work and lands it. It opens with a diagram of who works for and writes to whom and how finished tasks become a merged wave, and a table that leads to the document of each large feature, then defines the terms the code assumes. It also documents what a repository has to declare to be worked on, what a machine needs, how agents running as engine threads differ from a terminal Pi, how heavy commands share the machine's cores, and how other hosts supervise the factory.
 
 Consumes:
 - The default cap of reading folders, which src/pool owns: a changed default there makes the concepts table wrong

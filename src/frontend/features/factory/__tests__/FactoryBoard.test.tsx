@@ -435,6 +435,14 @@ describe("FactoryBoard", () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
+  it("promises no revert for a wave's merged task", () => {
+    const { view } = renderBoard([task("Task done", "done", { merged: "c0ffee", wave: "wave1" })])
+
+    fireEvent.click(view.getByRole("button", { name: "Delete Task done" }))
+
+    expect(view.getByRole("group", { name: "Delete this task?" })).toBeInTheDocument()
+  })
+
   it("shows the core's refusal of a task with unmerged work and deletes it with force once confirmed again", async () => {
     const refusal = "task idtaskbl has 1 unmerged commit (not on main), give force: true to remove it anyway"
     api.handlers["tasks.remove"] = async (params) => {
