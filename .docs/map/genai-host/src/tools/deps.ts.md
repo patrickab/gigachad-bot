@@ -1,6 +1,6 @@
 # `genai-host/src/tools/deps.ts`
 
-Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces.
+Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces, runners.
 
 It holds types only. Tool modules are written against this seam and the tool host implements it, so both are built and tested apart.
 
@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - The dependency contract and the factory shape every tool module exports
+- Reserving a place on one of the user's machines for a job
 
 Invariants:
 - A change here is a contract change: every tool module, the host and the fake tool server of the tests build against it
@@ -19,6 +20,7 @@ Facts:
 - UI-only parts and notices are for people and never enter the model's context; injected context is for the agent and is no user message
 - Requesting a secret and saving a widget reject for a session that is no gigachad thread, while reading a widget answers undefined and UI-only parts are dropped silently
 - A refused plugin or workspace call rejects with `BackendError`, which the tool has to turn into its own error result
+- The deps offer no way to create a thread or send it a user message: a session is reached by wake or injected context only
 
 ## Directory
 

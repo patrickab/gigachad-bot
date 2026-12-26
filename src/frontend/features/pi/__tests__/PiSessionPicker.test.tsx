@@ -15,6 +15,7 @@ const pi = vi.hoisted(() => {
     search: vi.fn<(query: string) => Promise<ThreadSearchResult[]>>(),
     archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
     remove: vi.fn<(threadId: string) => Promise<void>>(),
+    pin: vi.fn<(threadId: string, pinned: boolean) => Promise<void>>(),
     items: vi.fn<(threadId: string, signal?: AbortSignal) => Promise<TranscriptItem[]>>(async () => []),
     listFailure: null as Error | null,
     focus: vi.fn(),
@@ -42,6 +43,10 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   archiveThread: async (threadId: string, archived: boolean) => {
     await pi.archive(threadId, archived)
     pi.threads = pi.threads.map((listed) => (listed.threadId === threadId ? { ...listed, archived } : listed))
+  },
+  pinThread: async (threadId: string, pinned: boolean) => {
+    await pi.pin(threadId, pinned)
+    pi.threads = pi.threads.map((listed) => (listed.threadId === threadId ? { ...listed, pinned } : listed))
   },
   deleteThread: async (threadId: string) => {
     await pi.remove(threadId)
@@ -112,6 +117,7 @@ afterEach(() => {
   pi.search.mockReset()
   pi.archive.mockReset()
   pi.remove.mockReset()
+  pi.pin.mockReset()
   pi.focus.mockReset()
   pi.items.mockReset().mockImplementation(async () => [])
   pi.listFailure = null
@@ -143,6 +149,35 @@ describe("PiSessionPicker", () => {
 
     expect(screen.getByRole("option", { name: /old/ })).toHaveAttribute("aria-selected", "true")
     expect(screen.getByRole("option", { name: /busy/ })).toHaveAttribute("aria-selected", "false")
+  })
+
+  it("Ctrl+P pins and unpins the highlighted row, with the panel closed the front tab's thread", async () => {
+    pi.threads = [thread("old", 3 * HOUR), thread("busy", 2 * HOUR)]
+    await renderPicker(vi.fn(), tabShowing("old"))
+    const marked = () => screen.queryAllByRole("img", { name: "Pinned" }).map((mark) => mark.closest('[role="option"]')?.textContent?.split(/\dh/)[0])
+
+    await act(async () => { fireEvent.keyDown(searchBox(), { key: "p", ctrlKey: true }) })
+    await waitFor(() => expect(marked()).toEqual(["old"]))
+
+    await act(async () => { fireEvent.keyDown(window, { key: "a", altKey: true }) })
+    await act(async () => { fireEvent.keyDown(window, { key: "p", ctrlKey: true }) })
+    await openPicker()
+    await waitFor(() => expect(screen.queryAllByRole("option")).toHaveLength(2))
+    expect(marked()).toEqual([])
+  })
+
+  it("says why a Ctrl+P with the panel closed failed, and leaves the key alone without a thread in front", async () => {
+    pi.threads = [thread("old", 3 * HOUR)]
+    await renderPicker(vi.fn(), tabShowing("old"))
+    await act(async () => { fireEvent.keyDown(window, { key: "a", altKey: true }) })
+    pi.pin.mockRejectedValue(new Error("no backend"))
+    await act(async () => { fireEvent.keyDown(window, { key: "p", ctrlKey: true }) })
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Agents" })).toHaveTextContent("no backend"))
+    cleanup()
+
+    await renderPicker()
+    await act(async () => { fireEvent.keyDown(window, { key: "a", altKey: true }) })
+    expect(fireEvent.keyDown(window, { key: "p", ctrlKey: true })).toBe(true)
   })
 
   it("archiving the front tab's thread drops the tab to the start page and keeps the picker open", async () => {

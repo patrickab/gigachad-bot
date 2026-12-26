@@ -2,14 +2,14 @@
 
 Remembers which agent chats belong to each workbench file or LaTeX project folder, and which one is active.
 
-Opening a document in the workbench brings back its chat, and earlier chats of that document stay reachable. When a file moves, its chats are marked as owed the new path, because an agent told the old path would go on editing there.
+Opening a document in the workbench brings back its chat, and earlier chats of that document stay reachable. When a file moves, its chats are marked as owed the new path, because an agent told the old path would go on editing there. A chat that began elsewhere and is attached to a document is owed the path as well.
 
 Consumes:
 - The user's `DataStore`, written against the revision that was read
 - The mounted file roots, to find the root document of a LaTeX project
 
 Provides:
-- Per path: the active thread, every linked thread and the threads that still have to be told a new path
+- Per path: the active thread, every linked thread and the threads that still have to be told the path
 - Marking the links of relocated files so that each of their threads is told the new path
 
 Invariants:
@@ -20,6 +20,7 @@ State:
 - One user's links in `workbench/chats.json`: absolute path or stored canvas key to active, linked and still-to-tell threads
 
 Facts:
+- Activating a thread marks it as owed the path only when the caller asks for it and the thread was not linked to the file before
 - The names say "session" for historical reasons; an id is an agent thread id, or a Pi session id stored before chats were threads, which `lib.workbench.chats` replaces once that session has an imported thread
 - A stored id may name a thread the user no longer owns or one that is gone: `lib.workbench.chats` checks that, not this file
 - Reading a LaTeX project folder without a link can write: it takes over the links of the LaTeX files inside it once

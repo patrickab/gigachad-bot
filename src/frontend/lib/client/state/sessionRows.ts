@@ -5,7 +5,7 @@
 // - Unread marks are gigachad-side and follow `updatedAt`: a thread is unread once its `updatedAt` passed the one last read; a
 //   thread seen for the first time counts as read (baseline), so old threads do not all show unread. Persisted in the
 //   platform's storage, read on first use (the platform is configured after this module loads)
-// - An archived, restored or deleted session shows its new state in the list of every session at once, before the re-read
+// - An archived, restored, pinned, unpinned or deleted session shows its new state in the list of every session at once, before the re-read
 // - Btw forks never arrive here: the backend's list routes leave them out
 import {
   archiveThread, deleteThread, fetchThreadHistory, fetchThreadItems, fetchThreads, pinThread, renameThread, searchThreads, type ThreadListFilter,
@@ -329,9 +329,25 @@ export async function threadOfSession(sessionId: string): Promise<ThreadSummary 
   return rows.find((row) => isSession(row.thread))?.thread ?? null
 }
 
+/** Threads whose pin request runs: what a row shows is still the old state, so another toggle of it is ignored. */
+const pinning = new Set<string>()
+
 export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void> {
-  await pinThread(row.thread.threadId, pinned)
-  invalidateThreads([row.thread.threadId])
+  const { threadId } = row.thread
+  if (pinning.has(threadId)) return
+  pinning.add(threadId)
+  try {
+    await pinThread(threadId, pinned)
+    // Shown at once; only this thread changed, so it alone is read again
+    const list = sessionRowList()
+    const rows = list.get()
+    if (rows) list.set(rows.map((listed) => (
+      listed.key === row.key ? { ...listed, pinned, thread: { ...listed.thread, pinned } } : listed
+    )))
+    invalidateThreads([threadId])
+  } finally {
+    pinning.delete(threadId)
+  }
 }
 
 /** Names the session, also in Pi's terminal. */

@@ -90,7 +90,6 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
   const repositories = usePiRepositories()
   /** Rows deleted before the list reads again. */
   const [deleted, setDeleted] = useState<ReadonlySet<string>>(() => new Set())
-  const [pins, setPins] = useState<ReadonlyMap<string, boolean>>(() => new Map())
   const [error, setError] = useState("")
   const shownThreadId = itemOf(tab, "pi")?.pi?.threadId ?? null
   const rows = listed.filter((row) => !row.thread.archived && !deleted.has(row.key))
@@ -114,11 +113,9 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
 
   const pin = async (row: SessionRow, pinned: boolean) => {
     setError("")
-    setPins((current) => new Map(current).set(row.key, pinned))
     try {
       await pinSessionRow(row, pinned)
     } catch (cause) {
-      setPins((current) => new Map([...current].filter(([key]) => key !== row.key)))
       setError(errorMessage(cause, "Could not pin this session"))
     }
   }
@@ -130,7 +127,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
 
   const sessionItem = (node: SessionNode, projectSlug: string | null): FileTreeItem<string> => {
     const { row } = node
-    const pinned = pins.get(row.key) ?? row.pinned
+    const { pinned } = row
     return {
       id: `pi:${row.key}`,
       label: row.title,

@@ -7,13 +7,15 @@ A thread is one agent conversation, run by the separate Pi engine service, which
 Consumes:
 - The engine client for genai-host, through which transcripts, summaries and events are read; its failures escape to the app-wide upstream error handlers, except an unknown thread (404) and an outdated engine on a send, which are answered here
 - Postgres records of threads: owner, side questions, configuration, imports, workspaces, secret requests, UI-only parts and tool status
-- Postgres notifications for registered, adopted and archived threads, secrets, UI parts, tool status and notices, so changes made by another worker reach the sockets here
+- Postgres notifications for registered, adopted, hidden and archived threads, secrets, UI parts, tool status and notices, so changes made by another worker reach the sockets here
 - Factory workspaces, when the resolved settings of a new thread ask for a worktree
 - Pi and OMP session files on disk, for legacy sessions and read-only imports
 
 Provides:
 - One socket per page with per-thread event subscriptions and `threads_changed` announcements to the owner's sockets
-- The user's thread list, newest registered first, also used to order repositories by recency
+- Thread creation: resolve the role in the folder, open a workspace if asked, create in the engine, register the owner, store the config
+- The user's thread list, newest registered first, or only the named threads
+- The transcript in pages with long tool outputs shortened, and a whole tool output on request
 - A relay between the browser panel and genai-host's browser stream of a thread
 
 Invariants:
@@ -30,28 +32,24 @@ State:
 - One Postgres listener per change kind and one all-threads engine stream per process, held only while a socket is open; the engine client's thread directory holds a second such stream of its own
 
 Facts:
+- The thread-creating helpers that register the owner and store the config are private to this router, so other backend code has no public function to start a thread the app lists
 - When a change listener stands again after any failed attempt or loss, every socket of the process is closed with 1012 so the browser reconnects and reads again; a `tool_notice` sent in the gap is lost, as none is stored
 - A thread's relay whose engine stream ends without a failure posts an `error` frame too, unless the thread was deleted: the browser would wait on it forever
-- A subscribe is not confirmed to the browser, and the process's first socket handles its first frame only after five Postgres listeners stand or their first attempt failed
+- A subscribe is not confirmed to the browser
 - The outbox of a socket has no bound: a slow browser's frames pile up in memory
 - Socket refusals accept first and then close with a code: a close before the handshake reaches the browser as 1006 for every case
 - A refused resume cursor becomes a `resync` frame, so the browser reloads instead of retrying a cursor that cannot work
-- The browser socket refuses threads a preview instance did not create: browser sessions are machine-wide and named by thread id, so it would steer the real thread's browser
-- A read-only import has no engine thread: engine actions answer 409, except checkpoints, usage, fork and rewind, which skip that check and fail at the engine; its items are empty, a subscribe yields nothing, and its transcript comes from `/history`
-- Listing threads has a side effect: it mounts each thread's repository, unless the user unmounted it, as a file root and gives each new mount a project, under a process lock so concurrent tabs do not create two
-- Side questions are hidden forks, absent from lists and search; their registration is notified like any, and the relay drops it because it announces listed threads only
-- A side question the engine no longer has counts as deleted when its parent is deleted; the parent itself missing in the engine answers 404 and stays owned
-- The items of a side question leave out what it inherited from its parent: only items whose time is later than the fork's registration are answered; an ordinary fork is answered whole
+- The browser socket refuses threads a preview instance did not create: browser sessions are machine-wide and named by thread id
+- A read-only import has no engine thread: engine actions answer 409, except checkpoints, usage, fork and rewind, which skip that check and fail at the engine
+- Listing threads has a side effect: it mounts the repository of each thread read, unless the user unmounted it, and gives each new mount a project, under a process lock
+- Side questions are hidden forks, absent from lists and search; the relay drops their change notifications
+- The items of a side question leave out what it inherited from its parent: only items later than the fork's registration are answered
 - If starting a thread in a new workspace fails at any point, the workspace is released again
-- A side question made without a checkpoint is moved read-only when its parent reads, before it is registered; a fork inherits that from the engine
 - A `!` command runs in the main checkout read-only while the thread's merge runs and after it landed, and answers 409 after a release
-- Secret answers and widget errors do not pass the guard that protects threads a preview did not create, unlike the other changing routes
-- A secret given by value goes to genai-host before the request settles, so a failure there leaves the request open
 - A send to an outdated engine answers 503 with code `engine_outdated`, which the browser holds and repeats
 - A widget page carries a sandbox policy that must match the limits of the panel's frame in the frontend's `HtmlFrame.tsx`
-- Images are served only as `image/*` and, in both image routes, under `content_policy`'s `Content-Security-Policy: sandbox`, because `image/*` includes SVG, which would otherwise run script on this origin when opened by its address
-- Queued messages, in the pending route and in `pending.updated` events, are shown without the backend's notes on a reading session and on a merge that follows and without the `!` output sent with them; an expanded skill put before the text stays
-- A running thread with an open secret request is listed as `waiting`, but the single-thread route answers the engine's status, since no event ends that `waiting` in an open view
+- Images are served only as `image/*` and under `content_policy`'s sandbox policy, because SVG would otherwise run script on this origin
+- A running thread with an open secret request is listed as `waiting`, but the single-thread route answers the engine's status
 - Interrupting a thread declines its open secret requests
 
 ## Directory

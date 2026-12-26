@@ -271,12 +271,12 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](#interface-cn) | function | ×130 | ×371 |  | `src/frontend/lib/utils.ts:8-10` |
-| [`errorMessage`](#interface-errorMessage) | function | ×60 | ×83 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
+| [`errorMessage`](#interface-errorMessage) | function | ×60 | ×84 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
 | [`describeError`](#interface-describeError) | function | ×42 | ×55 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×55 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
-| [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
+| [`isModKey`](#interface-isModKey) | function | ×16 | ×16 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×8 | ×8 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
-| [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×6 | ×6 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:24-26` |
+| [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×7 | ×7 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:24-26` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×4 | ×5 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:56-62` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:85-92` |
 | [`formatCount`](#interface-formatCount) | function | ×3 | ×13 | `950`, `11.5k`, `388k`, `1.05M`: three significant digits at most. | `src/frontend/lib/utils.ts:65-70` |
@@ -295,7 +295,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×60 files · ×83 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×60 files · ×84 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -325,7 +325,7 @@ True for a plain object (not null, not an array), its values typed `V`: the shap
 
 <a id="interface-isModKey"></a>
 
-**`isModKey`** · `src/frontend/lib/utils.ts:46-48` · function · ×15 files · ×15 uses
+**`isModKey`** · `src/frontend/lib/utils.ts:46-48` · function · ×16 files · ×16 uses
 
 ```ts
 export function isModKey(event: { ctrlKey: boolean; metaKey: boolean }): boolean
@@ -345,7 +345,7 @@ True when `target` takes typed text: an input, a textarea, a contenteditable ele
 
 <a id="interface-isTerminalKeyEvent"></a>
 
-**`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:24-26` · function · ×6 files · ×6 uses
+**`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:24-26` · function · ×7 files · ×7 uses
 
 ```ts
 export function isTerminalKeyEvent(event: Event): boolean

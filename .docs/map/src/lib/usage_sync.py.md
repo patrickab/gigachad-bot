@@ -1,6 +1,29 @@
 # `src/lib/usage_sync.py`
 
-Token usage of the user's other hosts: each host copies the others' records, so the usage dashboard counts them all.
+Copies the token usage records of the user's other hosts, so the usage dashboard counts every machine.
+
+Each host keeps its own database; this background loop pulls the others' records over HTTPS and also answers which of this host's records changed.
+
+Consumes:
+- The other hosts' tailnet addresses from `lib.machines`
+- The usage tables of `lib.usage_report`
+- The other hosts' `GET /api/threads/usage/changes`
+
+Provides:
+- Batches of this host's own usage files changed since a position
+- Start and stop of the pull loop for the backend lifespan
+
+Invariants:
+- Only this host's own records are handed out, never copies
+- A batch is stored only if the copy's position did not move meanwhile, so several backend workers can pull side by side
+
+State:
+- Per process: the loop's task and the last failure message per host
+- Per other host in `usage_hosts`: the feed and change the copy reaches
+
+Facts:
+- An unreachable host is logged once per changed message and tried again on the next round
+- It is a plain create_task loop with a sleep: an example of a backend background loop without any leader election
 
 ## Directory
 

@@ -5,7 +5,7 @@ Builds the cards of tasks, waves and other factory events, and the text and noti
 A card is the structured summary of a task, wave, scout, workspace, gate proof, release or decision. Building it here once means the terminal and the chat bot only render it, and the agent reads the same content as text. Notices to the supervising session are made here too, cut to what it needs to act on.
 
 Consumes:
-- The views of tasks, waves, scouts, workspaces, proofs and promotions as the factory answers them, a wave's list of tasks that can never start among them
+- The views of tasks, waves, scouts, workspaces, proofs and promotions as the factory answers them, a wave's list of tasks that can never start and a workspace's accepted actions among them
 - The card model of the base layer, and the text scrubbing for agents
 
 Provides:
@@ -19,6 +19,7 @@ Invariants:
 - A card that cannot be built becomes a quiet card with the fallback title, never a failure: the action already happened
 - Tone `attention` only for what needs a ruling
 - A card has no undefined field and no empty list, so it survives a JSON round trip unchanged
+- Which actions a workspace's state accepts comes from the view's `actions`; the card only adds guidance, and leaves out what that guidance names or what does nothing
 
 Facts:
 - A card's cost is in cents while every other cost is in dollars: convert at the boundary
@@ -27,6 +28,7 @@ Facts:
 - The first two lines of a failure excerpt are the failure's cause: the notifier groups blocked tasks by them
 - A brief with `withText` keeps a question whole and so can exceed three lines
 - A wave card shows the tasks that can never start only while the wave is in stage building
+- A landed or released workspace still accepts `workspaces.release`, which its card leaves out because it does nothing there
 - The card of the `insights` answer is not here: `stats/insights-card.ts` builds it
 
 ## Directory

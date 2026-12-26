@@ -96,15 +96,15 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0038_thread_workspace_worktree_request.sql  Database step that stores a read-only agent's pending request for a worktree of its own to make changes in.
 │       ├── 0039_change_commit_order.sql          Number a user's changes in the order they become visible, so a device that reads on from the last `seq` it saw misses…
 │       ├── 0040_removed_mounts.sql               Folders the user unmounted, which listing threads must not mount again; mounting one by hand deletes its row. Apart…
-│       ├── 0041_canvas_mutation_retention.sql    The canvas store removes old rows of its mutation log. Only rows logged from this step on may go: the rows that exist…
+│       ├── 0041_canvas_mutation_retention.sql    Schema step that marks which rows of the canvas edit log may be pruned later.
 │       ├── 0041_setting_changes.sql              When each synced setting last changed, for the exchange between the user's hosts (`lib/settings_sync.py`, the only…
 │       ├── 0042_usage_hosts.sql                  Usage of every host of the network: each host keeps a copy of the others' records (`lib/usage_sync.py`), so a request…
 │       ├── 0043_login_changes.sql                When each synced Pi login of this machine last changed (`lib/login_sync.py`): the newest wins on every host. digest: of…
-│       └── 0044_usage_daily_host.sql             The host each daily sum was used on ('' this one, else its tailnet address), for the usage dashboard. NULL marks a sum…
+│       └── 0044_usage_daily_host.sql             Schema step that records on which host each daily usage sum was used.
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
-│   ├── gigachad-bot-catch-up.service             Deploys what other hosts landed (redeploy.sh catch-up); started by its timer
-│   ├── gigachad-bot-catch-up.timer               Also after the machine was off or asleep: another host's message reaches only a running one
+│   ├── gigachad-bot-catch-up.service             One-shot systemd service that deploys on this host what other hosts landed.
+│   ├── gigachad-bot-catch-up.timer               systemd user timer that regularly has this host deploy what other hosts landed.
 │   ├── gigachad-bot-dev.service                  The development stack of the main checkout. Only `install-systemd-service.sh --development` installs it: a production…
 │   ├── gigachad-bot-genai-host.service           Systemd user unit that keeps production's genai-host running, the service for model calls, agent threads and tools.
 │   ├── gigachad-bot-pi-engine.service            Systemd user unit that keeps the Pi engine running, the shared service in which all agent threads run.
@@ -154,7 +154,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       ├── browserSessions.ts                Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up.
 │   │       ├── browserStream.ts                  WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back.
 │   │       ├── childEnv.ts                       Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own.
-│   │       ├── deps.ts                           Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces.
+│   │       ├── deps.ts                           Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces, runners.
 │   │       ├── host.ts                           Starts the MCP tool server that gives agent threads gigachad's own tools, and connects the tools to engine and backend.
 │   │       ├── index.ts                          The list of all agent tool modules genai-host's tool server offers.
 │   │       ├── intercom.ts                       The agent tool by which agent sessions message each other: list, send, ask, reply, read.
@@ -813,7 +813,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── pyproject.toml                                The Python project definition: backend dependencies, supply-chain rules, and settings of lint, types, imports and tests.
 ├── redeploy.sh                                   The one way to deploy production: updates its checkout, takes dependencies and restarts the services.
 ├── roles/                                        Defines the kinds of agent threads the app can start, each with its model, tools, skills and instructions.
-│   ├── coding.role.md                            Role of the Pi tab's coding threads: adds an own workspace, its review and merge tools, and the user memory.
+│   ├── coding.role.md                            Role of the Pi tab's coding threads: adds an own workspace, its review and merge tools, user memory and a LaTeX skill.
 │   ├── supervisor.role.md                        Role of threads that drive agent-factory tasks: the setup every thread gets, with the factory and brainstorm tools.
 │   ├── thread.role.md                            Base role that every other role includes: the model, tools, skills and extensions each interactive agent thread gets.
 │   ├── workbench-canvas.role.md                  Role of the chat beside a canvas: the setup every thread gets, with the canvas instructions added.
@@ -1961,7 +1961,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── ttl_cache.py                          A small in-memory cache that keeps one computed value for a fixed number of seconds.
 │       ├── upstream.py                           Shared HTTP client for the backend's calls to other services such as genai-host, C4 and the repo-map explorer.
 │       ├── usage_report.py                       Collects token usage and cost from all coding agents' session files and builds the usage dashboard's report.
-│       ├── usage_sync.py                         Token usage of the user's other hosts: each host copies the others' records, so the usage dashboard counts them all.
+│       ├── usage_sync.py                         Copies the token usage records of the user's other hosts, so the usage dashboard counts every machine.
 │       ├── user_settings.py                      Stores each user's app settings (theme, editor, last model, enabled tools) so they follow the user to every device.
 │       ├── web_search.py                         Web search for chats: fetches citable evidence for a query from the Brave search API.
 │       ├── wiki_links.py                         Converts Obsidian-style wiki links and embeds in Markdown into standard links and images the app can open.

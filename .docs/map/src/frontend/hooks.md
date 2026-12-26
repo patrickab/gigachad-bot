@@ -132,7 +132,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×37 | ×39 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:62-64` |
-| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×34 | ×57 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
+| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×35 | ×58 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×24 | ×28 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×18 | ×21 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×15 | ×15 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
@@ -199,7 +199,7 @@ Give Escape to `onEscape` while `active` and its tab is the active one: the most
 
 - A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×34 files · ×57 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×35 files · ×58 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void

@@ -27,12 +27,10 @@ State:
 Facts:
 - It exits with an error at start when pi cannot be run or the tool server cannot open
 - The Pi version is fixed at start: after a Pi update health reports the old one until a restart
-- On shutdown browsers and terminals live on in their systemd scopes; where no scope can be had (a preview) they are ended first, with at most 3 seconds of waiting
+- It hands the machine's real browsers and terminals to the tool host and tells it of each deleted session; the tool host decides when they end
 - Slow engine calls are missing from the request log here, because the engine bridge logs them itself by method
 - One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame
 - The config versions file is named for Pi so that versions recorded under the retired engine never count as applied
-- Deleting a thread also closes its browser and ends its terminal processes, after the deletion answered; a failure of either is only logged
-- Idle browsers are looked for once a minute
 
 ## Directory
 

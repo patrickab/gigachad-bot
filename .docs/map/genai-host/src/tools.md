@@ -4,21 +4,21 @@ The tools gigachad gives its agents (browser, terminal, web search, secrets, mem
 
 Agent threads of every harness, and a Pi running in a terminal, get the app's own abilities from here over MCP, the protocol by which agents call external tools. The directory also serves the live picture of an agent's browser to the user, who can take over control.
 
-At start, `host.ts` launches one tool server with the tool modules listed in `index.ts`. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token. The tools are written against the dependencies declared in `deps.ts`; the host fulfils them through the engine connection it is given and through the backend client in `backend.ts`. Browsers and terminal processes outlive genai-host where it can reach systemd's user manager, and terminal records, browser logins and bound tokens lie on disk, so after a restart the agents keep their tools and still hear when a process ends. Messages between agents and secrets the user typed in are held in memory and are lost with it.
+At start, `host.ts` launches one tool server with the tool modules listed in `index.ts`. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token. The tools are written against the dependencies declared in `deps.ts`, which the host fulfils through the engine connection it is given; what a tool asks of the backend it asks itself, naming the route, over the one request function in `backend.ts`. The host also ends browsers and terminal processes: idle browsers after a while, both when their thread is deleted. Both outlive genai-host where it can reach systemd's user manager and are ended at its shutdown elsewhere. Terminal records, browser logins and bound tokens lie on disk, so after a restart the agents keep their tools and still hear when a process ends. Messages between agents and secrets the user typed in are held in memory and are lost with it.
 
 ## Boundaries
 
 - The server opens no second engine connection: it uses the engine bridge's
-- An agent asking for a secret gets only a handle or a name, never the value
+- An agent asking for a secret gets only a handle or a name, never the value; tool modules reach secrets through the secret store, not through backend requests
 - Processes started for agents get an allow-listed environment, never a copy of genai-host's own
 - In genai-host only the browser sessions module starts agent-browser, the command-line tool that drives Chrome
 - genai-host imports no agent factory code: the limits on agent browsers are written out here and must match the factory's
 
 ## Where to change
 
-- Add a new agent tool: `genai-host/src/tools/deps.ts`, `genai-host/src/tools/index.ts`
-- Give tools something new from the engine or the backend: `genai-host/src/tools/backend.ts`, `genai-host/src/tools/deps.ts`, `genai-host/src/tools/host.ts`
-- Change how it is decided which secrets a role may use: `genai-host/src/tools/host.ts`
+- Add a new agent tool, also one that calls a new backend route: `genai-host/src/tools/index.ts`
+- Give tools something new from the engine: `genai-host/src/tools/deps.ts`, `genai-host/src/tools/host.ts`
+- Change how it is decided which secrets a role may use, or when browsers and terminals end: `genai-host/src/tools/host.ts`
 - Let agent-started processes see another environment variable: `genai-host/src/tools/childEnv.ts`
 - Allow or refuse a browser command: `genai-host/src/tools/browser.ts`
 - Change how much CPU an agent's browser may use or how long it stays open: `genai-host/src/tools/browserSessions.ts`, `genai-host/src/tools/childEnv.ts`
@@ -36,7 +36,7 @@ At start, `host.ts` launches one tool server with the tool modules listed in `in
 | [`browserSessions.ts`](tools/browserSessions.ts.md) | Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up. |
 | [`browserStream.ts`](tools/browserStream.ts.md)     | WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back. |
 | [`childEnv.ts`](tools/childEnv.ts.md)               | Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own. |
-| [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces. |
+| [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces, runners. |
 | [`host.ts`](tools/host.ts.md)                       | Starts the MCP tool server that gives agent threads gigachad's own tools, and connects the tools to engine and backend. |
 | [`index.ts`](tools/index.ts.md)                     | The list of all agent tool modules genai-host's tool server offers. |
 | [`intercom.ts`](tools/intercom.ts.md)               | The agent tool by which agent sessions message each other: list, send, ask, reply, read. |
