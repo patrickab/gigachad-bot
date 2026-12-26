@@ -547,7 +547,7 @@ requires-dist = [
     { name = "gigachad-threads", virtual = "src/lib/threads" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "nodeenv", specifier = ">=1.10.0" },
-    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pydantic", specifier = ">=2" },
     { name = "python-multipart", specifier = ">=0.0.32" },
     { name = "sse-starlette", specifier = ">=3.4.5" },
@@ -593,7 +593,7 @@ requires-dist = [
     { name = "gigachad-host-files", virtual = "src/lib/host_files" },
     { name = "gigachad-storage", virtual = "src/lib/storage" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pydantic", specifier = ">=2" },
 ]
 
@@ -648,7 +648,7 @@ requires-dist = [
     { name = "gigachad-foundation", virtual = "src/lib/foundation" },
     { name = "gigachad-storage", virtual = "src/lib/storage" },
     { name = "pathspec", specifier = ">=1.0" },
-    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "watchfiles", specifier = ">=1.2.0" },
 ]
 
@@ -701,7 +701,7 @@ requires-dist = [
     { name = "gigachad-model-access", virtual = "src/lib/model_access" },
     { name = "gigachad-storage", virtual = "src/lib/storage" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pyyaml", specifier = ">=6.0" },
 ]
@@ -731,7 +731,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "openai", specifier = ">=2.43.0" },
     { name = "pillow", specifier = ">=12.2.0" },
-    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "websockets", specifier = ">=17" },
@@ -773,7 +773,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "gigachad-foundation", virtual = "src/lib/foundation" },
-    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pydantic", specifier = ">=2" },
 ]
 
@@ -805,7 +805,7 @@ requires-dist = [
     { name = "gigachad-previews", virtual = "src/lib/previews" },
     { name = "gigachad-storage", virtual = "src/lib/storage" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.2" },
+    { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pydantic", specifier = ">=2" },
     { name = "websockets", specifier = ">=17" },
 ]

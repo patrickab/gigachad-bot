@@ -6,7 +6,7 @@ dependencies = [
     "gigachad-foundation",
     "gigachad-storage",
     "pathspec>=1.0",
-    "psycopg[binary,pool]>=3.2",
+    "psycopg[binary,pool]>=3.3.10",
     "watchfiles>=1.2.0",
 ]
 
