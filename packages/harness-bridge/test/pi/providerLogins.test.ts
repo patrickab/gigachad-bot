@@ -144,6 +144,25 @@ test("an empty key does not replace the stored one", async () => {
   expect(await stored()).toEqual({ mistral: STORED_KEY });
 });
 
+test("a blank account id does not replace the stored login", async () => {
+  await store({ "cloudflare-workers-ai": STORED_KEY });
+  const typing = owner();
+  typing.ask = async (question) => (question.type === "secret" ? "the-key" : " ");
+
+  await expect(logins.signIn("cloudflare-workers-ai", "key", typing)).rejects.toBeInstanceOf(SignInRefused);
+
+  expect(await stored()).toEqual({ "cloudflare-workers-ai": STORED_KEY });
+});
+
+test("Bedrock's credential chain is confirmed with a blank answer", async () => {
+  const confirming = owner();
+  confirming.ask = async (question) => (question.type === "select" ? "credential-chain" : "");
+
+  await logins.signIn("amazon-bedrock", "key", confirming);
+
+  expect(await stored()).toEqual({ "amazon-bedrock": { type: "api_key" } });
+});
+
 test("a key from the environment is signed in, with nothing to sign out", async () => {
   process.env[ENVIRONMENT_KEY] = "key-of-the-environment";
   const login = await listed("mistral");

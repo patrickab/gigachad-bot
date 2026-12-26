@@ -1,7 +1,7 @@
 // The phone's new-session screen (`/m/new`): begin an agent session, a chat or a factory task from one composer.
 // - The folder picked last on this device is offered first; the sheet lists the folders by their newest session
 // - `Coding` stands for no agent, so it is offered also while the host's agents are unread, none or failed; the pick holds
-//   over a change of the project, not for the next new session
+//   over a change of the project, not for the next new session. An agent that lacks a login offers the sign-in in its row
 // - An agent starts on the user's most recently used model unless the project or the agent sets one, as on the desktop: a
 //   model is sent only when it is the user's own (`shownModel` may be the backend's default)
 // - A thread created for a message that could not be sent is kept, so sending again uses it instead of leaving empty ones
@@ -20,13 +20,14 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { withImages } from "@/features/factory/requestImages"
 import { startTask } from "@/features/factory/useFactoryTasks"
 import { piModelFor, piModelOf } from "@/features/pi/piModels"
+import { SignInControl } from "@/features/sign-in/SignInControl"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { useSessionRows } from "@/features/threads/threadSessions"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { agentsResource, createThread, fetchThreadBranches, fetchThreadDefaults, harnessesResource, hostKey, hostsResource, modelsResource, projectsResource, sendToThread, uploadFactoryImage, type ModelRef } from "@/lib/client"
-import type { AgentChoice, Harness, ThreadDefaults } from "@/lib/domain/threads"
+import type { AgentChoice, AgentIssue, Harness, ThreadDefaults } from "@/lib/domain/threads"
 import { CODING_AGENT_NAME, isModelSetByPlace, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { handoffUrl, readHostHandoff, takeHostHandoff } from "@/lib/hostHandoff"
 import { baseName, shortPath } from "@/lib/paths"
@@ -42,7 +43,7 @@ import { MobileScreen } from "../MobileScreen"
 import { chatHref, FACTORY_HREF, newSessionHref, SESSIONS_HREF, threadHref, type NewSessionKind } from "../routes"
 import { dropQueryParam, noteRewrittenAddress, useReplaceScreen } from "../screenTrail"
 import { ThreadModelPicker } from "../thread/ThreadModelPicker"
-import { ChoiceSheet, Segments, type Choice } from "../ui"
+import { ChoiceSheet, Segments, type Choice, type RowIssue } from "../ui"
 
 /** One draft for all kinds: switching the kind keeps what was typed. */
 const DRAFT_KEY = "new"
@@ -160,16 +161,20 @@ function lastUsedIn(harnesses: readonly Harness[], lastModel: string): ModelRef 
 
 const CODING_AGENT = ""
 
-function agentChoicesOf(agents: readonly AgentChoice[]): Choice[] {
+function agentChoicesOf(agents: readonly AgentChoice[], onSignInChanged: () => void): Choice[] {
+  const rowIssueOf = (issue: AgentIssue): RowIssue => ({
+    text: issue.text,
+    action: issue.kind === "sign_in" && <SignInControl login={issue.login} compact onChanged={onSignInChanged} />,
+  })
   const listed = agents.map(({ id, name, description, issues }) => ({
-    value: id, label: name, detail: description, isProse: true, issues: issues.map((issue) => issue.text),
+    value: id, label: name, detail: description, isProse: true, issues: issues.map(rowIssueOf),
   }))
   return [{ value: CODING_AGENT, label: CODING_AGENT_NAME }, ...listed]
 }
 
 function NewAgent({ repo, handedRepo }: RepoProps) {
   const showStarted = useReplaceScreen()
-  const { value: agents, error: agentsError } = useResourceOnMount(agentsResource)
+  const { value: agents, error: agentsError, retry: readAgentsAgain } = useResourceOnMount(agentsResource)
   const [agent, setAgent] = useState(CODING_AGENT)
   const folders = useFolders()
   const [pickedFolder, setPickedFolder] = useState(() => repo ?? (handedRepo ? null : readStorage(FOLDER_KEY)))
@@ -222,7 +227,7 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
 
   return <>
     <div className="flex shrink-0 gap-2 overflow-x-auto px-3 [scrollbar-width:none]">
-      <ChoicePill label="Agent" icon={Bot} value={agent} choices={agentChoicesOf(agents ?? [])} onChange={setAgent} />
+      <ChoicePill label="Agent" icon={Bot} value={agent} choices={agentChoicesOf(agents ?? [], readAgentsAgain)} onChange={setAgent} />
       <ChoicePill label="Project" icon={Folder} value={folder} choices={choices.map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))}
         onChange={(path) => { setPickedFolder(path); setPickedBranch(null) }} />
       {branches && branches.branches.length > 0 && (

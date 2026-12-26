@@ -50,6 +50,9 @@ const OPTIONS_OF_METHOD: Record<LoginMethod, string[]> = {
   device_code: ["device_code", "device-code"],
 };
 
+/** Pi's one question of a sign-in with a key that a blank answer answers: Bedrock's wait for its credential chain. */
+const CONFIRMATION_MESSAGE = /press Enter to continue/i;
+
 /** What the owner reads for a failure of Pi's sign-in, by what its error text says. */
 const REFUSALS: [cause: RegExp, sentence: (label: string) => string][] = [
   [/state mismatch/i, () => "This code or address belongs to another sign-in. Start again and use the page shown then"],
@@ -215,13 +218,19 @@ function piInteraction(method: LoginMethod, interaction: SignInInteraction): Par
         if (optionOfMethod) return optionOfMethod;
       }
       const answer = await interaction.ask(signInQuestion(prompt), prompt.signal);
-      if (prompt.type !== "secret") return answer;
-      const secret = answer.trim();
-      if (!secret) throw new SignInRefused("No key was entered");
-      return secret;
+      if (!isRequired(prompt, method)) return answer;
+      const value = answer.trim();
+      if (!value) throw new SignInRefused(prompt.type === "secret" ? "No key was entered" : "A field was left empty. Start again and fill it in");
+      return value;
     },
     notify: (event) => interaction.show(signInInfo(event)),
   };
+}
+
+/** Whether a blank answer would have Pi store a login that lacks something. A subscription's question may be optional. */
+function isRequired(prompt: AuthPrompt, method: LoginMethod): boolean {
+  if (prompt.type === "secret") return true;
+  return method === "key" && prompt.type === "text" && !CONFIRMATION_MESSAGE.test(prompt.message);
 }
 
 function signInQuestion(prompt: AuthPrompt): SignInQuestion {
@@ -233,7 +242,8 @@ function signInQuestion(prompt: AuthPrompt): SignInQuestion {
 function signInInfo(event: AuthEvent): SignInInfo {
   switch (event.type) {
     case "auth_url":
-      return { type: "page", url: event.url, message: event.instructions };
+      // Without Pi's instructions, which speak of a browser window that does not open here
+      return { type: "page", url: event.url };
     case "device_code": {
       const { userCode, verificationUri, expiresInSeconds } = event;
       const expiresAt = expiresInSeconds === undefined ? undefined : new Date(Date.now() + expiresInSeconds * 1000).toISOString();

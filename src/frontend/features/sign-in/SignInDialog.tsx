@@ -22,6 +22,7 @@ const QUIET_BUTTON_CLASS = "rounded-lg border border-divider px-3 py-1.5 text-in
 const CHOICE_CLASS = "block w-full rounded-lg border border-divider px-3 py-2 text-left text-ink hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 const LINK_CLASS = "break-words text-ink underline underline-offset-2"
 const WEB_ADDRESS = /(https?:\/\/[^\s]+)/
+const WHOLE_WEB_ADDRESS = /^https?:\/\/\S+$/
 
 /** Draws `children` above everything on the page, with the focus until it goes back to where it was. */
 function TopLayer({ children }: { children: ReactNode }) {
@@ -63,7 +64,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 
 /** The page to approve on: opened here, or its link taken to a private window or another machine. */
 function PageLink({ url }: { url: string }) {
-  if (!WEB_ADDRESS.test(url)) return <ErrorText>The service named a page that is not a web address</ErrorText>
+  if (!WHOLE_WEB_ADDRESS.test(url)) return <ErrorText>The service named a page that is not a web address</ErrorText>
   return <div className="flex items-center justify-between gap-3">
     <WebLink url={url}>Open the sign-in page</WebLink>
     <CopyButton text={url} label="Copy link" />

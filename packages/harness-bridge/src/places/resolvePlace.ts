@@ -18,6 +18,7 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, relative } from "node:path";
 import type { AgentId, AgentIssue } from "../agents/types";
+import { isSameConnectorName } from "../connectors/connector";
 import type { HarnessId } from "../contract";
 import { RoleError, type Role } from "../roles/role";
 import type { ContextFileRef, PlaceLayer } from "./layer";
@@ -148,8 +149,8 @@ function nearestHarness(readLayers: ReadLayer[]): HarnessId | undefined {
 
 /** One issue per MCP server whose tools the agent names and the resolved thread does not have. */
 function unappliedMcpTools(agentLayer: PlaceLayer, { definition }: Pick<ResolvedPlace, "definition">): AgentIssue[] {
-  const presentServers = new Set(definition.mcpServers.map((server) => server.name));
-  const absentServers = Object.keys(agentLayer.mcpTools ?? {}).filter((server) => !presentServers.has(server));
+  const isPresent = (name: string) => definition.mcpServers.some((server) => isSameConnectorName(server.name, name));
+  const absentServers = Object.keys(agentLayer.mcpTools ?? {}).filter((name) => !isPresent(name));
   return absentServers.map((server) => ({
     kind: "unapplied",
     field: "tools",

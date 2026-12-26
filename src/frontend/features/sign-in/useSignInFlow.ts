@@ -1,5 +1,6 @@
 // One sign-in from its start to its end, followed by asking the backend about once a second (contract sign-in).
 // - Leaving it (closing the dialog) cancels the running flow, also one whose start is not answered yet
+// - A read that fails is tried again, so that a backend's reload does not cancel a sign-in under way elsewhere
 // - A flow cancelled at the last moment can be done all the same: its login is stored, so `onDone` fires then too
 // - Trap: a read sent before an answer still holds the answered question, so that one is hidden by its id
 "use client"
@@ -9,6 +10,7 @@ import { answerSignIn, ApiError, cancelSignIn, fetchSignIn, startSignIn, type Lo
 import { describeError } from "@/lib/utils"
 
 const POLL_INTERVAL_MS = 1_000
+const MAX_FAILED_READS_IN_A_ROW = 5
 
 /** Resolves after the poll interval, at once when `signal` aborts. */
 function pollPause(signal: AbortSignal): Promise<void> {
@@ -18,14 +20,22 @@ function pollPause(signal: AbortSignal): Promise<void> {
   })
 }
 
-/** Read `flow` until it has ended, handing every running state to `onRunning`. Rejects once `signal` aborts. */
+/** Read `flow` until it has ended, handing every running state to `onRunning`. Rejects once `signal` aborts or the flow cannot be read. */
 async function followToEnd(flow: SignInFlow, signal: AbortSignal, onRunning: (flow: SignInFlow) => void): Promise<SignInFlow> {
   let current = flow
+  let failedReads = 0
   while (current.state === "running") {
     signal.throwIfAborted()
     onRunning(current)
     await pollPause(signal)
-    current = await fetchSignIn(flow.id, signal)
+    try {
+      current = await fetchSignIn(flow.id, signal)
+      failedReads = 0
+    } catch (cause) {
+      failedReads += 1
+      const isForgotten = cause instanceof ApiError && cause.status === 404
+      if (isForgotten || failedReads === MAX_FAILED_READS_IN_A_ROW) throw cause
+    }
   }
   return current
 }

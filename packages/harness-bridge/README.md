@@ -8,7 +8,7 @@ The only seam between gigachad-bot / agent-factory and an agent engine (the Pi e
 - The library (`openLibrary`, `src/library/`): the agents, skills and connectors the owner installed, itself a source of agents and connectors. Documented under "Library" below
 - The login kinds (`LoginKind`, `loginId`, `SignInRefused`): documented under "Login kinds" below
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
-- `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below; also the logins of Pi's model providers (`providerLogins`)
+- `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below; also the logins of Pi's model providers (`providerLogins`), of a further Claude subscription (`claudeAccountLogin`) and of connectors (`piConnectorLogins`, kept in Pi's `mcp-auth.json`)
 - `harness-bridge/tools`: the tool server kit, documented below
 - `harness-bridge/failed-browser-command`: what an agent reads after a browser command failed on the page
 - `harness-bridge/schema`: the schema builders, types and `compile` of Pi's schema library, so that a consumer's own code names no Pi package
@@ -579,7 +579,7 @@ A key left out means: what the places below (the base) have. `[]` is a value, no
 | `prompts` | files of `~/.os/chezmoi/dot_agents/prompts/` (names without `.md`, option `promptsDirectory`), as context files in the order named. They replace the harness's global instructions file (Pi: `AGENTS.md` of `piAgentDir()`); the workspace's `AGENTS.md` stays. `[]` changes nothing | the base's context files, the global instructions file included |
 | `tools` | exactly the listed built-in and tool server tools, also ones the base lacks; see below | the base's tools |
 | `skills` | exactly the named skills, `[]` is none; from the first source that has the name | the base's skills |
-| `connectors` | names connectors; the package has no built-in kind for it, so a registry given none reports `unapplied`. With such a kind, a connector brings all its tools unless `tools` names some of them | no connectors added |
+| `connectors` | names connectors. Not built in: pass the `layerKind` of `connectorKinds` (see "Login kinds") as one of `kinds`, a registry without it reports `unapplied`. A connector brings all its tools unless `tools` names some of them | no connectors added |
 
 **The tool list** is one flat list of names, matched exactly:
 - `read`: a built-in tool of the harness, else a tool of a tool server (the registry's `serverTools`); the built-in one goes first
@@ -638,7 +638,13 @@ A login kind makes one sort of thing that needs a login (a model provider, a con
   - `list` uses no network and never starts a sign-in
   - The stored login is replaced only once the new one is complete; after a failure or the signal's abort the old one stays and nothing keeps listening
   - `SignInRefused` and `note` are shown as they are: never an answer, a key, a token or a service's raw reply
-- `providerLogins()` of `harness-bridge/pi` is the kind `provider`; the flow over the kinds is the consumer's (gigachad-bot: `genai-host/src/logins.ts`)
+- `connectorKinds({ sources, logins })` makes the kind `connector` and the agent layer kind `connectors` over any connector sources and the harness's `ConnectorLogins`. Call it once per process: both kinds share what it learns
+  - Exception to "no network": a `browser` connector without a login is asked once whether its server needs one. Callers wait 2 seconds at most; a failure counts as signed out and is asked again after a minute
+  - A connector signed out or expired is left out of the thread and reported as the issue `sign_in`
+- `connectorAt({ url, name? })` asks an address how it signs in and answers a connector ready to install, within 15 seconds
+  - A server that refuses without announcing a browser sign-in gets a key as `Authorization: Bearer <key>`: a refusal does not name another header
+  - `unavailable`: no MCP server answers there, or its sign-in service cannot be read
+- `providerLogins()` of `harness-bridge/pi` is the kind `provider`, `claudeAccountLogin(store)` the kind `claude`, which hands a further Claude subscription's login to `store`; the flow over the kinds is the consumer's (gigachad-bot: `genai-host/src/logins.ts`)
 
 ## Session setup and injected context
 
@@ -987,7 +993,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 A consumer hands its tools to one server. It serves them as one MCP server over loopback HTTP (`127.0.0.1`) to every thread of every harness (Pi, Claude Code, Codex). Each thread gets its own bearer token, which decides the tools it sees.
 
 - Built on the engine contract only: the kit imports nothing of an engine adapter
-- `@modelcontextprotocol/sdk` is loaded only by this entry. `harness-bridge`, `harness-bridge/pi` and `harness-bridge/conformance` reach the kit with `import type` only, so a consumer of the adapter alone never loads the SDK
+- `@modelcontextprotocol/sdk` is loaded only by this entry, except that `connectorKinds` and `connectorAt` import its client when they first ask a server whether it needs a login. `harness-bridge`, `harness-bridge/pi` and `harness-bridge/conformance` reach the kit with `import type` only, so a consumer of the adapter alone never loads the SDK
 
 ### Define tools and create the server
 

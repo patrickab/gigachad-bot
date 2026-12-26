@@ -5,7 +5,8 @@
 // - Changes and Factory show only for a session that has them
 // - Widgets, files and the app preview it shows open above it (`shown.tsx`)
 // - Seeing the thread clears its unread mark
-// - The agent's name is the summary's, so it stays when the agent was deleted; the configuration read then says why
+// - The agent's name is the summary's, so it stays when the agent was deleted; the configuration read then says why.
+//   An issue that a sign-in settles offers it beside its text
 "use client"
 
 import { useRouter } from "next/navigation"
@@ -13,19 +14,19 @@ import { useEffect, useState } from "react"
 import { Bot, Folder, MoreHorizontal, Plus } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
+import { SignInControl } from "@/features/sign-in/SignInControl"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
-import { useThreadSelector } from "@/features/threads/useThread"
-import { useLoaded } from "@/hooks/useLoaded"
+import { useThreadConfiguration, useThreadSelector } from "@/features/threads/useThread"
 import { useNowMs } from "@/hooks/useNowMs"
-import { fetchThreadConfiguration, markThreadRead, type LiveThreadState } from "@/lib/client"
+import { markThreadRead, type LiveThreadState } from "@/lib/client"
 import { isTurnInProgress, threadAgentName } from "@/lib/domain/threads"
 import { abbreviatePath, baseName, shortPath } from "@/lib/paths"
 import { cn, describeError } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
 import { folderHref, newSessionHref, SESSIONS_HREF, threadHref } from "../routes"
 import { SessionActions } from "../sessions/SessionActions"
-import { BottomSheet, ICON_BUTTON, Segments, SheetRow } from "../ui"
+import { BottomSheet, ICON_BUTTON, IssueLine, Segments, SheetRow } from "../ui"
 import { ThreadChanges } from "./ThreadChanges"
 import { ThreadConversation } from "./ThreadConversation"
 import { replaceScreen } from "../screenTrail"
@@ -106,14 +107,15 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
 function SessionAgent({ threadId }: { threadId: string }) {
   const name = useThreadSelector(threadId, selectAgentName)
   const hasOwnAgent = useThreadSelector(threadId, selectHasOwnAgent)
-  const { value: configuration, error } = useLoaded(name === null ? null : threadId, fetchThreadConfiguration)
+  const { configuration, error, readAgain } = useThreadConfiguration(name === null ? null : threadId)
   if (name === null) return null
   return (
     <div className="flex min-h-12 items-center gap-3 px-3 py-2">
       <Bot className="h-5 w-5 shrink-0 text-ink-subtle" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-ink"><span className="sr-only">Agent: </span>{name}</p>
-        {configuration?.issues.map((issue) => <p key={issue.text} className="text-xs text-warning">{issue.text}</p>)}
+        {configuration?.issues.map((issue) => <IssueLine key={issue.text} text={issue.text}
+          action={issue.kind === "sign_in" && <SignInControl login={issue.login} compact onChanged={readAgain} />} />)}
         {/* Without an agent a failed read says nothing about one: an older thread has no record to read */}
         <ErrorText>{hasOwnAgent && error ? describeError(error) : null}</ErrorText>
       </div>

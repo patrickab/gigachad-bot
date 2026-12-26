@@ -248,6 +248,15 @@ test("preview answers what install gives and writes nothing", async () => {
   });
 });
 
+test("a skill on its own is read as leniently as inside a bundle", async () => {
+  const path = await skillFolder("checks");
+  await writeFile(join(path, "SKILL.md"), "---\ndescription: Checks: all of them\n---\ntext\n");
+
+  const installed = await library.install({ kind: "skill", path }, origin("checks"));
+
+  expect(installed).toMatchObject({ name: "checks", description: "Checks: all of them" });
+});
+
 test("an agent source answers unreadable for a broken index", async () => {
   await library.install(await bundle({}), origin("pr"));
   const { ref, origin: shownOrigin, issues } = await listedAgent();

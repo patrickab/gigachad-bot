@@ -11,10 +11,9 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { isSameConnectorName, sameConnection, type Connector } from "../connectors/connector";
 import { EngineError } from "../contract";
-import { isPlainObject, parsedJson } from "../values";
+import { isFilledString, isPlainObject, parsedJson } from "../values";
 import {
   claudeLayers,
-  isFilledString,
   isInheritedModel,
   parseClaudeFile,
   type AgentFormatResult,

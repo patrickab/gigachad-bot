@@ -5,7 +5,7 @@
 // Works with `library/`, whose library stores connectors and is a `ConnectorSource`.
 import { isDeepStrictEqual } from "node:util";
 import { EngineError } from "../contract";
-import { isPlainObject } from "../values";
+import { isFilledString, isPlainObject } from "../values";
 
 export type Connector = {
   /** `[A-Za-z0-9_-]+`; names that differ only in `-` and `_` are the same name. */
@@ -178,8 +178,4 @@ function isPort(value: unknown): boolean {
 
 function isStringList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
-}
-
-function isFilledString(value: unknown): value is string {
-  return typeof value === "string" && value.trim() !== "";
 }

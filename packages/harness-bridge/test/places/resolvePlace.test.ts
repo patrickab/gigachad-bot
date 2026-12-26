@@ -411,6 +411,16 @@ describe("the agent", () => {
     expect(place.definition.mcpServers).toEqual([{ name: "linear", url: "http://linear", tools: ["list_issues"] }]);
   });
 
+  test("its tool limit holds for a server whose name it writes with `-` for `_`", async () => {
+    const { cwd, globalFile } = await plainPlace(["mcpServers: [{ name: mail_box, url: 'http://mail' }]"]);
+    const agent = withAgent([{ mcpTools: { "mail-box": ["read_mail"] } }]);
+
+    const place = await resolvePlace(cwd, undefined, { globalFile, ...agent });
+
+    expect(place.issues).toEqual([]);
+    expect(place.definition.mcpServers).toEqual([{ name: "mail_box", url: "http://mail", tools: ["read_mail"] }]);
+  });
+
   test("without one there are no issues and the version stays the one running threads already have", async () => {
     const globalFile = await globalPlaceFile(["role: coder.role.md", "tools: [read]"], "global prompt");
     await writeText(

@@ -4,7 +4,8 @@
  * genai-host-agent-routes). A further source of agents, layer kind or model alias is added in `createThreadAgents`.
  *
  * - Consumes: harness-bridge's registry, its source of the owner's agent files, its library and `piAgentHarness`, whose
- *   global instructions file follows `PI_CODING_AGENT_DIR` of this process; the model aliases of `modelAliases.ts`
+ *   global instructions file follows `PI_CODING_AGENT_DIR` of this process; the model aliases of `modelAliases.ts`; the
+ *   layer kind `connectors` (contract connectors), which `server.ts` makes together with the connectors' login kind
  * - Provides: `library`; `createThreadAgents` and `requestedAgent` for the engine bridge (`index.ts`); `recordedAgent` for the
  *   turn-start refresh (`threadSetup.ts`). `roleDefinition.ts` resolves a thread's place with the agent they answer
  *
@@ -23,6 +24,7 @@ import {
   type AgentRegistryOptions,
   type AgentSource,
   type Engine,
+  type LayerKind,
 } from "harness-bridge";
 import { piAgentHarness } from "harness-bridge/pi";
 import { isRecord } from "../json.ts";
@@ -41,16 +43,19 @@ export type ThreadAgentsOptions = Required<Pick<AgentRegistryOptions, "serverToo
   skillLibrary?: string;
   /** The installed agents and their skills; default: the machine's library. */
   installed?: AgentSource;
+  /** Gives agents the connectors they name; without it a named connector has no effect. */
+  connectorLayer?: LayerKind;
   /** The engine whose harnesses list the models an agent can name. */
   engine: () => Promise<Engine>;
 };
 
 export function createThreadAgents(options: ThreadAgentsOptions): AgentRegistry {
-  const { agentsDirectory, promptsDirectory, skillLibrary, installed = library, serverTools, engine } = options;
+  const { agentsDirectory, promptsDirectory, skillLibrary, installed = library, connectorLayer, serverTools, engine } = options;
   return createAgentRegistry({
     modelOf: createModelOf(engine),
     sources: [ownAgentSource({ directory: agentsDirectory, skillLibrary }), installed],
     harnesses: [piAgentHarness],
+    kinds: connectorLayer ? [connectorLayer] : [],
     serverTools,
     promptsDirectory,
   });

@@ -45,11 +45,17 @@ const AGENTS = [{
   issues: [{ kind: "sign_in", login: "connector:notion", text: "Notion is not signed in" }],
 }]
 
+const LOGINS = [{
+  id: "connector:notion", label: "Notion", state: "signed_out", canSignOut: false, note: null,
+  methods: [{ method: "key", label: "Key" }, { method: "browser", label: "Browser" }],
+}]
+
 async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const path = new URL(input instanceof Request ? input.url : String(input), "http://localhost").pathname
   const body = path === "/api/models" ? CATALOG : path === "/api/settings" ? { last_model: LAST_MODEL }
     : path === "/api/projects" ? { projects: [{ slug: "physics", name: "Physics", archived: false }] }
     : path === "/api/pi/agents" ? AGENTS
+    : path === "/api/logins" ? LOGINS
     : path === "/api/factory/call" ? { repos: ["/w/repo"] } : []
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
 }
@@ -151,6 +157,15 @@ describe("NewSession", () => {
     agentDefaults.resolve({ ...folderDefaults, modelPlace: "agent" })
     await waitFor(() => expect(backend.createThread).toHaveBeenCalledWith({ cwd: "/w/repo", branch: "main", agent: "own:reviewer" }))
     expect(backend.fetchThreadDefaults).toHaveBeenLastCalledWith("/w/repo", "own:reviewer")
+  })
+
+  it("opens the sign-in at an agent's issue without picking the agent or closing the choice", async () => {
+    await open("/m/new")
+    press("Agent: Coding")
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }))
+    fireEvent.click(await screen.findByText("Sign in to Notion"))
+    expect(screen.getByRole("button", { name: /^Reviewer/ })).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByRole("button", { name: "Agent: Coding" })).toBeInTheDocument()
   })
 
   it("starts a new thread when another agent is picked after a refused message", async () => {

@@ -11,7 +11,7 @@ import { basename, join } from "node:path";
 import type { BuiltinTool, HarnessId, Json, ModelId, ThinkingLevel } from "../contract";
 import { isThinkingLevel, THINKING_LEVELS } from "../places/layerFile";
 import { PlaceError } from "../places/types";
-import { isPlainObject } from "../values";
+import { isFilledString, isPlainObject } from "../values";
 import type {
   AgentHarness,
   AgentId,
@@ -223,8 +223,4 @@ function parseNames(field: string, value: Json, problems: string[]): string[] {
 function isLayerRef(value: Json): boolean {
   if (!isPlainObject(value)) return false;
   return isFilledString(value.name) && (value.version === undefined || isFilledString(value.version));
-}
-
-function isFilledString(value: unknown): value is string {
-  return typeof value === "string" && value.trim() !== "";
 }

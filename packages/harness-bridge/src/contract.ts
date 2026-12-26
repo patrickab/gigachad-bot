@@ -6,6 +6,8 @@
 // Invariants: types, EngineError and those pure validators only; nothing engine-specific appears here.
 // Ids are branded strings: a consumer gets them from the engine, or makes one from a string only by a cast.
 
+import type { ConnectorSignIn } from "./connectors/connector";
+
 declare const brand: unique symbol;
 type Brand<Name extends string> = string & { readonly [brand]: Name };
 
@@ -218,6 +220,12 @@ export type McpServer = {
   name: string;
   /** Only these of the server's tools reach the agent, by their own MCP names; absent: all. */
   tools?: string[];
+  /** One sentence of what the server offers; the model reads it to decide whether to look for its tools. */
+  description?: string;
+  /** Its tools are found when needed instead of being declared from the start. */
+  isOnDemand?: boolean;
+  /** The harness adds the login it keeps for this name and connection. Never a secret. */
+  signIn?: Exclude<ConnectorSignIn, { type: "none" }>;
 } & (
   | { command: string; args: string[]; env?: Record<string, string> }
   | { url: string; headers?: Record<string, string> }

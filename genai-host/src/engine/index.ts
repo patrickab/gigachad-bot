@@ -71,7 +71,7 @@
  * session and ends its terminals there.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
-import { EngineError, listSkills, readSkill, type AgentDefinition, type AgentRef, type AgentSource, type Engine, type ErrorCode, type ResolvedPlace, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
+import { EngineError, listSkills, readSkill, type AgentDefinition, type AgentRef, type AgentSource, type Engine, type ErrorCode, type LayerKind, type ResolvedPlace, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 import type { RunningToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
@@ -193,7 +193,7 @@ async function connectPiThreads(): Promise<Engine> {
  * (default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may);
  * `skillLibrary`, `agentsDirectory` and `promptsDirectory` are the folders of the user's skills, agents and the prompts
  * agents name (default: harness-bridge's); `installed` is the source of the installed agents (default: the machine's
- * library).
+ * library). `connectorLayer` gives agents the connectors they name.
  */
 export interface EngineBridgeOptions {
   connect?: () => Promise<Engine>;
@@ -207,6 +207,7 @@ export interface EngineBridgeOptions {
   agentsDirectory?: string;
   promptsDirectory?: string;
   installed?: AgentSource;
+  connectorLayer?: LayerKind;
 }
 
 export function createEngineBridge({
@@ -221,6 +222,7 @@ export function createEngineBridge({
   agentsDirectory,
   promptsDirectory,
   installed,
+  connectorLayer,
 }: EngineBridgeOptions = {}): EngineBridge {
   const ownThreadsGuard = ownThreadsFile ? createOwnThreadsGuard(ownThreadsFile) : undefined;
   const placeOptions: PlaceOptions = { rolesDirectory, globalPlaceFile };
@@ -233,6 +235,7 @@ export function createEngineBridge({
     promptsDirectory,
     skillLibrary,
     installed,
+    connectorLayer,
     engine,
     // Asked at each resolution: the tool server starts after this bridge
     serverTools: () => (toolServer ? { [toolServer.name]: toolServer.toolNames } : {}),

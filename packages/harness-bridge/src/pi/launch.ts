@@ -8,6 +8,10 @@
 // - A definition's `toolLimit`: `except` as `--exclude-tools`, which Pi applies to every tool. `only` as a plain
 //   `--tools a,b` allowlist instead of the `+` form, with an `mcp__` entry, without which Pi keeps unlisted MCP tools
 //   callable from codemode
+// - With an `isOnDemand` MCP server: also `--extension builtin:tool-search` and `tool_search` among the selected tools,
+//   also under a `toolLimit.only` that does not name it: without it the tools the limit allows could not be found
+// - A server with `signIn` goes into the session's `mcp.json` as `connectSignedInServer` answers it, never with its own
+//   connection; the stored definition stays without a login
 // - With `extras.codemode`: also `--extension builtin:codemode` and `+codemode` in the one `--tools` list (so never
 //   `--no-tools`); without it neither appears, so nothing can activate codemode
 // - Without a setup (a session started in the terminal): what a terminal Pi loads, the user's agent dir and no
@@ -37,7 +41,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { EngineError, type AgentDefinition, type ModelId, type SessionId, type ThinkingLevel } from "harness-bridge";
+import {
+  EngineError,
+  type AgentDefinition,
+  type McpServer,
+  type ModelId,
+  type SessionId,
+  type ThinkingLevel,
+} from "harness-bridge";
 
 import { buildSessionAgentDir } from "./agentDir";
 import { resolvePiDefinition, type ResolvedPiDefinition } from "./definition";
@@ -61,6 +72,8 @@ const EMPTY_SYSTEM_PROMPT = " ";
 const PI_MCP_EXTENSION = "builtin:mcp";
 const PI_CODEMODE_EXTENSION = "builtin:codemode";
 const PI_CODEMODE_TOOL = "codemode";
+const PI_TOOL_SEARCH_EXTENSION = "builtin:tool-search";
+const PI_TOOL_SEARCH_TOOL = "tool_search";
 const PI_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
   "read",
   "bash",
@@ -98,6 +111,8 @@ export type PiLaunchInput = {
   extensions: string[];
   /** The session's tool gate; `undefined` for a session created without `beforeTool`. */
   toolGate?: ToolGate;
+  /** Answers a server with `signIn` as the session reaches it with its login; required once the setup has one. */
+  connectSignedInServer?: (server: McpServer) => Promise<McpServer>;
   /** Default: this process's environment. */
   environment?: Record<string, string | undefined>;
 };
@@ -212,7 +227,8 @@ function modelArguments({ model, thinking }: PiLaunchInput): string[] {
 
 /** Builds the session's launch files and answers what of `setup` the launch passes on. */
 async function preparedSetup(input: PiLaunchInput, setup: AgentDefinition): Promise<{ args: string[]; slice?: string }> {
-  const definition = await resolvePiDefinition(setup);
+  const resolved = await resolvePiDefinition(setup);
+  const definition = { ...resolved, mcpServers: await reachableServers(resolved.mcpServers, input) };
   const paths = sessionLaunchPaths(input.stateDir, input.sessionId);
   await buildSessionAgentDir(paths.agentDir, input.userAgentDir, definition);
   await mkdir(dirname(paths.systemPromptFile), { recursive: true });
@@ -235,10 +251,31 @@ async function preparedSetup(input: PiLaunchInput, setup: AgentDefinition): Prom
   return { args, slice: definition.slice };
 }
 
+function reachableServers(servers: McpServer[], { connectSignedInServer }: PiLaunchInput): Promise<McpServer[]> {
+  const reachableServer = async (server: McpServer) => {
+    if (server.signIn === undefined) return server;
+    if (connectSignedInServer === undefined) {
+      throw new EngineError("invalid_input", `The MCP server "${server.name}" has a sign-in, but the launch got no way to its login`);
+    }
+    return connectSignedInServer(server);
+  };
+  return Promise.all(servers.map(reachableServer));
+}
+
+function hasOnDemandServer(definition: ResolvedPiDefinition): boolean {
+  return definition.mcpServers.some((server) => server.isOnDemand === true);
+}
+
 function definitionExtensions(definition: ResolvedPiDefinition): string[] {
   const hasMcpServers = definition.mcpServers.length > 0;
   const codemodeExtensions = definition.isCodemodeEnabled ? [PI_CODEMODE_EXTENSION] : [];
-  return [...definition.extensions, ...(hasMcpServers ? [PI_MCP_EXTENSION] : []), ...codemodeExtensions];
+  const toolSearchExtensions = hasOnDemandServer(definition) ? [PI_TOOL_SEARCH_EXTENSION] : [];
+  return [
+    ...definition.extensions,
+    ...(hasMcpServers ? [PI_MCP_EXTENSION] : []),
+    ...toolSearchExtensions,
+    ...codemodeExtensions,
+  ];
 }
 
 function toolArguments(definition: ResolvedPiDefinition): string[] {
@@ -249,11 +286,13 @@ function toolArguments(definition: ResolvedPiDefinition): string[] {
     definition.isCodemodeEnabled;
   if (!hasToolSources) return ["--no-tools"];
   const selectedTools = [...definition.tools, ...(definition.isCodemodeEnabled ? [PI_CODEMODE_TOOL] : [])];
+  const toolSearch = hasOnDemandServer(definition) ? [PI_TOOL_SEARCH_TOOL] : [];
   const { toolLimit } = definition;
   if (toolLimit !== undefined && "only" in toolLimit) {
-    return ["--no-builtin-tools", "--tools", toolAllowlist(toolLimit.only, selectedTools)];
+    return ["--no-builtin-tools", "--tools", toolAllowlist([...toolLimit.only, ...toolSearch], selectedTools)];
   }
-  const toolSelection = selectedTools.length === 0 ? [] : ["--tools", selectedTools.map((tool) => `+${tool}`).join(",")];
+  const addedTools = [...selectedTools, ...toolSearch].map((tool) => `+${tool}`);
+  const toolSelection = addedTools.length === 0 ? [] : ["--tools", addedTools.join(",")];
   const excludedTools = toolLimit === undefined ? [] : toolLimit.except.filter(isToolName);
   const toolExclusion = excludedTools.length === 0 ? [] : ["--exclude-tools", excludedTools.join(",")];
   return ["--no-builtin-tools", ...toolSelection, ...toolExclusion];

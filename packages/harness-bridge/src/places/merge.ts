@@ -4,8 +4,9 @@
 // - Layers arrive lowest first; nearest wins for scalars, lists are additive by identity (a repeated item keeps its
 //   first position and takes the highest layer's value), and a layer's `hide` removes items of lower layers only
 //   - `"*"` hides every item inherited at that point, each recorded as if named; not in `hide.harness`
-// - `mcpTools` sets the tools of the merged MCP server of that name, whichever layer brought the server; one for a server
-//   nobody brought has no effect here (`resolvePlace` reports an agent's)
+// - `mcpTools` sets the tools of the merged MCP server of that name (`-` and `_` alike, as for connector names),
+//   whichever layer brought the server; one for a server nobody brought has no effect here (`resolvePlace` reports an
+//   agent's)
 // - `worktree` resolves `false` when no layer sets it
 // - `resolveLayers` builds the definition for one harness with provenance; `flattenLayers` merges a role chain or an
 //   agent's layers into one layer whose `hide` still applies to the places below it; both share `mergeList` and `mergeHarnessExtras`
@@ -13,6 +14,7 @@
 //   their harness lists), not the layer order
 // Used by `runRole` (one role layer plus the run's own harness/model/thinking) and by `resolvePlace`.
 import { resolve } from "node:path";
+import { isSameConnectorName } from "../connectors/connector";
 import type { AgentDefinition, BuiltinTool, HarnessId, Json, McpServer, ModelId, ThinkingLevel } from "../contract";
 import type { Role } from "../roles/role";
 import { expandHome } from "./expandHome";
@@ -221,7 +223,7 @@ function mergeLayers(layers: PlaceLayer[]): MergedLayers {
 }
 
 function limitTools(server: McpServer, mcpTools: Map<string, string[]>): McpServer {
-  const tools = mcpTools.get(server.name);
+  const tools = [...mcpTools].findLast(([name]) => isSameConnectorName(name, server.name))?.[1];
   return tools === undefined ? server : { ...server, tools };
 }
 

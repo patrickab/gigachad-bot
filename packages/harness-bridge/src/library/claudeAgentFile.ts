@@ -4,13 +4,14 @@
 // - Claude reads frontmatter leniently: an unquoted one-line value holding `: ` or going on behind a list (`[a] [b]`) is no
 //   YAML, so it is quoted and read again
 // - A field written without a value counts as absent, as in the owner's agent files
-// Works with `types.ts` (`AgentFormat`), `../places/layerFile.ts` (the frontmatter split, the thinking levels) and
-// `claudeBundle.ts`, which reads the agent files of a bundle through it.
+// Works with `types.ts` (`AgentFormat`), `../places/layerFile.ts` (the frontmatter split, the thinking levels),
+// `claudeBundle.ts`, which reads the files of a bundle through it, and `library.ts`, which reads a lone skill's.
 import { readFile, stat } from "node:fs/promises";
 import { basename } from "node:path";
 import type { AgentLayers } from "../agents/types";
 import { EngineError, type BuiltinTool } from "../contract";
 import { isThinkingLevel, splitFrontmatter } from "../places/layerFile";
+import { isFilledString } from "../values";
 import type { AgentFormat, LibraryItem } from "./types";
 
 export type UnappliedField = LibraryItem["unapplied"][number];
@@ -107,10 +108,6 @@ export function claudeLayers(
 
 export function isInheritedModel(model: unknown): boolean {
   return model === INHERITED_MODEL;
-}
-
-export function isFilledString(value: unknown): value is string {
-  return typeof value === "string" && value.trim() !== "";
 }
 
 async function isFile(path: string): Promise<boolean> {

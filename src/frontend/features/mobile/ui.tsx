@@ -96,7 +96,23 @@ function OpenSheet({ title, onClose, children, footer }: { title: string; onClos
   )
 }
 
-/** One action or choice of a sheet. */
+export interface RowIssue {
+  text: string
+  /** A control that settles the issue, beside its text. */
+  action?: ReactNode
+}
+
+export function IssueLine({ text, action }: RowIssue) {
+  return <div className="flex items-center gap-1 text-xs text-warning"><span className="min-w-0 break-words">{text}</span>
+    {/* Positioned: above the press area of a `SheetRow` */}
+    {action && <span className="relative shrink-0">{action}</span>}
+  </div>
+}
+
+/**
+ * One action or choice of a sheet. The issues lie beside the button, as a button must not hold their controls; its
+ * press area (`after:`) spans them all the same, below the controls.
+ */
 export function SheetRow({ icon: Icon, label, detail, isProse = false, issues = [], selected, danger = false, disabled, onClick, trailing }: {
   icon?: LucideIcon
   label: string
@@ -104,7 +120,7 @@ export function SheetRow({ icon: Icon, label, detail, isProse = false, issues = 
   /** The detail is text to read, not a path: it wraps instead of being cut to one line. */
   isProse?: boolean
   /** What does not work with this choice, each shown whole. */
-  issues?: readonly string[]
+  issues?: readonly RowIssue[]
   /** For a choice: whether it is the current one. */
   selected?: boolean
   danger?: boolean
@@ -112,18 +128,21 @@ export function SheetRow({ icon: Icon, label, detail, isProse = false, issues = 
   onClick: () => void
   trailing?: ReactNode
 }) {
-  return (
-    <button type="button" aria-pressed={selected} disabled={disabled} onClick={onClick}
-      className={cn("flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left active:bg-hover disabled:opacity-40", selected && "bg-surface-elevated", danger ? "text-danger" : "text-ink")}>
+  const labelId = useId()
+  const issuesId = useId()
+  const hasIssues = issues.length > 0
+  return <div className={cn("relative rounded-xl has-[>button:active]:bg-hover", selected && "bg-surface-elevated")}>
+    <button type="button" aria-labelledby={hasIssues ? `${labelId} ${issuesId}` : undefined} aria-pressed={selected} disabled={disabled} onClick={onClick}
+      className={cn("flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left after:absolute after:inset-0 disabled:opacity-40", danger ? "text-danger" : "text-ink")}>
       {Icon && <Icon className={cn("h-5 w-5 shrink-0", !danger && "text-ink-subtle")} aria-hidden="true" />}
-      <span className="min-w-0 flex-1">
+      <span id={labelId} className="min-w-0 flex-1">
         <span className="block truncate text-sm">{label}</span>
         {detail && <span className={cn("block text-xs text-ink-faint", isProse ? "line-clamp-3" : "truncate")}>{detail}</span>}
-        {issues.map((issue) => <span key={issue} className="block text-xs text-warning">{issue}</span>)}
       </span>
       {trailing}
     </button>
-  )
+    {hasIssues && <div id={issuesId} className="px-3 pb-2">{issues.map((issue) => <IssueLine key={issue.text} {...issue} />)}</div>}
+  </div>
 }
 
 export interface Choice {
@@ -131,7 +150,7 @@ export interface Choice {
   label: string
   detail?: string
   isProse?: boolean
-  issues?: readonly string[]
+  issues?: readonly RowIssue[]
   disabled?: boolean
 }
 

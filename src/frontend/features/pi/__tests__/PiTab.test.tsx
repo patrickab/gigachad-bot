@@ -279,6 +279,55 @@ describe("PiTab", () => {
       await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/other", agent: WRITER.id }]))
     })
 
+    const [SIGN_IN_ISSUE] = REVIEWER.issues
+
+    /** A backend whose agent has `SIGN_IN_ISSUE` until its login, offered by two methods, is signed in, which a started flow does at once. */
+    function answerSignIn() {
+      const issue = SIGN_IN_ISSUE
+      let isSignedIn = false
+      const flow = { id: "flow-1", login: issue.login, state: "done", question: null, page: null, deviceCode: null, progress: null, error: null }
+      answerRoutes((path) => {
+        const issues = isSignedIn ? [] : [issue]
+        if (path === "/pi/agents") return Response.json([WRITER, { ...REVIEWER, issues }])
+        if (path === "/threads/t-agent/configuration") return Response.json({ issues })
+        if (path === "/logins") {
+          const methods = [{ method: "key", label: "Key" }, { method: "browser", label: "Browser" }]
+          return Response.json([{ id: issue.login, label: "Notion", state: isSignedIn ? "signed_in" : "signed_out", methods, canSignOut: isSignedIn, note: null }])
+        }
+        if (path !== "/logins/sign-in") return null
+        isSignedIn = true
+        return Response.json(flow)
+      })
+    }
+    async function signInAtIssue() {
+      fireEvent.click(await screen.findByRole("button", { name: "Sign in" }))
+      const method = await screen.findByRole("button", { name: "Browser" })
+      fireEvent.mouseDown(method)
+      fireEvent.click(method)
+      await waitFor(() => expect(screen.queryByText(SIGN_IN_ISSUE.text)).toBeNull())
+    }
+
+    it("signs in at an agent's issue without picking the agent or closing the list, and reads the agents again", async () => {
+      answerSignIn()
+      render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} />)
+      fireEvent.click(await screen.findByRole("button", { name: "Agent: Coding" }))
+      await signInAtIssue()
+      expect(screen.queryByText("Sign in to Notion")).toBeNull()
+      expect(screen.getByRole("option", { name: /^Reviewer/ })).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Agent: Coding" })).toBeInTheDocument()
+    })
+
+    it("signs in at an issue of a running thread's agent and reads its issues again", async () => {
+      answerSignIn()
+      const agent = { id: REVIEWER.id, version: "v1", name: "Reviewer" }
+      backend.threads.set("t-agent", { summary: threadSummary("t-agent", { agent }), items: [] })
+      render(<PiTab view={{ repo: "/w/repo", threadId: "t-agent" }} onViewChange={vi.fn()} {...TAB_PROPS} />)
+      socket()
+      fireEvent.click(await screen.findByRole("button", { name: "Agent: Reviewer" }))
+      await signInAtIssue()
+      expect(await screen.findByText("No issues")).toBeInTheDocument()
+    })
+
     it("names a thread's deleted agent and shows the reason when opened", async () => {
       const agent = { id: WRITER.id, version: null, name: "Writer" }
       backend.threads.set("t-agent", { summary: threadSummary("t-agent", { agent }), items: [] })

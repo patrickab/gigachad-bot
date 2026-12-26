@@ -7,10 +7,11 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EngineError, type Engine, type SessionId } from "harness-bridge";
+import { EngineError, SignInRefused, type Engine, type SessionId } from "harness-bridge";
 import { CALL_PATH, createEngineBridge, EVENTS_PATH } from "../src/engine/index.ts";
 import { completionBridge } from "../src/gateway/completionBridge.ts";
-import { startServer, watchEventLoop } from "../src/server.ts";
+import { startServer, storeClaudeAccount, watchEventLoop } from "../src/server.ts";
+import { createBackendRequest } from "../src/tools/backend.ts";
 import { BROWSER_STREAM_PATH, type BrowserStreamSessions } from "../src/tools/browserStream.ts";
 import type { ToolHost } from "../src/tools/host.ts";
 
@@ -60,6 +61,26 @@ test("one websocket handler serves engine event sockets and browser stream socke
     expect(refused).toBe("closed");
   } finally {
     server.stop(true);
+  }
+});
+
+test("a further Claude login is posted to the backend, whose refusal is shown without the route", async () => {
+  const posted: unknown[] = [];
+  const backend = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      posted.push([request.method, new URL(request.url).pathname, await request.json()]);
+      return Response.json({ detail: "This account is already stored" }, { status: 409 });
+    },
+  });
+  const login = { type: "oauth" as const, access: "access", refresh: "refresh", expires: 1 };
+  try {
+    const stored = storeClaudeAccount(createBackendRequest(TOKENS.full, `http://127.0.0.1:${backend.port}`), login);
+
+    await expect(stored).rejects.toEqual(new SignInRefused("This account is already stored"));
+    expect(posted).toEqual([["POST", "/api/internal/tools/claude-accounts", { login }]]);
+  } finally {
+    backend.stop(true);
   }
 });
 

@@ -3,16 +3,18 @@
 // - Launch with `extras.codemode`: the extra argv with the switch on, none with it absent or false
 // - Launch with a setup: argv as the fake Pi's `loadedDefinition` reads it, the session's agent dir (with and without
 //   a user `bin`), a rebuild after the definition changed; launch without a setup: the user's agent dir and no definition flags
+// - Launch with connectors: their entries in `mcp.json`, and Pi's tool search exactly with an on-demand server
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { lstat, mkdir, mkdtemp, readFile, readlink, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
-import { EngineError, type AgentDefinition, type Json, type ModelId, type SessionId } from "harness-bridge";
+import { EngineError, type AgentDefinition, type Json, type McpServer, type ModelId, type SessionId } from "harness-bridge";
 
 import { validatePiDefinition } from "../../src/pi/definition";
 import { buildPiLaunch, sessionLaunchPaths, type PiLaunchInput, engineExtensionPaths } from "../../src/pi/launch";
+import { ConnectorRelay } from "../../src/pi/service/connectorRelay";
 
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const SESSION_ID = "0198c1f0-7a2b-7c3d-8e4f-001122334455" as SessionId;
@@ -296,6 +298,82 @@ test("a toolLimit name Pi would read as a modifier is ignored", async () => {
 
   const [allowlist] = valuesOf(launch.args, "--tools");
   expect(allowlist.split(",").filter((name) => /^[+-]/.test(name))).toEqual([]);
+});
+
+describe("launch with connectors", () => {
+  const LINEAR_URL = "https://linear.example/mcp";
+  const linear: McpServer = {
+    name: "linear",
+    url: LINEAR_URL,
+    description: "Issues and projects",
+    isOnDemand: true,
+    signIn: { type: "browser" },
+  };
+  const local: McpServer = {
+    name: "local",
+    command: "/bin/server",
+    args: [],
+    isOnDemand: true,
+    signIn: { type: "key", environmentVariable: "API_KEY" },
+  };
+  const written: McpServer = { name: "written", url: "http://127.0.0.1:9/mcp" };
+  const relay = new ConnectorRelay({
+    fetch: () => Promise.reject(new Error("No request is expected")),
+    environment: async () => ({ API_KEY: "$key" }),
+  });
+
+  afterAll(() => relay.close());
+
+  async function launched(name: string, agent: Partial<AgentDefinition>) {
+    const world = await launchWorld(name);
+    const input = launchInput(world, { ...EMPTY_AGENT, ...agent });
+    const { args } = await buildPiLaunch({ ...input, connectSignedInServer: relay.openSession().connect });
+    const mcpConfigFile = join(sessionLaunchPaths(world.stateDir, SESSION_ID).agentDir, "mcp.json");
+    return { args, mcpConfigFile, mcpConfig: await jsonOf(mcpConfigFile) };
+  }
+
+  test("mcp.json defers a connector, names the relay instead of its server, and leaves a written-out server as it was", async () => {
+    const { mcpConfig, mcpConfigFile } = await launched("connectors", { mcpServers: [linear, local, written] });
+
+    expect(mcpConfig).toEqual({
+      mcpServers: {
+        linear: {
+          url: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/linear$/),
+          headers: { Authorization: expect.stringMatching(/^Bearer [0-9a-f]{64}$/) },
+          description: "Issues and projects",
+          exposure: "deferred",
+        },
+        local: { command: "/bin/server", args: [], env: { API_KEY: "$$key" }, exposure: "deferred" },
+        written: { url: "http://127.0.0.1:9/mcp", exposure: "direct" },
+      },
+    });
+    expect((await lstat(mcpConfigFile)).mode & 0o777).toBe(0o600);
+  });
+
+  test("a limited connector exposes only its named tools, on demand", async () => {
+    const { mcpConfig } = await launched("limited-connector", { mcpServers: [{ ...linear, tools: ["list_issues"] }] });
+
+    expect(mcpConfig).toMatchObject({
+      mcpServers: { linear: { exposure: "hidden", toolExposure: { list_issues: "deferred" } } },
+    });
+  });
+
+  test("the tool search is there exactly with an on-demand server, also under a toolLimit", async () => {
+    const limits: [label: string, limit: Partial<AgentDefinition>][] = [
+      ["no-limit", {}],
+      ["only", { toolLimit: { only: ["read", "mcp__linear__list_issues"] } }],
+      ["except", { toolLimit: { except: ["mcp__linear__list_issues"] } }],
+    ];
+    for (const [label, limit] of limits) {
+      const withConnector = await launched(`search-${label}`, { ...limit, tools: ["read"], mcpServers: [linear] });
+      expect(valuesOf(withConnector.args, "--extension"), label).toContain("builtin:tool-search");
+      expect(loadedTools(withConnector.args), label).toContain("tool_search");
+
+      const without = await launched(`no-search-${label}`, { ...limit, tools: ["read"], mcpServers: [written] });
+      expect(valuesOf(without.args, "--extension"), label).not.toContain("builtin:tool-search");
+      expect(loadedTools(without.args), label).not.toContain("tool_search");
+    }
+  });
 });
 
 describe("launch with extras.codemode", () => {

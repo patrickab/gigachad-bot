@@ -10,6 +10,7 @@
 //   bundle still holds the old one under that name; the lists then show the latest install
 // - A preview reads the content where it lies and writes nothing
 // Works with `storage.ts` (index, copied content, lock), `claudeFormats.ts` (the outside formats read by default),
+// `claudeAgentFile.ts` (the lenient frontmatter reading of a skill),
 // `../agents/layerKinds.ts` (the check of an agent) and `../connectors/connector.ts` (the check of a connector, when two
 // are the same).
 import { randomUUID } from "node:crypto";
@@ -20,8 +21,9 @@ import { builtinLayerKinds, checkAgent } from "../agents/layerKinds";
 import type { AgentId, AgentIssue, AgentLayers, GeneralAgent, LayerRef } from "../agents/types";
 import { isSameConnectorName, parseConnector, sameConnection, type Connector } from "../connectors/connector";
 import { EngineError } from "../contract";
-import { splitFrontmatter } from "../places/layerFile";
 import { PlaceError } from "../places/types";
+import { isFilledString } from "../values";
+import { parseClaudeFile } from "./claudeAgentFile";
 import { claudeFormats } from "./claudeFormats";
 import {
   libraryStorage,
@@ -391,8 +393,8 @@ async function readSkillContent(path: string): Promise<ReadContent> {
   if (!(await pathExists(skillFile))) throw invalidInput(`${basename(path)} holds no ${SKILL_FILE}`);
 
   const invalidSkill = (problems: string[]) => invalidInput(`Invalid skill: ${problems.join("; ")}`);
-  const { frontmatter } = splitFrontmatter(await readFile(skillFile, "utf8"), "agent", invalidSkill);
-  const { name = basename(path), description } = frontmatter;
+  const file = parseClaudeFile(await readFile(skillFile, "utf8"), skillFile);
+  const { name = basename(path), description } = file?.fields ?? {};
   if (!isFilledString(name)) throw invalidSkill(["name: must be a non-empty string"]);
   if (!isFilledString(description)) throw invalidSkill(["description: required, must be a non-empty string"]);
   return { name, description, agent: null, skills: [{ name, path }], connectors: [], unapplied: [] };
@@ -407,10 +409,6 @@ async function pathExists(path: string): Promise<boolean> {
     if (code === "ENOENT" || code === "ENOTDIR") return false;
     throw new EngineError("unavailable", `${path} cannot be read: ${(error as Error).message}`);
   }
-}
-
-function isFilledString(value: unknown): value is string {
-  return typeof value === "string" && value.trim() !== "";
 }
 
 function invalidInput(message: string): EngineError {

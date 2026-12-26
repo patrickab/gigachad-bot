@@ -1,5 +1,5 @@
-// Small value helpers the package shares: the plain-object test, lenient JSON parsing, offset-cursor paging and the
-// source of an injected context as it is stored.
+// Small value helpers the package shares: the plain-object and filled-string tests, lenient JSON parsing, offset-cursor
+// paging and the source of an injected context as it is stored.
 // - Internal: imported by relative path only, exported through no package entry and not part of `contract.ts`
 // - Paging: a `Cursor` is the decimal offset of a page's first item; an invalid cursor or limit rejects `invalid_input`
 // Works with `contract.ts` (Json, Page, Cursor, EngineError, InjectionSource).
@@ -10,6 +10,11 @@ export function isPlainObject(value: Json | undefined): value is { [key: string]
 export function isPlainObject(value: unknown): value is Record<string, unknown>;
 export function isPlainObject(value: unknown): boolean {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Whether `value` is a string with more than whitespace. */
+export function isFilledString(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
 }
 
 /** The JSON value of `text`; `undefined` when it is no JSON. */

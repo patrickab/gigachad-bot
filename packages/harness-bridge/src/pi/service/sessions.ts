@@ -42,6 +42,7 @@
 // - A session's `LiveSession` (Pi process, kept conversation, active turn) is held only while its process lives; the
 //   transcript and turn results are read from it while a turn runs, from the file otherwise (so another writer's
 //   entries show at once), through `sessionFiles`, the cache of parsed files every group reads stored entries from
+// - Each Pi process gets its own access to the MCP servers with a sign-in (`connectorRelay.ts`), closed once it is gone
 // - Hooks for operation groups: `runTurn` (a turn with a key the group chose), `cancelTurnStart`, `runningTurnOf`,
 //   `onTurnStarting` (called synchronously as a turn is handed to its Pi process),
 //   `liveSessionOf` (the running Pi process, if any), `liveSessionOfRunningTurn` (the running turn's, waited for while
@@ -77,6 +78,7 @@ import {
 } from "harness-bridge";
 
 import type { CatalogueEntry, SessionCatalogue } from "../catalogue";
+import { piConnectorLogins } from "../connectorLogins";
 import { PI_BARE_HARNESS, validatePiDefinition } from "../definition";
 import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
@@ -86,6 +88,7 @@ import type { PiRecord } from "../piProcess";
 import { activeBranch, type PiEntry } from "../sessionFile";
 import { readConversation, transcriptPage, type Conversation } from "../transcriptItems";
 import { TURN_LEFT_WITHOUT_END, type CreateSessionInput, type ListOptions } from "../wire/operations";
+import { ConnectorRelay } from "./connectorRelay";
 import { isEntryAppend, LiveSession, type TurnListener, type TurnPrompt } from "./liveSession";
 import type { ModelList } from "./models";
 import type { ServiceApi } from "./server";
@@ -139,6 +142,7 @@ export class Sessions {
   /** Keyed on the parsed entries the file cache answers, so each lives exactly as long as they do. */
   private readonly storedConversations = new WeakMap<readonly PiEntry[], Conversation>();
   private readonly sessionDeletedListeners: ((id: SessionId) => void)[] = [];
+  private readonly connectorRelay: ConnectorRelay;
 
   constructor(
     private readonly api: ServiceApi,
@@ -146,7 +150,10 @@ export class Sessions {
     private readonly models: ModelList,
   ) {
     api.addBusyCheck(() => this.runningTurns.size > 0);
+    this.connectorRelay = new ConnectorRelay(piConnectorLogins({ agentDir: api.agentDir }));
     api.onStop(() => this.closeAll());
+    // After the Pi processes, which end their MCP sessions through it as they close.
+    api.onStop(() => this.connectorRelay.close());
     this.addTranscriptItems((id) => this.noticesBySession.get(id) ?? []);
   }
 
@@ -463,15 +470,22 @@ export class Sessions {
     const live = this.liveSessionOf(id);
     if (live !== undefined) return live;
     const session = await this.catalogue.get(id);
+    const setup = await this.setupOf(id);
+    const connectors = this.connectorRelay.openSession();
     const started = await LiveSession.start(
       this.api,
       this.sessionFiles,
       session,
-      await this.setupOf(id),
+      setup,
+      connectors,
       (own, key) => this.takeOwnTurn(own, key),
-    );
+    ).catch((error: unknown) => {
+      connectors.close();
+      throw error;
+    });
     this.liveSessions.set(id, started);
     void started.exited.then(() => {
+      connectors.close();
       // The next process of the session can be held here by now.
       if (this.liveSessions.get(id) === started) this.liveSessions.delete(id);
     });

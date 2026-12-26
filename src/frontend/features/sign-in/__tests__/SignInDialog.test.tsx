@@ -102,6 +102,26 @@ describe("SignInDialog", () => {
     expect(onDone).toHaveBeenCalledTimes(1)
   })
 
+  it("keeps following a flow over a few failed reads", async () => {
+    offer("browser")
+    const { onDone } = await openDialog()
+    api.fetchSignIn.mockRejectedValueOnce(new Error("unavailable")).mockRejectedValueOnce(new Error("unavailable"))
+    flow = { ...flow, state: "done" }
+    await poll()
+    await poll()
+    await poll()
+    expect(onDone).toHaveBeenCalledTimes(1)
+    expect(api.cancelSignIn).not.toHaveBeenCalled()
+  })
+
+  it("makes no link of a page that only contains a web address", async () => {
+    offer("browser")
+    await openDialog()
+    flow = { ...flow, page: { url: "javascript:open('https://example.com')" } }
+    await poll()
+    expect(screen.queryByRole("link")).not.toBeInTheDocument()
+  })
+
   it.each([
     ["cancels the running flow", "cancelled", 0],
     ["reports a flow done that was stored before the cancel", "done", 1],

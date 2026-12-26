@@ -104,6 +104,7 @@ import {
   TURN_MARKER_TYPE,
 } from "../transcriptItems";
 import { TURN_LEFT_WITHOUT_END, type ToolGate } from "../wire/operations";
+import type { ConnectorSession } from "./connectorRelay";
 import { appendToSessionFile } from "./recordedChange";
 import type { ServiceApi } from "./server";
 import type { SessionFileCache } from "./sessionFiles";
@@ -228,6 +229,7 @@ export class LiveSession {
     sessionFiles: SessionFileCache,
     session: CatalogueEntry,
     setup: AgentDefinition | undefined,
+    connectors: ConnectorSession,
     takeOwnTurn: (live: LiveSession, key: string) => TurnListener | null,
   ): Promise<LiveSession> {
     const { entries, wholeLineBytes } = await sessionFiles.read(session.file);
@@ -245,6 +247,7 @@ export class LiveSession {
       piCommand: api.piCommand,
       extensions: [engineExtensions.shellDescription, engineExtensions.engine],
       toolGate,
+      connectSignedInServer: connectors.connect,
       ...selectionPiWouldDrop(branch),
     });
     const piProcess = PiProcess.start(launch);

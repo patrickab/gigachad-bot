@@ -12,7 +12,8 @@
  *   user-memory-wiring); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
  *   `startServer` got browser sessions; `POST /logins/renew`, where the backend has a login of Pi renewed ahead of time;
  *   the sign-in and sign-out of every login kind, `/logins` and below (`logins.ts`, contract sign-in), among them `claude`,
- *   whose login the backend's `POST /api/internal/tools/claude-accounts` stores (contract claude-account)
+ *   whose login the backend's `POST /api/internal/tools/claude-accounts` stores (contract claude-account), and
+ *   `connector`, the library's connectors, whose layer kind the engine bridge gives to agents (contract connectors)
  *
  * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
  * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
@@ -34,10 +35,11 @@
 import type { Server, ServerWebSocket } from "bun";
 import { dirname, join } from "node:path";
 import type { OAuthCredential } from "@earendil-works/pi-ai";
-import { SignInRefused, type SessionId } from "harness-bridge";
-import { claudeAccountLogin, providerLogins } from "harness-bridge/pi";
+import { connectorKinds, SignInRefused, type SessionId } from "harness-bridge";
+import { claudeAccountLogin, piConnectorLogins, providerLogins } from "harness-bridge/pi";
 import addresses from "../../deploy/addresses.json";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
+import { library } from "./engine/agents.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
 import { CALL_PATH, createEngineBridge, EVENTS_PATH, warnWhenSlow, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { backendThreadRecords, configVersionStore } from "./engine/threadSetup.ts";
@@ -126,7 +128,7 @@ async function renewLoginRoute(request: Request): Promise<Response> {
 }
 
 /** Has the backend keep the login of a further Claude subscription; its refusal becomes the sign-in's. */
-async function storeClaudeAccount(requestBackend: BackendRequest, login: OAuthCredential): Promise<void> {
+export async function storeClaudeAccount(requestBackend: BackendRequest, login: OAuthCredential): Promise<void> {
   try {
     await requestBackend("POST", "/claude-accounts", { body: { login } });
   } catch (error) {
@@ -201,7 +203,9 @@ if (import.meta.main) {
   const toolsStatePath = TOOL_SERVER_STATE_PATH;
   const factoryGrants = createFactoryGrants(callFactoryCli, join(dirname(toolsStatePath), FACTORY_GRANTS_FILE));
   const configVersions = configVersionStore(join(dirname(toolsStatePath), CONFIG_VERSIONS_FILE));
-  const engine = createEngineBridge({ factoryGrants, configVersions });
+  // One call: the agents' layer and the logins share what they learn about servers that need no login
+  const connectors = connectorKinds({ sources: [library], logins: piConnectorLogins() });
+  const engine = createEngineBridge({ factoryGrants, configVersions, connectorLayer: connectors.layerKind });
   let health: Health;
   let tools: ToolHost;
   try {
@@ -235,7 +239,11 @@ if (import.meta.main) {
     engine,
     tools,
     browserSessions,
-    logins: createLogins([providerLogins(), claudeAccountLogin((login) => storeClaudeAccount(requestBackend, login))]),
+    logins: createLogins([
+      providerLogins(),
+      claudeAccountLogin((login) => storeClaudeAccount(requestBackend, login)),
+      connectors.loginKind,
+    ]),
   });
   console.log(`genai-host listening on http://${server.hostname}:${server.port}`);
   watchEventLoop();
