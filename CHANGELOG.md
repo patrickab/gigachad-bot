@@ -2,6 +2,27 @@
 
 # 2026-12-26
 
+## docs(changelog): add the entry of the merge that introduced the file
+
+*Interactive session*
+
+- `CHANGELOG.md` also lists the merge that introduced it, so it matches the log behind the changelog icon
+
+## feat(factory): commit CHANGELOG.md with every merge into master
+
+*Interactive session*
+
+- `CHANGELOG.md` now holds every logged merge since December 23, 2026, grouped by day with the newest first
+- From now on each merge into `master` adds its own entry to the file
+
+<details><summary>What changed</summary>
+
+- `changelog: true` in `factory.yaml`
+- The file was built from the log behind the changelog icon, plus three small commits the log lacked
+- A changed `CHANGELOG.md` runs no checks, like the other documents
+
+</details>
+
 ## feat(chat): smooth zoomable diagrams and a diagram prompt for agents
 
 *Interactive session*
