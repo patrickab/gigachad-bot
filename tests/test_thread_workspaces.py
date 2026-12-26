@@ -21,6 +21,7 @@ from lib import (
     factory_workspaces,
     thread_sends,
     thread_workspaces,
+    workspace_follow_up_store,
     workspace_follow_ups,
     workspace_preview,
 )
@@ -539,7 +540,7 @@ def test_a_landing_wakes_the_agent_for_each_planned_step_in_a_fresh_workspace(cl
         assert "you are woken once it landed" in approved
         assert str(factory.fresh_folder) in woken and woken.endswith(step)
         assert factory.view["id"] == workspace_id
-        assert thread_workspaces.pending_follow_ups(pool) == {}
+        assert workspace_follow_up_store.pending_follow_ups(pool) == {}
     assert _send(client, thread_id, "nice").status_code == 204
     assert fake_engine.sent == ["nice"]
 
@@ -557,7 +558,7 @@ def test_a_landing_with_nothing_left_has_the_agent_report_from_the_repository(cl
     assert "summary of what this entire session did" in fake_engine.injected[1]
     assert fake_engine.cwd_by_thread[thread_id] == str(folders[0])
     assert ThreadConfigs(pool).get(thread_id).deviations.context_files == []  # the engine refuses a turn naming a deleted one
-    assert thread_workspaces.pending_follow_ups(pool) == {}
+    assert workspace_follow_up_store.pending_follow_ups(pool) == {}
     assert _send(client, thread_id, "one more").status_code == 204
     assert ThreadConfigs(pool).get(thread_id).deviations.context_files == []
 
@@ -594,7 +595,7 @@ def test_a_planned_turn_without_a_free_slot_is_left_to_the_user(client, folders,
     _advance(pool, rounds=workspace_follow_ups.MAX_WAKE_TRIES)
 
     assert "no free pi-slot" in _notices(pool, thread_id)[-1]
-    assert (len(fake_engine.injected), thread_workspaces.pending_follow_ups(pool)) == (1, {})
+    assert (len(fake_engine.injected), workspace_follow_up_store.pending_follow_ups(pool)) == (1, {})
 
 
 def test_a_landing_that_no_fix_can_help_is_told_when_the_agent_was_to_go_on(client, folders, fake_engine, factory, pool):
@@ -604,7 +605,7 @@ def test_a_landing_that_no_fix_can_help_is_told_when_the_agent_was_to_go_on(clie
     _advance(pool, rounds=2)
 
     assert "master moved: land again" in _notices(pool, thread_id)[-1]
-    assert (len(fake_engine.injected), thread_workspaces.pending_follow_ups(pool)) == (1, {})
+    assert (len(fake_engine.injected), workspace_follow_up_store.pending_follow_ups(pool)) == (1, {})
 
 
 @pytest.mark.parametrize("failure", [PreviewError("no free preview port"), OSError("no free preview port")], ids=["preview", "disk"])
@@ -618,7 +619,7 @@ def test_a_planned_turn_without_a_preview_opens_one_workspace_only(
 
     assert factory.reopened == 1
     assert [notice for notice in _notices(pool, thread_id) if "no free preview port" in notice] == _notices(pool, thread_id)[-1:]
-    assert thread_workspaces.pending_follow_ups(pool) == {}
+    assert workspace_follow_up_store.pending_follow_ups(pool) == {}
 
 
 @pytest.mark.parametrize(("after_merge", "opened"), [("Build the table.", 3), ("", 0)], ids=["plan", "report"])
@@ -641,7 +642,7 @@ def test_a_thread_that_cannot_be_moved_is_left_to_the_user(
 
     assert factory.actions().count("workspaces.open") == 1 + opened
     assert sum("could not be woken" in notice for notice in _notices(pool, thread_id)) == 1
-    assert thread_workspaces.pending_follow_ups(pool) == {}
+    assert workspace_follow_up_store.pending_follow_ups(pool) == {}
 
 
 def test_a_refused_message_that_notices_the_landing_calls_off_the_planned_turn(client, folders, fake_engine, factory, pool):
@@ -660,10 +661,10 @@ def test_a_refused_message_still_calls_off_the_planned_turn(client, folders, fak
     thread_id = _start(client, folders)
     _land_after_review(pool, factory, thread_id, "Build the table.")
     client.get(f"/api/threads/{thread_id}/workspace")
-    monkeypatch.setattr(thread_workspaces, "CONTINUATION_WAIT_SECONDS", 0)
+    monkeypatch.setattr(workspace_follow_up_store, "CONTINUATION_WAIT_SECONDS", 0)
 
     async def send_while_the_session_moves() -> None:
-        async with thread_workspaces.continuation_lock(pool, thread_id):
+        async with workspace_follow_up_store.continuation_lock(pool, thread_id):
             with pytest.raises(thread_workspaces.WorkspaceEnded):
                 await thread_sends.send(pool, thread_id, "stop here")
 
@@ -679,7 +680,7 @@ def test_a_message_during_the_merge_reads_the_main_checkout_and_leaves_the_merge
     thread_id = _start(client, folders)
     asyncio.run(thread_workspaces.start_review(pool, thread_id, "brief", "Build the table.", new_worktree=True))
     _advance(pool, rounds=2)
-    merge = thread_workspaces.pending_follow_ups(pool)
+    merge = workspace_follow_up_store.pending_follow_ups(pool)
     calls_before = len(factory.calls)
 
     assert _send(client, thread_id, "what merges?").status_code == 204
@@ -689,7 +690,7 @@ def test_a_message_during_the_merge_reads_the_main_checkout_and_leaves_the_merge
     assert _send(client, thread_id, "and why?").status_code == 204
 
     assert (factory.view["state"], merge[thread_id].step) == ("landing", "landing")
-    assert thread_workspaces.pending_follow_ups(pool) == merge
+    assert workspace_follow_up_store.pending_follow_ups(pool) == merge
     assert (place, context_files) == ((str(folders[0]), True), [])
     assert ["merge of this session's work still runs" in text for text in fake_engine.sent] == [True, True]
     assert thread_sends.MERGE_FOLLOWS not in fake_engine.sent[0]
@@ -889,7 +890,7 @@ def test_a_message_waits_while_the_session_moves_back(client, folders, fake_engi
             return place.workspace
 
     async def send_during_the_move() -> None:
-        lock = thread_workspaces.follow_up_lock(pool, f"{thread_id}{thread_workspaces._CONTINUATION_LOCK_SUFFIX}")
+        lock = workspace_follow_up_store.continuation_lock(pool, thread_id)
         async with lock as is_locked:
             assert is_locked
             sending = asyncio.create_task(workspace_of_the_turn())
@@ -986,10 +987,10 @@ def test_a_review_click_that_meets_the_parking_starts_no_turn(client, folders, f
 
 def test_a_message_is_refused_while_the_folder_stays_locked(client, folders, fake_engine, factory, pool, monkeypatch):
     thread_id = _start(client, folders)
-    monkeypatch.setattr(thread_workspaces, "CONTINUATION_WAIT_SECONDS", 0)
+    monkeypatch.setattr(workspace_follow_up_store, "CONTINUATION_WAIT_SECONDS", 0)
 
     async def send_during_the_parking() -> None:
-        async with thread_workspaces.folder_lock(pool, WORKSPACE_ID):
+        async with workspace_follow_up_store.folder_lock(pool, WORKSPACE_ID):
             with pytest.raises(thread_workspaces.WorkspaceEnded, match="Send again"):
                 await thread_sends.send(pool, thread_id, "go on")
 
@@ -1011,7 +1012,7 @@ def test_a_workspace_in_use_is_not_parked(client, folders, fake_engine, factory,
         process = subprocess.Popen(["sleep", "60"], cwd=folders[1])
 
     async def park() -> None:
-        lock = thread_workspaces.awaited_folder_lock(pool, WORKSPACE_ID) if use == "message" else nullcontext()
+        lock = workspace_follow_up_store.awaited_folder_lock(pool, WORKSPACE_ID) if use == "message" else nullcontext()
         async with lock:
             await workspace_follow_ups.park_unused(pool)
 

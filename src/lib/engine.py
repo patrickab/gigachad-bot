@@ -401,7 +401,7 @@ async def _request(
 ) -> httpx.Response:
     """One request to genai-host's engine routes, its failures as the client's exceptions."""
     try:
-        return await genai_host._send(method, path, json=json, params=params, timeout=timeout)
+        return await genai_host.send_request(method, path, json=json, params=params, timeout=timeout)
     except genai_host.GenaiHostUnreached as exc:
         raise EngineUnreached(str(exc)) from exc
     except genai_host.GenaiHostUnavailable as exc:

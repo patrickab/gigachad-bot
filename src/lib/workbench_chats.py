@@ -1,7 +1,7 @@
 """The agent chats of a workbench file: opening, resuming and listing them (contract workbench-chat).
 
 - `DocumentChats` serves one user; a chat is an agent thread of role `workbench-<kind>` (the role carries the kind's
-  prompt), linked to its file in `workbench/chats.json` (`lib.workbench.links`, G4)
+  prompt), linked to its file in `workbench/chats.json` (`lib.workbench_links`, G4)
 - A PDF chat gets the path of the PDF's extracted text (G3), a LaTeX chat the folder of the template sets
 - A new thread is started by `lib.user_threads`, so it has its owner and config record (its role, a chosen model as
   deviations) before it is linked or answered; a linked id the user does not own is treated like a thread the engine lost
@@ -33,8 +33,8 @@ from lib.thread_configs import Deviations, ThreadConfig, ThreadConfigs
 from lib.thread_imports import ThreadImports
 from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.workbench import UnsupportedPath, kind_directory, require_kind
-from lib.workbench.links import Link, SessionLinks
-from lib.workbench.prompts import ChatKind
+from lib.workbench_links import Link, SessionLinks
+from lib.workbench_prompts import ChatKind
 
 # The chat of each file key being opened in this process, so concurrent first opens share the thread the first one starts.
 _opening: KeyedLocks[str] = KeyedLocks()

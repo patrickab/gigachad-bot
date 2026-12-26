@@ -26,7 +26,7 @@ MINERU = "Mineru"
 SANDBOX = "sandbox"
 PDF_ANNOTATION = "pdf-annotation"
 WORKBENCH = "workbench"
-# Per-user Pi `document` sessions of each workbench file (`lib.workbench.links`).
+# Per-user Pi `document` sessions of each workbench file (`lib.workbench_links`).
 WORKBENCH_CHATS = f"{WORKBENCH}/chats.json"
 PROJECT_JSON = "project.json"
 # The project catalog (names, slugs, archived flags), at the chat namespace root.

@@ -1,7 +1,7 @@
 """Server-to-server client for genai-host, the Bun service that serves the completion gateway, the engine and the tool server.
 
-- The only module that knows genai-host (D6): its URL, its shared bearer token and its HTTP plumbing (`_send`, `_request`),
-  which `lib.engine` reuses for the engine's routes
+- The only module that knows genai-host (D6): its URL, its shared bearer token and its HTTP plumbing (`send_request`, `_request`)
+- Provides `send_request`: one authenticated request to any route, which `lib.engine` reuses for the engine's routes
 - Consumes the token file genai-host creates on start
 - Provides the gateway URL and tokens
 - Provides `put_secret_value`: a thread's secret answered by value goes to genai-host's tool server, which holds it in
@@ -203,7 +203,7 @@ def _body(response: httpx.Response) -> object:
         return response.text
 
 
-async def _send(
+async def send_request(
     method: str,
     path: str,
     *,
@@ -245,7 +245,7 @@ async def _request[Result](
     params: Mapping[str, str | int | list[str]] | None = None,
     timeout: float = TIMEOUT_SECONDS,
 ) -> Result:
-    response = await _send(method, path, json=json, params=params, timeout=timeout)
+    response = await send_request(method, path, json=json, params=params, timeout=timeout)
     try:
         return validate_answer(result, response.content, label=LABEL, path=path)
     except UpstreamContractError as exc:
@@ -254,13 +254,13 @@ async def _request[Result](
 
 async def put_secret_value(request_id: str, thread_id: str, value: str) -> None:
     """Hand genai-host the value answering the thread's secret request *request_id*."""
-    await _send("PUT", f"/tools/secret-values/{request_id}", json={"threadId": thread_id, "value": value})
+    await send_request("PUT", f"/tools/secret-values/{request_id}", json={"threadId": thread_id, "value": value})
 
 
 async def renew_login(provider: str, min_validity: timedelta) -> None:
     """Have Pi renew its login for *provider* unless it stays valid for *min_validity*."""
     body = {"provider": provider, "minValidityMs": int(min_validity.total_seconds() * 1000)}
-    await _send("POST", "/logins/renew", json=body)
+    await send_request("POST", "/logins/renew", json=body)
 
 
 _SIGN_IN_TIMEOUT_SECONDS = 40.0

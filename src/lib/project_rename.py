@@ -40,7 +40,7 @@ from lib.storage_namespace import (
     WORKBENCH_CHATS,
     project_json,
 )
-from lib.workbench.links import owe_new_paths
+from lib.workbench_links import owe_new_paths
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -157,7 +157,7 @@ def _parsed(key: str, content: bytes) -> Any:  # noqa: ANN401 - any stored JSON 
 def _rewrite_content(key: str, content: bytes, text: Callable[[str], str], value: Callable[[Any], Any]) -> bytes:
     """Rewrite JSON and text documents of app namespaces, leave anything else untouched.
 
-    - Sessions of a workbench file whose path changed owe it the new one (`lib.workbench.links.owe_new_paths`)
+    - Sessions of a workbench file whose path changed owe it the new one (`lib.workbench_links.owe_new_paths`)
     """
     if not rewritable(key):
         return content

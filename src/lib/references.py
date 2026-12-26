@@ -14,7 +14,7 @@ Holders of references, read from `documents.meta` so no body is scanned per dele
 Derived data, deleted once unused: library PDFs `PDFs/<name>`, PDF annotation canvases `pdf-annotation/<sha256>.canvas`
 (their mutation log and share rows follow by foreign key) and project documents `project/<slug>/document/...`. MinerU
 output is never deleted. A workbench document folder `<WORKBENCH>/<kind>/<slug>/<folder>` is app-created, so releasing a
-path inside it deletes the whole folder and its chat links (`lib.workbench.links`) once no project references anything
+path inside it deletes the whole folder and its chat links (`lib.workbench_links`) once no project references anything
 inside it. An annotation canvas stays while any stored or referenced host PDF has its hash, or a host file
 recorded in its meta `hosts` (opened with it from the file tree) still does. Host files are only hashed, never written.
 
@@ -62,7 +62,7 @@ from lib.storage_namespace import (
     upload_id,
 )
 from lib.workbench import KINDS
-from lib.workbench.links import SessionLinks
+from lib.workbench_links import SessionLinks
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable

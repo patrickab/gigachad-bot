@@ -54,7 +54,6 @@ from lib.thread_secrets import (
 from lib.thread_tool_status import NoticeLevel, ToolNotice
 from lib.thread_ui_parts import UiPart
 from lib.thread_workspaces import (
-    FollowUpPending,
     NoHeldMerge,
     NoMergePending,
     NoThreadWorkspace,
@@ -63,6 +62,7 @@ from lib.thread_workspaces import (
     WorkspaceBusy,
     WorkspaceEnded,
 )
+from lib.workspace_follow_up_store import FollowUpPending
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
 UNAUTHORIZED = "genai-host's bearer token is required"

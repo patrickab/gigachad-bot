@@ -11,7 +11,7 @@
 - Lists and search leave out import originals their import shows (`lib.thread_imports`)
 - Knows nothing of HTTP and announces nothing: callers check ownership, map the errors and announce. Errors are those of the
   engine, of `lib.factory_cli` and `thread_workspaces.SessionsAtWork` and `WorkspaceEnded`
-- Used by `backend.routes.threads`, `backend.routes.pi` and `lib.workbench.chats`
+- Used by `backend.routes.threads`, `backend.routes.pi` and `lib.workbench_chats`
 """
 
 from __future__ import annotations

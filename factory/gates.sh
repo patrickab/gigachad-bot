@@ -72,11 +72,13 @@
 #   (`set_reached_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
 #   change reaches: `types` the TypeScript projects and packages it touches (none for Python alone) and the packages that
 #   depend on those (`with_dependent_packages`), `lint` eslint on the changed
-#   frontend files (all of them when eslint's config or the packages changed), both ty and the import rules for a Python file of src/ (see below), vitest the
-#   tests the changed files import (`vitest --changed`, all when a package or config file changed)
+#   frontend files (all of them when eslint's config or the packages changed), `types` also ty and the import rules for a
+#   Python file of src/ (see below), vitest the tests the changed files import (`vitest --changed`, all when a package or
+#   config file changed)
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
-#   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types, Python's as
-#     --changed does. A change of ty's baseline alone runs only ty
+#   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types, Python's types and
+#     import rules as --changed does: two branches can each keep the rules and break them together. A change
+#     of ty's baseline alone runs only ty
 #   - Keeps desktop for a change that reaches it: no test stands in for the build
 #   - A path the graph cannot judge (`is_judged_by_imports`) runs the steps --changed maps it to in full, tests a graph
 #     misses because they load code by path or package name are searched for (`unseen_users`)
@@ -114,9 +116,10 @@
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
 # - Python of src/lib and src/backend, configured in pyproject.toml: `types` checks it with ty against the known errors in
-#   ty-baseline.json, `lint` checks the import rules with import-linter (`backend` imports `lib`, never the reverse; no
-#   cycles). Both check all of it, and with --changed only when the change holds a Python file of src/, a path no rule knows
-#   (pyproject.toml is one) or, for ty alone, the baseline
+#   ty-baseline.json, and its import rules with import-linter (`backend` imports `lib`, never the reverse; no cycles;
+#   factory/import_packages.py defines the rule type for a list of packages). Both check all of it, and with
+#   --changed or --affected only when the change holds a Python file of src/, a path no rule knows (pyproject.toml is one)
+#   or, for ty alone, the baseline
 # - desktop builds the app as .docs/desktop.md does: the static export (`npm run build`), then
 #   `cargo tauri build --bundles deb` with the toolchain of src/desktop/mise.toml. Only
 #   src/desktop/, src/frontend/next.config.mjs and src/frontend/lib/platform/ reach it. Cargo's target directory is
@@ -860,10 +863,6 @@ step_lint() {
     # packages/ are TypeScript packages; their Python files are parser fixtures, some invalid on purpose.
     done < <({ git diff --name-only "$base" -- '*.py' ':!packages/**'; git ls-files --others --exclude-standard -- '*.py' ':!packages/**'; } | sort -u)
     local status=0
-    # First, so that many findings of the others push no broken rule out of the summary.
-    if [[ $checks_python_imports -eq 1 ]]; then
-        check_python_imports || status=1
-    fi
     if [[ ${#files[@]} -gt 0 ]]; then
         run "$python" -m ruff check "${files[@]}" || status=1
     fi
@@ -874,6 +873,7 @@ step_lint() {
 }
 
 # The import rules of pyproject.toml. Through the interpreter: a worktree's .venv has the package but not its script.
+# import-linter puts the working directory first on Python's path: it finds this checkout's factory/import_packages.py there.
 check_python_imports() {
     local lint_imports='from importlinter.cli import lint_imports_command; lint_imports_command()'
     # At the default 80 columns a long import breaks over two lines, which `summary` could not read.
@@ -882,10 +882,14 @@ check_python_imports() {
 
 step_types() {
     local status=0 project dir typed_packages=() checked=()
-    # First, so that many TypeScript errors push no Python error out of the summary.
+    # First, so that many TypeScript errors push no Python error out of the summary, and ty before the import rules: only its
+    # errors have a limit there (MAX_PYTHON_TYPE_ERRORS).
     if [[ $checks_python_types -eq 1 ]]; then
         run "$python" -m ty check --python "$python" --output-format concise src/lib src/backend || status=1
         checked+=(src/lib src/backend)
+    fi
+    if [[ $checks_python_imports -eq 1 ]]; then
+        check_python_imports || status=1
     fi
     for project in "${type_projects[@]}"; do
         case "$project" in
@@ -1527,8 +1531,8 @@ step_scope() {
     is_narrowed "$1" && printf 'affected tests only\n'
     [[ -z $test_timeout_seconds ]] || printf 'limit per test: %s s\n' "$test_timeout_seconds"
     case "$1" in
-        lint) printf '%s\n' "${eslint_files[@]}" "$(lint_base)" "python imports: $checks_python_imports" ;;
-        types) printf '%s\n' "${type_projects[@]}" "${type_package_dirs[@]}" "python types: $checks_python_types" ;;
+        lint) printf '%s\n' "${eslint_files[@]}" "$(lint_base)" ;;
+        types) printf '%s\n' "${type_projects[@]}" "${type_package_dirs[@]}" "python types: $checks_python_types" "python imports: $checks_python_imports" ;;
         python) printf '%s\n' "${python_tests[@]}" ;;
         frontend) printf '%s\n' "${frontend_files[@]}"; [[ $frontend_all -eq 1 ]] || printf 'since %s\n' "$base" ;;
         genai-host) printf '%s\n' "${genai_host_files[@]}" ;;
@@ -1655,9 +1659,11 @@ summary() {
     case "$1" in
         python) pattern='^flaky: |^(FAILED|ERROR) |^[0-9]+ (failed|passed|error)' ;;
         frontend) pattern='^no such case: |^-- running the failed|^flaky: |^ FAIL |AssertionError|^(Type|Reference|Syntax)?Error:|^Expected|^Received|Tests +[0-9]' ;;
-        types) pattern='^[^ ]+:[0-9]+:[0-9]+: error\[|^ty failed|error TS[0-9]+|^-- failed: ' ;;
-        # The import rules: a broken rule, and its imports, which end in their lines or their number.
-        lint) pattern=' BROKEN$|\((l\.[^)]*|[0-9]+ imports?)\)$|^Syntax error in |^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
+        types) pattern='^[^ ]+:[0-9]+:[0-9]+: error\[|^ty failed|error TS[0-9]+|^-- failed: '
+            # The import rules: a broken rule, its imports, which end in their lines or their number, the problems
+            # factory/import_packages.py finds, and a list of packages it cannot read.
+            pattern+='| BROKEN$|\((l\.[^)]*|[0-9]+ imports?)\)$|^Syntax error in |^- |is not configured correctly:$|^ +packages: ' ;;
+        lint) pattern='^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
         genai-host|packages) pattern='^no such case: |^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
         openapi) pattern='^Traceback|Error|^error:|not up-to-date|openapi\.ts is not|factory-answers/.* is stale' ;;
         c4) pattern='^test at |^ *✖ |^ +[A-Za-z]*Error|^ℹ fail ' ;;

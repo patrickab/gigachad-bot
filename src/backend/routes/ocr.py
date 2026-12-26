@@ -1,3 +1,9 @@
+"""HTTP route that streams the text and LaTeX a vision model reads out of an image.
+
+- The request's model wins, else the user's default vision model (`lib.model_provider_store`)
+- The system prompt lives in `lib.non_user_prompts`; PDF text extraction does not go through here
+"""
+
 import asyncio
 
 from fastapi import APIRouter, Depends
@@ -7,7 +13,7 @@ from sse_starlette.sse import EventSourceResponse
 from backend.http_plumbing import decode_image, stream_completion
 from lib import completions
 from lib.model_provider_store import ModelProviderStore
-from lib.prompts.non_user_prompts import SYS_OCR_TEXT_EXTRACTION
+from lib.non_user_prompts import SYS_OCR_TEXT_EXTRACTION
 
 from .deps import get_model_provider_store
 

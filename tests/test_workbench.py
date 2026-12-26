@@ -22,7 +22,7 @@ from lib.data_store import StorageConflictError
 from lib.disk_files import DiskFiles
 from lib.project_store import ProjectStore
 from lib.storage_namespace import WORKBENCH_CHATS
-from lib.workbench.links import Link, SessionLinks
+from lib.workbench_links import Link, SessionLinks
 from tests.fakes import MemoryAssetStore, MemoryDataStore, MirroringAssets, StoredAsset
 from tests.support.file_roots import mounted_roots
 from tests.support.latex_templates import PRESENTATION_SOURCE, template_sets_fixture  # noqa: F401

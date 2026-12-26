@@ -200,7 +200,7 @@ const REPORTED_SAMPLES: ReportedSample[] = [
   sample("security", "medium", "Error messages of the file routes include absolute paths", "Someone with a share link learns the user name and folder layout of the machine from a missing file.", [at("src/backend/routes/pi.py", 95)]),
   sample("friction", "medium", "The redeploy log does not say which services it restarted", "After a deploy one has to compare start times of the units to know whether the backend runs the new code.", [ran("./redeploy.sh", "Deployed 4a1c9e2. Done.")]),
   sample("performance", "medium", "PDF pages outside the view are drawn again on every zoom step", "Zooming a long document stutters for about a second per step.", [at("src/frontend/components/content/pdf/PdfPages.tsx", 30)]),
-  sample("data-loss", "medium", "A renamed workbench document loses the list of its chats", "The chats still exist but are no longer offered beside the file.", [at("src/lib/workbench/__init__.py", 8)]),
+  sample("data-loss", "medium", "A renamed workbench document loses the list of its chats", "The chats still exist but are no longer offered beside the file.", [at("src/lib/workbench.py", 8)]),
   {
     ...sample("performance", "high", "Every backend start scans all preview folders one after the other", "A machine with many old previews answers its first request late.", [at("src/lib/preview_runtime.py", 505)]),
     outcome: { resolution: "fixed", reason: "The scan now runs after the server is up" },

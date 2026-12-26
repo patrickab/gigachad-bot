@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING
 
 import psycopg
 
-from lib import engine, thread_shell, thread_workspaces
+from lib import engine, thread_shell, thread_workspaces, workspace_follow_up_store
 from lib.thread_ui_parts import ThreadUiParts
 
 if TYPE_CHECKING:
@@ -41,7 +41,8 @@ if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
 
     from lib.thread_ui_parts import UiPart
-    from lib.thread_workspaces import TurnPlace, WorktreeRequest
+    from lib.thread_workspaces import TurnPlace
+    from lib.workspace_follow_up_store import WorktreeRequest
 
 
 log = logging.getLogger(__name__)
@@ -120,7 +121,7 @@ async def _take_back_in_place(pool: ConnectionPool, thread_id: str, message_id: 
                 log.exception("`!` output %s of thread %s stays told, though its message was taken back", sent_call_ids, thread_id)
     finally:
         try:
-            await thread_workspaces.resume_merge(pool, thread_id, turn)
+            await workspace_follow_up_store.resume_merge(pool, thread_id, turn)
         except psycopg.Error:
             if message is None:
                 raise
@@ -189,7 +190,7 @@ async def _send_from(
     if worktree is not None and folder_note is not None:
         await thread_workspaces.mark_continuation_told(pool, thread_id, worktree.workspace)
     if place is not None and place.request is not None:
-        await thread_workspaces.drop_worktree_request(pool, thread_id)
+        await workspace_follow_up_store.drop_worktree_request(pool, thread_id)
     return turn
 
 
@@ -211,7 +212,7 @@ async def _send_before_merge(
             message = f"{message}\n\n{MERGE_FOLLOWS}"
         turn = await engine.send(thread_id, message, images, mode)
     finally:
-        await thread_workspaces.resume_merge(pool, thread_id, turn)
+        await workspace_follow_up_store.resume_merge(pool, thread_id, turn)
     return turn
 
 

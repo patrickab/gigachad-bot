@@ -817,14 +817,6 @@
         "lineCount": 1
       }
     ],
-    "src/lib/thread_workspaces.py": [
-      {
-        "rule": "not-iterable",
-        "startColumn": 25,
-        "endColumn": 94,
-        "lineCount": 1
-      }
-    ],
     "src/lib/usage_report.py": [
       {
         "rule": "not-subscriptable",

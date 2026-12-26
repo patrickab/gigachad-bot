@@ -150,6 +150,7 @@ root_packages = ["lib", "backend"]
 include_external_packages = true
 # Three cycles exist only through `TYPE_CHECKING` imports, which are harmless at run time.
 exclude_type_checking_imports = true
+contract_types = ["packages: factory.import_packages.PackagesContract"]
 
 [[tool.importlinter.contracts]]
 name = "backend may import lib, never the reverse"
@@ -160,3 +161,111 @@ layers = ["backend", "lib"]
 name = "no import cycles"
 type = "acyclic_siblings"
 ancestors = ["lib", "backend"]
+
+# The one list of the packages of src/lib: each module's package and the imports between packages.
+[[tool.importlinter.contracts]]
+name = "packages of src/lib"
+type = "packages"
+
+# Small helpers without knowledge of the app.
+[tool.importlinter.contracts.packages.foundation]
+interface = [
+  "lib.addresses", "lib.async_utils", "lib.atomic_write", "lib.background", "lib.clock", "lib.file_lock", "lib.git",
+  "lib.git_worktree", "lib.json_io", "lib.llm_json", "lib.machine_settings", "lib.mime", "lib.naming", "lib.process_owner",
+  "lib.text_merge", "lib.ttl_cache", "lib.upstream",
+]
+may_import = []
+uses_config = true
+
+# The user's data in PostgreSQL and its assets.
+[tool.importlinter.contracts.packages.storage]
+interface = [
+  "lib.asset_store", "lib.changes", "lib.data_store", "lib.database_copy", "lib.db_schema", "lib.identity_store",
+  "lib.json_docs", "lib.postgres_data_store", "lib.postgres_pool", "lib.storage_namespace", "lib.user_settings",
+]
+may_import = ["foundation"]
+uses_config = true
+
+# Files and folders on the host's disk, LaTeX projects included; imports storage only for UserScope, which writes the change log.
+[tool.importlinter.contracts.packages.host_files]
+interface = [
+  "lib.disk_files", "lib.file_roots", "lib.file_roots_repository", "lib.file_search", "lib.file_walk", "lib.file_watch",
+  "lib.git_diff", "lib.host_access", "lib.latex", "lib.latex_references", "lib.latex_templates", "lib.os_theme",
+  "lib.project_folder", "lib.synctex", "lib.tex_source",
+]
+internal = ["lib.wiki_links"]
+may_import = ["foundation", "storage"]
+uses_config = true
+
+# What users create in the app: projects, chats, documents, canvases, diagrams, attachments, share links.
+[tool.importlinter.contracts.packages.content]
+interface = [
+  "lib.architecture_service", "lib.architecture_workspace", "lib.attachment_materialize", "lib.attachments", "lib.c4_service",
+  "lib.canvas_store", "lib.chat_store", "lib.document_library", "lib.document_service", "lib.extract_queue", "lib.mineru",
+  "lib.project_rename", "lib.project_store", "lib.references", "lib.sandbox_store", "lib.share_links", "lib.workbench",
+  "lib.workbench_links",
+]
+may_import = ["foundation", "storage", "host_files"]
+uses_config = true
+
+# Model calls through genai-host, the model catalogue, prompts and usage.
+[tool.importlinter.contracts.packages.model_access]
+interface = [
+  "lib.completions", "lib.genai_host", "lib.model_provider_store", "lib.ollama_models", "lib.pi_models",
+  "lib.pi_session_files", "lib.prompt_store", "lib.provider_usage", "lib.reasoning_levels", "lib.usage_report",
+]
+internal = ["lib.pi_models_json"]
+may_import = ["foundation", "storage"]
+uses_config = true
+
+# The plain chat's tools and their sandbox.
+[tool.importlinter.contracts.packages.assistant]
+interface = [
+  "lib.agent_sandbox_adapter", "lib.chat_cleanup", "lib.image_paths", "lib.non_user_prompts", "lib.sandbox_service",
+  "lib.tool_context", "lib.tools",
+]
+internal = ["lib.research", "lib.sandbox_plot", "lib.toolcalling", "lib.web_search"]
+may_import = ["foundation", "storage", "content", "model_access"]
+uses_config = true
+
+# The user's machines and what is kept the same on all of them.
+[tool.importlinter.contracts.packages.machine_sync]
+interface = ["lib.claude_accounts", "lib.login_sync", "lib.machines", "lib.settings_sync", "lib.usage_sync"]
+may_import = ["foundation", "storage", "model_access"]
+uses_config = true
+
+# Client of the agent factory.
+[tool.importlinter.contracts.packages.factory_client]
+interface = [
+  "lib.factory_changes", "lib.factory_cli", "lib.factory_images", "lib.factory_revert", "lib.factory_supervisors",
+  "lib.factory_task_code", "lib.factory_workspaces", "lib.plan_starts",
+]
+may_import = ["foundation"]
+uses_config = true
+
+# Running copies of the app.
+[tool.importlinter.contracts.packages.previews]
+interface = [
+  "lib.app_slots", "lib.factory_preview", "lib.preview_cleanup", "lib.preview_plans", "lib.preview_runtime",
+  "lib.workspace_preview",
+]
+may_import = ["foundation", "storage", "factory_client"]
+uses_config = true
+
+# Agent threads, their workspaces and the chats beside a document.
+[tool.importlinter.contracts.packages.threads]
+interface = [
+  "lib.decision_asks", "lib.engine", "lib.factory_sessions", "lib.own_threads", "lib.pi_pastes", "lib.repository_index",
+  "lib.secret_allow_list", "lib.thread_configs", "lib.thread_imports", "lib.thread_owners", "lib.thread_secrets",
+  "lib.thread_sends", "lib.thread_shell", "lib.thread_tool_status", "lib.thread_ui_parts", "lib.thread_workspaces",
+  "lib.user_threads", "lib.workspace_follow_up_store", "lib.workspace_follow_ups", "lib.workbench_chats",
+]
+internal = ["lib.workbench_prompts"]
+may_import = ["foundation", "storage", "host_files", "content", "model_access", "factory_client", "previews"]
+uses_config = true
+
+# Programs run for the browser: terminal, Neovim, Jupyter, project plugins.
+[tool.importlinter.contracts.packages.host_programs]
+interface = ["lib.jupyter", "lib.jupyter_service", "lib.neovim_session", "lib.plugin_service", "lib.plugins", "lib.pty_process"]
+internal = ["lib.neovim_rpc", "lib.plugin_runner"]
+may_import = ["foundation", "host_files"]

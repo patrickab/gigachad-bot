@@ -41,7 +41,8 @@ from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff,
 from lib.git import GitError
 from lib.own_threads import is_foreign_thread
 from lib.preview_runtime import PreviewError
-from lib.thread_workspaces import FollowUpPending, NoThreadWorkspace, ThreadWorkspace, WorkspaceBusy, WorkspaceEnded
+from lib.thread_workspaces import NoThreadWorkspace, ThreadWorkspace, WorkspaceBusy, WorkspaceEnded
+from lib.workspace_follow_up_store import FollowUpPending
 from lib.workspace_preview import WorkspacePreview
 
 NO_WORKSPACE = "The thread works in no workspace"

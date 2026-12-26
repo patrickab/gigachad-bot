@@ -299,6 +299,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 - Role `coding` asks for its own worktree. In a repository registered with the factory, each thread works in its own factory workspace, forks and side questions in their opener's.
 - A new thread starts from the branch picked in the composer, by default the one the checkout is on (`workspaces.targets`), and merges back into it. Only a landing on the repository's default branch is pushed and deployed; one on any other branch stays local.
 - A worktree's session belongs to its repository: its file lies in the repository's session folder, so `pi -r` there lists it, while the header's `cwd` names the folder it runs in: its worktree, or the main checkout while it reads ("Reading sessions" below). `moveSession` changes it.
+- What the backend still has to do for a workspace (pending review or merge, worktree request, review rounds) is stored only by `lib/workspace_follow_up_store.py`, which also has the locks and decides nothing.
 - `lib/thread_workspaces.py` is the only writer of that link and reaches the factory only through `lib/factory_workspaces.py`, the typed client of its `workspaces.*` actions, which knows no threads. Only the opening thread releases the workspace.
 - Landing, review and sync with the target branch are the factory's. A conflict is told once: by the factory's Pi extension within a running turn, else by the backend.
 - A worktree follows its target branch: the factory merges new commits whose gates passed, into a resting workspace from outside, into a running one between two steps of its turn.
@@ -420,7 +421,7 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 
 - Agents edit files on disk, so a stored Markdown or LaTeX document moves to disk on its first open and stays there. Stored PDFs and canvases stay stored. Notes are never moved and never open in the workbench.
 - Prompts are `templates/workbench/<kind>.md`, carried by the role. The backend never renders them.
-- Chats are linked to a file, a LaTeX project folder or a canvas in `workbench/chats.json`, owned by `lib/workbench/links.py`; renames rewrite it in SQL (`lib/project_rename.py`). After a move the next message tells the agent the new path.
+- Chats are linked to a file, a LaTeX project folder or a canvas in `workbench/chats.json`, owned by `lib/workbench_links.py`; renames rewrite it in SQL (`lib/project_rename.py`). After a move the next message tells the agent the new path.
 - A document attached to a chat that began elsewhere keeps that chat's role and folder; its next message names the document's path once (`moved` in the link), also when typed in the chat's own tab (`owedLeads`).
 - A rename keeps the workbench and its Neovim session mounted, so unsaved text survives.
 - The document can leave the tab for a window, the side panel or the sidebar while the chat fills the tab. The tab goes on rendering it, so Neovim and a build are not restarted (`components/ui/snap-view/README.md`). Notebooks stay in their tab.

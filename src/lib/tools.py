@@ -8,7 +8,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from lib import completions
-from lib.prompts.non_user_prompts import SYS_DIAGRAM_MERMAID, SYS_OCR_TEXT_EXTRACTION, SYS_STUDY_MINDMAP
+from lib.non_user_prompts import SYS_DIAGRAM_MERMAID, SYS_OCR_TEXT_EXTRACTION, SYS_STUDY_MINDMAP
 from lib.research import run_deep_research
 from lib.sandbox_plot import create_sandbox_plot
 from lib.sandbox_service import PROMPT_MAX_LEN, WORKSPACE_AGENT_SCOPE

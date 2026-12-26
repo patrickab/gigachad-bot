@@ -1,7 +1,7 @@
 """Workbench files on disk (`lib.workbench`) and the chat sessions of each, for logins with host access.
 
 - Files: open a stored or mounted one, create one, turn a LaTeX file into a project folder, store a pasted image
-- `/chat*`: the agent threads of a file, all rules in `lib.workbench.chats`; its refusals become 400, 403 and 404 here
+- `/chat*`: the agent threads of a file, all rules in `lib.workbench_chats`; its refusals become 400, 403 and 404 here
   (`_CHAT_REFUSALS`)
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down)
 """
@@ -41,7 +41,7 @@ from lib.storage_namespace import NOTE, PDFS, library_pdf
 from lib.thread_imports import ThreadImports
 from lib.thread_owners import ThreadOwners
 from lib.workbench import Kind, UnsupportedPath, document_folder, new_folder, require_kind, suffix_of
-from lib.workbench.chats import (
+from lib.workbench_chats import (
     ChatFileNotFound,
     ChatList,
     ChatThreadNotFound,
