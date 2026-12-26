@@ -306,6 +306,7 @@ Deeper behavior from here on.
     stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, for agents' session transcripts alone once
     per 10 s, and once per started watch for what changed before it stood. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice; the board, the task view and the Pi tab's
     factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling.
+    A read that no other view shares follows only the notices of its topics, through `hooks/useFactoryNotices.ts`.
     Views read `tasks.list`, `waves.list`, `brainstorm.get` and `release.status` through `hooks/useFactoryRead.ts` only: one
     shared read per action and params, none while no view of it is visible. What each view reads and how long it rests after
     a notice (10 s, the release status 30 s) is declared in `lib/client/state/factoryViews.ts`.
