@@ -32,7 +32,7 @@ export function useWatchedThreadWorkspace(threadId: string): void {
 }
 
 /** The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. */
-function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): WorkspaceJob | null {
+export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): WorkspaceJob | null {
   if (state === "reviewing") return "Reviewing"
   if (state === "landing") return "Merging"
   return followUp?.kind === "merge" ? "Merge scheduled" : null

@@ -31,6 +31,7 @@ Agents work through the commands `memory-store` and `repo-map` or through tools 
 | [`ts/`](memory-store/ts.md)                      | Stores agents' memory as plain files; repository map, user memory, changelog and exploration findings build on it. |
 | [`.gitignore`](memory-store/.gitignore.md)       | Keeps run output and installed dependencies of the memory-store package out of git. |
 | [`README.md`](memory-store/README.md.md)         | Guide to memory-store, the file-based memory for agents: terms, command line, library and the plugins built on it. |
+| [`bunfig.toml`](memory-store/bunfig.toml.md)     | A temp folder of the run's own, removed with it. |
 | [`package.json`](memory-store/package.json.md)   | Package manifest of memory-store: its two commands, seven library entries, scripts and dependencies. |
 | [`tsconfig.json`](memory-store/tsconfig.json.md) | Type-check settings for memory-store and the web page of its explorer app. |
 

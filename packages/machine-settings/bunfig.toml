@@ -1,0 +1,3 @@
+# A temp folder of the run's own, removed with it.
+[test]
+preload = ["../../scripts/test-run-folder.ts"]

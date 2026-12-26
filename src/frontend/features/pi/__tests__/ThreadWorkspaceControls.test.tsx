@@ -146,6 +146,20 @@ describe("ThreadWorkspaceControls", () => {
     expect(details.textContent?.includes("Uncommitted changes in the worktree")).toBe(workspace.has_uncommitted_changes)
   })
 
+  it.each<{ name: string; workspace: Partial<ThreadWorkspace>; look: string[] }>([
+    { name: "reviewing", workspace: { state: "reviewing" }, look: ["text-warning", "animate-pulse"] },
+    { name: "merging", workspace: { state: "landing" }, look: ["text-warning", "animate-pulse"] },
+    { name: "merging with uncommitted changes", workspace: { state: "landing", has_uncommitted_changes: true }, look: ["text-warning", "animate-pulse"] },
+    { name: "merge scheduled", workspace: { follow_up: { kind: "merge", attempt: 0, waits_for: [] } }, look: ["text-warning", "animate-pulse"] },
+    { name: "uncommitted only", workspace: { has_uncommitted_changes: true }, look: ["text-warning"] },
+    { name: "conflict", workspace: { state: "conflict", has_uncommitted_changes: true }, look: ["text-danger"] },
+    { name: "merged, its full run going", workspace: { ...LANDED, full_run: { state: "running", failing: null, fix_task: null } }, look: [] },
+  ])("pulses yellow only while a review or merge runs or is due: $name", async ({ workspace, look }) => {
+    await renderControls({ ...OPEN, ...workspace })
+    const icon = screen.getByRole("button", { name: /^Workspace / }).querySelector("svg")!
+    expect(["text-warning", "text-danger", "animate-pulse"].filter((name) => icon.classList.contains(name))).toEqual(look)
+  })
+
   it.each<{ name: string; workspace: ThreadWorkspace; readingNote: string }>([
     { name: "open", workspace: OPEN, readingNote: "the next message takes the agent back into the worktree" },
     { name: "landing", workspace: { ...OPEN, state: "landing" }, readingNote: "does not delay the merge" },
