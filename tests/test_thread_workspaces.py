@@ -1517,8 +1517,11 @@ def test_the_diff_answers_the_workspace_code_against_its_branch_point(client, fo
 
 
 @pytest.fixture
-def write_record(folders, factory, scratch_pi_agent_dir) -> "Callable[[], None]":
-    """Puts the workspace on a real repository and in a record file, replaced on each call as the factory does."""
+def write_record(folders, factory, scratch_pi_agent_dir) -> "Callable[..., None]":
+    """Puts the workspace on a real repository and in a record file, replaced on each call as the factory does.
+
+    A call writes what the factory answers now; with `added`, the record on disk with only those fields on top.
+    """
     repo, _ = folders
     git(repo, "init", "-q", "-b", "master")
     git(repo, "commit", "-q", "--allow-empty", "-m", "base")
@@ -1526,9 +1529,10 @@ def write_record(folders, factory, scratch_pi_agent_dir) -> "Callable[[], None]"
     record_file = scratch_pi_agent_dir / "factory" / "workspaces" / f"{WORKSPACE_ID}.json"
     record_file.parent.mkdir(parents=True)
 
-    def write() -> None:
+    def write(**added: object) -> None:
+        record = json.loads(record_file.read_text()) | added if added else factory.view
         written = record_file.with_suffix(".tmp")
-        written.write_text(json.dumps(factory.view))
+        written.write_text(json.dumps(record))
         written.replace(record_file)
 
     write()
@@ -1566,6 +1570,7 @@ def test_an_open_workspace_is_asked_for_again_only_after_a_change(client, folder
     ("change", "calls"),
     [
         ("none", []),
+        ("announced", []),  # the record rewritten by the agent process, which starts right behind the thread
         ("record", ["workspaces.get"]),
         ("target", ["workspaces.get"]),
         ("earlier work", ["workspaces.get"]),  # on the branch before the open, as in one gone on with
@@ -1579,7 +1584,9 @@ def test_the_first_message_after_an_open_asks_the_factory_only_after_a_change(
         _commit_on(folders[0], "ws/work")
     thread_id = _start(client, folders)
     factory.calls.clear()
-    if change == "record":
+    if change == "announced":
+        write_record(announcesTurns=True)
+    elif change == "record":
         factory.view["title"] = "changed"
         write_record()
     elif change == "target":
