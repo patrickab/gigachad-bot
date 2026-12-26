@@ -67,6 +67,12 @@ A merged wave's notice is one line without a turn; a plan wave's milestone-endin
 
 `plans.report`'s card has a row `map` when the plan's map-use log has lines: the overviews delivered and how many were current, the directories cited in decisions, the confirms, replacements and refused writes, and per wave its orchestrator's reads before its first task. A scout's card lists in `written` the directories whose overview it wrote, until its report arrives.
 
+A plan message is a notice to the session that supervises the addressed plan ([Plan messages](README.md#plan-messages)):
+
+- It starts a turn, but needs no answer as `tasks.wait` judges it: the factory tracks no question
+- It shows the sender; the text whole, or a long one's start and `messages.list` for the rest; how to answer (`messages.send`), or that no answer is possible; and that an agreement counts only once it is in the graph, a specification or a contract
+- One notice per message, never folded with others; its card is of an existing kind
+
 The architect's notice goes to the session that caused its turn: a turn that ended `done` is quiet, one row per specification with the contracts it provides and consumes; a turn that `failed` or was `interrupted` is an attention notice with the error and a `next` row naming a write of the plan record or a specification to retry.
 
 ## The card

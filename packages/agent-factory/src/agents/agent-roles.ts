@@ -87,7 +87,12 @@ const ORCHESTRATOR_TOOLS = {
 } satisfies RoleTools;
 // The diff is in its prompt: it only reads, and has no shell
 const COMMITTER_TOOLS = { actions: [], factoryTools: [], otherTools: ["read", "grep", "find", "ls"] } satisfies RoleTools;
-const ARCHITECT_TOOLS = { actions: [], factoryTools: ["map_read", "contract_write", "report_finding", "architect_done"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
+// It only sends: nobody can answer an architect, so it has nothing to list
+const ARCHITECT_TOOLS = {
+  actions: ["messages.send"] as const,
+  factoryTools: ["factory", "map_read", "contract_write", "report_finding", "architect_done"],
+  otherTools: READING_AND_BASH_TOOLS,
+} satisfies RoleTools;
 const REVIEWER_TOOLS = {
   actions: ["waves.table", "insights"] as const,
   factoryTools: ["factory", "read_diff", "app", "browser", "scout", "report_finding", "notify_supervisor", "submit_verdict"],
@@ -271,6 +276,8 @@ export const SUPERVISOR_TOOLS = {
     "workspaces.changelog",
     "workspaces.rename",
     "workspaces.release",
+    "messages.send",
+    "messages.list",
   ] as const,
   factoryTools: ["factory", "scout", "brainstorm"],
   otherTools: "every-loaded",

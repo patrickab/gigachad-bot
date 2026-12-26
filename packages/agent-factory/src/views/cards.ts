@@ -655,18 +655,25 @@ export function cardLine(built: FactoryCard): string {
 }
 
 /**
+ * What the agent's text keeps unscrubbed: besides the files of log and report rows, `paths` (`scrub`'s `keepPaths`) or
+ * `everything`, for a view that holds another sender's words and scrubs the rest itself.
+ */
+export type Keeps = "files" | "paths" | "everything";
+
+/**
  * The card `build` makes (the first of several: the others are its subjects, `tasks.wait`'s) and the agent's text of
- * them, scrubbed (`keepPaths`: see `scrub`); the file of a log or report row always stays whole. A build that throws is a quiet card titled `fallback`, and that its text.
+ * them, scrubbed but for what `keeps` names. A build that throws is a quiet card titled `fallback`, and that its text.
  * The text leaves out the card's text and rows that are one of `sent` (the request or message the agent sent): the card
  * shows it to people, the agent holds it already.
  */
-export function present(build: () => FactoryCard | FactoryCard[], fallback: string, keepPaths = false, sent: unknown[] = []): { card: FactoryCard; text: string } {
+export function present(build: () => FactoryCard | FactoryCard[], fallback: string, keeps: Keeps = "files", sent: unknown[] = []): { card: FactoryCard; text: string } {
   try {
     const [first, ...more] = [build()].flat();
     const receipt = { ...first, text: sent.includes(first.text) ? undefined : first.text, rows: first.rows?.filter((row) => !sent.includes(row.text)) };
     const nested = more.map((subject) => cardText(subject).replace(/^/gm, "  "));
     const text = [cardText(receipt), ...nested].join("\n");
-    return { card: first, text: keepPaths ? scrub(text, true) : scrubAround(text, [first, ...more].flatMap(filesOf)) };
+    if (keeps === "everything") return { card: first, text };
+    return { card: first, text: keeps === "paths" ? scrub(text, true) : scrubAround(text, [first, ...more].flatMap(filesOf)) };
   } catch {
     return { card: card("action", "quiet", fallback), text: fallback };
   }

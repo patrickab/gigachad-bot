@@ -150,7 +150,7 @@ a model or the network.
   | `src/workspace/` | The workspaces of outside agents: their records, when they sync and what their agents are told, land and review steps, the full run after a landing and its fix task, and the runners of the land, review and sync jobs |
   | `src/stats/` | What a run records for the retro: the plan report, cold resumes, tool failures |
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |
-  | `src/notify/` | Notices, their exactly-once delivery record, decisions |
+  | `src/notify/` | Notices, their exactly-once delivery record, decisions, the store of plan messages |
   | `src/actions/` | The action registry (`ACTIONS`, `callAction`), one module per namespace, the `factory` tool, the threads' tool table, the notifier |
   | `src/pi/` | The Pi extension a user's own Pi loads: task pipeline hooks, tools, TUI. And the threads' shell guard |
   | `src/` | The outside contract and entry points only: `core.ts`, `cli.ts`, `answers.ts`, `answer-samples.ts`, `detail-text.ts`, `release.ts` |

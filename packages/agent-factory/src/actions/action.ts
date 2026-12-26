@@ -124,6 +124,7 @@ export const PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
   name: "The name of the contract or plan",
   branch: "A git branch",
   thinking: "The thinking level: low, medium or high",
+  to: "messages.send: `planner`, a plan's name or a plan record's id; insights: ISO time the machine section ends before",
   tier: "The agent's model tier: mini for plain lookups or local edits, small when it needs judgement, big or huge for hard work; allowed tiers depend on the action",
   force: "Also drop commits its target branch lacks and uncommitted changes",
   tasks: "Wave tasks: key unique in the wave (A-Z a-z 0-9 . _ -), title, a body (request, or change with tests and contracts), after: keys it waits for, model, role, files",

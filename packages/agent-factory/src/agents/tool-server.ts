@@ -21,7 +21,8 @@
  *   `engineSession`, used for engine calls only
  * - Delivery records `<factoryHome>/engine-sessions/<session id>.json`: an engine session whose own Pi process delivers
  *   its notices, written by that process while the session has open factory work. Once the process is gone the tool
- *   server delivers instead (`actions/thread-supervisors.ts`), so writing one starts the server
+ *   server delivers instead (`actions/thread-supervisors.ts`), so writing one starts the server. The tool server writes
+ *   one that names no process for a session without record and binding that has a plan message due
  */
 import { once } from "node:events";
 import { readFile, rm } from "node:fs/promises";
@@ -70,8 +71,14 @@ export type ControlAnswer = { ok: true; url: string; grant?: string; mcpServer?:
  */
 export type SupervisorBinding = { session: string; engineSession?: string; workspace: string; boundAt: number; seen?: Record<string, number> };
 
-/** The process delivering the session's notices while it runs, a Pi or a landing runner: pid and start time (`procStart`). */
+/**
+ * The process delivering the session's notices while it runs, a Pi or a landing runner: pid and start time
+ * (`procStart`); `NO_PROCESS` when none does.
+ */
 export type DeliveryRecord = { session: string; pid: number; start: string };
+
+/** Names no process that ever runs, unlike the tool server's own pid: a successor would wait for that one to end. */
+const NO_PROCESS = { pid: 0, start: "" };
 
 /**
  * The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).
@@ -155,6 +162,14 @@ export async function recordDelivery(session: string): Promise<void> {
   if (Date.now() < nextDeliveryStartAt) return;
   nextDeliveryStartAt = Date.now() + DELIVERY_START_INTERVAL_MS;
   await ensureToolServer();
+}
+
+/** Has the tool server look for the session's notices, unless a binding or a record says already who does. */
+export async function ensureDeliveryRecord(session: string): Promise<void> {
+  const isLookedFor = (await readSupervisorBinding(session)) !== null || (await readDeliveryRecord(session)) !== null;
+  if (isLookedFor) return;
+  const record: DeliveryRecord = { session, ...NO_PROCESS };
+  await writeAtomic(deliveryRecordPath(session), JSON.stringify(record));
 }
 
 /** Ends the delivery to the session outside its own process. */

@@ -12,6 +12,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started by `after`, reviewed and landed by the runner as one commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
 | **plan link** | "This plan waits for that one", between plans of one brainstorm, with an optional reason: free text for people, which decides nothing. Fulfilled once the other plan landed, also if that one is reopened later |
+| **plan message** | A stored message to the supervisor of a plan or to the planner; it binds nobody ([Plan messages](#plan-messages)) |
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
 | **point** | Something noted that no round acted on, `open` or `closed` |
 | **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
@@ -34,7 +35,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 - Nothing lands on a target but a commit that holds the target's tip (rebased onto it, or with it merged in) and passed the gates on exactly that tree; only `workspaces.land` with `skipGates` lands ungated. A target only fast-forwards
 - Whoever approves a change did not write it; a reviewer never edits
 - A wave never waits silently: a resting stage says why
-- Every notice is delivered once per key, across restarts; it starts the supervisor's turn only if a plan is done, something failed or an agent asks
+- Every notice is delivered once per key, across restarts; it starts the supervisor's turn only if a plan is done, something failed, an agent asks or a plan message arrives
 - A new source of notices changes a file in a watched folder or sets `lookAgainAt`, else it is heard up to 60 s late: [how a supervisor hears of news](../../.docs/agent-factory.md#how-a-supervisor-hears-of-news)
 - A central worktree is never merged or deleted while an agent works in it. Plans and waves keep this by design: each of their agents works in a pi-slot or reading folder of its own, at a detached commit or on a task branch, never in the plan's central worktree; a wave has none
 - Uncommitted changes in a central worktree are never deleted: a workspace's `release` commits them, and starting a plan whose name still has an old central worktree with such changes is refused, naming that worktree
@@ -143,6 +144,22 @@ An agent host (gigachad) keeps a **workspace** per thread: a central branch with
 2. Wait: notices arrive in Pi, else `tasks.wait`; decide from the view's `next:` line: answer, correct, retry after fixing the cause, or cancel
 3. At landing read the plan's card, `plans.report`
 
+## Plan messages
+
+How supervisors, architects and the planner tell each other what concerns another plan (`messages.send`, `messages.list`).
+
+- **Who sends**: a supervisor (`send`, `list`), an architect (`send` only), the planner (`planner` below). The sender is taken from the caller, never from a parameter
+- **To whom** (`to`):
+  - `planner`: always the planner; a plan of that name is addressed by its record id
+  - a plan's name or record id: the message reaches the one session that supervises that plan at delivery, the first of its `sessions`. A name that several live plans have is refused, naming their ids
+  - an architect is no recipient: an answer to it goes to its plan's supervisor
+- **Refused**: a landed or cancelled plan, a plan no session supervises, a supervisor writing to a plan it supervises
+- **Answering**: to the plan the notice shows as sender, or `planner`; a supervisor that supervises no plan in the repository cannot be answered
+- **Delivery**: once, in the order sent per recipient, as a notice to that session alone, also when it is closed and across restarts. Nobody else is told, the owner neither
+- **Planner**: its messages wait in the store until a planner run takes them; a message starts no run
+- **Binds nobody**: it changes no plan, wave or link. An agreement counts only once it is in the graph, a specification or a contract
+- **Not `intercom`**: genai-host's tool stays for messages between sessions; a plan message addresses a plan or the planner
+
 ## Explaining findings
 
 Agents report findings with `report_finding`; an explainer checks each critical or high one in the code, rates it and explains it, or closes it with a reason. One detached job per repository does so, one run at a time; no `factory.yaml` or registration is needed.
@@ -244,6 +261,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/cache/brainstorm-waves/<wave id>.json` | cache of what `brainstorm.get` takes from an ended wave, computed again when the wave's log changes or a task of it is removed; safe to delete |
 | `<home>/architects/` | per plan store (URI-encoded) a folder with the architect's log, turns and lock; `<store>.changed`: empty marker, rewritten after each event of that log |
 | `<home>/workspaces/` | per workspace its record |
+| `<home>/messages/<url-encoded primary checkout>.jsonl` | a repository's plan messages, append-only. Delivery is not stored there: it is the claim of `message:<id>` in `notified.jsonl` |
 | `<home>/explainers/<repo>/` | per repository's explainer its lock, log, `checkout` (the primary checkout) and `queue.json` (the run in progress, batching, cooldown, what a clean-up missed) |
 | `<home>/threads/<session>.json`, `supervisors/<session>.json` | a thread; a bound supervisor |
 | `<home>/tool-server/` | the tool server's state |
@@ -285,8 +303,8 @@ The **tool server** (one per machine, on demand) serves a run's token only its g
 - `grants.bind {grant, session, engineSession?}` binds it once (`<home>/supervisors/<session>.json`; engine calls: `engineSession`); a tool server restart loses unbound grants: issue anew
 - `grants.revoke {session}` drops the session's tokens and binding (`{grant}`: an unbound grant)
 - A second kit server (`supervisor-port`) serves `factory` and `brainstorm` as the Pi supervisor's; `brainstorm.open` comes first
-- Notices (`src/actions/thread-supervisors.ts`): one injected context per look, briefs whole, its transcript line at most 500 characters; without a notice that needs an answer it starts no turn (needs the harness's `idleContext`)
+- Notices (`src/actions/thread-supervisors.ts`): one injected context per look, briefs whole, its transcript line at most 500 characters; it starts a turn only for a notice that needs an answer or is marked to start one (needs the harness's `idleContext`)
 
 **Engine session without a binding** (a coding thread that started factory work):
 - Its own Pi process delivers its notices while it runs, as in a terminal
-- While work it started is open, that process keeps a record `<home>/engine-sessions/<session>.json`. Once the process is gone (idle close, service restart) the tool server delivers through the engine, as injected context, until the session has a process again or nothing is open
+- While work it started is open, that process keeps a record `<home>/engine-sessions/<session>.json`. Once the process is gone (idle close, service restart) the tool server delivers through the engine, as injected context, until the session has a process again or nothing is open. For a session without a record and a binding that has a [plan message](#plan-messages) due, the tool server writes one that names no process

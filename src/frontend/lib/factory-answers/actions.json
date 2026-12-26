@@ -1786,6 +1786,48 @@
     },
     "mutates": false
   },
+  "messages.send": {
+    "summary": "Write to the supervisor of a plan or to the planner",
+    "help": "- Answers {id, to} once the message is stored; it reaches its recipient once, also after a restart. There are no broadcasts\n- `planner` always means the planner; a plan of that name is addressed by its record id\n- An answer to a supervisor or an architect goes to the plan the message shows as its sender\n- A message has no effect on plans, waves or links: an agreement counts only once it is in the graph, a specification or a contract\n- Refused: a name several live plans have; a landed or cancelled plan; a plan no session supervises; a plan you supervise yourself",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "to": {
+          "type": "string",
+          "description": "`planner`, a plan's name or a plan record's id"
+        },
+        "text": {
+          "type": "string",
+          "description": "The message, not blank"
+        }
+      },
+      "required": [
+        "to",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "messages.list": {
+    "summary": "List the messages sent to or by you, newest first",
+    "help": "- Answers {messages}: each {id, at, from, to, text, deliveredAt}, texts in full; a plan is named by its record id",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mutates": false
+  },
   "notices.pending": {
     "summary": "Claim and answer the notices due to a Pi session: the notifier's look",
     "help": "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it\n- `lastTurnAt`: informing notices of older states come folded\n- `tree`: true for a session that draws the waves widget; else the answer's `tree` is null and no brainstorm is watched\n- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts)\n- Answers `{retries, notices, tree, tasks, settled, scouts, watch, lookAgainAt}`: every notice answered is claimed, so no other call answers it again\n- `lookAgainAt`: when a notice held back now is due, though no watched file changes; null: none is held\n- A notice's `sendings`: what `notices.release` takes when it could not be delivered",

@@ -11,7 +11,7 @@
  * - A decision's cause is read before the action runs; a log that fails never fails the answer
  */
 import { PARAM_DESCRIPTIONS, type AnyAction, type JsonSchema } from "./action.ts";
-import { present } from "../views/cards.ts";
+import { present, type Keeps } from "../views/cards.ts";
 import type { FactoryCard } from "../base/card.ts";
 import { ROLES, roleTools, SUPERVISOR_TOOLS, type AgentRole, type ToolRole } from "../agents/agent-roles.ts";
 import { appendDecision, type Cause } from "../notify/decisions.ts";
@@ -128,6 +128,12 @@ async function causeOf(name: string, params: Record<string, unknown>, options: C
   }
 }
 
+/** `repos.*` answers paths the agent passes back; `messages.list` another sender's words. */
+function keptByAnswer(name: string): Keeps {
+  if (name === "messages.list") return "everything";
+  return name.startsWith("repos.") ? "paths" : "files";
+}
+
 /**
  * The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the
  * card is a decision, answering the notice key the cause names. A view that fails is a receipt, never a failure.
@@ -146,5 +152,5 @@ export function actionView(name: string, params: unknown, result: unknown, cause
     const [first, ...more] = [built].flat();
     const { answers: _answers, ...rest } = first;
     return [{ ...rest, kind: "decision", ...(cause.answers === undefined ? {} : { answers: cause.answers }) }, ...more];
-  }, failed, name.startsWith("repos."), sent);
+  }, failed, keptByAnswer(name), sent);
 }

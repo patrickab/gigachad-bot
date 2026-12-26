@@ -55,7 +55,7 @@ const OFFERED_BY_ROLE: Record<string, ActionName[]> = {
   reviewer: ["waves.table", "insights"],
   scout: [],
   orchestrator: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "waves.table", "insights"],
-  architect: [],
+  architect: ["messages.send"],
   committer: [],
   explainer: [],
 };

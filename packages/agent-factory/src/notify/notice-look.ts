@@ -20,6 +20,7 @@
  *   and nearly all of its answer.
  *   Notices, retries and shared folders never depend on it; only the watch of the brainstorm does, whose edits the tree shows
  * - A plan with a wave this release cannot read counts as not landed: its failed landing is told, the look goes on
+ * - Messages to plans (`plan-messages.ts`) are looked for in every repository and told to the plan's supervisor only
  */
 import { basename, join } from "node:path";
 import { callerKey } from "../agents/agent-runs.ts";
@@ -29,6 +30,7 @@ import { proofsDir, proofsOf } from "../central/central.ts";
 import { landHooksDir, landHooksOf } from "../task/land-hook.ts";
 import { claimSendings, readDelivered, type Claimed, type Sending } from "./notified.ts";
 import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, openWork, peerNotices, pendingNotices, reportsStuckTests, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
+import { duePlanMessages, messagesDir, type DuePlanMessage } from "./plan-messages.ts";
 import { architectsDir } from "../plan/architect.ts";
 import { brainstormSession, findBrainstorm } from "../plan/brainstorm.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
@@ -167,8 +169,16 @@ async function scoutsOf(origin: string, skip: ReadonlySet<string>, delivered: Re
   return { open, reported };
 }
 
+/** The due messages to the plans `origin` supervises. Those of a repository with an unreadable wave stay due, silently: the session keeps its other notices. */
+async function dueMessagesTo(origin: string, delivered: ReadonlyMap<string, Sending>): Promise<DuePlanMessage[]> {
+  const due = await duePlanMessages(delivered, (error) => {
+    if (!(error instanceof UnreadableWave)) throw error;
+  });
+  return due.filter(({ session }) => session === origin);
+}
+
 /** The dirs a change of any session's work is written to. */
-const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir()];
+const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir(), messagesDir()];
 
 function hasBrainstorm(origin: string): boolean {
   const mark = brainstormSession(origin);
@@ -208,8 +218,8 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   const architectPlans = tree?.plans ?? (await sessionPlanViews(origin));
   const open = openWork(tasks, waves);
   const landHooks = await landHooksOf(origin);
-  const looked = { scouts: scouts.open.map((scout) => scout.view), gates: await proofsOf(origin), plans: landHooks.ended, brainstorm: architectNoticePlans(architectPlans, origin), landedPlans, stuckTests: await dueStuckTests(tasks, waves) };
-  const ownWork = [tasks, waves, settled, architectPlans, scouts.open, scouts.reported, looked.gates, looked.plans];
+  const looked = { scouts: scouts.open.map((scout) => scout.view), gates: await proofsOf(origin), plans: landHooks.ended, brainstorm: architectNoticePlans(architectPlans, origin), landedPlans, stuckTests: await dueStuckTests(tasks, waves), messages: await dueMessagesTo(origin, delivered) };
+  const ownWork = [tasks, waves, settled, architectPlans, scouts.open, scouts.reported, looked.gates, looked.plans, looked.messages];
   const hasOwnWork = ownWork.some((items) => items.length > 0) || landHooks.isRunning || hasBrainstorm(origin) || (await hasEndedWave(origin));
   // First: a look's last message starts its turn, a peer note never does.
   const all = [...peerNotices(origin, open, waves, peers), ...pendingNotices(tasks, noticedWaves, looked, origin, namespaceNotices)];

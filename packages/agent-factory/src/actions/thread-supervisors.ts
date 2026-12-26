@@ -9,6 +9,9 @@
  *   while it runs. A look claims only while that process is gone, no binding exists and the engine knows the session.
  *   Claims are given back only after a `conflict`, where the engine added nothing: after any other failure it may have.
  *   A record goes once nothing of the session is open or the engine lost the session
+ * - `serveDueMessages`, part of it: a session nobody looks for gets a delivery record while a plan message is due to it
+ *   (contract message-delivery). It delivers nothing itself. An open session is left `DUE_MESSAGE_GRACE_MS` to take the
+ *   message through its own notifier: a terminal's Pi keeps no record, and the engine cannot always tell that it is open
  * - A look sends its notices synchronously one after another: they are collected and delivered once in a microtask,
  *   which asks for a turn only when the notifier starts one with any of them
  * - The notices of a look are claimed by `notices.pending`, so by one look, whoever else looks
@@ -20,14 +23,20 @@ import { readdir } from "node:fs/promises";
 import { basename } from "node:path";
 import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import type { WakeContext } from "harness-bridge/tools";
-import { deliveryRecordsDir, dropDeliveryRecord, readDeliveryRecord, readSupervisorBinding, supervisorBindingsDir, TOOL_SERVER_NAME } from "../agents/tool-server.ts";
+import { deliveryRecordsDir, dropDeliveryRecord, ensureDeliveryRecord, readDeliveryRecord, readSupervisorBinding, supervisorBindingsDir, TOOL_SERVER_NAME } from "../agents/tool-server.ts";
 import { primaryCheckout } from "../base/git.ts";
 import { procAlive } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
+import { readDelivered } from "../notify/notified.ts";
+import { duePlanMessages, messagesDir } from "../notify/plan-messages.ts";
 import { startNotifier, type Notifier, type NotifierOptions } from "./notifier.ts";
 
 const MAX_WAKE_LINE_CHARS = 500;
 const SESSION_FILE_SUFFIX = ".json";
+/** From a change of the stored messages, or the start, to the check who looks for them. */
+const DUE_MESSAGE_GRACE_MS = 5_000;
+/** Finds what changes no message: a plan that went to another session, a record dropped while its message was due. */
+const DUE_MESSAGE_REPEAT_MS = 60_000;
 
 export interface ThreadSupervisorsOptions {
   wake(session: string, context: WakeContext): Promise<void>;
@@ -37,6 +46,8 @@ export interface ThreadSupervisorsOptions {
 export interface EngineSessionDeliveryOptions {
   engine: Pick<Engine, "getSession" | "injectContext">;
   onError(error: unknown): void;
+  /** Only tests set it. */
+  dueMessageGraceMs?: number;
 }
 
 /** The briefs for the transcript: one line of at most `MAX_WAKE_LINE_CHARS`. */
@@ -140,7 +151,41 @@ export function startThreadSupervisors({ wake, onError }: ThreadSupervisorsOptio
   return serveSessionFiles(supervisorBindingsDir(), optionsFor, onError);
 }
 
-export function startEngineSessionDelivery({ engine, onError }: EngineSessionDeliveryOptions): { stop(): Promise<void> } {
+/** Keeps a binding or a delivery record for every session with a due plan message; `stop` waits for a running check. */
+function serveDueMessages(graceMs: number, onError: (error: unknown) => void): { stop(): Promise<void> } {
+  let checking = Promise.resolve();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const ensureLookedFor = async () => {
+    const due = await duePlanMessages(await readDelivered(), onError);
+    const sessions = new Set(due.map(({ session }) => session));
+    for (const session of sessions) await ensureDeliveryRecord(session);
+  };
+  const check = () => {
+    checking = checking.then(ensureLookedFor).catch(onError);
+  };
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(check, graceMs);
+  };
+
+  mkdirSync(messagesDir(), { recursive: true });
+  const watcher = watch(messagesDir(), schedule);
+  watcher.on("error", onError);
+  const repeat = setInterval(check, DUE_MESSAGE_REPEAT_MS);
+  schedule();
+
+  return {
+    async stop() {
+      watcher.close();
+      clearInterval(repeat);
+      clearTimeout(timer);
+      await checking;
+    },
+  };
+}
+
+export function startEngineSessionDelivery({ engine, onError, dueMessageGraceMs = DUE_MESSAGE_GRACE_MS }: EngineSessionDeliveryOptions): { stop(): Promise<void> } {
   /** Whether the notices are this process's to deliver, and the engine can take them now. */
   const canDeliver = async (session: string): Promise<boolean> => {
     const record = await readDeliveryRecord(session);
@@ -185,5 +230,11 @@ export function startEngineSessionDelivery({ engine, onError }: EngineSessionDel
     onError,
     lastTurnAt: null,
   });
-  return serveSessionFiles(deliveryRecordsDir(), optionsFor, onError);
+  const sessionFiles = serveSessionFiles(deliveryRecordsDir(), optionsFor, onError);
+  const dueMessages = serveDueMessages(dueMessageGraceMs, onError);
+  return {
+    async stop() {
+      await Promise.all([dueMessages.stop(), sessionFiles.stop()]);
+    },
+  };
 }

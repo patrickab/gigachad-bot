@@ -1,10 +1,12 @@
 /** What a session's look answers (`lookNotices`) over records on disk, at a set time; no notifier. */
 import { afterEach, expect, setSystemTime } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import { caseTests } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, runnerHolding, TASK_ENTRY, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
+import { toolServerPaths } from "../agents/tool-server.ts";
 import { lockFile } from "../base/lock.ts";
 import { proofsDir } from "../central/central.ts";
 import { appendArchitectEvent, architectsDir } from "../plan/architect.ts";
@@ -17,6 +19,7 @@ import { namespaceNotices } from "../actions/namespaces.ts";
 import { lookNotices } from "./notice-look.ts";
 import { releaseSendings } from "./notified.ts";
 import { BLOCK_GROUP_WINDOW_MS } from "./notify.ts";
+import { sendPlanMessage } from "./plan-messages.ts";
 
 useCoreFixture();
 const test = caseTests();
@@ -26,10 +29,10 @@ const ORIGIN = "session-a";
 const BLOCKED_AT = Date.parse("2026-01-01T00:10:00.000Z");
 const WINDOW_END = BLOCKED_AT + BLOCK_GROUP_WINDOW_MS;
 
-const lookAt = (time: number, repo: string | null = null, { hasTree = false, skippedWaves = [] }: { hasTree?: boolean; skippedWaves?: string[] } = {}) => {
+const lookAt = (time: number, repo: string | null = null, { hasTree = false, skippedWaves = [], origin = ORIGIN }: { hasTree?: boolean; skippedWaves?: string[]; origin?: string } = {}) => {
   setSystemTime(time);
   const skip = { tasks: new Set<string>(), waves: new Set(skippedWaves), peers: new Set<string>(), scouts: new Set<string>() };
-  return lookNotices({ origin: ORIGIN, repo, lastTurnAt: null, hasTree, skip }, namespaceNotices);
+  return lookNotices({ origin, repo, lastTurnAt: null, hasTree, skip }, namespaceNotices);
 };
 
 /** Task `n` of `ORIGIN` whose session holds `entries` after its start. */
@@ -89,6 +92,40 @@ test("a test the coder of a task outside waves repeats is told once, from the re
     runner.kill();
     await runner.exited;
   }
+});
+
+/** A draft plan of the case's brainstorm supervised by `session`; answers its record id. */
+async function planOf(planName: string, session: string): Promise<string> {
+  const { plan } = (await openBrainstorm(caseDir)).logs;
+  const { id, seq } = await plan.add({ plan_name: planName, approved: "no" }, "user");
+  // The log names a new record's sessions itself.
+  await plan.edit(id, { sessions: [session] }, "factory", seq);
+  return id;
+}
+
+test("the look of a plan's supervisor answers its due messages once, oldest first, each starting a turn; any other session's answers none", async () => {
+  const { dir, socket } = toolServerPaths();
+  mkdirSync(dir, { recursive: true });
+  // Listens for the tool server, so that a send starts no process.
+  const toolServer = createServer().listen(socket);
+  try {
+    const alpha = await planOf("alpha", ORIGIN);
+    const beta = await planOf("beta", "session-b");
+    for (const text of ["first", "second"]) {
+      await sendPlanMessage({ repo: caseDir, from: { kind: "supervisor", session: "session-b", plan: beta }, to: { kind: "plan", plan: alpha }, text });
+    }
+  } finally {
+    toolServer.close();
+  }
+
+  const toldTo = async (origin: string) => (await lookAt(BLOCKED_AT, null, { origin })).notices;
+  expect([await toldTo("session-b"), await toldTo("session-c")]).toEqual([[], []]);
+  const told = await toldTo(ORIGIN);
+  expect(told.map(({ card, startsTurn, needsAnswer, origin }) => [card.text, startsTurn, needsAnswer, origin])).toEqual([
+    ["first", true, false, ORIGIN],
+    ["second", true, false, ORIGIN],
+  ]);
+  expect(await toldTo(ORIGIN)).toEqual([]);
 });
 
 const CREATED_AT = "2026-01-01T00:00:00.000Z";

@@ -6,6 +6,7 @@
  */
 import { afterAll, afterEach, expect, spyOn, type Mock } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WakeContext } from "harness-bridge/tools";
@@ -13,8 +14,10 @@ import { caseSerial, caseTests, restoreEnv, until } from "../base/base-test-kit.
 import { TASK_ENTRY } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { EngineError, type InjectedContext, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
-import { deliveryRecordPath, supervisorBindingPath, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
+import { deliveryRecordPath, readDeliveryRecord, supervisorBindingPath, toolServerPaths, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
 import { procStart } from "../base/lock.ts";
+import { sendPlanMessage } from "../notify/plan-messages.ts";
+import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 import { startNotifier } from "../actions/notifier.ts";
@@ -38,6 +41,7 @@ const test = caseTests(() => {
   factoryCalls = spyOn(cliCalls, "factoryCall").mockImplementation(callInProcess);
   delete process.env[ASSIGNMENT_ENV];
   process.env.PI_CODING_AGENT_DIR = join(scratch, `agent-${caseSerial()}`);
+  process.env.MEMORY_STORE_ROOT = join(scratch, `stores-${caseSerial()}`);
 });
 
 // Distinct in the first 8 characters: a brief names a task by them.
@@ -91,7 +95,7 @@ function engineDelivery(onInjecting: () => Promise<void> = async () => {}) {
       return { into: "started" as const, turn: "turn" as TurnId };
     },
   };
-  const delivery = startEngineSessionDelivery({ engine, onError: (error) => errors.push(error) });
+  const delivery = startEngineSessionDelivery({ engine, onError: (error) => errors.push(error), dueMessageGraceMs: 50 });
   stops.push(() => delivery.stop());
   return { injections, errors };
 }
@@ -122,6 +126,61 @@ test("an engine session without a process is woken once with its notice; one wit
   stops.push(() => own.stop());
   await own.look();
   expect(ownNotices.filter((brief) => brief.includes(taskId(1).slice(0, 8)))).toHaveLength(1);
+});
+
+/** Listens in the tool server's place, so that a sent message starts no process. */
+function standInForToolServer(): void {
+  const { dir, socket } = toolServerPaths();
+  mkdirSync(dir, { recursive: true });
+  const toolServer = createServer().listen(socket);
+  stops.push(async () => void toolServer.close());
+}
+
+/** A new draft plan that `session` supervises; answers how to send it a message. */
+async function draftPlanOf(session: string): Promise<(text: string) => Promise<unknown>> {
+  const repo = join(scratch, `repo-${caseSerial()}`);
+  mkdirSync(repo, { recursive: true });
+  const { plan } = (await openBrainstorm(repo)).logs;
+  const { id, seq } = await plan.add({ plan_name: `plan-of-${session}`, approved: "no" }, "user");
+  // The log names a new record's sessions itself.
+  await plan.edit(id, { sessions: [session] }, "factory", seq);
+  return (text) => sendPlanMessage({ repo, from: { kind: "planner", run: "run-1" }, to: { kind: "plan", plan: id }, text });
+}
+
+test("a supervisor nobody looks for is woken once per message to its plan, also one stored before the delivery started", async () => {
+  standInForToolServer();
+  const send = await draftPlanOf("closed");
+  await send("stored before");
+  const { injections, errors } = engineDelivery();
+  await until(() => injections.length > 0);
+  // Its work is all done: the record goes, so the next message finds none again.
+  await until(() => !existsSync(deliveryRecordPath("closed")));
+  await send("stored after");
+  await until(() => injections.length > 1);
+
+  const told = injections.map(({ session, react, text }) => [session, react, text.includes("stored before"), text.includes("stored after")]);
+  expect(told).toEqual([
+    ["closed", true, true, false],
+    ["closed", true, false, true],
+  ]);
+  expect(errors).toEqual([]);
+});
+
+test("a due message leaves a bound session and the record of a living process as they are", async () => {
+  standInForToolServer();
+  const sendToBound = await draftPlanOf("bound");
+  const sendToServed = await draftPlanOf("served-itself");
+  const sendToClosed = await draftPlanOf("closed");
+  bind("bound");
+  await recordDeliveryOf("served-itself", { isGone: false });
+  for (const send of [sendToBound, sendToServed, sendToClosed]) await send("hello");
+  const { injections } = engineDelivery();
+  // The youngest message's session is served last: the others were judged before.
+  await until(() => injections.length > 0);
+
+  expect(injections.map(({ session }) => session)).toEqual(["closed"]);
+  expect(existsSync(deliveryRecordPath("bound"))).toBe(false);
+  expect(await readDeliveryRecord("served-itself")).toMatchObject({ pid: process.pid });
 });
 
 test("a session whose own process comes back during the delivery gets the notice once", async () => {

@@ -14,7 +14,7 @@ const TODAYS_TOOLS: Record<string, string[]> = {
   reviewer: ["read", "grep", "find", "ls", "bash", "factory", "read_diff", "app", "browser", "scout", "report_finding", "notify_supervisor", "submit_verdict"],
   scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write", "report_finding"],
   orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "scout", "report_finding", "contract_write", "map_read", "ask_supervisor", "app", "browser", "orchestration_done"],
-  architect: ["read", "grep", "find", "ls", "bash", "map_read", "contract_write", "report_finding", "architect_done"],
+  architect: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "contract_write", "report_finding", "architect_done"],
   committer: ["read", "grep", "find", "ls"],
   explainer: ["read", "grep", "find", "ls", "bash", "git", "map_read"],
 };

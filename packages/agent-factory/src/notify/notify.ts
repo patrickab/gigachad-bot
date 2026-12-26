@@ -11,6 +11,7 @@
  *   scouts' concerns; `waves.get` shows the whole wave
  * - Blocks of one cause within `BLOCK_GROUP_WINDOW_MS` are one notice (`groupBlockedTasks`): it `covers` the other
  *   members' keys, which `notified.ts` claims with its own, so each block is delivered once
+ * - A plan message (`messageNotice`) reaches the agent verbatim: its brief skips the scrubbing of paths and ids in `cards.ts`
  */
 import { onlyAdds, type ContractChange } from "../wave/contracts.ts";
 import { blockedTasksCard, contractCard, failureExcerpt, lineNotice, notice, taskCard, taskNoticeCard, waveNoticeCard } from "../views/cards.ts";
@@ -23,6 +24,7 @@ import { isFinal } from "../task/state.ts";
 import { short } from "../base/util.ts";
 import type { WaveView } from "../answers.ts";
 import { stuckTestKey, type StuckTest } from "../pool/test-streaks.ts";
+import { planMessageKey, type DuePlanMessage } from "./plan-messages.ts";
 import { awaitsRuling, awaitsWaveRuling, isAnsweredAt, isRoundsBlock, milestoneEnded, openOrchestratorQuestionIndex, passedOnNoteIndex, tagPrefix, untoldContractChanges, untoldMessages, waveFinal, waveTasksMerged, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
 
 /**
@@ -218,6 +220,22 @@ function stuckTestNotice(task: TaskView, stuck: StuckTest, origin: string): Noti
   return { ...notice(`task:${task.id}:stuck:${stuckTestKey(stuck)}`, origin, title, () => taskCard(task, title, "attention")), needsAnswer: true };
 }
 
+/** The longest message text a brief holds whole. */
+const MAX_BRIEF_MESSAGE_CHARS = 2_000;
+
+/** The notice of a message to a plan: it wakes the plan's supervisor and asks for no decision. The card holds the whole text. */
+function messageNotice({ message, repo, session, senderName, answerTo }: DuePlanMessage): Notice {
+  const { id, text } = message;
+  const recipient = message.to.kind === "plan" ? `your plan ${message.to.plan}` : "the planner";
+  const title = `message from ${senderName} to ${recipient}`;
+  const answering = answerTo === null ? "no answer is possible: its sender cannot be addressed" : `messages.send to="${answerTo}" repo="${repo}" answers it`;
+  const next = `${answering}; an agreement counts only once it is in the graph, a specification or a contract`;
+  const isLong = text.length > MAX_BRIEF_MESSAGE_CHARS;
+  const shownText = isLong ? `${text.slice(0, MAX_BRIEF_MESSAGE_CHARS)}…\n(cut here: messages.list repo="${repo}" shows the whole text, message ${id})` : text;
+  const built = notice(planMessageKey(id), session, title, () => card("plan", "quiet", title, { text, rows: [{ label: "next", text: next }] }));
+  return { ...built, brief: `factory: ${title}\n${shownText}\n  next: ${next}`, startsTurn: true };
+}
+
 /** One notice per `contract` event of a wave declared with tasks (`contracts.apply` changed a contract its done tasks worked by). */
 function contractNotices({ view, events }: NoticeWave, origin: string): Notice[] {
   return events.flatMap((entry, index) => {
@@ -341,8 +359,8 @@ export function scoutNoticeKey(id: string): string {
 
 /**
  * The notices of the events in `tasks`, `waves` and the items of the namespaces (`looked`, by namespace name: `scouts`,
- * `gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes, those without a card, need no answer, `stuckTests` the due reports of repeated tests), delivered or not: waves first, then tasks, then
- * each namespace's by `namespaceNotices` (none without it).
+ * `gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes, those without a card, need no answer, `stuckTests` the due reports of repeated tests, `messages` the due messages to the receiver's plans, oldest first), delivered or not: waves first, then tasks, then
+ * the messages, then each namespace's by `namespaceNotices` (none without it).
  * `receiver`: the session the notices of origin-less waves and tasks go to (a plan's, contract supervisor-notice-routing); null: they go to nobody.
  */
 export function pendingNotices(
@@ -399,6 +417,7 @@ export function pendingNotices(
       notices.push(...stuckTests.filter((stuck) => stuck.task === task.id).map((stuck) => stuckTestNotice(task, stuck, origin)));
     }
   }
+  notices.push(...((looked.messages ?? []) as readonly DuePlanMessage[]).map(messageNotice));
   notices.push(...namespaceNotices(looked));
   return notices;
 }
