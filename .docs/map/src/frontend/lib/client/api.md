@@ -86,7 +86,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`archiveThread`](api/threads.ts.md#interface-archiveThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:171-173` |
 | [`createDocument`](api/documents.ts.md#interface-createDocument) | function | ×3 | ×3 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
 | [`deleteThread`](api/threads.ts.md#interface-deleteThread) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/threads.ts:175-177` |
-| [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/threads.ts:92-97` |
+| [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | function | ×3 | ×5 |  | `src/frontend/lib/client/api/threads.ts:92-97` |
 | [`interruptThread`](api/threads.ts.md#interface-interruptThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:155-157` |
 | [`listRootFiles`](api/fileroots.ts.md#interface-listRootFiles) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`prepareWorkbench`](api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:16-18` |
@@ -116,7 +116,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fetchThreadDefaults`](api/threads.ts.md#interface-fetchThreadDefaults) | function | ×2 | ×3 | The harness, model and thinking a new coding thread in `cwd` starts on when created without a model. | `src/frontend/lib/client/api/threads.ts:52-54` |
 | [`fetchThreadHistory`](api/threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`fetchThreadHistory`](api/threads.ts.md#interface-fetchThreadHistory) | function | ×2 | ×2 | An imported thread's history before the import, read from its original file (contract imported-threads). | `src/frontend/lib/client/api/threads.ts:136-140` |
-| [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
+| [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`findSynctexSource`](api/latex.ts.md#interface-findSynctexSource) | function | ×2 | ×2 | The source line and column SyncTeX finds for the spot `x`, `y` (PDF points from the top-left corner) on 1-based *page*… | `src/frontend/lib/client/api/latex.ts:19-22` |
 | [`hostKey`](api/system.ts.md#interface-hostKey) | constant | ×2 | ×5 | Tells hosts of one name apart. | `src/frontend/lib/client/api/system.ts:99` |
 | [`listAllChats`](api/chat.ts.md#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:106-109` |
@@ -147,6 +147,8 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`SharedResource`](api/shareLinks.ts.md#interface-SharedResource) | type | ×1 | ×1 | What a link opens and how. Only the resource's name is shown, never the owner's key. | `src/frontend/lib/client/api/shareLinks.ts:17` |
 | [`ShownFolders`](api/fileroots.ts.md#interface-ShownFolders) | interface | ×1 | ×3 | What a read of the mount tree lists besides the mounts and their own entries. | `src/frontend/lib/client/api/fileroots.ts:32-39` |
 | [`ShownFolders`](api/fileroots.ts.md#interface-ShownFolders) | re-export | ×1 | ×3 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:8` |
+| [`ThreadItemsPage`](api/threads.ts.md#interface-ThreadItemsPage) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
+| [`ThreadItemsPage`](api/threads.ts.md#interface-ThreadItemsPage) | interface | ×1 | ×2 | A page of the persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:79-83` |
 | [`ThreadItemsRange`](api/threads.ts.md#interface-ThreadItemsRange) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`ThreadItemsRange`](api/threads.ts.md#interface-ThreadItemsRange) | interface | ×1 | ×2 | Which part of a transcript to read: the newest page, or the one before item `before`; it reaches back to item `since`,… | `src/frontend/lib/client/api/threads.ts:86-90` |
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
@@ -463,7 +465,7 @@ Store the new document `name`, rejected with 409 when the name is taken.
 export function deleteThread(threadId: ThreadId): Promise<void>
 ```
 
-**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:92-97` · function · ×3 files · ×4 uses
+**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:92-97` · function · ×3 files · ×5 uses
 
 ```ts
 export async function fetchThreadItems(threadId: ThreadId, { signal, ...range }: ThreadItemsRange & { signal?: AbortSignal } = {}): Promise<ThreadItemsPage>
@@ -669,7 +671,7 @@ export async function fetchThreadHistory(threadId: ThreadId, signal?: AbortSigna
 
 An imported thread's history before the import, read from its original file (contract imported-threads).
 
-**`fetchThreadItems`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×2 files · ×3 uses
+**`fetchThreadItems`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×2 files · ×4 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchThreadItems)
 
@@ -886,6 +888,18 @@ What a read of the mount tree lists besides the mounts and their own entries.
 **`ShownFolders`** · `src/frontend/lib/client/api/index.ts:8` · re-export · ×1 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](api/fileroots.ts.md#interface-ShownFolders)
+
+**`ThreadItemsPage`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×1 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-ThreadItemsPage)
+
+**`ThreadItemsPage`** · `src/frontend/lib/client/api/threads.ts:79-83` · interface · ×1 files · ×2 uses
+
+```ts
+export interface ThreadItemsPage
+```
+
+A page of the persisted transcript, oldest first.
 
 **`ThreadItemsRange`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×1 files · ×2 uses
 

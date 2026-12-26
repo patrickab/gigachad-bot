@@ -105,13 +105,13 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`callFactory`](client/api/factory.ts.md#interface-callFactory) | function | ×20 | ×34 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:16-23` |
 | [`callFactory`](client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×18 | ×47 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:25` |
-| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×47 |  | `src/frontend/lib/client/state/liveThread.ts:58-69` |
+| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×47 |  | `src/frontend/lib/client/state/liveThread.ts:60-71` |
 | [`ApiError`](client/http/request.ts.md#interface-ApiError) | class | ×17 | ×24 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`ApiError`](client/http/request.ts.md#interface-ApiError) | re-export | ×17 | ×24 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | re-export | ×12 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | function | ×12 | ×15 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
-| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×12 | ×14 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:25` |
-| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×12 | ×14 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:95-102` |
+| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×12 | ×16 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:25` |
+| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×12 | ×16 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:107-114` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | re-export | ×11 | ×57 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×10 | ×17 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:83-86` |
 | [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×10 | ×17 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
@@ -343,9 +343,9 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`LegacySessionItems`](client/api/threads.ts.md#interface-LegacySessionItems) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:105-109` |
 | [`LegacySessionItems`](client/api/threads.ts.md#interface-LegacySessionItems) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveNotice`](client/state/liveThread.ts.md#interface-LiveNotice) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:25` |
-| [`LiveNotice`](client/state/liveThread.ts.md#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:51-56` |
+| [`LiveNotice`](client/state/liveThread.ts.md#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:53-58` |
 | [`LiveThread`](client/state/liveThread.ts.md#interface-LiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:25` |
-| [`LiveThread`](client/state/liveThread.ts.md#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:71-79` |
+| [`LiveThread`](client/state/liveThread.ts.md#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:73-83` |
 | [`Machine`](client/api/system.ts.md#interface-Machine) | type | ×1 | ×12 |  | `src/frontend/lib/client/api/system.ts:94` |
 | [`Machine`](client/api/system.ts.md#interface-Machine) | re-export | ×1 | ×12 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`MouseButton`](client/streams/threadBrowser.ts.md#interface-MouseButton) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
@@ -780,7 +780,7 @@ Defined in [`src/frontend/lib/client/api/factory.ts`](client/api/factory.ts.md#i
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md#interface-LiveThreadState)
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:58-69` · interface · ×18 files · ×47 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:60-71` · interface · ×18 files · ×47 uses
 
 ```ts
 export interface LiveThreadState
@@ -811,11 +811,11 @@ export function fileViewerRawUrl(path: string, version = 0): string
 
 Direct URL to a file's raw bytes (images, PDFs), usable as an `<img>`/PDF src; a new `version` makes the browser read a changed file again.
 
-**`liveThread`** · `src/frontend/lib/client/index.ts:25` · re-export · ×12 files · ×14 uses
+**`liveThread`** · `src/frontend/lib/client/index.ts:25` · re-export · ×12 files · ×16 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md#interface-liveThread)
 
-**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:95-102` · function · ×12 files · ×14 uses
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:107-114` · function · ×12 files · ×16 uses
 
 ```ts
 export function liveThread(threadId: string): LiveThread
@@ -2164,7 +2164,7 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#i
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md#interface-LiveNotice)
 
-**`LiveNotice`** · `src/frontend/lib/client/state/liveThread.ts:51-56` · interface · ×1 files · ×1 uses
+**`LiveNotice`** · `src/frontend/lib/client/state/liveThread.ts:53-58` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LiveNotice
@@ -2176,7 +2176,7 @@ A notice shown live, as a toast: from the harness or a tool server.
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md#interface-LiveThread)
 
-**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:71-79` · interface · ×1 files · ×1 uses
+**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:73-83` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LiveThread

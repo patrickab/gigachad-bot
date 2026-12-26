@@ -5,6 +5,7 @@
 // - Consecutive tool calls and thoughts are one row (`StepGroup`): the phone shows what was said, the steps open on tap
 // - Follows the bottom while the reader is there; scrolled up, the first shown item is held, so new items neither remove
 //   what is being read nor move it. Back at the bottom only the newest page is shown again
+// - Scrolling up reads the next older page ahead (`liveThread.readAhead`), so "Show earlier" shows it at once
 // - Reads the transcript through `useThreadSelector`: it is the only part of the conversation that re-renders per delta
 "use client"
 
@@ -32,7 +33,7 @@ export function TranscriptList({ threadId }: { threadId: string }) {
   const { items, streaming, status } = useThreadSelector(threadId, selectTranscript)
   const hasEarlier = useThreadSelector(threadId, selectHasEarlier)
   const loadEarlier = hasEarlier ? () => { void liveThread(threadId).loadEarlier() } : undefined
-  return <TranscriptItems items={items} streaming={streaming} isRunning={status === "running"} onLoadEarlier={loadEarlier} />
+  return <TranscriptItems items={items} streaming={streaming} isRunning={status === "running"} onLoadEarlier={loadEarlier} onScrollUp={liveThread(threadId).readAhead} />
 }
 
 interface TranscriptItemsProps {
@@ -41,16 +42,20 @@ interface TranscriptItemsProps {
   isRunning: boolean
   /** Loads items older than `items`, which come in front of them; unset when there are none. */
   onLoadEarlier?: () => void
+  /** The reader scrolls up, away from the bottom; called on every such scroll event. */
+  onScrollUp?: () => void
 }
 
 /** The scrolling items themselves, also for a transcript that is only read (a factory agent's session). */
-export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: TranscriptItemsProps) {
+export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier, onScrollUp }: TranscriptItemsProps) {
   /** Index of the first shown item once the reader scrolled up or asked for earlier ones, null while the newest page is followed. */
   const [heldFirstShown, setHeldFirstShown] = useState<number | null>(null)
   const [isAway, setIsAway] = useState(false)
   const scrollerRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLOListElement>(null)
   const isFollowingRef = useRef(true)
+  /** Tells a reader's scroll up from content growing below the view. */
+  const previousScrollTopRef = useRef(0)
   /** The scroll height before "Show earlier" prepended a page, to keep the reader's place. */
   const heightBeforePrependRef = useRef<number | null>(null)
 
@@ -86,6 +91,9 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: 
     const wasFollowing = isFollowingRef.current
     const isFollowing = isNearBottom(scroller)
     isFollowingRef.current = isFollowing
+    const isScrollingUp = scroller.scrollTop < previousScrollTopRef.current
+    previousScrollTopRef.current = scroller.scrollTop
+    if (isScrollingUp && !isFollowing) onScrollUp?.()
     setIsAway(!isFollowing)
     if (!isFollowing) setHeldFirstShown((held) => held ?? firstShown)
     // Grouped steps can make a page shorter than the screen: "Show earlier" then leaves the reader at the bottom

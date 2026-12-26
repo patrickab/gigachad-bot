@@ -144,7 +144,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`ThreadAsk`](pi/ThreadAsk.tsx.md#interface-ThreadAsk) | function | ×1 | ×1 | `threadId` answers the thread to fork, which a document's chat may have to open first. | `src/frontend/features/pi/ThreadAsk.tsx:20-86` |
 | [`ThreadHeaderProps`](pi/ThreadView.tsx.md#interface-ThreadHeaderProps) | type | ×1 | ×1 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:64` |
 | [`ThreadTab`](pi/PiTab.tsx.md#interface-ThreadTab) | function | ×1 | ×1 | A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its… | `src/frontend/features/pi/PiTab.tsx:194-235` |
-| [`ThreadTranscript`](pi/ThreadTranscript.tsx.md#interface-ThreadTranscript) | function | ×1 | ×1 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:596-649` |
+| [`ThreadTranscript`](pi/ThreadTranscript.tsx.md#interface-ThreadTranscript) | function | ×1 | ×1 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:596-652` |
 | [`ThreadView`](pi/ThreadView.tsx.md#interface-ThreadView) | function | ×1 | ×1 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:284-550` |
 | [`ThreadWork`](pi/useThreadWork.ts.md#interface-ThreadWork) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWork.ts:14-28` |
 | [`UPLOAD_RUNNING`](pi/PiTab.tsx.md#interface-UPLOAD_RUNNING) | constant | ×1 | ×1 | Why a folder is not switched yet: the composer that uploads goes with the old one. | `src/frontend/features/pi/PiTab.tsx:59` |
@@ -347,10 +347,10 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
 A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its workspace's controls
 left in the composer's row, cost and cache share right; factory, findings, /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
 
-**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:596-649` · function · ×1 files · ×1 uses
+**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:596-652` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, interactive = false }: {
+export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, onScrollUp, interactive = false }: {
   transcript: Transcript
   fileLinks: FileLinks
   paddingBottom?: number
@@ -360,6 +360,8 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   search?: ThreadTranscriptSearch
   /** Loads the items before the transcript's first one; unset when it is whole. */
   onLoadEarlier?: () => void
+  /** The reader scrolls up, away from the end. */
+  onScrollUp?: () => void
   /** A live thread's view (not a read-only session file): only then does Alt+V switch the tab's factory events. */
   interactive?: boolean
 })

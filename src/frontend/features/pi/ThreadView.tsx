@@ -239,7 +239,7 @@ function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omi
   const transcript = useThreadSelector(threadId, (state) => heldTranscript ?? selectTranscript(state))
   const hasEarlier = useThreadSelector(threadId, selectHasEarlier)
   const loadEarlier = useCallback(() => { void liveThread(threadId).loadEarlier() }, [threadId])
-  return <ThreadTranscript transcript={transcript} onLoadEarlier={hasEarlier ? loadEarlier : undefined} {...props} />
+  return <ThreadTranscript transcript={transcript} onLoadEarlier={hasEarlier ? loadEarlier : undefined} onScrollUp={liveThread(threadId).readAhead} {...props} />
 }
 
 export interface ThreadViewProps {

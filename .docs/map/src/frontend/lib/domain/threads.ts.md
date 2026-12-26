@@ -130,6 +130,7 @@ Facts:
 | [`ThreadSearchResult`](#interface-ThreadSearchResult) | type | ×3 | ×3 | Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. | `src/frontend/lib/domain/threads.ts:219` |
 | [`ThreadStatus`](#interface-ThreadStatus) | type | ×3 | ×7 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:103` |
 | [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | type | ×3 | ×11 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:244` |
+| [`TranscriptItem`](#interface-TranscriptItem) | type | ×3 | ×12 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:51-53` |
 | [`WorkspacePreview`](#interface-WorkspacePreview) | type | ×3 | ×5 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:250` |
 | [`Cursor`](#interface-Cursor) | type | ×2 | ×1 | Opaque resume point of an event stream: subscribing with it replays every event after it. | `src/frontend/lib/domain/threads.ts:37` |
 | [`DialogRequest`](#interface-DialogRequest) | type | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:55` |
@@ -142,7 +143,6 @@ Facts:
 | [`SHELL_UI_PART_TOOL`](#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:333` |
 | [`ThreadDefaults`](#interface-ThreadDefaults) | type | ×2 | ×2 | What a new thread starts on without a model pick: the place resolver's one default, shaped like a `ModelRef`. | `src/frontend/lib/domain/threads.ts:98` |
 | [`ToolNotice`](#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:74-80` |
-| [`TranscriptItem`](#interface-TranscriptItem) | type | ×2 | ×7 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:51-53` |
 | [`WIDGET_ERROR_UI_PART_TOOL`](#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:375` |
 | [`WIDGET_UI_PART_TOOL`](#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose UI-only parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:360` |
 | [`codemodeScriptOf`](#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:457-460` |
@@ -531,6 +531,16 @@ export type ThreadWorkspaceState
 
 A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces).
 
+<a id="interface-TranscriptItem"></a>
+
+**`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:51-53` · type · ×3 files · ×12 uses
+
+```ts
+export type TranscriptItem
+```
+
+The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is.
+
 <a id="interface-WorkspacePreview"></a>
 
 **`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:250` · type · ×3 files · ×5 uses
@@ -638,16 +648,6 @@ export interface ToolNotice
 ```
 
 A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice.
-
-<a id="interface-TranscriptItem"></a>
-
-**`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:51-53` · type · ×2 files · ×7 uses
-
-```ts
-export type TranscriptItem
-```
-
-The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is.
 
 <a id="interface-WIDGET_ERROR_UI_PART_TOOL"></a>
 
