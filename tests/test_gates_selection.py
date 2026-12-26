@@ -498,7 +498,7 @@ def test_a_pass_does_not_count_for_other_installed_python_packages(repository_co
     "reason",
     [
         "POSTGRES_TEST_DATABASE_URL is required for Postgres-backed tests",
-        "the packages of the C4 service (src/c4/node_modules) are missing",
+        "the packages of the C4 service (node_modules/@likec4) are missing",
     ],
 )
 def test_a_pass_without_a_service_its_tests_need_is_not_reused(repository_copy, reason) -> None:
@@ -724,14 +724,13 @@ PASSING_BUN = 'import { test } from "bun:test";\ntest("runs", () => {});\n'
 
 @contextmanager
 def sample_tests(repository: Path, samples: dict[str, str]) -> Iterator[None]:
-    """The test files *samples*, by path, and what the frontend's and the diagram service's runner need."""
-    links = [repository / "src/frontend/node_modules", repository / "src/c4/node_modules"]
-    links[0].symlink_to(REPOSITORY / "src/frontend/node_modules")
-    links[1].symlink_to(repository)  # the samples import no package
+    """The test files *samples*, by path, and what the frontend's runner needs."""
+    frontend_packages = repository / "src/frontend/node_modules"
+    frontend_packages.symlink_to(REPOSITORY / "src/frontend/node_modules")
     for path, source in samples.items():
         (repository / path).write_text(source)
     yield
-    for path in [*links, *(repository / sample for sample in samples)]:
+    for path in [frontend_packages, *(repository / sample for sample in samples)]:
         path.unlink()
 
 
@@ -948,21 +947,65 @@ def test_a_reused_pass_still_names_its_skipped_tests(repository_copy, passed_run
     assert first == reused != []
 
 
-def test_a_worktree_takes_the_diagram_services_packages_from_the_main_checkout(repository_copy, tmp_path) -> None:
-    packages = repository_copy / "src/c4/node_modules"
+def install_layout_package(packages: Path, origin: str) -> None:
+    """A package `layout` in node_modules folder *packages* whose value and type are *origin*."""
     (packages / "layout").mkdir(parents=True)
-    (packages / "layout/index.js").write_text('module.exports = "main checkout"')
+    (packages / "layout/package.json").write_text('{"name": "layout", "type": "module", "exports": "./index.js"}')
+    (packages / "layout/index.js").write_text(f'export default "{origin}"')
+    (packages / "layout/index.d.ts").write_text(f'declare const origin: "{origin}"\nexport default origin\n')
+
+
+@pytest.fixture
+def root_packages(repository_copy: Path) -> Iterator[Path]:
+    """The root's node_modules as a folder of its own, with a package `layout` beside what the types step needs."""
+    packages = repository_copy / "node_modules"
+    linked_packages = packages.readlink()
+    packages.unlink()
+    install_layout_package(packages, "root")
+    for name in ("typescript-7", "@typescript", "@types", "undici-types"):
+        (packages / name).symlink_to(linked_packages / name)
+    yield packages
+    shutil.rmtree(packages)
+    packages.symlink_to(linked_packages)
+
+
+C4_PACKAGE_TEST = """
+import layout from "layout"
+const origin: "root" = layout
+if (String(origin) !== "root") throw new Error(origin)
+"""
+
+
+@pytest.mark.parametrize("arguments", [("src/c4/packages.test.ts",), ("--changed", "types")], ids=["c4", "types"])
+def test_a_worktree_takes_the_diagram_services_packages_from_the_root_install(
+    repository_copy, root_packages, tmp_path, arguments
+) -> None:
     worktree = tmp_path / "worktree"
     git(repository_copy, "worktree", "add", "-q", "--detach", str(worktree))
-    (worktree / "src/c4/packages.test.ts").write_text('import layout from "layout";\nif (layout !== "main checkout") throw layout;\n')
+    packages_of_npm = worktree / "src/c4/node_modules"
+    install_layout_package(packages_of_npm, "npm")
+    (packages_of_npm / ".package-lock.json").touch()
+    (worktree / "src/c4/packages.test.ts").write_text(C4_PACKAGE_TEST)
 
-    run = gates_result(worktree, "src/c4/packages.test.ts", FACTORY_TEST_JOBS="1")
+    run = gates_result(worktree, *arguments)
 
-    in_main_checkout = sorted(path.name for path in packages.rglob("*"))
+    is_shadowed = packages_of_npm.exists()
     git(repository_copy, "worktree", "remove", "--force", str(worktree))
-    shutil.rmtree(packages)
     assert run.returncode == 0, run.stdout + run.stderr
-    assert in_main_checkout == ["index.js", "layout"]
+    assert not is_shadowed
+
+
+@pytest.mark.parametrize("arguments", [("src/c4/packages.test.ts",), ("--changed", "types")], ids=["c4", "types"])
+def test_a_missing_root_install_is_a_broken_environment_for_the_diagram_service(repository_copy, root_packages, arguments) -> None:
+    absent_packages = root_packages.rename(repository_copy.parent / "absent_node_modules")
+    sample = repository_copy / "src/c4/packages.test.ts"
+    sample.write_text(C4_PACKAGE_TEST)
+
+    run = gates_result(repository_copy, *arguments)
+
+    sample.unlink()
+    absent_packages.rename(root_packages)
+    assert run.returncode == 75, run.stdout + run.stderr
 
 
 PYTEST_TIMES = """

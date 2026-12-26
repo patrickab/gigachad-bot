@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest"
 import type { FactoryListedTask } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
-import { CAPTURED_TASKS_LIST } from "../../../lib/domain/__tests__/tasksListCaptured"
+import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
 import { fastLaneSections } from "../fastLaneCards"
 
 const NOW_MS = Date.parse("2026-12-16T12:00:00.000Z")

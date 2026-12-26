@@ -2,8 +2,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { DiagramDetail } from "@/components/diagram/useDiagramDetail"
-import { nodeFacts } from "@/features/factory-panel/planGraph/planGraphModel"
-import { PlanGraphSurface } from "@/features/factory-panel/planGraph/PlanGraphSurface"
+import { nodeFacts } from "@/features/factory/panel/planGraph/planGraphModel"
+import { PlanGraphSurface } from "@/features/factory/panel/planGraph/PlanGraphSurface"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
 
 const renderedCardIds = vi.hoisted((): string[] => [])

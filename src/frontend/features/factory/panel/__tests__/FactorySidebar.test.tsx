@@ -27,8 +27,8 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
 }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
-import { CAPTURED_RELEASE_STATUS } from "../../../lib/domain/__tests__/releaseStatusCaptured"
-import { CAPTURED_TASKS_LIST } from "../../../lib/domain/__tests__/tasksListCaptured"
+import { CAPTURED_RELEASE_STATUS } from "@/lib/domain/__tests__/releaseStatusCaptured"
+import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel, useOpenFile } from "@/features/editor/FilePanel"

@@ -207,15 +207,19 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 
 ### Dependency supply chain
 
-- Install from `uv.lock`, `src/frontend/package-lock.json` and `src/c4/package-lock.json` with `uv sync --locked` and `npm ci`.
-- Development launchers repair missing/outdated locks with `uv lock` (without `--upgrade`) or `npm install --package-lock-only`, then retry installation once. Review and commit regenerated locks with their manifests.
+- Install from `uv.lock` (`uv sync --locked`), `src/frontend/package-lock.json` (`npm ci`) and `bun.lock` (`bun install --frozen-lockfile` in the root: genai-host, `packages/*` and the C4 service).
+- Development launchers repair a missing/outdated `uv.lock` or frontend lock with `uv lock` (without `--upgrade`) or `npm install --package-lock-only`, then retry installation once; an outdated `bun.lock` stops them. Review and commit regenerated locks with their manifests.
 - Production never regenerates locks; any other installation failure stops startup.
 - `run.sh` syncs Python once and exports `GIGACHAD_DEPS_SYNCED=1`, so `run-backend.sh`/`run-frontend.sh` skip their own sync (it would race on the shared venv).
 - Default groups (`dev`, `sandbox-plot`) come with every `uv sync` and `uv run`; production's `--no-dev` drops only `dev`, so `polars` stays.
 - `pyproject.toml` requires uv 0.13+ (`required-version`): an older uv refuses rather than rewriting `uv.lock`.
-- Launcher npm installs (`src/backend/install_deps.py`: development's frontend and C4 service, production's C4 service) run `npm ci` only when `package.json`, the lock or `.npmrc` changed since the last successful install (stamp: `node_modules/.gigachad-npm-inputs.sha256`).
+- The launchers of genai-host, the Pi engine and the backend each bring the bun workspace up to date when `bun.lock` or a manifest is newer than the root's `node_modules`, one at a time (`install_workspace_deps` in `deploy/lib.sh`).
+- The development frontend's install (`src/backend/install_deps.py`) runs `npm ci` only when `package.json`, the lock or `.npmrc` changed since the last successful install (stamp: `node_modules/.gigachad-npm-inputs.sha256`).
 - `run.sh` restarts only the frontend when it crashes or its dependencies changed (a commit to the npm inputs, or a replaced `node_modules`), and each start installs them: Next breaks when its packages change underneath it.
-- Keep the seven-day release cooldown (`exclude-newer`, `.npmrc`'s `min-release-age`) and disabled npm install scripts (`ignore-scripts`). Review required scripts before running them explicitly.
+- Keep the seven-day release cooldown (`exclude-newer`, the frontend `.npmrc`'s `min-release-age`, `minimumReleaseAge` in `bunfig.toml`) and disabled install scripts (`ignore-scripts`, `ignoreScripts`).
+  - Bun and npm apply the cooldown when they resolve a version; an install from the lock takes what it names.
+  - One exception: `run-genai-host.sh` installs the SDK of the Pi on the machine without the cooldown (`--minimum-release-age=0`), with the dependencies Pi pins; a version range `bun.lock` does not hold yet also takes the newest release. Pi updates itself on release day, and both must read the same credentials and model files. Install scripts stay disabled there too.
+  - Review required scripts before running them explicitly.
 - Cooldown and automated lock resolution do not replace security review. Review Dependabot diffs for all three locks.
 
 ### Create the shared runtime configuration file
@@ -293,7 +297,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 - A backend restart (deploy, crash, dev reload) loses a factory call in flight: the caller gets no answer, the CLI is killed with the unit (a dev reload leaves it to finish unanswered). Runners already started live on in their own systemd scope; one started without a scope (no user manager reachable) sits in the backend's cgroup and dies with it.
 - **Never bind FastAPI to a LAN, Tailnet or wildcard address.**
 - Starts after `gigachad-bot-genai-host.service`, reaching it via `GIGACHAD_GENAI_HOST_URL=http://127.0.0.1:8301`, set in its unit, **not** in `$ENV`: development's genai-host holds the default `127.0.0.1:8300`.
-- Starts the stateless LikeC4 service, points `C4_SERVICE_URL` at it, stops it on exit; a start runs `npm ci` when its npm inputs changed. If unavailable, architecture routes return 503, everything else works.
+- Starts the stateless LikeC4 service, points `C4_SERVICE_URL` at it, stops it on exit; a start first installs the bun workspace when `bun.lock` changed. If unavailable, architecture routes return 503, everything else works.
 - Serves the repo map's explorer (`repo-map-explorer.service`, `127.0.0.1:4350`, another address through `REPO_MAP_EXPLORER_URL`) in the factory's Docs view; only that view needs it.
 
 Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not parse credentials).
@@ -369,7 +373,7 @@ A moved supervisor thread gets no factory notices:
 `redeploy.sh` and genai-host:
 
 - Full deploy (`redeploy.sh`, no arguments, also started by `POST /api/deploy/redeploy`): every area; each run writes a report (below). Usage error exits 2, a failed step 1.
-- Backend and preview gate each get 300 s to come up after their restart (`run-backend.sh` may need `npm ci` plus 30 s per helper service). One that does not is a failed step: the areas after it are still deployed, and the run exits 1 at its end. The next run would skip them as unchanged, since production's checkout has moved.
+- Backend and preview gate each get 300 s to come up after their restart (`run-backend.sh` may need `bun install` plus 30 s per helper service). One that does not is a failed step: the areas after it are still deployed, and the run exits 1 at its end. The next run would skip them as unchanged, since production's checkout has moved.
   - The failed service itself is not retried by the next landed run without a backend change: fix it, then restart its unit or run a full deploy.
 - genai-host restart for a genai-host change is deferred: the backend restarts first and never waits for genai-host.
   - Requested when `genai-host/` changed, the installed `pi --version` differs from `/health`'s, or genai-host is down.
@@ -391,7 +395,7 @@ A moved supervisor thread gets no factory notices:
   - The owner's selections (settings, model catalog and defaults, system prompts) are exchanged between the hosts by `src/lib/settings_sync.py`: the newest change wins. Pi's logins for Anthropic, Mistral and OpenRouter are shared too ([gigachad-network.md](gigachad-network.md)). Everything else stays on its host, other keys and logins too: a synced model answers only where its login exists.
   - Landings are first come, first served: the later one merges the earlier one in, runs its gates on both together and pushes. A conflict or a failing gate refuses the push and needs a person.
   - The caller's login needs [host access](gigachad-network.md#host-access) on every host.
-- A deploy installs no dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/frontend/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. `src/c4`'s packages are installed by the backend's start. A commit whose `uv.lock` or frontend lockfile differs from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. The UI build waits up to 5 minutes for a running install there (`.git/packages.lock`), so take that lock for an install by hand: `flock .git/packages.lock npm ...`. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. genai-host still installs on start.
+- A deploy installs no dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/frontend/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. The bun workspace's packages are installed by the starts of the backend and genai-host, which a changed `bun.lock` both restarts. A commit whose `uv.lock` or frontend lockfile differs from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. The UI build waits up to 5 minutes for a running install there (`.git/packages.lock`), so take that lock for an install by hand: `flock .git/packages.lock npm ...`. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. genai-host still installs on start.
   - The `agent-venv` overlay holds no console scripts: the main venv's are added to it, shebang pointed at the overlay's python.
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
 - `XDG_STATE_HOME`, `PI_CODING_AGENT_DIR` and `MEMORY_STORE_ROOT` of the caller act on the deploy when set, also on its deferred job. An agent session's private agent folder (`<agent dir>/harness-bridge/launch/<id>/agent`) counts as the user's `<agent dir>`.

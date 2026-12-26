@@ -110,9 +110,8 @@
 #   lockfile (bun.lock at the root, src/frontend/package-lock.json) differs from the one its node_modules came from installs
 #   its own (frozen, the lockfile untouched; HOME holds bun's cache and the ssh key of git packages); a failed install is 75
 # - c4 runs the diagram service's own tests (src/c4), whose types node strips unchecked: `types` checks them. Its
-#   node_modules, which only a started app installs, are copied from the main checkout when missing (`need_c4_packages`),
-#   for the python step too: tests/test_postgres_mode_end_to_end.py starts the service. Without them there the c4 and types
-#   steps are 75, the Python tests skip
+#   packages are the root workspace's, for the python step too: tests/test_postgres_mode_end_to_end.py starts the service.
+#   Without them the c4 and types steps are 75, the Python tests skip
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
 # - Python of src/lib and src/backend, configured in pyproject.toml: `types` checks it with ty against the known errors in
@@ -131,7 +130,7 @@
 #   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory
 #     (scripts/sync-factory-answers.sh --check)
 #   - Of src/frontend/ only these files and the packages (the generator's version) reach it
-# - The root package.json is a bun workspace of genai-host and packages/*: one bun.lock and one node_modules at the root.
+# - The root package.json is a bun workspace of genai-host, packages/* and src/c4: one bun.lock and one node_modules at the root.
 #   packages/<name>/ are libraries with their own package.json, README, types and tests. The `types` step runs
 #   `bun run types` and the `packages` step the tests in each package (with --changed: each one a change reaches),
 #   agent-factory's without src/scenarios/, its release's check. A run without the `types` step checks the types in the
@@ -537,7 +536,7 @@ is_copying_packages() {
 need_node_modules() {
     local dir="$1" tries=0
     [[ $dry_run -eq 1 ]] && return 0
-    [[ $dir != . ]] || adopt_root_workspace
+    [[ $dir != . ]] || { adopt_root_workspace; drop_former_c4_packages; }
     while [[ ! -d $dir/node_modules ]]; do
         if ! is_copying_packages || ((tries++ >= 60)); then
             # The copy may have ended between the two checks.
@@ -562,27 +561,21 @@ adopt_root_workspace() {
     fi
 }
 
-# Waits for a parallel step that does the same, then copies the C4 service's packages from the main checkout when they are
-# missing and brings them in line with the worktree's lockfile.
-need_c4_packages() {
-    local stage="$root.c4.node_modules"
-    [[ $dry_run -eq 1 ]] && return 0
+# A worktree made before src/c4 joined the root workspace has npm's packages there (npm leaves .package-lock.json), which
+# would shadow the root's. The lock keeps a parallel step from starting on a half removed folder.
+drop_former_c4_packages() {
+    [[ $root != "$primary" && ! -f src/c4/package-lock.json ]] || return 0
     (
         flock 9
-        [[ ! -d src/c4/node_modules && -d $primary/src/c4/node_modules ]] || exit 0
-        rm -rf "$stage"
-        cp -a --reflink=auto "$primary/src/c4/node_modules" "$stage" && mv "$stage" src/c4/node_modules
-    ) 9>"$(git rev-parse --git-dir)/gates-copy-c4.lock"
-    [[ -d src/c4/node_modules ]] || { infra "src/c4/node_modules is missing, run 'npm ci --ignore-scripts' in the main checkout's src/c4"; return; }
-    sync_node_modules src/c4
+        [[ ! -e src/c4/node_modules/.package-lock.json ]] || rm -rf src/c4/node_modules
+    ) 9>"$(git rev-parse --git-dir)/gates-drop-c4.lock"
 }
 
-declare -A lockfiles=([.]=bun.lock [src/frontend]=package-lock.json [src/c4]=package-lock.json)
+declare -A lockfiles=([.]=bun.lock [src/frontend]=package-lock.json)
 # Installs that follow the lockfile and never write it.
 declare -A install_commands=(
     [.]="bun install --frozen-lockfile"
     [src/frontend]="npm ci --ignore-scripts --no-audit --no-fund"
-    [src/c4]="npm ci --ignore-scripts --no-audit --no-fund"
 )
 # In node_modules: the hash of the lockfile a sync installed them from.
 installed_stamp=.gates-installed-lockfile
@@ -899,8 +892,7 @@ step_types() {
                 (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit) || status=1 ;;
             pi-extensions) need_node_modules . || return
                 (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
-            # The compiler is the root's, the types it reads are the service's own.
-            c4) need_node_modules . && need_c4_packages || return
+            c4) need_node_modules . || return
                 run node_modules/typescript-7/bin/tsc --noEmit -p src/c4 || status=1 ;;
         esac
     done
@@ -960,7 +952,7 @@ step_python() {
         url="$(postgres_url)" || { printf '%s\n' "$url"; return "$INFRA"; }
     fi
     # Without them the tests that start the C4 service skip.
-    need_c4_packages || true
+    need_node_modules . || true
     cache="$(mktemp -d)"
     # Each worker has a database of its own (tests/conftest.py).
     selection=("${python_tests[@]}")
@@ -1471,7 +1463,7 @@ step_packages() {
 # The tests of the diagram service. The reporter is named because Node's default depends on its version.
 step_c4() {
     [[ $dry_run -eq 1 ]] || command -v node >/dev/null || { infra 'node is missing, the C4 service runs on it'; return; }
-    need_c4_packages || return
+    need_node_modules . || return
     (cd src/c4 && run node --test --test-concurrency="$worker_count" --test-reporter=spec "${c4_files[@]}")
 }
 

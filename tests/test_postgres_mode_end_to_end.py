@@ -61,8 +61,8 @@ def c4_service_url() -> Iterator[str]:
     node = shutil.which("node")
     if node is None:
         pytest.skip("node is not installed, the C4 service runs on it")
-    if not (SRC / "c4/node_modules").is_dir():
-        pytest.skip("the packages of the C4 service (src/c4/node_modules) are missing")
+    if not (SRC.parent / "node_modules/@likec4").is_dir():
+        pytest.skip("the packages of the C4 service (node_modules/@likec4) are missing")
     environment = {**os.environ, "C4_SERVICE_HOST": "127.0.0.1", "C4_SERVICE_PORT": "0"}
     with subprocess.Popen([node, SRC / "c4/server.ts"], env=environment, stdout=subprocess.PIPE, text=True) as service:
         try:

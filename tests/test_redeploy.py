@@ -207,8 +207,6 @@ def deployment(tmp_path: Path, cloned_repositories: Path) -> Deployment:
 
     shutil.copytree(cloned_repositories, tmp_path, symlinks=True, dirs_exist_ok=True)
     landed, prod, main = tmp_path / "landed", tmp_path / "prod", tmp_path / "main"
-    (main / "src/c4/node_modules").mkdir(parents=True)
-    (main / "src/c4/node_modules/package").write_text("from main\n")
     (main / "src/frontend/node_modules").mkdir(parents=True)
     (main / "src/frontend/node_modules/package").write_text("from main\n")
     (prod / "src/frontend/node_modules").mkdir(parents=True)
@@ -673,11 +671,25 @@ def test_full_deploy_of_what_genai_host_runs_requests_its_deferred_restart(deplo
     assert has_line(report_lines(done), "deferred genai-host: restart requested")
 
 
-def test_lockfile_change_takes_the_main_checkouts_frontend_packages_and_leaves_c4_to_the_start(deployment: Deployment):
+@pytest.mark.parametrize(
+    ("path", "restarts_genai_host"), [("src/c4/server.ts", False), ("bun.lock", True), ("package.json", True)]
+)
+def test_a_landed_change_of_what_the_c4_service_runs_restarts_it(deployment: Deployment, path: str, *, restarts_genai_host: bool):
+    landed_commit = commit(deployment.landed, path, "changed\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    # The backend's unit runs the C4 service
+    assert "--user restart gigachad-bot.service" in deployment.calls("systemctl")
+    assert bool(deployment.calls("systemd-run")) == restarts_genai_host
+
+
+def test_lockfile_change_takes_the_main_checkouts_frontend_packages_and_leaves_the_workspaces_to_the_start(deployment: Deployment):
     (deployment.main / "src/frontend/package-lock.json").write_text("lock 2\n")
     commit(deployment.landed, "src/frontend/package-lock.json", "lock 2\n")
-    # The main checkout need not be at the C4 lock file: production installs from its own.
-    commit(deployment.landed, "src/c4/package-lock.json", "lock 2\n")
+    # The main checkout need not be at the workspace's lock file: production installs from its own.
+    commit(deployment.landed, "bun.lock", "lock 2\n")
     landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 5\n")
 
     done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
@@ -685,7 +697,7 @@ def test_lockfile_change_takes_the_main_checkouts_frontend_packages_and_leaves_c
     assert done.returncode == 0, done.stderr
     assert (deployment.prod / "src/frontend/node_modules/package").read_text() == "from main\n"
     assert not (deployment.prod / "src/frontend/node_modules.previous").exists()
-    assert not (deployment.prod / "src/c4/node_modules").exists()
+    assert not (deployment.prod / "node_modules").exists()
     assert not [call for call in deployment.calls("npm") if call.startswith("ci")] and deployment.calls("uv") == []
 
 

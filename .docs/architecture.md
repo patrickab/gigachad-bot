@@ -82,7 +82,7 @@ change log + SSE                    |-- /v1 completion gateway
 - Conversations of chats and threads share one column and one turn card (`features/conversation/`, `packages/chat-ui`). What only one side has stays on its side.
 - The message box, its drafts and attachment previews are shared there too (`features/conversation/composer/`, `preview/`). One side adds its own actions through the box's slots (the chat its tools menu).
 - Tool rows render through registries: `features/conversation/tools/renderers.ts` for tool calls, `features/threads/renderers.ts` for extension items. Registration is a side effect of importing the registering module.
-- `features/pi` never imports `features/factory`; shapes both need live in `lib/domain/factory.ts`. Features never import harness-bridge types.
+- `features/pi` imports of `features/factory` only the panel (`features/factory/panel`), which imports neither `features/pi` nor the rest of `features/factory`; shapes both need live in `lib/domain/factory.ts`. Features never import harness-bridge types.
 - `/m` is the phone UI (`app/m`, `features/mobile`): its own screens on the same data layer. It does not use the thread renderer registry: a new item also needs a case in `features/mobile/thread/transcriptParts.tsx`.
   - What a session shows (widget, file, app preview) opens above the chat as the `show` parameter of the thread's address: Back closes it and the chat keeps its place.
   - Rules both UIs need (workspace states, factory states and actions) come from the desktop feature that owns them, never copied. Lint allows `features/mobile` to import only the features listed for it in `eslint.config.mjs`.

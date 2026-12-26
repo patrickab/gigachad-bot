@@ -31,7 +31,7 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
 }))
 
 import { launchTask, useFactoryLaunches, useFactoryTask, useFactoryTasks } from "@/features/factory/useFactoryTasks"
-import { useFastLaneTasks } from "@/features/factory-panel/useFastLaneTasks"
+import { useFastLaneTasks } from "@/features/factory/panel/useFastLaneTasks"
 import { FACTORY_VIEWS } from "@/lib/client"
 
 /** A factory change notice, or a reopened notice socket: both run every listener. */

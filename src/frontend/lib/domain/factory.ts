@@ -1,6 +1,6 @@
 // The factory core's JSON answers as `POST /api/factory/call` gives them, the backend's task preview, and the one cost,
 // duration and token format and the words for a task's state of every factory view (contract gigachad-factory-formatters),
-// shared here because `features/pi` must not import `features/factory`.
+// shared here because `features/pi` may import nothing of `features/factory` but its panel.
 // - Unknown numbers: the factory answers an unknown cost, time or token count as null or absent, never 0; every formatter
 //   takes it and renders `UNKNOWN_MARK` through `formatKnown`, never 0 and never a crash
 // - Tasks, their timeline, settings, `waves.list`, `plans.get`, `release.status`, their parts and enumerations, and the action

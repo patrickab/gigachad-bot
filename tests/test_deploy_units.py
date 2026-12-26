@@ -108,34 +108,64 @@ STOP_LAUNCHER = 'until [[ "$(ps -o stat= -p "$PPID")" == S* ]]; do :; done; kill
     ids=["failed", "killed", "uvicorn's 0 after a failed worker startup", "wanted stop"],
 )
 def test_backend_launcher_fails_unless_it_was_stopped(tmp_path: Path, backend: str, status: int):
+    launcher = run_backend_launcher(checkout_with_backend_launcher(tmp_path, backend))
+
+    assert "Starting production backend" in launcher.stdout
+    assert launcher.returncode == status, launcher.stderr
+
+
+def checkout_with_backend_launcher(tmp_path: Path, backend: str) -> Path:
+    """A checkout whose backend is the bash command *backend*. `calls` lists the runs of bun, npm and node."""
     checkout = tmp_path / "checkout"
     shutil.copytree(DEPLOY, checkout / "deploy")
     shutil.copy(REPOSITORY / "run-backend.sh", checkout)
-    # The launcher installs the C4 service's packages through install_deps.py, here with the fake npm
-    (checkout / "src/c4").mkdir(parents=True)
-    (checkout / "src/backend").mkdir()
-    shutil.copy(REPOSITORY / "src/backend/install_deps.py", checkout / "src/backend")
+    for workspace_file in ("package.json", "bun.lock", "genai-host/package.json"):
+        (checkout / workspace_file).parent.mkdir(exist_ok=True)
+        (checkout / workspace_file).touch()
     # The launcher puts its own venv first on PATH
     binaries = checkout / ".venv/bin"
     binaries.mkdir(parents=True)
     fake_address_reader(binaries)
     fake_command(binaries, "docker", "echo postgres\n")
-    fake_command(binaries, "npm", "")
     fake_command(binaries, "curl", "")
-    fake_command(binaries, "node", "exec sleep 60\n")
+    record = f'echo "${{0##*/}} $*" >>"{checkout}/calls"'
+    fake_command(binaries, "bun", f'{record}; mkdir -p "{checkout}/node_modules"\n')
+    fake_command(binaries, "npm", f"{record}\n")
+    fake_command(binaries, "node", f"{record}; exec sleep 60\n")
     fake_command(binaries, "uvicorn", f"[[ $1 == src.backend.server:app ]] || exec sleep 60\n{backend}\n")
+    return checkout
+
+
+def run_backend_launcher(checkout: Path) -> subprocess.CompletedProcess[str]:
+    home = checkout.parent
     environment = environment_with(
-        binaries,
-        HOME=str(tmp_path),
-        XDG_CONFIG_HOME=str(tmp_path / "config"),
+        checkout / ".venv/bin",
+        HOME=str(home),
+        XDG_CONFIG_HOME=str(home / "config"),
         POSTGRES_PASSWORD_PROD="unused",
         POSTGRES_PASSWORD_DEV="unused",
     )
+    return run_script(checkout / "run-backend.sh", environment, "--prod", timeout=30)
 
-    launcher = run_script(checkout / "run-backend.sh", environment, "--prod", timeout=30)
 
-    assert "Starting production backend" in launcher.stdout
-    assert launcher.returncode == status, launcher.stderr
+def test_backend_launcher_updates_the_workspace_before_it_starts_the_c4_service(tmp_path: Path):
+    # The backend ends once the C4 service recorded its start
+    checkout = checkout_with_backend_launcher(tmp_path, f'until grep -q ^node "{tmp_path}/checkout/calls"; do sleep 0.05; done')
+    calls = checkout / "calls"
+    packages_of_npm = checkout / "src/c4/node_modules"
+    packages_of_npm.mkdir(parents=True)
+    (packages_of_npm / ".package-lock.json").touch()
+    start_of_c4 = f"node {checkout}/src/c4/server.ts"
+
+    run_backend_launcher(checkout)
+
+    assert calls.read_text().splitlines() == ["bun install --frozen-lockfile", start_of_c4]
+    assert not packages_of_npm.exists()
+
+    calls.unlink()
+    run_backend_launcher(checkout)
+
+    assert calls.read_text().splitlines() == [start_of_c4]
 
 
 def test_preview_gate_launcher_gives_the_gate_what_its_known_hosts_need(tmp_path: Path):

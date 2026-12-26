@@ -185,11 +185,12 @@ if ! command -v node >/dev/null; then
     printf 'error: node is not on PATH (%s); the C4 service cannot start\n' "$PATH" >&2
     exit 1
 fi
-# Reinstalls only when package.json, the lock or .npmrc changed (install_deps.py), as npm ci rewrites node_modules each
-# time; production never repairs a lock. --prefer-offline serves integrity-checked tarballs from the cache, so an
-# install rarely needs the network.
-printf 'Installing C4 service dependencies\n'
-python3 "$root_dir/src/backend/install_deps.py" npm "$root_dir/src/c4"
+# The C4 service's packages are the root workspace's. A checkout from before it joined still has npm's own copy (npm leaves
+# .package-lock.json), which Node would take first.
+if [[ -e "$root_dir/src/c4/node_modules/.package-lock.json" ]]; then
+    rm -rf "$root_dir/src/c4/node_modules"
+fi
+install_workspace_deps
 
 # The C4 service parses and edits LikeC4 sources for the architecture routes.
 # Loopback only, stateless, owned by this script's lifetime.

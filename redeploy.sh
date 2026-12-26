@@ -38,8 +38,9 @@
 # A deploy installs no gigachad dependencies: it takes the frontend's and Python's from the main checkout's snapshot, as
 # agent-worktree does for a worktree (`agent-subvol clone` of src/frontend/node_modules, `agent-venv` overlay for .venv
 # plus the main venv's console scripts). The main checkout's after_merge hook installs after a lockfile change; a deploy
-# whose commit has other such lockfiles than the main checkout stops before anything is switched. The C4 service's
-# packages are run-backend.sh's: each start installs them when their lock file changed. When the overlay cannot start the backend
+# whose commit has other such lockfiles than the main checkout stops before anything is switched. The bun
+# workspace's packages (genai-host, the Pi engine, the C4 service) are the launchers': each start installs them when bun.lock
+# changed, so a change of it restarts the backend and genai-host. When the overlay cannot start the backend
 # (no working uvicorn), production installs its own venv (`uv sync --frozen`) and reports it; when that fails too, the
 # run fails before any restart.
 #
@@ -68,8 +69,8 @@ genai_host_restart_unit=gigachad-bot-genai-host-restart
 
 preview_gate_unit=gigachad-bot-preview-gate.service
 
-# How long the backend and the preview gate may take to answer. run-backend.sh alone may need `npm ci` plus 30 s for each
-# of its three helper services.
+# How long the backend and the preview gate may take to answer. run-backend.sh alone may need `bun install` plus 30 s for
+# each of its three helper services.
 start_limit_seconds=300
 # Bounds one check: a start that hangs with its port open would otherwise hold the deploy forever.
 check_limit_seconds=2

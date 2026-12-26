@@ -214,7 +214,7 @@ flowchart LR
     ends, also when the factory kills its process group. A daemon a step starts for longer needs a `TMPDIR` of its own.
   - Without Docker or the `postgres` image of `compose.yaml` the Postgres-backed tests skip; nothing is downloaded.
   - Exit 75: missing packages or tools, an empty submodule, a refused machine file, a PostgreSQL container that does not come up. Before failing it waits for `node_modules` still being
-    copied and refills an empty submodule and missing `src/c4/node_modules` from the main checkout.
+    copied and refills an empty submodule from the main checkout; `src/c4` takes its packages from the root's `node_modules`.
 - **`factory.yaml` is read from the target's commit**, never from the tree the coder edits. It and `.factory/**` are
   protected: a coder that changes them gets a round to restore them. An invalid file, or an unknown key in it, blocks
   as `infra`.
@@ -352,7 +352,7 @@ Deeper behavior from here on.
     holds by its hash (`held`) and gets it anew only once that changed (`lib/client/state/brainstormReader.ts`).
   - `tasks.list` answers the current tasks (its help names the window); only the board's "Show all" and the phone's factory
     channel read the whole history with `all`. Its window for tasks outside waves and the Plans tab's are two constants that must
-    agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/factory-panel/fastLaneCards.ts`)
+    agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/factory/panel/fastLaneCards.ts`)
   - A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
     the host a CPU core for a second or more, and overlapping ones overloaded it
   - catching up plan starts: at its start and every 5 minutes the backend asks the factory, per repository, to start the
@@ -363,7 +363,8 @@ Deeper behavior from here on.
 - **Frontend** (`src/frontend/features/factory/`): board, task view (timeline plus a message box), settings, all
   through `callFactory(action, params)`, except the task diff (the backend route above). The task view's shell opens in
   the repo's checkout. `features/pi` shows a session's factory notices and opens its panel
-  (`features/factory-panel`); neither imports `features/factory`; what both need lives in `lib/domain/factory.ts`.
+  (`features/factory/panel`), its only import from `features/factory`; the panel imports neither `features/pi` nor the rest of
+  `features/factory`; what both need lives in `lib/domain/factory.ts`.
   - Factory answers (`waves.list`, `brainstorm.get`, `plans.get`) pass one parser at the API boundary
     (`lib/domain/factoryAnswers.ts`); an unknown version or shape shows one line in the view that asked, never a render
 - **Repo** (`factory.yaml`, `.factory/agents/{coder,reviewer}.md`): hooks, gates, protected paths, preview, role
@@ -599,18 +600,18 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate
   runs, the merged commit range). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
-- **Factory panel in a Pi tab** (`features/factory-panel/FactorySidebar.tsx`): the Factory button in the file panel's
+- **Factory panel in a Pi tab** (`features/factory/panel/FactorySidebar.tsx`): the Factory button in the file panel's
   own bar reveals its Factory tab (opening a brainstorm first when the session has none), with three tabs: Plans (the brainstorm, below), Analytics
   (`WaveAnalytics.tsx`: `insights` over all waves, opening with its `summary` of what stands out, or one wave) and Docs (`FactoryDocs.tsx`: what an agent loads of the
   repository's map). It shows only under the agent window host (`agentWindow.ts`, provided by `WorkspaceSurface.tsx`); every agent
   click in it opens that agent's floating window (`features/factory/AgentWindow.tsx`) by handle, never the task view.
-- **Waves in a Pi tab** (`features/factory-panel/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
+- **Waves in a Pi tab** (`features/factory/panel/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
   `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`features/pi/useThreadWork.ts`)
   - The top bar counts the active agents and adds the factory's cost to the session's; the count opens a list of them, each leading to its window
   - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the `tree` or the agents table of `waves.list`: plans,
     their waves, tasks and agents come from `brainstorm.get` (the Plans tab), and a wave outside a plan shows on the board
   - Decisions taken for the owner stand at the end of the Plans tab (`DecidedForYou.tsx`)
-- **Brainstorm** (`features/factory-panel/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
+- **Brainstorm** (`features/factory/panel/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
   Plans tab, for a session with a brainstorm (`waves.list`'s `brainstormRef`; the panel reads no other part of the brainstorm there, the content comes from `brainstorm.get`)
   - A flat overview (`brainstormOverview.ts`, contract brainstorm-overview): one card per idea and per plan, shown once,
     in the groups Planning (Needs you, Ideas, Parked), Building and Landed; above them the Decide section with all that waits on the owner

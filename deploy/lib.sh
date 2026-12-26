@@ -172,9 +172,9 @@ install_frontend_deps() {
     flock "$(git -C "$root" rev-parse --absolute-git-dir)/packages.lock" uv --directory "$root" run --no-sync gigachad-install
 }
 
-# Installs the bun workspace of the repository root (genai-host and packages/*: one lockfile, one node_modules) when
-# node_modules is missing or older than a manifest or the lockfile. genai-host's and the Pi engine's launchers both call
-# it: a lock on the root package.json keeps two installs from running at once.
+# Installs the bun workspace of the repository root (genai-host, packages/* and src/c4: one lockfile, one node_modules)
+# when node_modules is missing or older than a manifest or the lockfile. The launchers of genai-host, the Pi engine and the
+# backend (for the C4 service) call it: a lock on the root package.json keeps two installs from running at once.
 install_workspace_deps() {
     local root lock
     root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -253,7 +253,11 @@ deploy_areas() {
         [[ -z $path ]] && continue
         if [[ $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
             factory=true
-        elif [[ $path == genai-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
+        elif [[ $path == genai-host/* || $path == packages/* ]]; then
+            genai_host=true
+        elif [[ $path == package.json || $path == bun.lock ]]; then
+            # The backend's launcher runs the C4 service on the same packages.
+            backend=true
             genai_host=true
         elif [[ $path == src/frontend/* || $path == scripts/compress_ui.py ]]; then
             frontend=true

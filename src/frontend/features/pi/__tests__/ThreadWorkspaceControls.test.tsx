@@ -11,7 +11,7 @@ const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), reviewThreadWorksp
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 
-import { AgentWindowContext } from "@/features/factory-panel/agentWindow"
+import { AgentWindowContext } from "@/features/factory/panel/agentWindow"
 import { ThreadWorkspaceControls } from "../ThreadWorkspaceControls"
 import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary } from "./fakeThreadBackend"
 

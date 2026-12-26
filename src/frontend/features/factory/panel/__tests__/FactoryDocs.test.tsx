@@ -7,7 +7,7 @@ import type { MapViewPart } from "agent-factory/answers"
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 vi.mock("@/lib/client/api", () => api)
 
-import { CAPTURED_MAP_AGENT_VIEW } from "../../../lib/domain/__tests__/mapAgentViewCaptured"
+import { CAPTURED_MAP_AGENT_VIEW } from "@/lib/domain/__tests__/mapAgentViewCaptured"
 import { FactoryDocs } from "../FactoryDocs"
 import { mapDirectoryTree, type MapDirectoryNode } from "../mapAgentView"
 

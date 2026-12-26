@@ -165,7 +165,6 @@ def test_one_failure_that_was_not_rerun_leaves_the_whole_run_to_the_factory(repo
     source_file = repository / path
     source_file.parent.mkdir(parents=True, exist_ok=True)
     source_file.write_text(source)
-    (repository / "src/c4/node_modules").mkdir(parents=True, exist_ok=True)
 
     exit_code, output = gates_run(repository, home, *dict.fromkeys(["openapi", "python", "genai-host", step]))
 
@@ -332,7 +331,6 @@ def test_a_pass_with_again_ends_the_stored_failure(repository, home) -> None:
 def test_an_affected_run_repeats_a_failure_and_ignores_the_stored_one(
     repository, home, tmp_path, failing_test, is_own_tests_run
 ) -> None:
-    (repository / "src/c4/node_modules").mkdir(parents=True)  # for the types, which fail for want of a compiler
     (repository / failing_test).unlink()
     git(repository, "add", "-A")
     git(repository, "commit", "-q", "-m", "base")

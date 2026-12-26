@@ -23,7 +23,7 @@ vi.mock("../planTree", async (importActual) => {
 vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
-import { CAPTURED_TASKS_LIST } from "../../../lib/domain/__tests__/tasksListCaptured"
+import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { AgentWindowContext } from "../agentWindow"

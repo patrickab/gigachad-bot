@@ -1,3 +1,10 @@
+"""Installs Node.js and the frontend's npm packages (`gigachad-install`) and refreshes a stale `uv.lock` (`python-lock`).
+
+- Runs before any package is installed: standard library only
+- Repairs a stale lock in development; production fails instead
+- The bun workspace (genai-host, packages/*, src/c4) is not its concern: `install_workspace_deps` in deploy/lib.sh
+"""
+
 import argparse
 import hashlib
 import json
@@ -51,7 +58,7 @@ def is_npm_install_current(project_dir: Path) -> bool:
     return stamp.exists() and stamp.read_text() == _npm_inputs_digest(project_dir)
 
 
-def sync_npm_dependencies(project_dir: Path, npm_path: str = "npm") -> None:
+def sync_npm_dependencies(project_dir: Path, npm_path: str) -> None:
     """Install locked npm packages unless current, repairing only missing or stale development locks (one retry).
 
     - `npm ci` rewrites node_modules (25s+ for the frontend), so an unchanged install is kept
@@ -105,12 +112,10 @@ def main() -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Install locked dependencies with development-only lock recovery.")
-    parser.add_argument("operation", choices=["frontend", "python-lock", "npm"], nargs="?", default="frontend")
+    parser.add_argument("operation", choices=["frontend", "python-lock"], nargs="?", default="frontend")
     parser.add_argument("directory", type=Path, nargs="?", default=Path(__file__).resolve().parents[2])
     arguments = parser.parse_args()
     if arguments.operation == "python-lock":
         sync_python_lock(arguments.directory)
-    elif arguments.operation == "npm":
-        sync_npm_dependencies(arguments.directory)
     else:
         main()
