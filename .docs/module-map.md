@@ -1736,7 +1736,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── sse.ts                    Reads a server-sent event stream from a POST request, for chat replies and text recognition.
 │   │   │   │   │   └── streaming.ts              Decodes the chat reply stream and folds its text and tool calls into the assistant message being shown.
 │   │   │   │   ├── index.ts                      The single public entry through which frontend features read and write backend data.
-│   │   │   │   ├── setup.ts                      Defines what the data layer needs from its platform (API address, storage, network signals) and holds the installed one.
+│   │   │   │   ├── setup.ts                      Defines what the data layer needs from its platform (API address, storage, page signals) and holds the installed one.
 │   │   │   │   ├── state/                        Shared in-browser copies of backend data, such as projects, documents and agent threads, kept current for all views.
 │   │   │   │   │   ├── brainstormReader.ts       Reads a repository's brainstorm again without its settled part: what hangs under ended plans is most of the answer…
 │   │   │   │   │   ├── documentChanges.ts        Deletes, renames and moves documents and updates open views and document lists to match.
