@@ -30,7 +30,7 @@ export function MemoryWindow({ onClose }: { onClose: () => void }) {
 
   return (
     <FloatingWindow onClose={onClose} label="Memory" overlayClassName="z-[95]"
-      panelClassName="h-auto max-h-[min(86vh,840px)] max-w-4xl bg-surface">
+      panelClassName="h-auto max-h-[min(86vh,840px)] max-w-4xl">
       <div className="flex shrink-0 items-center justify-between gap-4 px-6 pb-2 pt-5">
         {topic
           ? <PageHeader parent="Memory" current={topic} onBack={back} />

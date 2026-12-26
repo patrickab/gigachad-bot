@@ -386,18 +386,24 @@ def test_unmerged_work_is_listed_until_it_lands_also_after_the_release(client, f
     def unmerged() -> list[str]:
         return client.get("/api/threads/unmerged").json()
 
+    def is_shown_unmerged() -> bool:
+        return client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["has_unmerged_work"]
+
     assert unmerged() == []
+    assert not is_shown_unmerged()
     (worktree / "new.py").write_text("work")
     assert unmerged() == [thread_id]
     git(worktree, "add", ".")
     git(worktree, "commit", "-qm", "work")
     assert unmerged() == [thread_id]
+    assert is_shown_unmerged()
     git(repo, "worktree", "remove", str(worktree))
     factory.end("released")
-    client.get(f"/api/threads/{thread_id}/workspace")
+    assert is_shown_unmerged()
     assert unmerged() == [thread_id]
     git(repo, "merge", "-q", "--squash", "ws/work")
     git(repo, "commit", "-qm", "landed as one commit")
+    assert not is_shown_unmerged()
     assert unmerged() == []
 
 
@@ -412,10 +418,13 @@ def test_a_landed_workspace_whose_branch_was_kept_is_still_unmerged(client, fold
     git(repo, "checkout", "-q", "master")
     thread_id = _start(client, folders)
     factory.end("landed")
-    client.get(f"/api/threads/{thread_id}/workspace")
+    def is_shown_unmerged() -> bool:
+        return client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["has_unmerged_work"]
 
+    assert is_shown_unmerged()
     assert client.get("/api/threads/unmerged").json() == [thread_id]
     git(repo, "branch", "-D", "ws/work")
+    assert not is_shown_unmerged()
     assert client.get("/api/threads/unmerged").json() == []
 
 

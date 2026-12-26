@@ -1277,7 +1277,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── composer/                     ?
 │   │   │   │   │   ├── AttachmentChip.tsx        The attachment chips above the message box: the draft's own and those of earlier messages, which can be switched off.
 │   │   │   │   │   ├── ChatInput.tsx             The message box shared by chats and agent threads (chat tab, Pi tab, workbench chats): draft editor, attachments,…
-│   │   │   │   │   ├── CompletionMenu.tsx        The menu above the message box: suggestions while typing, or a choice the typed text filters.
+│   │   │   │   │   ├── CompletionMenu.tsx        The menu above a composer's draft and its keyboard state: suggestions while typing (`useCompletions`) or a choice the…
 │   │   │   │   │   ├── ComposerControls.tsx      The composer's "+" menu for attaching, and the panel look its action menus share.
 │   │   │   │   │   ├── DrawingAttach.tsx         Lets the user draw something for a message, attached as an image or turned into text by OCR first.
 │   │   │   │   │   ├── DrawingCanvas.tsx         Full-screen drawing pad of the composer: pen and eraser strokes, confirmed as an uploaded image attachment.

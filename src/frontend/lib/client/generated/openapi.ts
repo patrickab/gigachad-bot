@@ -7808,6 +7808,7 @@ export interface components {
          * @description A thread's factory workspace: its branch, its folder (None once released) and its state.
          *
          *     - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
+         *     - `has_unmerged_work`: its target lacks commits of its branch or uncommitted files. Filled by `as_shown` for the UI only
          */
         ThreadWorkspace: {
             /** Id */
@@ -7839,6 +7840,11 @@ export interface components {
              * @default false
              */
             has_uncommitted_changes: boolean;
+            /**
+             * Has Unmerged Work
+             * @default false
+             */
+            has_unmerged_work: boolean;
         };
         /**
          * ThreadWorkspaceState

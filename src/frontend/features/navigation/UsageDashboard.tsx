@@ -28,7 +28,8 @@ const TIME_RANGES: { value: UsageTimeRange; label: string }[] = [
 const GRANULARITIES = [["daily", "Daily"], ["monthly", "Monthly"]] as const
 const METRICS = [["cost", "Cost"], ["tokens", "Tokens"]] as const
 const BREAKDOWNS = [["model", "Model"], ["day", "Day"], ["project", "Project"]] as const
-const SECTION_CLASS = "border-t border-divider/50 px-4 py-4"
+/** A block of the dashboard: an inset surface on the window, like the answer on a turn card. */
+const SECTION_CLASS = "rounded-lg bg-surface px-4 py-4"
 const HEADING_CLASS = "text-xs font-medium text-ink"
 
 function formatTokens(count: number): string {
@@ -57,10 +58,10 @@ function ShareList({ title, rows }: {
         {rows.map(({ key, name, note, cost, tokens, share }) => (
           <li key={key} className="text-xs">
             <div className="mb-1 flex items-baseline gap-2 tabular-nums">
-              <span className="min-w-0 flex-1 truncate text-ink-muted">{name}{note && <span className="text-ink-faint"> {note}</span>}</span>
+              <span className="min-w-0 flex-1 truncate text-ink-muted">{name}{note && <span className="text-ink-subtle"> {note}</span>}</span>
               <span className="text-ink">{formatCost(cost)}</span>
               <span className="w-12 text-right text-ink-subtle">{formatShare(share)}</span>
-              <span className="w-16 text-right text-ink-faint">{formatTokens(tokens)}</span>
+              <span className="w-16 text-right text-ink-subtle">{formatTokens(tokens)}</span>
             </div>
             <Meter percent={share} />
           </li>
@@ -75,7 +76,7 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
     <div className="min-w-0">
       <dt className="text-xs text-ink-subtle">{label}</dt>
       <dd className="mt-0.5 text-sm font-medium tabular-nums text-ink">{value}</dd>
-      <dd className="text-[11px] text-ink-faint">{detail}</dd>
+      <dd className="text-[11px] text-ink-subtle">{detail}</dd>
     </div>
   )
 }
@@ -117,12 +118,12 @@ function UsageChart({ points, granularity }: { points: UsageReport["timeSeries"]
               .map(([provider, sums]) => ({ provider, value: metric === "cost" ? sums.cost : sums.tokens }))
               .filter(({ value }) => value > 0)
               .sort((a, b) => b.value - a.value)
-              .map(({ provider, value }) => <span key={provider} className="text-ink-faint"> · {provider} {format(value)}</span>)}
+              .map(({ provider, value }) => <span key={provider} className="text-ink-subtle"> · {provider} {format(value)}</span>)}
           </>}
         </p>
         <ViewSwitch label="Chart" value={metric} onChange={setMetric} options={METRICS} />
       </div>
-      <div className="mt-3 flex gap-2 text-[10px] tabular-nums text-ink-faint">
+      <div className="mt-3 flex gap-2 text-[10px] tabular-nums text-ink-subtle">
         <div aria-hidden className="flex h-40 w-14 shrink-0 flex-col justify-between text-right leading-none">
           <span>{format(max)}</span><span>{format(max / 2)}</span><span>{format(0)}</span>
         </div>
@@ -154,9 +155,9 @@ const SUM_COLUMNS: DataTableColumn[] = [
 function Breakdown({ report }: { report: UsageReport }) {
   const [view, setView] = useState<UsageBreakdownView>("model")
   const { rows, name }: { rows: Record<string, unknown>[]; name: DataTableColumn } = {
-    model: { rows: report.modelBreakdown, name: { key: "model", label: "Model", render: (value: unknown, row: Record<string, unknown>) => <>{value as string} <span className="text-ink-faint">{row.provider as string}</span></> } },
+    model: { rows: report.modelBreakdown, name: { key: "model", label: "Model", render: (value: unknown, row: Record<string, unknown>) => <>{value as string} <span className="text-ink-subtle">{row.provider as string}</span></> } },
     day: { rows: report.dayBreakdown, name: { key: "date", label: "Day", render: (_: unknown, row: Record<string, unknown>) => row.label as string } },
-    project: { rows: report.projectBreakdown, name: { key: "projectName", label: "Project", render: (value: unknown, row: Record<string, unknown>) => <>{value as string} <span className="break-all text-ink-faint">{row.project as string}</span></> } },
+    project: { rows: report.projectBreakdown, name: { key: "projectName", label: "Project", render: (value: unknown, row: Record<string, unknown>) => <>{value as string} <span className="break-all text-ink-subtle">{row.project as string}</span></> } },
   }[view]
   return (
     <section aria-label="Breakdown" className={SECTION_CLASS}>
@@ -175,9 +176,9 @@ function Report({ report }: { report: UsageReport }) {
   const first = timeSeries[0]?.label
   const last = timeSeries.at(-1)?.label
   const updated = new Date(scanInfo.scannedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-  if (!first) return <p className="py-16 text-center text-xs text-ink-faint">No usage in this time</p>
-  return <>
-    <section aria-label="Total" className="px-4 py-4">
+  if (!first) return <p className="py-16 text-center text-xs text-ink-subtle">No usage in this time</p>
+  return <div className="flex flex-col gap-2 p-2">
+    <section aria-label="Total" className={SECTION_CLASS}>
       <p className="text-2xl font-medium tabular-nums text-ink">{formatCost(summary.totalCost)}</p>
       <p className="mt-0.5 text-xs text-ink-subtle">at full API rates, {first === last ? first : `${first} to ${last}`}</p>
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-5">
@@ -194,12 +195,12 @@ function Report({ report }: { report: UsageReport }) {
       <ShareList title="Providers" rows={providers.map((provider) => ({ ...provider, key: provider.provider }))} />
     </div>
     <Breakdown report={report} />
-    <footer className={cn(SECTION_CLASS, "space-y-1 text-[11px] text-ink-faint")}>
+    <footer className="space-y-1 px-2 py-1 text-[11px] text-ink-subtle">
       <p>Cost: {formatShare(costQuality.providerReported)} reported by the provider, {formatShare(costQuality.modelPriced)} from model prices, {formatShare(costQuality.unpriced)} without a price</p>
       {hosts.length > 1 && <p>A request kept on several hosts counts once, for the current one</p>}
       <p>{scanInfo.transcriptsScanned.toLocaleString("en-US")} session files, {scanInfo.usageRecordsCount.toLocaleString("en-US")} requests, updated {updated}</p>
     </footer>
-  </>
+  </div>
 }
 
 /** Content of the usage window: a fixed header over one scrolling report. */
@@ -235,7 +236,7 @@ export function UsageDashboard() {
   }, [load])
 
   return <>
-    <div className="flex flex-wrap items-center gap-2 border-b border-divider/50 px-4 py-3">
+    <div className="flex flex-wrap items-center gap-2 px-4 pb-1 pt-3">
       <BarChart3 className="h-4 w-4 shrink-0 text-ink" />
       <h2 className="flex-1 text-sm font-medium text-ink">Usage</h2>
       <ViewSwitch label="Chart by" value={granularity} onChange={setGranularity} options={GRANULARITIES} />

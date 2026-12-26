@@ -89,7 +89,6 @@ function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps)
       icon={Plus}
       title={<>Add Card to <span className="text-ink-muted font-semibold uppercase text-xs">{defaultState}</span></>}
       initialFocusRef={titleRef}
-      panelClassName="rounded-2xl border border-divider-strong bg-surface shadow-[var(--shadow-lg)]"
     >
       <form onKeyDown={handleKeyDown} className="px-5 pb-5 space-y-3">
         <input
@@ -182,127 +181,125 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
         defaultState={addModalState ?? "backlog"}
       />
 
-      <FloatingWindow onClose={onClose} panelClassName="w-11/12 bg-transparent backdrop-blur-none">
-          <ElevationProvider>
-            <ElevatedContainer className="w-full h-full flex flex-col overflow-hidden">
-              <div className="pt-6 px-8 flex items-center justify-between border-b border-divider/20 pb-4 select-none shrink-0">
-                <div className="flex items-center gap-3">
-                   <h2 className="text-lg font-semibold tracking-tight text-ink">
-                     {projectData.name || slug} Dashboard
-                   </h2>
-                </div>
-              </div>
+      <FloatingWindow onClose={onClose} panelClassName="w-11/12">
+        <ElevationProvider base={1}>
+          <div className="pt-6 px-8 flex items-center justify-between border-b border-divider/20 pb-4 select-none shrink-0">
+            <div className="flex items-center gap-3">
+               <h2 className="text-lg font-semibold tracking-tight text-ink">
+                 {projectData.name || slug} Dashboard
+               </h2>
+            </div>
+          </div>
 
-              <div className="flex-1 p-10 pt-8 flex gap-6 overflow-hidden">
-                {COLUMNS.map((col) => {
-                  const cards = cardsByColumn(col.id)
-                  const isOver = dragOverCol === col.id
+          <div className="flex-1 p-10 pt-8 flex gap-6 overflow-hidden">
+            {COLUMNS.map((col) => {
+              const cards = cardsByColumn(col.id)
+              const isOver = dragOverCol === col.id
 
-                  return (
-                    <BoardColumn
-                      key={col.id}
-                      title={col.label}
-                      count={cards.length}
-                      className={cn("min-w-0 transition-all", isOver ? "border-divider-strong" : "border-divider/40")}
-                      action={
-                        <button aria-label={`Add card to ${col.label}`}
-                          onClick={() => setAddModalState(col.id)}
-                          className="p-1 rounded-md text-ink-subtle hover:text-ink hover:bg-hover transition-all"
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
-                      }
-                      bodyProps={{
-                        onDragOver: (e) => { e.preventDefault() },
-                        onDragEnter: (e) => {
-                          e.preventDefault()
-                          dragCounters.current[col.id] = (dragCounters.current[col.id] ?? 0) + 1
-                          setDragOverCol(col.id)
-                        },
-                        onDragLeave: () => {
-                          dragCounters.current[col.id] = Math.max(0, (dragCounters.current[col.id] ?? 1) - 1)
-                          if (dragCounters.current[col.id] === 0) setDragOverCol(null)
-                        },
-                        onDrop: (e) => {
-                          const cardId = e.dataTransfer.getData("text/plain")
-                          dragCounters.current[col.id] = 0
-                          setDragOverCol(null)
-                          setDraggedCardId(null)
-                          if (cardId) moveCard(cardId, col.id)
-                        },
-                        className: "flex-1 space-y-2.5 transition-all",
-                      }}
-                      footer={
-                        // Placeholder showing where the dragged card will land
-                        isOver && draggedCardId && (
-                          <div className="w-full p-4 rounded-xl border border-dashed border-divider bg-overlay/60 h-16" />
-                        )
-                      }
+              return (
+                <BoardColumn
+                  key={col.id}
+                  title={col.label}
+                  count={cards.length}
+                  className={cn("min-w-0 transition-all", isOver ? "border-divider-strong" : "border-divider/40")}
+                  action={
+                    <button aria-label={`Add card to ${col.label}`}
+                      onClick={() => setAddModalState(col.id)}
+                      className="p-1 rounded-md text-ink-subtle hover:text-ink hover:bg-hover transition-all"
                     >
-                      {cards.map((card) => (
-                        <motion.div
-                          key={card.id}
-                          layout
-                          initial={{ opacity: 0, scale: 0.95 }}
-                          animate={{
-                            opacity: draggedCardId === card.id ? 0 : 1,
-                            scale: 1
-                          }}
-                          exit={{ opacity: 0, scale: 0.95 }}
-                          transition={{ duration: 0.2 }}
-                        >
-                          <ElevatedContainer
-                            draggable
-                            onDragStart={(e) => {
-                              e.dataTransfer.setData("text/plain", card.id)
-                              // Defer so the drag image is captured before the original fades out
-                              setTimeout(() => setDraggedCardId(card.id), 0)
-                            }}
-                            onDragEnd={() => {
-                              dragCounters.current = emptyCounters()
-                              setDraggedCardId(null)
-                              setDragOverCol(null)
-                            }}
-                            // Click advances the card one column, cycling
-                            onClick={() => moveCard(card.id, NEXT_STATE[col.id])}
-                            // Right-click moves the card back one column
-                            onContextMenu={(e) => {
-                              e.preventDefault()
-                              moveCard(card.id, PREV_STATE[col.id])
-                            }}
-                            hoverLift
-                            className="group relative w-full rounded-xl border border-divider/40 overflow-hidden cursor-grab active:cursor-grabbing select-none transition-all shadow-[var(--shadow-md)]"
-                          >
-                            <div className="p-4 flex flex-col gap-1 pr-6">
-                              <span className="text-sm font-semibold text-ink">
-                                {card.title}
-                              </span>
-                              {card.description && (
-                                <span className="text-xs text-ink-muted leading-relaxed mt-1 line-clamp-2">
-                                  {card.description}
-                                </span>
-                              )}
-                            </div>
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  }
+                  bodyProps={{
+                    onDragOver: (e) => { e.preventDefault() },
+                    onDragEnter: (e) => {
+                      e.preventDefault()
+                      dragCounters.current[col.id] = (dragCounters.current[col.id] ?? 0) + 1
+                      setDragOverCol(col.id)
+                    },
+                    onDragLeave: () => {
+                      dragCounters.current[col.id] = Math.max(0, (dragCounters.current[col.id] ?? 1) - 1)
+                      if (dragCounters.current[col.id] === 0) setDragOverCol(null)
+                    },
+                    onDrop: (e) => {
+                      const cardId = e.dataTransfer.getData("text/plain")
+                      dragCounters.current[col.id] = 0
+                      setDragOverCol(null)
+                      setDraggedCardId(null)
+                      if (cardId) moveCard(cardId, col.id)
+                    },
+                    className: "flex-1 space-y-2.5 transition-all",
+                  }}
+                  footer={
+                    // Placeholder showing where the dragged card will land
+                    isOver && draggedCardId && (
+                      <div className="w-full p-4 rounded-xl border border-dashed border-divider bg-overlay/60 h-16" />
+                    )
+                  }
+                >
+                  {cards.map((card) => (
+                    <motion.div
+                      key={card.id}
+                      layout
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{
+                        opacity: draggedCardId === card.id ? 0 : 1,
+                        scale: 1
+                      }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <ElevatedContainer
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("text/plain", card.id)
+                          // Defer so the drag image is captured before the original fades out
+                          setTimeout(() => setDraggedCardId(card.id), 0)
+                        }}
+                        onDragEnd={() => {
+                          dragCounters.current = emptyCounters()
+                          setDraggedCardId(null)
+                          setDragOverCol(null)
+                        }}
+                        // Click advances the card one column, cycling
+                        onClick={() => moveCard(card.id, NEXT_STATE[col.id])}
+                        // Right-click moves the card back one column
+                        onContextMenu={(e) => {
+                          e.preventDefault()
+                          moveCard(card.id, PREV_STATE[col.id])
+                        }}
+                        hoverLift
+                        className="group relative w-full rounded-xl border border-divider/40 overflow-hidden cursor-grab active:cursor-grabbing select-none transition-all shadow-[var(--shadow-md)]"
+                      >
+                        <div className="p-4 flex flex-col gap-1 pr-6">
+                          <span className="text-sm font-semibold text-ink">
+                            {card.title}
+                          </span>
+                          {card.description && (
+                            <span className="text-xs text-ink-muted leading-relaxed mt-1 line-clamp-2">
+                              {card.description}
+                            </span>
+                          )}
+                        </div>
 
-                            <button
-                              aria-label={`Delete ${card.title}`}
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                schedule(`card:${slug}:${card.id}`, card.title, () => deleteCard(card.id))
-                              }}
-                              className="absolute top-3 right-3 shrink-0 opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-danger-soft text-ink-faint hover:text-danger transition-all"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </ElevatedContainer>
-                        </motion.div>
-                      ))}
-                    </BoardColumn>
-                  )
-                })}
-              </div>
-            </ElevatedContainer>
-          </ElevationProvider>
+                        <button
+                          aria-label={`Delete ${card.title}`}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            schedule(`card:${slug}:${card.id}`, card.title, () => deleteCard(card.id))
+                          }}
+                          className="absolute top-3 right-3 shrink-0 opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-danger-soft text-ink-faint hover:text-danger transition-all"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </ElevatedContainer>
+                    </motion.div>
+                  ))}
+                </BoardColumn>
+              )
+            })}
+          </div>
+        </ElevationProvider>
       </FloatingWindow>
     </>
   )
