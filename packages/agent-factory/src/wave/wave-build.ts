@@ -36,7 +36,8 @@ import { cancelledConflictDetail, openConflict, ProtectedConflictError, undoConf
 import { dueReviews, handOverVerdicts } from "./review-each.ts";
 import type { Finding, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
-import { awaitsOrchestratorAnswer, awaitsRuling, givenTaskCount, isRoundsBlock, openOrchestratorQuestionIndex, orchestratedGoal, passedOnNoteIndex, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { awaitsOrchestratorAnswer, hasRestingQuestion } from "./wave-questions.ts";
+import { awaitsRuling, givenTaskCount, isRoundsBlock, orchestratedGoal, passedOnNoteIndex, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, readWave, listWaves, noteToSupervisor } from "./wave-store.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { cancelTask } from "./wave-task-steps.ts";
@@ -263,7 +264,7 @@ function orchestratingTurn(fold: WaveFold, events: readonly WaveEvent[], surroun
  * the tasks. It builds once the orchestrator called `orchestration_done` with the wave holding a task, stays
  * orchestrating when the goal changed during the turn; else it is blocked (`waves.retry` runs it again).
  * A turn ending with `orchestration_done` and no task leaves the wave waiting on the orchestrator's open question (the
- * factory asks it from the turn's closing when the turn asked none); the runner rests until `waves.message` answers it.
+ * factory asks it from the turn's closing when none without a default is open); the runner rests until it is answered.
  */
 async function orchestrate(fold: WaveFold, surroundingsOf: SurroundingsOf, deps: TurnDeps): Promise<void> {
   const { id } = fold;
@@ -290,7 +291,7 @@ async function orchestrate(fold: WaveFold, surroundingsOf: SurroundingsOf, deps:
     const { closing } = run;
     const orchestrated: NewWaveEvent[] = [{ kind: "orchestrated", ...closing, goal }];
     // Read after the turn: an `ask_supervisor` of the turn is in the log by now.
-    const hasAsked = openOrchestratorQuestionIndex((await readWave(id)).events) !== -1;
+    const hasAsked = hasRestingQuestion((await readWave(id)).events);
     const reason = [closing.summary, ...(closing.deviations ?? [])].join("\n");
     const question: NewWaveEvent[] = hasAsked ? [] : [{ kind: "note", text: reason, taskId: null, by: "orchestrator" }];
     const waiting = choice("orchestrating", null, "the orchestrator added no task: it waits for the supervisor's answer (waves.message)", [...orchestrated, ...question]);

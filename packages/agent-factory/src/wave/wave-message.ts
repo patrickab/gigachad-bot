@@ -9,17 +9,18 @@ import type { WaveView } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
 import { FactoryError, nonEmpty } from "../base/util.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import { openOrchestratorQuestionIndex, waveFinal } from "./wave-record.ts";
+import { openOrchestratorQuestionIndex } from "./wave-questions.ts";
+import { waveFinal, type WaveEvent } from "./wave-record.ts";
 import { appendWaveEvents, findWave, pokeWave, readWave } from "./wave-store.ts";
 import { lookWave } from "./wave-views.ts";
 
 type OpenQuestion = { text: string; at: string };
 
 /** The orchestrator's open question in `events`, null when none is open. */
-function openQuestion(events: readonly { kind: string }[]): OpenQuestion | null {
+function openQuestion(events: readonly WaveEvent[]): OpenQuestion | null {
   const index = openOrchestratorQuestionIndex(events);
   // SAFETY: the index names an orchestrator `question` event, which carries its text and time.
-  return index === -1 ? null : (events[index] as unknown as OpenQuestion);
+  return index === -1 ? null : (events[index] as OpenQuestion & WaveEvent);
 }
 
 export async function messageOrchestrator(waveId: string, message: string, env: RunnerEnv | undefined): Promise<{ wave: WaveView; question: string | null }> {

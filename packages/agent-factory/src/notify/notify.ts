@@ -25,7 +25,8 @@ import { short } from "../base/util.ts";
 import type { WaveView } from "../answers.ts";
 import { stuckTestKey, type StuckTest } from "../pool/test-streaks.ts";
 import { planMessageKey, type DuePlanMessage } from "./plan-messages.ts";
-import { awaitsRuling, awaitsWaveRuling, isAnsweredAt, isRoundsBlock, milestoneEnded, openOrchestratorQuestionIndex, passedOnNoteIndex, tagPrefix, untoldContractChanges, untoldMessages, waveFinal, waveTasksMerged, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
+import { isOrchestratorQuestionOpenAt, openOrchestratorQuestionIndex } from "../wave/wave-questions.ts";
+import { awaitsRuling, awaitsWaveRuling, isRoundsBlock, milestoneEnded, passedOnNoteIndex, tagPrefix, untoldContractChanges, untoldMessages, waveFinal, waveTasksMerged, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
 
 /**
  * `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole
@@ -269,9 +270,9 @@ function unreadNotices({ view, events }: NoticeWave, origin: string): Notice[] {
 /** The key of the notice of the wave's `note` event at `index`. */
 const noteKey = (waveId: string, index: number): string => `wave:${waveId}:note:${index}`;
 
-/** The notice key of the orchestrator's last own question that no `message` event follows. */
+/** The notice key of the orchestrator's newest open own question. */
 export function orchestratorQuestionKey(waveId: string, events: readonly { kind: string }[]): string | undefined {
-  const index = openOrchestratorQuestionIndex(events);
+  const index = openOrchestratorQuestionIndex(events as readonly WaveEvent[]);
   return index === -1 ? undefined : noteKey(waveId, index);
 }
 
@@ -322,7 +323,7 @@ function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskI
       }
       if (by === "orchestrator" && taskId === null) {
         const title = `the orchestrator of wave ${view.tag} asks: answer it with waves.message`;
-        const needsAnswer = !isAnsweredAt(events, index) && !waveFinal(view.stage);
+        const needsAnswer = isOrchestratorQuestionOpenAt(events as readonly WaveEvent[], index) && !waveFinal(view.stage);
         return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text, "waves.message"), { withText: true }), needsAnswer }];
       }
       if (by === "orchestrator") {

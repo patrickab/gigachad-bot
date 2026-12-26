@@ -156,12 +156,14 @@ export type WaveEvent =
   | ({ at: string; kind: "update"; key?: string; title?: string; request?: string; goal?: string; specifications?: string[]; after?: string[]; model?: Tier; review?: boolean; message?: string; delivered?: number } & Partial<StructuredBody>)
   /** The supervisor's word to the wave's orchestrator (`waves.message`): an answer to its question, or unasked. */
   | { at: string; kind: "message"; text: string }
+  /** The orchestrator's question of the pool message `question` was answered or returned; null: its open question without an id (`wave-questions.ts`). */
+  | { at: string; kind: "answered"; question: string | null }
   /**
    * A turn of the orchestrator on the wave was given `count` messages it had not been told, `contracts` contract events
    * and the handoffs of the coders who finished `handoffs` (their task keys), `syncs` messages of the central branch's syncs and the reports `stuckTests`
-   * (`stuckTestKey`) of tests a coder repeats (absent: none).
+   * (`stuckTestKey`) of tests a coder repeats (absent: none). `messages`: the ids of the pool messages it was given.
    */
-  | { at: string; kind: "told"; count: number; contracts?: number; handoffs?: string[]; syncs?: number; stuckTests?: string[] }
+  | { at: string; kind: "told"; count: number; contracts?: number; handoffs?: string[]; syncs?: number; stuckTests?: string[]; messages?: string[] }
   /** A turn of the orchestrator launched on `agent`, working on `turn` (absent: launched before turns were recorded); a rate-limit rerun is the same launch. */
   | { at: string; kind: "orchestrator_launch"; agent: AgentLaunch; turn?: OrchestratorTurn }
   /** The runner launches the pending task `key` with its spec as folded now; its `task` event follows (or a `stage` event). */
@@ -174,8 +176,9 @@ export type WaveEvent =
    * fields (`text` then holds them rendered), set only by the orchestrator; `by` retry: the factory retried the wave
    * blocked by gates on a green target tip; `by` stranded: the factory cancelled the task `taskId`, stacked on a cancelled one;
    * `by` upstream: an upstream of the wave was cancelled or deleted, the wave waits (`noteLostUpstreams`).
+   * `message` and `default`: the pool message and the default of the orchestrator's own question (`wave-questions.ts`).
    */
-  | { at: string; kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "stranded" | "upstream"; card?: FactoryCard; ask?: DecisionAsk }
+  | { at: string; kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "stranded" | "upstream"; card?: FactoryCard; ask?: DecisionAsk; message?: string; default?: string | null }
   /** The orchestrator's ruling turn on the block of task `key` (null: on the wave's rejection) ended. */
   | { at: string; kind: "ruling"; key: string | null }
   /** A step of its runner ran into a limit (`timedOut`). */
@@ -448,6 +451,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
     case "note":
     case "ruling":
     case "message":
+    case "answered":
     case "changelog":
     case "told":
     case "orchestrator_launch":
@@ -527,18 +531,6 @@ export function untoldMessages(events: readonly WaveEvent[]): { at: string; text
   return messages.slice(told);
 }
 
-type OrchestratorNote = { kind: "note"; taskId: string | null; by?: string };
-const isOrchestratorQuestion = (entry: { kind: string }): boolean => entry.kind === "note" && (entry as OrchestratorNote).by === "orchestrator" && (entry as OrchestratorNote).taskId === null;
-
-/** Whether a `message` event follows the event at `index`. */
-export const isAnsweredAt = (events: readonly { kind: string }[], index: number): boolean => events.slice(index + 1).some((entry) => entry.kind === "message");
-
-/** The index of the orchestrator's last own question that no `message` event follows; -1 when none. */
-export function openOrchestratorQuestionIndex(events: readonly { kind: string }[]): number {
-  const index = events.findLastIndex(isOrchestratorQuestion);
-  return index === -1 || isAnsweredAt(events, index) ? -1 : index;
-}
-
 /**
  * The index of the orchestrator's last note that passed on the question `task` asked at its state entry; -1 while none
  * did (an older note passed on an earlier question).
@@ -546,14 +538,6 @@ export function openOrchestratorQuestionIndex(events: readonly { kind: string }[
 export function passedOnNoteIndex(task: { id: string; at: string | null }, events: readonly WaveEvent[]): number {
   const askedAt = task.at ?? "";
   return events.findLastIndex((event) => event.kind === "note" && event.by === "orchestrator" && event.taskId === task.id && event.at >= askedAt);
-}
-
-/**
- * Whether an orchestrating wave given no task (the factory's conflict tasks do not count) waits on its orchestrator's open question (`waves.message` answers it):
- * its runner takes no turn and rests, and the wave is not interrupted.
- */
-export function awaitsOrchestratorAnswer(fold: Pick<WaveFold, "stage" | "tasks" | "fixes" | "conflicts" | "minorsTasks">, events: readonly WaveEvent[]): boolean {
-  return fold.stage === "orchestrating" && givenTaskCount(fold) === 0 && openOrchestratorQuestionIndex(events) !== -1;
 }
 
 /** The contract changes no turn of the wave's orchestrator was told yet; never its own writes. */
