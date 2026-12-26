@@ -42,6 +42,7 @@ import { EngineError, type AgentDefinition, type ModelId, type SessionId, type T
 import { buildSessionAgentDir } from "./agentDir";
 import { resolvePiDefinition, type ResolvedPiDefinition } from "./definition";
 import { ALSO_TOOLS_VARIABLE } from "./toolHookExtension";
+import type { ToolGate } from "./wire/operations";
 
 const execFileAsync = promisify(execFile);
 
@@ -99,9 +100,6 @@ export type PiLaunchInput = {
   /** Default: this process's environment. */
   environment?: Record<string, string | undefined>;
 };
-
-/** How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.beforeTool` gave it. */
-export type ToolGate = { alsoTools: string[] };
 
 export type PiLaunch = {
   command: string;

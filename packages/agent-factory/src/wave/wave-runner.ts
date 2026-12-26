@@ -15,14 +15,13 @@
  *   (`planDocument`), the landing of a plan's store (`landPlanStore`) and the plan's steps (points, closing minors task)
  */
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { afterLook, pokeQueuedAfter, startQueuedWave } from "./wave-queue.ts";
 import { cancelWaveWork } from "./wave-cancel.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { errorText, FactoryError, isBusy } from "../base/util.ts";
 import { awaitsWaveRuling, waveRests, waveFinal, waveTasksMerged, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePokePath, appendWaveEvents, readWave } from "./wave-store.ts";
-import { unlockFile } from "../base/lock.ts";
+import { lockHolderPid, unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
 import { targetMoved } from "../central/central.ts";
 import { MARKER_POLL_MS, type Next, runner, stopping, stopRunner, log, choice, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
@@ -209,7 +208,7 @@ async function waitForPoke(id: string): Promise<void> {
 async function takeLock(id: string): Promise<boolean> {
   const deadline = Date.now() + HAND_WAIT_MS;
   for (;;) {
-    if ((await readFile(waveLockPath(id), "utf8").catch(() => "")).split(" ")[0] === String(process.pid)) return true;
+    if ((await lockHolderPid(waveLockPath(id))) === process.pid) return true;
     try {
       await lockWave(id);
       return true;

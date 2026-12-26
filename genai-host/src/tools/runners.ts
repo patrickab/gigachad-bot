@@ -8,7 +8,20 @@ import type { Json } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 import { BackendError } from "./backend.ts";
-import type { Runner, RunnerRequest, ToolDeps, ToolFactory } from "./deps.ts";
+import type { ToolDeps, ToolFactory } from "./deps.ts";
+
+/** What a job needs, as the backend's `lib/machines.py` reads it; `machine` names one instead of the best. */
+export type RunnerRequest = { task: "ci" | "cpu" | "gpu"; cores?: number; memory_gb?: number; vram_gb?: number; machine?: string };
+
+/** The reserved session on a machine; `ssh` is null for the machine gigachad runs on. */
+export type Runner = {
+  machine: string;
+  ssh: string | null;
+  session: string;
+  cores: number;
+  gpu: { index: number; name: string; memory_free_mb: number } | null;
+  idle_seconds: number;
+};
 
 const JOB_SCRIPT = resolve(import.meta.dir, "../../../scripts/machine-job.sh");
 
@@ -37,7 +50,8 @@ function runnerTool(deps: ToolDeps, task: RunnerRequest["task"], job: string, pr
     async call(input, { signal }) {
       const needs = (isRecord(input) ? input : {}) as Omit<RunnerRequest, "task">;
       try {
-        return { text: instructions(await deps.requestRunner({ ...needs, task }, signal)) };
+        const request: RunnerRequest = { ...needs, task };
+        return { text: instructions(await deps.requestBackend<Runner>("POST", "/runners", { body: request, signal })) };
       } catch (error) {
         if (error instanceof BackendError) return { text: error.message, isError: true };
         throw error;

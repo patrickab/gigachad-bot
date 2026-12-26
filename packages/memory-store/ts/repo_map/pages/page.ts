@@ -1,17 +1,16 @@
 /**
- * The page of a directory at a commit and the writing of its overview: `readPage` and `writeOverview`.
+ * The overview of a directory: the version a tree shows, with its stale reasons, and its writing (`writeOverview`).
  *
  * - Consumes the commit readers of ts/module-map (`readTreeAt`, `readHeadersAt`), `headCommit` of ts/git.ts,
- *   the stored versions of ts/pages/overviews.ts, the staleness rule of ts/pages/staleness.ts, `resolveStore` of
- *   ts/store.ts and the read of some paths of ts/notes/read.ts (a page's files with their notes and states)
- * - Provides the operations `readPage` and `writeOverview` of the contract repo-map-pages, `checkAuthor` to the note writers,
- *   and `directoriesFrom`, `directoryContentsOf`, `overviewsForTree` and `overviewWithReasons` to ts/notes/snapshot.ts,
- *   so a snapshot shows the versions and stale reasons the pages show
- * - Reads the tree of a commit, never the working tree; a read creates nothing in the store but the checkout record of `resolveStore` and its directory
- * - Both operations resolve their store through `resolveStore` (the store under the memory-store root,
- *   whatever the checkout holds)
+ *   the stored versions of ts/pages/overviews.ts, the staleness rule of ts/pages/staleness.ts and `resolveStore` of
+ *   ts/store.ts
+ * - Provides the operation `writeOverview` of the contract repo-map-pages, `checkAuthor` to the note writers,
+ *   `changeRowLine` to the renderers, and `directoriesFrom`, `directoryContentsOf`, `overviewsForTree` and
+ *   `overviewWithReasons` to ts/notes/snapshot.ts, whose reads show the versions and stale reasons
+ * - A write checks against the tree of a commit, never the working tree; it resolves its store through `resolveStore`
+ *   (the store under the memory-store root, whatever the checkout holds)
  * - Which version a directory shows depends on the texts chosen for its children, theirs on their children's and so on:
- *   both operations read the headers and overview logs of the directory and everything below it, never those beside it
+ *   a write reads the headers and overview logs of the directory and everything below it, never those beside it
  * - An overview is free prose (`text`) or structured (`parts`, validated and refused with `invalid_overview` before any
  *   append); a structured version stores the rendering of its parts with the where-to-change rows as text, whose first
  *   line is the summary; the parents' baselines compare that stored text, so unchanged parts render the same text and
@@ -19,15 +18,12 @@
  * - A structured overview reads with `text` rendered from its parts at the read, the where-to-change rows included,
  *   also for versions stored before
  * - A structured description may be empty (stored as ""); no rendering prints an empty paragraph for it
- * - A page file carries `note` and `noteStatus` only when it has a note, so a file without stays `{ path, header }`;
- *   overview staleness never looks at notes
- * - A tree's paths are grouped by parent once per tree object (cached weakly), so reading every page stays linear;
+ * - A tree's paths are grouped by parent once per tree object (cached weakly), so reading every directory stays linear;
  *   this assumes a `ModuleTree` is never mutated after it is read
  */
 import { headCommit } from "../git.ts";
 import { MAX_LINE_CHARS, readHeadersAt } from "../module-map/module-lines.ts";
 import { readTreeAt, type ModuleTree } from "../module-map/tree.ts";
-import { readEntries } from "../notes/read.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import {
   RepoMapError,
@@ -38,9 +34,7 @@ import {
   type OverviewParts,
   type OverviewPartsWrite,
   type OverviewWrite,
-  type Page,
   type PageFile,
-  type StoreOptions,
   type WriteResult,
 } from "../types.ts";
 import { appendOverview, overviewVersions, versionForBaseline, type Baseline, type StoredOverview } from "./overviews.ts";
@@ -77,7 +71,7 @@ interface OwnPaths {
 
 const NO_OWN_PATHS: OwnPaths = { filePaths: [], childPaths: [] };
 
-/** Each tree's paths grouped by parent, built once per tree so a read of all pages stays linear in the paths. */
+/** Each tree's paths grouped by parent, built once per tree so a read of all directories stays linear in the paths. */
 const ownPathsByTree = new WeakMap<ModuleTree, Map<DirectoryPath, OwnPaths>>();
 
 /** The paths of `tree` grouped by their parent directory, each group in tree order. */
@@ -194,51 +188,6 @@ export function overviewWithReasons(
 ): Overview | null {
   const stored = overviews.get(directory);
   return stored === undefined ? null : overviewOf(stored, baselineOf(contents, overviews));
-}
-
-function firstLine(text: string): string {
-  return text.split("\n")[0] as string;
-}
-
-/** The own files of `directoryAt`, each noted one with the note that matches its content, else its newest, and that note's state at the directory's commit. */
-async function filesWithNotes(repositoryDir: string, directoryAt: DirectoryAt, store: StoreOptions): Promise<PageFile[]> {
-  const filePaths = directoryAt.files.map((file) => file.path);
-  const entries = await readEntries(repositoryDir, filePaths, {
-    store: store.store,
-    root: store.root,
-    commit: directoryAt.commit,
-    tree: directoryAt.tree,
-  });
-  const entriesByPath = new Map(entries.map((entry) => [entry.path, entry] as const));
-  return directoryAt.files.map((file) => {
-    const entry = entriesByPath.get(file.path);
-    if (entry?.note == null) return file;
-    return { ...file, note: entry.note, noteStatus: entry.status };
-  });
-}
-
-/** The page of `directory` at `options.commit` (default HEAD) with its overview and stale reasons. */
-export async function readPage(
-  repositoryDir: string,
-  directory: DirectoryPath,
-  options: StoreOptions & { commit?: string },
-): Promise<Page> {
-  const commit = options.commit ?? (await headCommit(repositoryDir));
-  const store = await resolveStore(repositoryDir, options);
-  const directoryAt = await readDirectoryAt(repositoryDir, directory, commit);
-  const overviews = await overviewsAt(directoryAt, store);
-  const files = await filesWithNotes(repositoryDir, directoryAt, store);
-  const children = directoryAt.childPaths.map((path) => {
-    const childText = overviews.get(path)?.text;
-    return { path, overviewLine: childText === undefined ? null : firstLine(childText) };
-  });
-  return {
-    directory,
-    commit,
-    overview: overviewWithReasons(directory, directoryAt, overviews),
-    files,
-    children,
-  };
 }
 
 function isOneLine(value: string): boolean {

@@ -4,7 +4,7 @@
  *
  * - Consumes ./coupling.ts (the facts), ./recorded-jobs.ts (scouts that survive an abort), ./findings.ts (rules and form
  *   of a finding), the splitting and part files of ../scouting, and `addFindings` of memory-store/exploration
- * - Provides `exploreDecoupling` and `planDecoupling` to `repo-map populate`
+ * - Provides `decouplingPass` to ./index.ts; its texts for the dry run and the report use ../scouting/report-lines.ts
  * - Invariants:
  *   - Which folders are examined is read from the scout log only: those of every settled decoupling scout without a failure
  *   - A folder whose scout may still run gets no other one in this run
@@ -20,6 +20,14 @@ import { readDirectories } from "../notes/snapshot.ts";
 import { isInScope } from "../scouting/measure.ts";
 import { writeParts } from "../scouting/pack.ts";
 import { lastJsonBlock, objectAt, REPORT_SHAPE_RULES } from "../scouting/report-block.ts";
+import {
+  effortLines,
+  findingCountLine,
+  leftOverText,
+  pathListLines,
+  plannedGroupLines,
+  scoutFailureLines,
+} from "../scouting/report-lines.ts";
 import type { ScoutRequest } from "../scouting/scout-rounds.ts";
 import { splitIntoGroups } from "../scouting/split.ts";
 import type { SizedFile } from "../scouting/types.ts";
@@ -28,7 +36,14 @@ import { readCouplingFacts, type CoChange, type CouplingFacts, type FolderImport
 import { FINDING_RULES, FINDINGS_FORM, findingsAt, knownFindingsRules, MAP_RULES } from "./findings.ts";
 import { collectOpenJobs, runRecordedJobs } from "./recorded-jobs.ts";
 import { readScoutLog } from "./records.ts";
-import type { DecouplingOutcome, DecouplingPlan, ExplorePassOptions, RecordedPass } from "./types.ts";
+import type {
+  DecouplingOutcome,
+  DecouplingPlan,
+  ExplorePassOptions,
+  ExplorePlanOptions,
+  ExploringPass,
+  RecordedPass,
+} from "./types.ts";
 
 /** Source of a scout's own folders. Above the check pass's 40,000: not every file has to be read whole; below its context: the other sides are read too. */
 const TARGET_TOKENS = 50_000;
@@ -37,10 +52,17 @@ const BYTES_PER_TOKEN = 4;
 const MAX_CONCERN_FACTS_CHARACTERS = 8_000;
 const MAX_LISTED_IMPORTS = 5;
 
-type PlanOptions = Omit<ExplorePassOptions, "factoryCommand" | "workDirectory">;
+export const decouplingPass: ExploringPass<DecouplingPlan, DecouplingOutcome> = {
+  name: "decoupling",
+  run: exploreDecoupling,
+  plan: planDecoupling,
+  isComplete: ({ unexamined }) => unexamined.length === 0,
+  planLines,
+  outcomeLines,
+};
 
 /** Examine every coupled folder in the scope that this exploration has not examined yet. */
-export async function exploreDecoupling(options: ExplorePassOptions): Promise<DecouplingOutcome> {
+async function exploreDecoupling(options: ExplorePassOptions): Promise<DecouplingOutcome> {
   const { repositoryDir, workDirectory, scope, exploration } = options;
   const store = await resolveStore(repositoryDir);
   const facts = await readCouplingFacts(repositoryDir);
@@ -71,7 +93,7 @@ export async function exploreDecoupling(options: ExplorePassOptions): Promise<De
 }
 
 /** What the pass would do now; scouts an aborted run left open are not waited for, their folders count as left. */
-export async function planDecoupling({ repositoryDir, scope, exploration }: PlanOptions): Promise<DecouplingPlan> {
+async function planDecoupling({ repositoryDir, scope, exploration }: ExplorePlanOptions): Promise<DecouplingPlan> {
   const store = await resolveStore(repositoryDir);
   const requestedFolders = coupledFolders(await readCouplingFacts(repositoryDir), scope);
   const examinedFolders = await readExaminedFolders(store, exploration);
@@ -80,6 +102,26 @@ export async function planDecoupling({ repositoryDir, scope, exploration }: Plan
     groups: await groupFolders(repositoryDir, openFolders),
     alreadyExamined: requestedFolders.filter((folder) => examinedFolders.has(folder)),
   };
+}
+
+function planLines(plan: DecouplingPlan): string[] {
+  return [
+    "Decoupling pass (planned from the map and the exploration as they are now):",
+    ...plannedGroupLines(plan.groups),
+    ...pathListLines("Already examined", plan.alreadyExamined),
+  ];
+}
+
+function outcomeLines(outcome: DecouplingOutcome, wallTimeSeconds: number): string[] {
+  return [
+    "Decoupling pass:",
+    ...scoutFailureLines(outcome.scoutRuns),
+    ...pathListLines("Examined", outcome.examined),
+    ...pathListLines("Skipped as already examined", outcome.alreadyExamined),
+    ...pathListLines("Left unexamined", outcome.unexamined.map(leftOverText)),
+    findingCountLine(outcome.findingCount),
+    ...effortLines("decoupling pass", outcome.scoutRuns, wallTimeSeconds),
+  ];
 }
 
 /** `earlierReasons`: folder -> why the scout an aborted run left open did not count. */

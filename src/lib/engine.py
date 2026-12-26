@@ -294,19 +294,6 @@ class ContextBreakdown(ContractModel):
     compaction_reserve_tokens: int | None = None
 
 
-class UsageMeter(ContractModel):
-    """harness-bridge's `UsageMeter`: how much of a subscription window is used, and when it resets (ISO)."""
-
-    label: str
-    used_fraction: float
-    resets_at: str | None
-
-
-class HarnessUsage(ContractModel):
-    harness: HarnessId
-    meters: list[UsageMeter]
-
-
 class TokenUsage(ContractModel):
     """harness-bridge's `TurnUsage`, here the sums over a thread's turns; `cost_usd` None: no cost reported."""
 
@@ -1083,14 +1070,6 @@ async def remove_turn(thread_id: ThreadId, turn: str, dry_run: bool, restore_fil
 
 async def context_breakdown(thread_id: ThreadId) -> ContextBreakdown:
     return await _call_as(ContextBreakdown, "contextBreakdown", thread_id)
-
-
-async def harness_usage() -> list[HarnessUsage]:
-    """The subscription meters of every harness that declares `usage`; the others are left out."""
-    metered = [harness.id for harness in await harnesses() if "usage" in harness.capabilities]
-    meters = await asyncio.gather(*(_call_as(list[UsageMeter], "usage", harness_id) for harness_id in metered))
-    metered_meters = zip(metered, meters, strict=True)
-    return [HarnessUsage(harness=harness_id, meters=harness_meters) for harness_id, harness_meters in metered_meters]
 
 
 async def thread_usage(thread_id: ThreadId) -> TokenUsage:

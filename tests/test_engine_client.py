@@ -276,10 +276,6 @@ async def test_send_modes_map_to_deliveries_and_answer_the_started_turn(monkeypa
     }
 
 
-def _harness(capabilities: list[str]) -> dict:
-    return {"id": "pi", "label": "Pi", "capabilities": capabilities, "models": []}
-
-
 @pytest.mark.parametrize("trailing_turn", ["crashed-turn", ""], ids=["of-an-older-turn", "raised-while-idle"])
 @pytest.mark.parametrize("trailing_type", ["notice", "status"])
 async def test_the_latest_turn_is_the_conversations_not_a_trailing_notices(monkeypatch, trailing_type, trailing_turn):
@@ -511,17 +507,6 @@ async def test_a_turn_queued_on_an_idle_thread_has_no_outcome(monkeypatch):
     monkeypatch.setattr(engine, "OPEN_TURN_WAIT_SECONDS", 0.1)
 
     assert await engine.turn_outcome(THREAD_ID, "t1") is None
-
-
-async def test_harness_usage_reads_the_meters_of_harnesses_declaring_usage(monkeypatch):
-    meter = {"label": "5 hours", "usedFraction": 0.4, "resetsAt": None}
-    claude = {"id": "claudeCode", "label": "Claude Code", "capabilities": ["steer"], "models": []}
-    fake = _fake(monkeypatch, {"harnesses": [_harness(["usage"]), claude], "usage": [meter]})
-
-    usages = await engine.harness_usage()
-
-    assert [usage.model_dump(by_alias=True) for usage in usages] == [{"harness": "pi", "meters": [meter]}]
-    assert fake.args_of("usage") == [["pi"]]
 
 
 def _serve_images(monkeypatch, images: dict[str, bytes]) -> list[httpx.Request]:

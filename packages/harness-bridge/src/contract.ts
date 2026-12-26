@@ -50,7 +50,6 @@ export type Capability =
   | "fileRestore"
   | "fork"
   | "contextUsage"
-  | "usage"
   | "images"
   | "structuredOutput"
   | "btw"
@@ -202,7 +201,6 @@ export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhi
 
 export type Model = { id: ModelId; label: string; contextWindow: number | null; thinkingLevels: ThinkingLevel[] };
 export type Harness = { id: HarnessId; label: string; capabilities: ReadonlySet<Capability>; models: Model[] };
-export type UsageMeter = { label: string; usedFraction: number; resetsAt: string | null };
 
 /** `browser`: a browser the engine itself gives the session's agent, not a tool of the harness. */
 export type BuiltinTool =
@@ -679,7 +677,6 @@ export type RunHooks = {
 export interface Engine {
   readonly capabilities: ReadonlySet<Capability>;
   harnesses(): Promise<Harness[]>;
-  usage(harness: HarnessId): Promise<UsageMeter[]>;
   /** A rejected call leaves no session. */
   createSession(input: {
     agent: AgentDefinition;

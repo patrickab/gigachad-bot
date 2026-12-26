@@ -20,7 +20,6 @@ import { AGENT_BROWSER } from "../pool/app-claims.ts";
 import { FactoryError } from "../base/util.ts";
 import { AGENT_VALUE, type AgentValueName } from "../base/agent-values.ts";
 
-
 /** On every call, not only the first: agent-browser starts Chrome on whichever command comes first. */
 const CHROME_ARGS = "--force-prefers-reduced-motion";
 const COMMAND_TIMEOUT_MS = 60_000;

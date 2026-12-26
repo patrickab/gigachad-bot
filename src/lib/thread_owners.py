@@ -13,7 +13,7 @@
 - Production runs several backend workers: a registration, an adoption, the hiding of a factory agent's thread and
   the archiving of an imported thread (`lib.thread_imports`) each send a Postgres NOTIFY on `CHANGES_CHANNEL`
   (payload: the thread id) in their own
-  transaction (`announce_change`); `thread_changes` listens, `backend.routes.threads` relays it to the owner's sockets
+  transaction (`announce_change`); `thread_changes` listens, `backend.thread_feed` relays it to the owner's sockets
 - Record of created threads: development and production keep separate databases but share one engine and one Pi
   agent dir, and the Pi engine writes the threads it creates like terminal sessions, so adoption (`lib.factory_sessions`)
   cannot tell another backend's thread from a terminal session by its file. Every registration of a thread the app

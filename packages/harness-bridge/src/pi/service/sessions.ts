@@ -67,12 +67,10 @@ import {
   EngineError,
   type AgentDefinition,
   type Cursor,
-  type HarnessId,
   type ModelId,
   type Page,
   type SessionId,
   type SessionSummary,
-  type ThinkingLevel,
   type TranscriptItem,
   type TurnId,
   type TurnResult,
@@ -82,11 +80,12 @@ import type { CatalogueEntry, SessionCatalogue } from "../catalogue";
 import { PI_BARE_HARNESS, validatePiDefinition } from "../definition";
 import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
-import { sessionLaunchPaths, type ToolGate } from "../launch";
+import { sessionLaunchPaths } from "../launch";
 import { readMarks } from "../marks";
 import type { PiRecord } from "../piProcess";
 import { activeBranch, type PiEntry } from "../sessionFile";
-import { readConversation, TURN_LEFT_WITHOUT_END, transcriptPage, type Conversation } from "../transcriptItems";
+import { readConversation, transcriptPage, type Conversation } from "../transcriptItems";
+import { TURN_LEFT_WITHOUT_END, type CreateSessionInput, type ListOptions } from "../wire/operations";
 import { isEntryAppend, LiveSession, type TurnListener, type TurnPrompt } from "./liveSession";
 import type { ModelList } from "./models";
 import type { ServiceApi } from "./server";
@@ -101,21 +100,6 @@ const ENTRY_ID_LENGTH = 8;
 /** What a summary names as model for a session file without any `model_change` (Pi writes one at every start). */
 const NO_RECORDED_MODEL = "" as ModelId;
 const TURN_CANCELLED: TurnResult = { status: "interrupted" };
-
-export type CreateSessionInput = {
-  agent: AgentDefinition;
-  harness: HarnessId;
-  model: ModelId;
-  thinking?: ThinkingLevel;
-  workspace: string;
-  title?: string;
-  /** The gate of a session created with `beforeTool`; absent for an ungated one. */
-  toolGate?: ToolGate;
-  /** Set for a session created with `afterStep`. */
-  hasStepHook?: boolean;
-};
-
-export type ListOptions = { workspace?: string; archived?: boolean; pinned?: boolean; cursor?: Cursor; limit?: number };
 
 /** A turn running in this service, from its `send` until it ended. */
 export type RunningTurn = {

@@ -5,21 +5,23 @@
  * - Consumes: the engine bridge's lazy connection (`../engine/index.ts`, no second connection), the backend's internal
  *   routes (`backend.ts`), `GIGACHAD_TOOLS_PORT` (default: the development tools port of `deploy/addresses.json`),
  *   `GIGACHAD_TOOLS_TOKEN` (terminal Pi's fixed token, role `supervisor`, every tool), role secret sidecars `roles/<role>.secrets`
- * - Provides: `startToolHost`, whose `server` the bridge issues thread grants on, whose `statePath` names the bound
- *   tokens (the bridge's turn-start refresh adopts a thread without backend record by its token's role, and learns
- *   its gigachad grant's tools there) and whose `handle` serves
- *   `PUT /tools/secret-values/{requestId}`; the `ToolDeps` (`deps.ts`) every tool module gets
+ * - Provides: `startToolHost`, whose `server` the bridge issues thread grants on and whose `handle` serves
+ *   `PUT /tools/secret-values/{requestId}`; the `ToolDeps` (`deps.ts`) every tool module gets; the life of the sessions'
+ *   browsers (`browserSessions.ts`) and terminals (`process.ts`)
  *
  * Invariants:
  * - Bound tokens persist in `$GIGACHAD_TOOLS_STATE_DIR/tool-server.json` (default genai-host's state dir), so threads keep their tools across restarts
- * - A UI-only part goes to the backend for a gigachad thread; the backend's 404 marks a session that is none (a
- *   terminal Pi's, whose kit event stream already holds tool-result parts), and the part is dropped. A part a tool
- *   publishes by itself (`deps.publishUiPart`) gets a fresh call id and no `toolCallId`
+ * - A UI-only part a tool publishes (`deps.publishUiPart`) goes to the backend with a fresh call id; the backend's 404
+ *   marks a session that is no gigachad thread (a terminal Pi's), and the part is dropped
  * - `deps.injectContext` is the connection's `Engine.injectContext`, its rejections passed on unchanged
  * - Every status line and notice a tool sets or raises goes to the backend's thread items route verbatim (origin
  *   included), a 404 dropped the same way (contract thread-features-seams, "genai-host -> backend")
  * - Those publishes to the backend go out one at a time per session, in order. One refused at the connection (a backend
  *   restart) is repeated in the background, and its caller goes on (`ThreadPublisher`); every other call fails at once
+ * - Browsers are released when idle, looked for once a minute until `close`. A deleted session (`sessionDeleted`) loses its
+ *   browser and terminals; a failure of either is only logged. `close` leaves both running in their systemd scopes;
+ *   without scopes (a preview) nobody would end them, so it ends them first
+ * - Tool modules reach the backend `withoutSecretRoutes`; secrets go through `deps.secrets`
  * - Role secret restriction: a sidecar `roles/<role>.secrets` lists the names it may use, one per line; no sidecar,
  *   or role `supervisor`: every allow-listed name
  * - No secret value, and no handle (a model may pass a value where a handle belongs), enters a log or error message
@@ -27,11 +29,13 @@
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { EngineError, type Cursor, type Engine, type SessionId, type SessionSummary } from "harness-bridge";
-import { createToolServer, type ThreadItemPart, type Tool, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
+import { createToolServer, type RunningToolServer, type ThreadItemPart, type Tool } from "harness-bridge/tools";
 import addresses from "../../../deploy/addresses.json";
 import { ROLES_DIRECTORY } from "../engine/roleDefinition.ts";
 import { readIfPresent } from "../json.ts";
-import { BackendError, createBackendClient, isConnectionRefused, SecretValues, type BackendClient, type ThreadUiPart } from "./backend.ts";
+import { BackendError, createBackendRequest, isConnectionRefused, SecretValues, threadPath, withoutSecretRoutes, type BackendRequest } from "./backend.ts";
+import type { AgentBrowser } from "./browserSessions.ts";
+import { canUseUserScope } from "./childEnv.ts";
 import type { KnownSession, PublishedUiPart, SecretStore, ToolDeps, ToolFactory } from "./deps.ts";
 import { TOOL_FACTORIES } from "./index.ts";
 import { toolsStateDir } from "./process.ts";
@@ -39,8 +43,6 @@ import { toolsStateDir } from "./process.ts";
 export const TOOL_SERVER_NAME = "gigachad";
 /** The bound-token state file `startToolHost` uses by default. */
 export const TOOL_SERVER_STATE_PATH = `${toolsStateDir}/tool-server.json`;
-/** The tool name widgets are stored under (`lib.thread_ui_parts` `WIDGET_TOOL`). */
-const WIDGET_TOOL = "show_widget";
 const SUPERVISOR_ROLE = "supervisor";
 const SECRET_NAME = /^[A-Z_][A-Z0-9_]*$/;
 const ROLE_NAME = /^[a-z][a-z0-9-]*$/;
@@ -50,6 +52,21 @@ const CONFLICT = 409;
 const PUBLISH_REPEAT_INTERVAL_MS = 1_000;
 /** How long a refused publish is repeated; a deploy's backend restart is over by then. */
 const PUBLISH_REPEAT_LIMIT_MS = 60_000;
+/** How often idle session browsers are looked for; a browser lives at most this long past its idle window. */
+const BROWSER_IDLE_CHECK_INTERVAL_MS = 60_000;
+/** How long closing waits for browsers and terminals to end; a preview is killed 5 s after its SIGTERM. */
+const UNSCOPED_END_LIMIT_MS = 3_000;
+
+type SecretRequestOutcome = { state: "answered"; handle: string } | { state: "declined" } | { state: "timedOut" };
+
+/** A UI-only part of a thread as the backend stores it. */
+type ThreadUiPart = PublishedUiPart & { callId: string };
+
+/** Ends the processes of the `terminal` tool. */
+export type Terminals = {
+  endSession(session: SessionId): Promise<void>;
+  endAll(): Promise<void>;
+};
 
 export type ToolHostOptions = {
   /** The engine bridge's connection. */
@@ -64,14 +81,19 @@ export type ToolHostOptions = {
   /** Terminal Pi's token; undefined or empty: none. */
   fixedToken?: string;
   rolesDirectory?: string;
+  /** Required, as `terminals`: a default would let a test's host end those of the running app. */
+  browsers: Pick<AgentBrowser, "releaseIdle" | "close" | "releaseAll">;
+  terminals: Terminals;
+  /** Whether browsers and terminals run in systemd scopes, which outlive genai-host. */
+  hasUserScope?: boolean;
 };
 
 export type ToolHost = {
-  server: ToolServer;
-  /** The bound-token state file: `{token, session, role, tools}` per bound token. */
-  statePath: string;
+  server: RunningToolServer;
   /** Answer `PUT /tools/secret-values/{requestId}`, undefined for any other path. */
   handle(request: Request, url: URL): Promise<Response | undefined>;
+  /** End the browser and terminals of a deleted session, in the background. */
+  sessionDeleted(session: SessionId): void;
   close(): Promise<void>;
 };
 
@@ -84,11 +106,14 @@ export async function startToolHost({
   statePath = TOOL_SERVER_STATE_PATH,
   fixedToken = process.env.GIGACHAD_TOOLS_TOKEN,
   rolesDirectory = ROLES_DIRECTORY,
+  browsers,
+  terminals,
+  hasUserScope = canUseUserScope(),
 }: ToolHostOptions): Promise<ToolHost> {
-  const backend = createBackendClient(backendToken, backendUrl);
+  const requestBackend = createBackendRequest(backendToken, backendUrl);
   const publisher = new ThreadPublisher();
   const secretValues = new SecretValues();
-  let server: ToolServer | undefined;
+  let server: RunningToolServer | undefined;
 
   const deps: ToolDeps = {
     sessionWorkspace: async (session) => (await knownSession(engine, session))?.workspace,
@@ -101,36 +126,19 @@ export async function startToolHost({
     injectContext: async (session, context) => {
       await engine.injectContext(session, context);
     },
-    publishUiPart: (part: PublishedUiPart) => publishUiPart(publisher, backend, { ...part, callId: `${part.tool}-${crypto.randomUUID()}` }),
+    publishUiPart: (part, options) => publishUiPart(publisher, requestBackend, part, options),
     status: (session, key, text) => {
       if (!server) throw new Error("the tool server is not started yet");
       server.status(session, key, text);
     },
     notifyError: (session, text) =>
-      publishThreadItem(publisher, backend, {
+      publishThreadItem(publisher, requestBackend, {
         session,
         at: new Date().toISOString(),
         item: { type: "notice", origin: { kind: "toolServer", server: TOOL_SERVER_NAME }, level: "error", text },
       }),
-    secrets: secretStore(backend, secretValues, rolesDirectory),
-    widgets: {
-      save: (session, widget) => {
-        const callId = `${WIDGET_TOOL}-${crypto.randomUUID()}`;
-        const part = { session, role: "", tool: WIDGET_TOOL, callId, at: new Date().toISOString(), content: widget };
-        return publisher.publish(session, { send: () => backend.publishUiPart(session, part), logLoss: logPublishFailure(part) });
-      },
-      read: (session, widget) => backend.widget(session, widget),
-    },
-    plugins: { list: backend.pluginActions, call: backend.callPlugin },
-    requestRunner: backend.requestRunner,
-    workspaces: {
-      review: backend.reviewWorkspace,
-      mergeNow: backend.mergeWorkspaceNow,
-      holdMerge: backend.holdWorkspaceMerge,
-      resumeMerge: backend.resumeWorkspaceMerge,
-      requestWorktree: backend.requestWorktree,
-      openPreview: backend.openWorkspacePreview,
-    },
+    secrets: secretStore(requestBackend, secretValues, rolesDirectory),
+    requestBackend: withoutSecretRoutes(requestBackend),
   };
   const tools: Tool[] = factories.flatMap((factory) => factory(deps));
   const fixedTokens = fixedToken ? [{ token: fixedToken, role: SUPERVISOR_ROLE, tools: tools.map((tool) => tool.name) }] : [];
@@ -141,15 +149,24 @@ export async function startToolHost({
     port,
     statePath,
     fixedTokens,
-    onUiOnly: (part: UiOnlyPart) => void publishUiPart(publisher, backend, part).catch(logPublishFailure(part)),
-    onThreadItem: (part: ThreadItemPart) => void publishThreadItem(publisher, backend, part).catch(logThreadItemFailure(part)),
+    onThreadItem: (part: ThreadItemPart) => void publishThreadItem(publisher, requestBackend, part).catch(logThreadItemFailure(part)),
   });
   const started = server;
+  const idleBrowserTimer = setInterval(() => {
+    browsers.releaseIdle().catch(logFailure("releasing idle browsers"));
+  }, BROWSER_IDLE_CHECK_INTERVAL_MS);
   return {
     server: started,
-    statePath,
     handle: (request, url) => secretValues.handle(request, url),
+    sessionDeleted: (session) => {
+      browsers.close(session).catch(logFailure(`closing the browser of deleted thread ${session}`));
+      terminals.endSession(session).catch(logFailure(`ending the terminals of deleted thread ${session}`));
+    },
     close: async () => {
+      clearInterval(idleBrowserTimer);
+      if (!hasUserScope) {
+        await Promise.race([Promise.allSettled([browsers.releaseAll(), terminals.endAll()]), delay(UNSCOPED_END_LIMIT_MS)]);
+      }
       publisher.close();
       await started.close();
     },
@@ -280,19 +297,26 @@ async function listSessions(engine: Engine): Promise<KnownSession[]> {
   }));
 }
 
-/** Hand a part to the backend; a session the backend does not know is no gigachad thread, so its part is dropped. */
-async function publishUiPart(publisher: ThreadPublisher, backend: BackendClient, part: UiOnlyPart): Promise<void> {
+/** Hand a part to the backend under a fresh call id; a session the backend does not know is no gigachad thread, so its part is dropped unless `isThreadRequired`. */
+async function publishUiPart(
+  publisher: ThreadPublisher,
+  requestBackend: BackendRequest,
+  published: PublishedUiPart,
+  { isThreadRequired } = { isThreadRequired: false },
+): Promise<void> {
+  const part: ThreadUiPart = { ...published, callId: `${published.tool}-${crypto.randomUUID()}` };
+  const send = () => requestBackend("POST", threadPath(part.session, "ui-parts"), { body: part });
   await publisher.publish(part.session, {
-    send: () => ignoringUnknownThread(backend.publishUiPart(part.session, part)),
+    send: isThreadRequired ? send : () => ignoringUnknownThread(send()),
     logLoss: logPublishFailure(part),
   });
 }
 
 /** Hand a tool's status line or notice to the backend; dropped, like a UI-only part, for a session that is no thread. */
-async function publishThreadItem(publisher: ThreadPublisher, backend: BackendClient, part: ThreadItemPart): Promise<void> {
+async function publishThreadItem(publisher: ThreadPublisher, requestBackend: BackendRequest, part: ThreadItemPart): Promise<void> {
   const { session, at, item } = part;
   await publisher.publish(session, {
-    send: () => ignoringUnknownThread(backend.publishThreadItem(session, { at, item })),
+    send: () => ignoringUnknownThread(requestBackend("POST", threadPath(session, "items"), { body: { at, item } })),
     logLoss: logThreadItemFailure(part),
     ...(item.type === "status" ? { statusKey: item.key } : {}),
   });
@@ -307,6 +331,10 @@ async function ignoringUnknownThread(published: Promise<void>): Promise<void> {
   }
 }
 
+function logFailure(action: string): (error: unknown) => void {
+  return (error) => console.error(`genai-host: ${action} failed: ${String(error)}`);
+}
+
 function logPublishFailure(part: ThreadUiPart): (error: unknown) => void {
   return (error) => console.error(`genai-host: UI-only part of ${part.tool} for session ${part.session} lost: ${String(error)}`);
 }
@@ -315,9 +343,15 @@ function logThreadItemFailure(part: ThreadItemPart): (error: unknown) => void {
   return (error) => console.error(`genai-host: ${part.item.type} item for session ${part.session} lost: ${String(error)}`);
 }
 
-function secretStore(backend: BackendClient, secretValues: SecretValues, rolesDirectory: string): SecretStore {
+function secretStore(requestBackend: BackendRequest, secretValues: SecretValues, rolesDirectory: string): SecretStore {
+  /** The value of an allow-listed name, or of a request handle of the thread. */
+  async function resolveSecret(secret: { name: string } | { threadId: string; handle: string }): Promise<string> {
+    const { value } = await requestBackend<{ value: string }>("POST", "/secrets/resolve", { body: secret });
+    return value;
+  }
+
   async function allowedNames(role: string): Promise<string[]> {
-    const names = await backend.secretNames();
+    const { names } = await requestBackend<{ names: string[] }>("GET", "/secrets/names");
     const restriction = await roleRestriction(role, rolesDirectory);
     return restriction ? names.filter((name) => restriction.has(name)) : names;
   }
@@ -326,7 +360,7 @@ function secretStore(backend: BackendClient, secretValues: SecretValues, rolesDi
     const restriction = await roleRestriction(role, rolesDirectory);
     if (restriction && !restriction.has(name)) throw new Error(`role ${role} may not use secret ${name}`);
     try {
-      return await backend.resolveSecret({ name });
+      return await resolveSecret({ name });
     } catch (error) {
       if (error instanceof BackendError && error.status === NOT_FOUND) throw new Error(`no allow-listed secret ${name}`);
       throw error;
@@ -337,7 +371,7 @@ function secretStore(backend: BackendClient, secretValues: SecretValues, rolesDi
     const held = secretValues.value(session, handle);
     if (held !== undefined) return held;
     try {
-      return await backend.resolveSecret({ threadId: session, handle });
+      return await resolveSecret({ threadId: session, handle });
     } catch (error) {
       if (!(error instanceof BackendError)) throw error;
       if (error.status === NOT_FOUND) throw new Error("no secret request of this thread has that handle");
@@ -353,7 +387,8 @@ function secretStore(backend: BackendClient, secretValues: SecretValues, rolesDi
   return {
     async request(session, name, purpose, signal) {
       try {
-        const outcome = await backend.requestSecret(session, name, purpose, signal);
+        const path = threadPath(session, "secret-requests");
+        const outcome = await requestBackend<SecretRequestOutcome>("POST", path, { body: { name, purpose }, signal });
         return outcome.state === "answered" ? { handle: outcome.handle } : { declined: true };
       } catch (error) {
         if (error instanceof BackendError && error.status === NOT_FOUND) throw new Error(`session ${session} is no gigachad thread`);

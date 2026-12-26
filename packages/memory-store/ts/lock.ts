@@ -1,6 +1,7 @@
 /**
  * Pid locks of the store and the logs: one writer process at a time per lock file. Linux only (`/proc`).
- * - A lock file holds `<pid> <start time>\n`; a holder that no longer runs leaves a stale lock the next `lockFile` takes over
+ * - A lock file holds `<pid> <start time>\n`; a holder that no longer runs leaves a stale lock the next `lockFile` takes over.
+ *   Only this module writes and parses that text: others ask `lockHolderPid` and hand a lock over with `handLockFile`
  * - Takers of one stale lock take turns through a second lock file, `<path>.takeover`, held only while the stale one is
  *   removed. It is a lock like any other, so one a crashed taker left behind is taken over the same way
  * - The lock is per process, so `withLock` queues the callers of this process per path, in call order: two callers of
@@ -9,7 +10,7 @@
  */
 import { link, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { ifMissing, isBusy, MemoryStoreError } from "./util.ts";
+import { ifMissing, isBusy, MemoryStoreError, writeAtomic } from "./util.ts";
 
 const RETRY_INTERVAL_MS = 20;
 const LINK_ATTEMPTS = 2;
@@ -35,11 +36,23 @@ export async function procAlive(pid: number, start: string): Promise<boolean> {
   return (await procStart(pid)) === start;
 }
 
-/** Whether the lock text `<pid> <start time>` names a running process. */
+/** The holder the lock text `<pid> <start time>` names; null when it names none. */
+function parseHolder(text: string): { pid: number; start: string } | null {
+  const [pidText = "", start = ""] = text.trim().split(" ");
+  const pid = Number(pidText);
+  return Number.isInteger(pid) && pid > 0 ? { pid, start } : null;
+}
+
+/** Whether the lock text names a running process. */
 async function isHolderAlive(text: string): Promise<boolean> {
-  const [pid = "", start = ""] = text.trim().split(" ");
-  if (pid === "") return false;
-  return procAlive(Number(pid), start);
+  const holder = parseHolder(text);
+  return holder !== null && procAlive(holder.pid, holder.start);
+}
+
+/** The pid the lock file names, running or not; null for a missing, unreadable or broken file. */
+export async function lockHolderPid(path: string): Promise<number | null> {
+  const text = await readFile(path, "utf8").catch(() => "");
+  return parseHolder(text)?.pid ?? null;
 }
 
 /** Whether the lock file's holder still runs; false for a missing, empty or unreadable file. */
@@ -104,8 +117,12 @@ export async function lockFile(path: string, busy: string): Promise<void> {
 
 /** Removes the lock file `path` if this process's pid is the one written in it; otherwise does nothing. */
 export async function unlockFile(path: string): Promise<void> {
-  const text = await readFile(path, "utf8").catch(() => "");
-  if (text.split(" ")[0] === String(process.pid)) await rm(path, { force: true });
+  if ((await lockHolderPid(path)) === process.pid) await rm(path, { force: true });
+}
+
+/** Passes the lock file `path` to the running process `pid`; only while this process holds it. */
+export async function handLockFile(path: string, pid: number): Promise<void> {
+  if ((await lockHolderPid(path)) === process.pid) await writeAtomic(path, await lockOwner(pid));
 }
 
 /** Per lock path, the end of the turn of this process's last queued caller; dropped once that turn ends. */

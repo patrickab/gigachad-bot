@@ -32,18 +32,13 @@ import {
 
 import { encodeTurnId } from "../ids";
 import type { PiRecord } from "../piProcess";
+import { DIALOG_METHODS, OPERATIONS } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
 import { isToolApprovalRequest } from "./toolHooks";
 import { isSteerOpening } from "./turnControl";
-
-/** The service methods of the `Engine` operations of the same name; inputs `{ id }` and `{ requestId, answer }`. */
-export const DIALOG_METHODS = {
-  pendingDialogs: "dialogs.pending",
-  answerDialog: "dialogs.answer",
-} as const;
 
 /** The turn key of an item that arrived while no turn ran. */
 const NO_TURN_KEY = "";
@@ -66,14 +61,11 @@ type OpenDialog = {
 type StatusLine = { item: StatusItem; setBy: LiveSession | null };
 
 const dialogs: OperationGroup = {
-  capabilities: ["dialogs", "statusItems"],
-  methods: Object.values(DIALOG_METHODS),
+  ...OPERATIONS.dialogs,
   register: ({ service, sessions }) => {
     const extensionUi = new ExtensionUi(service, sessions);
-    service.registerMethod(DIALOG_METHODS.pendingDialogs, (input: { id: SessionId }) =>
-      extensionUi.pendingDialogs(input.id),
-    );
-    service.registerMethod(DIALOG_METHODS.answerDialog, (input: { requestId: string; answer: DialogAnswer }) =>
+    service.registerMethod(DIALOG_METHODS.pendingDialogs, (input) => extensionUi.pendingDialogs(input.id));
+    service.registerMethod(DIALOG_METHODS.answerDialog, (input) =>
       extensionUi.answerDialog(input.requestId, input.answer),
     );
   },

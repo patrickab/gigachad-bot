@@ -12,7 +12,7 @@
   so a wave's own progress since the feeding is not shown, nor is a wave declared since
 - The copied records belong to no session: a thread of the preview may then change them, as their own sessions may
 - A repository that is gone stays gone in the copy: its plans read as stuck there as well
-- `factory/preview_factory.py` stands in for the `factory` command: `lib.factory_preview` puts `STAND_IN_FOLDER` first on
+- `factory/preview_factory.py` stands in for the `factory` command: `lib.preview_runtime` puts `STAND_IN_FOLDER` first on
   every preview's PATH, and it exists in a fed preview alone
 - Feeding ends with a harmless changing call through the preview's backend. Unless the stand-in refuses it, all that was
   fed is removed. genai-host offers no such call: that it finds the stand-in is read from its process environment
@@ -34,17 +34,17 @@ import urllib.request
 import yaml
 
 from config import memory_store_root
-from lib.factory_preview import (
-    _DIRECT,
+from lib.git import main_checkout, run_git
+from lib.preview_runtime import (
+    DIRECT_OPENER,
     LOOPBACK,
     STAND_IN_FOLDER,
     PreviewError,
     PreviewState,
-    _readable_state,
-    _runs,
-    _state_root,
+    read_state_if_readable,
+    state_root,
+    still_runs,
 )
-from lib.git import main_checkout, run_git
 
 STAND_IN = Path(__file__).resolve().parents[2] / "factory" / "preview_factory.py"
 STAND_IN_CONFIG = "stand_in.json"
@@ -154,9 +154,9 @@ def _preview_at(url: str) -> PreviewState:
     if match is None:
         raise PreviewError(f"{url} is no preview's URL: it holds no /preview/<port>")
     port = int(match[1])
-    states = [_readable_state(entry.name) for entry in _state_root().iterdir() if entry.is_dir()]
+    states = [read_state_if_readable(entry.name) for entry in state_root().iterdir() if entry.is_dir()]
     for state in states:
-        if state is not None and port in state.ports.values() and all(_runs(state, process) for process in state.processes):
+        if state is not None and port in state.ports.values() and all(still_runs(state, process) for process in state.processes):
             return state
     raise PreviewError(f"No running preview serves {url}")
 
@@ -356,7 +356,7 @@ def _post(state: PreviewState, path: str, body: dict) -> tuple[int, object]:
         headers={"Content-Type": "application/json"},
     )
     try:
-        with _DIRECT.open(request, timeout=BACKEND_TIMEOUT_SECONDS) as response:
+        with DIRECT_OPENER.open(request, timeout=BACKEND_TIMEOUT_SECONDS) as response:
             return response.status, json.load(response)
     except urllib.error.HTTPError as exc:
         text = exc.read().decode(errors="replace")

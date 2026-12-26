@@ -4,7 +4,6 @@
 // - Stateless: no `Mcp-Session-Id`, so a thread's client goes on calling after a consumer restart
 // - A tool runs only when the caller's token names it and the server has it; otherwise -32602 and nothing runs
 // - A fixed token's session comes from the call's `_meta`, else the connection's `Harness-Bridge-Session` header
-// - A result's `uiOnly` never reaches the MCP result: it goes to `onUiOnly` (see ./toolServer.ts)
 // - Answers are event streams: while a tool runs, a caller that sent a progress token gets a progress notification every
 //   `progressIntervalMs`. Clients end a silent request (Pi after 60 s) and restart that clock on progress, so a tool may
 //   take as long as it needs, while a server that died still times out
@@ -31,8 +30,6 @@ import type { ResolvedToken } from "./tokenStore";
 import type { Tool, ToolContext, ToolResult } from "./types";
 
 const SESSION_META_KEY = "harness-bridge/session";
-/** Claude Code's own id of the tool call; not verified against a real client. */
-const TOOL_CALL_ID_META_KEY = "claudecode/toolUseId";
 const SERVER_VERSION = "1.0.0";
 
 export type McpCaller = {
@@ -44,22 +41,12 @@ export type McpCaller = {
   signal: AbortSignal;
 };
 
-export type FinishedCall = {
-  tool: string;
-  session: SessionId;
-  role: string;
-  toolCallId: string | undefined;
-  result: ToolResult;
-};
-
 export type McpServerSide = {
   name: string;
   tools: readonly Tool[];
   wake(session: SessionId, line: string): Promise<void>;
   status(session: SessionId, key: string, text: string | null): void;
   notice(session: SessionId, notice: Omit<Notice, "origin">): void;
-  /** Called once per tool that returned a result, before the result is answered. */
-  onCallFinished(call: FinishedCall): void;
   progressIntervalMs: number;
   runningCalls: RunningCalls;
   /** Set on a server with a tool marked `inOrder`. */
@@ -182,8 +169,6 @@ function createMcpServer(caller: McpCaller, side: McpServerSide, turn: Turn | un
     const result = await side.runningCalls
       .run(callKey(caller, session, extra.requestId), callerSignal, runInTurn)
       .finally(() => clearInterval(progressTimer));
-    const toolCallId = stringMeta(meta, TOOL_CALL_ID_META_KEY);
-    side.onCallFinished({ tool: name, session, role: caller.token.role, toolCallId, result });
     const images = (result.images ?? []).map((image) => ({ type: "image" as const, data: image.data, mimeType: image.mimeType }));
     return { content: [{ type: "text" as const, text: result.text }, ...images], isError: result.isError ?? false };
   });

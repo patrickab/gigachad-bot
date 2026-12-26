@@ -14,9 +14,10 @@ import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import type { CatalogueEntry } from "../../src/pi/catalogue";
-import searchGroup, { type SearchInput } from "../../src/pi/service/search";
+import searchGroup from "../../src/pi/service/search";
 import type { GroupContext } from "../../src/pi/service/sessionMethods";
 import type { Sessions } from "../../src/pi/service/sessions";
+import type { SearchInput } from "../../src/pi/wire/operations";
 import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, streamedText } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
 

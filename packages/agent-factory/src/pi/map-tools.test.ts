@@ -2,7 +2,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { headCommit, readNote, readPage } from "memory-store/repo-map";
+import { headCommit, readDirectories, readNote } from "memory-store/repo-map";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { git } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
@@ -45,6 +45,12 @@ beforeEach(() => {
   process.env.MEMORY_STORE_ROOT = storeRoot();
 });
 
+/** The overview `directory` shows in the commit at HEAD; null without one. */
+async function overviewAtHead(repo: string, directory: string) {
+  const { directories } = await readDirectories(repo, { store: "repo", commit: await headCommit(repo) });
+  return directories.find((candidate) => candidate.path === directory)!.overview;
+}
+
 const SRC_OVERVIEW = { summary: "SRC-SUMMARY", description: "SRC-DESCRIPTION" };
 
 test("map_read answers the index, with files on request", async () => {
@@ -59,7 +65,7 @@ test("map_read answers the index, with files on request", async () => {
   expect((await readMapUse(PLAN)).filter((use) => use.kind === "read")).toEqual([]);
 });
 
-test("a structured overview is written, read in full with its version, confirmed, and refused on an old base", async () => {
+test("a structured overview is written, read in full, confirmed, and refused on an old base with the present one", async () => {
   const repo = repoWithSource();
   const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
 
@@ -78,8 +84,8 @@ test("a structured overview is written, read in full with its version, confirmed
   expect(confirmed.isError).toBeUndefined();
   const refused = await tools.write({ directory: "src", base: firstVersion, summary: "LATE", description: "LATE" });
   expect(refused.isError).toBe(true);
-  expect(refused.content[0].text).toContain(confirmed.details!.version!);
-  const overview = (await readPage(repo, "src", { store: "repo" })).overview;
+  for (const part of [confirmed.details!.version!, "SRC-SUMMARY", "SRC-DESCRIPTION"]) expect(refused.content[0].text).toContain(part);
+  const overview = await overviewAtHead(repo, "src");
   expect(overview).toMatchObject({ version: confirmed.details!.version, parts: { summary: "SRC-SUMMARY", boundaries: ["SRC-BOUNDARY"] } });
 
   const writes = (await readMapUse(PLAN)).flatMap((use) => (use.kind === "write" ? [use.outcome] : []));
@@ -110,12 +116,12 @@ test("a coder's overview of its uncommitted change is current once the same cont
   const tools = mapTools(await mapToolContext(repo, snapshot, CODER));
 
   expect((await tools.write({ directory: "src", ...SRC_OVERVIEW })).isError).toBeUndefined();
-  const staleAtHead = (await readPage(repo, "src", { store: "repo" })).overview!;
+  const staleAtHead = (await overviewAtHead(repo, "src"))!;
   expect(staleAtHead.stale).toEqual([{ kind: "file_removed", path: "src/b.ts" }]);
 
   git(repo, "add", "-A");
   git(repo, "commit", "--quiet", "-m", "b");
-  expect((await readPage(repo, "src", { store: "repo" })).overview!.stale).toEqual([]);
+  expect((await overviewAtHead(repo, "src"))!.stale).toEqual([]);
 });
 
 test("a scout's write outside its writes is refused and writes nothing; an accepted one lands in its written log", async () => {
@@ -127,7 +133,7 @@ test("a scout's write outside its writes is refused and writes nothing; an accep
 
   const outside = await tools.write({ directory: "", summary: "ROOT", description: "ROOT" });
   expect(outside.isError).toBe(true);
-  expect((await readPage(repo, "", { store: "repo" })).overview).toBeNull();
+  expect(await overviewAtHead(repo, "")).toBeNull();
   expect((await tools.write({ directory: "./src", ...SRC_OVERVIEW })).isError).toBeUndefined();
 
   expect((await writtenLog(scoutDir).state()).map((item) => item.path)).toEqual(["src"]);

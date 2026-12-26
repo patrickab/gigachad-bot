@@ -2,7 +2,7 @@
 
 - `repo` is a name from `repository_index.list_repositories` (folders under `~/git` and `~/dev`, Git checkouts under `~`),
   resolved to the session folder here (`repository_index.resolve`)
-- `GET /repos` orders repositories by the user's agent threads (`threads.list_user_threads`): the most recently
+- `GET /repos` orders repositories by the user's agent threads (`lib.user_threads`): the most recently
   updated thread per repository first; the engine down keeps the discovery order
 - `GET /files` answers the composer's `@` completion itself: the folder's files, ignore-aware as the file tree lists
   them (`lib.file_walk`), never above the folder; also takes an absolute `cwd` for workbench chats: inside the file
@@ -33,10 +33,9 @@ from pydantic import BaseModel, JsonValue
 
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
-from backend.routes.deps import get_file_roots, get_thread_imports, get_thread_owners
-from backend.routes.threads import list_user_threads
+from backend.routes.deps import Secrets, get_file_roots, get_thread_imports, get_thread_owners
 import config
-from lib import engine, genai_host, git, pi_pastes, repository_index
+from lib import engine, genai_host, git, pi_pastes, repository_index, user_threads
 from lib.file_roots import FileRoots
 from lib.file_walk import walk_files
 from lib.thread_imports import ThreadImports
@@ -115,6 +114,7 @@ async def get_packages() -> list[InstalledPackage]:
 async def get_repositories(
     owners: Annotated[ThreadOwners, Depends(get_thread_owners)],
     imports: Annotated[ThreadImports, Depends(get_thread_imports)],
+    secrets: Secrets,
 ) -> list[RepositoryOut]:
     """Start folders, the most recently used (newest thread activity) first, never-used ones after.
 
@@ -126,7 +126,7 @@ async def get_repositories(
         if not Path(repository.path).is_relative_to(worktrees)
     ]
     try:
-        threads = await list_user_threads(owners, imports)
+        threads = await user_threads.list_threads(owners, imports, secrets)
     except (engine.EngineUnavailable, engine.EngineBadResponse):
         threads = []  # no usage history without the engine: keep the discovery order
     last_used: dict[str, str] = {}

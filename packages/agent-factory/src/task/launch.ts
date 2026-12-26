@@ -35,7 +35,6 @@ import { AGENT_VALUE } from "../base/agent-values.ts";
 /** A coder's thinking level unless its task names one: not Pi's own default, which a user may set high for their own sessions. */
 export const DEFAULT_CODER_THINKING: ThinkingLevel = "medium";
 
-
 /** The entry of a task's runner below its factory root. */
 const RUNNER_ENTRY = "src/task/runner.ts";
 const SLUG_MAX_CHARS = 40;

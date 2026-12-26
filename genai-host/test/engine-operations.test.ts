@@ -14,7 +14,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EngineError, type Engine } from "harness-bridge";
-import type { ToolServer } from "harness-bridge/tools";
+import type { RunningToolServer } from "harness-bridge/tools";
 import { callFactoryCli, createFactoryGrants, type FactoryCli } from "../src/engine/factoryGrants.ts";
 import { createEngineBridge, type EngineBridge } from "../src/engine/index.ts";
 
@@ -165,10 +165,10 @@ function sessionEngine(calls: Call[], failingMethod?: string): Engine {
 }
 
 /** A tool server named gigachad that records the roles it issued grants for; nothing listens. */
-function recordingToolServer(issuedRoles: string[]): ToolServer {
+function recordingToolServer(issuedRoles: string[]): RunningToolServer {
   const grant = { mcpServer: GIGACHAD_ENTRY, bind: async () => {}, revoke: async () => {} };
   const issue = ({ role }: { role: string }) => (issuedRoles.push(role), grant);
-  return { name: "gigachad", url: "http://127.0.0.1:2", issue, revoke: async () => {}, wake: async () => {}, status: () => {}, notice: () => {}, close: async () => {} } as unknown as ToolServer;
+  return { name: "gigachad", url: "http://127.0.0.1:2", issue, revoke: async () => {}, wake: async () => {}, status: () => {}, notice: () => {}, close: async () => {} } as unknown as RunningToolServer;
 }
 
 function startGrantBridge(options: { failingAction?: string; failingMethod?: string } = {}) {

@@ -7,8 +7,7 @@
 // - The core methods below exist in every protocol version and never change shape: they carry the replacement rule
 //   (a client meeting an older service replaces it once no turn runs, contract `pi-engine-internals`)
 // - A service is older when its `PROTOCOL_VERSION` is lower or it lacks a method the client serves (`client.ts`), so
-//   a new method needs no version raise: `SESSION_METHODS` names the session methods of `sessionMethods.ts`, each
-//   operation group names its own in its module
+//   a new method needs no version raise; the methods besides the core ones are declared in `operations.ts`
 import {
   EngineError,
   type Capability,
@@ -16,9 +15,21 @@ import {
   type Cursor,
   type ErrorCode,
   type HarnessId,
+  type SessionId,
 } from "harness-bridge";
 
-import type { EventScope } from "./eventLog";
+/** Which events a subscription gets: one session's, or the all-scope events of every session (`service/eventLog.ts`). */
+export type EventScope = { session: SessionId } | { all: true };
+
+declare const signature: unique symbol;
+
+/** The name of a service method; its type carries the method's input and output, which no value holds. */
+export type ServiceMethod<Input, Output> = string & { readonly [signature]: (input: Input) => Output };
+
+/** Declares the method `name`; one without an input takes `null`, one without an output answers `void`. */
+export function serviceMethod<Input, Output>(name: string): ServiceMethod<Input, Output> {
+  return name as ServiceMethod<Input, Output>;
+}
 
 /**
  * Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new
@@ -27,27 +38,12 @@ import type { EventScope } from "./eventLog";
 export const PROTOCOL_VERSION = 8;
 
 export const CORE_METHODS = {
-  /** Answers `ServiceInfo`. */
-  hello: "service.hello",
-  /** Stops the service when it runs no turn; answers `{ replaced: boolean }`. */
-  replace: "service.replace",
-  /** Stops the service; answers `{ stopped: true }` before it goes. */
-  stop: "service.stop",
-} as const;
-
-/**
- * The session methods (`sessionMethods.ts`); their inputs and outputs are the `Engine` operations' of the same name,
- * besides `currentCursor`, which no `Engine` operation offers.
- */
-export const SESSION_METHODS = {
-  harnesses: "pi.harnesses",
-  createSession: "sessions.create",
-  getSession: "sessions.get",
-  list: "sessions.list",
-  transcript: "sessions.transcript",
-  /** Answers the `Cursor` of now in the events of the session `{ id }`. */
-  currentCursor: "sessions.currentCursor",
-} as const;
+  hello: serviceMethod<null, ServiceInfo>("service.hello"),
+  /** Stops the service when it runs no turn. */
+  replace: serviceMethod<null, { replaced: boolean }>("service.replace"),
+  /** Stops the service; answers before it goes. */
+  stop: serviceMethod<null, { stopped: boolean }>("service.stop"),
+};
 
 export type ServiceInfo = {
   protocolVersion: number;

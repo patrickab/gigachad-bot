@@ -68,7 +68,7 @@ class BlockingRoots(BlockingStore):
     """File roots that reach every path, only their method *blocked* blocks."""
 
     def __init__(self, blocked: str, file: Path) -> None:
-        super().__init__({"contains": True, "resolve": file, "root_of": file.parent})
+        super().__init__({"contains": True, "resolve": file, "root_of": file.parent, "notebook_directory": file.parent})
         self._blocked = blocked
 
     def __getattr__(self, name: str) -> Any:
@@ -111,7 +111,7 @@ async def test_a_blocked_chat_upload_store_does_not_stall_other_requests(path: s
     await _assert_off_the_loop(files.router, BlockingStore(results), get_asset_store, "POST", path, files=upload)
 
 
-@pytest.mark.parametrize("blocked", ["contains", "root_of"])
+@pytest.mark.parametrize("blocked", ["contains", "notebook_directory"])
 async def test_blocked_file_roots_of_a_kernel_request_do_not_stall_other_requests(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, blocked: str
 ) -> None:

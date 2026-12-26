@@ -27,22 +27,10 @@ import { decodeCheckpointId, decodeTurnId, encodeCheckpointId } from "../ids";
 import { REWIND_COMMAND, REWIND_RECORD_TYPE, type RewindCommandInput } from "../piExtension";
 import { activeBranch, type PiEntry } from "../sessionFile";
 import { readConversation, TURN_MARKER_TYPE } from "../transcriptItems";
+import { CHECKPOINT_METHODS, OPERATIONS, type RemoveTurnInput, type RewindInput } from "../wire/operations";
 import { isPlainObject } from "../../values";
 import type { Sessions } from "./sessions";
 import type { OperationGroup } from "./sessionMethods";
-
-/** The service methods of the `Engine` operations of the same name. */
-export const CHECKPOINT_METHODS = {
-  checkpoints: "checkpoints.list",
-  rewind: "checkpoints.rewind",
-  removeTurn: "checkpoints.removeTurn",
-} as const;
-
-export type CheckpointsInput = { id: SessionId };
-
-export type RewindInput = { id: SessionId; checkpoint: CheckpointId; restoreFiles?: boolean };
-
-export type RemoveTurnInput = { id: SessionId; turn: TurnId; dryRun?: boolean; restoreFiles?: boolean };
 
 /** Where a checkpoint cuts its session's conversation: `conversation` is the active branch from the root to the cut. */
 export type CheckpointCut = {
@@ -61,15 +49,14 @@ type KeptLengthOf = (branch: readonly PiEntry[]) => number;
 type LeafMove = { target: string; leafId: string | null };
 
 const checkpoints: OperationGroup = {
-  capabilities: ["checkpoints"],
-  methods: Object.values(CHECKPOINT_METHODS),
+  ...OPERATIONS.checkpoints,
   register: ({ service, sessions }) => {
-    service.registerMethod(CHECKPOINT_METHODS.checkpoints, async (input: CheckpointsInput): Promise<Checkpoint[]> => {
+    service.registerMethod(CHECKPOINT_METHODS.checkpoints, async (input) => {
       const branch = await activeBranchOf(sessions, input.id);
       return checkpointsOf(input.id, branch, sessions.runningTurnOf(input.id)?.key);
     });
-    service.registerMethod(CHECKPOINT_METHODS.rewind, (input: RewindInput) => rewind(sessions, input));
-    service.registerMethod(CHECKPOINT_METHODS.removeTurn, (input: RemoveTurnInput) => removeTurn(sessions, input));
+    service.registerMethod(CHECKPOINT_METHODS.rewind, (input) => rewind(sessions, input));
+    service.registerMethod(CHECKPOINT_METHODS.removeTurn, (input) => removeTurn(sessions, input));
   },
 };
 

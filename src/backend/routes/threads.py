@@ -7,20 +7,15 @@
 - `GET /api/threads` mounts the git repository of every listed thread (the primary checkout, a worktree's main clone)
   as a file root with a linked project, once per repository, so the file tree shows where threads work; a repository the
   user unmounted stays unmounted
-- `list_user_threads` is also `/api/pi/repos`' source for ordering repositories by recency
-- Routes that create threads (create, fork, side question) register them to the user (`lib.thread_owners`) and write
-  their config record (`lib.thread_configs`, contract thread-config) before the summary is answered: a new thread gets
-  its role (`coding` by default) and an explicitly chosen model as deviations, a fork or side question a copy of its
-  parent's record. `PUT /{id}/model` pins the record's model and thinking once the engine took the switch
+- How a thread is started, forked, asked a side question, archived, deleted and listed is owned by `lib.user_threads`: the
+  routes check access, map its errors and announce the changes. `PUT /{id}/model` pins the record's model and thinking
+  once the engine took the switch
 - `GET /{id}/configuration` (the 'why' answer) and `GET /defaults` (a new thread's harness, model and thinking) ask
   genai-host's resolve route (`engine.resolve`); nothing here resolves or hard-codes a default model
-- Side questions (/btw, contract thread-tab-parts): `POST /{id}/side-questions` forks the thread at its latest
-  checkpoint (a new thread in its folder, of its role and deviations, when it has none) and records the fork as
-  hidden; thread lists and search read `ThreadOwners.listed()`, so hidden forks never show there, and no
-  `threads_changed` announces them. `GET /{id}/side-questions` lists them for their panel; each stays readable by id.
+- Side questions (/btw, contract thread-tab-parts): `POST /{id}/side-questions` starts one, which no `threads_changed`
+  announces, as no list shows it; `GET /{id}/side-questions` lists them for their panel; each stays readable by id.
   `GET /{id}/items` of a side question holds only the items written after its fork was made: inherited items keep their
-  old times, so `at` against the fork's registration tells them apart. Any other thread, an ordinary fork too, is whole.
-  Deleting a thread deletes its side questions first, so a failure on the way leaves the thread to delete again
+  old times, so `at` against the fork's registration tells them apart. Any other thread, an ordinary fork too, is whole
 - Workspace threads (`lib.thread_workspaces`, contract thread-workspaces): `POST /api/threads` resolves the place
   first and, when it sets `worktree`, starts the thread in a factory workspace's folder with its context file; a send
   that starts a turn syncs the workspace and leads with a conflict not told yet (`lib.thread_sends`); while the merge
@@ -49,23 +44,8 @@
   items from its original file and none for a continuable one, whose engine transcript is whole
 - Lists and search leave out import originals their import shows (`thread_imports.hidden_original_ids`);
   sessions the sweep adopted (`lib.factory_sessions`) are listed like any owned thread
-- `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
-  - A subscription relays `engine.events` as `event` frames; a refused cursor (`cursor_expired`, `invalid_input` on a
-    resume) becomes a `resync` frame, so the browser reloads instead of retrying the same cursor
-  - `threads_changed` tells the owner's sockets that a listed thread is new or its summary changed, or that a factory
-    agent's thread left the lists. On every worker:
-    a registered, adopted or hidden thread, an archived read-only import (`lib.thread_owners.thread_changes`) and a
-    change of a thread's secret requests, each announced through Postgres by its own write
-  - Only on the sockets of this process: after a route changed a summary in the engine or deleted a thread, and for the
-    `SUMMARY_EVENT_TYPES` events of every listed thread (contract client-data-layer): a subscription's relay
-    announces its thread, one all-threads engine stream (`engine.open_all_events`, held while any socket is open) the
-    rest; when that stream cannot resume, every listed thread of each user with a socket is announced once
-  - `secrets_changed`, `ui_parts_changed`, `tool_status_changed` and `tool_notice` reach every socket subscribed to
-    the thread on every worker: while any socket is open, the process holds one Postgres LISTEN each
-    (`ThreadSecrets.changes`, `ThreadUiParts.changes`, `ThreadToolStatus.changes` and `.notices`), like the one for
-    `thread_changes` ready before the first socket handles a frame
-  - Postgres repeats nothing sent while a LISTEN was down: once it stands again, this process's sockets are closed
-    (1012), and the browser reconnects and reads again. A `tool_notice` sent meanwhile is lost: none is stored
+- `WS /ws`: one socket per page. Origin and identity are checked here, `backend.thread_feed` serves it; a route that
+  changed a summary in the engine or deleted a thread announces it there
 - `/{id}/ui-parts` lists the thread's UI-only parts (`lib.thread_ui_parts`); genai-host adds them through
   `backend.routes.tool_server`
 - `/{id}/tool-status` lists the tool-server status lines set now (`lib.thread_tool_status`); genai-host sets them
@@ -80,31 +60,29 @@
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Collection, Coroutine
-from contextlib import AbstractAsyncContextManager, suppress
+from collections.abc import Callable, Coroutine
+from contextlib import suppress
 from dataclasses import asdict
 from datetime import datetime
-import logging
 from pathlib import Path
 import re
 import threading
-from typing import Annotated, Any, Literal, cast
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
-import psycopg
 from psycopg_pool import ConnectionPool
-from pydantic import Base64Bytes, JsonValue, SecretStr, TypeAdapter, ValidationError, model_validator
+from pydantic import Base64Bytes, JsonValue, SecretStr, model_validator
 from starlette import status
 from starlette.websockets import WebSocketState
 from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
 
+from backend import thread_feed
 from backend.http_plumbing import content_policy, http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
-from backend.routes import deps
 from backend.routes.deps import (
     FOREIGN_THREAD,
     Configs,
@@ -117,13 +95,10 @@ from backend.routes.deps import (
     get_project_store,
     get_thread_imports,
     get_thread_owners,
-    get_thread_secrets,
-    get_thread_tool_status,
-    get_thread_ui_parts,
-    is_foreign_thread,
     owned_thread,
 )
 from backend.routes.factory import factory_result
+from backend.thread_feed import THREAD_NOT_FOUND
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib import (
     engine,
@@ -137,43 +112,36 @@ from lib import (
     thread_workspaces,
     usage_report,
     usage_sync,
+    user_threads,
 )
 from lib.completions import THUMBNAIL_MIME, image_thumbnail
-from lib.factory_supervisors import supervisor_session_ids
+from lib.factory_workspaces import WorkspaceTargets
 from lib.file_roots import FileRoots
 from lib.genai_host import ContractModel
+from lib.own_threads import is_foreign_thread
 from lib.postgres_pool import get_postgres_pool
 from lib.project_store import ProjectStore
-from lib.thread_configs import ROLE_NAME_PATTERN, Deviations, RoleName, ThreadConfig, ThreadConfigs
-from lib.thread_imports import ImportedThread, ThreadImports
-from lib.thread_owners import ThreadNotOwned, ThreadOwners, thread_changes
+from lib.thread_configs import ROLE_NAME_PATTERN, Deviations, RoleName, ThreadConfig
+from lib.thread_imports import ThreadImports
+from lib.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
-from lib.thread_tool_status import NoticeLevel, StatusLine, ToolNotice
+from lib.thread_tool_status import StatusLine
 from lib.thread_ui_parts import UiPart
-from lib.thread_workspaces import OpenedWorkspace, SessionsAtWork, WorkspaceEnded, WorkspaceTargets
+from lib.thread_workspaces import SessionsAtWork, WorkspaceEnded
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
-log = logging.getLogger(__name__)
-
-THREAD_NOT_FOUND = "Thread not found"
 READ_ONLY_THREAD = "read-only imported thread"
 NOT_IMPORTED = "Thread was not imported"
-CURSOR_EXPIRED = "cursor_expired"
 # The refusal of a send the browser holds and repeats (`features/threads/useThreadFollowUps.ts`).
 ENGINE_OUTDATED = "engine_outdated"
-INVALID_INPUT = "invalid_input"
-# Engine events after which the thread's summary differs: lists re-read it. An open dialog makes a thread `waiting`.
-SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted", "dialog.requested", "dialog.ended"})
 IMAGE_MIME_PATTERN = r"^image/[A-Za-z0-9.+-]+$"
 SECRET_REQUEST_NOT_FOUND = "Secret request not found"
-CHANGES_LISTEN_RETRY_SECONDS = 5
 THREAD_NOT_OWNED_CLOSE_CODE = 4404
 # Codes that only report a missing or broken close frame: no peer may send them.
 UNSENDABLE_CLOSE_CODES = frozenset({1005, 1006, 1015})
 # A close frame's reason holds at most 123 bytes.
 MAX_CLOSE_REASON_LENGTH = 123  # bytes
 
-Frame = dict[str, JsonValue]
 OwnedThread = Annotated[str, Depends(owned_thread)]
 Owners = Annotated[ThreadOwners, Depends(get_thread_owners)]
 Imports = Annotated[ThreadImports, Depends(get_thread_imports)]
@@ -366,7 +334,6 @@ WIDGET_PAGE_HEADERS = {
 class UiPartView(ContractModel):
     call_id: str
     tool: str
-    tool_call_id: str | None
     at: datetime
     content: JsonValue
 
@@ -394,339 +361,9 @@ class ShellAnswer(ContractModel):
     truncated: bool
 
 
-class _ThreadConnection:
-    """One browser socket: its subscriptions and the outbox every frame goes through, so only one task writes."""
-
-    def __init__(
-        self, websocket: WebSocket, pool: ConnectionPool, owners: ThreadOwners, imports: ThreadImports, user_id: UUID
-    ) -> None:
-        self.websocket = websocket
-        self.pool = pool
-        self.owners = owners
-        self.imports = imports
-        self.user_id = user_id
-        # None closes the socket.
-        self.outbox: asyncio.Queue[Frame | None] = asyncio.Queue()
-        self.subscriptions: dict[str, asyncio.Task[None]] = {}
-
-    def post(self, frame: Frame) -> None:
-        self.outbox.put_nowait(frame)
-
-    def request_reconnect(self) -> None:
-        """Close the socket after the frames posted so far: the browser reconnects and reads again."""
-        self.outbox.put_nowait(None)
-
-    async def write(self) -> None:
-        while (frame := await self.outbox.get()) is not None:
-            await self.websocket.send_json(frame)
-        await self.websocket.close(code=status.WS_1012_SERVICE_RESTART)
-
-    async def subscribe(self, thread_id: str, cursor: engine.Cursor | None) -> None:
-        self.unsubscribe(thread_id)
-        try:
-            await asyncio.to_thread(self.owners.require, thread_id)
-        except ThreadNotOwned:
-            self.post(_error_frame(thread_id, 404, THREAD_NOT_FOUND))
-            return
-        imported = await asyncio.to_thread(self.imports.by_thread, thread_id)
-        if imported is not None and imported.is_read_only:
-            return
-        self.subscriptions[thread_id] = asyncio.create_task(self._relay(thread_id, cursor))
-
-    def unsubscribe(self, thread_id: str) -> None:
-        subscription = self.subscriptions.pop(thread_id, None)
-        if subscription is not None:
-            subscription.cancel()
-
-    def close(self) -> None:
-        for subscription in self.subscriptions.values():
-            subscription.cancel()
-        self.subscriptions.clear()
-
-    async def _relay(self, thread_id: str, cursor: engine.Cursor | None) -> None:
-        """Pass the thread's engine events on until the stream ends, a failure as a `resync` or `error` frame.
-
-        Only a deleted thread's stream is complete: any other end is an `error` too, or the browser would wait on it forever.
-        """
-        last_event_type = None
-        shortener = engine.OutputShortener()
-        try:
-            async for event in engine.events(thread_id, cursor):
-                last_event_type = event.get("type")
-                if last_event_type in ("item.added", "item.updated"):
-                    event = {**event, "item": shortener.shorten(cast("engine.Item", event["item"]))}
-                if last_event_type == "pending.updated":
-                    event = await _with_typed_texts(self.pool, thread_id, event)
-                self.post({"type": "event", "threadId": thread_id, "event": event})
-                if last_event_type in SUMMARY_EVENT_TYPES:
-                    announce_changed(self.user_id, thread_id)
-            if last_event_type != "session.deleted":
-                log.warning("events of thread %s ended early", thread_id)
-                self.post(_error_frame(thread_id, 503, "The thread's event stream ended early"))
-        except engine.EngineRejected as exc:
-            if _is_refused_resume(exc, cursor):
-                self.post({"type": "resync", "threadId": thread_id})
-            else:
-                self.post(_error_frame(thread_id, exc.status, str(exc)))
-        except engine.ThreadNotFound:
-            self.post(_error_frame(thread_id, 404, THREAD_NOT_FOUND))
-        except psycopg.Error as exc:
-            log.warning("events of thread %s failed: %s", thread_id, exc)
-            self.post(_error_frame(thread_id, 503, "The database is unavailable"))
-        except (UpstreamUnavailable, UpstreamContractError, UpstreamRequestFailed) as exc:
-            log.warning("events of thread %s failed: %s", thread_id, exc)
-            failure_status = 502 if isinstance(exc, UpstreamContractError) else 503
-            self.post(_error_frame(thread_id, failure_status, str(exc)))
-        finally:
-            if self.subscriptions.get(thread_id) is asyncio.current_task():
-                del self.subscriptions[thread_id]
-
-
-async def _with_typed_texts(pool: ConnectionPool, thread_id: str, event: engine.Event) -> engine.Event:
-    """A `pending.updated` event with the waiting messages as the user typed them."""
-    pending = cast("list[dict[str, str]]", event["pending"])
-    texts = await thread_sends.typed_texts(pool, thread_id, [message["text"] for message in pending])
-    return event | {"pending": [message | {"text": text} for message, text in zip(pending, texts, strict=True)]}
-
-
-class SubscribeFrame(ContractModel):
-    type: Literal["subscribe"]
-    thread_id: str
-    cursor: engine.Cursor | None = None
-
-
-class UnsubscribeFrame(ContractModel):
-    type: Literal["unsubscribe"]
-    thread_id: str
-
-
-ClientFrame = TypeAdapter[SubscribeFrame | UnsubscribeFrame](SubscribeFrame | UnsubscribeFrame)
-
-# The open sockets of each user in this process, the receivers of their `threads_changed` frames.
-_connections_by_user: dict[UUID, set[_ThreadConnection]] = {}
-
-
-class _ChangeRelay[Payload]:
-    """The process's one LISTEN for one kind of thread change, held while any thread socket is open.
-
-    - Each payload becomes a frame to the sockets subscribed to its thread, through *frame_of*: `(thread id, frame)`;
-      a None frame leaves only the summary change to tell
-    - *changes_summary*: the change shows in the thread's summary, so its owner's other sockets hear `threads_changed` too
-    """
-
-    def __init__(
-        self,
-        frame_type: str,
-        changes: Callable[[], AbstractAsyncContextManager[AsyncIterator[Payload]]],
-        frame_of: Callable[[Payload], tuple[str, Frame | None]],
-        *,
-        changes_summary: bool = False,
-    ) -> None:
-        self._frame_type = frame_type
-        self._changes = changes
-        self._frame_of = frame_of
-        self._changes_summary = changes_summary
-        self._task: asyncio.Task[None] | None = None
-
-    async def start(self) -> None:
-        """Listen unless already listening; returns once the LISTEN stands or its first attempt failed."""
-        if self._task is not None:
-            return
-        has_tried = asyncio.Event()
-        self._task = asyncio.create_task(self._relay_forever(has_tried))
-        await has_tried.wait()
-
-    async def stop(self) -> None:
-        task, self._task = self._task, None
-        if task is None:
-            return
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
-
-    async def _relay_forever(self, has_tried: asyncio.Event) -> None:
-        has_missed_changes = False
-        while True:
-            try:
-                async with self._changes() as payloads:
-                    if has_missed_changes:
-                        # Only now: a page that read again before the LISTEN could miss a change again
-                        _reconnect_all_sockets()
-                        has_missed_changes = False
-                    has_tried.set()
-                    async for payload in payloads:
-                        thread_id, frame = self._frame_of(payload)
-                        if frame is not None:
-                            self._announce(thread_id, frame)
-                        if self._changes_summary:
-                            await _announce_to_owner(thread_id)
-            except Exception:
-                # Like `backend.sync`'s listener: a lost LISTEN is retried, sockets keep working meanwhile.
-                log.exception("Listening for %s failed; retrying", self._frame_type)
-            has_missed_changes = True
-            has_tried.set()
-            await asyncio.sleep(CHANGES_LISTEN_RETRY_SECONDS)
-
-    def _announce(self, thread_id: str, frame: Frame) -> None:
-        """Tell this process's sockets subscribed to the thread."""
-        for connections in _connections_by_user.values():
-            for connection in connections:
-                if thread_id in connection.subscriptions:
-                    connection.post(frame)
-
-
-def _reconnect_all_sockets() -> None:
-    for connections in _connections_by_user.values():
-        for connection in connections:
-            connection.request_reconnect()
-
-
-def _changed_frame(frame_type: str) -> Callable[[str], tuple[str, Frame]]:
-    """A changed thread id as its `{type: <frame_type>, threadId}` frame."""
-    return lambda thread_id: (thread_id, {"type": frame_type, "threadId": thread_id})
-
-
-def _summary_change_only(thread_id: str) -> tuple[str, None]:
-    return thread_id, None
-
-
-class NoticeView(ContractModel):
-    id: str
-    level: NoticeLevel
-    text: str
-    action: JsonValue = None
-    at: datetime
-
-
-def _tool_notice_frame(notice: ToolNotice) -> tuple[str, Frame]:
-    view = NoticeView(id=notice.notice_id, level=notice.level, text=notice.text, action=notice.action, at=notice.at)
-    notice_json = view.model_dump(mode="json", by_alias=True, exclude_none=True)
-    return notice.thread_id, {"type": "tool_notice", "threadId": notice.thread_id, "notice": notice_json}
-
-
-# Each LISTEN opens on the pool of the moment it starts (tests swap the pool).
-_change_relays = (
-    _ChangeRelay("threads_changed", lambda: thread_changes(get_pool()), _summary_change_only, changes_summary=True),
-    _ChangeRelay("secrets_changed", lambda: get_thread_secrets().changes(), _changed_frame("secrets_changed"), changes_summary=True),
-    _ChangeRelay("ui_parts_changed", lambda: get_thread_ui_parts().changes(), _changed_frame("ui_parts_changed")),
-    _ChangeRelay("tool_status_changed", lambda: get_thread_tool_status().changes(), _changed_frame("tool_status_changed")),
-    _ChangeRelay("tool_notice", lambda: get_thread_tool_status().notices(), _tool_notice_frame),
-)
-
-
-def _users_with_sockets() -> list[UUID]:
-    return [user_id for user_id, connections in _connections_by_user.items() if connections]
-
-
-def _listed_threads(user_id: UUID) -> list[str]:
-    return ThreadOwners(deps.get_postgres_pool(), user_id).listed()
-
-
-def _is_listed_for(user_id: UUID, thread_id: str) -> bool:
-    return ThreadOwners(deps.get_postgres_pool(), user_id).is_listed(thread_id)
-
-
-def _is_subscribed_by(user_id: UUID, thread_id: str) -> bool:
-    """Whether a socket of the user relays the thread, whose own relay then announces its summary changes."""
-    return any(thread_id in connection.subscriptions for connection in _connections_by_user.get(user_id, ()))
-
-
-def _is_change_announced_to(user_id: UUID, thread_id: str) -> bool:
-    return ThreadOwners(deps.get_postgres_pool(), user_id).is_change_announced(thread_id)
-
-
-async def _announce_to_owner(thread_id: str) -> None:
-    for user_id in _users_with_sockets():
-        if await asyncio.to_thread(_is_change_announced_to, user_id, thread_id):
-            announce_changed(user_id, thread_id)
-
-
-class _SummaryWatch:
-    """The process's one engine event stream over all threads, held while any thread socket is open.
-
-    - A summary-changing event of a listed thread whose owner has a socket here becomes their `threads_changed`;
-      a thread one of the owner's sockets subscribes to is left to that subscription's relay
-    - After a drop it resumes from its last cursor; where it cannot (a refused cursor, or it had no cursor yet), it
-      announces every listed thread of each user with a socket once the stream stands again
-    """
-
-    def __init__(self) -> None:
-        self._task: asyncio.Task[None] | None = None
-
-    def start(self) -> None:
-        if self._task is None:
-            self._task = asyncio.create_task(self._watch_forever())
-
-    async def stop(self) -> None:
-        task, self._task = self._task, None
-        if task is None:
-            return
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
-
-    async def _watch_forever(self) -> None:
-        cursor: engine.Cursor | None = None
-        has_missed_events = False
-        while True:
-            try:
-                stream = await engine.open_all_events(cursor)
-                if has_missed_events:
-                    await self._announce_all_listed()
-                    has_missed_events = False
-                async for event in stream:
-                    if event.get("type") in SUMMARY_EVENT_TYPES:
-                        await self._announce_to_owner(str(event.get("session")))
-                    cursor = str(event["cursor"])
-            except engine.EngineRejected as exc:
-                if _is_refused_resume(exc, cursor):
-                    cursor = None
-                    has_missed_events = True
-                    continue
-                log.warning("Watching all threads' events was refused; retrying: %s", exc)
-            except Exception:
-                # Like `_ChangeRelay`: a lost stream is retried, sockets keep working meanwhile.
-                log.exception("Watching all threads' events failed; retrying")
-            # Without a cursor nothing replays what happens until the stream stands again.
-            has_missed_events = has_missed_events or cursor is None
-            await asyncio.sleep(CHANGES_LISTEN_RETRY_SECONDS)
-
-    async def _announce_to_owner(self, thread_id: str) -> None:
-        for user_id in _users_with_sockets():
-            if _is_subscribed_by(user_id, thread_id):
-                continue
-            if await asyncio.to_thread(_is_listed_for, user_id, thread_id):
-                announce_changed(user_id, thread_id)
-
-    async def _announce_all_listed(self) -> None:
-        for user_id in _users_with_sockets():
-            listed = await asyncio.to_thread(_listed_threads, user_id)
-            if listed:
-                announce_changed(user_id, *listed)
-
-
-_summary_watch = _SummaryWatch()
-
-
-def _is_refused_resume(exc: engine.EngineRejected, cursor: engine.Cursor | None) -> bool:
-    """Whether the engine refused to resume from *cursor*: retrying the same cursor cannot help."""
-    is_invalid_cursor = cursor is not None and exc.code == INVALID_INPUT
-    return exc.code == CURSOR_EXPIRED or is_invalid_cursor
-
-
-def _error_frame(thread_id: str, error_status: int, message: str) -> Frame:
-    return {"type": "error", "threadId": thread_id, "status": error_status, "message": message}
-
-
-def announce_changed(user_id: UUID, *thread_ids: str) -> None:
-    """Tell the user's sockets in this process that these threads' summaries changed."""
-    for connection in _connections_by_user.get(user_id, ()):
-        connection.post({"type": "threads_changed", "threadIds": list(thread_ids)})
-
-
 def get_change_announcer(identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> Callable[[str], None]:
     """Announces a changed thread to the request user's sockets."""
-    return lambda thread_id: announce_changed(identity.user_id, thread_id)
+    return lambda thread_id: thread_feed.announce_changed(identity.user_id, thread_id)
 
 
 AnnounceChanged = Annotated[Callable[[str], None], Depends(get_change_announcer)]
@@ -741,77 +378,6 @@ def _matches_filter(summary: engine.ThreadSummary, archived: bool | None, cwd: s
 @http_router.get("/harnesses")
 async def get_harnesses() -> list[engine.Harness]:
     return await engine.harnesses()
-
-
-def _read_only_summaries(imports: list[ImportedThread]) -> list[engine.ThreadSummary]:
-    """Summaries of read-only imports from their files; one whose file is gone is left out."""
-    summaries = [thread_imports.read_only_summary(imported) for imported in imports]
-    return [summary for summary in summaries if summary is not None]
-
-
-def _with_imports(
-    summaries: list[engine.ThreadSummary], imports_by_thread: dict[str, ImportedThread]
-) -> list[engine.ThreadSummary]:
-    """Engine summaries with their import facts; reads the original files of continuable imports."""
-    return [thread_imports.with_imported(summary, imports_by_thread.get(summary.thread_id)) for summary in summaries]
-
-
-async def _with_open_secrets(summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]:
-    """The summaries, a running thread that asks the user for a secret as `waiting`."""
-    running_ids = [summary.thread_id for summary in summaries if summary.status == "running"]
-    if not running_ids:
-        return summaries
-    waiting_ids = await asyncio.to_thread(get_thread_secrets().threads_with_open_requests, running_ids)
-    return [
-        summary.model_copy(update={"status": "waiting"}) if summary.thread_id in waiting_ids else summary
-        for summary in summaries
-    ]
-
-
-def _with_supervisors(summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]:
-    supervisor_ids = supervisor_session_ids()
-    return [
-        summary.model_copy(update={"is_supervisor": True})
-        if summary.harness_session_id in supervisor_ids or summary.thread_id in supervisor_ids
-        else summary
-        for summary in summaries
-    ]
-
-
-async def _summaries(thread_ids: list[str], imports_by_thread: dict[str, ImportedThread]) -> list[engine.ThreadSummary]:
-    """Summaries of the threads in *thread_ids* order: engine threads from the engine, read-only imports from files."""
-    read_only_imports = [
-        imports_by_thread[thread_id]
-        for thread_id in thread_ids
-        if thread_id in imports_by_thread and imports_by_thread[thread_id].is_read_only
-    ]
-    read_only_ids = {imported.thread_id for imported in read_only_imports}
-    engine_summaries = await engine.list_threads([thread_id for thread_id in thread_ids if thread_id not in read_only_ids])
-    engine_summaries = await _with_open_secrets(engine_summaries)
-    engine_summaries = await asyncio.to_thread(_with_supervisors, engine_summaries)
-    read_only_summaries = await asyncio.to_thread(_read_only_summaries, read_only_imports)
-    engine_summaries = await asyncio.to_thread(_with_imports, engine_summaries, imports_by_thread)
-    summaries_by_id = {summary.thread_id: summary for summary in engine_summaries}
-    summaries_by_id |= {summary.thread_id: summary for summary in read_only_summaries}
-    return [summaries_by_id[thread_id] for thread_id in thread_ids if thread_id in summaries_by_id]
-
-
-async def _listed_thread_ids(owners: ThreadOwners, imports: ThreadImports) -> list[str]:
-    """The ids lists show, newest registered first; without import originals their import shows."""
-    listed = await asyncio.to_thread(owners.listed)
-    hidden_originals = await asyncio.to_thread(thread_imports.hidden_original_ids, imports, listed)
-    return [thread_id for thread_id in listed if thread_id not in hidden_originals]
-
-
-async def list_user_threads(
-    owners: ThreadOwners, imports: ThreadImports, only: Collection[str] | None = None
-) -> list[engine.ThreadSummary]:
-    """The user's threads but side questions, newest registered first; those of *only* when given."""
-    listed = await _listed_thread_ids(owners, imports)
-    if only is not None:
-        listed = [thread_id for thread_id in listed if thread_id in only]
-    imports_by_thread = await asyncio.to_thread(imports.by_threads, listed)
-    return await _summaries(listed, imports_by_thread)
 
 
 # Concurrent thread lists (several tabs) must not both find a repository unmounted and give it two projects.
@@ -830,6 +396,7 @@ def _mount_thread_repositories(summaries: list[engine.ThreadSummary], roots: Fil
 async def get_threads(
     owners: Owners,
     imports: Imports,
+    secrets: Secrets,
     roots: Annotated[FileRoots, Depends(get_file_roots)],
     projects: Annotated[ProjectStore, Depends(get_project_store)],
     archived: bool | None = None,
@@ -841,7 +408,7 @@ async def get_threads(
     - *thread_id* names the threads to answer, so a client re-reads the changed ones alone; one no list shows is left out
     - Mounts the repositories of the threads read, those *archived* and *cwd* filter out included
     """
-    summaries = await list_user_threads(owners, imports, thread_id)
+    summaries = await user_threads.list_threads(owners, imports, secrets, thread_id)
     await asyncio.to_thread(_mount_thread_repositories, summaries, roots, projects)
     return [summary for summary in summaries if _matches_filter(summary, archived, cwd)]
 
@@ -850,48 +417,19 @@ async def get_threads(
 async def post_thread(
     body: NewThreadBody, owners: Owners, configs: Configs, pool: Pool, identity: Identity
 ) -> engine.ThreadSummary:
-    """Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`.
-
-    - A folder in no repository registered with the factory starts as without `worktree`; any other refusal fails
-    """
+    """Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`."""
     config = ThreadConfig(role=body.role or engine.CODING_ROLE, deviations=Deviations.of_model(body.model))
-    cwd = Path(body.cwd)
-    resolution = await engine.resolve(cwd, config.role, config.deviations)
-    opened = None
-    if resolution.worktree:
-        owner = str(identity.user_id)
-        opened = await factory_result(thread_workspaces.open_workspace(cwd, body.title or cwd.name, owner, body.branch))
-    if opened is None:
-        return await _create_registered_thread(cwd, config, body.title, owners, configs)
-    return await _start_in_workspace(opened, config, body.title, owners, configs, pool)
-
-
-async def _create_registered_thread(
-    cwd: Path, config: ThreadConfig, title: str | None, owners: ThreadOwners, configs: ThreadConfigs
-) -> engine.ThreadSummary:
-    summary = await engine.create_thread(cwd, config.deviations, role=config.role, title=title)
-    await asyncio.to_thread(owners.register, summary.thread_id)
-    await asyncio.to_thread(configs.create, summary.thread_id, config)
-    return summary
-
-
-async def _start_in_workspace(
-    opened: OpenedWorkspace,
-    config: ThreadConfig,
-    title: str | None,
-    owners: ThreadOwners,
-    configs: ThreadConfigs,
-    pool: ConnectionPool,
-) -> engine.ThreadSummary:
-    """A thread in the workspace's folder that reads its context file; a thread that does not start releases it."""
-    workspace_config = config.model_copy(update={"deviations": opened.with_context_file(config.deviations)})
-    try:
-        summary = await _create_registered_thread(opened.folder, workspace_config, title, owners, configs)
-        await thread_workspaces.bind_opener(pool, summary.thread_id, opened)
-    except BaseException:
-        await thread_workspaces.release_unbound(opened.workspace.id)
-        raise
-    return summary
+    started = user_threads.start_in_resolved_place(
+        pool,
+        owners,
+        configs,
+        Path(body.cwd),
+        config,
+        title=body.title,
+        workspace_owner=str(identity.user_id),
+        branch=body.branch,
+    )
+    return await factory_result(started)
 
 
 # Declared before the `/{thread_id}` routes, which would otherwise take `defaults` for a thread id.
@@ -924,8 +462,7 @@ async def get_skills() -> list[engine.SkillSummary]:
 
 @http_router.get("/search")
 async def get_search(owners: Owners, imports: Imports, q: str) -> list[engine.ThreadSearchResult]:
-    listed = await _listed_thread_ids(owners, imports)
-    return await engine.search_threads(listed, q)
+    return await user_threads.search(owners, imports, q)
 
 
 def session_roots() -> tuple[Path, ...]:
@@ -963,13 +500,6 @@ async def get_legacy_image(session_id: str, entry_id: str, image_index: int, roo
     return Response(content=image.data, media_type=image.mime_type, headers=headers)
 
 
-# Declared before the `/{thread_id}` routes, which would otherwise take `usage` for a thread id.
-@http_router.get("/usage")
-async def get_harness_usage() -> list[engine.HarnessUsage]:
-    """The subscription meters of every harness that reports them."""
-    return await engine.harness_usage()
-
-
 @http_router.get("/usage/report")
 async def get_usage_report(
     time_range: Annotated[usage_report.TimeRange, Query(alias="range")] = "30d",
@@ -996,7 +526,8 @@ def get_usage_changes(after: Annotated[int, Query(ge=0)] = 0, feed: UUID | None 
 async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadSummary:
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is None or not imported.is_read_only:
-        # Without `_with_open_secrets`: an open view follows the engine's status, and no event ends a secret's `waiting`
+        # Unlike in lists, an open secret request does not make it `waiting`: an open view follows the engine's status, and no
+        # event would end that `waiting`
         summary = await engine.get_thread(thread_id)
         return await asyncio.to_thread(thread_imports.with_imported, summary, imported)
     summary = await asyncio.to_thread(thread_imports.read_only_summary, imported)
@@ -1156,53 +687,28 @@ async def put_title(thread_id: EngineThread, body: TitleBody, announce: Announce
     announce(thread_id)
 
 
-async def _release_opened_workspace(pool: ConnectionPool, thread_id: str) -> None:
-    with http_errors(((SessionsAtWork, WorkspaceEnded), 409, None)):
-        await factory_result(thread_workspaces.release_opened(pool, thread_id))
+# The thread's workspace cannot be released now, which fails its archive or delete.
+RELEASE_REFUSED = ((SessionsAtWork, WorkspaceEnded), 409, None)
 
 
 @http_router.post("/{thread_id}/archive", status_code=204, dependencies=[changes_thread])
 async def post_archive(
     thread_id: OwnedThread, body: ArchiveBody, imports: Imports, pool: Pool, announce: AnnounceChanged
 ) -> None:
-    """A read-only import keeps its archived state in its record, every other thread in the engine.
-
-    - Archiving the thread a workspace was opened for ends its turn and releases the workspace first; a refused release,
-      as while a fork or side question works in it (409), fails the archive
-    """
-    if body.archived:
-        await _release_opened_workspace(pool, thread_id)
-    imported = await asyncio.to_thread(imports.by_thread, thread_id)
-    if imported is not None and imported.is_read_only:
-        await asyncio.to_thread(imports.set_archived, thread_id, body.archived)
-    else:
-        await engine.set_archived(thread_id, body.archived)
+    """Archive or unarchive the thread; 409 while the workspace it was opened for cannot be released."""
+    with http_errors(RELEASE_REFUSED):
+        is_to_announce = await factory_result(user_threads.set_archived(pool, imports, thread_id, body.archived))
+    if is_to_announce:
         announce(thread_id)
-
-
-async def _delete_side_questions(owners: ThreadOwners, thread_id: str) -> None:
-    """Delete the thread's side questions, running ones too; one the engine no longer has is only forgotten."""
-    for side_question_id in await asyncio.to_thread(owners.side_questions, thread_id):
-        with suppress(engine.ThreadNotFound):
-            await engine.delete_thread(side_question_id)
-        await asyncio.to_thread(owners.forget, side_question_id)
 
 
 @http_router.delete("/{thread_id}", status_code=204, dependencies=[changes_thread])
 async def delete_thread(
     thread_id: OwnedThread, owners: Owners, imports: Imports, pool: Pool, announce: AnnounceChanged
 ) -> None:
-    """Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete.
-
-    - Deleting the thread a workspace was opened for ends its turn and releases the workspace first; a refused release, as
-      while a fork or side question works in it (409), fails the delete
-    """
-    await _release_opened_workspace(pool, thread_id)
-    await _delete_side_questions(owners, thread_id)
-    imported = await asyncio.to_thread(imports.by_thread, thread_id)
-    if imported is None or not imported.is_read_only:
-        await engine.delete_thread(thread_id)
-    await asyncio.to_thread(owners.forget, thread_id)
+    """Delete the thread and its side questions; 409 while the workspace it was opened for cannot be released."""
+    with http_errors(RELEASE_REFUSED):
+        await factory_result(user_threads.delete(pool, owners, imports, thread_id))
     announce(thread_id)
 
 
@@ -1329,61 +835,22 @@ async def get_thread_usage(thread_id: OwnedThread) -> engine.TokenUsage:
 async def post_fork(
     thread_id: OwnedThread, body: ForkBody, owners: Owners, configs: Configs, pool: Pool
 ) -> engine.ThreadSummary:
-    """A new thread from the checkpoint with a copy of the parent's record, registered to the user before it is answered.
-
-    - The fork works in its parent's workspace, if any, without releasing it
-    """
-    parent_config = await asyncio.to_thread(configs.get, thread_id)
-    summary = await engine.fork(thread_id, body.checkpoint_id)
-    await asyncio.to_thread(owners.register, summary.thread_id)
-    await thread_workspaces.bind_to_parent(pool, summary.thread_id, thread_id)
-    if parent_config is not None:
-        await asyncio.to_thread(configs.create, summary.thread_id, parent_config)
-    return summary
-
-
-async def _latest_checkpoint(thread_id: str) -> engine.Checkpoint | None:
-    """The thread's newest checkpoint; None when it has none or its harness keeps none."""
-    try:
-        checkpoints = await engine.checkpoints(thread_id)
-    except engine.CapabilityUnsupported:
-        return None
-    return checkpoints[-1] if checkpoints else None
+    """A new thread from the checkpoint, which works in its parent's workspace, if any."""
+    return await user_threads.fork(pool, owners, configs, thread_id, body.checkpoint_id)
 
 
 @http_router.post("/{thread_id}/side-questions", dependencies=[changes_thread])
 async def post_side_question(
     thread_id: EngineThread, owners: Owners, configs: Configs, pool: Pool
 ) -> engine.ThreadSummary:
-    """A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched.
-
-    - Without a checkpoint it is a new thread of the parent's role and deviations; a parent without record (made
-      before records existed) gives role `coding` on its current model. A reading parent's one is made read-only before
-      anybody can use it, as a fork is by itself
-    - The side question gets a copy of the parent's record, or of the one it was created with, and its workspace
-    """
-    config = await asyncio.to_thread(configs.get, thread_id)
-    checkpoint = await _latest_checkpoint(thread_id)
-    if checkpoint is None:
-        parent = await engine.get_thread(thread_id)
-        config = config or ThreadConfig(role=engine.CODING_ROLE, deviations=Deviations.of_model(parent.model))
-        summary = await engine.create_thread(Path(parent.cwd), config.deviations, role=config.role)
-        if parent.is_read_only:
-            summary = await engine.move_thread(summary.thread_id, Path(parent.cwd), read_only=True)
-    else:
-        summary = await engine.fork(thread_id, checkpoint.id)
-    await asyncio.to_thread(owners.register_side_question, summary.thread_id, thread_id)
-    await thread_workspaces.bind_to_parent(pool, summary.thread_id, thread_id)
-    if config is not None:
-        await asyncio.to_thread(configs.create, summary.thread_id, config)
-    return summary
+    """A hidden fork of the thread for a /btw question; the thread itself is untouched."""
+    return await user_threads.start_side_question(pool, owners, configs, thread_id)
 
 
 @http_router.get("/{thread_id}/side-questions")
-async def get_side_questions(thread_id: OwnedThread, owners: Owners) -> list[engine.ThreadSummary]:
+async def get_side_questions(thread_id: OwnedThread, owners: Owners, secrets: Secrets) -> list[engine.ThreadSummary]:
     """The thread's side questions, oldest first."""
-    side_question_ids = await asyncio.to_thread(owners.side_questions, thread_id)
-    return await _summaries(side_question_ids, {})
+    return await user_threads.side_questions(owners, secrets, thread_id)
 
 
 @http_router.post("/{thread_id}/rewind", status_code=204, dependencies=[changes_thread])
@@ -1393,34 +860,6 @@ async def post_rewind(thread_id: OwnedThread, body: RewindBody, announce: Announ
     announce(thread_id)
 
 
-async def _serve(connection: _ThreadConnection) -> None:
-    """Handle client frames until the browser leaves; a frame of no known shape closes the socket."""
-    writer = asyncio.create_task(connection.write())
-    _connections_by_user.setdefault(connection.user_id, set()).add(connection)
-    try:
-        for relay in _change_relays:
-            await relay.start()
-        _summary_watch.start()
-        async for text in connection.websocket.iter_text():
-            try:
-                frame = ClientFrame.validate_json(text)
-            except ValidationError:
-                await connection.websocket.close(code=status.WS_1003_UNSUPPORTED_DATA)
-                return
-            if isinstance(frame, SubscribeFrame):
-                await connection.subscribe(frame.thread_id, frame.cursor)
-            else:
-                connection.unsubscribe(frame.thread_id)
-    finally:
-        _connections_by_user[connection.user_id].discard(connection)
-        connection.close()
-        writer.cancel()
-        if not any(_connections_by_user.values()):
-            for relay in _change_relays:
-                await relay.stop()
-            await _summary_watch.stop()
-
-
 @router.websocket(f"{PREFIX}/ws")
 async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> None:
     # Refusals accept first: a close before the handshake becomes HTTP 403, and the browser sees 1006 for every case.
@@ -1428,8 +867,7 @@ async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentit
     if not is_allowed_websocket(websocket, identity):
         await websocket.close(code=POLICY_VIOLATION)
         return
-    connection = _ThreadConnection(websocket, get_pool(), get_thread_owners(identity), get_thread_imports(), identity.user_id)
-    await _serve(connection)
+    await thread_feed.serve(websocket, get_pool(), identity.user_id)
 
 
 def _sendable_close_code(code: int | None, fallback: int) -> int:

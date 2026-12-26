@@ -26,7 +26,7 @@ const READ_METHODS: ReadonlySet<string> = new Set<keyof Engine>([
 
 /** Methods that name no thread and change none. */
 const THREADLESS_METHODS: ReadonlySet<string> = new Set<keyof Engine>([
-  "harnesses", "usage", "list", "search", "awaitTurn", "image",
+  "harnesses", "list", "search", "awaitTurn", "image",
 ]);
 
 export type GuardedCall = {

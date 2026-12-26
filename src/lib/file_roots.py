@@ -183,6 +183,14 @@ class FileRoots:
             self._root_for(str(path))
             return Path.home()
 
+    def notebook_directory(self, notebook: Path) -> Path:
+        """Where the kernel and the chat of *notebook* run: the root or worktree holding it (`root_of`), so repo-relative
+        paths resolve, else its folder."""
+        try:
+            return self.root_of(str(notebook))
+        except ValueError:
+            return notebook.parent
+
     # ─── listing ───
 
     def list_files(self) -> list[dict[str, str]]:

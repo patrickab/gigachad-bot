@@ -15,7 +15,6 @@ import {
   type SessionId,
   type TranscriptItem,
   type TurnId,
-  type UsageMeter,
   type UserContent,
 } from "harness-bridge";
 
@@ -230,8 +229,6 @@ export type ConformanceSubject = {
     /** Runs without an assistant message. */
     turnless: string;
   };
-  /** The meters `usage(subject.harness)` must answer, in order; needed with `usage`. */
-  usageMeters?: UsageMeter[];
   /**
    * Ends the harness process of the idle `session` as the engine's own idle close does, so that its next turn starts a
    * fresh process. Needed for the `setAgent` suite's check that a new process starts with the new definition; that check

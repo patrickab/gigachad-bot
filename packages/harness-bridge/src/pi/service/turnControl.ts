@@ -47,47 +47,18 @@
 //   decision (`answerSteerOpening`): a message goes in as a steer, `stop` hands no steer over
 // The operation group of turn control, listed in `sessionMethods.ts`, which creates the one `TurnControl` every group
 // gets; builds on `sessions.ts` (turns, live sessions) and `liveSession.ts` (Pi events, prompts).
-import { EngineError, type JsonSchema, type PendingMessage, type SessionId, type StepDecision, type TurnId, type TurnResult, type TurnUsage, type UserContent } from "harness-bridge";
+import { EngineError, type PendingMessage, type SessionId, type StepDecision, type TurnId, type TurnResult, type TurnUsage, type UserContent } from "harness-bridge";
 
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import { STEER_OPENING_TITLE, STEP_STOP_ANSWER } from "../piExtension";
 import type { PiRecord } from "../piProcess";
 import { outputRequestPrompt, splitOutputRequest } from "../structuredOutput";
 import type { PiImageBlock } from "../sessionFile";
+import { OPERATIONS, TURN_CONTROL_METHODS, type Delivery, type SendInput, type WireImage } from "../wire/operations";
 import { piPromptCommand, type LiveSession, type PromptDisposition, type TurnPrompt } from "./liveSession";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { RunningTurn, Sessions } from "./sessions";
-
-/**
- * The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,
- * outputSchema? }`: the message's text parts joined, its image parts as they are (the engine refuses what is not
- * supported first); `outputSchema` goes to Pi inside the prompt (`../structuredOutput.ts`).
- */
-export const TURN_CONTROL_METHODS = {
-  send: "turns.send",
-  awaitTurn: "turns.await",
-  sessionUsage: "turns.sessionUsage",
-  interrupt: "turns.interrupt",
-  pendingMessages: "turns.pending",
-  takeBackPending: "turns.takeBackPending",
-  steerPending: "turns.steerPending",
-} as const;
-
-export type WireImage = Extract<UserContent, { type: "image" }>;
-
-export type Delivery = "send" | "steer" | "queue";
-
-export type SendInput = {
-  id: SessionId;
-  text: string;
-  images: WireImage[];
-  delivery?: Delivery;
-  outputSchema?: JsonSchema;
-};
-
-/** `message`: the id of a pending message. */
-export type PendingInput = { id: SessionId; message: string };
 
 /** How long Pi waits at a steer opening for its own answer to the steers it is given. */
 const STEER_TAKE_LIMIT_MS = 1_000;
@@ -110,28 +81,19 @@ type SessionPending = { held: HeldMessage[]; handedOver: HeldMessage[] };
 type ClearedQueue = { steering: string[]; followUp: string[] };
 
 const turnControlGroup: OperationGroup = {
-  capabilities: ["steer", "queue"],
-  methods: Object.values(TURN_CONTROL_METHODS),
+  ...OPERATIONS.turnControl,
   register: ({ service, turnControl }) => {
-    service.registerMethod(TURN_CONTROL_METHODS.send, (input: SendInput) =>
+    service.registerMethod(TURN_CONTROL_METHODS.send, (input) =>
       turnControl.send(input.id, promptOf(input), input.delivery ?? "send"),
     );
-    service.registerMethod(TURN_CONTROL_METHODS.awaitTurn, (input: { turn: TurnId }) =>
-      turnControl.awaitTurn(input.turn),
-    );
-    service.registerMethod(TURN_CONTROL_METHODS.sessionUsage, (input: { id: SessionId }) =>
-      turnControl.sessionUsage(input.id),
-    );
-    service.registerMethod(TURN_CONTROL_METHODS.interrupt, (input: { id: SessionId }) =>
-      turnControl.interrupt(input.id),
-    );
-    service.registerMethod(TURN_CONTROL_METHODS.pendingMessages, (input: { id: SessionId }) =>
-      turnControl.pendingMessages(input.id),
-    );
-    service.registerMethod(TURN_CONTROL_METHODS.takeBackPending, (input: PendingInput) =>
+    service.registerMethod(TURN_CONTROL_METHODS.awaitTurn, (input) => turnControl.awaitTurn(input.turn));
+    service.registerMethod(TURN_CONTROL_METHODS.sessionUsage, (input) => turnControl.sessionUsage(input.id));
+    service.registerMethod(TURN_CONTROL_METHODS.interrupt, (input) => turnControl.interrupt(input.id));
+    service.registerMethod(TURN_CONTROL_METHODS.pendingMessages, (input) => turnControl.pendingMessages(input.id));
+    service.registerMethod(TURN_CONTROL_METHODS.takeBackPending, (input) =>
       turnControl.takeBackPending(input.id, input.message),
     );
-    service.registerMethod(TURN_CONTROL_METHODS.steerPending, (input: PendingInput) =>
+    service.registerMethod(TURN_CONTROL_METHODS.steerPending, (input) =>
       turnControl.steerPending(input.id, input.message),
     );
   },

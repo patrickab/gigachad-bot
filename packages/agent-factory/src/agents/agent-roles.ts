@@ -91,7 +91,6 @@ const REVIEWER_TOOLS = {
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 
-
 export const ROLES = {
   coder: {
     system: [PROMPT_CODER, REPOSITORY_RULES],
@@ -275,7 +274,6 @@ export function roleTools(role: ToolRole): RoleTools {
   if (!Object.hasOwn(ROLES, role)) throw new Error(`No tool role: ${String(role)}`);
   return ROLES[role].tools;
 }
-
 
 /** The one cache retention of every agent's pi. */
 export const CACHE_RETENTION: "short" | "long" = "short";

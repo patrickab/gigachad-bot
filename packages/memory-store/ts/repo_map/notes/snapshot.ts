@@ -10,7 +10,7 @@
  *   the whole header comments the overview baselines need, the interface rows and the diagnostics (files that did not
  *   parse cleanly, whose tree's yield is still used), so every file is read and analysed once per call
  * - Directories: one rule for both reads (`directoryViewsOf`): the root and every folder of the tree (each holds a shown file); the version
- *   shown comes from `overviewsForTree` and its stale reasons from `overviewWithReasons` of ts/pages/page.ts, the rules readPage applies, on the same tree
+ *   shown comes from `overviewsForTree` and its stale reasons from `overviewWithReasons` of ts/pages/page.ts, on the same tree
  * - Reads only, creating nothing but the checkout record of `resolveStore` (ts/store.ts) that resolves the store and
  *   the parse cache of ts/analysis under it; opens the overview logs of the tree's directories only
  */

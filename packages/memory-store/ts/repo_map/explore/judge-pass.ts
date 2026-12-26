@@ -5,7 +5,7 @@
  *
  * - Consumes ./recorded-jobs.ts (recorded scouts, one retry), the rule texts of ./findings.ts, the block's readers of
  *   ../scouting/report-block.ts and the findings of memory-store/exploration
- * - Provides `judgeFindings` and `planJudgement` to `repo-map populate`
+ * - Provides `judgePass` to ./index.ts; its texts for the dry run and the report use ../scouting/report-lines.ts
  * - Invariants:
  *   - What is left to judge follows from the stored findings, never from the scout log: a report that missed single
  *     findings is settled there like any other
@@ -25,12 +25,23 @@ import { MemoryStoreError } from "../../plugin-kit.ts";
 import { isInScope } from "../scouting/measure.ts";
 import { writeParts } from "../scouting/pack.ts";
 import { choiceAt, lastJsonBlock, listAt, objectAt, REPORT_SHAPE_RULES, textAt } from "../scouting/report-block.ts";
+import { effortLines, leftOverText, pathListLines, plannedGroupLines, scoutFailureLines } from "../scouting/report-lines.ts";
 import type { ScoutRequest } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { EXPLORATION_GOAL, EXPLORATION_YARDSTICK, MAP_RULES, RANK_RULES } from "./findings.ts";
 import { collectOpenJobs, pathsOfJob, runRecordedJobs } from "./recorded-jobs.ts";
-import type { AcceptedReport, ExplorationJob, ExplorePassOptions, JudgeOutcome, JudgePlan, RecordedOutcome, RecordedPass } from "./types.ts";
+import type {
+  AcceptedReport,
+  ExplorationJob,
+  ExplorePassOptions,
+  ExplorePlanOptions,
+  ExploringPass,
+  JudgeOutcome,
+  JudgePlan,
+  RecordedOutcome,
+  RecordedPass,
+} from "./types.ts";
 
 const MAX_FINDINGS_PER_JUDGE = 10;
 const VERDICT_STATUSES = ["confirmed", "rejected", "duplicate"] as const satisfies readonly FindingVerdict["status"][];
@@ -43,14 +54,23 @@ interface JudgeRounds {
   scoutRuns: ScoutRun[];
 }
 
+export const judgePass: ExploringPass<JudgePlan, JudgeOutcome> = {
+  name: "judge",
+  run: judgeFindings,
+  plan: planJudgement,
+  isComplete: ({ unjudged }) => unjudged.length === 0,
+  planLines,
+  outcomeLines,
+};
+
 /** Has every due finding in the scope judged; the outcome also holds what judges of an aborted run settled. */
-export async function judgeFindings(options: ExplorePassOptions): Promise<JudgeOutcome> {
+async function judgeFindings(options: ExplorePassOptions): Promise<JudgeOutcome> {
   const { repositoryDir, scope, exploration } = options;
   const store = await resolveStore(repositoryDir);
   const readAll = (): Promise<Finding[]> => readFindings(exploration, { root: store.root });
   const dueBefore = dueFindings(await readAll()).map(({ id }) => id);
 
-  const collected = await collectOpenJobs(judgePass(options, store, new Map()), ["judge"]);
+  const collected = await collectOpenJobs(recordedPass(options, store, new Map()), ["judge"]);
   const judged = await judgeUntilNoneIsDue(options, store, collected);
 
   const findings = await readAll();
@@ -72,7 +92,7 @@ export async function judgeFindings(options: ExplorePassOptions): Promise<JudgeO
 /** Starts judges in rounds for what is due in the scope, except for findings a collected judge may still settle. */
 async function judgeUntilNoneIsDue(options: ExplorePassOptions, store: ResolvedStore, collected: RecordedOutcome): Promise<JudgeRounds> {
   const { workDirectory, scope, exploration } = options;
-  const pass = judgePass(options, store, collected.missed);
+  const pass = recordedPass(options, store, collected.missed);
   const heldIds = new Set(collected.stillRunning);
   const rounds: JudgeRounds = { judgedIds: new Set(), missed: new Map(), scoutRuns: [] };
   let judgeCount = 0;
@@ -95,7 +115,7 @@ async function judgeUntilNoneIsDue(options: ExplorePassOptions, store: ResolvedS
 }
 
 /** The groups judges would get now; judges an aborted run left open are not waited for. */
-export async function planJudgement(options: Omit<ExplorePassOptions, "factoryCommand" | "workDirectory">): Promise<JudgePlan> {
+async function planJudgement(options: ExplorePlanOptions): Promise<JudgePlan> {
   const store = await resolveStore(options.repositoryDir);
   const findings = await findingsIfStarted(options.exploration, store);
   return { groups: judgeGroups(dueFindings(findings), options.scope) };
@@ -109,6 +129,25 @@ async function findingsIfStarted(exploration: string, store: ResolvedStore): Pro
     if (!isNotStarted) throw error;
     return [];
   }
+}
+
+// Wording the plan and the outcome
+
+function planLines(plan: JudgePlan): string[] {
+  return ["Judge pass (planned from the findings recorded so far):", ...plannedGroupLines(plan.groups)];
+}
+
+/** The ids of the findings by their verdict; those an aborted run's judge settled can lie outside the scope, the unjudged cannot. */
+function outcomeLines(outcome: JudgeOutcome, wallTimeSeconds: number): string[] {
+  return [
+    "Judge pass:",
+    ...scoutFailureLines(outcome.scoutRuns),
+    ...pathListLines("Confirmed", outcome.confirmed),
+    ...pathListLines("Rejected", outcome.rejected),
+    ...pathListLines("Duplicates", outcome.duplicates),
+    ...pathListLines("Left unjudged in the scope", outcome.unjudged.map(leftOverText)),
+    ...effortLines("judge pass", outcome.scoutRuns, wallTimeSeconds),
+  ];
 }
 
 // Choosing findings
@@ -161,7 +200,7 @@ function chunksOf<Item>(items: readonly Item[], size: number): Item[][] {
 // Running judges
 
 /** missedBefore: finding id -> why a judge collected from an aborted run did not settle it. */
-function judgePass(options: ExplorePassOptions, store: ResolvedStore, missedBefore: ReadonlyMap<string, string>): RecordedPass {
+function recordedPass(options: ExplorePassOptions, store: ResolvedStore, missedBefore: ReadonlyMap<string, string>): RecordedPass {
   const { repositoryDir, factoryCommand, exploration } = options;
   return {
     repositoryDir,

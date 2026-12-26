@@ -25,14 +25,12 @@ import { EngineError, type SessionId, type TurnId, type TurnResult } from "harne
 
 import { readFileUnlessMissingSync, writeFileByRenameSync } from "../files";
 import { decodeTurnId, encodeTurnId } from "../ids";
-import { TURN_LEFT_WITHOUT_END } from "../transcriptItems";
+import { LIFECYCLE_METHODS, OPERATIONS, TURN_LEFT_WITHOUT_END } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
 import type { TurnControl } from "./turnControl";
-
-export const LIFECYCLE_METHODS = { closeIdleProcess: "lifecycle.closeIdleProcess" } as const;
 
 /**
  * How long a session's Pi process stays open without a running turn: Pi's cache warming window
@@ -51,14 +49,11 @@ const SERVICE_CRASHED_TEXT = "The Pi service stopped during the turn, so the tur
 type RecordedTurn = { turn: TurnId; piPid: number | null; file: string };
 
 const lifecycle: OperationGroup = {
-  capabilities: [],
-  methods: Object.values(LIFECYCLE_METHODS),
+  ...OPERATIONS.lifecycle,
   register: async ({ service, sessions, turnControl }) => {
     const processes = new PiProcessLifecycle(service, sessions, turnControl);
     await processes.endTurnsOfStoppedService();
-    service.registerMethod(LIFECYCLE_METHODS.closeIdleProcess, (input: { id: SessionId }) =>
-      processes.closeIdleProcess(input.id),
-    );
+    service.registerMethod(LIFECYCLE_METHODS.closeIdleProcess, (input) => processes.closeIdleProcess(input.id));
   },
 };
 

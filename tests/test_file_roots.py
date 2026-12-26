@@ -16,7 +16,14 @@ from backend.routes import file_git as file_git_route
 from backend.routes import file_roots as file_roots_route
 from backend.routes import fileviewer as fileviewer_route
 from backend.routes import threads as threads_route
-from backend.routes.deps import get_file_roots, get_project_store, get_thread_imports, get_thread_owners, get_user_scope
+from backend.routes.deps import (
+    get_file_roots,
+    get_project_store,
+    get_thread_imports,
+    get_thread_owners,
+    get_thread_secrets,
+    get_user_scope,
+)
 from lib import engine, extract_queue, git_worktree
 from lib import git as git_library
 from lib.attachment_materialize import sync_library_pdf
@@ -793,6 +800,7 @@ def test_listing_threads_mounts_each_thread_repository_once_with_its_project(tmp
         get_request_identity: request_identity(),
         get_thread_owners: SimpleNamespace(listed=lambda: list(folders)),
         get_thread_imports: SimpleNamespace(by_threads=lambda thread_ids: {}, of_originals=lambda session_ids: []),
+        get_thread_secrets: SimpleNamespace(threads_with_open_requests=lambda thread_ids: set()),
         get_file_roots: roots,
         get_project_store: projects,
     })

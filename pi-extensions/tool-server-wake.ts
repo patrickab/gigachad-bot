@@ -1,6 +1,5 @@
 /**
- * Wakes terminal Pi for gigachad's MCP tool server: the server's wake lines start a turn, its UI-only parts show in
- * the transcript for the user only.
+ * Wakes terminal Pi for gigachad's MCP tool server: the server's wake lines start a turn.
  *
  * - Consumes the kit's `GET /sessions/<sessionId>/events` (harness-bridge contract `tool-server`) of
  *   development's tool server in `deploy/addresses.json` (`GIGACHAD_TOOLS_PORT` overrides the port) with the fixed
@@ -10,46 +9,31 @@
  *   entry in `~/.pi/agent/mcp.json` reads it, so the server knows which session calls (README.md)
  *   - Set first thing in `session_start`: user extensions run before `builtin:mcp`, whose connections resolve their
  *     headers only after a `setImmediate`, and reconnect per session
- * - A wake line becomes one follow-up message that triggers a turn; a UI-only part one custom entry, never model context
+ * - A wake line becomes one follow-up message that triggers a turn; the stream's other events are ignored
  * - A dropped stream resumes from its last event id after `RECONNECT_DELAY_MS`; 410 (the cursor is gone, e.g. genai-host
  *   restarted) reconnects without one; 401 stops with a notice (wrong token); `session_shutdown` ends the stream
  */
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
 import addresses from "../deploy/addresses.json";
 
 export const SESSION_ENV = "GIGACHAD_TOOLS_SESSION";
 const TOOLS_ADDRESS = addresses.development.tools;
 const WAKE_TYPE = "gigachad-tools-wake";
-const UI_ONLY_TYPE = "gigachad-tools-ui-only";
 const RECONNECT_DELAY_MS = 2_000;
-const COLLAPSED_LINES = 5;
 const HTTP_GONE = 410;
 const HTTP_UNAUTHORIZED = 401;
 
 type ServerSentEvent = { id?: string; event: string; data: string };
-/** The fields of the kit's `UiOnlyPart` this extension shows. */
-type UiOnlyPart = { tool: string; content: unknown };
 
 export default function (pi: ExtensionAPI) {
   let stream: AbortController | undefined;
 
   function handle(event: ServerSentEvent): void {
-    if (event.event === "wake") {
-      const { line } = JSON.parse(event.data) as { line: string };
-      pi.sendMessage({ customType: WAKE_TYPE, content: line, display: true }, { triggerTurn: true, deliverAs: "followUp" });
-    } else if (event.event === "ui-only") {
-      pi.appendEntry<UiOnlyPart>(UI_ONLY_TYPE, JSON.parse(event.data) as UiOnlyPart);
-    }
+    if (event.event !== "wake") return;
+    const { line } = JSON.parse(event.data) as { line: string };
+    pi.sendMessage({ customType: WAKE_TYPE, content: line, display: true }, { triggerTurn: true, deliverAs: "followUp" });
   }
-
-  pi.registerEntryRenderer<UiOnlyPart>(UI_ONLY_TYPE, (entry, { expanded }, theme) => {
-    if (entry.data === undefined) return undefined;
-    const lines = describeContent(entry.data.content).split("\n");
-    const shown = expanded ? lines : lines.slice(-COLLAPSED_LINES);
-    return new Text(`${theme.fg("muted", `${entry.data.tool} (not in context):`)}\n${shown.join("\n")}`, 0, 0);
-  });
 
   pi.on("session_start", (_event, ctx) => {
     const session = ctx.sessionManager.getSessionId();
@@ -136,10 +120,6 @@ function parseEvent(block: string): ServerSentEvent | undefined {
   if (dataLines.length === 0) return undefined;
   event.data = dataLines.join("\n");
   return event;
-}
-
-function describeContent(content: unknown): string {
-  return typeof content === "string" ? content : JSON.stringify(content, null, 2);
 }
 
 /** Waits `milliseconds`, or less when `signal` aborts. */

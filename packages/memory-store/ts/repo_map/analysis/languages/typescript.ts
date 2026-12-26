@@ -16,6 +16,7 @@
  * - Documentation: a JSDoc block (`/**`) directly above, else the run of `//` lines directly above
  */
 import { posix } from "node:path";
+import { commentDocumentation } from "./comments.ts";
 import type { ImportResolution, LanguageUnit, UnitQueries } from "./unit.ts";
 
 const SCRIPT_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".d.ts", ".js", ".jsx", ".mjs", ".cjs"];
@@ -173,35 +174,6 @@ function queriesOf(dialect: Dialect): UnitQueries {
   };
 }
 
-/** A JSDoc block directly above, else the trailing run of `//` comments; markers stripped, common indentation removed. */
-function documentation(commentTexts: readonly string[]): string {
-  const lastComment = commentTexts.at(-1);
-  if (lastComment === undefined) return "";
-  if (lastComment.startsWith("/**")) {
-    const lines = lastComment
-      .split("\n")
-      .map((line) => line.trimStart().replace(/^\/\*\* ?/, "").replace(/\*\/\s*$/, "").replace(/^\s*\* ?/, ""));
-    return dedentedText(lines);
-  }
-  const lineComments: string[] = [];
-  for (const text of [...commentTexts].reverse()) {
-    if (!text.startsWith("//")) break;
-    lineComments.unshift(text.replace(/^\/\/ ?/, ""));
-  }
-  return dedentedText(lineComments);
-}
-
-/** The lines without trailing spaces, without the indentation all non-blank lines share, without leading and trailing blank lines. */
-function dedentedText(lines: readonly string[]): string {
-  const trimmedLines = lines.map((line) => line.trimEnd());
-  const indentations = trimmedLines.filter((line) => line !== "").map((line) => line.length - line.trimStart().length);
-  const commonIndentation = Math.min(...indentations);
-  return trimmedLines
-    .map((line) => line.slice(commonIndentation))
-    .join("\n")
-    .replace(/^\n+|\n+$/g, "");
-}
-
 /** The nearest config file of `importingPath`: a tsconfig.json before a jsconfig.json of the same directory. */
 function configPaths(importingPath: string, files: ReadonlySet<string>): string[] {
   for (let directory = posix.dirname(importingPath); ; directory = posix.dirname(directory)) {
@@ -303,6 +275,8 @@ const resolution: ImportResolution = {
     };
   },
 };
+
+const documentation = commentDocumentation(["//"]);
 
 function scriptUnit(id: string, grammar: string, codeFence: string, extensions: readonly string[]): LanguageUnit {
   const dialect: Dialect = grammar === "javascript" ? "javascript" : "typescript";

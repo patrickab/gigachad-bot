@@ -7,7 +7,9 @@
 // - `close()` must run after every test (e.g. in `afterEach`): it stops the server and aborts running calls
 import type { Engine, InjectedContext, Json, SessionId, TurnId } from "harness-bridge";
 import { createToolServer, type Tool, type ToolServer } from "harness-bridge/tools";
-import type { PublishedUiPart, SecretStore, ToolDeps, PluginStore, WidgetStore, WorkspaceActions } from "../../src/tools/deps";
+import type { BackendRequest } from "../../src/tools/backend";
+import type { ToolHostOptions } from "../../src/tools/host";
+import type { PublishedUiPart, SecretStore, ToolDeps } from "../../src/tools/deps";
 
 const SERVER_NAME = "gigachad";
 const PROTOCOL_VERSION = "2025-06-18";
@@ -15,6 +17,12 @@ const CLIENT_INFO = { name: "genai-host-tool-test", version: "0.0.0" };
 
 export const TEST_SESSION = "tool-test-session" as SessionId;
 export const TEST_ROLE = "worker";
+
+/** Browsers and terminals of a tool host whose test has none: nothing on the machine is touched. */
+export const NO_SESSION_PROCESSES: Pick<ToolHostOptions, "browsers" | "terminals"> = {
+  browsers: { releaseIdle: async () => [], close: async () => undefined, releaseAll: async () => undefined },
+  terminals: { endSession: async () => undefined, endAll: async () => undefined },
+};
 
 export type ListedTool = { name: string; description?: string; inputSchema?: Json };
 export type CalledToolResult = { text: string; isError: boolean };
@@ -65,7 +73,19 @@ export type FakeToolDeps = ToolDeps & {
   statuses: { session: SessionId; key: string; text: string | null }[];
 };
 
-export type ToolDepsOverrides = Partial<Omit<ToolDeps, "secrets" | "widgets" | "plugins" | "workspaces">> & { workspaces?: Partial<WorkspaceActions>; plugins?: Partial<PluginStore>; secrets?: Partial<SecretStore>; widgets?: Partial<WidgetStore> };
+export type ToolDepsOverrides = Partial<Omit<ToolDeps, "secrets">> & { secrets?: Partial<SecretStore> };
+
+/** Answers of backend routes, keyed by method and path without query, e.g. `POST /runners`. */
+export type BackendRoutes = { [route: string]: (body: unknown) => unknown };
+
+/** A `requestBackend` answering from `routes`; a route not among them rejects as not faked. */
+export function fakeBackendRequest(routes: BackendRoutes): BackendRequest {
+  return async <Answer>(...[method, path, options]: Parameters<BackendRequest>) => {
+    const route = `${method} ${path.split("?")[0]}`;
+    const answer = routes[route] ?? (() => notFaked(route));
+    return (await answer(options?.body)) as Answer;
+  };
+}
 
 /**
  * A `ToolDeps` that records wakes, injections, published UI-only parts, status lines and error notices; every part a
@@ -78,7 +98,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const publishedUiParts: FakeToolDeps["publishedUiParts"] = [];
   const errorNotices: FakeToolDeps["errorNotices"] = [];
   const statuses: FakeToolDeps["statuses"] = [];
-  const { secrets: secretOverrides, widgets: widgetOverrides, plugins: pluginOverrides, workspaces: workspaceOverrides, ...depsOverrides } = overrides;
+  const { secrets: secretOverrides, ...depsOverrides } = overrides;
   return {
     wakes,
     injections,
@@ -103,32 +123,13 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
     status: (session, key, text) => {
       statuses.push({ session, key, text });
     },
-    requestRunner: async () => notFaked("requestRunner"),
+    requestBackend: fakeBackendRequest({}),
     ...depsOverrides,
     secrets: {
       request: async () => notFaked("secrets.request"),
       allowedNames: async () => notFaked("secrets.allowedNames"),
       resolve: async () => notFaked("secrets.resolve"),
       ...secretOverrides,
-    },
-    widgets: {
-      save: async () => notFaked("widgets.save"),
-      read: async () => notFaked("widgets.read"),
-      ...widgetOverrides,
-    },
-    plugins: {
-      list: async () => notFaked("plugins.list"),
-      call: async () => notFaked("plugins.call"),
-      ...pluginOverrides,
-    },
-    workspaces: {
-      review: async () => notFaked("workspaces.review"),
-      mergeNow: async () => notFaked("workspaces.mergeNow"),
-      holdMerge: async () => notFaked("workspaces.holdMerge"),
-      resumeMerge: async () => notFaked("workspaces.resumeMerge"),
-      requestWorktree: async () => notFaked("workspaces.requestWorktree"),
-      openPreview: async () => notFaked("workspaces.openPreview"),
-      ...workspaceOverrides,
     },
   };
 }

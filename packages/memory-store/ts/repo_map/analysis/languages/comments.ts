@@ -1,6 +1,6 @@
 /**
  * The documentation of units whose doc comment is a `/** … *\/` block or a run of line comments directly above a
- * definition (rust.ts); the `documentation` field of ./unit.ts.
+ * definition (rust.ts, typescript.ts); the `documentation` field of ./unit.ts.
  *
  * - The generic layer (ts/analysis/extract.ts) passes the comments directly above, in file order; the last one decides:
  *   a `/**` block alone, else the trailing run of comments starting with one of the line markers

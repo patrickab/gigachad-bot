@@ -20,7 +20,7 @@
  *   the same base exactly one is stored; the store is prepared by `prepareStoreForAppend`
  * - Consumes memory-store (`Log`), ts/store.ts, `staleReasons` of ts/pages/staleness.ts and the shapes of ts/types.ts; knows nothing of git
  * - Provides `overviewVersions`, `versionForBaseline` and `appendOverview` to ts/pages/page.ts, the first also to
- *   ts/notes/snapshot.ts, `Baseline` to ts/pages/staleness.ts
+ *   ts/notes/snapshot.ts, `Baseline` to ts/pages/staleness.ts, `overviewLogFiles` to ts/notes/kept-snapshot.ts
  */
 import { join } from "node:path";
 import { Log, json, line, record, text, type Action, type Item } from "../../plugin-kit.ts";
@@ -115,6 +115,11 @@ function storedOverview(directory: DirectoryPath, item: VersionItem): StoredOver
 
 const inOrderStored = <T extends { seq: number }>(items: readonly T[]): T[] =>
   [...items].sort((first, second) => first.seq - second.seq);
+
+/** The absolute path of every log `overviewVersions` reads for `directories`, whether it exists or not. */
+export function overviewLogFiles(store: ResolvedStore, directories: readonly DirectoryPath[]): string[] {
+  return [legacyLog(store).file, ...directories.map((directory) => directoryLog(store, directory).file)];
+}
 
 /** Every version of each of `directories` that has one, oldest first; creates nothing. */
 export async function overviewVersions(

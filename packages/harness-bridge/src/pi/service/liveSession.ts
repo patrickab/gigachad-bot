@@ -83,7 +83,7 @@ import type {
 import type { CatalogueEntry } from "../catalogue";
 import { NEWLINE, readBytes } from "../files";
 import { encodeTurnId } from "../ids";
-import { buildPiLaunch, engineExtensionPaths, type ToolGate } from "../launch";
+import { buildPiLaunch, engineExtensionPaths } from "../launch";
 import { REWIND_RECORD_TYPE, TURN_HANDLED_COMMAND, TURN_MARKER_COMMAND, TURN_REFUSED_COMMAND } from "../piExtension";
 import { PiProcess, type PiRecord } from "../piProcess";
 import {
@@ -101,9 +101,9 @@ import {
   readConversation,
   TURN_HANDLED_WITHOUT_RUN,
   TURN_INTERRUPTED_TYPE,
-  TURN_LEFT_WITHOUT_END,
   TURN_MARKER_TYPE,
 } from "../transcriptItems";
+import { TURN_LEFT_WITHOUT_END, type ToolGate } from "../wire/operations";
 import { appendToSessionFile } from "./recordedChange";
 import type { ServiceApi } from "./server";
 import type { SessionFileCache } from "./sessionFiles";

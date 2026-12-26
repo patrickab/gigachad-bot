@@ -1,19 +1,22 @@
-// The `show_widget` tool (src/tools/widget.ts) over a fake widget store that keeps every saved version.
+// The `show_widget` tool (src/tools/widget.ts) over a fake backend that keeps every published version.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import type { Widget } from "../../src/tools/deps";
-import { widgetTools } from "../../src/tools/widget";
-import { fakeToolDeps, startToolServer, type TestToolServer } from "../support/toolServer";
+import { BackendError, type BackendRequest } from "../../src/tools/backend";
+import { widgetTools, type Widget } from "../../src/tools/widget";
+import type { ToolDeps } from "../../src/tools/deps";
+import { fakeToolDeps, startToolServer, TEST_SESSION, type TestToolServer } from "../support/toolServer";
 
 let saved: Widget[];
 let server: TestToolServer;
 
 beforeEach(async () => {
   saved = [];
-  const widgets = {
-    save: async (_session: unknown, widget: Widget) => void saved.push(widget),
-    read: async (_session: unknown, id: string) => saved.findLast((widget) => widget.widget === id),
+  const requestBackend: BackendRequest = async <Answer>(_method: string, path: string) => {
+    const widget = saved.findLast(({ widget }) => path === `/threads/${TEST_SESSION}/widgets/${widget}`);
+    if (!widget) throw new BackendError(404, "The thread has no such widget");
+    return widget as Answer;
   };
-  server = await startToolServer({ tools: widgetTools(fakeToolDeps({ widgets })) });
+  const publishUiPart: ToolDeps["publishUiPart"] = async ({ content }) => void saved.push(content as Widget);
+  server = await startToolServer({ tools: widgetTools(fakeToolDeps({ requestBackend, publishUiPart })) });
 });
 afterEach(() => server.close());
 
@@ -49,7 +52,7 @@ test("an edit that is missing or ambiguous changes nothing", async () => {
 });
 
 test("refuses an unknown widget, a new one without a title and a page beyond the limit", async () => {
-  expect((await show({ widget: "nope", html: "<p>x</p>" })).isError).toBe(true);
+  expect(await show({ widget: "nope", html: "<p>x</p>" })).toEqual({ isError: true, text: "This thread has no widget nope." });
   expect((await show({ html: "<p>x</p>" })).isError).toBe(true);
   expect((await show({ title: "Big", html: "x".repeat(512 * 1024 + 1) })).isError).toBe(true);
   expect(saved).toHaveLength(0);

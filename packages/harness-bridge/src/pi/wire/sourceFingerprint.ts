@@ -1,9 +1,9 @@
-// The fingerprint of the sources a Pi service runs: `main.ts` takes it at the service's start, `client.ts` compares it
+// The fingerprint of the sources a Pi service runs: `service/main.ts` takes it at the service's start, `client.ts` compares it
 // with the one of its own process, and that with the sources on disk.
-// - Covers this package's whole `src` (the engine, what it imports and the Pi extensions it copies) and the launch's
+// - Covers this package's whole `src` (the engine, its wire and service folders, what they import and the Pi extensions it copies) and the launch's
 //   extra modules, by content: a checkout elsewhere with the same sources has the same fingerprint
 // - Not covered: installed packages, and files an extra module imports
-// - Imports Node modules only: `main.ts` loads this file before the sources it fingerprints
+// - Imports Node modules only: `service/main.ts` loads this file before the sources it fingerprints
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

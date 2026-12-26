@@ -139,7 +139,6 @@ Verdicts: keep | replace by a named Pi feature | simplify | remove. "Lines" is t
 | `service/structuredOutput.ts` | 10 | keep | declares a capability only | 0 | — |
 | `service/toolHooks.ts` | 239 → 244 | keep | Pi expands `file://` paths (`src/utils/paths.ts:128-130`, through `resolvePath` `:135-139`) | 8 | `writes` names the file Pi writes: `~`, `~/` and `file://` expanded as Pi does, `@` kept, a malformed URL `unknown` (`8ed1608`); file helpers from `files.ts` (`8c75f91`) |
 | `service/turnControl.ts` | 276 → 278 | keep | steer via `prompt` + `streamingBehavior`; `clear_queue` before `abort` (`docs/rpc-commands.md:128`) | 0 | a cancelled turn's waiters hear of its end after the session's announcement (`e1b0602`) |
-| `service/usageMeters.ts` | 31 | keep | the operation must answer | 0 | — |
 | `service/writerLock.ts` | 135 → 124 | keep | no session lock in Pi (SM:1208, 1218) | 11 | file helpers from `files.ts` (`8c75f91`) |
 
 `service/` = `src/pi/service/`. The audit also found duplicated helpers inside `src/pi` beyond the simplify rows: `NEWLINE = 0x0a` in three files and the write-beside-then-rename pattern in seven. `8c75f91` moved both into `src/pi/files.ts`, with a read that answers `undefined` for a missing file; no copy is left in `src/pi`. Left separate on purpose: the catalogue's index load (`catalogue.ts`), which also treats `ENOTDIR` as missing. Measured: `src/pi` counted 8,931 lines before `8c75f91` and 8,926 after it, `files.ts` included.
@@ -238,7 +237,6 @@ Every operation of `Engine` passes C1, and all but `setAgent` pass C2. Operation
 | Operation | C1 | C2 | Note |
 | --- | --- | --- | --- |
 | `capabilities`, `harnesses`, `close` | yes | yes | — |
-| `usage` | yes | yes | capability `usage`; Pi answers `[]` |
 | `createSession`, `getSession`, `list`, `search`, `archive`, `pin` | yes | yes | finding X9 on `alsoTools` |
 | `attachHooks` | yes | yes | — |
 | `send`, `interrupt`, `awaitTurn`, `pendingMessages` | yes | yes | `steer` / `queue` gated by capabilities |

@@ -17,27 +17,19 @@
 import { EngineError, type HarnessCommand, type SessionId, type TurnId } from "harness-bridge";
 
 import { ENGINE_COMMANDS } from "../piExtension";
+import { COMMAND_METHODS, OPERATIONS, type RunCommandInput } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
-
-/** The service methods of the `Engine` operations of the same name; inputs `{ id }` and `{ id, name, args? }`. */
-export const COMMAND_METHODS = {
-  commands: "commands.list",
-  runCommand: "commands.run",
-} as const;
-
-type RunCommandInput = { id: SessionId; name: string; args?: string };
 
 /** Pi's `get_commands` answer, as far as this module reads it. */
 type PiCommands = { commands: { name: string; description?: string; source: HarnessCommand["source"] }[] };
 
 const commands: OperationGroup = {
-  capabilities: ["commands"],
-  methods: Object.values(COMMAND_METHODS),
+  ...OPERATIONS.commands,
   register: ({ service, sessions }) => {
-    service.registerMethod(COMMAND_METHODS.commands, (input: { id: SessionId }) => listCommands(sessions, input.id));
-    service.registerMethod(COMMAND_METHODS.runCommand, (input: RunCommandInput) => runCommand(sessions, input));
+    service.registerMethod(COMMAND_METHODS.commands, (input) => listCommands(sessions, input.id));
+    service.registerMethod(COMMAND_METHODS.runCommand, (input) => runCommand(sessions, input));
   },
 };
 

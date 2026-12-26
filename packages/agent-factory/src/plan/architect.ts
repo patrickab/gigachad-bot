@@ -39,7 +39,6 @@ import { ls } from "../base/store.ts";
 import { ARCHITECT_DONE_PARAMS, ARCHITECT_DONE_TOOL, recordArchitecture, type ArchitectDoneParams } from "./architecture-result.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
-
 type Decision = { decision: string; reason: string };
 type ArchitectDone = { decisions: Decision[]; specifications: SpecificationContracts[] };
 export type ArchitectEvent =

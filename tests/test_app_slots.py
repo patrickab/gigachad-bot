@@ -22,9 +22,9 @@ import urllib.request
 import pytest
 import yaml
 
-from lib import app_slots, factory_preview
+from lib import app_slots, preview_runtime
 from lib.app_slots import apps, claim, maintain, refresh, release, remove, snapshot
-from lib.factory_preview import PreviewError
+from lib.preview_runtime import PreviewError
 from tests.conftest import git, requires_proc
 
 pytestmark = requires_proc
@@ -103,7 +103,7 @@ def slots(tmp_path, monkeypatch):
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         first = probe.getsockname()[1]
-    monkeypatch.setattr(factory_preview, "PREVIEW_PORTS", range(first, first + 8))
+    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first, first + 8))
     yield
     for state in app_slots._states():
         remove(state.task_id)
@@ -254,7 +254,7 @@ def _age(seconds: float) -> None:
 def _age_slot(slot: str, seconds: float) -> None:
     state = app_slots._read(slot)
     state.used_at -= seconds
-    factory_preview._write_state(state)
+    preview_runtime.write_state(state)
 
 
 def _stopped_slot(holder: str, worktree: Path) -> str:
@@ -273,9 +273,9 @@ def test_a_long_unused_stopped_slot_is_removed_and_its_ports_are_free_again(work
     assert maintain() == {}
     _age(app_slots.REMOVE_SECONDS)
     assert maintain() == {slot: "removed"}
-    assert not factory_preview._task_directory(slot).exists()
+    assert not preview_runtime.preview_directory(slot).exists()
     assert slot not in git(a, "worktree", "list")
-    assert factory_preview._allocate_ports(list(state.ports)) == state.ports
+    assert preview_runtime.allocate_ports(list(state.ports)) == state.ports
 
 
 def test_scarce_ports_remove_the_longest_unused_stopped_slot_first(worktrees, monkeypatch):
@@ -359,7 +359,7 @@ def test_a_forgotten_claim_expires_unless_the_app_is_visited(worktrees):
 def _kill(name: str) -> None:
     pid = _pids()[name]
     os.killpg(pid, signal.SIGKILL)
-    assert factory_preview._wait_until_gone([pid], 5)
+    assert preview_runtime.wait_until_gone([pid], 5)
 
 
 def test_a_crashed_process_is_started_again_by_a_refresh_and_a_claim(worktrees):

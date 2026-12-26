@@ -3,7 +3,7 @@ import { afterEach, expect, spyOn, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { connect, type AddressInfo } from "node:net";
-import { readMapViews, readNote, resolveStore, writeNote, writeOverview, type KnownRepository } from "../index.ts";
+import { readMapViews, readNote, resolveStore, writeNote, type KnownRepository } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import * as snapshotModule from "../notes/snapshot.ts";
 import { summarizeGraph } from "./client-lib.ts";
@@ -436,51 +436,6 @@ test("a page asked again of an unchanged repository is answered without a read; 
     const changedPage = await fetchPage(viewer, "alpha", "src/b.ts");
     expect(changedPage).toEqual(await expectedPage());
     expect(changedPage).toMatchObject({ status: { state: "stale" } });
-  } finally {
-    repositoryReads.mockRestore();
-  }
-});
-
-test("a graph asked again of an unchanged repository equals the first without a read; a file, note or overview change shows in the next", async () => {
-  const root = createTemporaryDirectory();
-  const alphaDir = await createRecordedRepository(root, "alpha");
-  const options = { store: "alpha", root };
-  const viewer = await startTestViewer(root);
-  const repositoryReads = spyOn(snapshotModule, "readRepository");
-
-  try {
-    const firstGraph = await fetchGraph(viewer, "alpha");
-    expect(await fetchGraph(viewer, "alpha")).toEqual(firstGraph);
-    expect(repositoryReads).toHaveBeenCalledTimes(1);
-
-    await writeNoteOfB(alphaDir, root, "The constant b.");
-    const notedGraph = await fetchGraph(viewer, "alpha");
-    expect(fileNode(notedGraph, "src/b.ts")).toMatchObject({ summary: "The constant b.", state: "current" });
-
-    const changedSource = "export const b = 1;\nexport const c = 2;\n";
-    writeRepositoryFile(alphaDir, "src/b.ts", changedSource);
-    const changedGraph = await fetchGraph(viewer, "alpha");
-    expect(fileNode(changedGraph, "src/b.ts")).toMatchObject({ state: "stale", bytes: changedSource.length });
-
-    const author = { role: "coder", id: "c-1" } as const;
-    await writeOverview({ repositoryDir: alphaDir, ...options, directory: "src", base: null, author, text: "The sources." });
-    const describedGraph = await fetchGraph(viewer, "alpha");
-    expect(describedGraph.nodes.find((node) => node.id === "src/")?.summary).toBe("The sources.");
-    expect(describedGraph).toEqual(await readMapGraph(alphaDir, options));
-  } finally {
-    repositoryReads.mockRestore();
-  }
-});
-
-test("concurrent page requests of one repository share one read", async () => {
-  const root = createTemporaryDirectory();
-  await createRecordedRepository(root, "alpha");
-  const viewer = await startTestViewer(root);
-  const repositoryReads = spyOn(snapshotModule, "readRepository");
-
-  try {
-    await Promise.all(["/", "src/", "src/a.ts", "src/b.ts"].map((nodeId) => fetchPage(viewer, "alpha", nodeId)));
-    expect(repositoryReads).toHaveBeenCalledTimes(1);
   } finally {
     repositoryReads.mockRestore();
   }

@@ -32,9 +32,10 @@
   - `tell_conflicts`: a conflict a sync left goes to the opener's agent once no session works in the folder, each one once.
     The folder's lock (`thread_workspaces.folder_lock`) keeps it apart from a message being sent
 
-- Provides `start(pool, is_foreign_thread)`/`stop()` for the backend lifespan: `advance` every `POLL_SECONDS` in every
-  worker. With nothing pending a round is two indexed queries: no factory or engine call. While a review or landing runs
-  each round reads the workspace, which starts a factory process only as `thread_workspaces.factory_view` needs one
+- Provides the background job `carry_on_forever(pool)`: `advance` every `POLL_SECONDS` in every worker, beside it the
+  target branches and parking. With nothing pending a round is two indexed queries: no factory or engine call. While a
+  review or landing runs each round reads the workspace, which starts a factory process only as
+  `factory_workspaces.get_workspace` needs one
 - Follow-up and request live on the thread's row, written only through `lib.thread_workspaces`, so they survive a restart
 - A step happens at most once, across workers and restarts:
   - One worker advances a thread's follow-up at a time: a Postgres advisory lock per thread, gone with its process
@@ -51,14 +52,12 @@
   logged with a traceback. Each worker keeps its own pauses in memory, and a follow-up that moved on starts without one
 - However many follow-ups are pending, a round waits for the database off the event loop only, and a step at work keeps no
   pooled connection of its own
-- A preview leaves the follow-ups of threads it did not create alone (`is_foreign_thread`, handed in by the backend)
+- A preview leaves the follow-ups of threads it did not create alone (`lib.own_threads`)
 """
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
-import contextlib
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import logging
@@ -69,26 +68,20 @@ from typing import TYPE_CHECKING, Literal
 
 import psycopg
 
-from lib import engine, factory_cli, thread_workspaces
+from lib import background, engine, factory_workspaces, thread_workspaces
 from lib.factory_cli import FactoryCallError, FactoryPluginMissing
-from lib.factory_preview import PreviewError
+from lib.factory_workspaces import LANDABLE_STATES, FactoryBusy, UnknownToFactory
 from lib.git import git_ok, git_text
-from lib.thread_workspaces import FACTORY_BUSY, MAX_REVIEWS, SessionBusy, WorkspaceEnded, WorktreeRequest
+from lib.own_threads import is_foreign_thread
+from lib.preview_runtime import PreviewError
+from lib.thread_workspaces import MAX_REVIEWS, SessionBusy, WorkspaceEnded, WorktreeRequest
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed
 
 if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
-    from pydantic import JsonValue
 
-    from lib.thread_workspaces import (
-        PendingFollowUp,
-        RestingWorkspace,
-        TurnPlace,
-        WakeColumn,
-        WorkspaceConflict,
-        WorkspaceLanding,
-        WorkspaceReview,
-    )
+    from lib.factory_workspaces import RecordedConflict, WorkspaceConflict, WorkspaceLanding, WorkspaceReview
+    from lib.thread_workspaces import PendingFollowUp, RestingWorkspace, TurnPlace, WakeColumn
 
 log = logging.getLogger(__name__)
 
@@ -197,10 +190,6 @@ def _requested_wake(request: WorktreeRequest) -> _Wake:
     )
 
 
-# Whether this process is a preview that did not create the thread.
-IsForeignThread = Callable[[str], bool]
-
-
 @dataclass(frozen=True)
 class _FailedStep:
     pending: PendingFollowUp | WorktreeRequest
@@ -211,7 +200,7 @@ class _FailedStep:
 _failed_steps: dict[str, _FailedStep] = {}  # by thread
 
 
-async def advance(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
+async def advance(pool: ConnectionPool) -> None:
     """Take the next step of every pending follow-up and due worktree request no other round is at."""
     pending = await asyncio.to_thread(_pending_by_thread, pool)
     own_thread_ids = [thread_id for thread_id in pending if not is_foreign_thread(thread_id)]
@@ -512,7 +501,7 @@ async def _advance_wake(pool: ConnectionPool, thread_id: str, wake: _Wake, step:
 
 def _tries_used_by(exc: Exception, wake: _Wake) -> int:
     """How many of the `MAX_WAKE_TRIES` the failure uses up: all when trying again cannot help."""
-    if isinstance(exc, SessionBusy) or getattr(exc, "code", None) == FACTORY_BUSY:
+    if isinstance(exc, (SessionBusy, FactoryBusy)):
         return 1
     if not isinstance(exc, engine.EngineUnavailable):
         return MAX_WAKE_TRIES
@@ -649,7 +638,7 @@ async def _give_up_fix(pool: ConnectionPool, thread_id: str, why: str) -> None:
 ReportedTips = dict[tuple[str, str], str]
 
 
-async def follow_targets(pool: ConnectionPool, is_foreign_thread: IsForeignThread, reported: ReportedTips) -> None:
+async def follow_targets(pool: ConnectionPool, reported: ReportedTips) -> None:
     """One round over the open workspaces of this backend's threads."""
     open_workspaces = await asyncio.to_thread(thread_workspaces.resting_workspaces, pool)
     own = [workspace for workspace in open_workspaces if not is_foreign_thread(workspace.opener)]
@@ -667,7 +656,7 @@ async def report_moved_targets(workspaces: list[RestingWorkspace], reported: Rep
         if reported.get((repo, target)) == tip:
             continue
         try:
-            await factory_cli.factory_call("workspaces.targetMoved", {"repo": repo, "target": target})
+            await factory_workspaces.report_moved_target(repo, target)
         except _FACTORY_FAILURES as exc:
             log.warning("The move of %s in %s was not reported: %s", target, repo, exc)
         else:
@@ -683,22 +672,20 @@ async def tell_conflicts(pool: ConnectionPool, workspaces: list[RestingWorkspace
             log.warning("The conflict of thread %s was not told: %s", workspace.opener, exc)
 
 
-async def _follow_conflict(pool: ConnectionPool, workspace: RestingWorkspace) -> None:
+async def _follow_conflict(pool: ConnectionPool, resting: RestingWorkspace) -> None:
     try:
-        view = await thread_workspaces.factory_view(workspace.workspace_id)
-    except FactoryCallError as exc:
-        if exc.code != thread_workspaces.UNKNOWN_WORKSPACE:
-            raise
+        workspace = await factory_workspaces.get_workspace(resting.workspace_id)
+    except UnknownToFactory:
         return
-    if view["state"] not in thread_workspaces.LANDABLE_STATES:
+    if workspace.state not in LANDABLE_STATES:
         return
-    if view["conflict"] is None:
-        await thread_workspaces.untell_conflict(pool, workspace.opener)
+    if workspace.conflict is None:
+        await thread_workspaces.untell_conflict(pool, resting.opener)
         return
-    await _tell_conflict(pool, workspace, view["conflict"])
+    await _tell_conflict(pool, resting, workspace.conflict)
 
 
-async def _tell_conflict(pool: ConnectionPool, workspace: RestingWorkspace, recorded: JsonValue) -> None:
+async def _tell_conflict(pool: ConnectionPool, workspace: RestingWorkspace, recorded: RecordedConflict) -> None:
     async with thread_workspaces.folder_lock(pool, workspace.workspace_id) as is_locked:
         if not is_locked or await thread_workspaces.working_sessions(pool, workspace.workspace_id):
             return
@@ -721,17 +708,14 @@ async def _tell_conflict(pool: ConnectionPool, workspace: RestingWorkspace, reco
                 raise
 
 
-async def _follow_targets_forever(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
+async def _follow_targets_forever(pool: ConnectionPool) -> None:
     reported: ReportedTips = {}
-    while True:
-        try:
-            await follow_targets(pool, is_foreign_thread, reported)
-        except Exception:
-            log.exception("Following the workspaces' target branches failed")
-        await asyncio.sleep(FOLLOW_SECONDS)
+    await background.repeat(
+        lambda: follow_targets(pool, reported), FOLLOW_SECONDS, "Following the workspaces' target branches failed"
+    )
 
 
-async def park_unused(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
+async def park_unused(pool: ConnectionPool) -> None:
     """Give back the slot of every workspace of this backend's threads that nobody uses; a failure leaves the others alone."""
     for workspace in await asyncio.to_thread(thread_workspaces.resting_workspaces, pool):
         if is_foreign_thread(workspace.opener):
@@ -772,47 +756,25 @@ def _has_process_in(folder: Path) -> bool:
     return False
 
 
-async def _park_unused_forever(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
-    while True:
-        await asyncio.sleep(PARK_SECONDS)
-        try:
-            await park_unused(pool, is_foreign_thread)
-        except Exception:
-            log.exception("Parking unused workspaces failed")
+async def _park_unused_forever(pool: ConnectionPool) -> None:
+    await asyncio.sleep(PARK_SECONDS)
+    await background.repeat(lambda: park_unused(pool), PARK_SECONDS, "Parking unused workspaces failed")
 
 
-async def _advance_quietly(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
+async def _advance_quietly(pool: ConnectionPool) -> None:
     try:
-        await advance(pool, is_foreign_thread)
+        await advance(pool)
     except psycopg.OperationalError as exc:  # the database is down: every round fails until it is back
         log.warning("The pending workspace follow-ups were not read: %s", exc)
     except Exception:
         log.exception("Advancing the workspace follow-ups failed")
 
 
-async def _advance_forever(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
+async def carry_on_forever(pool: ConnectionPool) -> None:
+    """Advance the pending follow-ups in overlapping rounds, follow the target branches and park unused workspaces."""
     async with asyncio.TaskGroup() as rounds:
-        rounds.create_task(_follow_targets_forever(pool, is_foreign_thread))
-        rounds.create_task(_park_unused_forever(pool, is_foreign_thread))
+        rounds.create_task(_follow_targets_forever(pool))
+        rounds.create_task(_park_unused_forever(pool))
         while True:
-            rounds.create_task(_advance_quietly(pool, is_foreign_thread))
+            rounds.create_task(_advance_quietly(pool))
             await asyncio.sleep(POLL_SECONDS)
-
-
-_driver: asyncio.Task[None] | None = None
-
-
-def start(pool: ConnectionPool, is_foreign_thread: IsForeignThread) -> None:
-    """Advance the pending follow-ups, follow the target branches and park unused workspaces in the background, for the backend's
-    lifetime."""
-    global _driver
-    _driver = asyncio.create_task(_advance_forever(pool, is_foreign_thread), name="workspace-follow-ups")
-
-
-async def stop() -> None:
-    global _driver
-    if _driver:
-        _driver.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await _driver
-        _driver = None

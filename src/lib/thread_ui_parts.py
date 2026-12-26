@@ -4,8 +4,9 @@
 - Stored as the tool produced them, secrets already masked; never transcript items of the engine
   - Except NUL characters, which jsonb refuses: each is stored as U+FFFD
 - The only reader and writer of `thread_ui_parts`; rows go with their thread (`agent_threads`, `lib.thread_owners`)
+  - Its column `tool_call_id` is unused, kept so that a rollback still works
 - Production runs several backend workers: every added or restored part is a Postgres NOTIFY on `CHANNEL` (payload: the thread
-  id), which `changes()` listens to; `backend.routes.threads` relays it to sockets as `ui_parts_changed`
+  id), which `changes()` listens to; `backend.thread_feed` relays it to sockets as `ui_parts_changed`
 - A part whose content object holds `contextPending: true` (`lib.thread_shell`'s `!` runs) waits for the thread's
   next send: `take_pending_context` clears the mark in one UPDATE, so of several workers only one gets each part
 - A widget (`WIDGET_TOOL`) is one part per version, content `{widget, title, html}`; the newest one counts
@@ -44,11 +45,10 @@ _NUL_REPLACEMENT = "\ufffd"
 
 @dataclass(frozen=True)
 class UiPart:
-    """One tool call's output for people; `tool_call_id` is the harness's id of the call, where it sent one."""
+    """One tool call's output for people."""
 
     call_id: str
     tool: str
-    tool_call_id: str | None
     at: datetime
     content: JsonValue
 
@@ -77,9 +77,8 @@ class ThreadUiParts:
         try:
             with self._pool.connection() as connection, connection.transaction():
                 connection.execute(
-                    "INSERT INTO thread_ui_parts (thread_id, call_id, tool, tool_call_id, at, content)"
-                    " VALUES (%s, %s, %s, %s, %s, %s)",
-                    (thread_id, part.call_id, part.tool, part.tool_call_id, part.at, Jsonb(_without_nul(part.content))),
+                    "INSERT INTO thread_ui_parts (thread_id, call_id, tool, at, content) VALUES (%s, %s, %s, %s, %s)",
+                    (thread_id, part.call_id, part.tool, part.at, Jsonb(_without_nul(part.content))),
                 )
                 connection.execute("SELECT pg_notify(%s, %s)", (CHANNEL, thread_id))
         except psycopg.errors.ForeignKeyViolation as exc:
@@ -89,8 +88,7 @@ class ThreadUiParts:
         """The thread's parts, oldest first."""
         with self._pool.connection() as connection:
             rows = connection.execute(
-                "SELECT call_id, tool, tool_call_id, at, content FROM thread_ui_parts"
-                " WHERE thread_id = %s ORDER BY at, seq",
+                "SELECT call_id, tool, at, content FROM thread_ui_parts WHERE thread_id = %s ORDER BY at, seq",
                 (thread_id,),
             ).fetchall()
         return [UiPart(*row) for row in rows]
@@ -99,7 +97,7 @@ class ThreadUiParts:
         """The newest version of a widget the thread's agent showed, None when it has none."""
         with self._pool.connection() as connection:
             row = connection.execute(
-                "SELECT call_id, tool, tool_call_id, at, content FROM thread_ui_parts"
+                "SELECT call_id, tool, at, content FROM thread_ui_parts"
                 " WHERE thread_id = %s AND tool = %s AND content @> %s ORDER BY at DESC, seq DESC LIMIT 1",
                 (thread_id, WIDGET_TOOL, Jsonb({"widget": widget_id})),
             ).fetchone()
@@ -125,7 +123,7 @@ class ThreadUiParts:
             "message": text,
             PENDING_CONTEXT_KEY: True,
         }
-        self.add(thread_id, UiPart(str(uuid4()), WIDGET_ERROR_TOOL, None, datetime.now(UTC), content))
+        self.add(thread_id, UiPart(str(uuid4()), WIDGET_ERROR_TOOL, datetime.now(UTC), content))
         return True
 
     def take_pending_context(self, thread_id: str) -> list[UiPart]:
@@ -134,17 +132,17 @@ class ThreadUiParts:
             rows = connection.execute(
                 "UPDATE thread_ui_parts SET content = jsonb_set(content, %s, 'false')"
                 " WHERE thread_id = %s AND content @> %s"
-                " RETURNING at, seq, call_id, tool, tool_call_id, content",
+                " RETURNING at, seq, call_id, tool, content",
                 ([PENDING_CONTEXT_KEY], thread_id, Jsonb({PENDING_CONTEXT_KEY: True})),
             ).fetchall()
         oldest_first = sorted(rows, key=lambda row: (row[0], row[1]))
-        return [UiPart(call_id, tool, tool_call_id, at, content) for at, _, call_id, tool, tool_call_id, content in oldest_first]
+        return [UiPart(call_id, tool, at, content) for at, _, call_id, tool, content in oldest_first]
 
     def told_context(self, thread_id: str) -> list[UiPart]:
         """The parts that went to the agent with a send, newest first."""
         with self._pool.connection() as connection:
             rows = connection.execute(
-                "SELECT call_id, tool, tool_call_id, at, content FROM thread_ui_parts"
+                "SELECT call_id, tool, at, content FROM thread_ui_parts"
                 " WHERE thread_id = %s AND content @> %s AND NOT content @> %s ORDER BY at DESC, seq DESC",
                 # A `!!` run is never sent: its `context` is false.
                 (thread_id, Jsonb({PENDING_CONTEXT_KEY: False}), Jsonb({"context": False})),

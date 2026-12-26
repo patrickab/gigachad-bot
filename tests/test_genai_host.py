@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from backend.identity import get_request_identity
-from backend.routes.deps import get_file_roots, get_thread_imports, get_thread_owners
+from backend.routes.deps import get_file_roots, get_thread_imports, get_thread_owners, get_thread_secrets
 from backend.routes.pi import router
 from lib import engine, genai_host, repository_index, upstream
 from tests.support.file_roots import mounted_roots
@@ -68,6 +68,7 @@ def _client(has_host_access: bool = True, thread_ids: tuple[str, ...] = ()) -> T
         get_file_roots: mounted_roots(),
         get_thread_owners: SimpleNamespace(listed=lambda: list(thread_ids)),
         get_thread_imports: SimpleNamespace(by_threads=lambda ids: {}, of_originals=lambda ids: []),
+        get_thread_secrets: SimpleNamespace(threads_with_open_requests=lambda ids: set()),
     }
     return route_client(router, overrides=overrides)
 

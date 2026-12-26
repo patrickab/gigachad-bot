@@ -1,7 +1,7 @@
 """Pi's logins, the same on every host of the network: the newest login of a provider wins.
 
 - Consumes Pi's `auth.json`, the table `login_changes`, the hosts of `lib.machines` and genai-host's login renewal;
-  provides `newer_than` for `POST /api/machines/logins`, `start()`/`stop()` for the backend lifespan, and the reading and
+  provides `newer_than` for `POST /api/machines/logins`, the background job `sync_forever(pool)`, and the reading and
   writing of `auth.json` for `lib.claude_accounts`, whose parked logins are shared but never renewed
 - Claude logins travel and are merged as one unit (`_merged_claude`): the latest switch decides which account is active, and
   of one account the login that ends last wins, wherever each host keeps it. So a host that was away loses nothing it renewed
@@ -41,7 +41,7 @@ import httpx
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from config import pi_agent_dir
-from lib import genai_host, machines
+from lib import background, genai_host, machines
 from lib.atomic_write import write_atomically
 from lib.upstream import tls_context
 
@@ -579,53 +579,57 @@ async def _renew(pool: ConnectionPool) -> bool:
     return is_done
 
 
-async def _sync_forever(pool: ConnectionPool) -> None:
-    renew_at = 0.0
-    own_address: str | None = None
-    others: list[str] = []
-    hosts_read_at = -math.inf
-    silent_looks: Counter[str] = Counter()
-    looked_at = time.time()  # unlike the monotonic clock it goes on while the machine sleeps
+class _Sync:
+    """The looks of one job, with what each remembers for the next."""
+
+    def __init__(self, client: httpx.AsyncClient, pool: ConnectionPool) -> None:
+        self._client = client
+        self._pool = pool
+        self._renew_at = 0.0
+        self._own_address: str | None = None
+        self._others: list[str] = []
+        self._hosts_read_at = -math.inf
+        self._silent_looks: Counter[str] = Counter()
+        self._looked_at = time.time()  # unlike the monotonic clock it goes on while the machine sleeps
+
+    async def look_quietly(self) -> None:
+        """Look; only the kind of a failure is logged, as `_note` does."""
+        try:
+            await self._look()
+        except LoginsUnreadable:
+            pass  # Pi is writing the file
+        except Exception as error:
+            _note("the sync", type(error).__name__)
+        else:
+            _note("the sync", None)
+
+    async def _look(self) -> None:
+        """Take over what the other hosts have newer, then renew what ends soon if that is this host's part."""
+        if time.monotonic() - self._hosts_read_at >= _HOSTS_SECONDS:
+            self._own_address, self._others = await machines.host_addresses()
+            self._hosts_read_at = time.monotonic()
+        # Also while the tailnet is down: a change is dated when it happens, not when the hosts meet again
+        held = await asyncio.to_thread(holdings, self._pool)
+        own_address, others = self._own_address, self._others
+        if own_address is None or not others:
+            return
+        if time.time() - self._looked_at > _SLEPT_SECONDS:
+            self._silent_looks.clear()
+        self._looked_at = time.time()
+        answers = await asyncio.gather(*(_ask(self._client, self._pool, address, held) for address in others))
+        answering = [address for address, is_answered in zip(others, answers, strict=True) if is_answered]
+        has_slept = time.time() - self._looked_at > _SLEPT_SECONDS  # in the middle of asking
+        self._silent_looks = Counter(
+            {address: self._silent_looks[address] + 1 for address in others if address not in answering}
+        )
+        is_level = not has_slept and all(looks >= _SILENT_LOOKS for looks in self._silent_looks.values())
+        is_first = own_address <= min(answering, default=own_address)
+        if is_level and is_first and time.monotonic() >= self._renew_at:
+            is_renewed = await _renew(self._pool)
+            self._renew_at = 0.0 if is_renewed else time.monotonic() + _RENEW_RETRY_SECONDS
+
+
+async def sync_forever(pool: ConnectionPool) -> None:
+    """Keep the logins in step with the other hosts. Production only: they are its peers."""
     async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
-        while True:
-            try:
-                if time.monotonic() - hosts_read_at >= _HOSTS_SECONDS:
-                    own_address, others = await machines.host_addresses()
-                    hosts_read_at = time.monotonic()
-                # Also while the tailnet is down: a change is dated when it happens, not when the hosts meet again
-                held = await asyncio.to_thread(holdings, pool)
-                if own_address is not None and others:
-                    if time.time() - looked_at > _SLEPT_SECONDS:
-                        silent_looks.clear()
-                    looked_at = time.time()
-                    answers = await asyncio.gather(*(_ask(client, pool, address, held) for address in others))
-                    answering = [address for address, is_answered in zip(others, answers, strict=True) if is_answered]
-                    has_slept = time.time() - looked_at > _SLEPT_SECONDS  # in the middle of asking
-                    silent_looks = Counter({address: silent_looks[address] + 1 for address in others if address not in answering})
-                    is_level = not has_slept and all(looks >= _SILENT_LOOKS for looks in silent_looks.values())
-                    is_first = own_address <= min(answering, default=own_address)
-                    if is_level and is_first and time.monotonic() >= renew_at:
-                        is_renewed = await _renew(pool)
-                        renew_at = 0.0 if is_renewed else time.monotonic() + _RENEW_RETRY_SECONDS
-            except LoginsUnreadable:
-                pass  # Pi is writing the file
-            except Exception as error:
-                _note("the sync", type(error).__name__)
-            else:
-                _note("the sync", None)
-            await asyncio.sleep(LOOK_SECONDS)
-
-
-_tasks: list[asyncio.Task[None]] = []
-
-
-def start(pool: ConnectionPool) -> None:
-    """Keep the logins in step with the other hosts for the backend's lifetime. Production only: they are its peers."""
-    _tasks.append(asyncio.create_task(_sync_forever(pool), name="login-sync"))
-
-
-async def stop() -> None:
-    for task in _tasks:
-        task.cancel()
-    await asyncio.gather(*_tasks, return_exceptions=True)
-    _tasks.clear()
+        await background.repeat(_Sync(client, pool).look_quietly, LOOK_SECONDS, "The logins could not be synced")

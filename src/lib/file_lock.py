@@ -4,7 +4,7 @@
 - The kernel releases a lock with its process: a killed worker leaves none behind
 - Lock files stay: deleting one would let two holders lock different files of one name
 - Not reentrant: a holder that takes its own lock again waits forever
-- `lib.factory_preview` and `lib.app_slots` lock their state folders themselves
+- `lib.preview_runtime` and `lib.app_slots` lock their state folders themselves
 """
 
 from __future__ import annotations

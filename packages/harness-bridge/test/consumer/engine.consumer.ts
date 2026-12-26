@@ -387,7 +387,6 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   if (!harness) return;
   const model = harness.models[0];
   if (!model) return;
-  const meters = await engine.usage(harness.id);
   const session = await engine.createSession({
     agent,
     harness: harness.id,
@@ -483,7 +482,7 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
     describeError(error);
     isHeldByTerminal(error);
   }
-  void [meters, matches, session.parent, supportsNewOperations, droppedTurns];
+  void [matches, session.parent, supportsNewOperations, droppedTurns];
 }
 
 export async function connectsToPi(agentDir: string, workspace: string): Promise<void> {
@@ -496,8 +495,6 @@ export async function rejectsPlainStrings(engine: Engine): Promise<void> {
   await engine.getSession("session");
   // @ts-expect-error a plain string is no TurnId
   await engine.awaitTurn("turn");
-  // @ts-expect-error a plain string is no HarnessId
-  await engine.usage("harness");
   // @ts-expect-error a plain string is no ImageId
   await engine.image("image");
   // @ts-expect-error a plain string is no CheckpointId

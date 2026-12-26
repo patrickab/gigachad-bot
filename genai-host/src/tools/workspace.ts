@@ -8,7 +8,7 @@
 // - Granted by role `coding`; the other roles work in no workspace and lack them, factory agents never have this tool server
 import type { SessionId } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
-import { BackendError } from "./backend.ts";
+import { BackendError, threadPath } from "./backend.ts";
 import type { ToolFactory } from "./deps.ts";
 
 /** Opens the descriptions of the tools that lead to a merge: a merge the user did not ask for may deploy unwanted work. */
@@ -28,6 +28,15 @@ const CHANGELOG_INPUT = {
 /** The changelog entry of a call; it is optional to the backend, so a call without one still goes through. */
 const changelogOf = (input: { [key: string]: unknown }) => (typeof input.changelog === "string" ? input.changelog.trim() : "");
 
+/** What a review of the session's work starts with.
+ * - `afterMerge`: the agent's notes for its turn after the merge, "" for none
+ * - `newWorktree`: that turn goes on in a fresh worktree; else it reports from the repository's main checkout
+ * - `changelog`: describes the merge, "" for none */
+type ReviewRequest = { brief: string; afterMerge: string; newWorktree: boolean; changelog: string };
+
+/** The started review: its `number` since the user last had a say, of `limit` allowed. */
+type StartedReview = { number: number; limit: number };
+
 /** Run `ask`; a refusal of the backend is the tool's error. */
 async function answered(ask: () => Promise<string>): Promise<ToolResult> {
   try {
@@ -38,7 +47,7 @@ async function answered(ask: () => Promise<string>): Promise<ToolResult> {
   }
 }
 
-export const workspaceTools: ToolFactory = (deps) => {
+export const workspaceTools: ToolFactory = ({ requestBackend }) => {
   const reviewFixMerge: Tool = {
     name: "review_fix_merge",
     description:
@@ -85,7 +94,8 @@ export const workspaceTools: ToolFactory = (deps) => {
       const newWorktree = input.new_worktree === true;
       if (newWorktree && !afterMerge) return { text: "`new_worktree` needs `after_merge`: the work to go on with there.", isError: true };
       return answered(async () => {
-        const { number, limit } = await deps.workspaces.review(session, { brief, afterMerge, newWorktree, changelog: changelogOf(input) });
+        const body: ReviewRequest = { brief, afterMerge, newWorktree, changelog: changelogOf(input) };
+        const { number, limit } = await requestBackend<StartedReview>("POST", threadPath(session, "workspace/review"), { body });
         return `Review ${number} of ${limit} started. Its result arrives by itself: end your turn now.`;
       });
     },
@@ -100,7 +110,7 @@ export const workspaceTools: ToolFactory = (deps) => {
     inputSchema: { type: "object", properties: { changelog: CHANGELOG_INPUT }, required: ["changelog"], additionalProperties: false },
     call: (input, { session }) =>
       answered(async () => {
-        await deps.workspaces.mergeNow(session, changelogOf(input));
+        await requestBackend("POST", threadPath(session, "workspace/merge"), { body: { changelog: changelogOf(input) } });
         return "The merge starts once your turn ends: finish now and change nothing more. A message by the user delays it only until it started.";
       }),
   };
@@ -114,7 +124,7 @@ export const workspaceTools: ToolFactory = (deps) => {
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     call: (_input, { session }) =>
       answered(async () => {
-        await deps.workspaces.holdMerge(session);
+        await requestBackend("POST", threadPath(session, "workspace/hold"));
         return "The merge is on hold: nothing merges until it is asked for again.";
       }),
   };
@@ -127,7 +137,7 @@ export const workspaceTools: ToolFactory = (deps) => {
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     call: (_input, { session }) =>
       answered(async () => {
-        await deps.workspaces.resumeMerge(session);
+        await requestBackend("POST", threadPath(session, "workspace/resume"));
         return "The merge is no longer on hold: it follows by itself once the review approved.";
       }),
   };
@@ -153,7 +163,7 @@ export const workspaceTools: ToolFactory = (deps) => {
       const task = typeof input.task === "string" ? input.task.trim() : "";
       if (!task) return { text: "Pass a non-empty `task`.", isError: true };
       return answered(async () => {
-        await deps.workspaces.requestWorktree(session, task);
+        await requestBackend("POST", threadPath(session, "workspace/worktree"), { body: { task } });
         return "The worktree opens once your turn ended, and you are woken there with your task: end your turn now.";
       });
     },

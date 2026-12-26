@@ -34,10 +34,11 @@ import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { PiEngine } from "../../src/pi/engine";
-import { STEP_CLIENT_GRACE_MS, STEP_HOOK_METHODS, type NextStep, type NextStepInput } from "../../src/pi/service/stepHooks";
+import { STEP_CLIENT_GRACE_MS } from "../../src/pi/service/stepHooks";
 import { ADVANCE_CLOCK_METHOD } from "./advancedClockModule";
-import { servicePaths } from "../../src/pi/service/paths";
-import { RUN_USAGE_METHODS, type RunUsagePoll, type RunUsageReport } from "../../src/pi/service/runUsage";
+import { RUN_USAGE_METHODS, STEP_HOOK_METHODS, type NextAskInput, type RunUsageReport } from "../../src/pi/wire/operations";
+import { servicePaths } from "../../src/pi/wire/paths";
+import type { ServiceMethod } from "../../src/pi/wire/protocol";
 import {
   askDialog,
   FAKE_PI_MODEL,
@@ -226,7 +227,7 @@ test(
     const dialog = await nextDialogRequest(events);
     await events.return?.();
     // The fake waits for the answer with its message open, so the latest report stays until the hook has seen it.
-    const { report: whileOpen } = await client.call<RunUsagePoll>(RUN_USAGE_METHODS.next, { id: session });
+    const { report: whileOpen } = await client.call(RUN_USAGE_METHODS.next, { id: session });
     await usages.until((usage) => isSameReport(usage, whileOpen!));
     await engine.answerDialog(dialog.requestId, { cancelled: true });
     const result = await engine.awaitTurn(turn);
@@ -366,9 +367,9 @@ async function engineWithHeldCalls(directories: Directories) {
   let released = Promise.resolve();
   let release = (): void => {};
   const holding = Object.assign(Object.create(client) as ServiceClient, {
-    call: async <Output>(method: string, input?: unknown): Promise<Output> => {
+    call: async <Input, Output>(method: ServiceMethod<Input, Output>, input: NoInfer<Input>): Promise<Output> => {
       await released;
-      return client.call<Output>(method, input);
+      return client.call(method, input);
     },
   });
   const engine = new PiEngine(holding);
@@ -420,7 +421,7 @@ async function engineWithoutStepHookMethods(directories: Directories): Promise<E
   const client = await connectService({ ...directories, piCommand: fakePiNativeCommand() });
   const stepHookMethods = new Set<string>(Object.values(STEP_HOOK_METHODS));
   const older = Object.assign(Object.create(client) as ServiceClient, {
-    call: async (method: string, input: unknown) => {
+    call: async <Input, Output>(method: ServiceMethod<Input, Output>, input: NoInfer<Input>): Promise<Output> => {
       if (stepHookMethods.has(method)) throw new EngineError("outdated", `no method ${method}`);
       return client.call(method, input);
     },
@@ -463,8 +464,8 @@ test(
     const engine = await connect(directories);
 
     const turn = await send(engine, session, writeFileToolCall("unattended.txt", "written"));
-    const query: NextStepInput = { id: session, deciding: [] };
-    while ((await client.call<NextStep>(STEP_HOOK_METHODS.nextStep, query)) === null);
+    const query: NextAskInput = { id: session, deciding: [] };
+    while ((await client.call(STEP_HOOK_METHODS.nextStep, query)) === null);
     await client.call(ADVANCE_CLOCK_METHOD, { milliseconds: STEP_CLIENT_GRACE_MS });
 
     expect((await engine.awaitTurn(turn)).status).toBe("interrupted");

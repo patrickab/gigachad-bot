@@ -45,12 +45,10 @@ import {
   type RunEnd,
   type RunEndDecision,
   type RunHooks,
-  type RunStep,
   type RunUsage,
   type SessionId,
   type SessionSummary,
   type StepDecision,
-  type ToolCallRequest,
   type ToolDecision,
   type TranscriptItem,
   type TurnId,
@@ -59,11 +57,19 @@ import {
 } from "harness-bridge";
 
 import type { ServiceClient } from "./client";
-import type { ToolGate } from "./launch";
-import { SESSION_METHODS } from "./service/protocol";
-import { RUN_USAGE_METHODS, type RunUsagePoll, type RunUsageQuery, type RunUsageReport } from "./service/runUsage";
-import { STEP_HOOK_METHODS } from "./service/stepHooks";
-import { TOOL_HOOK_METHODS } from "./service/toolHooks";
+import {
+  RUN_USAGE_METHODS,
+  SESSION_METHODS,
+  STEP_HOOK_METHODS,
+  TOOL_HOOK_METHODS,
+  type NextAskInput,
+  type RunUsageReport,
+  type SessionInput,
+  type StepAsk,
+  type ToolCallAsk,
+  type ToolGate,
+} from "./wire/operations";
+import type { ServiceMethod } from "./wire/protocol";
 
 const RUN_END_FALLBACK: RunEndDecision = { action: "done" };
 const FAILED_HOOK_DECISION: ToolDecision = { allow: false, reason: "beforeTool hook failed" };
@@ -75,28 +81,33 @@ const RESUME_PAUSE_MS = 200;
 /** What a session's creation fixes for the hooks it can have. */
 export type HookSetup = { toolGate: ToolGate | undefined; hasStepHook: boolean };
 
-/** The service methods of one hook the service waits on: whether a session has it, its next ask and its answer. */
-type AskMethods = { isHooked: string; next: string; decide: string };
+/** An ask of the service that waits for a hook's decision. */
+type Ask = { requestId: string };
 
-const TOOL_CALL_ASKS: AskMethods = {
+/** The service methods of one hook the service waits on: whether a session has it, its next ask and its answer. */
+type AskMethods<HookAsk extends Ask, Decision> = {
+  isHooked: ServiceMethod<SessionInput, boolean>;
+  next: ServiceMethod<NextAskInput, HookAsk | null>;
+  decide: ServiceMethod<{ requestId: string; decision: Decision }, void>;
+};
+
+const TOOL_CALL_ASKS: AskMethods<ToolCallAsk, ToolDecision> = {
   isHooked: TOOL_HOOK_METHODS.isGated,
   next: TOOL_HOOK_METHODS.nextCall,
   decide: TOOL_HOOK_METHODS.decide,
 };
-const STEP_ASKS: AskMethods = {
+const STEP_ASKS: AskMethods<StepAsk, StepDecision> = {
   isHooked: STEP_HOOK_METHODS.isHooked,
   next: STEP_HOOK_METHODS.nextStep,
   decide: STEP_HOOK_METHODS.decide,
 };
 
-/** An ask of the service as `next` answers it: a tool call (`call`) or a step (`step`). */
-type Ask = { requestId: string; call?: ToolCallRequest; step?: RunStep };
-type AnswerAsk = (ask: Ask) => Promise<ToolDecision | StepDecision>;
+type AnswerAsk<HookAsk extends Ask, Decision> = (ask: HookAsk) => Promise<Decision>;
 
 export class ConnectionRunHooks {
   private readonly followers = new Map<SessionId, SessionFollower>();
-  private readonly toolCallDeciders = new Map<SessionId, AskDecider>();
-  private readonly stepDeciders = new Map<SessionId, AskDecider>();
+  private readonly toolCallDeciders = new Map<SessionId, AskDecider<ToolCallAsk, ToolDecision>>();
+  private readonly stepDeciders = new Map<SessionId, AskDecider<StepAsk, StepDecision>>();
 
   constructor(
     private readonly engine: Engine,
@@ -124,21 +135,26 @@ export class ConnectionRunHooks {
 
   /** Registers `hooks` for the session on this connection, replacing an earlier registration. */
   async attach(id: SessionId, hooks: RunHooks): Promise<void> {
-    await this.requireAsCreated(id, "beforeTool", TOOL_CALL_ASKS, hooks.beforeTool !== undefined);
-    await this.requireAsCreated(id, "afterStep", STEP_ASKS, hooks.afterStep !== undefined);
+    await this.requireAsCreated(id, "beforeTool", TOOL_CALL_ASKS.isHooked, hooks.beforeTool !== undefined);
+    await this.requireAsCreated(id, "afterStep", STEP_ASKS.isHooked, hooks.afterStep !== undefined);
     await this.register(id, hooks);
   }
 
-  private async requireAsCreated(id: SessionId, hook: string, asks: AskMethods, isGiven: boolean): Promise<void> {
-    const isHooked = await this.isHookedSession(id, asks);
+  private async requireAsCreated(
+    id: SessionId,
+    hook: string,
+    isHookedMethod: AskMethods<Ask, unknown>["isHooked"],
+    isGiven: boolean,
+  ): Promise<void> {
+    const isHooked = await this.isHookedSession(id, isHookedMethod);
     if (isGiven === isHooked) return;
     const creation = isHooked ? "with" : "without";
     throw new EngineError("invalid_input", `Session ${id} was created ${creation} ${hook}; attach it ${creation} one`);
   }
 
-  private async isHookedSession(id: SessionId, asks: AskMethods): Promise<boolean> {
+  private async isHookedSession(id: SessionId, isHookedMethod: AskMethods<Ask, unknown>["isHooked"]): Promise<boolean> {
     try {
-      return await this.connection.call<boolean>(asks.isHooked, { id });
+      return await this.connection.call(isHookedMethod, { id });
     } catch (error) {
       // An older, still busy service without the hook's methods has no session hooked with it
       if (error instanceof EngineError && error.code === "outdated") return false;
@@ -179,11 +195,11 @@ export class ConnectionRunHooks {
     }
   }
 
-  private registerDecider(
-    deciders: Map<SessionId, AskDecider>,
+  private registerDecider<HookAsk extends Ask, Decision>(
+    deciders: Map<SessionId, AskDecider<HookAsk, Decision>>,
     session: SessionId,
-    asks: AskMethods,
-    answerAsk: AnswerAsk | undefined,
+    asks: AskMethods<HookAsk, Decision>,
+    answerAsk: AnswerAsk<HookAsk, Decision> | undefined,
   ): void {
     const current = deciders.get(session);
     if (answerAsk === undefined) {
@@ -199,21 +215,21 @@ export class ConnectionRunHooks {
   }
 }
 
-function toolCallAnswer(beforeTool: RunHooks["beforeTool"]): AnswerAsk | undefined {
+function toolCallAnswer(beforeTool: RunHooks["beforeTool"]): AnswerAsk<ToolCallAsk, ToolDecision> | undefined {
   if (beforeTool === undefined) return undefined;
   return async ({ call }) => {
-    const decision = await answerOrFallback(() => beforeTool.decide(call!), FAILED_HOOK_DECISION);
+    const decision = await answerOrFallback(() => beforeTool.decide(call), FAILED_HOOK_DECISION);
     return decision.allow ? decision : { allow: false, reason: oneLine(decision.reason) };
   };
 }
 
-function stepAnswer(hooks: RunHooks): AnswerAsk | undefined {
+function stepAnswer(hooks: RunHooks): AnswerAsk<StepAsk, StepDecision> | undefined {
   if (hooks.afterStep === undefined) return undefined;
-  return ({ step }) => answerOrFallback(() => hooks.afterStep!(step!), FAILED_STEP_DECISION);
+  return ({ step }) => answerOrFallback(() => hooks.afterStep!(step), FAILED_STEP_DECISION);
 }
 
 /** Long-polls what one session's hook is asked and answers each ask; see the header. */
-class AskDecider {
+class AskDecider<HookAsk extends Ask, Decision> {
   /** The request ids of the asks being decided now: the poll is not offered them again. */
   private readonly deciding = new Set<string>();
   private isStopped = false;
@@ -221,14 +237,14 @@ class AskDecider {
   constructor(
     private readonly connection: ServiceClient,
     private readonly session: SessionId,
-    private readonly asks: AskMethods,
-    private answerAsk: AnswerAsk,
+    private readonly asks: AskMethods<HookAsk, Decision>,
+    private answerAsk: AnswerAsk<HookAsk, Decision>,
     private readonly onEnded: () => void,
   ) {
     void this.poll();
   }
 
-  replaceAnswer(answerAsk: AnswerAsk): void {
+  replaceAnswer(answerAsk: AnswerAsk<HookAsk, Decision>): void {
     this.answerAsk = answerAsk;
   }
 
@@ -245,12 +261,12 @@ class AskDecider {
       try {
         if (isReconnectNeeded) {
           // Answered at once, unlike the long poll: it tells a service reached again from one that stays away.
-          await this.connection.call<boolean>(this.asks.isHooked, { id: this.session });
+          await this.connection.call(this.asks.isHooked, { id: this.session });
           isReconnectNeeded = false;
           failedAttempts = 0;
         }
         const query = { id: this.session, deciding: [...this.deciding] };
-        const waiting = await this.connection.call<Ask | null>(this.asks.next, query);
+        const waiting = await this.connection.call(this.asks.next, query);
         failedAttempts = 0;
         if (waiting !== null && !this.isStopped) void this.decide(waiting);
       } catch (error) {
@@ -265,13 +281,13 @@ class AskDecider {
   }
 
   /** Decides one ask; one left unanswered keeps waiting in the service and is offered again. */
-  private async decide(ask: Ask): Promise<void> {
+  private async decide(ask: HookAsk): Promise<void> {
     this.deciding.add(ask.requestId);
     await ignoringFailure(this.answer(ask));
     this.deciding.delete(ask.requestId);
   }
 
-  private async answer(ask: Ask): Promise<void> {
+  private async answer(ask: HookAsk): Promise<void> {
     const decision = await this.answerAsk(ask);
     if (this.isStopped) return;
     await this.connection.call(this.asks.decide, { requestId: ask.requestId, decision });
@@ -347,7 +363,7 @@ class SessionFollower {
   /** The position of now in the session's events; `undefined` when an older busy service cannot tell it. */
   private async currentCursor(): Promise<Cursor | undefined> {
     try {
-      return await this.connection.call<Cursor>(SESSION_METHODS.currentCursor, { id: this.session });
+      return await this.connection.call(SESSION_METHODS.currentCursor, { id: this.session });
     } catch (error) {
       if (error instanceof EngineError && error.code === "outdated") return undefined;
       throw error;
@@ -484,8 +500,8 @@ class SessionFollower {
 
   private async pollWhileTurnRuns(): Promise<void> {
     while (!this.isStopped && this.hooks.onUsage !== undefined) {
-      const query: RunUsageQuery = { id: this.session, after: this.usageVersion };
-      const poll = await this.connection.call<RunUsagePoll>(RUN_USAGE_METHODS.next, query);
+      const query = { id: this.session, after: this.usageVersion };
+      const poll = await this.connection.call(RUN_USAGE_METHODS.next, query);
       const isBaseline = this.usageVersion === undefined;
       const isNewReport = !isBaseline && poll.version !== this.usageVersion && poll.report !== null;
       this.usageVersion = poll.version;

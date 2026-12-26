@@ -16,29 +16,21 @@
 import { writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-import type { CheckpointId, SessionId, SessionSummary } from "harness-bridge";
+import type { SessionId, SessionSummary } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
 import { activeBranch, type PiEntry, type PiSessionHeader } from "../sessionFile";
 import { TURN_MARKER_TYPE } from "../transcriptItems";
+import { FORK_METHODS, OPERATIONS, type ForkInput } from "../wire/operations";
 import { checkpointsOf, cutOfCheckpoint } from "./checkpoints";
 import { SESSION_FORMAT_VERSION, sessionFileName, type Sessions } from "./sessions";
 import type { OperationGroup } from "./sessionMethods";
 import type { ServiceApi } from "./server";
 
-/** The service method of the `Engine` operation of the same name. */
-export const FORK_METHODS = {
-  fork: "sessions.fork",
-} as const;
-
-/** Without `checkpoint` the fork is of the whole session. */
-export type ForkInput = { id: SessionId; checkpoint?: CheckpointId };
-
 const fork: OperationGroup = {
-  capabilities: ["fork"],
-  methods: [FORK_METHODS.fork],
+  ...OPERATIONS.fork,
   register: ({ service, sessions }) => {
-    service.registerMethod(FORK_METHODS.fork, (input: ForkInput) => forkSession(service, sessions, input));
+    service.registerMethod(FORK_METHODS.fork, (input) => forkSession(service, sessions, input));
   },
 };
 

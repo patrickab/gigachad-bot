@@ -425,11 +425,10 @@ test("a broken moved threads file makes every call unavailable", async () => {
     harnesses: await rejectionCode(engine.harnesses()),
     piThread: await rejectionCode(engine.getSession(id("pi-terminal"))),
     frozenThread: await rejectionCode(engine.transcript(id("claude-work"))),
-    usage: await rejectionCode(engine.usage("pi-bare" as HarnessId)),
     awaitTurn: await rejectionCode(engine.awaitTurn("turn" as TurnId)),
     image: await rejectionCode(engine.image(CLAUDE_IMAGE)),
     answerDialog: await rejectionCode(engine.answerDialog("request", { cancelled: true })),
   };
 
-  expect(Object.values(codes)).toEqual(Array(9).fill("unavailable"));
+  expect(Object.values(codes)).toEqual(Array(8).fill("unavailable"));
 });

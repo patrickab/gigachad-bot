@@ -1,7 +1,8 @@
 /**
  * The tree of the module map: every tracked file and its folders, minus test files, submodules and ignored files.
  *
- * - Consumes the git helpers of ts/git.ts; provides ModuleTree, readTree (index and disk) and readTreeAt (a commit)
+ * - Consumes the git helpers of ts/git.ts; provides ModuleTree, readTree (index and disk), readTreeAt (a commit) and
+ *   the ignore file's name to ts/notes/kept-snapshot.ts, which watches what readTree reads
  * - Both reads apply one rule; they differ only in where the files and the ignored files come from
  * - Ignored files: what default.repomapignore (every repository) and the repository's own .repomapignore exclude; the own
  *   one is read last, so its `!pattern` brings a file back
@@ -17,7 +18,8 @@ import { join } from "node:path";
 import { directoriesAbove } from "../analysis/languages/unit.ts";
 import { ignoredFilesAt, ignoredTrackedFiles, repositoryRoot, trackedFiles, trackedFilesAt } from "../git.ts";
 
-const IGNORE_FILE_NAME = ".repomapignore";
+/** The repository's own ignore file, in its root. */
+export const IGNORE_FILE_NAME = ".repomapignore";
 const DEFAULT_IGNORE_FILE = join(import.meta.dirname, "default.repomapignore");
 const TEST_FILE_NAMES = [/\.test\./, /\.spec\./, /_test\./, /^test_.*\.py$/];
 const TEST_FOLDER_NAMES = new Set(["test", "tests", "__tests__"]);

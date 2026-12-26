@@ -21,19 +21,25 @@ import {
   type SessionId,
   type SessionSummary,
   type TurnId,
-  type TurnResult,
 } from "harness-bridge";
 
 import { connectService, stopService, type RunningServiceOnly, type ServiceClient } from "../../src/pi/client";
-import { EventLog, FIRST_TAIL_BLOCK_BYTES, type EventScope, type LoggedEvent } from "../../src/pi/service/eventLog";
-import { servicePaths } from "../../src/pi/service/paths";
-import { PROTOCOL_VERSION, SESSION_METHODS } from "../../src/pi/service/protocol";
-import { runService, type ServiceLaunch } from "../../src/pi/service/server";
-import type { CreateSessionInput } from "../../src/pi/service/sessions";
-import { TURN_CONTROL_METHODS, type Delivery, type SendInput } from "../../src/pi/service/turnControl";
+import { EventLog, FIRST_TAIL_BLOCK_BYTES, type LoggedEvent } from "../../src/pi/service/eventLog";
+import { runService } from "../../src/pi/service/server";
 import { SessionWriterLocks } from "../../src/pi/service/writerLock";
+import {
+  SESSION_METHODS,
+  TURN_CONTROL_METHODS,
+  type CreateSessionInput,
+  type Delivery,
+  type SendInput,
+} from "../../src/pi/wire/operations";
+import { servicePaths } from "../../src/pi/wire/paths";
+import { PROTOCOL_VERSION, type EventScope } from "../../src/pi/wire/protocol";
+import type { ServiceLaunch } from "../../src/pi/wire/serviceLaunch";
 import { busyUntilAborted, FAKE_PI_MODEL, fakePiNativeCommand, revealSteer } from "../support/fakePi";
-import { FAILURE } from "./serviceCoreModule";
+import { FAILURE, TEST_METHODS } from "./serviceCoreModule";
+import { NEWER_METHOD } from "./serviceCoreNewerModule";
 
 const execFileAsync = promisify(execFile);
 const TEST_MODULE = join(import.meta.dir, "serviceCoreModule.ts");
@@ -130,7 +136,7 @@ function sessionDeleted(session: SessionId): LoggedEvent {
 }
 
 function append(connection: ServiceClient, ...events: LoggedEvent[]): Promise<null> {
-  return connection.call("test.append", { events });
+  return connection.call(TEST_METHODS.append, { events });
 }
 
 function iterate(connection: ServiceClient, scope: EventScope, from?: Cursor): AsyncIterator<EngineEvent> {
@@ -160,12 +166,12 @@ async function createFakePiSession(connection: ServiceClient, workspace: string)
     model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId,
     workspace,
   };
-  return (await connection.call<SessionSummary>(SESSION_METHODS.createSession, input)).id;
+  return (await connection.call(SESSION_METHODS.createSession, input)).id;
 }
 
 function sendTurn(connection: ServiceClient, id: SessionId, text: string, delivery: Delivery): Promise<TurnId> {
   const input: SendInput = { id, text, images: [], delivery };
-  return connection.call<TurnId>(TURN_CONTROL_METHODS.send, input);
+  return connection.call(TURN_CONTROL_METHODS.send, input);
 }
 
 async function rejection(promise: Promise<unknown>): Promise<EngineError> {
@@ -254,7 +260,7 @@ describe("Pi service core", () => {
 
     const first = await connect(launch);
     await append(first, turnStarted(idle!, "1"));
-    const removedCursor = await first.call<Cursor>(SESSION_METHODS.currentCursor, { id: idle });
+    const removedCursor = await first.call(SESSION_METHODS.currentCursor, { id: idle });
     await append(first, turnStarted(idle!, "2"), turnStarted(fresh!, "1"));
     await stopService(launch.stateDir);
     await makeIdle(idle!);
@@ -263,7 +269,7 @@ describe("Pi service core", () => {
     expect((await readdir(logs)).sort()).toEqual(["fresh.jsonl", "old.jsonl"]);
     const resumed = take(iterate(second, { session: idle! }, removedCursor), 1);
     expect((await rejection(resumed)).code).toBe("cursor_expired");
-    const cursor = await second.call<Cursor>(SESSION_METHODS.currentCursor, { id: idle });
+    const cursor = await second.call(SESSION_METHODS.currentCursor, { id: idle });
     await append(second, turnStarted(idle!, "3"));
     const [later] = await take(iterate(second, { session: idle! }, cursor), 1);
     expect(identify(later!)).toBe("turn.started idle 3");
@@ -307,7 +313,7 @@ describe("Pi service core", () => {
     const { socket, log } = servicePaths(launch.stateDir);
     const mayFinishStop = join(launch.agentDir, "may-finish-stop");
     const previous = await connect(launch);
-    await previous.call("test.holdStop", { untilFileExists: mayFinishStop });
+    await previous.call(TEST_METHODS.holdStop, { untilFileExists: mayFinishStop });
     const previousStopped = stopService(launch.stateDir);
     await waitUntil(() => !existsSync(socket));
     const logSizeAtStart = statSync(log).size;
@@ -323,14 +329,14 @@ describe("Pi service core", () => {
     expect(isServedDuringShutdown).toBe(false);
     expect(next.service.pid).not.toBe(previous.service.pid);
     expect(existsSync(socket)).toBe(true);
-    expect(await next.call("test.echo", "served")).toBe("served");
+    expect(await next.call(TEST_METHODS.echo, "served")).toBe("served");
     expect(await serviceProcessesOf(launch.stateDir)).toEqual([String(next.service.pid)]);
   });
 
   test("a method's EngineError arrives with every field", async () => {
     const connection = await connect(sharedLaunch);
 
-    const error = await rejection(connection.call("test.fail"));
+    const error = await rejection(connection.call(TEST_METHODS.fail, null));
 
     expect({ ...error, message: error.message }).toEqual({ ...FAILURE, message: FAILURE.message });
   });
@@ -449,16 +455,16 @@ describe("Pi service core", () => {
   test("a client on an older busy service moves to a newer one once it is idle", async () => {
     const launch = await throwawayLaunch();
     const older = await connect({ ...launch, protocolVersion: PROTOCOL_VERSION - 1 });
-    await older.call("test.setBusy", { busy: true });
+    await older.call(TEST_METHODS.setBusy, { busy: true });
     const newer = await connect({ ...launch, extraModules: [TEST_MODULE, NEWER_TEST_MODULE] });
     const alsoWaiting = await connect({ ...launch, extraModules: [TEST_MODULE, NEWER_TEST_MODULE] });
     const openIterationEnd = rejection(iterate(newer, { all: true }).next());
 
-    const whileBusy = await rejection(newer.call("test.newer"));
+    const whileBusy = await rejection(newer.call(NEWER_METHOD, null));
     const serviceWhileBusy = newer.service.pid;
-    await older.call("test.setBusy", { busy: false });
-    const onceIdle = await newer.call("test.newer");
-    const alsoWaitingAnswers = [await alsoWaiting.call("test.newer"), await alsoWaiting.call("test.echo", "echo")];
+    await older.call(TEST_METHODS.setBusy, { busy: false });
+    const onceIdle = await newer.call(NEWER_METHOD, null);
+    const alsoWaitingAnswers = [await alsoWaiting.call(NEWER_METHOD, null), await alsoWaiting.call(TEST_METHODS.echo, "echo")];
 
     expect(whileBusy.code).toBe("outdated");
     expect(serviceWhileBusy).toBe(older.service.pid);
@@ -494,7 +500,7 @@ describe("Pi service core", () => {
 
     const duringTurn = await connectReplacingOutdatedSources(launch);
     await sendTurn(first, session, "finish the turn", "steer");
-    const turnResult = await first.call<TurnResult>(TURN_CONTROL_METHODS.awaitTurn, { turn });
+    const turnResult = await first.call(TURN_CONTROL_METHODS.awaitTurn, { turn });
     const afterTurn = await connectReplacingOutdatedSources(launch);
 
     expect(duringTurn.service.pid).toBe(first.service.pid);
@@ -526,13 +532,13 @@ describe("Pi service core", () => {
     const runningTurn = await sendTurn(older, session, revealSteer(), "send");
     const newer = await connect({ ...launch, extraModules: [TEST_MODULE, NEWER_TEST_MODULE] });
 
-    const whileTurnRuns = await rejection(newer.call("test.newer"));
+    const whileTurnRuns = await rejection(newer.call(NEWER_METHOD, null));
     const heldTurn = await sendTurn(older, session, busyUntilAborted(), "queue");
-    const whileMessageIsHeld = await rejection(newer.call("test.newer"));
+    const whileMessageIsHeld = await rejection(newer.call(NEWER_METHOD, null));
     await sendTurn(older, session, "finish the running turn", "steer");
-    const runningTurnResult = await older.call<TurnResult>(TURN_CONTROL_METHODS.awaitTurn, { turn: runningTurn });
-    const afterRunningTurn = await rejection(newer.call("test.newer"));
-    const heldTurnResult = older.call<TurnResult>(TURN_CONTROL_METHODS.awaitTurn, { turn: heldTurn });
+    const runningTurnResult = await older.call(TURN_CONTROL_METHODS.awaitTurn, { turn: runningTurn });
+    const afterRunningTurn = await rejection(newer.call(NEWER_METHOD, null));
+    const heldTurnResult = older.call(TURN_CONTROL_METHODS.awaitTurn, { turn: heldTurn });
     await older.call(TURN_CONTROL_METHODS.interrupt, { id: session });
 
     expect(whileTurnRuns.code).toBe("outdated");
@@ -540,7 +546,7 @@ describe("Pi service core", () => {
     expect(runningTurnResult.status).toBe("completed");
     expect(afterRunningTurn.code).toBe("outdated");
     expect(await heldTurnResult).toEqual({ status: "interrupted" });
-    expect(await newer.call("test.newer")).toBe("answered by the newer service");
+    expect(await newer.call(NEWER_METHOD, null)).toBe("answered by the newer service");
     expect(newer.service.pid).not.toBe(older.service.pid);
   });
 
@@ -554,7 +560,7 @@ describe("Pi service core", () => {
     const user = await waiting;
     const firstPid = user.service.pid;
     await stopService(launch.stateDir);
-    const waitingCall = user.call("test.echo", "back");
+    const waitingCall = user.call(TEST_METHODS.echo, "back");
     const restarted = await connect(launch);
 
     expect(withoutService.code).toBe("unavailable");
@@ -570,7 +576,7 @@ describe("Pi service core", () => {
     const user = await connect(launch, { waitMs: 200 });
     await stopService(launch.stateDir);
 
-    const afterStop = await rejection(user.call("test.echo", "gone"));
+    const afterStop = await rejection(user.call(TEST_METHODS.echo, "gone"));
 
     expect(afterStop.code).toBe("unavailable");
     expect(await serviceProcessesOf(launch.stateDir)).toEqual([]);
@@ -583,11 +589,11 @@ describe("Pi service core", () => {
     const older = await connect(olderLaunch);
     const user = await connect(newerLaunch, PATIENT_WAIT);
 
-    const missingMethod = await rejection(user.call("test.newer"));
+    const missingMethod = await rejection(user.call(NEWER_METHOD, null));
     const pidAtConnect = user.service.pid;
     await stopService(launch.stateDir);
     const restarted = await connect(olderLaunch);
-    const afterReconnect = await user.call("test.echo", "still older");
+    const afterReconnect = await user.call(TEST_METHODS.echo, "still older");
 
     expect(missingMethod.code).toBe("outdated");
     expect(pidAtConnect).toBe(older.service.pid);
@@ -609,7 +615,7 @@ describe("Pi service core", () => {
     const fromNow = iterate(user, { all: true });
     const fromCursor = iterate(user, { all: true }, seen!.cursor);
     // Answered after the service took the subscriptions, which this connection sent first
-    await user.call("test.echo", "subscribed");
+    await user.call(TEST_METHODS.echo, "subscribed");
     await append(restarted, sessionDeleted(sessionA));
 
     const deleted = { type: "session.deleted", session: sessionA };
@@ -625,13 +631,13 @@ describe("Pi service core", () => {
     badClient.write("not json\n");
     await badClientClosed;
 
-    expect(await connection.call("test.echo", "still serving")).toBe("still serving");
+    expect(await connection.call(TEST_METHODS.echo, "still serving")).toBe("still serving");
   });
 
   test("the socket is private to the user and the service keeps the inherited umask", async () => {
     const connection = await connect(sharedLaunch);
 
-    expect(await connection.call("test.umask")).toBe(process.umask());
+    expect(await connection.call(TEST_METHODS.umask, null)).toBe(process.umask());
     expect(statSync(servicePaths(sharedLaunch.stateDir).socket).mode & 0o777).toBe(0o600);
     expect(statSync(sharedLaunch.stateDir).mode & 0o777).toBe(0o700);
   });

@@ -5,14 +5,15 @@
 // Session code joins the service as an operation group listed in `sessionMethods.ts`.
 // The sources are fingerprinted before they are loaded, hence the imports below that line: when they change in between,
 // the service reports the older fingerprint and is replaced once more, instead of passing old code off as the new one.
-import type { ServiceLaunch } from "./server";
-import { readSourceFingerprint } from "./sourceFingerprint";
+import type { ServiceLaunch } from "../wire/serviceLaunch";
+import { readSourceFingerprint } from "../wire/sourceFingerprint";
 
 const launch = JSON.parse(process.argv[2] ?? "") as ServiceLaunch;
 const sourceFingerprint = readSourceFingerprint(launch.extraModules);
-const { PROTOCOL_VERSION } = await import("./protocol");
+const { PROTOCOL_VERSION } = await import("../wire/protocol");
 const { runService } = await import("./server");
-const { loadExtraModules, sessionMethods } = await import("./sessionMethods");
+const { sessionMethods } = await import("./sessionMethods");
+const { loadExtraModules } = await import("../extraModules");
 
 const extras = await loadExtraModules(launch.extraModules ?? []);
 const { agentDir, stateDir, piCommand, processDirectory } = launch;

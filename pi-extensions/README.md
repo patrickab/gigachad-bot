@@ -31,5 +31,5 @@ Terminal Pi reaches gigachad's MCP tool server (`terminal`, `web_search`, `web_f
 - Without `tool-server-wake.ts` loaded the variable is unset and Pi reports the `gigachad` server as failed
 
 **`tool-server-wake.ts`** (install it as a user extension of terminal Pi: a link in `~/.pi/agent/extensions/`, not a copy, because it reads `deploy/addresses.json` of this checkout)
-- Follows the server's event stream of its session: a wake line (a process exited, an intercom message) starts a turn as a follow-up message; a UI-only part (e.g. a process's last lines) shows as a transcript entry the model never sees
-- Replaces the waking of `~/.pi/agent/extensions/agent-proc.ts` (its follow-up messages and its tail entry): once the `terminal` tool is used instead of `agent_terminal`, that extension can go
+- Follows the server's event stream of its session: a wake line (a process exited, an intercom message) starts a turn as a follow-up message
+- Replaces the waking of `~/.pi/agent/extensions/agent-proc.ts` (its follow-up messages): once the `terminal` tool is used instead of `agent_terminal`, that extension can go

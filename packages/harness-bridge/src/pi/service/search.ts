@@ -25,22 +25,16 @@
 import { execFile, type ExecFileException } from "node:child_process";
 import { promisify } from "node:util";
 
-import { EngineError, type SearchMatch, type SessionId, type TranscriptItem } from "harness-bridge";
+import { EngineError, type SearchMatch, type TranscriptItem } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
 import { readFileUnlessMissing } from "../files";
 import { activeBranch, parseSessionFile, type PiEntry } from "../sessionFile";
 import { readConversation } from "../transcriptItems";
+import { OPERATIONS, SEARCH_METHODS, type SearchInput } from "../wire/operations";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
 import { validLimit } from "../../values";
-
-/** The service method of the `Engine` operation of the same name. */
-export const SEARCH_METHODS = {
-  search: "sessions.search",
-} as const;
-
-export type SearchInput = { query: string; workspace?: string; sessions?: SessionId[]; limit?: number };
 
 const QUERY_MIN_LENGTH = 2;
 const QUERY_MAX_LENGTH = 200;
@@ -61,10 +55,9 @@ const MAX_UNFREED_CHARACTERS = 64 * 1024 * 1024;
 let unfreedCharacters = 0;
 
 const search: OperationGroup = {
-  capabilities: ["search"],
-  methods: Object.values(SEARCH_METHODS),
+  ...OPERATIONS.search,
   register: ({ service, sessions }) => {
-    service.registerMethod(SEARCH_METHODS.search, (input: SearchInput) => searchSessions(sessions, input));
+    service.registerMethod(SEARCH_METHODS.search, (input) => searchSessions(sessions, input));
   },
 };
 

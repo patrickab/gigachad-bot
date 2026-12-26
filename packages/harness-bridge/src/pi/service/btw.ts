@@ -15,27 +15,22 @@ import type { BtwResult, JsonSchema, SessionId, TurnUsage } from "harness-bridge
 import { BTW_COMMAND, type BtwAnswer, type BtwCommandInput } from "../piExtension";
 import { outputOf, outputRequestPrompt } from "../structuredOutput";
 import { addUsage } from "../transcriptItems";
+import { BTW_METHODS, OPERATIONS, type BtwInput } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
-import { piImagesOf, type WireImage } from "./turnControl";
-
-/** The service method of the `Engine` operation of the same name. */
-export const BTW_METHODS = { btw: "sessions.btw" } as const;
-
-export type BtwInput = { id: SessionId; text: string; images: WireImage[]; outputSchema?: JsonSchema };
+import { piImagesOf } from "./turnControl";
 
 const ANSWERS_DIRECTORY = "btw";
 const NO_TOOLS_NOTE = "Answer from what you already know, without calling a tool: this question and its answer are not kept in the conversation.";
 
 const btw: OperationGroup = {
-  capabilities: ["btw", "handoff"],
-  methods: Object.values(BTW_METHODS),
+  ...OPERATIONS.btw,
   register: async ({ service, sessions }) => {
     const answersDirectory = join(service.stateDir, ANSWERS_DIRECTORY);
     // Answers a stopped service never read.
     await rm(answersDirectory, { recursive: true, force: true });
-    service.registerMethod(BTW_METHODS.btw, (input: BtwInput) => ask(sessions, answersDirectory, input));
+    service.registerMethod(BTW_METHODS.btw, (input) => ask(sessions, answersDirectory, input));
   },
 };
 

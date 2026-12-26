@@ -1365,9 +1365,9 @@ export interface paths {
         put?: never;
         /**
          * Post Chat
-         * @description Open the chat of `path` and make its thread the file's active one (`ChatTarget`, `_chat`).
+         * @description Open the chat of `path` and make its thread the file's active one (`ChatTarget`).
          *
-         *     - Linked Pi session ids become their imported threads first (`_carried_over`), so no file loses its chats
+         *     - Linked Pi session ids become their imported threads first, so no file loses its chats
          *     - A named thread that began elsewhere (any chat the document is attached to) owes the file's path to its next message,
          *       wherever that is typed
          *     - A new thread runs role `workbench-<kind>` in the chat's folder and is registered to the user before it is linked
@@ -1375,7 +1375,7 @@ export interface paths {
          *       a named one answers 404 instead
          *     - Engine down answers 503 before any link changes
          *     - A PDF answers where its extracted text is, or that the extraction is pending (G3)
-         *     - Opens of one file in this process take turns (`_opening`): two tabs opening it at once share one new thread
+         *     - Two tabs opening a file at once share one new thread
          */
         post: operations["post_chat_api_workbench_chat_post"];
         delete?: never;
@@ -2479,8 +2479,6 @@ export interface paths {
         /**
          * Post Thread
          * @description Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`.
-         *
-         *     - A folder in no repository registered with the factory starts as without `worktree`; any other refusal fails
          */
         post: operations["post_thread_api_threads_post"];
         delete?: never;
@@ -2606,26 +2604,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/threads/usage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Harness Usage
-         * @description The subscription meters of every harness that reports them.
-         */
-        get: operations["get_harness_usage_api_threads_usage_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/threads/usage/report": {
         parameters: {
             query?: never;
@@ -2681,10 +2659,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Thread
-         * @description Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete.
-         *
-         *     - Deleting the thread a workspace was opened for ends its turn and releases the workspace first; a refused release, as
-         *       while a fork or side question works in it (409), fails the delete
+         * @description Delete the thread and its side questions; 409 while the workspace it was opened for cannot be released.
          */
         delete: operations["delete_thread_api_threads__thread_id__delete"];
         options?: never;
@@ -2923,10 +2898,7 @@ export interface paths {
         put?: never;
         /**
          * Post Archive
-         * @description A read-only import keeps its archived state in its record, every other thread in the engine.
-         *
-         *     - Archiving the thread a workspace was opened for ends its turn and releases the workspace first; a refused release,
-         *       as while a fork or side question works in it (409), fails the archive
+         * @description Archive or unarchive the thread; 409 while the workspace it was opened for cannot be released.
          */
         post: operations["post_archive_api_threads__thread_id__archive_post"];
         delete?: never;
@@ -3274,9 +3246,7 @@ export interface paths {
         put?: never;
         /**
          * Post Fork
-         * @description A new thread from the checkpoint with a copy of the parent's record, registered to the user before it is answered.
-         *
-         *     - The fork works in its parent's workspace, if any, without releasing it
+         * @description A new thread from the checkpoint, which works in its parent's workspace, if any.
          */
         post: operations["post_fork_api_threads__thread_id__fork_post"];
         delete?: never;
@@ -3300,12 +3270,7 @@ export interface paths {
         put?: never;
         /**
          * Post Side Question
-         * @description A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched.
-         *
-         *     - Without a checkpoint it is a new thread of the parent's role and deviations; a parent without record (made
-         *       before records existed) gives role `coding` on its current model. A reading parent's one is made read-only before
-         *       anybody can use it, as a fork is by itself
-         *     - The side question gets a copy of the parent's record, or of the one it was created with, and its workspace
+         * @description A hidden fork of the thread for a /btw question; the thread itself is untouched.
          */
         post: operations["post_side_question_api_threads__thread_id__side_questions_post"];
         delete?: never;
@@ -5080,13 +5045,6 @@ export interface components {
              * @enum {string}
              */
             source: "builtin" | "extension" | "skill" | "prompt";
-        };
-        /** HarnessUsage */
-        HarnessUsage: {
-            /** Harness */
-            harness: string;
-            /** Meters */
-            meters: components["schemas"]["UsageMeter"][];
         };
         /**
          * HeldLogin
@@ -6925,11 +6883,11 @@ export interface components {
             state: "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
             /** Behind */
             behind: number;
-            conflict: components["schemas"]["WorkspaceConflict"] | null;
             last_land: components["schemas"]["WorkspaceLanding"] | null;
             review: components["schemas"]["WorkspaceReview"] | null;
-            follow_up: components["schemas"]["FollowUp"] | null;
             full_run?: components["schemas"]["WorkspaceFullRun"] | null;
+            conflict: components["schemas"]["WorkspaceConflict"] | null;
+            follow_up: components["schemas"]["FollowUp"] | null;
         };
         /**
          * ThreadWorkspaceState
@@ -7095,8 +7053,6 @@ export interface components {
             callId: string;
             /** Tool */
             tool: string;
-            /** Toolcallid */
-            toolCallId?: string | null;
             /**
              * At
              * Format: date-time
@@ -7110,8 +7066,6 @@ export interface components {
             callId: string;
             /** Tool */
             tool: string;
-            /** Toolcallid */
-            toolCallId: string | null;
             /**
              * At
              * Format: date-time
@@ -7201,18 +7155,6 @@ export interface components {
                 string,
                 number
             ][];
-        };
-        /**
-         * UsageMeter
-         * @description harness-bridge's `UsageMeter`: how much of a subscription window is used, and when it resets (ISO).
-         */
-        UsageMeter: {
-            /** Label */
-            label: string;
-            /** Usedfraction */
-            usedFraction: number;
-            /** Resetsat */
-            resetsAt: string | null;
         };
         /**
          * UserSettings
@@ -12876,39 +12818,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_harness_usage_api_threads_usage_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HarnessUsage"][];
                 };
             };
             /** @description Validation Error */

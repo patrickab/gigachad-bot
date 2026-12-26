@@ -630,7 +630,7 @@ const engine = await connectPi({
 
 One harness, `pi-bare` (label `Pi`). Its models are those Pi's `get_available_models` lists, as `<provider>/<id>`.
 
-Declared by `pi-bare`, one operation group each under `src/pi/service/`; each passes the conformance suite on the fake Pi (`test/pi/conformance.test.ts`):
+Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each with its handlers under `src/pi/service/`; each passes the conformance suite on the fake Pi (`test/pi/conformance.test.ts`):
 
 | Capability | Group | Operations |
 | --- | --- | --- |
@@ -652,7 +652,6 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 | `checkpoints` | `checkpoints.ts` | `checkpoints`, `rewind`, `removeTurn`: the conversation only (see "Limits") |
 | `fork` | `fork.ts` | `fork` |
 | `delete` | `sessionDeletion.ts` | `deleteSession` |
-| `usage` | `usageMeters.ts` | `usage`: no meters (see "Limits") |
 | `btw` | `btw.ts` (asked in Pi by `src/pi/piExtension.ts`) | `btw`, `handoff` (see "Ask on the side", "Hand off") |
 | `structuredOutput` | `structuredOutput.ts` (reading the result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
 | `toolLimit` | `toolLimit.ts` (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit`: tools outside it are neither declared nor callable |
@@ -718,8 +717,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - `search` keeps no index: each call has ripgrep (`rg`, needed on the service's `PATH`, else the search rejects `unavailable`) name the session files whose raw text holds the query, then parses only those, newest first. `rg` 16.0.0 folds no case for 56 letters of Unicode 16 and 17. Its memory peaks with the largest matching file, not with the number of files or matches. Sessions a terminal Pi wrote are found too
 - `search` answers newest session first, at most one match per session (the first matching text of its conversation). Case-insensitive and literal, over the user and assistant text of the active branch only (a message sent with an output schema by what the user sent, not by the schema instructions). The query is trimmed and must be 2 to 200 characters, at most 50 matches, else `invalid_input`. `workspace` and `sessions` narrow the sessions before that limit applies; an empty `sessions` matches nothing
 
-**Usage and structured output**
-- `usage("pi-bare")` answers no meters (`[]`): Pi exposes no subscription usage. No credential is read and no provider is called
+**Structured output**
 - `send` with an `outputSchema` asks the agent to end the turn with the JSON value as its final message; that text is validated against the schema once, with no retry. Invalid or missing JSON ends the turn `failed` (`output_invalid` / `output_missing`)
 - The schema travels in the turn's user message, so the result is read from the session file alone and stays the same after a service restart
 
@@ -792,7 +790,6 @@ const server = await createToolServer({
   statePath: "/var/lib/consumer/tool-tokens.json", // optional, see "Tokens across restarts"
   // port: 4711,                    // optional; left out: a free one
   // fixedTokens: [...],            // optional, see "Terminal client"
-  // onUiOnly(part) {...},          // optional, see "UI-only output"
 });
 server.url; // "http://127.0.0.1:<port>"
 ```
@@ -807,7 +804,6 @@ What a tool gets and returns:
 | `context.wake(line)` | `server.wake(context.session, line)`; usable after `call` returned |
 | `ToolResult.text` | All the model gets |
 | `ToolResult.isError` | Marks the result as failed; `false` when left out |
-| `ToolResult.uiOnly` | Long output for the consumer's UI only; never reaches the model |
 
 - A `call` that throws answers `isError: true` with the error's message as text
 - `Tool.listingFor(role)`, when set, is the description and input schema a token of that role is listed
@@ -884,6 +880,7 @@ await grant.bind(session.id); // before the first send: an unbound token is refu
 - The Pi engine keeps a session's setup, token included, across restarts. Without `statePath` tokens live in memory only, so every existing thread loses its tools when the consumer restarts
 - With `statePath` the bound issued tokens (`token`, `session`, `role`, `tools`) are written to that JSON file (mode 0600) on every `bind` and revoke, and read back by `createToolServer`
 - A missing file is an empty state; an unreadable or malformed one rejects `createToolServer` with `invalid_input`
+- `createToolServer` returns a `RunningToolServer`, a `ToolServer` that also answers for its bound grants: `server.latestGrant(session.id)` names the role, tools and MCP entry of the grant last bound to a session, also one bound before the restart; `undefined` for a session without one. With it a consumer renews a thread's definition without storing tokens itself. The state file's shape is the kit's own
 - The MCP side is stateless (no `Mcp-Session-Id`), so a thread's client goes on calling with its token after the restart
 
 ### Wake a session from a tool
@@ -904,31 +901,6 @@ async call(input, context) {
   - An `EngineError` of these calls rejects `wake` unchanged
 - Any other session id (a terminal client's): the line goes to that session's event stream, the engine is not called
 - What the user sees: with `injectContext` one `context_injected` item (no `user` item, no pending message; see "Inject context"); with a steer a `user` item of the steered turn and a pending steer until the agent reads it
-
-### UI-only output (`uiOnly`, `onUiOnly`)
-
-A tool returns long output meant for people as `ToolResult.uiOnly` (any JSON). The model, `engine.transcript` and `engine.events` never hold it: the MCP result carries `text` only.
-
-```ts
-const server = await createToolServer({
-  name: "factory", engine, tools,
-  onUiOnly(part) {
-    // { session, role, tool, callId, toolCallId?, at, content }
-    store.saveUiOnly(part); // the consumer persists it itself
-  },
-});
-
-// in a tool:
-return { text: "12 tests failed, see the log", isError: true, uiOnly: { log: fullTestLog } };
-```
-
-- For every result with `uiOnly`, after the tool returned, `onUiOnly` is called once, for sessions of issued and fixed tokens alike. A result without `uiOnly` calls nothing
-- For a session without a bound issued token (a terminal client's) the part also goes to that session's event stream as `ui-only`
-- What the consumer does: persist the part and show it after its tool call in its own thread view
-- Matching the part to its tool call:
-  - `toolCallId` is the harness's id of the call, set only where its MCP client sends one (MCP itself has none). Known today: Claude Code's `params._meta["claudecode/toolUseId"]`, not verified against a real client
-  - Without it, match by `session`, `tool` (the tool's name) and `at` (when the tool returned, ISO 8601)
-  - `callId` is the kit's own id, unique in the server's lifetime; it does not appear in the transcript
 
 ### Terminal client (a Pi not started by harness-bridge)
 
@@ -985,10 +957,6 @@ event: wake
 data: {"line":"review landed: call await_review again"}
 
 id: <cursor>
-event: ui-only
-data: {"session":"...","role":"terminal","tool":"await_review","callId":"call-1","at":"...","content":{...}}
-
-id: <cursor>
 event: thread-item
 data: <a status line or notice from a tool's context or the server>
 ```
@@ -1006,7 +974,7 @@ Every request authenticates with `Authorization: Bearer <token>` before anything
 | Route | Answer |
 | --- | --- |
 | `POST /mcp` | MCP over Streamable HTTP (the SDK's transport), stateless; `GET`/`DELETE` answer 405 |
-| `GET /sessions/<sessionId>/events` | The session's wake lines, UI-only parts, status lines and notices, fixed tokens only |
+| `GET /sessions/<sessionId>/events` | The session's wake lines, status lines and notices, fixed tokens only |
 
 On `/mcp`:
 
@@ -1020,7 +988,6 @@ On `/mcp`:
 
 - `engine.fork` copies the source's definition: a fork calls with its source's token and resolves to the source's session
 - No session end in the engine contract yet: the consumer must call `server.revoke(session)` itself
-- `toolCallId` is set only for clients that send their own id; Claude Code's key is unverified
 - Event stream entries live in memory only: after a restart of the consumer every cursor answers 410
 
 ## Conformance suite (`harness-bridge/conformance`)

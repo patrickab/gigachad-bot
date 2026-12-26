@@ -4,9 +4,14 @@
  *
  * - Builds the summaries in memory; finds the likely-cause line by comparing reports, never by its wording
  * - A check's section is searched for the paths, reasons, evidence and counts given to it, not for its titles
+ * - The sections of the exploring passes are compared as whole text: each pass words its own, and together they must read as one
  */
 import { describe, expect, test } from "bun:test";
 import type { Correction, ErrorKind } from "../checks/types.ts";
+import { decouplingPass } from "../explore/decoupling-pass.ts";
+import { judgePass } from "../explore/judge-pass.ts";
+import type { DecouplingOutcome, DecouplingPlan, JudgeOutcome, JudgePlan, WorkflowOutcome, WorkflowPlan } from "../explore/types.ts";
+import { workflowPass } from "../explore/workflow-pass.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import type { OverviewGroupOutcome } from "./overview-pass.ts";
 import {
@@ -37,9 +42,7 @@ const EMPTY_RUN: RunSummary = {
   noteCheck: null,
   overviews: null,
   overviewCheck: null,
-  workflows: null,
-  decoupling: null,
-  judgement: null,
+  exploringPasses: [],
   skipped: [],
   tooLarge: [],
   countsBefore: NO_FILES,
@@ -55,9 +58,7 @@ const EMPTY_DRY_RUN: DryRunSummary = {
   noteCheck: null,
   overviewGroups: null,
   overviewCheck: null,
-  workflows: null,
-  decoupling: null,
-  judgement: null,
+  exploringPlans: [],
   skipped: [],
   tooLarge: [],
 };
@@ -177,33 +178,35 @@ describe("runReport's section of a check", () => {
 describe("runReport of an exploring run", () => {
   const failedScout: ScoutRun = { scoutId: "scout-9", failure: "scout scout-9 broke", costDollars: 1.5, report: null, mayStillRun: false };
   const EXPLORATION_REPORT = "# Exploration\n\n## Rejected\n- f-2: a title\n";
+  const workflowOutcome: WorkflowOutcome = {
+    listFailure: "the list was\nunusable",
+    explored: ["send a chat"],
+    alreadyExplored: ["open a file"],
+    unexplored: [{ name: "merge a task", reason: "its scout\ntimed out" }],
+    findingCount: 3,
+    scoutRuns: [failedScout],
+  };
+  const decouplingOutcome: DecouplingOutcome = {
+    examined: ["src/lib"],
+    alreadyExamined: ["src/app"],
+    unexamined: [{ name: "src/base", reason: "no JSON block" }],
+    findingCount: 4,
+    scoutRuns: [],
+  };
+  const judgeOutcome: JudgeOutcome = {
+    confirmed: ["f-1"],
+    rejected: ["f-2"],
+    duplicates: ["f-3"],
+    unjudged: [{ name: "f-4", reason: "judged twice" }],
+    scoutRuns: [],
+  };
   const exploringRun: RunSummary = {
     ...EMPTY_RUN,
-    workflows: {
-      listFailure: "the list was\nunusable",
-      explored: ["send a chat"],
-      alreadyExplored: ["open a file"],
-      unexplored: [{ name: "merge a task", reason: "its scout\ntimed out" }],
-      findingCount: 3,
-      scoutRuns: [failedScout],
-      wallTimeSeconds: 61,
-    },
-    decoupling: {
-      examined: ["src/lib"],
-      alreadyExamined: ["src/app"],
-      unexamined: [{ name: "src/base", reason: "no JSON block" }],
-      findingCount: 4,
-      scoutRuns: [],
-      wallTimeSeconds: 62,
-    },
-    judgement: {
-      confirmed: ["f-1"],
-      rejected: ["f-2"],
-      duplicates: ["f-3"],
-      unjudged: [{ name: "f-4", reason: "judged twice" }],
-      scoutRuns: [],
-      wallTimeSeconds: 63,
-    },
+    exploringPasses: [
+      { pass: workflowPass, outcome: workflowOutcome, wallTimeSeconds: 61 },
+      { pass: decouplingPass, outcome: decouplingOutcome, wallTimeSeconds: 62 },
+      { pass: judgePass, outcome: judgeOutcome, wallTimeSeconds: 63 },
+    ],
     keptWorkDirectory: "/tmp/work",
     explorationReport: EXPLORATION_REPORT,
   };
@@ -226,6 +229,48 @@ describe("runReport of an exploring run", () => {
     ["the wall time of a pass", ["62.0 s"]],
   ])("names %s", (_name, texts) => {
     expect(lines.filter((line) => texts.every((text) => line.includes(text)))).not.toBeEmpty();
+  });
+
+  test("words every pass in run order", () => {
+    expect(report).toStartWith(
+      [
+        "Workflow pass:",
+        "Listing the workflows failed, so others can be unexplored: the list was unusable",
+        "  scout failure: scout scout-9 broke",
+        "Explored:",
+        "  - send a chat",
+        "Explored before, in any scope:",
+        "  - open a file",
+        "Left unexplored:",
+        "  - merge a task: its scout timed out",
+        "Findings added in this run: 3",
+        "Scouts started or collected from an earlier run: 1",
+        "Wall time of the workflow pass: 61.0 s",
+        "Scout cost: $1.50",
+        "Decoupling pass:",
+        "Examined:",
+        "  - src/lib",
+        "Skipped as already examined:",
+        "  - src/app",
+        "Left unexamined:",
+        "  - src/base: no JSON block",
+        "Findings added in this run: 4",
+        "Scouts started or collected from an earlier run: 0",
+        "Wall time of the decoupling pass: 62.0 s",
+        "Judge pass:",
+        "Confirmed:",
+        "  - f-1",
+        "Rejected:",
+        "  - f-2",
+        "Duplicates:",
+        "  - f-3",
+        "Left unjudged in the scope:",
+        "  - f-4: judged twice",
+        "Scouts started or collected from an earlier run: 0",
+        "Wall time of the judge pass: 63.0 s",
+        "Files before: ",
+      ].join("\n"),
+    );
   });
 
   test("ends with the exploration's report, unchanged", () => {
@@ -269,22 +314,49 @@ test("runReport of a run without an exploration prints only what it printed befo
 });
 
 describe("dryRunListing of an exploring run", () => {
+  const workflowPlan: WorkflowPlan = { workflows: ["send a chat"], alreadyExplored: ["open a file"] };
+  const decouplingPlan: DecouplingPlan = { groups: [["src/lib", "src/app"], ["."]], alreadyExamined: ["docs"] };
+  const judgePlan: JudgePlan = { groups: [["f-1", "f-2"]] };
   const planned = dryRunListing({
     ...EMPTY_DRY_RUN,
-    workflows: { workflows: ["send a chat"], alreadyExplored: ["open a file"] },
-    decoupling: { groups: [["src/lib", "src/app"], ["."]], alreadyExamined: ["docs"] },
-    judgement: { groups: [["f-1", "f-2"]] },
+    exploringPlans: [
+      { pass: workflowPass, plan: workflowPlan },
+      { pass: decouplingPass, plan: decouplingPlan },
+      { pass: judgePass, plan: judgePlan },
+    ],
   });
 
   test.each(["- send a chat", "- open a file", "1. src/lib, src/app", "2. .", "- docs", "1. f-1, f-2"])("holds %s", (text) => {
     expect(planned).toContain(text);
   });
 
-  test("tells a workflow list still to be made from an empty one", () => {
-    const unlisted = dryRunListing({ ...EMPTY_DRY_RUN, workflows: { workflows: null, alreadyExplored: [] } });
-    const allExplored = dryRunListing({ ...EMPTY_DRY_RUN, workflows: { workflows: [], alreadyExplored: [] } });
+  test("words every plan in run order", () => {
+    expect(planned).toBe(
+      [
+        "Dry run: nothing started, nothing written.",
+        "Workflow pass (planned from the exploration as it is now):",
+        "Workflows to explore:",
+        "  - send a chat",
+        "Explored before, in any scope:",
+        "  - open a file",
+        "Decoupling pass (planned from the map and the exploration as they are now):",
+        "Groups:",
+        "  1. src/lib, src/app",
+        "  2. .",
+        "Already examined:",
+        "  - docs",
+        "Judge pass (planned from the findings recorded so far):",
+        "Groups:",
+        "  1. f-1, f-2",
+        "",
+      ].join("\n"),
+    );
+  });
 
-    expect(unlisted).not.toBe(allExplored);
+  test("tells a workflow list still to be made from an empty one", () => {
+    const listingOf = (plan: WorkflowPlan): string => dryRunListing({ ...EMPTY_DRY_RUN, exploringPlans: [{ pass: workflowPass, plan }] });
+
+    expect(listingOf({ workflows: null, alreadyExplored: [] })).not.toBe(listingOf({ workflows: [], alreadyExplored: [] }));
   });
 });
 

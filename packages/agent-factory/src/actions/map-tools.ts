@@ -27,7 +27,7 @@ import {
   readMapViews,
   readRepositoryIndex,
   renderMapViews,
-  renderPage,
+  renderOverview,
   renderRepositoryIndex,
   headCommit,
   repoStoreName,
@@ -208,7 +208,7 @@ async function writeDirectoryOverview(params: OverviewParams, context: MapToolCo
   }
   if (!written.ok) {
     await recordWrite("refused");
-    return toolError(`map_write: the overview of ${directoryName(directory)} changed since version ${params.base ?? "(none)"}; nothing was written. The newer overview:\n\n${renderPage({ directory, overview: written.current })}`);
+    return toolError(`map_write: the overview of ${directoryName(directory)} changed since version ${params.base ?? "(none)"}; nothing was written. The newer overview:\n\n${renderOverview(directory, written.current)}`);
   }
   const isReplace = parts !== undefined;
   await recordWrite(isReplace ? "replace" : "confirm");

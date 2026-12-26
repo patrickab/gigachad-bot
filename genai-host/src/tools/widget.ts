@@ -1,16 +1,24 @@
 // The `show_widget` tool of gigachad's MCP tool server: an HTML page the agent shows the user in the thread's file panel.
-// - Consumes `deps.widgets`: every version is a UI-only part of the thread (tool `show_widget`), the newest one is shown
+// - Every version is a UI-only part of the thread (tool `show_widget`), the newest one is shown; the backend finds it by
+//   that tool name (`lib.thread_ui_parts` `WIDGET_TOOL`)
 // - An edit replaces exact text of the newest version, so the agent never sends an unchanged page again
 // - The page is untrusted: the frontend frames it and the backend serves it without access to the app (`HtmlFrame.tsx`,
 //   `routes/threads.py` `get_widget_page`)
 // - The model gets one line back, never the page
 import { isRecord } from "../json.ts";
+import type { SessionId } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
-import type { ToolFactory, Widget } from "./deps.ts";
+import { BackendError, threadPath } from "./backend.ts";
+import type { ToolFactory } from "./deps.ts";
 
+const TOOL_NAME = "show_widget";
+const HTTP_NOT_FOUND = 404;
 /** A page beyond it is refused: every open view of the thread loads its widgets. */
 const MAX_HTML_BYTES = 512 * 1024;
 const MAX_TITLE_LENGTH = 80;
+
+/** One version of a page; `widget` is its id in the thread. */
+export type Widget = { widget: string; title: string; html: string };
 
 type Edit = { old: string; new: string };
 
@@ -42,7 +50,17 @@ function readTitle(value: unknown): string | undefined {
   return value.trim().slice(0, MAX_TITLE_LENGTH);
 }
 
-export const widgetTools: ToolFactory = (deps) => {
+export const widgetTools: ToolFactory = ({ publishUiPart, requestBackend }) => {
+  /** The newest version, undefined when the thread has no such widget. */
+  async function shownWidget(session: SessionId, id: string): Promise<Widget | undefined> {
+    try {
+      return await requestBackend<Widget>("GET", threadPath(session, `widgets/${encodeURIComponent(id)}`));
+    } catch (error) {
+      if (error instanceof BackendError && error.status === HTTP_NOT_FOUND) return undefined;
+      throw error;
+    }
+  }
+
   async function newWidget(html: unknown, title: string | undefined): Promise<Widget> {
     if (typeof html !== "string" || !html.trim() || !title) {
       throw new WidgetRefused("A new widget needs `title` and `html`. To change one, pass its `widget` id and `edits` or `html`.");
@@ -51,12 +69,12 @@ export const widgetTools: ToolFactory = (deps) => {
   }
 
   async function changedWidget(
-    session: Parameters<typeof deps.widgets.read>[0],
+    session: SessionId,
     id: string,
     input: { html?: unknown; edits?: unknown },
     title: string | undefined,
   ): Promise<Widget> {
-    const current = await deps.widgets.read(session, id);
+    const current = await shownWidget(session, id);
     if (!current) throw new WidgetRefused(`This thread has no widget ${id}.`);
     if ((input.html === undefined) === (input.edits === undefined)) throw new WidgetRefused("Pass either `edits` or the whole new `html`.");
     if (input.html !== undefined && (typeof input.html !== "string" || !input.html.trim())) throw new WidgetRefused("`html` must be a non-empty text.");
@@ -65,7 +83,7 @@ export const widgetTools: ToolFactory = (deps) => {
   }
 
   const tool: Tool = {
-    name: "show_widget",
+    name: TOOL_NAME,
     description:
       "Show the user a small HTML page beside the chat: a chart, comparison, diagram, mock-up or calculator that text explains " +
       "worse. Show exactly what the user asked about, with realistic data including edge cases, never a placeholder. " +
@@ -94,7 +112,8 @@ export const widgetTools: ToolFactory = (deps) => {
           : await newWidget(input.html, title);
         const bytes = Buffer.byteLength(widget.html, "utf8");
         if (bytes > MAX_HTML_BYTES) throw new WidgetRefused(`The page has ${bytes} bytes, at most ${MAX_HTML_BYTES} are shown.`);
-        await deps.widgets.save(session, widget);
+        const part = { session, role: "", tool: TOOL_NAME, at: new Date().toISOString(), content: widget };
+        await publishUiPart(part, { isThreadRequired: true });
         return { text: `Shown to the user as "${widget.title}" (widget ${widget.widget}).` };
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);

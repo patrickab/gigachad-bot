@@ -12,7 +12,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { EngineError, type Engine, type EngineEvent, type ErrorCode, type HarnessId, type SessionId } from "harness-bridge";
 import * as piEngine from "harness-bridge/pi";
-import type { ToolServer } from "harness-bridge/tools";
+import type { RunningToolServer } from "harness-bridge/tools";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./index.ts";
 
 /** An event stream the test feeds; `isEnded` turns true once the bridge ends the iteration. */
@@ -404,7 +404,7 @@ const THREAD_READS = [
   "getSession", "transcript", "checkpoints", "contextUsage", "contextBreakdown", "pendingDialogs", "pendingMessages",
   "sessionUsage",
 ];
-const THREADLESS_READS = ["harnesses", "usage", "list", "search", "awaitTurn"];
+const THREADLESS_READS = ["harnesses", "list", "search", "awaitTurn"];
 const THREAD_CHANGES = [
   "send", "interrupt", "archive", "pin", "rename", "rewind", "setModel", "runCommand", "removeTurn", "fork", "deleteSession",
   "injectContext", "btw", "handoff", "takeBackPending", "steerPending",
@@ -433,10 +433,10 @@ function startOwnThreadsBridge(ownThreadsFile: string | undefined) {
     ...answering("pendingDialogs", (thread) => [{ requestId: `dialog-${thread}` }]),
   });
   const bridge = createEngineBridge({ connect: async () => engine, ownThreadsFile });
-  const toolServer = { revoke: async () => undefined, notice: () => undefined } as unknown as ToolServer;
+  const toolServer = { revoke: async () => undefined, notice: () => undefined, latestGrant: () => undefined } as unknown as RunningToolServer;
   const threadConfig = async (thread: string) => void reached.push(`refresh ${thread}`);
   const records = { threadConfig, createThreadConfig: async () => true, hasPlugins: async () => false };
-  bridge.serveTools(toolServer, { tokenStatePath: join(temporaryFolder(), "none.json"), records });
+  bridge.serveTools(toolServer, { records });
   const address = serve(bridge);
   const call = (method: string, ...args: unknown[]) =>
     fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) });

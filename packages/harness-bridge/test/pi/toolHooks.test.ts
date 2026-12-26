@@ -31,8 +31,7 @@ import type {
 import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
-import { LIFECYCLE_METHODS } from "../../src/pi/service/lifecycle";
-import { TOOL_HOOK_METHODS, type NextCall, type NextCallInput } from "../../src/pi/service/toolHooks";
+import { LIFECYCLE_METHODS, TOOL_HOOK_METHODS, type NextAskInput } from "../../src/pi/wire/operations";
 import {
   codemodeToolCall,
   FAKE_PI_MODEL,
@@ -198,9 +197,9 @@ function allowedFileOnly(call: ToolCallRequest): ToolDecision {
 /** The session's oldest call waiting for a decision, read from the service without deciding it. */
 async function waitingCall(directories: Directories, session: SessionId): Promise<ToolCallRequest> {
   const connection = await connectToService(directories);
-  const query: NextCallInput = { id: session, deciding: [] };
+  const query: NextAskInput = { id: session, deciding: [] };
   while (true) {
-    const waiting = await connection.call<NextCall>(TOOL_HOOK_METHODS.nextCall, query);
+    const waiting = await connection.call(TOOL_HOOK_METHODS.nextCall, query);
     if (waiting !== null) return waiting.call;
   }
 }

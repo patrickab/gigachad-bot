@@ -16,7 +16,7 @@
   record means nothing is adopted that round. A thread created before the record existed, or through a genai-host no
   backend drove, has no line and is adopted like a terminal session
 - The grace keeps adoption off a session a running create, fork or side question has yet to register (and record)
-- Provides `start(pool)`/`stop()` for the backend lifespan: `sweep(pool)` now and every `SWEEP_SECONDS`
+- Provides the background job `sweep_forever(pool)`: `sweep(pool)` now and every `SWEEP_SECONDS`
 - All threads belong to the owner: the user whose `users.tailscale_login` is the configured owner login
   (`config.session_owner_login`), however many users exist. With no login configured or no row for it yet
   (`users` fills on a login's first request), the sweep adopts nothing and warns once per reason, again only after
@@ -35,7 +35,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from config import pi_agent_dir, session_owner_login
-from lib import engine
+from lib import background, engine
 from lib.factory_changes import factory_home
 from lib.thread_imports import terminal_sessions
 from lib.thread_owners import ThreadOwners, created_thread_ids
@@ -145,6 +145,8 @@ async def sweep(pool: ConnectionPool) -> int:
         if datetime.fromisoformat(session.created_at) < created_before
     ]
     adopted = [thread_id for thread_id in adoptable if await asyncio.to_thread(owners.adopt, thread_id)]
+    if adopted:
+        log.info("Adopted %d sessions", len(adopted))
     return len(adopted)
 
 
@@ -164,29 +166,5 @@ async def _known_sessions(session_ids: set[str]) -> list[engine.ThreadSummary]:
     )
 
 
-async def _sweep_forever(pool: ConnectionPool) -> None:
-    while True:
-        try:
-            if count := await sweep(pool):
-                log.info("Adopted %d sessions", count)
-        except Exception:
-            log.exception("Session sweep failed")
-        await asyncio.sleep(SWEEP_SECONDS)
-
-
-_sweeper: asyncio.Task[None] | None = None
-
-
-def start(pool: ConnectionPool) -> None:
-    """Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime."""
-    global _sweeper
-    _sweeper = asyncio.create_task(_sweep_forever(pool), name="factory-session-sweep")
-
-
-async def stop() -> None:
-    global _sweeper
-    if _sweeper:
-        _sweeper.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await _sweeper
-        _sweeper = None
+async def sweep_forever(pool: ConnectionPool) -> None:
+    await background.repeat(lambda: sweep(pool), SWEEP_SECONDS, "Session sweep failed")

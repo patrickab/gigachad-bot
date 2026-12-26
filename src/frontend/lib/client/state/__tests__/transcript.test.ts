@@ -370,7 +370,7 @@ describe("identity of the items", () => {
   const prompt = (text: string): TranscriptItem => ({ ...base, id: "u1", type: "user", content: [{ type: "text", text }] })
   const answer = (text: string): TranscriptItem => ({ ...base, turn: "turn-2", id: "a2", type: "assistant", text })
   const exit: UiPart = {
-    callId: "exit", tool: "terminal", toolCallId: null, at: base.at, content: { type: "processExit", process: "build", exit: "0", output: "ok" },
+    callId: "exit", tool: "terminal", at: base.at, content: { type: "processExit", process: "build", exit: "0", output: "ok" },
   }
 
   /** Two settled items, the second paired with its process's exit, and a streaming answer. */
@@ -431,7 +431,7 @@ describe("ended background processes", () => {
   })
 
   const exitPart = (process: string, output: string, at: number): UiPart =>
-    ({ callId: `terminal-${output}`, tool: "terminal", toolCallId: null, at: second(at), content: { type: "processExit", process, exit: "0", output } })
+    ({ callId: `terminal-${output}`, tool: "terminal", at: second(at), content: { type: "processExit", process, exit: "0", output } })
 
   /** A transcript built by delivering each step in order: items as `item.added` events, parts as a `ui-parts` read. */
   type Step = { items: TranscriptItem[] } | { parts: UiPart[] }
@@ -483,7 +483,7 @@ describe("ended background processes", () => {
       case: "other terminal parts without a tool call stay dropped",
       steps: [
         { items: [{ ...base, id: "a", type: "assistant", text: "ok" }] },
-        { parts: [{ callId: "old", tool: "terminal", toolCallId: null, at: second(1), content: "agent-build exited 2" }] },
+        { parts: [{ callId: "old", tool: "terminal", at: second(1), content: "agent-build exited 2" }] },
       ],
       expected: [["a"]],
     },

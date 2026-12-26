@@ -15,19 +15,13 @@
 // a definition with a tool limit through `replaceSetup`.
 import { isDeepStrictEqual } from "node:util";
 
-import type { AgentDefinition, Json, SessionId } from "harness-bridge";
+import type { AgentDefinition, Json } from "harness-bridge";
 
 import { validatePiDefinition } from "../definition";
+import { OPERATIONS, SET_AGENT_METHODS, type SetAgentInput } from "../wire/operations";
 import { closeProcessUnlessRunning } from "./lifecycle";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
-
-/** The service method of the `Engine` operation of the same name; input `{ id, agent }`. */
-export const SET_AGENT_METHODS = {
-  setAgent: "sessions.setAgent",
-} as const;
-
-export type SetAgentInput = { id: SessionId; agent: AgentDefinition };
 
 function withoutCopiedFiles(agent: AgentDefinition): AgentDefinition {
   const { agentDirFiles: _, ...extras } = (agent.extras ?? {}) as { [field: string]: Json };
@@ -49,10 +43,9 @@ export async function replaceSetup(sessions: Sessions, { id, agent }: SetAgentIn
 }
 
 const setAgent: OperationGroup = {
-  capabilities: [],
-  methods: [SET_AGENT_METHODS.setAgent],
+  ...OPERATIONS.setAgent,
   register: ({ service, sessions }) => {
-    service.registerMethod(SET_AGENT_METHODS.setAgent, (input: SetAgentInput) => replaceSetup(sessions, input));
+    service.registerMethod(SET_AGENT_METHODS.setAgent, (input) => replaceSetup(sessions, input));
   },
 };
 

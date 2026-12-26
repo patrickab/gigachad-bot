@@ -57,7 +57,7 @@ export function canUseUserScope(env: NodeJS.ProcessEnv = process.env, systemdRun
 /**
  * `command` in a systemd user scope of its own, so that a restart of genai-host's service leaves it running. The command
  * as it is where none can be had (`canUseUserScope`), as `systemd-run` would fail there instead of running it; genai-host
- * then ends what it started at its own shutdown (server.ts).
+ * then ends what it started at its own shutdown (host.ts).
  */
 export function inUserScope(command: string[], env: NodeJS.ProcessEnv = process.env, systemdRun = Bun.which("systemd-run")): string[] {
   if (!canUseUserScope(env, systemdRun)) return command;

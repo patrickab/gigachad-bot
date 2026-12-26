@@ -1,7 +1,8 @@
 /**
  * Renders the repository index and the map views as compact markdown for agents and people; pure, no I/O, never parsed.
  *
- * - Consumes the shapes of ts/views/types.ts; provides `renderRepositoryIndex` and `renderMapViews`
+ * - Consumes the shapes of ts/views/types.ts; provides `renderRepositoryIndex`, `renderMapViews` and `renderOverview`,
+ *   the answer to a writer whose base version is outdated
  * - The index renders through memory-store's `renderTree` (contract memory-store-tree-sync-log), like the module map:
  *   this file decides only the order, the root title, the `/` of a folder label and each line's descriptor; every
  *   tree node gets one leading segment more, so the root line sits one level above the top-level entries
@@ -177,6 +178,12 @@ function overviewLines(overview: Overview | null): string[] {
     ...listSection("Boundaries", parts.boundaries),
     ...listSection("Where to change", parts.whereToChange.map(changeRowLine)),
   ];
+}
+
+/** A directory's whole overview under its name and summary line. */
+export function renderOverview(directory: DirectoryPath, overview: Overview): string {
+  const title = `# ${labelled(directoryName(directory), overview.parts.summary ?? "")}`;
+  return `${[title, ...overviewLines(overview)].join("\n")}\n`;
 }
 
 function directoryFullLines(full: DirectoryFull): string[] {

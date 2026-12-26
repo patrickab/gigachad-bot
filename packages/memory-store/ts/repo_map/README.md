@@ -1,6 +1,6 @@
 # repo-map
 
-The module map of a repository (every file with its summary and state), file notes with versions and a state by content and imports, and directory pages (structured overview with versions and staleness, own files with their notes or header comments, child directories), views of the map by list and detail level, and the map rendered as linked markdown files, on the memory-store library.
+The module map of a repository (every file with its summary and state), file notes with versions and a state by content and imports, and directory overviews (structured, with versions and staleness), views of the map by list and detail level, and the map rendered as linked markdown files, on the memory-store library.
 
 ## Install
 
@@ -30,7 +30,7 @@ A repository's store lives under the memory-store root and nowhere else: `<MEMOR
 - `INSTRUCTIONS.md`: the owner's writer instructions (see File notes, Writer instructions); repo-map only reads it
 - Legacy `overviews.jsonl` (one log of every directory's overview, written by the pinned factory): read-only history
   - A directory's history is its versions in `overviews.jsonl`, then those of its own log
-  - Never appended to, rewritten or converted; a `base` naming a legacy version is valid while it is the one the page shows, and the new version goes to the directory's own log
+  - Never appended to, rewritten or converted; a `base` naming a legacy version is valid while it is the one the writer's tree shows, and the new version goes to the directory's own log
   - Legacy ids (`overview-<n>`) never equal new ones (`directory-overview-<n>`)
 - memory-store keeps a lock file `<log without .jsonl>.lock` (and short-lived temporary files) beside a log while it appends; they are no part of the store's content
 - Under the store's directory repo-map owns exactly `.repo-map-checkout.json`, `.repo-map-cache/`, `overviews.jsonl`, `overviews/`, `notes/`, `checks.jsonl` and `exploration-scouts.jsonl` and reads `INSTRUCTIONS.md`; other entries (the factory's plan stores, the explorations under `explorations/`, which the exploration plugin owns, memory-store's `.memory_store` marker) are not repo-map's
@@ -90,37 +90,11 @@ Derived at every read from the working tree and the store; a read writes nothing
     - Only this line is derived so; overview staleness compares the whole comment
   - By extension: `//` and `/* */` (ts, js, go, rs, java, c, css, ...), `#` (py, sh, yaml, toml, nix, ... and files without extension), `"""` or `'''` docstrings (py), `<!-- -->` (md, html, xml), `--` (sql, lua); any other extension has no line
   - Mark an entry point with `★` in its summary or header
-- Line of a file: `- <name> — <marker> <summary>`, the state of its note (see File notes)
+- Line of a file in the index with files (see Views of the map): `- <name> — <marker> <summary>`, the state of its note (see File notes)
   - `!` stale, `~` check, no marker current; a stale or check note keeps its summary beside the marker
   - An unexplored file (no note, no header comment) is `- <name> — ?`
-  - A folder line is its name only
 - Store options: `store` and `root` as for every read (default: the repository's store under memory-store's root)
   - In a test run (`NODE_ENV=test`) memory-store refuses its real root: pass `root` or set `MEMORY_STORE_ROOT`
-
-```ts
-import { readModuleMap } from "memory-store/repo-map";
-
-const text = await readModuleMap(dir);                                  // rendered markdown
-const narrow = await readModuleMap(dir, { directories: ["ts/pages"] });  // only that part
-const inTest = await readModuleMap(dir, { root: tmpRoot });              // another store root
-```
-
-- `directories` narrows the map to the listed directories, in the same format; without it the output is the whole map
-  - A listed directory shows its own files and child folders; a child folder shows its line only, not its content
-  - Each ancestor of a listed directory shows its folder line only
-  - `""` names the root: its files and top-level folders
-  - A listed directory that is not a folder of the tree throws `RepoMapError` `no_such_directory`
-  - A narrow map reads only the files it shows and what their state needs
-
-Rendered text:
-
-```
-- README.md — ?
-- ts/
-  - cli.ts — ★ The command repo-map: `guidance`, else the viewer.
-  - git.ts — ! The git helpers of repo-map: the only place that starts a git process.
-  - index.ts — ~ repo-map: the directory pages and the module map of a repository.
-```
 
 ## File notes
 
@@ -197,9 +171,9 @@ One state per file of a read, from the note version chosen for its content (see 
 A note follows a file that was moved (or copied) with byte-identical content.
 
 - Carried: a file without a note of its own, with content, whose content hash equals the latest baseline content of exactly one note stored under a path that is no file of the read's tree
-- What a reader sees, in every read (`readNote`, `noteStates`, `readRepository`, the module map, a directory page):
+- What a reader sees, in every read (`readNote`, `noteStates`, `readRepository`, `readRepositoryIndex`):
   - `note`: that note (its text in force, id, author and time); `summary`: its summary
-  - State `current`, imports not compared; the module map shows the summary without marker
+  - State `current`, imports not compared; the index shows the summary without marker
   - `carriedFrom`: the earlier path the note is stored under; `renderNote` shows it
 - Not carried, the file reads as a file without note:
   - Its content differs from the note's baseline: a move that also edits the file (changed relative imports included), or an edit after the move before a confirm
@@ -415,7 +389,7 @@ const { files, directories } = await readRepository(dir);   // { commit } reads 
 
 - `files`: exactly the files the module map shows, sorted by path, each with `status`, `summary`, `note` (the version chosen for its content), `imports` and `importedBy`
   - `b` is in `a.imports` exactly when `a` is in `b.importedBy`
-- `directories`: the root and every directory holding a shown file, sorted, each with its overview and stale reasons (the page's rule)
+- `directories`: the root and every directory holding a shown file, sorted, each with its overview and stale reasons (see Directory overviews)
 - Reads only; identical inputs give identical output
 - Fails whole, nothing partial: `store_malformed`, a shown file that cannot be read, or not a git checkout
 - Entry candidates: files that nothing imports (`importedBy` empty); no separate operation
@@ -446,8 +420,7 @@ const header = read.headers.get("ts/git.ts");                        // null wit
 | `readRepository`, `readRepositoryIndex` with files, `readMapViews` of directories at `full`, `renderMap`, the viewer's graph, pages and search index | every file's | every directory's | every file |
 | `readDirectories`, `readRepositoryIndex` without files, `readMapViews` of directories at `summary` and `description` | none | every directory's | none |
 | `readNote`, `readMapViews` of files at `full` | the asked files' | none | every file (for `importedBy`) |
-| `noteStates`, `readMapViews` of files at `summary` and `description`, `readModuleMap` | the asked (shown) files' | none | the asked (shown) files |
-| `readPage` | the directory's own files' | the directory's and those of every directory below it | the directory's own files |
+| `noteStates`, `readMapViews` of files at `summary` and `description` | the asked files' | none | the asked files |
 | `readNoteVersions` | the one path's | none | none |
 | `affectedTests` | none | none | every file, tests included |
 
@@ -700,7 +673,7 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 - No loop, no timer, no event stream on the server: each request lists or reads at its moment, so an idle server reads nothing and a new or changed repository needs no restart
   - `/api/repositories` always reads fresh
   - `/api/graph`, `/api/summary`, `/api/page` and `/api/search-index` answer from the last snapshot of the repository, one kept per repository and shared by the four, while a check at the request shows it unchanged; else the server reads the whole map again and keeps that. The answer equals a fresh read's
-    - The check compares inode, size, mtime and ctime of the git index, `.repomapignore`, every tree file and every store file but the parse cache
+    - The check compares inode, size, mtime and ctime of the git index, `.repomapignore`, every tree file, every note log, the overview logs of the tree's directories and the legacy `overviews.jsonl`
     - Requests arriving during a read share it; a failed read is not kept
   - Trap: a write within the file system's timestamp granularity that keeps the size, during a read, goes unseen in all four answers; fetching again does not correct it, only the next change the check sees does
 - While a repository's graph is shown, the page fetches it again in a loop, one fetch at a time
@@ -843,16 +816,12 @@ mise run install             # builds and installs; running it again is the upda
 - [ ] A link in a note to another site opens in the system browser, exactly once, from the binary and from the AppImage
 - [ ] The AppImage itself starts and shows the explorer
 
-## Directory pages
+## Directory overviews
 
-This section owns the current rules for directory pages and overviews, among them versions, writes and staleness. The shapes came from the contract `repo-map-pages` of a landed plan, which is no longer maintained: do not follow its rules.
+This section owns the current rules for directory overviews, among them versions, writes and staleness. The shapes came from the contract `repo-map-pages` of a landed plan, which is no longer maintained: do not follow its rules.
 
-- Page of a directory at a commit (default HEAD), read from that commit's tree, never the working tree:
-  - Overview: the version chosen for the commit's tree (see Overview versions) with its version id, author (role, id), time and stale reasons; `null` when none was written
-  - Files: its own files, each with the whole comment at its top (lines without comment markers, relative indentation kept), `null` without one
-    - A file with a note (own or carried) also carries `note` (the version chosen for its content at the page's commit) and `noteStatus` (its state at the page's commit); both are absent without a note
-  - Children: its direct child directories, each with the first line of its overview, `null` without one
-- Directories with a page: the root (`""`) and every folder of the module tree at that commit (same rule as the module map, with the `.repomapignore` of that commit); a test folder, an excluded or emptied folder, a file or a path with `./` or a trailing `/` throws `no_such_directory`
+- A read (`readRepository`, `readDirectories`) shows each directory the version chosen for its tree (see Overview versions) with its version id, author (role, id), time and stale reasons; `null` when none was written
+- Directories with an overview: the root (`""`) and every folder of the module tree (same rule as the module map, with the `.repomapignore` of that tree); a write to a test folder, an excluded or emptied folder, a file or a path with `./` or a trailing `/` throws `no_such_directory`
 - Who describes what:
   - A file: its header comment in the repository, and optionally a note in the store
   - A directory: its overview, stored in memory-store only
@@ -860,28 +829,29 @@ This section owns the current rules for directory pages and overviews, among the
   - `summary`: one line, at most 120 characters; the reader rule of file notes applies to it and to the description
   - `description`: at most 4,000 characters; optional, `""` when written without one or empty after trimming; no reader prints an empty paragraph or line for it
   - `boundaries`: one line each, `[]` when none
-  - `whereToChange`: rows `{ change, paths }`, each a kind of change and the files or directories inside the directory that own it, `[]` when none; accepted, validated, stored and read back as stored, and shown in `Overview.text`, full views and the directory's page
+  - `whereToChange`: rows `{ change, paths }`, each a kind of change and the files or directories inside the directory that own it, `[]` when none; accepted, validated, stored and read back as stored, and shown in `Overview.text`, full views and the rendered pages
   - An overview never lists the directory's files or subdirectories: they are computed beside it
 - Free-prose overview (written with `text`, or stored before structured overviews): `parts.summary` is `null`, the whole text is `parts.description`, no boundaries, no rows
 - `Overview.text`: the free prose as stored, or for a structured overview the markdown of its parts rendered at the read (summary, the description when not empty, boundaries, where-to-change rows), also for a version stored earlier; first line the summary
   - The store keeps, for a structured version, the rendering made at the write with the rows; staleness compares that stored text (see Staleness)
 - Overview versions: items of the directory's own add-only memory-store log, `overviews/<directory path>.jsonl` in the repository's store, after its versions in a legacy `overviews.jsonl` (see Where things are stored); a write adds one item, nothing is edited or removed, older versions keep their author and time
-  - The version a reader gets: the newest one that is current for the read's tree (no stale reason, see Staleness), else the newest of all; the same rule for a page, the reads of the whole map and the child overviews a parent's baseline digests
+  - The version a reader gets: the newest one that is current for the read's tree (no stale reason, see Staleness), else the newest of all; the same rule for the reads of the map and the child overviews a parent's baseline digests
   - Reason: all worktrees share one store, so the newest version may describe a directory that has not landed; it leaves the overview in every other checkout as it is
-  - A directory's choice depends on the texts chosen for its children, so a page also reads the header comments and overview logs of everything below it
-- An overview of a directory that no longer exists is never shown, neither as page nor as a child's line
+  - A directory's choice depends on the texts chosen for its children, so a write also reads the header comments and overview logs of everything below it
+- An overview of a directory that no longer exists is never shown
 - A read creates nothing in the store but the checkout record and the parse cache (see Where things are stored)
-- `renderPage` shows a page's title and overview, not its files and children
+- `renderOverview` shows one overview whole under its directory's name and summary line: the answer to a writer whose base is outdated
 
 ```ts
-import { repoStoreName, readPage, writeOverview, renderPage } from "memory-store/repo-map";
+import { repoStoreName, headCommit, readDirectories, writeOverview, renderOverview } from "memory-store/repo-map";
 
 const store = await repoStoreName(dir);
-const page = await readPage(dir, "ts", { store });    // at HEAD; { commit } reads another tree
-console.log(renderPage(page));                        // markdown, shows the overview's version
-const result = await writeOverview({ repositoryDir: dir, store, directory: "ts", base: page.overview?.version ?? null,
+const { directories } = await readDirectories(dir, { store, commit: await headCommit(dir) });
+const overview = directories.find((directory) => directory.path === "ts")?.overview;
+if (overview) console.log(renderOverview("ts", overview));  // markdown, shows the version
+const result = await writeOverview({ repositoryDir: dir, store, directory: "ts", base: overview?.version ?? null,
   author: { role: "coder", id: "c-1" }, text: "The sources." });  // without text: confirm the current one
-if (!result.ok) console.log(result.current.text);    // stale_base: someone wrote a newer version first
+if (!result.ok) console.log(renderOverview("ts", result.current));    // stale_base: someone wrote a newer version first
 ```
 
 ### Staleness
@@ -902,15 +872,15 @@ if (!result.ok) console.log(result.current.text);    // stale_base: someone wrot
 
 ### Writing an overview
 
-- `base`: the version the writer read (`page.overview.version`, shown by `renderPage`); `null` when no overview existed
+- `base`: the version the writer read (`overview.version`, shown by full views and `renderOverview`); `null` when no overview existed
 - Exactly one of `parts`, `text`, or neither:
   - `parts` (`summary`, optional `description`, `boundaries` and `whereToChange`): a structured overview; validated before anything is written; stored trimmed, a row's paths sorted and each once
   - `text`: free prose, trimmed
   - Neither: the text and parts of `base` are confirmed as a new version with the new author and time
 - A where-to-change path has the map's form: a file path, or a directory without `./` or trailing `/`, strictly below `directory` (for the root any file or non-root directory); checked against the tree at `commit`
 - `commit`: the tree the write is checked against, default HEAD
-- A refused write is a result, not a throw: `{ ok: false, reason: "stale_base", current }` when `base` is not the version the page shows at `commit` when the write is stored, with the version it shows and its stale reasons; nothing is written
-  - A newer version written for another tree refuses no write while the page still shows `base`
+- A refused write is a result, not a throw: `{ ok: false, reason: "stale_base", current }` when `base` is not the version the tree shows at `commit` when the write is stored, with the version it shows and its stale reasons; nothing is written
+  - A newer version written for another tree refuses no write while the writer's tree still shows `base`
   - Of two first writes (`base: null`) of one directory, one is stored and the other gets `stale_base`
 - Success answers `{ ok: true, overview }`: the new version with no stale reason
 - Text and description limit: 4,000 characters after trimming
@@ -922,7 +892,7 @@ if (!result.ok) console.log(result.current.text);    // stale_base: someone wrot
 - `invalid_author`: role or id empty after trimming, or more than one line
 - `invalid_text`: text empty after trimming or over 4,000 characters; the message names the limit
 - `invalid_overview`: both `text` and `parts`; a summary empty, multi-line or over 120; a description over 4,000; a boundary empty or multi-line; a row with empty or multi-line change, no paths, or a path that is no file or directory of the map inside `directory` at `commit`; the message names the field and the reason
-- `no_such_directory`: the directory has no page at the commit (readPage, writeOverview, readModuleMap with `directories`)
+- `no_such_directory`: the path is no directory of the map at the commit (writeOverview)
 - `no_overview`: a confirm (no `text`) or a `base` naming a version while the directory has no overview
 - `store_malformed`: a store log that does not read (see Where things are stored)
 

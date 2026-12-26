@@ -12,9 +12,11 @@ import { delimiter, join } from "node:path";
 import { readFindings, type FindingProposal } from "memory-store/exploration";
 import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import { FINDING_RULES, openRunExploration } from "../explore/findings.ts";
+import { headCommit } from "../git.ts";
 import { readNote } from "../notes/read.ts";
+import { readDirectories } from "../notes/snapshot.ts";
 import { writeNote } from "../notes/write.ts";
-import { readPage, writeOverview } from "../pages/page.ts";
+import { writeOverview } from "../pages/page.ts";
 import {
   finishedScoutReply,
   holdingVerdict,
@@ -370,7 +372,8 @@ async function writeTestNote(path: string, summary: string): Promise<void> {
 }
 
 async function writeTestOverview(directory: string, summary: string): Promise<void> {
-  const { overview } = await readPage(repositoryDir, directory, store);
+  const { directories } = await readDirectories(repositoryDir, { store: store.store, commit: await headCommit(repositoryDir) });
+  const overview = directories.find((candidate) => candidate.path === directory)?.overview;
   const base = overview?.version ?? null;
   const result = await writeOverview({ repositoryDir, store: store.store, directory, base, author: AUTHOR, parts: { summary } });
   expect(result.ok).toBe(true);

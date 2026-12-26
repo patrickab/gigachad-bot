@@ -14,7 +14,7 @@ import type { AgentLaunch, Tier } from "../answers.ts";
 import { snapshotCommit } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { FactoryError } from "../base/util.ts";
-import { readDirectories, readPage } from "memory-store/repo-map";
+import { readDirectories } from "memory-store/repo-map";
 import { acquireSlot, type SlotLease, type SlotOwner } from "../pool/pi-slots.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { createWave } from "../wave/wave-store.ts";
@@ -154,8 +154,8 @@ describe("scouts.start", () => {
     const { scout } = (await callAction("scouts.start", { concern: writingConcern(".", "src"), writes: ["./"], wait: true }, { cwd: repo, origin: "s" })) as { scout: ScoutView };
     const [dir] = await scoutDirs();
     const { commit } = (await readScout(dir)).declaration;
-    const page = await readPage(repo, "", { store: MAP_STORE, commit });
-    expect(page.overview).toMatchObject({ parts: { summary: "OVERVIEW .", description: "OVERVIEW ." }, author: { role: "scout", id: scout.id }, stale: [] });
+    const { directories } = await readDirectories(repo, { store: MAP_STORE, commit });
+    expect(directories.find((directory) => directory.path === "")?.overview).toMatchObject({ parts: { summary: "OVERVIEW .", description: "OVERVIEW ." }, author: { role: "scout", id: scout.id }, stale: [] });
     expect(scout.writes).toEqual([""]);
     expect(scout.written).toEqual([""]);
     // The released reading folder still holds what the scout saw.
@@ -212,8 +212,8 @@ describe("scouts.start", () => {
       changeSource(folder);
       await start({ concern: writingConcern("src"), writes: ["src"], wait: true }, folder);
       const commit = await snapshotCommit(runCommand, folder, "the task's own check");
-      const page = await readPage(folder, "src", { store: MAP_STORE, commit });
-      expect(page.overview).toMatchObject({ stale: [] });
+      const { directories } = await readDirectories(folder, { store: MAP_STORE, commit });
+      expect(directories.find((directory) => directory.path === "src")?.overview).toMatchObject({ stale: [] });
     } finally {
       await lease.release();
     }

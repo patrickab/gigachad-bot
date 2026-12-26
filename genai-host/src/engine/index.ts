@@ -46,7 +46,7 @@
  * `POST /engine/call` and `connection` alike, passes `ownThreads.ts`'s guard first: a change to a thread this genai-host did
  * not create is refused `conflict` before the refresh and the engine.
  *
- * Turn-start refresh: once `serveTools` also named the tool server's token state file and the backend's thread
+ * Turn-start refresh: once `serveTools` also named the backend's thread
  * records, every `send`, `injectContext`, `runCommand` and `commands` (each may start the thread's agent process; `commands` lists them
  * from a short-lived one) first awaits `threadSetup.ts`'s refresh, also when the tool server calls them through
  * `connection`: the thread's place is resolved again and applied through `Engine.setAgent` only when its config
@@ -63,13 +63,13 @@
  * out of its own slow-request log.
  *
  * Thread deletion (contract session-browser): each `deleteSession` that succeeded is told to the one listener
- * `onSessionDeleted` set, after the tokens were revoked: `server.ts` closes the thread's browser session (`close`) and
- * ends its terminals (`endSessionTerminals`) there.
+ * `onSessionDeleted` set, after the tokens were revoked: the tool host (`../tools/host.ts`) closes the thread's browser
+ * session and ends its terminals there.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { EngineError, listSkills, readSkill, type AgentDefinition, type Engine, type ErrorCode, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
-import type { ToolServer } from "harness-bridge/tools";
+import type { RunningToolServer, ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
 import { createFactoryGrants, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
@@ -87,7 +87,7 @@ const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "injectCo
  * Typed as `Engine` keys so the types gate fails when the pinned harness-bridge lacks one.
  */
 const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
-  "harnesses", "usage", "createSession", "getSession", "list", "search", "archive", "pin", "rename", "send", "interrupt",
+  "harnesses", "createSession", "getSession", "list", "search", "archive", "pin", "rename", "send", "interrupt",
   "awaitTurn", "sessionUsage", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
   "pendingDialogs", "answerDialog", "deleteSession", "pendingMessages", "takeBackPending", "steerPending", "removeTurn", "contextBreakdown", "moveSession",
   "injectContext", "btw", "handoff",
@@ -157,7 +157,7 @@ export type EngineBridge = {
    * Issue, bind and revoke threads' tool grants on `server` from now on; with `setup`, refresh role threads' place
    * from their backend `records` before a call that may start their agent process.
    */
-  serveTools(server: ToolServer, setup?: { tokenStatePath: string; records: ThreadRecords }): void;
+  serveTools(server: RunningToolServer, setup?: { records: ThreadRecords }): void;
   /** Learn each session `deleteSession` deleted, from now on; a later listener replaces the earlier one. */
   onSessionDeleted(listener: (session: SessionId) => void): void;
   close(): Promise<void>;
@@ -454,7 +454,6 @@ export function createEngineBridge({
       placeOptions.hasPlugins = (workspace) => setup.records.hasPlugins(workspace);
       threadSetup = createThreadSetup({
         toolServer: server,
-        tokenStatePath: setup.tokenStatePath,
         records: setup.records,
         versions: configVersions,
         places: placeOptions,

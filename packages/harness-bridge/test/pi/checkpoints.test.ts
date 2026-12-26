@@ -19,7 +19,8 @@ import type {
 
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { encodeCheckpointId, decodeTurnId } from "../../src/pi/ids";
-import { CHECKPOINT_METHODS, cutOfCheckpoint } from "../../src/pi/service/checkpoints";
+import { cutOfCheckpoint } from "../../src/pi/service/checkpoints";
+import { CHECKPOINT_METHODS } from "../../src/pi/wire/operations";
 import { activeBranch, parseSessionFile, type PiEntry } from "../../src/pi/sessionFile";
 import { TURN_MARKER_TYPE } from "../../src/pi/transcriptItems";
 import { busyUntilAborted, FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply } from "../support/fakePi";
@@ -117,7 +118,7 @@ async function runTurn(prompt: string): Promise<TurnId> {
 }
 
 function listCheckpoints(): Promise<Checkpoint[]> {
-  return service.call<Checkpoint[]>(CHECKPOINT_METHODS.checkpoints, { id: session });
+  return service.call(CHECKPOINT_METHODS.checkpoints, { id: session });
 }
 
 function checkpointIdOf(turn: TurnId): CheckpointId {

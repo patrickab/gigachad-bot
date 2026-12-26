@@ -1,6 +1,6 @@
 /**
- * Shapes shared by the exploration during a map check: recorded scout jobs, and options, plans and outcomes of the
- * workflow, decoupling and judge passes (no behaviour).
+ * Shapes shared by the exploration during a map check: recorded scout jobs, what an exploring pass is, and options, plans
+ * and outcomes of the workflow, decoupling and judge passes (no behaviour).
  *
  * - ExplorationJob and Workflow are stored as JSON in the map's store, so changing one changes what earlier records mean
  * - `exploration` is always the memory_store path of an exploration of the plugin memory-store/exploration
@@ -126,4 +126,24 @@ export interface ExplorePassOptions {
   /** Files and directories, each with everything below; empty = the whole repository. */
   scope: readonly string[];
   exploration: string;
+}
+
+/** Planning starts no scout and writes nothing. */
+export type ExplorePlanOptions = Omit<ExplorePassOptions, "factoryCommand" | "workDirectory">;
+
+/** What `--only` calls the exploring passes. */
+export type ExploringPassName = "workflows" | "decoupling" | "judge";
+
+/** One pass of ./index.ts. A caller that goes over the list hands each plan and outcome back to the pass it came from. */
+export interface ExploringPass<Plan = unknown, Outcome = unknown> {
+  name: ExploringPassName;
+  run(options: ExplorePassOptions): Promise<Outcome>;
+  /** What `run` would do now; works before the exploration is started. */
+  plan(options: ExplorePlanOptions): Promise<Plan>;
+  /** Whether nothing is left over for a later run. */
+  isComplete(outcome: Outcome): boolean;
+  /** Its section in the listing of a dry run. */
+  planLines(plan: Plan): string[];
+  /** Its section in the report of a run. */
+  outcomeLines(outcome: Outcome, wallTimeSeconds: number): string[];
 }

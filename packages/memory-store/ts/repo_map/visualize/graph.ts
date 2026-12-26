@@ -12,34 +12,27 @@
  * - A node's page is the view of ts/views at detail full (`readMapViews`, or one read snapshot for the server and the export); a node id that names no directory (resp. file) of the map throws `NodeNotFoundError`
  * - The search index has the ids and summaries of the graph's nodes; its text comes from the snapshot and leaves out
  *   path and summary, which the client ranks from `id` and `summary`
- * - createRepositoryReader (the server's) keeps one snapshot per repository and answers the graph, pages and the
- *   search index from it while a stat fingerprint, taken before the read, still matches: the git index and .repomapignore (the
- *   tree's file list), every tree file (lstat: inode, size, mtime, ctime) and every store file but the parse cache.
- *   Anything else a snapshot depended on would need adding to the fingerprint, or every answer goes stale
- *   - A graph's revision hashes that fingerprint; a request holding the current one gets no graph and none is built
- *   - Trap: a write within the file system's timestamp granularity that keeps the size, during a read, goes unseen
+ * - createRepositoryReader (the server's) answers the graph, pages and the search index from the kept snapshot of
+ *   ts/notes/kept-snapshot.ts, which decides when a repository is read again
+ *   - A graph's revision hashes the snapshot's fingerprint; a request holding the current one gets no graph and none is built
  * - A repository's summary is `summarizeGraph` of client-lib.ts over its graph, without file sizes; it shares the
  *   graph's revision
  * - Used by server.ts and export.ts; imports repo-map through ts/index.ts, except the projections of ts/views/views.ts
- *   (a directory's state, a directory's view, a file's views and interface rows), their one home, the module tree
- *   read, the missing-file check and the parse cache's directory name; the shapes live in types.ts
+ *   (a directory's state, a directory's view, a file's views and interface rows), their one home, the snapshot keeper
+ *   and the missing-file check; the shapes live in types.ts
  */
 import { createHash, randomUUID } from "node:crypto";
-import type { Dirent } from "node:fs";
-import { lstat, readdir, readFile, stat } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { CACHE_DIRECTORY } from "../analysis/cache.ts";
-import { listRepositories, readMapViews, readRepository, repoStoreName, resolveStore } from "../index.ts";
+import { lstat, readFile, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { listRepositories, readMapViews, readRepository, repoStoreName } from "../index.ts";
 import type { ContentHash, DirectoryView, FileView, KnownRepository, MapViewEntry, MapViewRequest, RepositorySnapshot, StoreOptions } from "../index.ts";
 import { isMissingFileError } from "../module-map/module-lines.ts";
-import { readTree } from "../module-map/tree.ts";
+import { createSnapshotKeeper } from "../notes/kept-snapshot.ts";
 import { directoryMapViewOf, directoryStateOf, fullFileMapViewOf, interfacesOfFile } from "../views/views.ts";
 import { type RepositorySummary, summarizeGraph } from "./client-lib.ts";
 import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode, NodePage, SearchIndex } from "./types.ts";
 
 const ROOT_DIRECTORY_ID = "/";
-const GIT_ENTRY = ".git";
-const IGNORE_FILE_NAME = ".repomapignore";
 
 function compareByCodeUnit(left: string, right: string): number {
   if (left < right) return -1;
@@ -259,25 +252,13 @@ export interface RepositoryReader {
   searchIndex(name: string): Promise<SearchIndex>;
 }
 
-/** A repository's snapshot with the stat fingerprint of everything it was read from, taken before the read. */
-interface KeptRead {
-  checkoutDir: string;
-  storeDirectory: string;
-  /** The module tree's files at the read; their list follows from the index and .repomapignore, both fingerprinted. */
-  treeFiles: string[];
-  fingerprint: string;
-  snapshot: RepositorySnapshot;
-}
-
 /**
- * A reader keeping the last snapshot of each repository it read, reused while the repository is unchanged.
+ * A reader answering from the kept snapshot of each repository.
  *
- * - Unchanged: every stat the fingerprint covers is equal, checked at each request (about 10 ms at 5,700 files)
- * - One kept read per listed name; a name found unavailable or unknown drops its read, so memory holds only the
- *   repositories being viewed. Concurrent requests share one pending read
+ * A name found unavailable or unknown drops its snapshot, so memory holds only the repositories being viewed.
  */
 export function createRepositoryReader(root?: string): RepositoryReader {
-  const keptReads = new Map<string, Promise<KeptRead>>();
+  const snapshots = createSnapshotKeeper(root);
   // Part of every revision: a restarted server may build another graph from the same files
   const readerId = randomUUID();
 
@@ -285,34 +266,14 @@ export function createRepositoryReader(root?: string): RepositoryReader {
     try {
       return await findListedRepository(name, root);
     } catch (error) {
-      keptReads.delete(name);
+      snapshots.forget(name);
       throw error;
     }
   }
 
-  function readAndKeep(repository: KnownRepository): Promise<KeptRead> {
-    const read = readKept(repository, root);
-    keptReads.set(repository.name, read);
-    read.catch(() => {
-      if (keptReads.get(repository.name) === read) keptReads.delete(repository.name);
-    });
-    return read;
-  }
-
-  async function currentRead(repository: KnownRepository): Promise<KeptRead> {
-    const kept = keptReads.get(repository.name);
-    if (kept === undefined) return readAndKeep(repository);
-    const keptRead = await kept.catch(() => null);
-    const isReusable = keptRead !== null && keptRead.checkoutDir === repository.checkoutDir && (await isUnchanged(keptRead));
-    if (isReusable) return keptRead;
-    // Another request replaced the read meanwhile: share that one instead of reading once more
-    if (keptReads.get(repository.name) !== kept) return currentRead(repository);
-    return readAndKeep(repository);
-  }
-
   async function revisionedRead(name: string, heldRevision: string | undefined) {
     const repository = await listedRepository(name);
-    const { snapshot, fingerprint } = await currentRead(repository);
+    const { snapshot, fingerprint } = await snapshots.read(repository);
     const revision = createHash("sha256").update(readerId + fingerprint).digest("hex");
     return { repository, snapshot, revision, isHeld: revision === heldRevision };
   }
@@ -329,12 +290,12 @@ export function createRepositoryReader(root?: string): RepositoryReader {
     },
     async page(name, nodeId) {
       const repository = await listedRepository(name);
-      const { snapshot } = await currentRead(repository);
+      const { snapshot } = await snapshots.read(repository);
       return snapshotPageOf(snapshot, repository.checkoutDir, nodeId);
     },
     async searchIndex(name) {
       const repository = await listedRepository(name);
-      const { snapshot } = await currentRead(repository);
+      const { snapshot } = await snapshots.read(repository);
       return searchIndexOf(snapshot, repository.name);
     },
   };
@@ -360,84 +321,4 @@ async function contentHashOfFile(filePath: string): Promise<ContentHash | null> 
     if (isMissingFileError(error)) return null;
     throw error;
   }
-}
-
-/** The snapshot of a listed repository with its fingerprint; each part is stat'ed before what it covers is read. */
-async function readKept(repository: KnownRepository, root: string | undefined): Promise<KeptRead> {
-  const { checkoutDir } = repository;
-  const options = { store: repository.name, root };
-  const treeListFingerprint = await treeListFingerprintOf(checkoutDir);
-  const [tree, store] = await Promise.all([readTree(checkoutDir), resolveStore(checkoutDir, options)]);
-  const treeFiles = tree.paths.filter((path) => !path.endsWith("/"));
-  const source = { checkoutDir, storeDirectory: store.directory, treeFiles };
-  const fingerprint = treeListFingerprint + (await contentFingerprintOf(source));
-  return { ...source, fingerprint, snapshot: await readRepository(checkoutDir, options) };
-}
-
-async function isUnchanged(kept: KeptRead): Promise<boolean> {
-  const treeListFingerprint = await treeListFingerprintOf(kept.checkoutDir);
-  return treeListFingerprint + (await contentFingerprintOf(kept)) === kept.fingerprint;
-}
-
-/** What the module tree's file list is read from: the git index and .repomapignore. */
-async function treeListFingerprintOf(checkoutDir: string): Promise<string> {
-  const gitDirectory = await gitDirectoryOf(checkoutDir);
-  return statLinesOf([join(gitDirectory, "index"), join(checkoutDir, IGNORE_FILE_NAME)]);
-}
-
-/** The git directory of a checkout: `.git/`, or the one a linked worktree's `.git` file points to. */
-async function gitDirectoryOf(checkoutDir: string): Promise<string> {
-  const gitEntry = join(checkoutDir, GIT_ENTRY);
-  let pointer: string;
-  try {
-    pointer = await readFile(gitEntry, "utf8");
-  } catch (error) {
-    // EISDIR: a primary checkout, `.git` is the directory; a missing one is reported by the index stat
-    if (isMissingFileError(error) || (error as NodeJS.ErrnoException).code === "EISDIR") return gitEntry;
-    throw error;
-  }
-  const gitDirectory = /^gitdir: (.+)$/m.exec(pointer)?.[1];
-  return gitDirectory === undefined ? gitEntry : resolve(checkoutDir, gitDirectory.trim());
-}
-
-/** The tree's files on disk and every file of the store but its parse cache (notes, overviews, legacy logs). */
-async function contentFingerprintOf(source: Pick<KeptRead, "checkoutDir" | "storeDirectory" | "treeFiles">): Promise<string> {
-  const treeFilePaths = source.treeFiles.map((path) => join(source.checkoutDir, path));
-  const storeFilePaths = await storeFilesOf(source.storeDirectory);
-  return statLinesOf([...treeFilePaths, ...storeFilePaths]);
-}
-
-/** Every file under the store directory outside its parse cache, sorted; none when the directory is missing. */
-async function storeFilesOf(storeDirectory: string): Promise<string[]> {
-  let entries: Dirent[];
-  try {
-    entries = await readdir(storeDirectory, { withFileTypes: true });
-  } catch (error) {
-    if (isMissingFileError(error)) return [];
-    throw error;
-  }
-  const keptEntries = entries.filter((entry) => entry.name !== CACHE_DIRECTORY);
-  const files = await Promise.all(
-    keptEntries.map((entry) => {
-      const path = join(storeDirectory, entry.name);
-      return entry.isDirectory() ? storeFilesOf(path) : [path];
-    }),
-  );
-  return files.flat().sort();
-}
-
-/** One line per path: its identity, size and times, or "missing". */
-async function statLinesOf(paths: readonly string[]): Promise<string> {
-  const lines = await Promise.all(
-    paths.map(async (path) => {
-      try {
-        const { ino, size, mtimeMs, ctimeMs } = await lstat(path);
-        return `${path} ${ino} ${size} ${mtimeMs} ${ctimeMs}\n`;
-      } catch (error) {
-        if (isMissingFileError(error)) return `${path} missing\n`;
-        throw error;
-      }
-    }),
-  );
-  return lines.join("");
 }

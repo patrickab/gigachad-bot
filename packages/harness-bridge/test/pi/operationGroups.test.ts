@@ -21,10 +21,11 @@ import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { PiEngine } from "../../src/pi/engine";
-import { SESSION_METHODS } from "../../src/pi/service/protocol";
-import type { ServiceLaunch } from "../../src/pi/service/server";
+import { SESSION_METHODS } from "../../src/pi/wire/operations";
+import type { ServiceLaunch } from "../../src/pi/wire/serviceLaunch";
 import { FAKE_PI_MODEL, fakePiNativeCommand } from "../support/fakePi";
 import { TEST_GROUP_CAPABILITY, TEST_GROUP_METHOD } from "./operationGroupModule";
+import { TEST_METHODS } from "./serviceCoreModule";
 
 const execFileAsync = promisify(execFile);
 const GROUP_MODULE = join(import.meta.dir, "operationGroupModule.ts");
@@ -65,7 +66,6 @@ const PI_BARE_CAPABILITIES: Capability[] = [
   "structuredOutput",
   "toolHooks",
   "toolLimit",
-  "usage",
 ];
 
 const root = await mkdtemp(join(tmpdir(), "pi-operation-groups-"));
@@ -158,7 +158,7 @@ test("a group added as an extra module answers its method and shows its capabili
   const engine = new PiEngine(connection);
   await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
 
-  expect(await connection.call<number>(TEST_GROUP_METHOD)).toBe(1);
+  expect(await connection.call(TEST_GROUP_METHOD, null)).toBe(1);
   expect(await piBareCapabilities(engine)).toContain(TEST_GROUP_CAPABILITY);
   expect(engine.capabilities.has(TEST_GROUP_CAPABILITY)).toBe(false);
 });
@@ -166,14 +166,14 @@ test("a group added as an extra module answers its method and shows its capabili
 test("a service lacking a group's method is used while busy and replaced once idle", async () => {
   const directories = await newDirectories();
   const older = await connect(launchWith(directories, [BUSY_MODULE]));
-  await older.call("test.setBusy", { busy: true });
+  await older.call(TEST_METHODS.setBusy, { busy: true });
   const newer = await connect(launchWith(directories, [BUSY_MODULE, GROUP_MODULE]));
 
-  const whileBusy = await rejection(newer.call(TEST_GROUP_METHOD));
+  const whileBusy = await rejection(newer.call(TEST_GROUP_METHOD, null));
   const builtWhileBusy = await newer.call(SESSION_METHODS.list, {});
   const serviceWhileBusy = newer.service.pid;
-  await newer.call("test.setBusy", { busy: false });
-  const onceIdle = await newer.call<number>(TEST_GROUP_METHOD);
+  await newer.call(TEST_METHODS.setBusy, { busy: false });
+  const onceIdle = await newer.call(TEST_GROUP_METHOD, null);
 
   expect(whileBusy.code).toBe("outdated");
   expect(builtWhileBusy).toEqual({ items: [], nextCursor: null });

@@ -299,7 +299,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 - Role `coding` asks for its own worktree. In a repository registered with the factory, each thread works in its own factory workspace, forks and side questions in their opener's.
 - A new thread starts from the branch picked in the composer, by default the one the checkout is on (`workspaces.targets`), and merges back into it. Only a landing on the repository's default branch is pushed and deployed; one on any other branch stays local.
 - A worktree's session belongs to its repository: its file lies in the repository's session folder, so `pi -r` there lists it, while the header's `cwd` names the folder it runs in: its worktree, or the main checkout while it reads ("Reading sessions" below). `moveSession` changes it.
-- `lib/thread_workspaces.py` is the only writer of that link and reaches the factory only through its CLI. Only the opening thread releases the workspace.
+- `lib/thread_workspaces.py` is the only writer of that link and reaches the factory only through `lib/factory_workspaces.py`, the typed client of its `workspaces.*` actions, which knows no threads. Only the opening thread releases the workspace.
 - Landing, review and sync with the target branch are the factory's. A conflict is told once: by the factory's Pi extension within a running turn, else by the backend.
 - A worktree follows its target branch: the factory merges new commits whose gates passed, into a resting workspace from outside, into a running one between two steps of its turn.
 - A landing waits only for the blocking checks, Merge now for none. The full run follows on the landed commit; a failure there starts a repair task and never undoes the landing.
@@ -365,7 +365,7 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 | Ends | On stop or task removal | When the user closes it, when idle for 15 minutes with no agent's browser on it, when two others of the repository are newer, or with its workspace |
 
 - Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes, ends and at last removes unused ones.
-- All four are defined by the `preview` section of `factory.yaml` and share ports 8100-8199, the state root and one file lock.
+- All four are defined by the `preview` section of `factory.yaml` and run on `lib/preview_runtime.py`: ports 8100-8199, processes, throwaway databases, the state root and one file lock are shared there. It knows no kind of preview, and no kind imports another's module for them.
 - A preview runs agent code as the host user. The gate lets only host logins through and gives previews an origin of their own, apart from the real API.
 - Preview processes get a minimal environment, never the backend's. A preview starts no background work of the real factory and leaves follow-ups of other instances' threads alone.
 - A preview's genai-host shares the machine's Pi engine. A live preview sees the owner's real threads and may change only those it created (`GIGACHAD_OWN_THREADS_FILE`), everything else answers 409. A new route that changes a thread must use the `changes_thread` dependency. The other kinds rely on their empty database, in which nobody owns a real thread.

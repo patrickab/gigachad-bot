@@ -20,7 +20,8 @@
  *   the writer read: a version stored without text reads with exactly that text
  * - Orphan notes (logs under a path that is no file of a given set: the candidates a moved file carries) are found by
  *   one listing of `notes/`; entries that are no `.jsonl` file (lock and temporary files) are skipped
- * - Provides `versionsOfNotes`, `notesForContents`, `latestNotes`, `orphanNotes`, `noteVersions`, `appendNote` and `noteContentOf` to ts/notes/read.ts and the writers of notes
+ * - Provides `versionsOfNotes`, `notesForContents`, `latestNotes`, `orphanNotes`, `noteVersions`, `appendNote` and `noteContentOf` to ts/notes/read.ts and the writers of notes,
+ *   `noteLogFiles` to ts/notes/kept-snapshot.ts
  */
 import { readdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -173,13 +174,19 @@ export async function latestNotes(store: ResolvedStore, paths: readonly string[]
   return notesForContents(await versionsOfNotes(store, paths), () => null);
 }
 
-/** The latest version of every note stored under a path not in `files`; one listing of `notes/`, each log opened once. */
-export async function orphanNotes(store: ResolvedStore, files: ReadonlySet<string>): Promise<StoredNote[]> {
+/** The absolute path of every note log of the store, sorted; one listing of `notes/`. */
+export async function noteLogFiles(store: ResolvedStore): Promise<string[]> {
   const notesDirectory = join(store.directory, NOTES_DIRECTORY);
   const entries = await ifMissing(readdir(notesDirectory, { recursive: true, withFileTypes: true }), []);
-  const loggedPaths = entries
-    .filter((entry) => entry.isFile() && entry.name.endsWith(LOG_EXTENSION))
-    .map((entry) => relative(notesDirectory, join(entry.parentPath, entry.name)).split(sep).join("/"))
+  const logEntries = entries.filter((entry) => entry.isFile() && entry.name.endsWith(LOG_EXTENSION));
+  return logEntries.map((entry) => join(entry.parentPath, entry.name)).sort();
+}
+
+/** The latest version of every note stored under a path not in `files`; each log opened once. */
+export async function orphanNotes(store: ResolvedStore, files: ReadonlySet<string>): Promise<StoredNote[]> {
+  const notesDirectory = join(store.directory, NOTES_DIRECTORY);
+  const loggedPaths = (await noteLogFiles(store))
+    .map((logFile) => relative(notesDirectory, logFile).split(sep).join("/"))
     .map((logPath) => logPath.slice(0, -LOG_EXTENSION.length));
   const orphanPaths = loggedPaths.filter((path) => !files.has(path)).sort();
   const latestOfOrphans = await latestNotes(store, orphanPaths);

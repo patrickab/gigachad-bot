@@ -49,7 +49,7 @@ import {
 } from "./files";
 import { splitOutputRequest } from "./structuredOutput";
 import { STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_INTERRUPTED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
-import { isInside } from "./service/paths";
+import { isInside } from "./wire/paths";
 import { isPlainObject, parsedJson } from "../values";
 
 export type LastTurnState = "ended" | "failed" | "unended";

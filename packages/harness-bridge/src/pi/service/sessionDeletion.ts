@@ -11,23 +11,14 @@
 // - Trap: the interrupt comes before that refusal, so a turn of the service running while a terminal Pi also holds
 //   the file ends interrupted and the session stays
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `SESSION_DELETION_METHODS`.
-import type { SessionId } from "harness-bridge";
-
 import { forgetMarks } from "../marks";
+import { OPERATIONS, SESSION_DELETION_METHODS } from "../wire/operations";
 import type { OperationGroup } from "./sessionMethods";
 
-/** The service method of the `Engine` operation of the same name. */
-export const SESSION_DELETION_METHODS = {
-  deleteSession: "sessions.delete",
-} as const;
-
-export type DeleteSessionInput = { id: SessionId };
-
 const sessionDeletion: OperationGroup = {
-  capabilities: ["delete"],
-  methods: Object.values(SESSION_DELETION_METHODS),
+  ...OPERATIONS.sessionDeletion,
   register: ({ service, sessions, turnControl }) => {
-    service.registerMethod(SESSION_DELETION_METHODS.deleteSession, async ({ id }: DeleteSessionInput) => {
+    service.registerMethod(SESSION_DELETION_METHODS.deleteSession, async ({ id }) => {
       await turnControl.interrupt(id);
       const session = await sessions.sessionOnDisk(id);
       await service.withSessionWriter(session, async () => {

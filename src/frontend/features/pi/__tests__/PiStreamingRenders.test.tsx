@@ -230,7 +230,7 @@ describe("a transcript's settled turns", () => {
   const answer = (index: number, checkpointId?: string): ThreadItem => ({ kind: "assistant", itemId: `a${index}`, text: `Answer ${index}`, checkpointId })
   const readCall: ThreadItem = { kind: "toolCall", itemId: "call-1", callId: "c1", toolName: "read", args: { path: "notes.md" } }
   const readResult = { content: "notes", isError: false, images: [] }
-  const uiPart = (content: string): ThreadItem => ({ kind: "uiPart", itemId: "ui-part:0", tool: "unknown-tool", toolCallId: null, at: AT, content })
+  const uiPart = (content: string): ThreadItem => ({ kind: "uiPart", itemId: "ui-part:0", tool: "unknown-tool", at: AT, content })
 
   const view = (transcript: Partial<Transcript>) => (
     <ThreadTranscript transcript={{ items: [], streaming: null, status: "idle", dialog: null, ...transcript }} fileLinks={fileLinks} turnActions={turnActions} />

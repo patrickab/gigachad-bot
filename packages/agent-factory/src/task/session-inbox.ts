@@ -11,7 +11,6 @@ import { rebuild } from "./state.ts";
 import type { StateData } from "../answers.ts";
 import { ifMissing, isRecord, writeAtomic } from "../base/util.ts";
 
-
 /** The `factory-state` entries of the session file so far: how many, and the data of the last one. */
 export async function readFactoryStates(sessionDir: string, sessionId: string): Promise<{ count: number; last: StateData | undefined }> {
   const states = await sessionEntries(await sessionFile({ dir: sessionDir, id: sessionId }), "factory-state");

@@ -12,7 +12,7 @@ import type { ToolDeps } from "../../src/tools/deps.ts";
 import { startToolHost } from "../../src/tools/host.ts";
 import { createProcessTools } from "../../src/tools/process.ts";
 import { secretTools } from "../../src/tools/secrets.ts";
-import { fakeToolDeps, startToolServer, TEST_SESSION, type TestToolServer, type ToolDepsOverrides } from "../support/toolServer.ts";
+import { fakeToolDeps, NO_SESSION_PROCESSES, startToolServer, TEST_SESSION, type TestToolServer, type ToolDepsOverrides } from "../support/toolServer.ts";
 
 let running: TestToolServer | undefined;
 const cleanups: (() => unknown)[] = [];
@@ -107,6 +107,7 @@ describe("a role's secrets file", () => {
       statePath: join(folder, "tool-server.json"),
       fixedToken: "",
       rolesDirectory: folder,
+      ...NO_SESSION_PROCESSES,
     });
     cleanups.push(() => host.close());
     const terminal = createProcessTools(deps!, {

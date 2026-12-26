@@ -19,9 +19,9 @@ export type ServicePaths = {
   socket: string;
   /** The service process's stdout and stderr. */
   log: string;
-  /** The durable event log (`eventLog.ts`). */
+  /** The durable event log (`service/eventLog.ts`). */
   events: string;
-  /** The mtimes of the service's own last writes to session files (`writerLock.ts`). */
+  /** The mtimes of the service's own last writes to session files (`service/writerLock.ts`). */
   ownWrites: string;
 };
 

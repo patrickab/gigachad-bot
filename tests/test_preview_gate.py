@@ -11,7 +11,7 @@ from websockets.asyncio.server import ServerConnection, serve
 
 from backend import preview_gate
 from backend.identity import HOST_CAPABILITY
-from lib import factory_preview
+from lib import preview_runtime
 from lib.addresses import address, tailnet_port
 
 OWNER = "owner@example.com"
@@ -241,8 +241,8 @@ def test_refuses_websockets_of_other_sites(echo_preview, origin):
 def test_preview_urls_move_onto_the_gate(monkeypatch):
     monkeypatch.setenv("GIGACHAD_PREVIEW_URL", f"https://{HOST}/")
 
-    assert factory_preview.through_gate("http://127.0.0.1:8101/preview/8101") == f"https://{HOST}/preview/8101"
-    assert factory_preview.through_gate("http://127.0.0.1:8101/preview/8101/?open=abc") == f"https://{HOST}/preview/8101/?open=abc"
+    assert preview_runtime.through_gate("http://127.0.0.1:8101/preview/8101") == f"https://{HOST}/preview/8101"
+    assert preview_runtime.through_gate("http://127.0.0.1:8101/preview/8101/?open=abc") == f"https://{HOST}/preview/8101/?open=abc"
     # Not a preview port, and a preview that never got a URL.
-    assert factory_preview.through_gate(f"{BACKEND.url}/api") == f"{BACKEND.url}/api"
-    assert factory_preview.through_gate("") == ""
+    assert preview_runtime.through_gate(f"{BACKEND.url}/api") == f"{BACKEND.url}/api"
+    assert preview_runtime.through_gate("") == ""

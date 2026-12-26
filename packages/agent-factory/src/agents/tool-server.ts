@@ -30,7 +30,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { McpServer, SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
-import { lockFile, lockHeld, procStart, startRunner } from "../base/lock.ts";
+import { lockFile, lockHeld, lockHolderPid, procStart, startRunner } from "../base/lock.ts";
 import { currentFactoryRoot, ownFactoryRoot } from "../base/release-roots.ts";
 import { factoryHome } from "../base/home.ts";
 import { FactoryError, writeAtomic, type FactoryErrorCode } from "../base/util.ts";
@@ -262,9 +262,8 @@ async function isListening(socketPath: string): Promise<boolean> {
 
 /** The process holding the lock and its factory root; null while none runs or the holder is a client starting one. */
 async function lockedServer(): Promise<{ pid: number; factoryRoot: string } | null> {
-  const { lock } = toolServerPaths();
-  const pid = Number((await readFile(lock, "utf8").catch(() => "")).split(" ")[0]);
-  if (!(pid > 0)) return null;
+  const pid = await lockHolderPid(toolServerPaths().lock);
+  if (pid === null) return null;
   const commandLine = await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
   const entrySuffix = `/${RUNNER_ENTRY}`;
   const entry = commandLine.split("\0").find((argument) => argument.endsWith(entrySuffix));

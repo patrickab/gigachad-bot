@@ -2,7 +2,7 @@
 
 The stored and in-memory names say "session" for historical reasons: every id is an agent thread id (`lib.engine`).
 A stored id may name a thread the user no longer owns or the engine lost, or be a Pi session id stored before chats were
-threads (`rename` replaces it by its imported thread); the routes check, this module does not.
+threads (`rename` replaces it by its imported thread); `lib.workbench.chats` checks, this module does not.
 
 Consumes the user's `DataStore`, read and written through `JsonDocs` against the revision read, and `FileRoots` to find
 the root file of a LaTeX project. Provides `Link`, `SessionLinks` and `owe_new_paths` for relocations.

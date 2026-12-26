@@ -21,7 +21,7 @@ from backend.routes.deps import (
     get_thread_owners,
 )
 import config
-from lib import engine, extract_queue, latex_templates, pi_session_files
+from lib import engine, extract_queue, latex_templates, pi_session_files, user_threads
 from lib.git import run_git
 from lib.storage_namespace import WORKBENCH_CHATS
 from lib.thread_configs import Deviations, ThreadConfig
@@ -268,6 +268,20 @@ def test_a_markdown_chat_starts_a_role_thread_in_its_kind_directory_registered_b
     assert _stored(docs, WORKBENCH_CHATS) == {str(file): {"active": "t1", "sessions": ["t1"]}}
 
 
+def test_a_new_chat_starts_its_thread_through_the_shared_module(client, root, docs, monkeypatch):
+    file = _markdown(root)
+
+    async def start(owners, configs, folder: Path, config: ThreadConfig, title: str | None = None) -> engine.ThreadSummary:
+        return _summary("shared", str(folder), config.role)
+
+    monkeypatch.setattr(user_threads, "start", start)
+
+    opened = client.post("/api/workbench/chat", json={"path": str(file)}).json()
+
+    assert (opened["thread"]["threadId"], opened["thread"]["role"]) == ("shared", "workbench-markdown")
+    assert _stored(docs, WORKBENCH_CHATS) == {str(file): {"active": "shared", "sessions": ["shared"]}}
+
+
 def test_reopening_resumes_the_active_owned_thread(client, fake, root):
     file = _markdown(root)
     client.post("/api/workbench/chat", json={"path": str(file)})
@@ -439,12 +453,26 @@ def test_a_canvas_and_a_notebook_chat_where_they_did(client, fake, root, vault, 
     assert [created[2] for created in fake.created] == ["workbench-canvas", "workbench-notebook"]
 
 
-@pytest.mark.parametrize(("path", "status"), [
-    ("relative.md", 400), ("/outside/file.md", 403), ("project/thesis/document/gone.canvas", 404),
+@pytest.mark.parametrize(("path", "status", "detail"), [
+    ("relative.md", 400, "Path must be absolute or a canvas key"),
+    ("/outside/file.md", 403, "Unknown file path"),
+    ("/usr", 403, "Unknown folder"),
+    ("project/thesis/document/gone.canvas", 404, "Canvas not found"),
 ])
-def test_invalid_targets_are_refused_before_the_engine(client, fake, path, status):
-    assert client.post("/api/workbench/chat", json={"path": path}).status_code == status
+def test_invalid_targets_are_refused_before_the_engine(client, fake, path, status, detail):
+    refused = client.post("/api/workbench/chat", json={"path": path})
+    assert (refused.status_code, refused.json()["detail"]) == (status, detail)
     assert fake.created == []
+
+
+def test_a_missing_file_inside_the_roots_answers_404(client, fake, vault):
+    assert client.post("/api/workbench/chat", json={"path": str(vault / "gone.md")}).status_code == 404
+    assert fake.created == []
+
+
+def test_listing_and_informing_refuse_a_relative_path(client):
+    assert client.get("/api/workbench/chats", params={"path": "relative.md"}).status_code == 400
+    assert client.post("/api/workbench/chat/informed", json={"path": "relative.md", "thread_id": "t1"}).status_code == 400
 
 
 def test_a_folder_without_latex_and_a_file_of_another_kind_are_refused(client, fake, vault):

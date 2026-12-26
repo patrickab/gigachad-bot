@@ -2,6 +2,8 @@
 // and fixed tokens (from the consumer's configuration, bound to no session), each resolving to a role and its tools.
 // - Bound issued tokens persist in the optional `statePath` JSON file (mode 0600), rewritten after every bind and
 //   revoke; writes are serialized so the file always holds the latest state
+// - Issued tokens are kept in the order they were last bound, in memory and in the file: a session's last one is its
+//   latest grant, also after a restart
 // - An unbound issued token resolves to nothing: the HTTP layer (./toolServer.ts) answers 401 for it
 import { randomBytes } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
@@ -15,7 +17,7 @@ export type Grant = { role: string; tools: readonly string[] };
 export type ResolvedToken = (Grant & { kind: "issued"; session: SessionId }) | (Grant & { kind: "fixed" });
 
 type IssuedToken = Grant & { session?: SessionId };
-type StoredToken = Grant & { token: string; session: SessionId };
+export type StoredToken = Grant & { token: string; session: SessionId };
 
 export class TokenStore {
   private readonly fixed: ReadonlyMap<string, Grant>;
@@ -47,7 +49,8 @@ export class TokenStore {
   async bind(token: string, session: SessionId): Promise<void> {
     const issued = this.issued.get(token);
     if (issued === undefined) throw new EngineError("invalid_input", "Cannot bind a revoked tool server token");
-    issued.session = session;
+    this.issued.delete(token);
+    this.issued.set(token, { ...issued, session });
     await this.persist();
   }
 
@@ -75,7 +78,12 @@ export class TokenStore {
   }
 
   hasBoundToken(session: SessionId): boolean {
-    return [...this.issued.values()].some((issued) => issued.session === session);
+    return this.latestBound(session) !== undefined;
+  }
+
+  /** The token last bound to `session`. */
+  latestBound(session: SessionId): StoredToken | undefined {
+    return this.boundTokens().findLast((bound) => bound.session === session);
   }
 
   /** Waits for the last state file write. */

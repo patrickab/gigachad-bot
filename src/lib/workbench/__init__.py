@@ -28,9 +28,21 @@ _SUFFIXES: dict[str, Kind] = {".tex": "latex", ".bib": "latex", ".sty": "latex",
 log = logging.getLogger(__name__)
 
 
+class UnsupportedPath(ValueError):
+    """The workbench does not work on what the path names, the message says why."""
+
+
 def kind_of(path: str | Path) -> Kind | None:
     """The workbench kind of *path* by its suffix, case-insensitive, None for a file the workbench does not edit."""
     return _SUFFIXES.get(Path(path).suffix.lower())
+
+
+def require_kind(path: str | Path) -> Kind:
+    """`kind_of` *path*, `UnsupportedPath` for a file the workbench does not edit."""
+    kind = kind_of(path)
+    if kind is None:
+        raise UnsupportedPath("The workbench edits only .tex, .bib, .sty, .cls and .md files")
+    return kind
 
 
 def suffix_of(kind: Kind) -> str:
@@ -50,7 +62,8 @@ def document_folder(root: Path, kind: Kind, slug: str, stem: str) -> Path:
 
 @contextmanager
 def new_folder(folder: Path) -> Iterator[Path]:
-    """Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with everything inside, a folder that existed before never is."""
+    """Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with
+    everything inside, a folder that existed before never is."""
     created = list(takewhile(lambda directory: not directory.exists(), (folder, *folder.parents)))
     folder.mkdir(parents=True, exist_ok=True)
     try:

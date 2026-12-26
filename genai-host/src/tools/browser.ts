@@ -6,7 +6,7 @@
 // - The CLI also takes global flags before the command; here the command comes first, or `--debug connect` would pass
 // - Action vs read-only: an unknown command counts as an action, so it is refused while the user holds control
 // - Opening an address of this machine first starts the thread's app preview when it is that preview's address (the
-//   backend decides, `WorkspaceActions.openPreview`): nothing else but the user starts it
+//   backend decides, `OpenPreview`): nothing else but the user starts it
 // - Screenshots are scaled to the pixel budget of the call's `level` (never upscaled, aspect kept, Lanczos3, JPEG 80)
 //   and reach the model as MCP image content (`ToolResult.images`); full-page shots taller than 2 viewports are
 //   refused above `low`
@@ -15,10 +15,13 @@ import { PhotonImage, resize, SamplingFilter } from "@silvia-odwyer/photon-node"
 import type { Json, JsonSchema, SessionId } from "harness-bridge";
 import type { Tool, ToolContext, ToolImage, ToolResult } from "harness-bridge/tools";
 import { type AgentBrowser, type BrowserCommandOutput, browserSessions, parseJsonResponse } from "./browserSessions";
-import { BackendError } from "./backend";
-import type { ToolFactory, WorkspaceActions } from "./deps";
+import { BackendError, threadPath } from "./backend";
+import type { ToolFactory } from "./deps";
 
 export type ScreenshotLevel = "low" | "medium" | "high";
+
+/** Start the app preview of the session's workspace when `url` is its address, and wait until it answers; `error` says why it failed. */
+type OpenPreview = (session: SessionId, url: string, signal: AbortSignal) => Promise<{ error: string | null }>;
 
 type ScaledScreenshot = { image: ToolImage; width: number; height: number };
 
@@ -75,9 +78,12 @@ const DESCRIPTION = [
 ].join(" ");
 
 /** The `browser` tool over the shared production `browserSessions`. */
-export const browserTools: ToolFactory = ({ workspaces }) => createBrowserTools(browserSessions, workspaces.openPreview);
+export const browserTools: ToolFactory = ({ requestBackend }) =>
+  createBrowserTools(browserSessions, (session, url, signal) =>
+    requestBackend("POST", threadPath(session, "workspace/preview/open"), { body: { url }, signal }),
+  );
 
-export function createBrowserTools(browser: AgentBrowser, openPreview: WorkspaceActions["openPreview"]): Tool[] {
+export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPreview): Tool[] {
   const outputsBySession = new Map<SessionId, Map<string, string>>();
   let outputCount = 0;
 
