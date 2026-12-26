@@ -8,6 +8,7 @@ Consumes:
 - The test runner's preload setting in `bunfig.toml`
 - scripts/test-run-folder.ts: the run's own temp folder and the end of what the run left behind
 - The preload in `pi/`, which loads Pi's library and a few others at the first call of one of their functions
+- The user's Pi cache of compiled plugin files, `/tmp/jiti`
 
 Provides:
 - A stand-in `systemd-run`, first on PATH, that runs the wrapped command directly
@@ -18,6 +19,7 @@ Provides:
 - No automatic git maintenance in any repository a test uses
 - The late load of libraries in the test process and, through `BUN_OPTIONS`, in every bun process a test starts
 - The user's cache of transpiled files for those processes, because a test's own `HOME` starts with an empty one
+- The user's cache of compiled Pi plugin files, linked as `jiti` into the run's temp folder
 - A default test timeout of 30 seconds, which a test's own timeout overrides
 
 Invariants:
@@ -25,6 +27,7 @@ Invariants:
 - A test that asserts a booking or a command fact of `runBooked` in its own process must delete `FACTORY_SLOT_HELD` and use a factory home of its own
 
 Facts:
+- `/tmp/jiti` is shared and stays after a run on purpose: with an empty cache the first Pi of every test file compiles the plugin files again
 - A detached runner a test starts does not inherit `FACTORY_SLOT_HELD`: its gates book cores in the factory home of that test
 - The preload in `BUN_OPTIONS` is written with `=`: as two arguments, bun takes the word `test` after it for the package script and starts itself for ever
 - The stand-in drops every argument up to `--`, so a `systemd-run` call without `--` runs nothing
@@ -37,3 +40,4 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/pi/test-preload.ts`](pi/test-preload.ts.md)
+- [`scripts/test-run-folder.ts`](../../../scripts/test-run-folder.ts.md)

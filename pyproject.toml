@@ -151,6 +151,9 @@ section-order = ["future", "standard-library", "third-party", "first-party", "lo
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests", "src/lib/*/tests"]
+# No temp folders of passed tests, those of failed ones only of the latest run; a run still going keeps its own.
+tmp_path_retention_policy = "failed"
+tmp_path_retention_count = 1
 pythonpath = ["src"]
 asyncio_mode = "auto"
 # `langsmith` comes in with a dependency and registers a pytest plugin no test uses; loading it costs every process CPU time.

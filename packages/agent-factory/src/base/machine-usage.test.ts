@@ -16,7 +16,7 @@ import { CommandRunner, runCommand, type CommandResult } from "./run.ts";
 const UNKNOWN: MachineUsage = { cpuUserMs: null, cpuSystemMs: null, cpuStalledMs: null, memoryPeakBytes: null, pidsPeak: null };
 const savedEnv = { ...process.env };
 /** Without the folder of the fake `systemd-run` that `test-preload.ts` puts first. */
-const REAL_PATH = (savedEnv.PATH ?? "").replace(`${join(savedEnv.FACTORY_TEST_RUN ?? "", "bin")}:`, "");
+const REAL_PATH = (savedEnv.PATH ?? "").replace(`${join(savedEnv.TEST_RUN_FOLDER ?? "", "bin")}:`, "");
 const hasUserManager = Bun.which("systemd-run", { PATH: REAL_PATH }) !== null && (await isUserManagerReachable());
 
 let home: string;
