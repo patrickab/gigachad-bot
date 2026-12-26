@@ -172,7 +172,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`TopBarSlotProvider`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×5 | ×10 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:24-32` |
 | [`openSnapView`](ui/snap-view/defineSnapView.ts.md#interface-openSnapView) | function | ×5 | ×5 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:39-41` |
 | [`openViews`](ui/snap-view/openViews.ts.md#interface-openViews) | constant | ×5 | ×7 |  | `src/frontend/components/ui/snap-view/openViews.ts:48` |
-| [`ElevatedContainer`](ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×14 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
+| [`ElevatedContainer`](ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×12 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
 | [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:200-468` |
 | [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:429-438` |
 | [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
@@ -638,7 +638,7 @@ Show the view as a window on top, wherever it was open before; `rect` places it.
 export const openViews
 ```
 
-**`ElevatedContainer`** · `src/frontend/components/ui/ElevatedContainer.tsx:24-45` · function · ×4 files · ×14 uses
+**`ElevatedContainer`** · `src/frontend/components/ui/ElevatedContainer.tsx:24-45` · function · ×4 files · ×12 uses
 
 ```tsx
 export function ElevatedContainer({ hoverLift = false, className, children, ref, ...props }: ElevatedContainerProps)

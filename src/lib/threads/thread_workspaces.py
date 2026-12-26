@@ -241,11 +241,13 @@ class ThreadWorkspace(WorkspaceBase):
     """A thread's factory workspace: its branch, its folder (None once released) and its state.
 
     - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
+    - `has_unmerged_work`: its target lacks commits of its branch or uncommitted files. Filled by `as_shown` for the UI only
     """
 
     conflict: WorkspaceConflict | None
     follow_up: FollowUp | None
     has_uncommitted_changes: bool = False
+    has_unmerged_work: bool = False
 
     @property
     def is_ended(self) -> bool:
@@ -929,9 +931,22 @@ def _works_in_folder(thread: engine.ThreadSummary) -> bool:
 
 
 async def as_shown(pool: ConnectionPool, workspace: ThreadWorkspace) -> ThreadWorkspace:
-    """*workspace* for the UI, with what only its folder and the engine know: uncommitted changes and the sessions at work."""
+    """*workspace* for the UI, with what only its folder and the engine know: uncommitted and unmerged work, the sessions at work."""
+    if workspace.is_ended:
+        return workspace.model_copy(update={"has_unmerged_work": await asyncio.to_thread(_has_unmerged_work, workspace)})
     has_changes = await asyncio.to_thread(_has_uncommitted_changes, workspace)
-    return await _with_working_sessions(pool, workspace.model_copy(update={"has_uncommitted_changes": has_changes}))
+    # Uncommitted files are unmerged by themselves: git is asked only once.
+    is_unmerged = has_changes or await asyncio.to_thread(_has_unmerged_work, workspace)
+    update = {"has_uncommitted_changes": has_changes, "has_unmerged_work": is_unmerged}
+    return await _with_working_sessions(pool, workspace.model_copy(update=update))
+
+
+def _has_unmerged_work(workspace: ThreadWorkspace) -> bool:
+    try:
+        return bool(branches_with_unmerged_work(Path(workspace.repo), [(workspace.branch, workspace.target)]))
+    except (GitError, OSError, UnicodeDecodeError) as exc:  # e.g. the repository was moved
+        log.warning("The unmerged work of workspace %s is not shown: %s", workspace.id, exc)
+        return False
 
 
 def _has_uncommitted_changes(workspace: ThreadWorkspace) -> bool:

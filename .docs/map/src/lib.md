@@ -246,7 +246,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`StoreItemPage`](lib/model_access/genai_host.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:397-400` |
 | [`THUMBNAIL_MIME`](lib/model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:190` |
 | [`ThreadConfigs`](lib/threads/thread_configs.py.md#interface-ThreadConfigs) | class | ×1 | ×3 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/threads/thread_configs.py:104-174` |
-| [`ThreadWorkspace`](lib/threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:240-253` |
+| [`ThreadWorkspace`](lib/threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:240-255` |
 | [`ToolContext`](lib/assistant/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/assistant/tool_context.py:31-43` |
 | [`ToolOptions`](lib/assistant/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/assistant/tool_context.py:16-27` |
 | [`UnsupportedPath`](lib/content/workbench.py.md#interface-UnsupportedPath) | class | ×1 | ×2 | The workbench does not work on what the path names, the message says why. | `src/lib/content/workbench.py:31-32` |
@@ -1731,7 +1731,7 @@ class ThreadConfigs
 
 The configuration record of every thread; callers check thread ownership themselves.
 
-**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:240-253` · class · ×1 files · ×3 uses
+**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:240-255` · class · ×1 files · ×3 uses
 
 ```python
 class ThreadWorkspace(WorkspaceBase)
@@ -1740,6 +1740,7 @@ class ThreadWorkspace(WorkspaceBase)
 A thread's factory workspace: its branch, its folder (None once released) and its state.
 
 - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
+- `has_unmerged_work`: its target lacks commits of its branch or uncommitted files. Filled by `as_shown` for the UI only
 
 **`ToolContext`** · `src/lib/assistant/tool_context.py:31-43` · class · ×1 files · ×1 uses
 

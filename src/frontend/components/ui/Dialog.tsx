@@ -8,7 +8,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 
 const QUIET_BUTTON_CLASS = "rounded-full px-3 py-1.5 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 const CONFIRM_BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1.5 text-xs font-medium text-danger transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted"
-const DEFAULT_PANEL_CLASS = "rounded-2xl bg-paper shadow-[var(--shadow-xl),var(--inner-highlight)]"
+const DEFAULT_PANEL_CLASS = "rounded-2xl bg-card shadow-[var(--shadow-xl),var(--inner-highlight)]"
 
 interface DialogProps {
   open: boolean

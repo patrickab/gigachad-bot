@@ -12,7 +12,7 @@
 | -------------------------------------------------------------- | --- |
 | [`AttachmentChip.tsx`](composer/AttachmentChip.tsx.md)         | The attachment chips above the message box: the draft's own and those of earlier messages, which can be switched off. |
 | [`ChatInput.tsx`](composer/ChatInput.tsx.md)                   | The message box shared by chats and agent threads (chat tab, Pi tab, workbench chats): draft editor, attachments,… |
-| [`CompletionMenu.tsx`](composer/CompletionMenu.tsx.md)         | The menu above the message box: suggestions while typing, or a choice the typed text filters. |
+| [`CompletionMenu.tsx`](composer/CompletionMenu.tsx.md)         | The menu above a composer's draft and its keyboard state: suggestions while typing (`useCompletions`) or a choice the… |
 | [`ComposerControls.tsx`](composer/ComposerControls.tsx.md)     | The composer's "+" menu for attaching, and the panel look its action menus share. |
 | [`DrawingAttach.tsx`](composer/DrawingAttach.tsx.md)           | Lets the user draw something for a message, attached as an image or turned into text by OCR first. |
 | [`DrawingCanvas.tsx`](composer/DrawingCanvas.tsx.md)           | Full-screen drawing pad of the composer: pen and eraser strokes, confirmed as an uploaded image attachment. |

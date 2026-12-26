@@ -22,7 +22,7 @@ Clones and their worktrees: clone, list, create, remove, and delete branches.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`branches_with_unmerged_work`](#interface-branches_with_unmerged_work) | function | ×1 | ×1 | The local ones of *branches* (each with its target) whose work the target lacks: commits, or uncommitted files of the… | `src/lib/foundation/git_worktree.py:175-193` |
+| [`branches_with_unmerged_work`](#interface-branches_with_unmerged_work) | function | ×1 | ×2 | The local ones of *branches* (each with its target) whose work the target lacks: commits, or uncommitted files of the… | `src/lib/foundation/git_worktree.py:175-193` |
 | [`list_worktrees`](#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:89-104` |
 | [`BranchNotMerged`](#interface-BranchNotMerged) | class | ×0 | ×0 | The branch has commits no other branch holds, deleting it needs `force`. | `src/lib/foundation/git_worktree.py:50-51` |
 | [`CLONES_HOME`](#interface-CLONES_HOME) | constant | ×0 | ×0 |  | `src/lib/foundation/git_worktree.py:27` |
@@ -48,7 +48,7 @@ Clones and their worktrees: clone, list, create, remove, and delete branches.
 
 <a id="interface-branches_with_unmerged_work"></a>
 
-**`branches_with_unmerged_work`** · `src/lib/foundation/git_worktree.py:175-193` · function · ×1 files · ×1 uses
+**`branches_with_unmerged_work`** · `src/lib/foundation/git_worktree.py:175-193` · function · ×1 files · ×2 uses
 
 ```python
 def branches_with_unmerged_work(repository: Path, branches: Iterable[tuple[str, str]]) -> set[str]

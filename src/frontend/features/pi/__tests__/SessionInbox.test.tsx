@@ -161,7 +161,7 @@ it("marks the dot of a session that started a wave", async () => {
 
 const workspace = (state: ThreadWorkspace["state"], followUp: ThreadWorkspace["follow_up"] = null): ThreadWorkspace => ({
   id: "w", title: "Work", repo: "/git/proj", branch: "ws/work", target: "master", path: "/git/worktrees/proj/1",
-  state, behind: 0, conflict: null, last_land: null, review: null, follow_up: followUp, has_uncommitted_changes: false,
+  state, behind: 0, conflict: null, last_land: null, review: null, follow_up: followUp, has_uncommitted_changes: false, has_unmerged_work: false,
 })
 
 it("keeps a running session past the hour, and lists an older one whose merge began in its tab", async () => {

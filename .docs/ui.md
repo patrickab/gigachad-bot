@@ -11,6 +11,7 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - **Consistent**: new controls copy the shape, size, colors and states of their neighbors.
 - **Stable**: adding a control must not shift or resize existing ones.
 - **Shared primitives**: reuse the components in `src/frontend/components/ui/` before writing custom markup. Extend a primitive if it falls short, rather than forking a one-off.
+- **Floating surfaces**: `FloatingWindow` and `Dialog` fill with `bg-card`, like sidebars and turn cards, never `bg-paper` (the app's background). Blocks inside them are `bg-surface` insets; menus are `bg-surface`.
 - **Sidebars**: every sidebar is a `SidePanel` with a `SidePanelScroll` for its scrolling content. No hand-rolled `<aside>` panels.
   - One surface; sections are parted by the thin line (`SIDEBAR_LINE_CLASS`), which also cuts scrolling content. No fades.
   - What the right sidebar can open is a tab in its row, there before it is opened (`PanelLauncher`).

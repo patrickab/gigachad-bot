@@ -178,7 +178,7 @@ export function CompletionMenu<Item extends MenuItem>({ items, activeIndex, onHo
 
   if (items.length === 0 && emptyText === undefined && note === undefined) return null
   return (
-    <div className="absolute inset-x-0 bottom-full mb-2 flex max-h-72 flex-col rounded-xl border border-divider bg-paper p-1.5 shadow-[var(--shadow-xl)]">
+    <div className="absolute inset-x-0 bottom-full mb-2 flex max-h-72 flex-col rounded-xl border border-divider bg-surface p-1.5 shadow-[var(--shadow-xl)]">
       <div ref={listRef} role="listbox" aria-label={label} className="min-h-0 overflow-y-auto">
         {items.length === 0 && <div className="px-3 py-1.5 text-xs text-ink-subtle">{emptyText}</div>}
         {items.map((item, index) => (

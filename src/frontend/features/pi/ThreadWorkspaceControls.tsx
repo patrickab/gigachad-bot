@@ -1,6 +1,6 @@
 // A thread's workspace in the Pi tab's composer row, after the repo label (contract thread-workspaces): a branch icon whose popover
 // holds the workspace's state, details and the actions Diff, "Review, fix & merge" and "Merge now".
-// - Beside the icon stands where the session is (contract reading-session): "Worktree", or "Read-only" while it reads the main checkout.
+// - Beside the icon stands "Read-only" while the session reads the main checkout (contract reading-session), else nothing.
 //   Only the live summary's `isReadOnly` says so, never the workspace's state: a session can read while its worktree is open again
 // - Reads the thread's shared workspace state (`useThreadWorkspaceState`, one poll per thread); renders nothing without a workspace
 // - Diff (`onDiff`) shows the workspace's changes in the file panel (./useThreadWorkspace) until the workspace ended
@@ -18,7 +18,7 @@
 //   `open` or `conflict`: the factory refuses a taken or invalid name
 // - The icon turns red on a conflict, a failed merge or a failed full run after the merge: the state the owner must act on, not while
 //   the agent is fixing it. Else it pulses yellow while a review or merge runs or is due, like the session's dot in the inbox, and is
-//   a still yellow while the worktree holds uncommitted changes, also during a turn; label and details say so
+//   a still yellow while it holds uncommitted or unmerged work, also during a turn; label and details say which
 // - A failed full run names the factory's fix task, which opens in the floating agent window (`features/factory/panel/agentWindow`); without a window host
 //   it is plain text
 // - An action's answer is the whole state, `set` on the shared resource so every reader sees it at once; a refusal (the route's
@@ -44,6 +44,9 @@ type WorkingSession = FollowUp["waits_for"][number]
 const MAX_FIX_ATTEMPTS = 2
 
 const SHORT_COMMIT_LENGTH = 7
+
+/** A merged workspace's kept branch: commits or files, the backend does not say which. */
+const LEFTOVER_LABEL = "holds work that is not merged"
 
 const FIX_TASK_LINK_CLASS = "rounded text-left break-words text-ink underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
@@ -87,7 +90,7 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
   const status = workspaceStatus(workspace)
   const iconColor = status.tone === "error" ? "text-danger"
     : workspaceJob(workspace) ? "text-warning animate-pulse"
-    : workspace.has_uncommitted_changes && "text-warning"
+    : (workspace.has_uncommitted_changes || workspace.has_unmerged_work) && "text-warning"
   const shownRefusal = refusal?.state === workspace.state ? refusal : null
   const run = async (action: WorkspaceAction) => {
     setPendingAction(action)
@@ -120,7 +123,7 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
   return <div className="flex shrink-0 items-center">
     <PillPopover
       popover={popover}
-      triggerLabel={`Workspace ${workspace.branch}: ${status.label}${workspace.has_uncommitted_changes ? ", uncommitted changes" : ""}`}
+      triggerLabel={`Workspace ${workspace.branch}: ${status.label}${workspace.has_uncommitted_changes ? ", uncommitted changes" : workspace.has_unmerged_work ? (workspace.state === "landed" ? `, ${LEFTOVER_LABEL}` : ", not merged") : ""}`}
       triggerContent={<GitBranch aria-hidden className={cn("h-3.5 w-3.5", iconColor)} />}
       triggerClassName="w-7 shrink-0 justify-center px-0"
       label="Workspace"
@@ -139,7 +142,7 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
         ))}
       </div>}
     </PillPopover>
-    {isReadOnly !== null && <span className="whitespace-nowrap pr-2 text-xs text-ink-muted">{isReadOnly ? "Read-only" : "Worktree"}</span>}
+    {isReadOnly && <span className="whitespace-nowrap pr-2 text-xs text-ink-muted">Read-only</span>}
   </div>
 }
 
@@ -166,6 +169,7 @@ function WorkspaceDetails({ threadId, workspace, isReadOnly, refusal, onRename }
       {workspace.state === "landing" && <p>Merging into {workspace.target}…</p>}
       {messageNote && <p>{messageNote}</p>}
       {workspace.has_uncommitted_changes && <p>Uncommitted changes in the worktree</p>}
+      {!workspace.has_uncommitted_changes && workspace.has_unmerged_work && <p>{workspace.state === "landed" ? `Holds work that is not merged into ${workspace.target}` : `Committed, not yet merged into ${workspace.target}`}</p>}
       {!isEnded && workspace.behind > 0 && <p>{workspace.behind} commits behind {workspace.target}</p>}
       {conflict && <div>
         <p>Conflicts with {conflict.target} in:</p>
