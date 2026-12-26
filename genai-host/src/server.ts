@@ -20,7 +20,7 @@
  * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
  *
  * The tool server (`tools/host.ts`) runs on its own port for genai-host's lifetime, over the engine bridge's connection, and
- * owns the life of the sessions' browsers and terminals: it is told here of each deleted session;
+ * owns the life of the sessions' browsers, terminals and messages to each other: it is told here of each deleted session;
  * the bridge issues threads' tool grants on it and, before a thread's turn, reads the thread's record from the backend
  * to refresh its place (adopting a thread without record by its bound grant's role). agent-factory's grants genai-host bound
  * and each thread's last applied config version are kept beside its token state, in the tool state dir of this

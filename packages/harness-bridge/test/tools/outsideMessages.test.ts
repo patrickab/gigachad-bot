@@ -102,6 +102,22 @@ afterEach(async () => {
   openServers = [];
 });
 
+test("a server whose message pools refuse to start stops listening", async () => {
+  const probe = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response() });
+  const { port } = probe;
+  await probe.stop(true);
+  const delivery = new FakeSessionDelivery();
+  delivery.start = () => {
+    throw new Error("taken");
+  };
+  const messagePools = {} as MessagePools;
+  registerSessionDelivery(messagePools, delivery);
+
+  await expect(startServer({ messagePools, port })).rejects.toThrow("taken");
+
+  await expect(fetch(`http://127.0.0.1:${port}/mcp`)).rejects.toThrow();
+});
+
 describe("message events", () => {
   test("an offered message reaches every open stream of its session, without a cursor", async () => {
     const { server, delivery } = await startServerWithPools();

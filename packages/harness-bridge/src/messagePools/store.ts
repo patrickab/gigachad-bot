@@ -47,6 +47,13 @@ export class UnknownMessageError extends Error {
   }
 }
 
+/** The message is in the store, so sending it again would give it twice. */
+export class StoredMessageError extends EngineError {
+  constructor(problem: string) {
+    super("unavailable", problem);
+  }
+}
+
 export interface MessageStore {
   /** Stores a new message at the end of its recipient's inbox. An `answer` closes its question in the same step; throws `QuestionClosedError` when that is not open. */
   append(draft: MessageDraft): PoolMessage;

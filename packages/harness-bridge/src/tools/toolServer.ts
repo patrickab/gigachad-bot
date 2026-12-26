@@ -140,11 +140,17 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
   const httpServer = Bun.serve({ hostname: LOOPBACK_HOST, port: options.port ?? 0, idleTimeout: 0, fetch: handle });
   const url = `http://${LOOPBACK_HOST}:${httpServer.port}`;
   let closed: Promise<void> | undefined;
-  delivery?.start({
-    serverName: options.name,
-    isEngineSession: (session) => tokens.hasBoundToken(session),
-    offer: (session, message) => sessionEvents.offer(session, message),
-  });
+  try {
+    delivery?.start({
+      serverName: options.name,
+      isEngineSession: (session) => tokens.hasBoundToken(session),
+      offer: (session, message) => sessionEvents.offer(session, message),
+    });
+  } catch (error) {
+    // The caller gets no handle to close the server with
+    await httpServer.stop(true);
+    throw error;
+  }
 
   function mcpServerOf(token: string): McpServer {
     return { name: options.name, url: `${url}/mcp`, headers: { Authorization: `Bearer ${token}` } };

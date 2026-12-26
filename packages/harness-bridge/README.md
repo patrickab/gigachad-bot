@@ -1314,6 +1314,7 @@ Messages to a post are never pushed. The owner fetches them when it starts a tur
   - Any other session reads its event stream and confirms, see "Terminal client"
 - A crash of any process neither loses a message nor gives it twice. For outside sessions this needs a client that keeps its obligations
 - Not covered: a power loss right after a delivery. Pi does not force its session file to disk, so a message recorded as delivered can then be missing from the conversation
+- Not covered: the pools closing or crashing while a message is being steered into a running turn. The session can still read it while the store has it as undelivered; if its address has ended by the next opening, the sender gets it back as `returned` although it arrived
 - What an ended or unknown address did not receive goes back to its sender as `returned`, once. A `returned` message whose own recipient is gone too is dropped and logged
 - Undelivered messages are kept without limit. Delivered ones, open questions included, stay readable and answerable for 30 days and are then deleted
 

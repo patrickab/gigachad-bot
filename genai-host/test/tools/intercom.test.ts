@@ -1,241 +1,245 @@
-/** The `intercom` tool (contract gigachad-tool-server) through the MCP endpoint: two sessions share one tool instance. */
+/**
+ * Who is in the pool of the `intercom` tool (contract message-pools, "Obligations of the owner"), through the tool itself:
+ * real pools and a real tool server over a fake engine. The tool, the store and the delivery are proved in harness-bridge.
+ */
 import { afterEach, describe, expect, test } from "bun:test";
-import type { SessionId } from "harness-bridge";
-import { intercomTools } from "../../src/tools/intercom";
-import type { KnownSession } from "../../src/tools/deps";
-import { fakeToolDeps, startToolServer, type TestToolServer } from "../support/toolServer";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Json, SessionId } from "harness-bridge";
+import type { MessagePools } from "harness-bridge/message-pools";
+import { createToolServer } from "harness-bridge/tools";
+import { INTERCOM_TOOL_NAME, openIntercom } from "../../src/tools/intercom";
+import { connectSession, connectTerminal, fakeSession, FakeSessionEngine } from "../support/toolServer";
+import { waitFor } from "./terminalHarness";
 
 const ALPHA = "session-alpha" as SessionId;
 const BETA = "session-beta" as SessionId;
 const TERMINAL = "terminal-pi" as SessionId;
-const REPLY_HINT = /action: "reply", messageId: "([^"]+)"/;
+const FIXED_TOKEN = "terminal-token";
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-const NOW = new Date().toISOString();
-const LONG_AGO = "2020-01-01T00:00:00.000Z";
-
-const ENGINE_SESSIONS: KnownSession[] = [
-  { session: ALPHA, title: "planner", workspace: "/work/alpha", status: "running", updatedAt: NOW },
-  { session: BETA, title: "worker", workspace: "/work/beta", status: "idle", updatedAt: NOW },
-];
-
-const servers: TestToolServer[] = [];
+const cleanups: (() => Promise<unknown>)[] = [];
 
 afterEach(async () => {
-  await Promise.all(servers.splice(0).map((server) => server.close()));
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-/** One intercom instance reached by `sessions`, each through its own server. */
-async function startIntercom(...sessions: SessionId[]) {
-  return startIntercomAmong(ENGINE_SESSIONS, ...sessions);
+const daysAgo = (count: number) => new Date(Date.now() - count * DAY_MS).toISOString();
+const alphaAndBeta = () => [fakeSession(ALPHA, { title: "planner" }), fakeSession(BETA, { title: "worker" })];
+
+type Call = (input: { [key: string]: Json }) => Promise<{ text: string; isError: boolean }>;
+type Intercom = { pools: MessagePools; as(session: SessionId): Promise<Call>; asTerminal(session: SessionId): Promise<Call> };
+
+/** The intercom over `engine`; `callers` is what an earlier run recorded of sessions the engine did not know. */
+async function startIntercom(engine: FakeSessionEngine, callers?: { [session: string]: string }): Promise<Intercom> {
+  const directory = await mkdtemp(join(tmpdir(), "intercom-"));
+  cleanups.push(() => rm(directory, { recursive: true, force: true }));
+  if (callers) await writeFile(join(directory, "intercom-callers.json"), JSON.stringify(callers));
+  const pools = await openIntercom(engine.asEngine(), directory);
+  cleanups.push(() => pools.close());
+  const server = await createToolServer({
+    name: "gigachad",
+    engine: engine.asEngine(),
+    tools: [pools.tool({ name: INTERCOM_TOOL_NAME })],
+    fixedTokens: [{ token: FIXED_TOKEN, role: "supervisor", tools: [INTERCOM_TOOL_NAME] }],
+    messagePools: pools,
+  });
+  cleanups.push(() => server.close());
+  return {
+    pools,
+    async as(session) {
+      const client = await connectSession(server, session);
+      return (input) => client.callTool(INTERCOM_TOOL_NAME, input);
+    },
+    async asTerminal(session) {
+      const client = await connectTerminal(server, FIXED_TOKEN, session);
+      return (input) => client.callTool(INTERCOM_TOOL_NAME, input);
+    },
+  };
 }
 
-async function startIntercomAmong(engineSessions: KnownSession[], ...sessions: SessionId[]) {
-  const deps = fakeToolDeps({
-    listSessions: async () => engineSessions,
-    sessionWorkspace: async (session) => engineSessions.find((known) => known.session === session)?.workspace,
-  });
-  const tools = intercomTools(deps);
-  const clients = await Promise.all(sessions.map((session) => startToolServer({ tools, session })));
-  servers.push(...clients);
-  return { deps, clients };
+/** The ids of the listed sessions, in their order. */
+async function listedSessions(call: Call, query?: string): Promise<string[]> {
+  const { text } = await call({ action: "list", ...(query === undefined ? {} : { query }) });
+  const memberLines = text.split("\n").filter((line) => line.startsWith("• "));
+  return memberLines.map((line) => /^• (?:.*\()?([\w-]+)/.exec(line)![1]!);
 }
 
-/** The message id that a wake line or `read` tells the recipient to reply with. */
-function repliedMessageId(text: string): string {
-  const messageId = REPLY_HINT.exec(text)?.[1];
-  if (messageId === undefined) throw new Error(`No reply hint with a message id in: ${text}`);
-  return messageId;
+const messageIdIn = (text: string) => /(?:Message|Question) (\S+)/.exec(text)![1]!;
+
+/** The texts `session` was given, once there is one. */
+function receivedBy(engine: FakeSessionEngine, session: SessionId): Promise<string[]> {
+  return waitFor(`a message to ${session}`, () => (engine.textsTo(session).length > 0 ? engine.textsTo(session) : undefined));
 }
 
-describe("intercom", () => {
-  test("list shows the engine's sessions and terminal sessions that called the tool", async () => {
-    const { clients: [alpha, terminal] } = await startIntercom(ALPHA, TERMINAL);
-    await terminal!.callTool("intercom", { action: "list" });
+/** Waits for a call the engine refuses after `cause`. */
+async function untilEngineFails(engine: FakeSessionEngine, cause: () => unknown): Promise<void> {
+  const countBefore = engine.failedCallCount;
+  await cause();
+  await waitFor("a failed engine call", () => engine.failedCallCount > countBefore || undefined);
+}
 
-    const listed = await alpha!.callTool("intercom", { action: "list" });
+describe("a listing", () => {
+  test("shows the viewer, then running sessions, then those of the last 24 hours, with folder and state", async () => {
+    const engine = new FakeSessionEngine(
+      fakeSession("old-idle", { title: "Archive work", updatedAt: daysAgo(3) }),
+      fakeSession("earlier", { updatedAt: daysAgo(0.5) }),
+      fakeSession("latest"),
+      fakeSession("old-running", { status: "running", updatedAt: daysAgo(3) }),
+      fakeSession("archived", { archived: true }),
+      fakeSession(ALPHA, { title: "planner", updatedAt: daysAgo(2) }),
+    );
+    const alpha = await (await startIntercom(engine)).as(ALPHA);
 
-    expect(listed.isError).toBe(false);
-    expect(listed.text).toContain(`planner (${ALPHA})`);
-    expect(listed.text).toContain(`worker (${BETA})`);
-    expect(listed.text).toContain(TERMINAL);
+    expect(await listedSessions(alpha)).toEqual([ALPHA, "old-running", "latest", "earlier"]);
+    expect((await alpha({ action: "list" })).text).toContain("/work/old-running, running");
+    expect(await listedSessions(alpha, "archive work")).toEqual(["old-idle"]);
+    expect(await listedSessions(alpha, "/work/archived")).toEqual([]);
   });
 
-  test("list leaves out old idle sessions, which a query finds and send still reaches", async () => {
-    const oldIdle: KnownSession = { session: "old-idle" as SessionId, title: "Archive work", workspace: "/work/old", status: "idle", updatedAt: LONG_AGO };
-    const oldRunning: KnownSession = { ...oldIdle, session: "old-running" as SessionId, title: "Long job", status: "running" };
-    const { deps, clients: [alpha] } = await startIntercomAmong([...ENGINE_SESSIONS, oldIdle, oldRunning], ALPHA);
+  test("keeps the viewer when more sessions run than it can show", async () => {
+    const running = Array.from({ length: 40 }, (_, index) => fakeSession(`running-${index}`, { status: "running" }));
+    const alpha = await (await startIntercom(new FakeSessionEngine(...running, ...alphaAndBeta()))).as(ALPHA);
 
-    const listed = await alpha!.callTool("intercom", { action: "list" });
-    expect(listed.text).toContain("old-running");
-    expect(listed.text).not.toContain("old-idle");
-    expect(listed.text).toContain("1 more not shown");
-
-    const found = await alpha!.callTool("intercom", { action: "list", query: "archive" });
-    expect(found.text).toContain("old-idle");
-    expect(found.text).not.toContain("old-running");
-
-    await alpha!.callTool("intercom", { action: "send", to: "Archive work", message: "Hello" });
-    expect(deps.wakes[0]!.session).toBe(oldIdle.session);
+    const listed = await listedSessions(alpha);
+    expect(listed).toContain(ALPHA);
+    expect(listed).toHaveLength(30);
   });
 
-  test("list is bounded and shows running sessions first", async () => {
-    const idle = Array.from({ length: 50 }, (_, index): KnownSession => ({ session: `idle-${index}` as SessionId, title: null, workspace: "/work/many", status: "idle", updatedAt: NOW }));
-    const { clients: [alpha] } = await startIntercomAmong([...idle, ...ENGINE_SESSIONS], ALPHA);
-
-    const listed = (await alpha!.callTool("intercom", { action: "list" })).text.split("\n");
-    expect(listed).toHaveLength(31);
-    expect(listed[0]).toContain(ALPHA);
-    expect(listed[30]).toContain("22 more not shown");
-
-    const found = (await alpha!.callTool("intercom", { action: "list", query: "/work/many" })).text.split("\n");
-    expect(found).toHaveLength(31);
-    expect(found[30]).toContain("20 more match");
-  });
-
-  test("send wakes the recipient with the message", async () => {
-    const { deps, clients: [alpha] } = await startIntercom(ALPHA);
-
-    const sent = await alpha!.callTool("intercom", { action: "send", to: "worker", message: "Check the null case" });
-
-    expect(sent.isError).toBe(false);
-    expect(deps.wakes).toHaveLength(1);
-    expect(deps.wakes[0]!.session).toBe(BETA);
-    expect(deps.wakes[0]!.line).toContain("Check the null case");
-  });
-
-  test("a message too long for the wake line is read through the tool", async () => {
-    const { deps, clients: [alpha, beta] } = await startIntercom(ALPHA, BETA);
-    const longMessage = "x".repeat(2000);
-
-    await alpha!.callTool("intercom", { action: "send", to: BETA, message: longMessage });
-    const wakeLine = deps.wakes[0]!.line;
-    const messageId = /messageId: "([^"]+)"/.exec(wakeLine)?.[1];
-
-    expect(wakeLine.length).toBeLessThanOrEqual(500);
-    expect(wakeLine).not.toContain(longMessage);
-    expect(messageId).toBeDefined();
-    const read = await beta!.callTool("intercom", { action: "read", messageId: messageId! });
-    expect(read.isError).toBe(false);
-    expect(read.text).toContain(longMessage);
-  });
-
-  test("ask returns once delivered and the reply wakes the asker", async () => {
-    const { deps, clients: [alpha, beta] } = await startIntercom(ALPHA, BETA);
-
-    const asked = await alpha!.callTool("intercom", { action: "ask", to: "worker", message: "Which port?" });
-    expect(asked.isError).toBe(false);
-    expect(deps.wakes.map((wake) => wake.session)).toEqual([BETA]);
-
-    const replied = await beta!.callTool("intercom", { action: "reply", message: "Port 8320" });
-    expect(replied.isError).toBe(false);
-    expect(deps.wakes[1]!.session).toBe(ALPHA);
-    expect(deps.wakes[1]!.line).toContain("Port 8320");
-
-    const repliedAgain = await beta!.callTool("intercom", { action: "reply", message: "Port 1" });
-    expect(repliedAgain.isError).toBe(true);
-  });
-
-  test("a reply too long for the wake line is read by the asker", async () => {
-    const { deps, clients: [alpha, beta] } = await startIntercom(ALPHA, BETA);
-    const longReply = "y".repeat(2000);
-    await alpha!.callTool("intercom", { action: "ask", to: BETA, message: "Report?" });
-    await beta!.callTool("intercom", { action: "reply", message: longReply });
-
-    const messageId = /messageId: "([^"]+)"/.exec(deps.wakes[1]!.line)![1]!;
-    const read = await alpha!.callTool("intercom", { action: "read", messageId });
-
-    expect(read.text).toContain(longReply);
-  });
-
-  test("a reply that cannot be delivered is an error and can be sent again", async () => {
-    let isAskerReachable = false;
-    const { deps, clients: [alpha, beta] } = await startIntercom(ALPHA, BETA);
-    const wake = deps.wake;
-    deps.wake = async (session, line) => {
-      if (session === ALPHA && !isAskerReachable) throw new Error("session is gone");
-      await wake(session, line);
+  test("shares one read of the engine's sessions with a listing made meanwhile", async () => {
+    const fake = new FakeSessionEngine(...alphaAndBeta());
+    const engine = fake.asEngine();
+    const { list, getSession } = engine;
+    const release = Promise.withResolvers<void>();
+    let [listCount, lookupCount] = [0, 0];
+    engine.list = async (options) => {
+      listCount += 1;
+      await release.promise;
+      return list(options);
     };
-    await alpha!.callTool("intercom", { action: "ask", to: BETA, message: "Anyone?" });
+    engine.getSession = async (id) => {
+      lookupCount += 1;
+      return getSession(id);
+    };
+    fake.asEngine = () => engine;
+    const intercom = await startIntercom(fake);
+    const [alpha, beta] = [await intercom.as(ALPHA), await intercom.as(BETA)];
 
-    const failed = await beta!.callTool("intercom", { action: "reply", message: "Here" });
-    expect(failed.isError).toBe(true);
-    expect(failed.text).toContain("session is gone");
+    const listings = Promise.all([alpha({ action: "list" }), beta({ action: "list" })]);
+    await waitFor("both calls to reach the owner", () => lookupCount === 2 || undefined);
+    release.resolve();
 
-    isAskerReachable = true;
-    const delivered = await beta!.callTool("intercom", { action: "reply", message: "Here" });
-    expect(delivered.isError).toBe(false);
+    expect((await listings).map((listing) => listing.isError)).toEqual([false, false]);
+    expect(listCount).toBe(1);
+  });
+});
+
+describe("a message", () => {
+  test.each(["Archive work", "old-id"])("reaches an old session named %s", async (to) => {
+    const oldIdle = fakeSession("old-idle", { title: "Archive work", updatedAt: daysAgo(300) });
+    const engine = new FakeSessionEngine(oldIdle, ...alphaAndBeta());
+    const { as } = await startIntercom(engine);
+    const alpha = await as(ALPHA);
+    await as(oldIdle.id);
+
+    expect((await alpha({ action: "send", to, message: "Still needed?" })).isError).toBe(false);
+
+    const [text] = await receivedBy(engine, oldIdle.id);
+    expect(text).toContain("Still needed?");
+    expect(text).toContain(`planner (${ALPHA})`);
   });
 
-  test("a reply to a deleted asker is an error", async () => {
-    const engineSessions = [...ENGINE_SESSIONS];
-    const { deps, clients: [alpha, beta] } = await startIntercomAmong(engineSessions, ALPHA, BETA);
-    await alpha!.callTool("intercom", { action: "ask", to: BETA, message: "Anyone?" });
-    engineSessions.splice(0, 1);
+  test("goes back to its sender when its recipient is deleted", async () => {
+    const engine = new FakeSessionEngine(...alphaAndBeta());
+    const { pools, as } = await startIntercom(engine);
+    const alpha = await as(ALPHA);
+    await as(BETA);
+    engine.unreachable.add(BETA);
+    await untilEngineFails(engine, () => alpha({ action: "send", to: BETA, message: "Check the null case" }));
 
-    const failed = await beta!.callTool("intercom", { action: "reply", message: "Here" });
+    engine.sessions.delete(BETA);
+    pools.standingChanged(BETA);
 
-    expect(failed.isError).toBe(true);
-    expect(failed.text).toContain("was deleted");
-    expect(deps.wakes.map((wake) => wake.session)).toEqual([BETA]);
+    const [returned] = await receivedBy(engine, ALPHA);
+    expect(returned).toContain("Check the null case");
+    expect(returned).toContain("never reached");
   });
 
-  test("several open asks of one session are answered by their id", async () => {
-    const { deps, clients: [alpha, beta] } = await startIntercom(ALPHA, BETA);
-    await alpha!.callTool("intercom", { action: "ask", to: BETA, message: "First?" });
-    await alpha!.callTool("intercom", { action: "ask", to: BETA, message: "Second?" });
-    const secondId = /messageId: "([^"]+)"/.exec(deps.wakes[1]!.line)![1]!;
+  test("stays with its recipient while the engine fails", async () => {
+    const engine = new FakeSessionEngine(...alphaAndBeta());
+    const { pools, as } = await startIntercom(engine);
+    const alpha = await as(ALPHA);
+    await as(BETA);
+    engine.unreachable.add(BETA);
+    await untilEngineFails(engine, () => alpha({ action: "send", to: BETA, message: "Check the null case" }));
 
-    const ambiguous = await beta!.callTool("intercom", { action: "reply", message: "Yes" });
-    expect(ambiguous.isError).toBe(true);
-    const replied = await beta!.callTool("intercom", { action: "reply", messageId: secondId, message: "Yes" });
+    engine.isDown = true;
+    await untilEngineFails(engine, () => pools.standingChanged(BETA));
+    engine.isDown = false;
+    engine.unreachable.clear();
+    pools.standingChanged(BETA);
 
-    expect(replied.isError).toBe(false);
-    expect(deps.wakes[2]!.line).toContain(secondId);
+    expect(await receivedBy(engine, BETA)).toEqual([expect.stringContaining("Check the null case")]);
+    expect(engine.textsTo(ALPHA)).toEqual([]);
+  });
+});
+
+describe("a question", () => {
+  test("needs a default, as nobody is above anybody", async () => {
+    const alpha = await (await startIntercom(new FakeSessionEngine(...alphaAndBeta()))).as(ALPHA);
+    expect((await alpha({ action: "ask", to: BETA, message: "Which port?" })).isError).toBe(true);
   });
 
-  test("a reply to an ask that ended does not reach a second asker", async () => {
-    const { deps, clients: [alpha, beta, terminal] } = await startIntercom(ALPHA, BETA, TERMINAL);
-    await alpha!.callTool("intercom", { action: "ask", to: BETA, message: "Delete the branch?" });
-    const endedAskId = repliedMessageId(deps.wakes[0]!.line);
-    await beta!.callTool("intercom", { action: "reply", messageId: endedAskId, message: "Yes, delete" });
-    await terminal!.callTool("intercom", { action: "ask", to: BETA, message: "Force-push master?" });
+  test("of a session archived since is answered by its id, once", async () => {
+    const engine = new FakeSessionEngine(...alphaAndBeta());
+    const intercom = await startIntercom(engine);
+    const [alpha, beta] = [await intercom.as(ALPHA), await intercom.as(BETA)];
+    const asked = await alpha({ action: "ask", to: "worker", message: "Which port?", default: "I take 80" });
+    const answer = { action: "reply", messageId: messageIdIn(asked.text), message: "Port 8320" };
+    engine.sessions.set(ALPHA, fakeSession(ALPHA, { archived: true }));
 
-    const lateReply = await beta!.callTool("intercom", { action: "reply", messageId: endedAskId, message: "Yes, delete" });
+    expect((await beta(answer)).isError).toBe(false);
+    expect((await receivedBy(engine, ALPHA))[0]).toContain("Port 8320");
+    expect((await beta(answer)).isError).toBe(true);
+  });
+});
 
-    expect(lateReply.isError).toBe(true);
-    expect(lateReply.text).toContain(endedAskId);
-    expect(deps.wakes.map((wake) => wake.session)).toEqual([BETA, ALPHA, BETA]);
+describe("a terminal session the engine does not know", () => {
+  test("is listed and reachable once it called", async () => {
+    const intercom = await startIntercom(new FakeSessionEngine(...alphaAndBeta()));
+    const [alpha, terminal] = [await intercom.as(ALPHA), await intercom.asTerminal(TERMINAL)];
+    expect(await listedSessions(alpha)).not.toContain(TERMINAL);
+
+    await terminal({ action: "list" });
+
+    expect(await listedSessions(alpha)).toContain(TERMINAL);
+    const sent = await alpha({ action: "send", to: TERMINAL, message: "Done here" });
+    expect((await terminal({ action: "read", messageId: messageIdIn(sent.text) })).text).toContain("Done here");
   });
 
-  test("a reply by id reaches its asker while two asks wait", async () => {
-    const { deps, clients: [alpha, beta, terminal] } = await startIntercom(ALPHA, BETA, TERMINAL);
-    await alpha!.callTool("intercom", { action: "ask", to: BETA, message: "Which port?" });
-    await terminal!.callTool("intercom", { action: "ask", to: BETA, message: "Which host?" });
-    const [firstAskId, secondAskId] = deps.wakes.map((wake) => repliedMessageId(wake.line));
+  test("is found by query only after a day and forgotten 30 days after its last call", async () => {
+    const callers = { "terminal-recent": daysAgo(0.5), "terminal-quiet": daysAgo(29), "terminal-gone": daysAgo(31) };
+    const alpha = await (await startIntercom(new FakeSessionEngine(...alphaAndBeta()), callers)).as(ALPHA);
 
-    await beta!.callTool("intercom", { action: "reply", messageId: secondAskId!, message: "localhost" });
-    await beta!.callTool("intercom", { action: "reply", messageId: firstAskId!, message: "8320" });
-
-    const [toTerminal, toAlpha] = deps.wakes.slice(2);
-    expect(toTerminal!.session).toBe(TERMINAL);
-    expect(toTerminal!.line).toContain("localhost");
-    expect(toAlpha!.session).toBe(ALPHA);
-    expect(toAlpha!.line).toContain("8320");
+    expect(await listedSessions(alpha)).toEqual([ALPHA, BETA, "terminal-recent"]);
+    expect(await listedSessions(alpha, "terminal")).toEqual(["terminal-recent", "terminal-quiet"]);
+    expect((await alpha({ action: "send", to: "terminal-gone", message: "Hello" })).isError).toBe(true);
   });
 
-  test("the wake line and read of a long ask both name the id to reply to", async () => {
-    const longSession = `terminal-${"s".repeat(600)}` as SessionId;
-    const { deps, clients: [asker, beta] } = await startIntercom(longSession, BETA);
-    await asker!.callTool("intercom", { action: "ask", to: BETA, message: "x".repeat(2000) });
-    const { line } = deps.wakes[0]!;
-    const askId = repliedMessageId(line);
+  test("is gone when the engine came to know it and it was deleted", async () => {
+    const engine = new FakeSessionEngine(...alphaAndBeta());
+    const intercom = await startIntercom(engine);
+    const [alpha, terminal] = [await intercom.as(ALPHA), await intercom.asTerminal(TERMINAL)];
+    await terminal({ action: "list" });
+    await alpha({ action: "send", to: TERMINAL, message: "Done here" });
 
-    const read = await beta!.callTool("intercom", { action: "read", messageId: askId });
-    const replied = await beta!.callTool("intercom", { action: "reply", messageId: askId, message: "Done" });
+    engine.sessions.set(TERMINAL, fakeSession(TERMINAL));
+    expect(await listedSessions(alpha)).toContain(TERMINAL);
+    engine.sessions.delete(TERMINAL);
+    intercom.pools.standingChanged(TERMINAL);
 
-    expect(line.length).toBeLessThanOrEqual(500);
-    expect(repliedMessageId(read.text)).toBe(askId);
-    expect(replied.isError).toBe(false);
-    expect(deps.wakes[1]!.session).toBe(longSession);
+    expect((await receivedBy(engine, ALPHA))[0]).toContain("Done here");
+    expect(await listedSessions(alpha)).not.toContain(TERMINAL);
   });
 });

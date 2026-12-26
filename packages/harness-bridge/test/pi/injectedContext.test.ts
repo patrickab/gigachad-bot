@@ -363,6 +363,55 @@ test(
   TURN_TIMEOUT_MS,
 );
 
+/** A Pi extension that hands Pi every injection late, so one stays on its way long enough to be interrupted. */
+const SLOW_INJECTION_EXTENSION = `
+export default function slowInjection() {
+  const receive = fakePiWire.receive;
+  fakePiWire.receive = (line) => {
+    if (!line.includes(${JSON.stringify(INJECTION.text)})) return receive(line);
+    setTimeout(() => receive(line), 500);
+  };
+}
+`;
+
+test(
+  "an interrupt keeps every injection an ended turn left unread, also behind a keyed one still being delivered",
+  async () => {
+    const extension = join(root, "slow-injection.ts");
+    await writeFile(extension, SLOW_INJECTION_EXTENSION);
+    const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+    const session = (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
+    const events = readEvents(session);
+    try {
+      const turn = await send(session, busyUntilAborted());
+      await events.until((event) => event.type === "turn.started" && event.turn === turn);
+      const keyed = engine.injectContext(session, { ...INJECTION, react: true, key: "unread-at-exit" });
+      // Twice what the keyed one may read, so that it is the first one steered
+      await engine.getSession(session);
+      await engine.getSession(session);
+      await engine.injectContext(session, { ...INJECTION, react: true });
+
+      await execFileAsync("pkill", ["-KILL", "-f", session]);
+      // By then the keyed one's own turn is starting, still without its injection
+      await engine.awaitTurn(turn);
+      await engine.interrupt(session);
+
+      await keyed;
+      await events.until(() => events.seen.filter(isInjectedItemAdded).length === 2);
+
+      const laterTurn = await send(session, revealInjectedContext());
+      await events.until((event) => event.type === "turn.ended" && event.turn === laterTurn);
+      const answeredTurns = events.seen.flatMap((event) =>
+        event.type === "item.added" && event.item.type === "assistant" ? [event.item.turn] : [],
+      );
+      expect(answeredTurns).toEqual([laterTurn]);
+    } finally {
+      await events.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
 async function waitFor(condition: () => Promise<boolean>): Promise<void> {
   while (!(await condition())) await Bun.sleep(PROCESS_POLL_INTERVAL_MS);
 }

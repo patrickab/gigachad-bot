@@ -19,6 +19,7 @@
 //   - Otherwise (an error, a process exit): as on an idle session at that moment. A Pi still holding it in its queue
 //     either reads it in a turn already running again, or has its queue emptied first
 //   - A redelivered injection keeps the details it was stored with, so its item keeps its `turn`
+//   - The next one is delivered once this one was handed to Pi, not once read: an interrupt has to find them all
 // - The unread list lives in the service's memory: a service restart forgets injections a run had not read yet
 // - With a `key` (`injectContextOnce`, a method of its own: an older service rejects it `outdated`) the call answers
 //   once the session file holds the injection, so repeating it after any crash gives it once:
@@ -72,9 +73,10 @@ type UnreadInjection = {
 
 /**
  * How a delivery treats the session. `details`: those of an injection Pi was given and did not read, kept as stored.
- * `isKept`: an interrupt overtook the injection, so it never starts a turn.
+ * `isKept`: an interrupt overtook the injection, so it never starts a turn. `onHandedOver`: called once the injection
+ * is on its way into a turn, whose answer may wait for the agent to read it.
  */
-type DeliveryOptions = { details?: InjectionDetails; isKept: boolean };
+type DeliveryOptions = { details?: InjectionDetails; isKept: boolean; onHandedOver?: () => void };
 
 const HELD: InjectResult = { into: "held" };
 
@@ -162,18 +164,23 @@ class InjectedContexts {
       const steered = await this.steerInto(id, running, details);
       if (steered === "held") return HELD;
       if (steered !== "ended") {
+        options.onHandedOver?.();
         return context.key === undefined ? { into: "running", turn: running.id } : steered.stored.promise;
       }
       const { status } = await running.result;
       const isInterrupted = running.isInterruptRequested || status === "interrupted";
-      return this.deliver(id, context, { details: options.details, isKept: options.isKept || isInterrupted });
+      return this.deliver(id, context, { ...options, isKept: options.isKept || isInterrupted });
     }
     const startKey = newTurnKey();
     const details = options.details ?? { turn: startKey, ...context };
     const isStartingTurn = context.react && !options.isKept;
     if (isStartingTurn) {
       const prompt = injectPrompt("start", details);
-      if (context.key !== undefined) return this.startTurnOnce(id, startKey, prompt, details);
+      if (context.key !== undefined) {
+        const stored = this.startTurnOnce(id, startKey, prompt, details);
+        options.onHandedOver?.();
+        return stored;
+      }
       return { into: "started", turn: await this.sessions.runTurn(id, startKey, prompt) };
     }
     return this.appendIdle(id, details);
@@ -311,16 +318,24 @@ class InjectedContexts {
     for (const unread of undelivered) await this.redeliver(id, unread, isInterrupted || unread.isDroppedByInterrupt);
   }
 
-  /** Delivers `unread` anew, whose turn ended; a failure is logged and told to a call that waits for it. */
-  private async redeliver(id: SessionId, unread: UnreadInjection, isKept: boolean): Promise<void> {
+  /** Delivers `unread` anew, whose turn ended; resolves once it is handed over or done with. */
+  private redeliver(id: SessionId, unread: UnreadInjection, isKept: boolean): Promise<void> {
+    const handedOver = Promise.withResolvers<void>();
+    const options = { details: unread.details, isKept, onHandedOver: handedOver.resolve };
+    void this.answerRedelivered(id, unread, options).finally(handedOver.resolve);
+    return handedOver.promise;
+  }
+
+  /** A failure is logged and told to a call that waits for `unread`; never rejects. */
+  private async answerRedelivered(id: SessionId, unread: UnreadInjection, options: DeliveryOptions): Promise<void> {
     const { details, turnStart, stored } = unread;
     const { turn: _turn, ...context } = details;
     try {
-      if (turnStart !== undefined && !isKept) {
+      if (turnStart !== undefined && !options.isKept) {
         await turnStart;
         throw notStored(id);
       }
-      stored.resolve(await this.deliver(id, context, { details, isKept }));
+      stored.resolve(await this.deliver(id, context, options));
     } catch (error) {
       stored.reject(error);
       console.error(`Pi session ${id}: an unread injected context was not delivered:`, error);

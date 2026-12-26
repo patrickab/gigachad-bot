@@ -327,7 +327,7 @@ Tool server (MCP server `gigachad` inside genai-host, `genai-host/src/tools/`: t
 - `terminal` needs `tmux`, `mkfifo`, `bash` and `cat` on genai-host's `PATH` (the unit's for production).
 - `web_search` reads `$PI_CODING_AGENT_DIR/web-search.json`, else `~/.pi/agent/web-search.json`: `searchRouting` required, `!command` and `$VAR` key sources refused. Providers' API keys must be in genai-host's environment (`~/.secrets` or `$ENV`), else every provider is unavailable.
 - `web_fetch` refuses only non-http(s) URLs: no SSRF guard (genai-host's own routes still need their tokens).
-- Each keeps its own tool state in `GIGACHAD_TOOLS_STATE_DIR` (`tool-server.json`: bound thread tokens; `terminal/`: runs, tmux socket): development `~/.local/state/gigachad-bot/` (unset), production `~/.local/state/gigachad-bot/prod-tools/` (unit). A shared one would make each instance overwrite the other's tokens.
+- Each keeps its own tool state in `GIGACHAD_TOOLS_STATE_DIR` (`tool-server.json`: bound thread tokens; `intercom-messages.sqlite`: messages between sessions; `intercom-callers.json`: terminal sessions that called the intercom; `terminal/`: runs, tmux socket): development `~/.local/state/gigachad-bot/` (unset), production `~/.local/state/gigachad-bot/prod-tools/` (unit). A shared one would make each instance overwrite the other's tokens, and only one genai-host can hold the message store open: a second one on the same directory ends at start with an error, as does one whose store cannot be read.
 
 Secret allow list (names agents may use through `terminal` `start` `secrets` and `list_secrets`):
 

@@ -8,7 +8,7 @@
 import type { Json, SessionId } from "../contract";
 import type { Tool, ToolResult } from "../tools/types";
 import { agentText } from "./agentText";
-import { type MessageDraft, type MessageStore, type Question, QuestionClosedError } from "./store";
+import { type MessageDraft, type MessageStore, type Question, QuestionClosedError, StoredMessageError } from "./store";
 import type { Address, PoolMember, PoolMessage, PoolOwner, Seat } from "./types";
 
 const MAX_LISTED_MEMBERS = 30;
@@ -75,7 +75,8 @@ export function createPoolTool(options: PoolToolOptions): Tool {
 function errorResult(error: unknown): ToolResult {
   if (error instanceof Refusal) return { text: error.message, isError: true };
   const problem = error instanceof Error ? error.message : String(error);
-  return { text: `The call failed: ${problem}. Try it again later`, isError: true };
+  const advice = error instanceof StoredMessageError ? "Do not send it again" : "Try it again later";
+  return { text: `The call failed: ${problem}. ${advice}`, isError: true };
 }
 
 async function runAction(options: PoolToolOptions, session: SessionId, input: Input): Promise<string> {

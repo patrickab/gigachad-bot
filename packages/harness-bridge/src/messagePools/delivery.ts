@@ -8,7 +8,7 @@
 // `SessionTransport`. Provides: `Delivery`, on which the tool and `openMessagePools` build.
 import { type Engine, EngineError, type SessionId } from "../contract";
 import type { SessionDelivery, SessionTransport } from "./sessionDelivery";
-import { type MessageDraft, type MessageStore, UnknownMessageError } from "./store";
+import { type MessageDraft, type MessageStore, StoredMessageError, UnknownMessageError } from "./store";
 import type { Address, MessageId, PoolMessage, PoolOwner, PostAddress } from "./types";
 
 const DEFAULT_RETRY_INTERVAL_MS = 30_000;
@@ -199,7 +199,7 @@ export function createDelivery(options: {
       const message = store.append(draft);
       const wasReactionCalled = await reactThenDeliver(message);
       if (!wasReactionCalled) {
-        throw new EngineError("unavailable", `The message pools closed; message ${message.id} is stored and delivered later`);
+        throw new StoredMessageError(`The message pools closed; message ${message.id} is stored and delivered later`);
       }
       return message;
     },

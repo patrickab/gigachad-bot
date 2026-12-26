@@ -5,10 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Json, SessionId } from "../../src/contract";
 import { agentText } from "../../src/messagePools/agentText";
+import { createDelivery } from "../../src/messagePools/delivery";
 import { type MessageStore, openMessageStore } from "../../src/messagePools/store";
 import { createPoolTool } from "../../src/messagePools/tool";
 import type { Address, PoolMember, PoolMessage, PoolOwner, Seat } from "../../src/messagePools/types";
 import type { ToolContext, ToolResult } from "../../src/tools/types";
+import { FakeEngine } from "../support/fakeEngine";
 
 const LEAD: Address = "post:lead";
 const BUILDER: Address = "post:task-1";
@@ -98,6 +100,26 @@ test.each([
 ])("a recipient named by %s gets the message", async (_, to, address) => {
   await call("lead", { action: "send", to, message: "go" });
   expect(lastTo(address)).toMatchObject({ kind: "message", pool: "crew", from: LEAD, text: "go" });
+});
+
+test("a message the closing pools had stored is not to be sent again", async () => {
+  const delivery = createDelivery({ owner, engine: new FakeEngine([]), store, agentText: async () => ({ text: "", summary: "" }) });
+  const tool = createPoolTool({
+    name: "pool",
+    owner,
+    store,
+    post: (draft) => {
+      const posted = delivery.post(draft);
+      void delivery.close();
+      return posted;
+    },
+  });
+
+  const result = await tool.call({ action: "send", to: "tester", message: "go" }, { session: "lead" as SessionId } as ToolContext);
+
+  expect(result.isError).toBe(true);
+  expect(result.text).not.toContain("Try it again");
+  expect(store.undelivered(TESTER)).toHaveLength(1);
 });
 
 test("`to` decides between several pools, and `pool` where it cannot", async () => {

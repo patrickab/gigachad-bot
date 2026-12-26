@@ -1,16 +1,20 @@
 /**
  * genai-host's tool server: one harness-bridge kit server named `gigachad` for genai-host's lifetime, serving the tools of
- * every factory in `index.ts` (contract gigachad-tool-server, "Where it runs", "Threads get their tools").
+ * every factory in `index.ts` and the `intercom` of `intercom.ts` (contract gigachad-tool-server, "Where it runs", "Threads get their tools").
  *
  * - Consumes: the engine bridge's lazy connection (`../engine/index.ts`, no second connection), the backend's internal
  *   routes (`backend.ts`), `GIGACHAD_TOOLS_PORT` (default: the development tools port of `deploy/addresses.json`),
  *   `GIGACHAD_TOOLS_TOKEN` (terminal Pi's fixed token, role `supervisor`, every tool), role secret sidecars `roles/<role>.secrets`
  * - Provides: `startToolHost`, whose `server` the bridge issues thread grants on and whose `handle` serves
  *   `PUT /tools/secret-values/{requestId}`; the `ToolDeps` (`deps.ts`) every tool module gets; the life of the sessions'
- *   browsers (`browserSessions.ts`) and terminals (`process.ts`)
+ *   browsers (`browserSessions.ts`) and terminals (`process.ts`); the message pool behind `intercom`, open as long as the host
  *
  * Invariants:
  * - Bound tokens persist in `$GIGACHAD_TOOLS_STATE_DIR/tool-server.json` (default genai-host's state dir), so threads keep their tools across restarts
+ * - The intercom's messages and callers persist beside that file. Only one host can hold them open; when they cannot be
+ *   opened the start fails with the reason, never with an empty store
+ * - The server delivers stored messages as soon as it runs, which can start turns: `startToolHost` awaits nothing after
+ *   that, so its caller sets up what a turn needs before the engine answers the first call
  * - A UI-only part a tool publishes (`deps.publishUiPart`) goes to the backend with a fresh call id; the backend's 404
  *   marks a session that is no gigachad thread (a terminal Pi's), and the part is dropped
  * - `deps.injectContext` is the connection's `Engine.injectContext`, its rejections passed on unchanged
@@ -19,16 +23,17 @@
  * - Those publishes to the backend go out one at a time per session, in order. One refused at the connection (a backend
  *   restart) is repeated in the background, and its caller goes on (`ThreadPublisher`); every other call fails at once
  * - Browsers are released when idle, looked for once a minute until `close`. A deleted session (`sessionDeleted`) loses its
- *   browser and terminals; a failure of either is only logged. `close` leaves both running in their systemd scopes;
- *   without scopes (a preview) nobody would end them, so it ends them first
+ *   browser and terminals; a failure of either is only logged. Messages it never received go back to their senders.
+ *   `close` leaves browsers and terminals running in their systemd scopes; without scopes (a preview) nobody would end
+ *   them, so it ends them first
  * - Tool modules reach the backend `withoutSecretRoutes`; secrets go through `deps.secrets`
  * - Role secret restriction: a sidecar `roles/<role>.secrets` lists the names it may use, one per line; no sidecar,
  *   or role `supervisor`: every allow-listed name
  * - No secret value, and no handle (a model may pass a value where a handle belongs), enters a log or error message
  */
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { EngineError, type Cursor, type Engine, type SessionId, type SessionSummary } from "harness-bridge";
+import type { Engine, SessionId } from "harness-bridge";
 import { createToolServer, type RunningToolServer, type ThreadItemPart, type Tool } from "harness-bridge/tools";
 import addresses from "../../../deploy/addresses.json";
 import { ROLES_DIRECTORY } from "../engine/roleDefinition.ts";
@@ -36,8 +41,9 @@ import { readIfPresent } from "../json.ts";
 import { BackendError, createBackendRequest, isConnectionRefused, SecretValues, threadPath, withoutSecretRoutes, type BackendRequest } from "./backend.ts";
 import type { AgentBrowser } from "./browserSessions.ts";
 import { canUseUserScope } from "./childEnv.ts";
-import type { KnownSession, PublishedUiPart, SecretStore, ToolDeps, ToolFactory } from "./deps.ts";
+import type { PublishedUiPart, SecretStore, ToolDeps, ToolFactory } from "./deps.ts";
 import { TOOL_FACTORIES } from "./index.ts";
+import { INTERCOM_TOOL_NAME, knownSession, openIntercom } from "./intercom.ts";
 import { toolsStateDir } from "./process.ts";
 
 export const TOOL_SERVER_NAME = "gigachad";
@@ -77,6 +83,7 @@ export type ToolHostOptions = {
   factories?: readonly ToolFactory[];
   /** Loopback port; 0 takes a free one. */
   port?: number;
+  /** The bound-token file; the intercom's state lies in the same directory. */
   statePath?: string;
   /** Terminal Pi's token; undefined or empty: none. */
   fixedToken?: string;
@@ -92,7 +99,7 @@ export type ToolHost = {
   server: RunningToolServer;
   /** Answer `PUT /tools/secret-values/{requestId}`, undefined for any other path. */
   handle(request: Request, url: URL): Promise<Response | undefined>;
-  /** End the browser and terminals of a deleted session, in the background. */
+  /** End the browser and terminals of a deleted session and send its unreceived messages back, in the background. */
   sessionDeleted(session: SessionId): void;
   close(): Promise<void>;
 };
@@ -118,7 +125,6 @@ export async function startToolHost({
   const deps: ToolDeps = {
     sessionWorkspace: async (session) => (await knownSession(engine, session))?.workspace,
     isReadOnlySession: async (session) => (await knownSession(engine, session))?.isReadOnly ?? false,
-    listSessions: () => listSessions(engine),
     wake: (session, line) => {
       if (!server) throw new Error("the tool server is not started yet");
       return server.wake(session, line);
@@ -140,7 +146,8 @@ export async function startToolHost({
     secrets: secretStore(requestBackend, secretValues, rolesDirectory),
     requestBackend: withoutSecretRoutes(requestBackend),
   };
-  const tools: Tool[] = factories.flatMap((factory) => factory(deps));
+  const intercom = await openIntercom(engine, dirname(statePath));
+  const tools: Tool[] = [...factories.flatMap((factory) => factory(deps)), intercom.tool({ name: INTERCOM_TOOL_NAME })];
   const fixedTokens = fixedToken ? [{ token: fixedToken, role: SUPERVISOR_ROLE, tools: tools.map((tool) => tool.name) }] : [];
   server = await createToolServer({
     name: TOOL_SERVER_NAME,
@@ -149,6 +156,7 @@ export async function startToolHost({
     port,
     statePath,
     fixedTokens,
+    messagePools: intercom,
     onThreadItem: (part: ThreadItemPart) => void publishThreadItem(publisher, requestBackend, part).catch(logThreadItemFailure(part)),
   });
   const started = server;
@@ -161,6 +169,7 @@ export async function startToolHost({
     sessionDeleted: (session) => {
       browsers.close(session).catch(logFailure(`closing the browser of deleted thread ${session}`));
       terminals.endSession(session).catch(logFailure(`ending the terminals of deleted thread ${session}`));
+      intercom.standingChanged(session);
     },
     close: async () => {
       clearInterval(idleBrowserTimer);
@@ -168,6 +177,7 @@ export async function startToolHost({
         await Promise.race([Promise.allSettled([browsers.releaseAll(), terminals.endAll()]), delay(UNSCOPED_END_LIMIT_MS)]);
       }
       publisher.close();
+      await intercom.close();
       await started.close();
     },
   };
@@ -266,35 +276,6 @@ function moveToBackground(publish: QueuedPublish): void {
 /** Whether the queue's first publish is a status line that a later one replaces. */
 function isFirstSuperseded([first, ...later]: QueuedPublish[]): boolean {
   return first?.statusKey !== undefined && later.some((publish) => publish.statusKey === first.statusKey);
-}
-
-/** The engine's summary of `session`, undefined when it does not know the session. */
-async function knownSession(engine: Engine, session: SessionId): Promise<SessionSummary | undefined> {
-  try {
-    return await engine.getSession(session);
-  } catch (error) {
-    if (error instanceof EngineError && error.code === "not_found") return undefined;
-    throw error;
-  }
-}
-
-/** Every session not archived, newest first. */
-async function listSessions(engine: Engine): Promise<KnownSession[]> {
-  const summaries: SessionSummary[] = [];
-  let cursor: Cursor | undefined;
-  do {
-    const page = await engine.list({ archived: false, ...(cursor ? { cursor } : {}) });
-    summaries.push(...page.items);
-    cursor = page.nextCursor ?? undefined;
-  } while (cursor);
-  summaries.sort((first, second) => second.updatedAt.localeCompare(first.updatedAt));
-  return summaries.map((summary) => ({
-    session: summary.id,
-    title: summary.title || null,
-    workspace: summary.workspace,
-    status: summary.status,
-    updatedAt: summary.updatedAt,
-  }));
 }
 
 /** Hand a part to the backend under a fresh call id; a session the backend does not know is no gigachad thread, so its part is dropped unless `isThreadRequired`. */
