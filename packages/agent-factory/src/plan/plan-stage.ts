@@ -11,10 +11,12 @@
  *   a store's landing answers: a landing may pause between repositories
  * - The plan's open minor findings are fixed inside its waves (contract minors-carry, `plan-points.ts`): the landing
  *   declares and waits for no minors wave; what stays open lands open on the plan's list
+ * - A fix wave of a conflict with the target that ends while other waves are open starts a sync: one conflict is worked on
+ *   at a time, and the target may have moved to the next one meanwhile
  * - A landing that waits on uncommitted files of the target's checkout is poked by nothing: the runner of the wave that
  *   ran it keeps looking (`landFinishedPlan` answers true) instead of resting
  */
-import { isPlanLanded, lastEndedWave, planStoresInLandingOrder, unfinishedLanding, wavesOfPlan } from "./plan-store.ts";
+import { isPlanLanded, lastEndedWave, planConflictOf, planStoresInLandingOrder, unfinishedLanding, wavesOfPlan } from "./plan-store.ts";
 import { removePlanCheckouts } from "../base/dependency-checkouts.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
@@ -23,6 +25,7 @@ import { readPlanState } from "./plan-state.ts";
 import { errorText, FactoryError, oneLine } from "../base/util.ts";
 import { waveFinal, type WaveFold } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, readWave } from "../wave/wave-store.ts";
+import { targetMoved } from "../central/central.ts";
 import type { LandPlanStore, PlanLanding } from "./plan-landing.ts";
 
 /**
@@ -68,6 +71,7 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, landPlanStore: La
   if (storeStates.length < shares.length) return false;
   const waves = (await Promise.all(storeStates.map(wavesOfPlan))).flat();
   const isEveryWaveFinal = waves.every((wave) => waveFinal(wave.fold.stage));
+  if (!isEveryWaveFinal && planConflictOf(fold) !== null) await targetMoved(plan.repo, plan.target);
   const mergedWaves = waves.filter((wave) => wave.fold.stage === "merged");
   const merged = new Set(mergedWaves.flatMap((wave) => wave.fold.specifications ?? []));
   const isEverySpecificationMerged = shares.every((share) => share.specifications.every((id) => merged.has(id)));

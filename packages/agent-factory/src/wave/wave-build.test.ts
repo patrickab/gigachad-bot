@@ -9,13 +9,16 @@ import { NO_USAGE } from "../base/util.ts";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
-import { pokeWave, wavePokePath, appendWaveEvent, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
+import { pokeWave, wavePokePath, appendWaveEvent, appendWaveEvents, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
 import { choice } from "./wave-process.ts";
 import * as waveReview from "./wave-review.ts";
-import { startQueuedWave } from "./wave-queue.ts";
+import { stackCommit } from "../task/launch.ts";
+import { writeTask } from "../task/tasks.ts";
+import { runCommand } from "../base/run.ts";
+import * as spawns from "../base/spawn.ts";
 import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, folded, getWave, holding, sessionPath, setState, spec, states, taskId, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { create } from "../base/store.ts";
@@ -345,12 +348,136 @@ describe("task reviews running in the background", () => {
   }, 40_000);
 });
 
+describe("a wave that comes after another and builds on its branch", () => {
+  const UPSTREAM = "main-factory-p0";
+  const UPSTREAM_REF = "refs/factory/waves/factory-p0";
+
+  /** Commits `file` onto the upstream's branch, or an empty commit. */
+  function upstreamCommit(repo: string, file: string | null, text = ""): string {
+    git(repo, "checkout", "--quiet", UPSTREAM);
+    if (file === null) git(repo, "commit", "--quiet", "--allow-empty", "-m", "feat: nothing");
+    else commit(repo, file, text, `feat: ${file}`);
+    git(repo, "checkout", "--quiet", "main");
+    return git(repo, "rev-parse", UPSTREAM);
+  }
+
+  /** The wave `WAVE()`, its tasks a and b done, started after a built wave whose branch holds `files`. */
+  async function waveAfterBuilt(files: Record<string, string>, config?: string): Promise<{ repo: string; upstream: string }> {
+    const repo = await waveRepo(config);
+    const upstream = crypto.randomUUID();
+    const base = git(repo, "rev-parse", "main");
+    git(repo, "branch", UPSTREAM);
+    for (const [file, text] of Object.entries(files)) upstreamCommit(repo, file, text);
+    await createWave({ id: upstream, repo, tag: "factory/p0", plan: null, title: "feat: wave p0", request: "r", branch: UPSTREAM, target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await appendWaveEvent(upstream, { kind: "stage", stage: "blocked", reason: "rejected", built: true });
+    await appendWaveEvent(WAVE(), { kind: "update", after: [upstream] });
+    await appendWaveEvent(WAVE(), { kind: "start", base });
+    return { repo, upstream };
+  }
+
+  /** The upstream lands as a wave does: a merge commit of its last commit, which its ref keeps; its branch is gone. */
+  async function landUpstream(repo: string, upstream: string): Promise<void> {
+    const from = git(repo, "rev-parse", "main");
+    git(repo, "update-ref", UPSTREAM_REF, UPSTREAM);
+    git(repo, "merge", "--quiet", "--no-ff", "-m", "feat: wave p0", UPSTREAM);
+    git(repo, "branch", "-D", UPSTREAM);
+    await appendWaveEvents(upstream, [{ kind: "merge", from, to: git(repo, "rev-parse", "main"), ref: UPSTREAM_REF }, { kind: "stage", stage: "merged", reason: null }]);
+  }
+
+  /** No sync run of a moved target starts: every announcement is lost. */
+  function loseAnnouncements(): void {
+    const spawn = spawns.spawnDetached;
+    spyOn(spawns, "spawnDetached").mockImplementation(async (...spawned) => (spawned[0].some((argument) => argument.endsWith("target-moved-runner.ts")) ? undefined : spawn(...spawned)));
+  }
+
+  const stages = async () => (await timeline()).flatMap((event) => (event.kind === "stage" ? [event.stage] : []));
+  const holds = (repo: string, commitId: string) => git(repo, "merge-base", BRANCH, commitId) === commitId;
+
+  for (const from of ["building", "reviewing", "merging"] as const) {
+    test(`from ${from} it is held until its upstream merged and gets its last commit, though no announcement comes`, async () => {
+      const { repo, upstream } = await waveAfterBuilt({ "p.txt": "p\n" });
+      loseAnnouncements();
+      if (from !== "building") await appendWaveEvent(WAVE(), { kind: "stage", stage: from, reason: null });
+      const main = git(repo, "rev-parse", "main");
+      const running = runWave(WAVE());
+      await until(async () => (await readWave(WAVE())).fold.isBuilt, 20_000);
+      const held = await readWave(WAVE());
+      expect([held.fold.stage, held.fold.reviews, git(repo, "rev-parse", "main")]).toEqual(["building", [], main]);
+      expect(held.fold.detail).toContain(upstream.slice(0, 8));
+      expect(holds(repo, git(repo, "rev-parse", UPSTREAM))).toBe(true);
+
+      const last = upstreamCommit(repo, null);
+      await landUpstream(repo, upstream);
+      await pokeWave(WAVE());
+      await running;
+      const { fold } = await readWave(WAVE());
+      expect([fold.stage, fold.conflicts]).toEqual(["merged", []]);
+      expect(git(repo, "merge-base", fold.reviews[0]!.commit!, last)).toBe(last);
+      expect(git(repo, "log", "--first-parent", "--format=%s", "main")).toBe("feat: Wave one\nfeat: wave p0\ninit");
+    }, 40_000);
+  }
+
+  test("an upstream that merged without changing a file lets it go on", async () => {
+    const { repo, upstream } = await waveAfterBuilt({});
+    loseAnnouncements();
+    upstreamCommit(repo, null);
+    await landUpstream(repo, upstream);
+    await runWave(WAVE());
+    expect((await getWave()).stage).toBe("merged");
+  }, 40_000);
+
+  test("while its conflict with the upstream is open no other task starts and it is not reviewed, also once the upstream merged", async () => {
+    const { repo, upstream } = await waveAfterBuilt({ "b.txt": "p's b\n" });
+    loseAnnouncements();
+    await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [{ key: "c", title: "feat: Add d", request: "add d", after: [], id: crypto.randomUUID() }] });
+    const running = runWave(WAVE());
+    const stateOf = async (key: string) => (await getWave()).tasks.find((task) => task.key === key)?.state;
+    await until(async () => (await stateOf("conflict-1")) === "blocked", 20_000);
+    await landUpstream(repo, upstream);
+    await pokeWave(WAVE());
+    await until(() => !existsSync(wavePokePath(WAVE())));
+    await pokeWave(WAVE());
+    await until(() => !existsSync(wavePokePath(WAVE())));
+    const view = await getWave();
+    expect([view.stage, await stateOf("c"), (await readWave(WAVE())).fold.isBuilt]).toEqual(["building", "pending", false]);
+    expect(view.detail).toContain("conflict-1");
+    await callAction("waves.cancel", { id: WAVE() });
+    await running;
+    expect(await stages()).not.toContain("reviewing");
+  }, 40_000);
+
+  test("an upstream that conflicts in a protected file blocks it at once, conflict, naming the file", async () => {
+    const { repo } = await waveAfterBuilt({ "b.txt": "p's b\n" }, 'gates:\n  - ["true"]\nprotected: [b.txt]\n');
+    const head = git(repo, "rev-parse", BRANCH);
+    await runWave(WAVE());
+    const view = await getWave();
+    expect([view.stage, view.reason, view.tasks.map((task) => task.key)]).toEqual(["blocked", "conflict", ["a", "b"]]);
+    expect(view.detail).toContain("b.txt");
+    expect(git(repo, "rev-parse", BRANCH)).toBe(head);
+  }, 40_000);
+
+  test("a retry after the conflict task was cancelled makes the conflict work again before the review", async () => {
+    const { repo, upstream } = await waveAfterBuilt({ "b.txt": "p's b\n" });
+    loseAnnouncements();
+    await landUpstream(repo, upstream);
+    const running = runWave(WAVE());
+    const taskOf = async (key: string) => (await getWave()).tasks.find((task) => task.key === key);
+    await until(async () => (await taskOf("conflict-1"))?.state === "blocked", 20_000);
+    await callAction("tasks.cancel", { id: (await taskOf("conflict-1"))!.taskId });
+    await running;
+    expect([(await getWave()).stage, (await getWave()).reason]).toEqual(["blocked", "conflict"]);
+    await callAction("waves.retry", { id: WAVE() });
+    await until(async () => (await taskOf("conflict-2")) !== undefined, 20_000);
+    expect((await readWave(WAVE())).fold.reviews).toEqual([]);
+  }, 40_000);
+});
+
 describe("a wave stacked on a wave not merged", () => {
   /**
-   * The wave started on the stack commit of a predecessor at `merging` whose branch changes p.txt to `reviewed`,
-   * then its own commits (b.txt, c.txt) on top; its tasks rest in `state`. Answers the repo, the predecessor and the stack commit.
+   * The wave an earlier release started on the stack commit of a predecessor at `merging` whose branch changes p.txt to `reviewed`,
+   * then its own commits (b.txt, c.txt) on top; its tasks rest in `state`. Answers the repo and the predecessor.
    */
-  async function stackedWave(state: string): Promise<{ repo: string; predecessor: string; stack: string }> {
+  async function stackedWave(state: string): Promise<{ repo: string; predecessor: string }> {
     const repo = await waveRepo(undefined, state);
     git(repo, "branch", "--force", BRANCH, "main");
     const predecessor = crypto.randomUUID();
@@ -361,20 +488,21 @@ describe("a wave stacked on a wave not merged", () => {
     await createWave({ id: predecessor, repo, tag: "factory/p0", plan: null, title: "feat: wave p0", request: "r", branch: "main-factory-p0", target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
     await appendWaveEvent(predecessor, { kind: "stage", stage: "merging", reason: null });
     await appendWaveEvent(WAVE(), { kind: "update", after: [predecessor] });
-    expect(await startQueuedWave(WAVE())).toBe(true);
-    const stack = git(repo, "rev-parse", BRANCH);
+    const stack = await stackCommit(runCommand, repo, "main", [{ base, tree: git(repo, "rev-parse", "main-factory-p0^{tree}") }]);
+    git(repo, "branch", "--force", BRANCH, stack!);
+    await appendWaveEvent(WAVE(), { kind: "start", base: stack! });
     const work = join(caseDir, "work-stacked");
     git(repo, "worktree", "add", "--quiet", work, BRANCH);
     commit(work, "b.txt", "b\n", "feat: add b");
     commit(work, "c.txt", "c\n", "feat: add c");
     git(repo, "worktree", "remove", work);
-    return { repo, predecessor, stack };
+    return { repo, predecessor };
   }
 
   const heldDetail = async () => (await timeline()).find((event) => event.kind === "stage" && event.stage === "building" && event.detail !== undefined);
 
   test("it reviews only after its predecessor landed, then lands only its own commits onto the landed change", async () => {
-    const { repo, predecessor, stack } = await stackedWave("done");
+    const { repo, predecessor } = await stackedWave("done");
     const running = runWave(WAVE());
     await until(async () => (await heldDetail()) !== undefined, 20_000);
     expect((await timeline()).some((event) => event.stage === "reviewing")).toBe(false);
@@ -385,7 +513,6 @@ describe("a wave stacked on a wave not merged", () => {
     await running;
     expect((await getWave()).stage).toBe("merged");
     expectLandedAsOne(repo, "feat: p landed\ninit");
-    expect(git(repo, "rev-list", "main").split("\n")).not.toContain(stack);
     expect(git(repo, "show", "main:p.txt")).toBe("landed");
     expect(git(repo, "diff", "--name-only", landed, "main").split("\n")).toEqual(["b.txt", "c.txt"]);
   }, 40_000);
@@ -516,6 +643,21 @@ describe("an orchestrator that adds no task", () => {
 
   const turns = async () => (await timeline()).filter((event) => event.kind === "orchestrated").length;
   const questions = async () => (await readWave(WAVE())).events.flatMap((event) => (event.kind === "note" && event.by === "orchestrator" && event.taskId === null ? [event.text] : []));
+
+  test("waits for the answer as well when all the wave has is a done conflict task", async () => {
+    await goalWave("NOTHING-TO-PLAN");
+    const record = taskRecord(join(caseDir, "repo"), "conflict-1", 1);
+    const tip = git(record.repo, "rev-parse", "main");
+    await appendWaveEvent(WAVE(), { kind: "conflict", phase: "sync", key: "conflict-1", head: tip, onto: tip, files: ["a.txt"], from: { kind: "source", id: "upstream" } });
+    await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [{ key: "conflict-1", title: "fix: the conflict", request: "r", after: [], id: record.id }] });
+    await writeTask(record);
+    setState("conflict-1", "done");
+    await appendWaveEvent(WAVE(), { kind: "task", key: "conflict-1", taskId: record.id, sessionId: record.sessionId });
+    await runWave(WAVE());
+    await runWave(WAVE());
+    const waiting = await getWave();
+    expect([waiting.stage, waiting.interrupted, await turns(), await questions()]).toEqual(["orchestrating", false, 1, ["NOTHING-TO-PLAN"]]);
+  }, 30_000);
 
   test("waits orchestrating on the factory's question from its closing, takes no turn until waves.message, then its next turn", async () => {
     await goalWave("NOTHING-TO-PLAN");

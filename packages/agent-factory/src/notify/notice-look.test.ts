@@ -19,7 +19,7 @@ import { namespaceNotices } from "../actions/namespaces.ts";
 import { lookNotices } from "./notice-look.ts";
 import { releaseSendings } from "./notified.ts";
 import { BLOCK_GROUP_WINDOW_MS } from "./notify.ts";
-import { sendPlanMessage } from "./plan-messages.ts";
+import { messagesDir, sendPlanMessage } from "./plan-messages.ts";
 
 useCoreFixture();
 const test = caseTests();
@@ -117,6 +117,8 @@ test("the look of a plan's supervisor answers its due messages once, oldest firs
   } finally {
     toolServer.close();
   }
+  // Another repository's corrupt log costs no session its notices.
+  writeFileSync(join(messagesDir(), `${encodeURIComponent("/broken")}.jsonl`), "not json\n");
 
   const toldTo = async (origin: string) => (await lookAt(BLOCKED_AT, null, { origin })).notices;
   expect([await toldTo("session-b"), await toldTo("session-c")]).toEqual([[], []]);

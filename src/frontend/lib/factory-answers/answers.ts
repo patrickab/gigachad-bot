@@ -361,7 +361,7 @@ export interface WaveDependency { repo: string; commit: string }
 /**
  * Line 1 of a wave's file. `base`: the commit the wave branched from; `origin`: the declaring Pi session's id. `after`:
  * the ids of the waves it waits for (absent: none); such a wave is declared `queued`, its branch cut at the target's
- * tip: its `start` event moves it to the target's tip or to a stack commit of the waves it is stacked on, its new `base`.
+ * tip: its `start` event moves it to the target's tip, its new `base` (off the target: a stack commit of an earlier release).
  * A wave without `after` starts at once on `base`, even while its `proof` runs: its tasks wait for the proof to pass.
  */
 export interface WaveDeclaration {
@@ -413,8 +413,9 @@ export type WaveReview = {
  */
 export type WaveGate = { at: string; phase: "review" | "merge"; passed: boolean; wallMs: number; log: string | null; flaky?: string[] };
 /**
- * The commit range that reached the target: the wave's one commit, `to`, with `ref`, the ref that keeps its task
- * commits, and `commits`, how many. A wave recorded before every wave landed as one commit has neither.
+ * The commit range that reached the target: `to`, the wave's merge commit on the target, with `ref`, the ref that
+ * keeps the wave's last commit, and `commits`, how many. A wave of an earlier release landed squashed (`to` is that one
+ * commit) or, before that, without `ref` and `commits`.
  */
 export type WaveMerge = { at: string; from: string; to: string; ref?: string; commits?: number; subjects?: string[] } & Pick<MergeData, "files" | "config">;
 /** One `update` event as `waves.get` shows it: the task's `key` (null: the wave's own) and the fields it changed. */
@@ -423,9 +424,9 @@ export type WaveUpdate = { at: string; key: string | null; fields: string[] };
 export type ScoutRow = { id: string; concern: string; state: ScoutState | "interrupted"; usage: Usage | null; context: number | null };
 /** A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. */
 export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "base" | "contracts"> {
-  /** The ids of the waves it waits for (`queued` until every one passed its review), `[]` when none. */
+  /** The ids of the waves it waits for (`queued` until every one is built: its tasks merged into its central branch), `[]` when none. */
   after: string[];
-  /** A started wave not final: the waves of `after` not merged, whose change its branch was started on (`afterLook`); else []. */
+  /** A started wave not final: the waves of `after` not merged, whose change its branch holds (`afterLook`); else []. */
   stackedOn: string[];
   stage: WaveStage;
   /** Every stage active now (`activeStages`), several at once possible; `stage` is the stored one. */

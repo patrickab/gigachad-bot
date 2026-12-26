@@ -38,13 +38,12 @@ export async function proofGate(fold: Pick<WaveFold, "proof" | "target">): Promi
  */
 export async function reproveWave(fold: WaveFold, env: RunnerEnv, isPlanLanding: LandedCommits["isPlanLanding"]): Promise<NewWaveEvent | null> {
   if (fold.proof === undefined || !proofNeedsAttention(await proofView(fold.proof))) return null;
-  let tip: string | null;
+  let tip: string;
   try {
-    tip = await cutCentralBranch(fold, []);
+    tip = await cutCentralBranch(fold);
   } catch (error) {
     throw new FactoryError("failed", `its branch ${fold.branch} cannot move to ${fold.target}: ${oneLine(errorText(error))}`);
   }
-  if (tip === null) throw new FactoryError("failed", `its branch ${fold.branch} cannot move to ${fold.target}`);
   const dependencies = fold.plan === null ? null : { plan: planNameOf(fold.plan), dependencies: await storeDependencies(fold.plan) };
   const proof = await proveCentral(fold.repo, fold.target, tip, fold.origin, env, { dependencies, isWaveMerge, isPlanLanding });
   return { kind: "proof", base: tip, ...(proof === null ? {} : { proof }) };

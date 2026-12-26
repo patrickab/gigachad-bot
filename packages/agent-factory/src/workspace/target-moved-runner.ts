@@ -1,13 +1,9 @@
 /**
  * `bun target-moved-runner.ts <repo> <target> [origin]`: the detached runner `targetMoved` of `central/sync.ts` starts,
- * with the one list of all kinds' hooks. Runs of one target wait for each other, so the last one always sees the last
- * tip. Session `origin` is told of the end of a proof the run starts.
+ * with the one list of all kinds' hooks. It ends at once when another one already waits to run for the same target.
+ * Session `origin` is told of the end of a proof the run starts.
  */
-import { mkdir } from "node:fs/promises";
-import { join } from "node:path";
 import { closeEngine } from "../base/engine.ts";
-import { withLock } from "../base/lock.ts";
-import { factoryHome, repoDirName } from "../base/home.ts";
 import { errorText } from "../base/util.ts";
 import { syncDependents, type SyncHooks } from "../central/central.ts";
 import { landedCommits, syncedPlans, syncRecords } from "../plan/sync-facts.ts";
@@ -23,12 +19,9 @@ function everyKind(): SyncHooks[] {
   return [syncedPlans(recentWaves), syncedWaves(syncRecords, recentWaves), syncedWorkspaces];
 }
 
-/** Brings what lands on `target` of `repo` up to it, after the runs of the same target before it. */
+/** Brings what builds on `target` of `repo` up to it, after a run of the same target before it. */
 export async function syncMovedTarget(repo: string, target: string, origin: string | null = null): Promise<void> {
-  const dir = join(factoryHome(), "target-syncs");
-  await mkdir(dir, { recursive: true });
-  const lock = join(dir, `${repoDirName(repo)}.${encodeURIComponent(target)}.lock`);
-  await withLock(lock, `a sync of ${target} runs`, Infinity, () => syncDependents(repo, target, process.env, { kinds: everyKind(), landed: landedCommits, origin }));
+  await syncDependents(repo, target, process.env, { kinds: everyKind(), landed: landedCommits, origin });
 }
 
 if (import.meta.main) {

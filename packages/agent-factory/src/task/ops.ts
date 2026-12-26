@@ -531,7 +531,7 @@ export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
       const mainCheckout = await mainCheckoutStatus(session.runner.run, deps.cwd);
       const coder = payload.agents.coder.model;
       if (!(await deps.setModel(coder))) return { ok: false, error: `model ${coder} is not available` };
-      const task: Task = { title: payload.title, request: payload.request, settings: payload.settings, agents: payload.agents, ...taskGitFacts, baseSha, mainCheckoutStatus: mainCheckout };
+      const task: Task = { title: payload.title, request: payload.request, settings: payload.settings, agents: payload.agents, ...taskGitFacts, baseSha, ...(payload.mergesIn === undefined ? {} : { mergesIn: payload.mergesIn }), mainCheckoutStatus: mainCheckout };
       session.files = Promise.resolve(loaded);
       record(deps, "factory-task", task);
       record(deps, "factory-round", { round: 1, trigger: "start" });

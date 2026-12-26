@@ -1,4 +1,4 @@
-/** Waves that wait for waves (`wave-queue.ts`): queued, started on the target or a stack, never starting, and their branches, over the fixture of `core-test-kit.ts`. */
+/** Waves that wait for waves (`wave-queue.ts`): queued, started on built ones, never starting, their sources and their branches, over the fixture of `core-test-kit.ts`. */
 import { describe, expect } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,6 +8,8 @@ import { caseDir, recordById, spec, taskEntry, taskOf, useCoreFixture, waveId } 
 import { getWave, registeredRepo, startWave } from "../actions/actions-test-kit.ts";
 import { lockHeld } from "../base/lock.ts";
 import { pokeWave, waveLockPath, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
+import { startQueuedWave, waveSources } from "./wave-queue.ts";
+import { syncSources } from "./wave-sync.ts";
 import type { WaveReason, WaveView } from "../answers.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useFakePiModels, useInProcessAgents } from "./in-process-agents-test-kit.ts";
@@ -78,45 +80,99 @@ describe("waves", () => {
       expect(git(repo, "show", `${record.branch}:1.txt`)).toBe("1");
     }, 40_000);
 
-    test("it starts on a stack commit of a predecessor at reviewing; stackedOn names it until it merged", async () => {
+    /** The predecessor is built, by a `built` event; it rests blocked after it, as a rejected wave does. */
+    const build = (id: string) => appendWaveEvent(id, { kind: "stage", stage: "blocked", reason: "rejected", built: true });
+
+    /** The predecessor lands as a wave does: on `main` as a merge commit, or as an earlier release did, squashed. Its ref keeps its last commit, its branch is gone. */
+    async function land(repo: string, id: string, form: "merge-commit" | "squashed"): Promise<string> {
+      const { branch, tag } = (await readWave(id)).declaration;
+      const ref = `refs/factory/waves/${tag.replaceAll("/", "-")}`;
+      const from = git(repo, "rev-parse", "main");
+      git(repo, "update-ref", ref, branch);
+      git(repo, "merge", "--quiet", form === "squashed" ? "--squash" : "--no-ff", ...(form === "squashed" ? [] : ["-m", tag]), branch);
+      if (form === "squashed") git(repo, "commit", "--quiet", "-m", tag);
+      git(repo, "branch", "-D", branch);
+      await appendWaveEvent(id, { kind: "merge", from, to: git(repo, "rev-parse", "main"), ref });
+      await appendWaveEvent(id, { kind: "stage", stage: "merged", reason: null });
+      return ref;
+    }
+
+    test("it starts on the target's tip once its predecessor is built, whose branch comes in as a source; stackedOn names it until it merged", async () => {
       const repo = await registeredRepo();
       const p1 = await predecessor(repo, "factory/p1", 1);
-      await appendWaveEvent(p1, { kind: "stage", stage: "reviewing", reason: null });
+      const p1Tip = git(repo, "rev-parse", "main-factory-p1");
+      await build(p1);
       const declared = await startWave(repo, [spec("a")], { tag: "factory/w3", after: ["factory/p1"] });
       await until(async () => taskOf(await getWave(declared.id), "a").taskId !== null, 40_000);
-      const tip = git(repo, "rev-parse", "refs/heads/main-factory-w3");
-      expect(git(repo, "rev-list", "--parents", "-n", "1", tip).split(" ").slice(1)).toEqual([git(repo, "rev-parse", "main")]);
-      expect(git(repo, "show", `${tip}:1.txt`)).toBe("1");
-      expect((await readWave(declared.id)).fold.base).toBe(tip);
-      expect((await getWave(declared.id)).stackedOn).toEqual([p1]);
+      expect((await readWave(declared.id)).fold.base).toBe(git(repo, "rev-parse", "main"));
       const record = await recordById(taskOf(await getWave(declared.id), "a").taskId);
-      expect(git(repo, "show", `${record.branch}:1.txt`)).toBe("1");
-      await expectError(callAction("waves.remove", { id: p1 }), "refused");
-      await appendWaveEvent(p1, { kind: "stage", stage: "building", reason: null });
+      expect(git(repo, "merge-base", record.branch, p1Tip)).toBe(p1Tip);
+      const sources = async () => waveSources((await readWave(declared.id)).fold);
+      expect(await sources()).toEqual([{ id: p1, label: "wave factory/p1", ref: "refs/heads/main-factory-p1" }]);
       expect((await getWave(declared.id)).stackedOn).toEqual([p1]);
-      await merge(repo, p1);
+      await expectError(callAction("waves.remove", { id: p1 }), "refused");
+      const ref = await land(repo, p1, "merge-commit");
+      expect(await sources()).toEqual([{ id: p1, label: "wave factory/p1", ref }]);
       expect((await getWave(declared.id)).stackedOn).toEqual([]);
     }, 40_000);
 
-    test("a stack that conflicts with the target rests silently until the predecessor merged, then it starts on the target's tip", async () => {
+    test("a changed after cuts its branch anew once upstreams were merged into it, but not over a commit of its own", async () => {
+      const repo = await registeredRepo();
+      const [p1, p2] = [await predecessor(repo, "factory/p1", 1), await predecessor(repo, "factory/p2", 2)];
+      for (const id of [p1, p2]) await build(id);
+      const id = WAVE_N(9);
+      const branch = "main-factory-w3";
+      git(repo, "branch", branch);
+      await createWave({ id, repo, tag: "factory/w3", plan: null, title: "feat: w3", request: "r", branch, target: "main", base: git(repo, "rev-parse", "main"), after: [p1, p2], origin: null, createdAt: "2026-01-09T00:00:00.000Z", overrides: {} });
+      expect(await startQueuedWave(id)).toBe(true);
+      await syncSources((await readWave(id)).fold, process.env);
+      // A merge of both, on neither's branch.
+      expect(git(repo, "rev-list", "--merges", "--count", `main..${branch}`)).toBe("1");
+
+      const reorder = async (after: string[]) => {
+        await appendWaveEvent(id, { kind: "update", after });
+        expect(await startQueuedWave(id)).toBe(true);
+        return (await readWave(id)).fold.stage;
+      };
+      expect(await reorder([p2])).toBe("building");
+      expect(git(repo, "rev-parse", branch)).toBe(git(repo, "rev-parse", "main"));
+
+      await syncSources((await readWave(id)).fold, process.env);
+      const own = git(repo, "commit-tree", `${branch}^{tree}`, "-p", branch, "-m", "feat: its own");
+      git(repo, "branch", "--force", branch, own);
+      expect(await reorder([])).toBe("blocked");
+      expect(git(repo, "rev-parse", branch)).toBe(own);
+    });
+
+    test("after a wave in review that never said it is built it waits for the merge and, landed squashed, never lists it", async () => {
       const repo = await registeredRepo();
       const p1 = await predecessor(repo, "factory/p1", 1);
-      writeFileSync(join(repo, "1.txt"), "main\n");
-      git(repo, "add", "-A");
-      git(repo, "commit", "--quiet", "-m", "feat: main's 1");
-      await appendWaveEvent(p1, { kind: "stage", stage: "merging", reason: null });
-      const declared = await startWave(repo, [spec("a")], { tag: "factory/w3", after: ["factory/p1"] });
-      const declaredEvents = (await readWave(declared.id)).events.length;
-      const waiting = await restsQueued(declared.id);
-      expect([waiting.stage, waiting.attention, waiting.stuck]).toEqual(["queued", false, false]);
-      expect((await readWave(declared.id)).events.length).toBe(declaredEvents);
-      git(repo, "merge", "--quiet", "--no-edit", "-X", "theirs", "main-factory-p1");
-      await appendWaveEvent(p1, { kind: "stage", stage: "merged", reason: null });
-      await pokeWave(p1);
-      await until(async () => (await getWave(declared.id)).stage !== "queued", 40_000);
-      const started = await getWave(declared.id);
-      expect([(await readWave(declared.id)).fold.base, started.stackedOn]).toEqual([git(repo, "rev-parse", "main"), []]);
-    }, 40_000);
+      await appendWaveEvent(p1, { kind: "stage", stage: "reviewing", reason: null });
+      const id = WAVE_N(9);
+      git(repo, "branch", "main-factory-w3");
+      await createWave({ id, repo, tag: "factory/w3", plan: null, title: "feat: w3", request: "r", branch: "main-factory-w3", target: "main", base: git(repo, "rev-parse", "main"), after: [p1], origin: null, createdAt: "2026-01-09T00:00:00.000Z", overrides: {} });
+      expect(await startQueuedWave(id)).toBe(false);
+      await land(repo, p1, "squashed");
+      expect(await startQueuedWave(id)).toBe(true);
+      const { fold } = await readWave(id);
+      expect([fold.stage, fold.base, await waveSources(fold)]).toEqual(["building", git(repo, "rev-parse", "main"), []]);
+    });
+
+    test("one that an earlier release started on a stack commit lists no sources, nor one whose predecessor's ref is gone", async () => {
+      const repo = await registeredRepo();
+      const p1 = await predecessor(repo, "factory/p1", 1);
+      await build(p1);
+      const id = WAVE_N(9);
+      const main = git(repo, "rev-parse", "main");
+      const stack = git(repo, "commit-tree", "main-factory-p1^{tree}", "-p", main, "-m", "factory: stack");
+      git(repo, "branch", "main-factory-w3", stack);
+      await createWave({ id, repo, tag: "factory/w3", plan: null, title: "feat: w3", request: "r", branch: "main-factory-w3", target: "main", base: main, after: [p1], origin: null, createdAt: "2026-01-09T00:00:00.000Z", overrides: {} });
+      const { fold } = await readWave(id);
+      expect(await waveSources(fold)).toHaveLength(1);
+      expect(await waveSources({ ...fold, base: stack })).toEqual([]);
+      git(repo, "branch", "-D", "main-factory-p1");
+      expect(await waveSources(fold)).toEqual([]);
+    });
 
     test("a rejected predecessor keeps it queued (waves.add takes tasks and keeps it so); a cancelled one: it can never start", async () => {
       const repo = await registeredRepo();

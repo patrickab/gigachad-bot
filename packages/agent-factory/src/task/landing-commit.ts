@@ -1,9 +1,11 @@
 /**
- * Builds the commit a landing puts on the target from the gated head: the squash of a wave's commits, and the module
- * map and changelog rendered into it. Consumes repo-map and the changelog of memory-store, provides both to `merge.ts`.
+ * Builds the commit a landing puts on the target from the gated head: a branch's merge commit or its one commit, with the
+ * module map and changelog rendered into it. Consumes repo-map and the changelog of memory-store, provides both to `merge.ts`.
  * - A render adds only rendered pages and the changelog, so no gate runs again; one that fails leaves the landing without it
- * - A kept branch gets the render as a child commit, so its pinned tip stays reachable; else it replaces the tip
- * - The branch follows its render only once that landed (`followRender`)
+ * - A merge commit (`mergeLandingCommit`) holds the render itself: the branch and its commits stay as they are
+ * - A conflict task's one commit names the commit it merges in as a further parent (`conflictLandingCommit`)
+ * - One commit is replaced by one with the render folded in (`foldRender`), which the branch follows once that landed
+ *   (`followRender`)
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -11,7 +13,7 @@ import { join } from "node:path";
 import { withLandings, type Landing } from "memory-store/changelog";
 import { isRenderedPath, renderMap, repoStoreName } from "memory-store/repo-map";
 import { replaceHead } from "merge-queue";
-import { CHANGELOG_FILE, changedTree, git } from "../base/git.ts";
+import { CHANGELOG_FILE, changedTree, git, isAncestor } from "../base/git.ts";
 import { timedOut, type Exec } from "../base/run.ts";
 import { errorText, outputTail } from "../base/util.ts";
 import { STACK_SUBJECT } from "./launch.ts";
@@ -19,43 +21,55 @@ import { STACK_SUBJECT } from "./launch.ts";
 /** A changelog entry of a landing; `commit`: the one it names (a plan's wave), absent: the landing commit. */
 export type ChangelogEntry = Landing & { commit?: string };
 
-export interface SquashLanding {
-  ref: string;
+/** How a branch lands as a merge commit. */
+export interface MergeLanding {
+  /** The landing commit's message, from the subjects of the branch's own commits (`ownSubjects`). */
   message: (subjects: string[]) => string;
-  /** Earlier tips of the branch whose commits a conflict task replaced: the ref keeps them beside the head. */
+  /** Set to the branch's last commit before the move, for a branch deleted after its landing; null: the branch stays. */
+  ref: string | null;
+  /** Earlier tips of the branch whose commits a conflict task replaced: they land in its history too. */
   replaced: string[];
 }
 
-/** The subjects a squash lists: `onto..head` oldest first, without merges and stack commits (a conflict task's replaced head sits on one). */
-export async function squashSubjects(exec: Exec, root: string, onto: string, head: string): Promise<string[]> {
+/** The subjects of a branch's own commits: `onto..head` oldest first, without merges and stack commits of an earlier release. */
+export async function ownSubjects(exec: Exec, root: string, onto: string, head: string): Promise<string[]> {
   const log = await git(exec, root, ["log", "--reverse", "--no-merges", "--format=%s", `${onto}..${head}`]);
   return log.split("\n").filter((subject) => subject !== "" && !subject.startsWith(STACK_SUBJECT));
 }
 
+/** `head`, or a merge of its tree with the `replaced` tips it does not hold, so that git knows their commits as landed. */
+async function withReplacedTips(exec: Exec, root: string, head: string, replaced: readonly string[]): Promise<string> {
+  const missing: string[] = [];
+  for (const tip of replaced) if (!(await isAncestor(exec, root, tip, head))) missing.push(tip);
+  if (missing.length === 0) return head;
+  const parents = [head, ...missing].flatMap((tip) => ["-p", tip]);
+  return git(exec, root, ["commit-tree", "--no-gpg-sign", `${head}^{tree}`, ...parents, "-m", "factory: the commits a conflict task replaced"]);
+}
+
 /**
- * The commit a squash lands for the gated `head` on `onto` (a `squashed-branch` landing of `merge.ts`): `ref` set to `head`, then
- * one commit of `head`'s tree on `onto`. `head` itself when it is one commit on `onto` or `onto` (then no ref is set).
- * Never on the target's tip of now: a target that moved during the gates fails the move.
+ * The commit a `merge-commit` landing of `merge.ts` puts on the target: `tree` (the gated `head`'s, rendered) with the
+ * parents [`onto`, the branch's last commit], `onto` alone when that is the last commit too. Made also when no file
+ * differs: whoever builds on the branch waits for a target that holds this commit. `onto` is the target's tip that `head` holds, never its tip of now: a
+ * target that moved during the gates fails the move.
  */
-export async function squashCommit(exec: Exec, root: string, head: string, onto: string, squash: SquashLanding): Promise<string> {
-  if (head === onto) return head;
-  // A conflict task's one commit replaced the task commits: a merge of every tip keeps them all under the ref.
-  const parents = [...squash.replaced, head].flatMap((tip) => ["-p", tip]);
-  const kept = squash.replaced.length === 0 ? head : await git(exec, root, ["commit-tree", "--no-gpg-sign", `${head}^{tree}`, ...parents, "-m", `factory: the commits of ${squash.ref}`]);
-  await git(exec, root, ["update-ref", "-m", "factory: the wave's commits", squash.ref, kept]);
-  const subjects = await squashSubjects(exec, root, onto, kept);
-  // A merge of the target into the branch is no single commit on `onto`: it is squashed too.
-  const isOneCommitOnOnto = (await git(exec, root, ["rev-list", "--parents", "-n", "1", head])) === `${head} ${onto}`;
-  if (kept === head && subjects.length === 1 && isOneCommitOnOnto) return head;
-  const commit = await git(exec, root, ["commit-tree", "--no-gpg-sign", `${head}^{tree}`, "-p", onto, "-m", squash.message(subjects)]);
-  const [landing, gated] = await Promise.all([git(exec, root, ["rev-parse", `${commit}^{tree}`]), git(exec, root, ["rev-parse", `${head}^{tree}`])]);
-  if (landing !== gated) throw new Error(`the squash commit ${commit} has the tree ${landing}, not the gated ${gated}`);
-  return commit;
+export async function mergeLandingCommit(exec: Exec, root: string, { head, onto, tree }: { head: string; onto: string; tree: string }, landing: MergeLanding): Promise<string> {
+  const lastCommit = await withReplacedTips(exec, root, head, landing.replaced);
+  if (landing.ref !== null) await git(exec, root, ["update-ref", "-m", "factory: the branch's commits", landing.ref, lastCommit]);
+  const message = landing.message(await ownSubjects(exec, root, onto, lastCommit));
+  const parents = lastCommit === onto ? ["-p", onto] : ["-p", onto, "-p", lastCommit];
+  return git(exec, root, ["commit-tree", "--no-gpg-sign", tree, ...parents, "-m", message]);
+}
+
+/**
+ * `head`'s tree as one commit on `onto` with `mergesIn` as its further parent, so that git takes that commit for merged,
+ * also when no file differs; `head` itself when `onto` holds it already.
+ */
+export async function conflictLandingCommit(exec: Exec, root: string, { head, onto }: { head: string; onto: string }, mergesIn: string, message: string): Promise<string> {
+  if (await isAncestor(exec, root, mergesIn, onto)) return head;
+  return git(exec, root, ["commit-tree", "--no-gpg-sign", `${head}^{tree}`, "-p", onto, "-p", mergesIn, "-m", message]);
 }
 
 const RENDERED_DIR = ".docs";
-/** The message of a plan landing's render commit on top of its central tip. */
-const RENDER_COMMIT_MESSAGE = "docs: render the module map and changelog";
 
 /** The tree of `commit` with its rendered paths replaced by `renderedFiles` (relative to `.docs`) under `worktree`. */
 async function renderedTree(exec: Exec, root: string, commit: string, worktree: string, renderedFiles: string[]): Promise<string> {
@@ -68,13 +82,18 @@ async function renderedTree(exec: Exec, root: string, commit: string, worktree: 
   });
 }
 
-/** A commit of `tree` with `head`'s parents, author and message. */
-async function foldedCommit(exec: Exec, root: string, head: string, tree: string): Promise<string> {
+/**
+ * A commit of the rendered `tree` with the parents, author and message of `head` (the HEAD of `root`), not checked out.
+ * Throws when the uncommitted changes of `root` are in the way of checking it out.
+ */
+export async function foldRender(exec: Exec, root: string, head: string, tree: string): Promise<string> {
   const fields = await git(exec, root, ["show", "-s", "--date=raw", "--format=%P%x00%an%x00%ae%x00%ad%x00%B", head]);
   const [parents, name, email, date, message] = fields.split("\0");
   const parentArgs = parents.split(" ").flatMap((parent) => ["-p", parent]);
   const author = { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_AUTHOR_DATE: date };
-  return git(exec, root, ["commit-tree", "--no-gpg-sign", tree, ...parentArgs, "-m", message], author);
+  const commit = await git(exec, root, ["commit-tree", "--no-gpg-sign", tree, ...parentArgs, "-m", message], author);
+  await git(exec, root, ["read-tree", "--dry-run", "-m", "-u", head, commit]);
+  return commit;
 }
 
 /** The tree of `commit` with its rendered module map brought up to date. */
@@ -103,16 +122,9 @@ async function changelogTree(exec: Exec, root: string, tree: string, entries: re
 /** What a landing renders into its commit: the module map (`map`) and its changelog entries (none: the file stays). */
 type LandingRender = { map: boolean; changelog: readonly ChangelogEntry[] };
 
-/**
- * Renders the module map and the changelog of `head` (the HEAD of `root`) into a commit, not checked out; `head` itself
- * when the render changes nothing. One that fails leaves the other: `failures` says why. Throws when the uncommitted
- * changes of `root` are in the way of checking the commit out.
- * - `keepCommits`: a child commit of `head`, since another repository may pin `head` itself
- * - else `head` folded: the rendered tree with `head`'s parents, author and message
- */
-export async function renderInto(exec: Exec, root: string, head: string, render: LandingRender, keepCommits: boolean): Promise<{ commit: string; failures: string[] }> {
+/** The tree of `head` with its module map and changelog rendered. One that fails leaves the other: `failures` says why. */
+export async function renderLanding(exec: Exec, root: string, head: string, render: LandingRender): Promise<{ tree: string; failures: string[] }> {
   const failures: string[] = [];
-  const headTree = await git(exec, root, ["rev-parse", `${head}^{tree}`]);
   const attempt = async (what: string, tree: string, renderTree: () => Promise<string>): Promise<string> => {
     try {
       return await renderTree();
@@ -121,13 +133,10 @@ export async function renderInto(exec: Exec, root: string, head: string, render:
       return tree;
     }
   };
-  let tree = headTree;
+  let tree = await git(exec, root, ["rev-parse", `${head}^{tree}`]);
   if (render.map) tree = await attempt("module map", tree, () => mapTree(exec, root, head));
   if (render.changelog.length > 0) tree = await attempt("changelog", tree, () => changelogTree(exec, root, tree, render.changelog));
-  if (tree === headTree) return { commit: head, failures };
-  const commit = keepCommits ? await git(exec, root, ["commit-tree", "--no-gpg-sign", tree, "-p", head, "-m", RENDER_COMMIT_MESSAGE]) : await foldedCommit(exec, root, head, tree);
-  await git(exec, root, ["read-tree", "--dry-run", "-m", "-u", head, commit]);
-  return { commit, failures };
+  return { tree, failures };
 }
 
 /** Checks the landed render of `head` out in `root`; the branch stays as it is, logged, when it moved off `head` meanwhile. */

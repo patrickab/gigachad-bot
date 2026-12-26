@@ -51,7 +51,7 @@ type WaveInput = { wave: Pick<GraphWaveInput, "id" | "tag" | "title" | "stage" |
 /** `log`: the stamp of the wave's log. `removedTasks`: its started tasks without a record, whose removal no log tells. */
 type InputKey = { version: string; log: string | null; removedTasks: string[] };
 
-const WAVE_INPUT_VERSION = 2;
+const WAVE_INPUT_VERSION = 3;
 
 type CommitTitles = Map<string, { hash: string; title: string }>;
 
@@ -76,7 +76,7 @@ function withCommit({ graph, merged }: TaskInput, commits: CommitTitles): GraphT
   return commit === undefined ? graph : { ...graph, commit };
 }
 
-async function waveInputOf({ view, agents, taskLooks, lastFacts, began, ended }: WaveLook): Promise<WaveInput> {
+async function waveInputOf({ view, agents, taskLooks, lastFacts, began, ended }: WaveLook, isBuilt: boolean): Promise<WaveInput> {
   const { id, tag, title, plan, specifications, stage, reason, detail, after, interrupted, stuck, counts, waitingForSlot } = view;
   const isProofRunning = startsTasks(stage) && (await proofGate(view)).state === "running";
   const workTasks = view.tasks.map((task): WorkTaskInput => ({
@@ -92,7 +92,7 @@ async function waveInputOf({ view, agents, taskLooks, lastFacts, began, ended }:
     }),
     // A run of the wave hangs under its task, else under the wave.
     agents: agents.map((run) => ({ run, lastFact: lastFacts.get(run.id) ?? null, parentId: run.task ?? id })),
-    work: { id, tag, title, plan, specifications, stage, reason, detail, after, interrupted, stuck, counts, waitingForSlot, isStarted: began !== null, isProofRunning, tasks: workTasks },
+    work: { id, tag, title, plan, specifications, stage, reason, detail, after, interrupted, stuck, counts, waitingForSlot, isStarted: began !== null, isBuilt, isProofRunning, tasks: workTasks },
   };
 }
 
@@ -105,7 +105,7 @@ function isAtRest({ view, taskLooks, agents }: WaveLook): boolean {
 
 /** The wave's input, a final wave's from the cache while its key holds. `recordedTasks`: the ids of all tasks with a record, read before. */
 async function waveInput({ fold }: WaveFile, openWaves: readonly WaveFile[], recordedTasks: ReadonlySet<string>): Promise<WaveInput> {
-  if (!waveFinal(fold.stage)) return waveInputOf(await lookWave(fold.id, openWaves));
+  if (!waveFinal(fold.stage)) return waveInputOf(await lookWave(fold.id, openWaves), fold.isBuilt);
   const cachePath = join(factoryHome(), "cache", "brainstorm-waves", `${fold.id}.json`);
   const removedTasks = fold.tasks.filter((task) => task.started && !recordedTasks.has(task.id)).map((task) => task.id);
   // Before the look: an entry appended or a task removed during it makes the kept key stale.
@@ -114,7 +114,7 @@ async function waveInput({ fold }: WaveFile, openWaves: readonly WaveFile[], rec
   const kept = (await readFile(cachePath, "utf8").then(JSON.parse).catch(() => null)) as { key: InputKey; input: WaveInput } | null;
   if (kept !== null && Bun.deepEquals(kept.key, key)) return kept.input;
   const look = await lookWave(fold.id, openWaves);
-  const input = await waveInputOf(look);
+  const input = await waveInputOf(look, fold.isBuilt);
   // Only a cache: on a failure the next answer looks at the wave again.
   if (isAtRest(look)) await writeAtomic(cachePath, JSON.stringify({ key, input })).catch(() => undefined);
   return input;

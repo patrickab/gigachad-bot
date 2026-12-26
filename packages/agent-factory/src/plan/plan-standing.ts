@@ -33,7 +33,7 @@ import type { PlanStatus } from "./brainstorm-graph.ts";
 import { planLinksOf, type PlanLink } from "./plan-links.ts";
 import { approvedSpecifications, requireStartable, storeOf } from "./plan-startable.ts";
 import { readPlanState } from "./plan-state.ts";
-import { isLandedWith, lastEndedWave, specificationRepo } from "./plan-store.ts";
+import { isConflictWaveOpen, isLandedWith, isPlanWorkCancelled, lastEndedWave, specificationRepo } from "./plan-store.ts";
 
 /** `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: its links to live plans. */
 export type PlanStanding = { state: WorkState; why: string | null; after: WorkLink[]; isStarted: boolean };
@@ -87,7 +87,8 @@ export async function planStatusOf(brainstorm: Brainstorm, plan: PlanParts, wave
   if (isLandedAsWhole(stores, landed, await leftoverStores(brainstorm, plan, wavesOfStore))) return "landed";
   const isStoreAbandoned = (store: string) => {
     const waves = wavesOfStore.get(store)!;
-    return !landed.has(store) && waves.length > 0 && waves.every((wave) => wave.fold.stage === "cancelled");
+    const isCancelled = isPlanWorkCancelled(waves) && !waves.some(isConflictWaveOpen);
+    return !landed.has(store) && waves.length > 0 && isCancelled;
   };
   return stores.every(isStoreAbandoned) ? "cancelled" : "building";
 }

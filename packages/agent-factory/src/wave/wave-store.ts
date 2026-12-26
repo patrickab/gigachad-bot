@@ -187,7 +187,7 @@ type WaveState = { declaration: WaveDeclaration; fold: WaveFold } | null;
 
 const WAVE_FOLD: Fold<WaveState> = {
   // A new version whenever `applyWaveEvent` or `WaveFold` changes: memory-store then replays each wave once.
-  version: "7",
+  version: "9",
   initial: null,
   // Steps in place: memory-store hands each fold a state of its own, parsed from its file or replayed from `initial`.
   step(state, action) {

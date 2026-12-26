@@ -20,7 +20,8 @@
  *   and nearly all of its answer.
  *   Notices, retries and shared folders never depend on it; only the watch of the brainstorm does, whose edits the tree shows
  * - A plan with a wave this release cannot read counts as not landed: its failed landing is told, the look goes on
- * - Messages to plans (`plan-messages.ts`) are looked for in every repository and told to the plan's supervisor only
+ * - Messages to plans (`plan-messages.ts`) are looked for in every repository and told to the plan's supervisor only;
+ *   a repository that cannot be read costs no session its other notices
  */
 import { basename, join } from "node:path";
 import { callerKey } from "../agents/agent-runs.ts";
@@ -169,11 +170,9 @@ async function scoutsOf(origin: string, skip: ReadonlySet<string>, delivered: Re
   return { open, reported };
 }
 
-/** The due messages to the plans `origin` supervises. Those of a repository with an unreadable wave stay due, silently: the session keeps its other notices. */
+/** The due messages to the plans `origin` supervises. Those of an unreadable repository stay due, silently: the tool server logs why. */
 async function dueMessagesTo(origin: string, delivered: ReadonlyMap<string, Sending>): Promise<DuePlanMessage[]> {
-  const due = await duePlanMessages(delivered, (error) => {
-    if (!(error instanceof UnreadableWave)) throw error;
-  });
+  const due = await duePlanMessages(delivered, () => {});
   return due.filter(({ session }) => session === origin);
 }
 

@@ -4,7 +4,8 @@
  * - Those tasks' runners start before the wave leaves `blocked`: a look of its runner would block it again
  * - The plan's steps (`RetryPlanSteps`) come from the caller: plan/ lies above wave (`WAVE_RETRY_STEPS` in `plan-store.ts`).
  *   A plan's wave syncs its central branch first; a conflict blocks the wave and ends the retry
- * - A cancelled conflict task left the central branch on the target's tip: the retry puts it back before the wave goes on,
+ * - A wave blocked for a cancelled conflict task goes on to its review, which meets the conflict again
+ * - A cancelled conflict task of an earlier release left the central branch on the target's tip: the retry puts it back before the wave goes on,
  *   else a review would find the wave's change gone; a branch it cannot put back keeps the wave blocked
  * - A stage change is a compare-and-append on the log (`wave-store.ts`), then a poke
  * - Automatic retry (`retryOnGreenTarget`, from the wave's runner): a wave blocked by gates is retried once per target

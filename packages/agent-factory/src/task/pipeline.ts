@@ -186,8 +186,9 @@ export async function runRound(snapshot: Snapshot, steps: PipelineSteps): Promis
 
     steps.status(`round ${round}: diff`);
     const diff = await steps.diff();
-    // Nothing differs from the diff base, whatever opened the round: nothing to review, approve or merge.
-    if (diff.paths.length === 0) {
+    // Nothing differs from the diff base, whatever opened the round: nothing to review, approve or merge. A conflict
+    // task still merges: its commit tells git that the conflicting commit is in.
+    if (diff.paths.length === 0 && task.mergesIn === undefined) {
       const mainCheckoutChanges = await steps.mainCheckoutChanges();
       if (mainCheckoutChanges.length === 0) return end("done", "no_changes");
       return end("blocked", `main_checkout_changed: the worktree has no change, but the main checkout changed during the task: ${mainCheckoutChanges.join(", ")}`);

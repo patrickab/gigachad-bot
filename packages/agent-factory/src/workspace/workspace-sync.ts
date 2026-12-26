@@ -21,7 +21,7 @@ import { git, isAncestor } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText } from "../base/util.ts";
-import { affectedFiles, changedFiles, commitConflicts, markedFiles, syncCentral, syncMessage, targetMoved, tipOf, touchedFiles, type SyncHooks } from "../central/central.ts";
+import { affectedFiles, changedFiles, commitConflicts, markedFiles, syncCentral, syncMessage, targetMoved, tipOf, touchedFiles, type CentralSync, type SyncHooks } from "../central/central.ts";
 import { landedCommits, syncRecords } from "../plan/sync-facts.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { localBranchExists } from "../task/launch.ts";
@@ -71,10 +71,11 @@ export async function catchUp(id: string, env: RunnerEnv): Promise<void> {
 }
 
 /** Syncs a workspace whose agents all rest (`workspace-turns.ts`) and that lacks `commit` or, for null, commits of its target; any other is left alone. */
-async function syncRestingWorkspace(id: string, commit: string | null, env: RunnerEnv): Promise<void> {
-  await withWorkspace(id, async (record, save) => {
-    if (!isSyncedAtRest(record) || (await isTurnRunning(id, null))) return;
-    if (await needsSync(record, commit)) await syncRecord(record, save, { env, commit });
+async function syncRestingWorkspace(id: string, commit: string | null, env: RunnerEnv): Promise<CentralSync | null> {
+  return withWorkspace(id, async (record, save) => {
+    if (!isSyncedAtRest(record) || (await isTurnRunning(id, null))) return null;
+    if (!(await needsSync(record, commit))) return null;
+    return (await syncRecord(record, save, { env, commit })).centralSync;
   });
 }
 
@@ -129,6 +130,8 @@ async function needsSync({ repo, branch, target, conflict }: WorkspaceRecord, co
 
 interface RecordSync {
   sync: WorkspaceSync;
+  /** What the merge did; null without a target branch. */
+  centralSync: CentralSync | null;
   /** The conflict holds files it did not hold before, or this sync wrote its markers: the rest was told when it was found. */
   isNewConflict: boolean;
 }
@@ -144,13 +147,14 @@ interface RecordSyncOptions {
 async function syncRecord(record: WorkspaceRecord, save: (changed: WorkspaceRecord) => Promise<WorkspaceRecord>, { env, commit = null, isAtStep = false }: RecordSyncOptions): Promise<RecordSync> {
   requireWorkspaceAction(record, "workspaces.sync");
   const path = record.path!;
-  if (!(await localBranchExists(record.repo, record.target))) return { sync: { merged: 0, base: "", conflict: record.conflict, reinstalled: await refreshSlotPackages(path) }, isNewConflict: false };
+  if (!(await localBranchExists(record.repo, record.target))) return { sync: { merged: 0, base: "", conflict: record.conflict, reinstalled: await refreshSlotPackages(path) }, centralSync: null, isNewConflict: false };
   const tip = commit ?? (await tipOf(record.repo, record.target));
   const proof = commit === null ? { landed: landedCommits, env } : undefined;
   const standing = await standingConflict(record, path);
-  const { merged, conflicts, deferred } = await syncCentral(workspaceCentral(record), tip, proof);
+  const centralSync = await syncCentral(workspaceCentral(record), tip, proof);
+  const { merged, conflicts, deferred } = centralSync;
   // A conflict of the branch's commits merged nothing and left no markers.
-  const mergedConflicts = merged > 0 ? conflicts : [];
+  const mergedConflicts = merged > 0 ? conflicts.flatMap(({ files }) => files) : [];
   const markerFiles = [...new Set([...mergedConflicts, ...(await markedFiles(path))])].sort();
   const isTipCompared = merged > 0 || (markerFiles.length === 0 && deferred !== "unproven");
   // Behind a tip that is not merged now a conflict stands until the commit it was found with is merged.
@@ -167,7 +171,7 @@ async function syncRecord(record: WorkspaceRecord, save: (changed: WorkspaceReco
   await save({ ...record, conflict, conflictFiles, state: stateAfterSync(record.state, conflict) });
   // At a step the record says the agent was told: nothing after it may keep the text from the agent.
   const reinstalled = await (isAtStep ? refreshSlotPackages(path).catch(refreshFailed) : refreshSlotPackages(path));
-  return { sync: { merged, base, conflict, reinstalled }, isNewConflict };
+  return { sync: { merged, base, conflict, reinstalled }, centralSync, isNewConflict };
 }
 
 /** The next gate run refreshes again and reports what still fails. */

@@ -4,7 +4,7 @@
  * - A plan's state, `why` and links are its standing's (`plan-standing.ts`); a wave's and a task's are judged here
  * - A wave hangs under the first plan record that claims its store; a wave of no plan record is left out
  * - A wave or task not started is judged by what it waits for; a dependency that is no sibling is only named in `why`
- * - A started wave's links stay fulfilled, also when the wave it is stacked on is blocked later
+ * - A started wave's links stay fulfilled, also when the wave it builds on is blocked later
  * - A started wave or task waits (`waitingFor`) while its base's gate proof runs, or it waits for cores or a pi-slot
  *   and nothing is at work. Of a wave only its tasks' own runners count: a reviewer or orchestrator counts as running
  *   also while it queues for its pi-slot
@@ -12,17 +12,16 @@
  */
 import type { BrainstormItem, BrainstormLook, SlotWait, WaveStage, WaveView, WorkAction, WorkGraph, WorkLink, WorkNode } from "../answers.ts";
 import { short } from "../base/util.ts";
-import { waveTasksMerged } from "../wave/wave-record.ts";
 import { waveTitle } from "./brainstorm-graph.ts";
 import type { PlanStanding } from "./plan-standing.ts";
 
 /** `failure`: why the task is blocked (`TaskView.failure`), null when unknown. */
 export type WorkTaskInput = Pick<WaveView["tasks"][number], "key" | "id" | "title" | "after" | "state" | "interrupted"> & { failure: string | null; waitingForSlot?: SlotWait };
 type WaveFields = "id" | "tag" | "title" | "plan" | "specifications" | "stage" | "reason" | "detail" | "after" | "interrupted" | "stuck" | "counts";
-/** `isProofRunning`: its tasks may not start yet, the gate proof of its base runs. */
-export type WorkWaveInput = Pick<WaveView, WaveFields | "waitingForSlot"> & { isStarted: boolean; isProofRunning: boolean; tasks: WorkTaskInput[] };
+/** `isBuilt`: what `WaveFold` says. `isProofRunning`: its tasks may not start yet, the gate proof of its base runs. */
+export type WorkWaveInput = Pick<WaveView, WaveFields | "waitingForSlot"> & { isStarted: boolean; isBuilt: boolean; isProofRunning: boolean; tasks: WorkTaskInput[] };
 /** What is known of a wave outside the plan of the wave that names it. */
-export type OtherWave = { tag: string; stage: WaveStage };
+export type OtherWave = { tag: string; stage: WaveStage; isBuilt: boolean };
 /**
  * `standings`: of every plan record (`planStandings`). `waves`: in declared order.
  * `otherWaves`: the waves read by id, whatever their plan; `waves` may be among them.
@@ -36,6 +35,8 @@ type Awaited = { name: string; state: WorkNode["state"] | "gone" };
 type Sibling = { key: string; name: string; own: Judgement | null; awaitedSiblings: string[]; awaitedOthers: Awaited[] };
 
 const claimedStores = (plan: BrainstormItem) => plan.factory_plans as string[];
+/** Whether a wave after it may start. */
+const mayBeBuiltOn = ({ stage, isBuilt }: Pick<OtherWave, "stage" | "isBuilt">): boolean => isBuilt && stage !== "cancelled";
 const link = (id: string, fulfilled: boolean): WorkLink => ({ id, reason: null, fulfilled });
 
 const WAITING_WHY: Record<NonNullable<WorkNode["waitingFor"]>, string> = {
@@ -120,7 +121,7 @@ function awaitedOtherWave(wave: WorkWaveInput, id: string, otherWaves: WorkGraph
   const other = otherWaves.get(id);
   // Not known: final and long ended, or removed. It holds only a stuck wave back.
   if (other === undefined) return wave.stuck ? [{ name: `the wave ${short(id)}`, state: "gone" }] : [];
-  if (waveTasksMerged(other.stage)) return [];
+  if (mayBeBuiltOn(other)) return [];
   const name = `the wave ${other.tag}`;
   if (other.stage === "cancelled") return [{ name, state: "cancelled" }];
   return [{ name, state: other.stage === "blocked" ? "stuck" : "running" }];
@@ -129,7 +130,7 @@ function awaitedOtherWave(wave: WorkWaveInput, id: string, otherWaves: WorkGraph
 /** The nodes of one plan's `waves`. */
 function waveNodes(planId: string, waves: readonly WorkWaveInput[], otherWaves: WorkGraphInput["otherWaves"]): WorkNode[] {
   const byId = new Map(waves.map((wave) => [wave.id, wave]));
-  const isFulfilled = (wave: WorkWaveInput, id: string) => wave.isStarted || waveTasksMerged(byId.get(id)!.stage);
+  const isFulfilled = (wave: WorkWaveInput, id: string) => wave.isStarted || mayBeBuiltOn(byId.get(id)!);
   const siblingIds = (wave: WorkWaveInput) => [...new Set(wave.after)].filter((id) => byId.has(id));
   const judgements = judgeSiblings(waves.map((wave) => ({
     key: wave.id,

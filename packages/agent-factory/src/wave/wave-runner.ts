@@ -6,7 +6,8 @@
  * - Resumable from the log: a stopping runner records no stage change, the next one runs that step again from its start
  * - Never rests while a background job (an orchestrator turn, a task review) runs, and awaits them before it ends
  * - A started wave not yet final reports a move of its repository's target or of its own central branch through
- *   `targetMoved`, whose detached run syncs every branch below; a failure is only logged, it never stops the wave's own step
+ *   `targetMoved`, whose detached run syncs every branch below; a built wave's own branch is reported by itself too, for the
+ *   waves that have it as a source. A failure is only logged, it never stops the wave's own step
  * - Ends without a word only when its own wave was removed; a record the plan stage of a final wave misses is noted to the
  *   supervisor once and the wave rests (`landPlanOrNote`), as looking again brings none back
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
@@ -19,7 +20,7 @@ import { afterLook, pokeQueuedAfter, startQueuedWave } from "./wave-queue.ts";
 import { cancelWaveWork } from "./wave-cancel.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { errorText, FactoryError, isBusy } from "../base/util.ts";
-import { awaitsWaveRuling, waveRests, waveFinal, waveTasksMerged, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { awaitsWaveRuling, waveRests, waveFinal, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePokePath, appendWaveEvents, readWave } from "./wave-store.ts";
 import { lockHolderPid, unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
@@ -32,7 +33,7 @@ import { closingMinorsTask, recordWavePoints } from "../plan/plan-points.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { WAVE_RETRY_STEPS } from "../plan/plan-store.ts";
 import { retryOnGreenTarget } from "./wave-retry.ts";
-import { syncedState } from "./wave-sync.ts";
+import { syncedTips, type SyncedTips } from "./wave-sync.ts";
 import { writePlanReport } from "../stats/plan-report.ts";
 import { planDocument } from "../views/plan-answer.ts";
 import { landPlanStore } from "../views/plan-card.ts";
@@ -82,24 +83,30 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
   }
 }
 
-/** What this runner reported moved last (`syncedState`); null before its first report. */
-interface ReportedSync {
-  state: string | null;
+/** What this runner told others of its wave. */
+interface Reported {
+  /** What it reported moved last; null before its first report. */
+  tips: SyncedTips | null;
+  /** It poked the waves after this one because this one is built. */
+  isBuilt: boolean;
 }
 
 // DECISION GATE: Which stage runs next (start, ruling, orchestrate, build, review, merge): factory, from the wave's stage and events
 /**
- * One look at the wave and the step its stage asks for. `queued`: starts when every wave it waits for has merged
- * its tasks (`startQueuedWave`), else rests until one of them pokes it. Tasks merged or final: pokes the waves that
- * came after it and advances its plan (before the merge, so they start stacked on it); a final one also lands its plan,
+ * One look at the wave and the step its stage asks for. `queued`: starts when every wave it waits for is built
+ * (`startQueuedWave`), else rests until one of them pokes it. Built (once per runner) or final: pokes the waves that
+ * come after it; a final one also lands its plan,
  * and waits instead of resting while that landing waits on uncommitted files of the target's checkout (nothing pokes it).
  */
-async function step(id: string, reported: ReportedSync): Promise<Next> {
+async function step(id: string, reported: Reported): Promise<Next> {
   const wave = await readWave(id);
   const { fold, events } = wave;
   if (fold.stage === "queued") return (await startQueuedWave(id)) ? "again" : "rest";
-  if (waveTasksMerged(fold.stage) || waveFinal(fold.stage)) {
-    for (const failure of await pokeQueuedAfter(id, process.env)) log(id, `poking a queued wave failed: ${failure}`);
+  const isNewlyBuilt = fold.isBuilt && !reported.isBuilt;
+  if (isNewlyBuilt || waveFinal(fold.stage)) {
+    const failures = await pokeQueuedAfter(id, process.env);
+    for (const failure of failures) log(id, `poking a queued wave failed: ${failure}`);
+    reported.isBuilt = failures.length === 0;
   }
   const isLandingWaiting = waveFinal(fold.stage) && (await landPlanOrNote(wave));
   if (fold.started && !waveFinal(fold.stage)) {
@@ -155,15 +162,19 @@ async function repositoryTarget(fold: WaveFold): Promise<string> {
 
 /**
  * Reports the wave's repository target as moved when it or the wave's own branch did since this runner's last report: a
- * commit made outside the factory and a task's merge into the wave are told by nobody else. A failure is only logged.
+ * commit made outside the factory and a task's merge into the wave are told by nobody else. That run reaches the wave itself;
+ * a built wave's moved branch is reported too, for the waves with another target that build on it. A failure is only logged.
  */
-async function reportMovedTarget(fold: WaveFold, reported: ReportedSync): Promise<void> {
+async function reportMovedTarget(fold: WaveFold, reported: Reported): Promise<void> {
   try {
     const target = await repositoryTarget(fold);
-    const state = await syncedState(fold, target);
-    if (state === reported.state) return;
-    reported.state = state;
+    const tips = await syncedTips(fold, target);
+    const last = reported.tips;
+    const isBranchMoved = tips.branch !== last?.branch;
+    if (tips.target === last?.target && !isBranchMoved) return;
+    reported.tips = tips;
     await targetMoved(fold.repo, target, process.env, fold.origin);
+    if (fold.isBuilt && isBranchMoved) await targetMoved(fold.repo, fold.branch, process.env, fold.origin);
   } catch (error) {
     log(fold.id, `reporting the moved target: ${errorText(error)}`);
   }
@@ -224,7 +235,7 @@ async function takeLock(id: string): Promise<boolean> {
 const isWaveGone = (id: string): Promise<boolean> => readWave(id).then(() => false, isNotFound);
 
 /** Runs the wave until it rests (or the runner stops); the caller holds the lock. */
-async function drive(id: string, reported: ReportedSync): Promise<void> {
+async function drive(id: string, reported: Reported): Promise<void> {
   while (!stopping) {
     await clearPoke(id);
     let next: Next;
@@ -255,7 +266,7 @@ export async function runWave(id: string): Promise<number> {
   };
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
-  const reported: ReportedSync = { state: null };
+  const reported: Reported = { tips: null, isBuilt: false };
   try {
     for (;;) {
       await drive(id, reported);

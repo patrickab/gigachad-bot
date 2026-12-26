@@ -21,7 +21,7 @@ import { errorText, FactoryError } from "../base/util.ts";
 import type { CommitMessage } from "../task/commitmsg.ts";
 import { blockingGates, type GateRecord } from "../task/gates.ts";
 import { pushLanded, startLandHook, type PushOutcome } from "../task/land-hook.ts";
-import type { ChangelogEntry, SquashLanding } from "../task/landing-commit.ts";
+import type { ChangelogEntry, MergeLanding } from "../task/landing-commit.ts";
 import { mergeTask, type GateRequirement, type MergeOutcome, type MergeResult, type WhatLands } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { refreshTarget } from "../task/upstream.ts";
@@ -39,8 +39,8 @@ export interface CentralLanding {
   recordAs: GateRecord;
   /** The landing commit's message; required by `committed-worktree`. */
   message?: CommitMessage;
-  /** The landing commit's message and the ref that keeps the squashed commits; required by `squashed-branch`. */
-  squash?: SquashLanding;
+  /** The merge commit's message and the ref that keeps the branch's commits; required by `merge-commit`. */
+  merge?: MergeLanding;
   /** Changelog entries, oldest first; dropped unless the target is the repository's default branch. */
   changelog?: readonly ChangelogEntry[];
   /** Test files that prove the branch but do not stay: removed before the gates. */
@@ -99,13 +99,11 @@ export async function landCentral(central: CentralBranch, landing: CentralLandin
   return outcome as LandingOutcome;
 }
 
-function commitOptions({ branch, rules }: CentralBranch, { message, squash }: CentralLanding): WhatLands {
+function commitOptions({ branch, rules }: CentralBranch, { message, merge }: CentralLanding): WhatLands {
   switch (rules.landsAs) {
-    case "kept-commits":
-      return { kind: "kept-commits" };
-    case "squashed-branch":
-      if (squash === undefined) throw new Error(`${branch} lands squashed: its landing needs \`squash\``);
-      return { kind: "squashed-branch", squash };
+    case "merge-commit":
+      if (merge === undefined) throw new Error(`${branch} lands as a merge commit: its landing needs \`merge\``);
+      return { kind: "merge-commit", merge };
     case "committed-worktree":
       if (message === undefined) throw new Error(`${branch} lands as one new commit: its landing needs \`message\``);
       return { kind: "committed-worktree", message, refusesStaleNotes: false };

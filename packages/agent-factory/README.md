@@ -9,7 +9,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **task** | Driven by a detached runner; role `coder` (default) or `documenter`; outside a wave it merges when its agent ends, unreviewed |
 | **round** | A coder turn; in a wave, then gates and, with `review: true`, the reviewer; a failed round returns to the coder, up to `maxRounds` (`conflict` and `map` rounds have their own limit); `outputStopTokens` blocks it |
 | **gates** | The `factory.yaml` commands a landing must pass |
-| **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started by `after`, reviewed and landed by the runner as one commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
+| **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started by `after`, reviewed and landed by the runner as one merge commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
 | **plan link** | "This plan waits for that one", between plans of one brainstorm, with an optional reason: free text for people, which decides nothing. Fulfilled once the other plan landed, also if that one is reopened later |
 | **plan message** | A stored message to the supervisor of a plan or to the planner; it binds nobody ([Plan messages](#plan-messages)) |
@@ -22,7 +22,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
 | **workspace** | A chat's central branch and central worktree, in which outside agents edit directly (below) |
-| **pi-slot** | A folder with installed packages, held by a coder or documenter, a workspace, a wave's rebase, suite and merge (given back while it is reviewed), or a borrow. Cap: `agentSlots` of the machine file ("Core budget") |
+| **pi-slot** | A folder with installed packages, held by a coder or documenter, a workspace, a wave's review preparation, suite and merge (given back while it is reviewed), or a borrow. Cap: `agentSlots` of the machine file ("Core budget") |
 | **reading folder** | A bare worktree at one commit, nothing installed, for orchestrator, architect, scout, reviewer and committer; never takes or waits for a pi-slot. Cap: `FACTORY_READING_FOLDERS`, else by memory (4, from 24 GiB 20, from 48 GiB 60); `insights` reports the waits for a folder per role |
 | **borrow** | `factory borrow -- <command>`: how a reading role runs a test: in a pi-slot at its HEAD commit, held only for the command, which also books cores as a `probe`. `factory slot [--use check\|suite\|probe\|measurement] -- <command>` books cores alone (default `probe`) and runs in the caller's folder |
 | **central branch** | Forks from a target (the repository's target branch or another central branch), collects work, is kept up with the target and lands on it as a whole: a plan, a wave and a workspace each have one. How the three differ: "What plans, waves and workspaces differ in" |
@@ -32,7 +32,9 @@ Background coding for agents. A **task** is one request in its own git worktree 
 
 ## Invariants every step keeps
 
-- Nothing lands on a target but a commit that holds the target's tip (rebased onto it, or with it merged in) and passed the gates on exactly that tree; only `workspaces.land` with `skipGates` lands ungated. A target only fast-forwards
+- Nothing lands on a target but a commit that holds the target's tip and passed the gates on exactly that tree; only `workspaces.land` with `skipGates` lands ungated. A target only fast-forwards
+  - A task and a chat land as one commit: a task's rebased onto that tip, a chat's after the tip was brought into its branch
+  - A wave and a plan land as a merge commit of the target's former tip (first parent) and the branch's last commit: their commits are never rewritten, and the target's first-parent history shows one entry per landing
 - Whoever approves a change did not write it; a reviewer never edits
 - A wave never waits silently: a resting stage says why
 - Every notice is delivered once per key, across restarts; it starts the supervisor's turn only if a plan is done, something failed, an agent asks or a plan message arrives
@@ -45,7 +47,13 @@ Background coding for agents. A **task** is one request in its own git worktree 
 
 - **Task**: `running` → `reviewing` (a wave's task only) → `merging` → `done`; or `waiting_answer`, `blocked`, `cancelled`
 - **Wave**: `queued` → `orchestrating` → `building` → `reviewing` → `merging` → `merged`; or `blocked` (`conflict`, `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`
+  - A wave is **built** once all its tasks merged into its central branch. A wave after it (`after`, its upstream) then starts, cut from the target, with the branches of the upstreams not yet merged merged in before its first task or orchestrator turn; what an upstream still changes follows by the syncs
+  - It is reviewed and merges only once all its upstreams merged and their last commits are in its branch; until then it is `building` and says what it waits for
 - **Plan**: `declared` → waves merge (open minors: minors tasks) → `landed`, or `landing_failed` (a fix wave, then landing again)
+  - A conflict of the plan's branch with its target gets a fix wave as soon as a sync meets it, also before any wave of the plan merged (`src/plan/plan-fix-waves.ts`)
+    - It starts at once on the plan's branch, without a gate proof, and does not count towards the limit of fix waves, which holds for the other landing stops
+    - One conflict is worked on at a time; while its fix wave is open, the plan's other waves can be started and retried
+    - A cancelled one is not declared again for the same commit: the landing then fails naming the conflict. A conflict in a protected file declares none
 
 ### Plans that wait for plans
 
@@ -94,11 +102,15 @@ Every branch merges the one it lands on: repository target → plan's central br
 
 Plans, waves and workspaces follow their target by one rule, in one run, started by one trigger (`src/central/sync.ts`):
 
-- **One rule for which commit is merged**: a look that starts at a branch merges that branch's tip only when its `targetGate` is green; from there down the tips of central branches merge as they are. A workspace's own look (between two steps, `workspaces.sync`) starts at its target
-- **One run**: `syncDependents` brings a branch's tip to every plan, wave and workspace that lands on it, then theirs to what lands on those: a workspace on a plan's central branch follows the plan's target too. A failed sync is logged and holds back no other branch
+- **One rule for which commit is merged**: a look that starts at a branch, or meets a target that is no open central branch, merges that branch's tip into what lands on it only when its `targetGate` is green; the tips of the other central branches and of a branch's sources (further branches it builds on) merge as they are. A workspace's own look (between two steps, `workspaces.sync`) starts at its target
+- **One run**: `syncDependents` brings a branch's tip to every plan, wave and workspace that has it as target or source, then theirs to what builds on those, each once and after all it builds on: a workspace on a plan's central branch follows the plan's target too. A failed sync is logged and holds back no other branch, a conflicting target or source none of the branch's others. Announcements during a run end in one further run
 - **One trigger**: `targetMoved` (a branch moved or its proof passed) starts that run detached. A wave runner's step reports through it when the tip of its repository target or, while the wave takes syncs, of its own central branch changed since its last report
-- **When a branch may be merged into**: a plan until it landed; a wave from its start until its review begins, which judges a fixed diff; a workspace while its agents rest or between two steps of its own turn, without staged changes
-- **Who is told, who settles a conflict**: a wave's orchestrator hears which tasks a new tip affects, a workspace's agent what came in, nobody of a plan's. A conflict in a plan or wave merges nothing and is met again at its landing, by a fix wave or the wave's integration; a workspace's goes to its agent
+- **Sources**: only waves have them, one per built upstream of the same repository, in this plan or another (`waveSources` in `src/wave/wave-queue.ts`)
+  - An open upstream hands in its central branch, a merged one the ref that keeps its last commit
+  - None for a wave or upstream of an earlier release that copied or squashed the work (a wave on a stack commit, an upstream that landed squashed): it comes through the target
+- **When a branch may be merged into**: a plan until it landed; a wave from its start until its review begins, which judges a fixed diff (its own review and merge still bring in the target and its sources); a workspace while its agents rest or between two steps of its own turn, without staged changes
+- **Who is told, who settles a conflict**: a wave's orchestrator hears which tasks a new tip affects, a workspace's agent what came in, nobody of a plan's. A conflict in a plan or wave merges nothing and becomes work at once, whose merge brings the commit in: a fix wave of the plan, a task of the wave; a workspace's goes to its agent
+- **A wave's open conflict**: only its own task starts until it merged. A conflict in a protected file gets no task: the wave blocks, naming the files
 - **Coders and workspaces**: a coder merges at turn ends, a workspace between two steps of a turn or, resting, at once; open work is kept, conflicts with it leave markers
 - **Landing of a plan**: merges a moved target in; uncommitted files of the target's checkout that it collides with make it wait
 
@@ -111,13 +123,13 @@ Shared code reads each difference from a field of `CentralRules` (`src/central/c
 | `checkout` | worktree of its own | none | pinned pi-slot | A workspace's agent writes there and needs installed packages; of a wave only the tasks' worktrees are written. No reason recorded why a plan's is no pi-slot: a change gains nothing a user notices |
 | `openWorkAtCleanUp` | refuses the clean-up | none | committed | A workspace's open work is its agent's; nothing should write a plan's worktree, so unknown work there is neither dropped nor committed |
 | `syncMergesIn` | the branch | the branch | the worktree | A workspace's worktree holds uncommitted work under a running agent |
-| `landsAs` | its commits, never rewritten | one commit | one commit with the uncommitted changes | A plan's commits are reviewed waves that agents and stacked work know; a wave's task commits are one change |
+| `landsAs` | a merge commit | a merge commit | one commit with the uncommitted changes | A plan's and a wave's commits are known to others (stacked work, waves after it), so they are never rewritten; the merge commit is made also when no file differs, as whoever builds on them waits for it |
 | `landingGates` | `merge_gates` | `merge_gates` | the gates of a lone task's merge | A user waits for a workspace's landing; the full run after it proves the commit |
 | `rendersMap` | every target | the default branch | the default branch | A plan's target is a repository branch its owner named; the others' may be a plan's central branch, where rendered pages would conflict at every sync and the plan's own landing renders once |
 | `publishesOn` (push, `hooks.after_land`) | every target | the default branch | the default branch | A plan's target is a repository branch its owner named; the others' may be a plan's central branch, which a landing never pushes or deploys |
 
 Two differences are in no field:
-- **A moved target at the landing** (`integrateTarget` in `src/task/prepare-branch.ts`): merged into a plan, whose commits others know. A wave is rebased, so a stacked one replays its own commits alone; one with merge commits gets the target merged in. A workspace's work is one commit by then, which is rebased
+- **A moved target at the landing** (`integrateTarget` in `src/task/prepare-branch.ts`): merged into a plan or wave, whose commits others know. A workspace's work is one commit by then, which is rebased
 - **`factory.yaml` of a landing and what follows it**: a plan's own synced tip's, for a wave and a workspace the target's from before the landing, so an `after_land` they add first runs at the next landing. For a wave the reason is that the target's file parsed, while the one it brings in may not; none is recorded for the others
 
 ## Workspaces

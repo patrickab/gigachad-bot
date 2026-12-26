@@ -36,7 +36,33 @@ export interface CentralBranch {
   /** The central worktree's path; null when the branch has no checkout. */
   worktree: string | null;
   rules: CentralRules;
+  /** Beside the target. Empty for plans and chats. */
+  sources: readonly CentralSource[];
+  /**
+   * The commit a wave's branch was cut from, null before its start and for plans and chats. Off the target it is a
+   * stack commit of an earlier release; only git can tell (`stackInHistory`).
+   */
+  startedOn: string | null;
 }
+
+/** Another branch whose code a central branch builds on. */
+export interface CentralSource {
+  /** The caller's id of it (a wave id); comes back in results. */
+  id: string;
+  /** What messages and merge commits call it. */
+  label: string;
+  /** A full git ref that resolves for as long as the source is listed. */
+  ref: string;
+}
+
+export type SyncConflict = {
+  /** The target, or the id of a source. */
+  from: { kind: "target" } | { kind: "source"; id: string };
+  /** The commit that did not merge. */
+  commit: string;
+  /** Sorted, never empty. */
+  files: string[];
+};
 
 /** The targets a step of a landing is done on: every one, or only the repository's default branch. */
 export type LandingTargets = "every-target" | "default-branch";
@@ -77,16 +103,16 @@ export interface CentralRules {
   syncMergesIn: "branch" | "worktree";
   /**
    * What of the branch the target gets.
-   * - `kept-commits` (plan): every commit, a moved target merged in: each is one reviewed wave that agents, stacked work
-   *   and other repositories know, so none is rewritten
-   * - `squashed-branch` (wave): one commit for the branch's, since its tasks' commits are one change. They stay under the
-   *   wave's ref, so a clean-up deletes the landed branch although the target never holds them
+   * - `merge-commit` (plan, wave): a merge commit of the target's former tip and the branch's last commit, made also when no
+   *   file differs, so the target's first-parent history shows one entry per landing. Agents, waves that build on it and other repositories hold the
+   *   branch's commits, so none is rewritten: a moved target is merged in, and who holds them merges the target without a
+   *   conflict on them
    * - `committed-worktree` (chat): one commit of the central worktree with its uncommitted changes, which its agents need
    *   not commit
    *
    * A plan or wave with uncommitted changes in the landing's folder does not land: they are somebody else's.
    */
-  landsAs: "kept-commits" | "squashed-branch" | "committed-worktree";
+  landsAs: "merge-commit" | "committed-worktree";
   /**
    * Which gates a landing passes in the merge queue, and so when the landed commit counts as green.
    * - `merge-gates` (plan, wave): the full suite, not again on the commit it passed on before. The landed commit is green
@@ -115,7 +141,7 @@ export const RULES: Record<CentralKind, CentralRules> = {
     checkout: "own-worktree",
     openWorkAtCleanUp: "refuse",
     syncMergesIn: "branch",
-    landsAs: "kept-commits",
+    landsAs: "merge-commit",
     landingGates: "merge-gates",
     rendersMap: "every-target",
     publishesOn: "every-target",
@@ -124,7 +150,7 @@ export const RULES: Record<CentralKind, CentralRules> = {
     checkout: "none",
     openWorkAtCleanUp: "none",
     syncMergesIn: "branch",
-    landsAs: "squashed-branch",
+    landsAs: "merge-commit",
     landingGates: "merge-gates",
     rendersMap: "default-branch",
     publishesOn: "default-branch",
@@ -145,8 +171,8 @@ export interface CentralSync {
   tip: string;
   /** Commits of the source that came in; 0 when up to date, not mergeable yet, conflicting or deferred. */
   merged: number;
-  /** Paths the source conflicts on; empty when none. */
-  conflicts: string[];
+  /** One entry per target or source that did not merge; empty when none. */
+  conflicts: SyncConflict[];
   /** Why nothing merged although the source is ahead; null otherwise. */
   deferred: "unproven" | "busy" | "checkout-reset" | null;
   /** Only with `checkout-reset`: the files of the checkout's uncommitted changes the move conflicts on, and its output. */
@@ -181,6 +207,7 @@ export {
   changedFiles,
   commitConflicts,
   markedFiles,
+  ownChangeBase,
   syncCentral,
   syncDependents,
   syncMessage,

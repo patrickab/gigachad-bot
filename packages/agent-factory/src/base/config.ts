@@ -12,7 +12,7 @@
  * - A repo's stored settings are the `settings` section of its `factory.yaml` committed at its default branch's tip
  *   (`committedSettings`), read through harness-bridge's default-branch rule (the one its place resolver uses): the
  *   working tree and other branches never count
- * - A merge's tree with conflict markers never holds them in `factory.yaml` (`mergedTreeWithConfigOf`): its readers would
+ * - A merge's tree with conflict markers never holds them in `factory.yaml` (`mergedTreeWithConfigOf` of `git.ts`): its readers would
  *   refuse the file, and one side's settings have to hold for whoever resolves the conflict
  * - Rendered map files (repo-map's `isRenderedPath`) are always protected: a render lands only as its own commit after a
  *   landing (`land-hook.ts`), never on a task branch
@@ -23,7 +23,7 @@ import { arr, bool, compile, int, nullable, obj, opt, type Schema, str, unknown,
 import { checkedCategories, type FindingCategories } from "memory-store/report-finding";
 import { isRenderedPath } from "memory-store/repo-map";
 import type { SettingsSource, StoredSettings } from "../answers.ts";
-import { git, treeWithFileOf } from "./git.ts";
+import { CONFIG_PATH, git } from "./git.ts";
 import { timedOut, type Exec } from "./run.ts";
 import { checkSettings } from "./settings.ts";
 import { checked, errorText, FactoryError, isRecord, outputTail } from "./util.ts";
@@ -237,17 +237,7 @@ export interface TaskFiles {
   prompts: { coder: string | undefined; reviewer: string | undefined };
 }
 
-export const CONFIG_PATH = "factory.yaml";
 const ROLE_PATHS = { coder: ".factory/agents/coder.md", reviewer: ".factory/agents/reviewer.md" };
-
-/**
- * The tree to commit of a merge with conflicts (`mergeTrees`): `factory.yaml`, when it conflicts, whole as `side` (a commit)
- * holds it, absent when `side` has none; every other file keeps its markers.
- */
-export async function mergedTreeWithConfigOf(exec: Exec, repo: string, merged: { tree: string; conflicts: string[] }, side: string): Promise<string> {
-  if (!merged.conflicts.includes(CONFIG_PATH)) return merged.tree;
-  return treeWithFileOf(exec, repo, merged.tree, side, CONFIG_PATH);
-}
 
 /** `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does not parse. */
 export async function loadTaskFiles(exec: Exec, root: string, base: string): Promise<TaskFiles> {

@@ -4,6 +4,8 @@
  * - A plan's wave that gets a gate proof starts on its central branch synced with the plan's target
  * - A wave without `after` starts at once on a base proof (`central/proof.ts`), or on none when a wave's merge or a
  *   plan's landing produced its base; one with `after` waits in the queue (`wave-queue.ts`)
+ * - One declared for a conflict of its plan's branch with the plan's target (`WaveInput.conflict`) starts at once on that
+ *   branch as it is, without sync or proof: neither can hold back what resolves the conflict
  * - The plan's steps (`WavePlanSteps`) come from the caller in plan/ or actions/: plan/ lies above wave
  * - A declared wave records its `wave` run fact (contract run-facts) once it stands: it puts the wave into the covered
  *   waves; recording never fails the declaration
@@ -29,6 +31,7 @@ import { waveCentral, waveClosed, type NewWaveEvent, type WaveFold } from "./wav
 import { appendWaveEvent, appendWaveEvents, createWave, findWave, listWaves, readWave, removeWave, planNameOf, pokeWaveRunner, stopWaveRunners, storeDependencies, waveDir, waveRecords } from "./wave-store.ts";
 import { checkTaskGraph, isOpenTask, unreachableKeys, validateTaskSpecs, checkFileOverlaps, type TaskStates } from "./wave-tasks.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
+import type { PlanConflict } from "./wave-fixes.ts";
 import { isWaveMerge } from "./wave-proof-gate.ts";
 import { resolveAfter } from "./wave-queue.ts";
 
@@ -104,6 +107,8 @@ export interface WaveInput {
   /** A plan wave's cross-repository dependencies; absent: its plan store's. */
   dependencies?: WaveDependency[];
   overrides?: StoredSettings;
+  /** The conflict of the plan's central branch that the first of `tasks` resolves; only the plan's own steps give one. */
+  conflict?: PlanConflict["conflict"];
 }
 
 /** Who declares: `cwd` names the target of a wave without a plan (its checked-out branch). */
@@ -123,7 +128,7 @@ export type WavePlanSteps = {
 
 /** Declares a wave (`waves.start`) and pokes its runner; answers its view. */
 export async function declareWave(params: WaveInput, { cwd, env, origin }: DeclareContext, planSteps: WavePlanSteps) {
-  const { tag } = params;
+  const { tag, conflict } = params;
   const title = nonEmpty(params.title);
   const request = nonEmpty(params.request);
   if (title === undefined) throw new FactoryError("invalid", "waves.start needs a title that is not empty");
@@ -162,14 +167,14 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   const after = resolveAfter(params.after, waves, { id: "", tag, target }, "waves.start");
   checkFileOverlaps(specs);
   // The tip proven below holds what landed on the plan's target meanwhile; a wave with after starts on its waves' merges.
-  if (plan !== null && after.length === 0) await planSteps.syncCentralBranch(plan);
+  if (plan !== null && after.length === 0 && conflict === undefined) await planSteps.syncCentralBranch(plan);
   // Last of the checks: freeing changes git state, so a refused start leaves it as it was.
   if (await localBranchExists(repo, branch)) await freeCancelledWavesBranch(repo, branch, target, tag);
   // A queued wave's central branch moves to the target's tip when it starts (`startQueuedWave`); one without `after` starts at once, its tasks wait for the proof.
   const base = await git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${target}^{commit}`]);
   // A wave after others starts on a tip their merge produced: known green.
   const proofDependencies = params.plan === undefined ? null : { plan: planNameOf(params.plan), dependencies };
-  const proof = after.length > 0 ? null : await proveCentral(repo, target, base, origin ?? null, env ?? process.env, { dependencies: proofDependencies, isWaveMerge, isPlanLanding: planSteps.isPlanLanding });
+  const proof = after.length > 0 || conflict !== undefined ? null : await proveCentral(repo, target, base, origin ?? null, env ?? process.env, { dependencies: proofDependencies, isWaveMerge, isPlanLanding: planSteps.isPlanLanding });
   const declaration: WaveDeclaration = {
     id: crypto.randomUUID(),
     repo,
@@ -196,6 +201,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   await forkCentral({ ...waveCentral(declaration), base }, async () => {
     try {
       await createWave(declaration);
+      if (conflict !== undefined) await appendWaveEvent(declaration.id, { kind: "conflict", key: specs[0].key, ...conflict });
       if (specs.length > 0) await appendWaveEvent(declaration.id, { kind: "tasks", tasks: specs });
       await pokeWaveRunner(declaration.id, env);
     } catch (error) {

@@ -2,8 +2,10 @@
  * Hands the landing of a task or a central branch to the queue (`merge` of the package `merge-queue`) with callbacks
  * that say what each step does to the branch, and answers how it ended (`mergeTask`, which never throws).
  * - Consumes `prepare-branch.ts` (the branch), `landing-commit.ts` (what lands), `after-merge.ts` (the install)
- * - What lands is the gated commit, or its render or squash; `intent` is called right before the move, for a resume
- * - Stale notes (contract map-notes) and added conflict markers are checked after each rebase, before the merge gates
+ * - What lands is the gated commit, its render, or the merge commit of a wave or plan; `intent` is called right before the move, for a resume
+ * - A conflict task (`mergesIn`) gets its further parent last, in `seal`: the squash and the rebase before it would drop it
+ *   Its own change, which stale notes and the change's gates judge, starts at its base with the markers (`taskBase`)
+ * - Stale notes (contract map-notes) and added conflict markers are checked after each time the target came in, before the merge gates
  * - A landed task (`recordAs.taskId`) records one merge fact (contract run-facts)
  */
 import { defaultBranch } from "harness-bridge";
@@ -21,6 +23,7 @@ import {
   CHANGELOG_FILE,
   conflictMarkerFiles,
   git,
+  heldTargetCommit,
   mergeCommit,
   nulList,
   primaryCheckout,
@@ -34,7 +37,7 @@ import type { SlotOwner } from "../pool/pi-slots.ts";
 import { timedOut, type Exec } from "../base/run.ts";
 import type { GateData, MergeData } from "../answers.ts";
 import { needsAfterMerge, runAfterMerge } from "./after-merge.ts";
-import { followRender, renderInto, squashCommit, type ChangelogEntry, type SquashLanding } from "./landing-commit.ts";
+import { conflictLandingCommit, foldRender, followRender, mergeLandingCommit, renderLanding, type ChangelogEntry, type MergeLanding } from "./landing-commit.ts";
 import { deleteAcceptanceTests, integrateTarget, prepareTaskBranch, saveDeadTaskWork, squashOntoBase, type MergedTask } from "./prepare-branch.ts";
 import type { MergeIntentData } from "./state.ts";
 import { ERROR_TAIL_CHARS, errorText } from "../base/util.ts";
@@ -44,15 +47,16 @@ export type MergeRecord = GateRecord & { taskId: string | null };
 
 /**
  * What a merge puts on the target, as `CentralRules.landsAs` names it. `committed-worktree` commits the worktree as one
- * commit (a task, a workspace); the other two merge the branch's commits as they are, from a clean worktree.
+ * commit (a task, a workspace); `merge-commit` merges the branch's commits as they are, from a clean worktree.
  */
 export type WhatLands =
   /** Only a task's merge is refused for stale notes (`central/land.ts` says why). */
   | { kind: "committed-worktree"; message: CommitMessage; refusesStaleNotes: boolean }
-  /** A wave: `squash.ref` is set to the gated tip first, `squash.message` gets its commits' subjects in order (two or more only). */
-  | { kind: "squashed-branch"; squash: SquashLanding }
-  /** A plan: a moved target is merged in, never rebased, so every commit of the branch stays reachable from the target. */
-  | { kind: "kept-commits" };
+  /**
+   * A wave, a plan: one merge commit of the target's former tip and the branch's last commit. A moved target is merged
+   * in, never rebased under the branch. Made also when no file differs (`mergeLandingCommit`).
+   */
+  | { kind: "merge-commit"; merge: MergeLanding };
 
 /** The gates a merge passes in the queue. */
 export type GateRequirement =
@@ -136,7 +140,6 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
   /** The message of the one commit the worktree becomes; null for a branch that is merged as it is. */
   const commitMessage = lands.kind === "committed-worktree" ? commitText(lands.message) : null;
   const asIs = commitMessage === null;
-  const keepCommits = lands.kind === "kept-commits";
   const refusesStaleNotes = lands.kind === "committed-worktree" && lands.refusesStaleNotes;
   const status = input.status ?? (() => undefined);
   type Failed = Extract<MergeResult, { kind: "failed" }>;
@@ -167,7 +170,7 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
   /** Brings the target in; the conflict that ends the merge, else null. */
   const bringTargetIn = async (): Promise<Extract<MergeResult, { kind: "conflict" }> | null> => {
     const stack = await stackBase(exec, root, task);
-    const files = await integrateTarget(exec, cleanup, root, task, keepCommits);
+    const files = await integrateTarget(exec, cleanup, root, task, asIs);
     return files && { kind: "conflict", files, stack };
   };
   // Brought in before it queues: a conflict goes to the coder at once, without a place in the queue.
@@ -179,19 +182,34 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
   const isOnDefaultBranch = input.changelog !== undefined && (await defaultBranch(root))?.branch === task.mainBranch;
   const changelog = isOnDefaultBranch ? (input.changelog ?? []) : [];
   const renderFailed = input.renderFailed ?? status;
-  const withRender = async (head: string): Promise<string> => {
+  /** `head`'s tree with what the landing renders; as it is when the render fails. */
+  const renderedTree = async (head: string): Promise<string> => {
     const render = { map: config.render_map && input.renderFailed !== undefined, changelog: config.changelog ? changelog : [] };
     try {
-      const { commit, failures } = await renderInto(exec, root, head, render, keepCommits);
+      const { tree, failures } = await renderLanding(exec, root, head, render);
       if (failures.length > 0) renderFailed(failures.join("; "));
-      return commit;
+      return tree;
+    } catch (error) {
+      renderFailed(`rendering the landing failed: ${errorText(error)}`);
+      return treeOf(head);
+    }
+  };
+  /** `head` with its render folded in; `head` itself when the render changes nothing or cannot be checked out. */
+  const withRender = async (head: string): Promise<string> => {
+    const tree = await renderedTree(head);
+    if (tree === (await treeOf(head))) return head;
+    try {
+      return await foldRender(exec, root, head, tree);
     } catch (error) {
       renderFailed(`rendering the landing failed: ${errorText(error)}`);
       return head;
     }
   };
 
-  /** The last sealed head with its render, the head itself where nothing was rendered. */
+  /** What the branch's own change is taken against, once it holds the target commit `onto`. */
+  const changeBase = async (onto: string): Promise<string> => (task.mergesIn === undefined ? onto : taskBase(exec, root, task));
+
+  /** What the branch follows once it landed: the last sealed head with its render folded in, else the head itself. */
   let rendered = "";
   const stopped = (stop: MergeResult) => ({ kind: "stopped" as const, stop });
 
@@ -208,10 +226,13 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     }
     // The rebase brings the target's .gitignore: a file it stopped ignoring is somebody's work, not merge gate output.
     if (asIs && (await worktreeChanges(exec, root, true))) return stopped({ kind: "dirty" });
-    const onto = await taskBase(exec, root, task);
+    // Merged as it is, the branch lands on the target's tip it holds, also when it sits on a stack commit.
+    // A conflict task lands there too, and against its own base the markers its coder left would not show.
+    const isJudgedOnTarget = asIs || task.mergesIn !== undefined;
+    const onto = isJudgedOnTarget ? await heldTargetCommit(exec, root, task) : await taskBase(exec, root, task);
     const unpruned = await git(exec, root, ["rev-parse", "HEAD"]);
     if (refusesStaleNotes) {
-      const stale = await staleNotesOfChange(exec, root, onto, unpruned);
+      const stale = await staleNotesOfChange(exec, root, await changeBase(onto), unpruned);
       if (stale.length > 0) return stopped({ kind: "stale_notes", files: stale });
     }
     const marked = await conflictMarkerFiles(exec, root, onto, unpruned);
@@ -230,7 +251,7 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
       root: folder,
       exec,
       cleanup,
-      ...(isTaskGates ? { base: async () => onto, ownTests: isOwnTestsOnly } : {}),
+      ...(isTaskGates ? { base: () => changeBase(onto), ownTests: isOwnTestsOnly } : {}),
       recordAs: { kind: input.recordAs.kind, wave: input.recordAs.wave, plan: input.recordAs.plan, task: input.recordAs.task, merges },
       // A type check of `gates` must not queue behind test runs: it books its cores as a check, which goes first.
       gatesQueue: config.gates,
@@ -271,9 +292,15 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     // What lands is HEAD's tree: the working tree of a branch merged as it is must be what was gated.
     if (asIs && (await worktreeChanges(exec, root, false))) return stopped({ kind: "dirty" });
     // After the gates: the render adds only rendered pages and the changelog, which no gate judges.
-    rendered = head === base ? head : await withRender(head);
-    const commit = lands.kind === "squashed-branch" ? await squashCommit(exec, root, rendered, base, lands.squash) : rendered;
-    return { kind: "sealed" as const, commit };
+    if (lands.kind === "merge-commit") {
+      rendered = head;
+      const commit = await mergeLandingCommit(exec, root, { head, onto: base, tree: await renderedTree(head) }, lands.merge);
+      return { kind: "sealed" as const, commit };
+    }
+    const { mergesIn } = task;
+    const landing = mergesIn === undefined ? head : await conflictLandingCommit(exec, root, { head, onto: base }, mergesIn, commitText(lands.message));
+    rendered = landing === base ? landing : await withRender(landing);
+    return { kind: "sealed" as const, commit: rendered };
   };
 
   /** What follows the move, in the merge's turn; the merge's result. */

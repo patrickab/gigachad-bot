@@ -4,6 +4,8 @@
  * Its landing is `plan-landing.ts`, the approval of its specifications `plan-approval.ts`.
  * - `syncPlanCentral` is the one home of bringing the plan's target into its central branch: `waves.start`, `waves.retry`
  *   and `plans.finish` run it before they prove or retry anything on the central branch
+ * - A conflict with the target stops the start or retry of a wave only while no fix wave works on one (`conflictStop`):
+ *   the plan's waves go on meanwhile, the fix wave itself among them
  * - The approval claims a store in the plan record before `createPlanStore` makes it (`requireStartable` in
  *   `plan-startable.ts` first refuses a foreign store or branch): what lies there without a plan log is then the rest of
  *   a creation that was cut off, and is replaced
@@ -18,9 +20,9 @@ import { factoryHome } from "../base/home.ts";
 import { create } from "../base/store.ts";
 import { FactoryError } from "../base/util.ts";
 import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.ts";
-import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch, type CentralSync } from "../central/central.ts";
+import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch } from "../central/central.ts";
 import { requireTarget } from "../task/launch.ts";
-import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
+import { waveFinal, type WaveConflict, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves, planNameOf, waveMerges } from "../wave/wave-store.ts";
 import type { WavePlanSteps } from "../wave/wave-declare.ts";
 import type { RetryPlanSteps } from "../wave/wave-retry.ts";
@@ -155,17 +157,17 @@ export async function createPlanStore(repo: string, planName: string, brainstorm
 }
 
 /** The plan's central branch as the shared code of `central/` takes it. */
-export const planCentral = ({ plan, repo, branch, target, worktree }: PlanState): CentralBranch => ({ kind: "plan", id: plan, repo, branch, target, worktree, rules: RULES.plan });
+export const planCentral = ({ plan, repo, branch, target, worktree }: PlanState): CentralBranch => ({ kind: "plan", id: plan, repo, branch, target, worktree, rules: RULES.plan, sources: [], startedOn: null });
 
 /**
  * Brings `plan.target`'s tip into the central branch (`syncCentral`), proven or not: what works on that tip proves it.
  * The central worktree's uncommitted changes that do not apply on the synced tip fail it; the worktree was reset.
  */
-export async function syncPlanCentral(plan: PlanState): Promise<Pick<CentralSync, "tip" | "conflicts">> {
+export async function syncPlanCentral(plan: PlanState): Promise<{ tip: string; conflicts: string[] }> {
   const central = planCentral(plan);
   const { tip, conflicts, refusedMove } = await syncCentral(central);
   if (refusedMove !== undefined) throw syncMoveError(central, refusedMove.output);
-  return { tip, conflicts };
+  return { tip, conflicts: conflicts.flatMap(({ files }) => files) };
 }
 
 /** Why a sync's conflict stops its caller, and the merge that resolves it. */
@@ -213,7 +215,8 @@ export const WAVE_PLAN_STEPS: WavePlanSteps = {
   // The tip a wave's proof runs on holds what landed on the plan's target meanwhile.
   syncCentralBranch: async (plan) => {
     const { conflicts } = await syncPlanCentral(plan);
-    if (conflicts.length > 0) throw new FactoryError("refused", `waves.start: ${syncConflictText(plan, conflicts)}, then start the wave again`);
+    const stop = await conflictStop(plan, conflicts);
+    if (stop !== null) throw new FactoryError("refused", `waves.start: ${stop}, then start the wave again`);
   },
   isPlanLanding,
 };
@@ -223,7 +226,31 @@ async function waveRetryBase(declaration: WaveDeclaration): Promise<{ commit: st
   const plan = declaration.plan === null ? null : await readPlanState(declaration.plan);
   if (plan === null) return { commit: await tipOf(declaration.repo, declaration.target), conflict: null };
   const { tip, conflicts } = await syncPlanCentral(plan);
-  return { commit: tip, conflict: conflicts.length === 0 ? null : syncConflictText(plan, conflicts) };
+  return { commit: tip, conflict: await conflictStop(plan, conflicts) };
+}
+
+/** Why a sync's conflicts keep a wave from working on the plan's tip; null without one, or while a fix wave resolves one. */
+async function conflictStop(plan: PlanState, conflicts: readonly string[]): Promise<string | null> {
+  if (conflicts.length === 0 || (await wavesOfPlan(plan)).some(isConflictWaveOpen)) return null;
+  return syncConflictText(plan, conflicts);
+}
+
+/**
+ * The conflict of the plan's central branch with its target that the wave was declared to resolve; null for any other wave.
+ * One a wave met itself is of a later task, or of a wave with a goal, whose tasks come after its declaration.
+ */
+export function planConflictOf({ goal, tasks, conflicts }: WaveFold): WaveConflict | null {
+  if (goal !== undefined) return null;
+  return conflicts.find(({ key, from }) => key === tasks[0]?.key && from?.kind === "target") ?? null;
+}
+
+export function isConflictWaveOpen({ fold }: WaveFile): boolean {
+  return planConflictOf(fold) !== null && !waveFinal(fold.stage);
+}
+
+/** Whether every wave of the plan's own work among `waves` was cancelled; a fix wave for a conflict with the target is none of it. */
+export function isPlanWorkCancelled(waves: readonly WaveFile[]): boolean {
+  return waves.every(({ fold }) => fold.stage === "cancelled" || planConflictOf(fold) !== null);
 }
 
 /** The plan steps of retrying a wave, handed to `retryWave` and `retryOnGreenTarget`. */

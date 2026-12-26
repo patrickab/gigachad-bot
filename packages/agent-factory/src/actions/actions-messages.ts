@@ -5,6 +5,7 @@
  * - An architect is named by its plan's store in its values and by the plan record's id in a message. Nobody writes to
  *   it, so it only finds what it sent
  * - The agent's text of `messages.list` is not scrubbed (`factory-tool.ts`), so its view scrubs all but the messages
+ *   and their ids, by which the notice of a long message (`notify/notify.ts`) names it
  */
 import { opt, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, REPO, type ActionContext } from "./action.ts";
@@ -61,11 +62,11 @@ function senderLabel(from: MessageSenderParty): string {
   return `the ${from.kind} of ${from.plan}`;
 }
 
-function messageText({ at, from, to, text, deliveredAt }: PlanMessage): string {
+function messageText({ id, at, from, to, text, deliveredAt }: PlanMessage): string {
   const recipient = to.kind === "planner" ? "the planner" : to.plan;
   const delivery = deliveredAt === null ? ", not delivered yet" : "";
   const header = scrub(`**${senderLabel(from)} to ${recipient}** (${at}${delivery})`);
-  return `${header}\n${text}`;
+  return `${header} · message ${id}\n${text}`;
 }
 
 export const MESSAGES = namespace({

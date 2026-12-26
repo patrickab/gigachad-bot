@@ -106,7 +106,7 @@ describe("sync of one branch", () => {
 
     const sync = await syncCentral(central);
 
-    expect(sync).toEqual({ tip: own, merged: 0, conflicts: ["a.txt"], deferred: null });
+    expect(sync).toEqual({ tip: own, merged: 0, conflicts: [{ from: { kind: "target" }, commit: tipOf(repo, "main"), files: ["a.txt"] }], deferred: null });
     expect(tipOf(repo, central.branch)).toBe(own);
   });
 });
@@ -278,6 +278,22 @@ describe("landing", () => {
 
     expect(result).toMatchObject({ kind: "gate_failed", run: { failing: { argv: ["false"] } } });
     expect(tipOf(repo, "main")).toBe(targetTip);
+  });
+
+  const landingForms: [CentralKind, isMergeCommit: boolean][] = [
+    ["plan", true],
+    ["wave", true],
+    ["chat", false],
+  ];
+  test.each(landingForms)("a %s is one entry in its target's first-parent history, a merge commit of its branch: %p", async (kind, isMergeCommit) => {
+    const repo = makeRepo();
+    const central = await makeCentralWithWork(kind, repo);
+    const [before, tip] = [tipOf(repo, "main"), tipOf(repo, central.branch)];
+
+    await landCentral(central, await landingOf(central));
+
+    expect(git(repo, "rev-list", "--first-parent", "--count", `${before}..main`)).toBe("1");
+    expect(git(repo, "show", "-s", "--format=%P", "main")).toBe(isMergeCommit ? `${before} ${tip}` : before);
   });
 
   const mapCases: [CentralKind, target: string, isRendered: boolean][] = [

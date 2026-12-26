@@ -24,6 +24,9 @@ const SUBJECTS_SHOWN = 20;
 /** The changelog a landing writes into its commit. */
 export const CHANGELOG_FILE = "CHANGELOG.md";
 
+/** The factory's configuration of a repository, read from its commits (`config.ts`). */
+export const CONFIG_PATH = "factory.yaml";
+
 /** Lockfiles: their bodies are noise in a review and go last in a patch. A change to one makes a merge run `hooks.after_merge`. */
 export const LOCKFILES = ["uv.lock", "package-lock.json", "bun.lock", "bun.lockb"];
 
@@ -126,11 +129,12 @@ export async function releasedPathspec(exec: Exec, repo: string, commit: string,
 
 /**
  * `git merge-tree --write-tree` of `theirs` onto `ours` from `base` (commits or trees): the tree and the conflicting
- * paths. `prefersOurs` takes `ours` where lines conflict.
+ * paths. A `base` of null is every merge base git finds. `prefersOurs` takes `ours` where lines conflict.
  */
-export async function mergeTrees(exec: Exec, cwd: string, base: string, ours: string, theirs: string, { prefersOurs = false } = {}): Promise<{ tree: string; conflicts: string[] }> {
+export async function mergeTrees(exec: Exec, cwd: string, base: string | null, ours: string, theirs: string, { prefersOurs = false } = {}): Promise<{ tree: string; conflicts: string[] }> {
   const preference = prefersOurs ? ["-X", "ours"] : [];
-  const result = await exec(["git", "merge-tree", "--write-tree", "-z", "--name-only", "--no-messages", ...preference, `--merge-base=${base}`, ours, theirs], { cwd, maxStdoutChars: 4_000_000 });
+  const mergeBase = base === null ? [] : [`--merge-base=${base}`];
+  const result = await exec(["git", "merge-tree", "--write-tree", "-z", "--name-only", "--no-messages", ...preference, ...mergeBase, ours, theirs], { cwd, maxStdoutChars: 4_000_000 });
   if (result.killed || (result.exitCode !== 0 && result.exitCode !== 1)) throw new Error(`git merge-tree: ${result.output.trim()}`);
   const [tree = "", ...paths] = nulList(result.stdout);
   return { tree, conflicts: result.exitCode === 1 ? [...new Set(paths)] : [] };
@@ -138,11 +142,11 @@ export async function mergeTrees(exec: Exec, cwd: string, base: string, ours: st
 
 /**
  * The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting
- * paths. `mergeBase` (a commit or tree) replaces the merge base git finds.
+ * paths. `mergeBase` (a commit or tree) replaces the merge bases git finds: two branches that both merged the same others
+ * have several, and one of them alone would show changes both sides hold as conflicts.
  */
 export async function mergeCommit(exec: Exec, cwd: string, ours: string, theirs: string, message: string, mergeBase?: string): Promise<{ commit: string | null; conflicts: string[] }> {
-  const base = mergeBase ?? (await git(exec, cwd, ["merge-base", ours, theirs]));
-  const { tree, conflicts } = await mergeTrees(exec, cwd, base, ours, theirs);
+  const { tree, conflicts } = await mergeTrees(exec, cwd, mergeBase ?? null, ours, theirs);
   if (conflicts.length > 0) return { commit: null, conflicts };
   return { commit: await git(exec, cwd, ["commit-tree", "--no-gpg-sign", tree, "-p", ours, "-p", theirs, "-m", message]), conflicts: [] };
 }
@@ -171,6 +175,31 @@ export async function treeWithFileOf(exec: Exec, repo: string, tree: string, sou
     const staging = entry === "" ? ["--force-remove", "--", path] : ["--add", "--cacheinfo", `${mode},${object},${path}`];
     await git(exec, repo, ["update-index", ...staging], env);
   });
+}
+
+/**
+ * The tree to commit of a merge with conflicts (`mergeTrees`): `factory.yaml`, when it conflicts, whole as `side` (a commit)
+ * holds it, absent when `side` has none; every other file keeps its markers.
+ */
+export async function mergedTreeWithConfigOf(exec: Exec, repo: string, merged: { tree: string; conflicts: string[] }, side: string): Promise<string> {
+  if (!merged.conflicts.includes(CONFIG_PATH)) return merged.tree;
+  return treeWithFileOf(exec, repo, merged.tree, side, CONFIG_PATH);
+}
+
+/**
+ * A commit on `ours`, its only parent, of `theirs` merged in with the conflict markers left, and the conflicting files.
+ * A `factory.yaml` in conflict is `ours`' whole. `mergeBase` as in `mergeTrees`.
+ */
+export async function mergeWithMarkers(exec: Exec, repo: string, ours: string, theirs: string, mergeBase: string | null = null): Promise<{ commit: string; conflicts: string[] }> {
+  const merged = await mergeTrees(exec, repo, mergeBase, ours, theirs);
+  const tree = await mergedTreeWithConfigOf(exec, repo, merged, ours);
+  const message = `factory: ${theirs.slice(0, 12)} merged into ${ours.slice(0, 12)} with its conflict markers`;
+  return { commit: await git(exec, repo, ["commit-tree", "--no-gpg-sign", tree, "-p", ours, "-m", message]), conflicts: merged.conflicts };
+}
+
+/** `tree` with `paths` as `commit` has them, deleted ones included. */
+export async function treeWithPathsOf(exec: Exec, repo: string, tree: string, commit: string, paths: readonly string[]): Promise<string> {
+  return changedTree(exec, repo, tree, (env) => git(exec, repo, ["--literal-pathspecs", "reset", "--quiet", commit, "--", ...paths], env));
 }
 
 /** Whether `source` (a commit or tree) holds the file `path`. */
@@ -274,7 +303,13 @@ async function isCommitPresent(exec: Exec, root: string, commit: string): Promis
   return (await exec(["git", "cat-file", "-e", `${commit}^{commit}`], { cwd: root })).exitCode === 0;
 }
 
-type TaskBaseInput = Pick<TaskGit, "mainBranch" | "baseSha">;
+/** `mergesIn`: the commit a conflict task merges into its target branch; its `baseSha` holds that merge with the markers. */
+type TaskBaseInput = Pick<TaskGit, "mainBranch" | "baseSha"> & { mergesIn?: string };
+
+/** The latest commit of the target branch that `head` holds. */
+export function heldTargetCommit(exec: Exec, root: string, { mainBranch }: Pick<TaskGit, "mainBranch">, head = "HEAD"): Promise<string> {
+  return git(exec, root, ["merge-base", head, `refs/heads/${mainBranch}`]);
+}
 
 /**
  * The stack commit the task started on (`baseSha`) while it is in HEAD's history and not on the target, also after the
@@ -319,9 +354,16 @@ export async function targetMergeBase(exec: Exec, root: string, task: TaskBaseIn
 /**
  * The commit the task's own change sits on: its stack commit, else the merge base of HEAD and its target branch. What
  * is in it is not the task's. The diff is taken against it, and `factory.yaml` and the role prompts are read from it.
+ * A conflict task's merge base gets `mergesIn` merged in with its markers: what that commit brought is no change of the
+ * task, also once its branch left the commit it started on.
  */
 export async function taskBase(exec: Exec, root: string, task: TaskBaseInput, head = "HEAD"): Promise<string> {
-  return (await stackBase(exec, root, task, head)) ?? git(exec, root, ["merge-base", head, `refs/heads/${task.mainBranch}`]);
+  const stack = await stackBase(exec, root, task, head);
+  if (stack !== null) return stack;
+  const held = await heldTargetCommit(exec, root, task, head);
+  const { mergesIn } = task;
+  if (mergesIn === undefined || (await isAncestor(exec, root, mergesIn, held))) return held;
+  return (await mergeWithMarkers(exec, root, held, mergesIn)).commit;
 }
 
 /** Whether the target branch holds commits the task branch does not build on yet. */

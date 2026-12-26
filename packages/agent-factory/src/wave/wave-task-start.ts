@@ -3,13 +3,14 @@
  * this module launches them (`launchTask`) and records a `task` event for each.
  * - Only the wave's runner calls it, holding its lock: no task starts twice; an orphaned record is adopted
  * - Nothing starts before the wave's proof gate passed (`wave-proof-gate.ts`)
+ * - While a conflict of the wave is open only its own task starts: others would work without the code it brings in
  * - Messages queued for a pending task (`queueMessage`) go to its session once its `task` event is in, recorded as
  *   delivered first: a restart never sends them twice
  */
 import { join } from "node:path";
 import { contractsForLaunch } from "./contracts.ts";
 import { launchSpec } from "./wave-update.ts";
-import { launchTask, messageTask as deliverMessage, type RunnerEnv, stackCommit } from "../task/launch.ts";
+import { launchTask, type LaunchInput, messageTask as deliverMessage, type RunnerEnv, stackCommit } from "../task/launch.ts";
 import { runCommand } from "../base/run.ts";
 import type { StoredSettings } from "../answers.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
@@ -18,7 +19,7 @@ import { errorText, FactoryError, oneLine } from "../base/util.ts";
 import { appendWaveEvent, appendWaveEvents, readWave, waveDir } from "./wave-store.ts";
 import { passedReview, stackOf, startableKeys, startsTasks } from "./wave-tasks.ts";
 import { waveTaskViews } from "./wave-views.ts";
-import { conflictBranch, markersCommit } from "./wave-fixes.ts";
+import { conflictStart, openConflict } from "./wave-fixes.ts";
 import { proofGate } from "./wave-proof-gate.ts";
 
 /**
@@ -30,9 +31,8 @@ import { proofGate } from "./wave-proof-gate.ts";
  * Nothing starts unless the wave is `building`. The launches run together; resolves with the started keys, or, once all
  * ended, throws (`refused` or `failed`) naming every key whose launch failed, the others recorded.
  * `signal` (the runner stops): every launch in flight is undone (`launchTask`), and it resolves with the keys started.
- * A conflict task (`conflictTask`) starts on the wave's central branch moved to the target's tip it
- * recorded, its task branch on a commit of the wave's change merged onto that tip with the markers left (`markersCommit`),
- * its change taken against that tip.
+ * A conflict task (`conflictTask`) starts on the merge of its conflict with the markers left (`conflictStart`); the
+ * wave's central branch stays, but for a conflict an earlier release recorded.
  */
 export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: AbortSignal): Promise<string[]> {
   const { declaration, fold } = await readWave(id);
@@ -43,9 +43,10 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
   const { models, roles, maxRounds } = declaration.overrides;
   const overrides: StoredSettings = { models, roles, maxRounds };
   const orphans = await tasksWithIds(fold.tasks.filter((task) => !task.started).map((task) => task.id));
-  // Prepared one after another (a conflict task's move of the central branch must not race a task worktree branching off it), then launched together.
+  // Prepared one after another (an earlier release's conflict task's move of the central branch must not race a task worktree branching off it), then launched together.
   const launches: { key: string; launch: () => Promise<TaskRecord> }[] = [];
   const failures: { key: string; error: unknown }[] = [];
+  const conflictAtWork = openConflict(fold, states);
   for (const key of startableKeys(fold, states, rounds)) {
     if (signal?.aborted) break;
     const found = fold.tasks.find((candidate) => candidate.key === key);
@@ -56,7 +57,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
       launches.push({ key, launch: async () => orphan });
       continue;
     }
-    // A conflict task: the wave's central branch on the target's tip, its task worktree the wave's change merged onto it.
+    if (conflictAtWork !== null && key !== conflictAtWork.key) continue;
     const conflict = fold.conflicts.find((candidate) => candidate.key === key);
     const stack = stackOf(fold, key, states);
     let base: string | undefined;
@@ -72,12 +73,9 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
     // Launched with its spec as the log holds it now (`tasks.update` may have changed it since the fold above).
     const spec = await launchSpec(id, key, found.after);
     if (spec === null) continue;
-    let conflictStart = {};
+    let start: Pick<LaunchInput, "base" | "baseSha" | "mergesIn"> = base === undefined ? {} : { base };
     try {
-      if (conflict !== undefined) {
-        await conflictBranch(fold, conflict);
-        conflictStart = { base: await markersCommit(fold, conflict), baseSha: conflict.onto };
-      }
+      if (conflict !== undefined) start = await conflictStart(fold, conflict);
     } catch (error) {
       failures.push({ key, error });
       continue;
@@ -87,7 +85,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
     const hasContracts = contractNames.length > 0 || contractRefs.length > 0;
     const readContracts = async () => (hasContracts && declaration.plan ? await contractsForLaunch(declaration.plan, contractNames, contractRefs) : undefined);
     const sessionDir = join(waveDir(id), "sessions");
-    launches.push({ key, launch: async () => launchTask({ repo: declaration.repo, title: spec.title, request: taskMarkdown(spec), overrides, target: fold.branch, tier: spec.model, role: spec.role, id: spec.id, tag: declaration.tag, plan: declaration.plan, wave: id, sessionDir, origin: declaration.origin, env, signal, ...(base === undefined ? {} : { base }), ...conflictStart, contracts: await readContracts(), ...(spec.files === undefined ? {} : { files: spec.files }) }) });
+    launches.push({ key, launch: async () => launchTask({ repo: declaration.repo, title: spec.title, request: taskMarkdown(spec), overrides, target: fold.branch, tier: spec.model, role: spec.role, id: spec.id, tag: declaration.tag, plan: declaration.plan, wave: id, sessionDir, origin: declaration.origin, env, signal, ...start, contracts: await readContracts(), ...(spec.files === undefined ? {} : { files: spec.files }) }) });
   }
   const settled = await Promise.allSettled(
     launches.map(async ({ key, launch }) => {

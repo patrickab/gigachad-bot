@@ -85,12 +85,22 @@ class World {
   }
 
   /** A wave of `store` in `stage`, serving every specification of its plan unless `specifications` says otherwise. */
-  async wave(store: string, stage: WaveStage, overrides: { tag?: string; createdAt?: string; specifications?: string[] } = {}): Promise<void> {
+  async wave(store: string, stage: WaveStage, overrides: { tag?: string; createdAt?: string; specifications?: string[] } = {}): Promise<string> {
     const planName = basename(store);
     const items = await this.brainstorm.logs.specification.query((item) => item.plan_name === planName);
     const id = crypto.randomUUID();
     await createWave(declaration(id, { repo: this.repo, plan: store, tag: `${planName}/w`, specifications: items.map((item) => item.id), ...overrides }));
     await appendWaveEvent(id, { kind: "stage", stage, reason: null });
+    return id;
+  }
+
+  /** A started plan whose only wave of its own was cancelled, with a fix wave in `stage` for a conflict with its target. */
+  async cancelledPlanWithConflictFix(planName: string, stage: WaveStage): Promise<{ id: string; store: string }> {
+    const started = await this.cancelledPlan(planName);
+    const fixWave = await this.wave(started.store, stage, { specifications: [] });
+    await appendWaveEvent(fixWave, { kind: "conflict", phase: "sync", key: "fix", head: "abc", onto: "def", files: ["a.txt"], from: { kind: "target" } });
+    await appendWaveEvent(fixWave, { kind: "tasks", tasks: [{ key: "fix", title: "fix: a", request: "r", after: [], id: crypto.randomUUID() }] });
+    return started;
   }
 
   async landedPlan(planName: string): Promise<{ id: string; store: string }> {
@@ -377,6 +387,18 @@ const CASES: Case[] = [
     },
   },
   { name: "every wave cancelled", state: "cancelled", isStarted: true, arrange: async (world) => (await world.cancelledPlan("p")).id },
+  {
+    name: "every wave cancelled beside a merged conflict fix wave",
+    state: "cancelled",
+    isStarted: true,
+    arrange: async (world) => (await world.cancelledPlanWithConflictFix("p", "merged")).id,
+  },
+  {
+    name: "every wave cancelled beside an open conflict fix wave",
+    state: "running",
+    isStarted: true,
+    arrange: async (world) => (await world.cancelledPlanWithConflictFix("p", "building")).id,
+  },
   { name: "its landing failed without a fix wave", state: "stuck", why: ["the gate is red"], isStarted: true, arrange: async (world) => (await world.failedPlan("p")).id },
   {
     name: "its landing failed with an open fix wave",

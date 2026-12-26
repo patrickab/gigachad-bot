@@ -28,6 +28,7 @@ import { appendPoints, planPoints, pointId } from "../plan/plan-points.ts";
 import type { Finding, UiCheck, WaveStage } from "../answers.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useFakePiModels, useInProcessAgents } from "./in-process-agents-test-kit.ts";
+import { readDiffText } from "../task/reviewer.ts";
 import * as merges from "../task/merge.ts";
 import * as reviews from "./review-each.ts";
 
@@ -608,6 +609,57 @@ describe("a wave whose branch solved a conflict with its target by a merge commi
     await expectLandsWithoutConflict(repo);
     expect([git(repo, "show", "main:a.txt"), git(repo, "show", "main:pred.txt")]).toEqual(["solved a", "wave's pred"]);
     expect(changedByLanding(repo)).toEqual(["a.txt", "b.txt", "c.txt", "pred.txt"]);
+  }, 30_000);
+});
+
+describe("the change the final review reads", () => {
+  /** Commits `files` on a new branch `name` off `main`'s first commit and answers its tip. */
+  function sideBranch(repo: string, name: string, files: Record<string, string>): string {
+    git(repo, "checkout", "--quiet", "-b", name, git(repo, "rev-list", "--max-parents=0", "main"));
+    for (const [file, text] of Object.entries(files)) commit(repo, file, text, `feat: ${name}'s ${file}`);
+    git(repo, "checkout", "--quiet", "main");
+    return git(repo, "rev-parse", name);
+  }
+
+  /** Merges `branch` into the wave's, the conflicting `a.txt` resolved as `resolved`. */
+  function mergeIntoWave(repo: string, branch: string, resolved?: string): void {
+    const work = join(caseDir, `merge-${branch}`);
+    git(repo, "worktree", "add", "--quiet", work, BRANCH);
+    if (resolved === undefined) git(work, "merge", "--quiet", "--no-edit", branch);
+    else {
+      expect(() => git(work, "merge", "--quiet", branch)).toThrow();
+      commit(work, "a.txt", resolved, `Merge ${branch}`);
+    }
+    git(repo, "worktree", "remove", work);
+  }
+
+  test("holds neither what an upstream brought nor what a conflict task's commit did, only how the wave resolved them", async () => {
+    const repo = await waveRepo();
+    const base = git(repo, "rev-parse", "main");
+    const upstream = crypto.randomUUID();
+    sideBranch(repo, "main-factory-p0", { "p.txt": "upstream\n" });
+    await createWave({ id: upstream, repo, tag: "factory/p0", plan: null, title: "feat: p0", request: "r", branch: "main-factory-p0", target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await appendWaveEvent(WAVE(), { kind: "update", after: [upstream] });
+    await appendWaveEvent(WAVE(), { kind: "start", base });
+    mergeIntoWave(repo, "main-factory-p0");
+    // As a fix wave takes in the commit of its plan's target: on neither its own target nor a source.
+    waveCommit(repo, "a.txt", "wave's a\n", "feat: change a");
+    const head = git(repo, "rev-parse", BRANCH);
+    const onto = sideBranch(repo, "elsewhere", { "a.txt": "elsewhere's a\n", "e.txt": "elsewhere\n" });
+    mergeIntoWave(repo, "elsewhere", "resolved a\n");
+    await appendWaveEvent(WAVE(), { kind: "conflict", phase: "sync", key: "b", head, onto, files: ["a.txt"], from: { kind: "target" } });
+    // No reviewer judged the conflict's task: the wave gets its final review.
+    await appendWaveEvent(WAVE(), { kind: "task_pass", key: "b", taskId: taskRecord(repo, "b", 2).id, round: 1, tree: head, base: head });
+    git(repo, "update-ref", "refs/factory/waves/factory-p0", "main-factory-p0");
+    git(repo, "merge", "--quiet", "--no-ff", "-m", "feat: p0", "main-factory-p0");
+    await appendWaveEvent(upstream, { kind: "merge", from: base, to: git(repo, "rev-parse", "main"), ref: "refs/factory/waves/factory-p0" });
+    await appendWaveEvent(upstream, { kind: "stage", stage: "merged", reason: null });
+
+    await runWave(WAVE());
+    const diff = readDiffText(noted<{ diff: string }>("reviewed")[0]!.diff);
+    expect([...diff.matchAll(/^diff --git a\/(\S+)/gm)].map(([, file]) => file)).toEqual(["a.txt", "b.txt", "c.txt"]);
+    expect(diff).toContain("-elsewhere's a");
+    expect(diff).toContain("+resolved a");
   }, 30_000);
 });
 

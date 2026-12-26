@@ -10,7 +10,7 @@ import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { conflictTask } from "./wave-fixes.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { isRetryDue } from "./wave-retry.ts";
-import { appendWaveEvent, appendWaveEvents, createWave, readWave } from "./wave-store.ts";
+import { appendWaveEvent, appendWaveEvents, createWave, pokeWave, readWave } from "./wave-store.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { BRANCH, caseDir, commit, declaration, eachWave, getWave, useWaveFixture, uuid, WAVE, waveCommit, waveRepo } from "./wave-test-kit.ts";
 
@@ -51,7 +51,7 @@ test("a rejected wave is not retried into a merge, though a new review would app
 });
 
 /**
- * A blocked wave whose last conflict task was cancelled: its branch sits on the target's tip `onto`, its own tip was `head`.
+ * A blocked wave whose last conflict task, of an earlier release, was cancelled: its branch sits on the target's tip `onto`, its own tip was `head`.
  * No conflict task is left, so a retry's review that conflicts again blocks the wave and moves nothing.
  */
 async function cancelledConflictWave() {
@@ -62,7 +62,8 @@ async function cancelledConflictWave() {
   await appendWaveEvent(WAVE(), { kind: "conflict", phase: "review", key: "conflict-1", head, onto, files: ["a.txt"] });
   const conflict = await conflictTask((await readWave(WAVE())).fold, "review", []);
   if (conflict === null) throw new Error("no conflict task");
-  for (const event of conflict.events) await appendWaveEvent(WAVE(), event);
+  // An earlier release wrote no `from`.
+  for (const event of conflict.events) await appendWaveEvent(WAVE(), event.kind === "conflict" ? { ...event, from: undefined } : event);
   expect(await startWaveTasks(WAVE())).toEqual([conflict.key]);
   await appendWaveEvent(WAVE(), { kind: "stage", stage: "blocked", reason: "infra" });
   const task = (await getWave()).tasks.find(({ key }) => key === conflict.key);
@@ -98,6 +99,27 @@ test("a retry lands what someone merged by hand after the conflict task was canc
   await callAction("waves.retry", { id: WAVE() });
   await runners.ended();
   expect(git(repo, "show", "main:a.txt")).toBe("both");
+});
+
+test("a wave blocked for its cancelled conflict task tries the conflict again with a new task on a retry", async () => {
+  const repo = await waveRepo();
+  waveCommit(repo, "a.txt", "wave's a\n", "feat: change a");
+  const head = git(repo, "rev-parse", BRANCH);
+  commit(repo, "a.txt", "main's a\n", "main: change a");
+  const cancelled = await conflictTask((await readWave(WAVE())).fold, "review", []);
+  for (const event of cancelled?.events ?? []) await appendWaveEvent(WAVE(), event);
+  await callAction("tasks.cancel", { id: (await getWave()).tasks.find(({ key }) => key === cancelled?.key)?.id });
+  await pokeWave(WAVE());
+  await runners.ended();
+  const blocked = await getWave();
+  expect([blocked.stage, blocked.reason, blocked.actions.includes("waves.retry")]).toEqual(["blocked", "conflict", true]);
+
+  await callAction("waves.retry", { id: WAVE() });
+  // Its stand-in coder never ends, so the wave's runner is not waited for.
+  await until(async () => (await readWave(WAVE())).fold.tasks.some(({ key, started }) => key === "conflict-2" && started));
+  const { events } = await readWave(WAVE());
+  expect(events.filter((event) => event.kind === "stage" && event.stage === "blocked" && event.detail?.includes("conflict-1"))).toHaveLength(1);
+  expect(git(repo, "merge-base", head, BRANCH)).toBe(head);
 });
 
 const proofRested = (id: string) => until(async () => proofRests(await proofView(id)));

@@ -31,9 +31,11 @@ afterEach(() => {
 
 test("the agent reads a listed message's text verbatim: API routes, paths and ids stay", () => {
   const text = "Agree on GET /api/factory/plans and /home/noob/repo/db/schema/12.sql for task 13624649-1111-4222-8333-444455556666";
-  const message: PlanMessage = { id: "m1", at: "2026-01-01T00:00:00.000Z", from: { kind: "planner", run: "r1" }, to: { kind: "planner" }, text, deliveredAt: null };
+  const message: PlanMessage = { id: "5f0c2a9e-1111-4222-8333-444455556666", at: "2026-01-01T00:00:00.000Z", from: { kind: "planner", run: "r1" }, to: { kind: "planner" }, text, deliveredAt: null };
 
-  expect(actionView("messages.list", {}, { messages: [message] }).text).toContain(text);
+  const view = actionView("messages.list", {}, { messages: [message] }).text;
+  expect(view).toContain(text);
+  expect(view).toContain(`message ${message.id}`);
 });
 
 test("a supervisor's and an architect's message carry their sender, and each caller lists only its own, newest first", async () => {

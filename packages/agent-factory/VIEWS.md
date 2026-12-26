@@ -105,7 +105,7 @@ type CardSpecification = {
   cost?: number;                 // dollars, unrounded (the card's cost is cents); absent while unknown
   repo?: string;                 // the repository's directory name
   tasks?: CardTask[];            // of the merged waves serving it
-  landed?: CardCommit[];         // the one commit of each serving wave that landed several
+  landed?: CardCommit[];         // the merge commit of each serving wave that landed several
 };
 type CardSection = { title: string; items: string[] };
 ```

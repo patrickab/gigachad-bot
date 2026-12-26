@@ -396,7 +396,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
 
   /** Syncs the running round's worktree; the message the coder must read of it, if any. */
   async function syncOf(current: Snapshot): Promise<ReturnType<typeof syncDraft> | undefined> {
-    const notice = await boundarySync(taskSession.runner.run, workspace, current.task, taskRecord, input.syncRecords);
+    const notice = await boundarySync(taskSession.runner.run, workspace, current.task, taskRecord, input.syncRecords, current.conflictRounds > 0);
     return notice === null ? undefined : syncDraft(notice);
   }
 

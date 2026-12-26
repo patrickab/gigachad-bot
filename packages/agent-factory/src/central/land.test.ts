@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
-import { COMMITS_REF, landingOf, makeCentralWithWork } from "./central-test-kit.ts";
+import { COMMITS_REF, landingOf, makeCentral, makeCentralWithWork } from "./central-test-kit.ts";
 import { landCentral } from "./land.ts";
 
 useCoreFixture();
@@ -19,32 +19,64 @@ function commit(cwd: string, file: string, text: string): string {
   return git(cwd, "rev-parse", "HEAD");
 }
 
+const parentsOf = (repo: string, revision: string): string[] => git(repo, "show", "-s", "--format=%P", revision).split(" ");
+
 const newCommits = (repo: string, since: string): string[] => git(repo, "log", "--format=%s", `${since}..main`).split("\n");
 
 describe("landCentral", () => {
-  test("a plan behind its target lands with every commit reachable from the target", async () => {
+  const COLLECTING_KINDS = ["plan", "wave"] as const;
+
+  test.each(COLLECTING_KINDS)("a %s lands as a merge commit of the target's former tip and its own last commit, which its ref keeps", async (kind) => {
     const repo = makeRepo();
-    const central = await makeCentralWithWork("plan", repo);
+    const central = await makeCentralWithWork(kind, repo);
+    const [before, tip] = [git(repo, "rev-parse", "main"), git(repo, "rev-parse", central.branch)];
+
+    const { result } = await landCentral(central, await landingOf(central));
+
+    expect(result).toMatchObject({ kind: "merged", merge: { commit: git(repo, "rev-parse", "main") } });
+    expect(parentsOf(repo, "main")).toEqual([before, tip]);
+    expect([git(repo, "rev-parse", central.branch), git(repo, "rev-parse", COMMITS_REF)]).toEqual([tip, tip]);
+    // The map is rendered into the merge commit itself.
+    expect(git(repo, "diff", "--name-only", tip, "main")).toContain(".docs/module-map.md");
+  });
+
+  test.each(COLLECTING_KINDS)("a %s behind its target gets it merged in, none of its commits rewritten", async (kind) => {
+    const repo = makeRepo();
+    const central = await makeCentralWithWork(kind, repo);
     const landing = await landingOf(central);
     const tip = git(repo, "rev-parse", central.branch);
     const targetTip = commit(repo, "main.txt", "main\n");
 
-    const { result } = await landCentral(central, landing);
+    await landCentral(central, landing);
 
-    expect(result).toMatchObject({ kind: "merged", merge: { commit: git(repo, "rev-parse", "main") } });
-    for (const kept of [tip, targetTip]) expect(git(repo, "merge-base", kept, "main")).toBe(kept);
+    const [formerTarget, lastCommit] = parentsOf(repo, "main");
+    expect(formerTarget).toBe(targetTip);
+    expect(parentsOf(repo, lastCommit)).toEqual([tip, targetTip]);
   });
 
-  test("a wave lands as one commit on the target, its commits kept under the ref", async () => {
+  test.each(COLLECTING_KINDS)("a %s whose files the target holds already lands with a merge commit too", async (kind) => {
     const repo = makeRepo();
-    commit(repo, "factory.yaml", "gates: []\nrender_map: false\n");
-    const central = await makeCentralWithWork("wave", repo);
-    const [before, tip] = [git(repo, "rev-parse", "main"), git(repo, "rev-parse", central.branch)];
+    const central = await makeCentralWithWork(kind, repo);
+    const landing = await landingOf(central);
+    // The target has the branch's change by another way.
+    commit(repo, "c.txt", "c\n");
+    const targetTip = commit(repo, "b.txt", "b\n");
 
-    await landCentral(central, await landingOf(central));
+    const { result } = await landCentral(central, { ...landing, config: { ...landing.config, render_map: false } });
 
-    expect(newCommits(repo, before)).toEqual(["feat: landed"]);
-    expect(git(repo, "rev-parse", COMMITS_REF)).toBe(tip);
+    expect(result).toMatchObject({ kind: "merged", merge: { commit: git(repo, "rev-parse", "main"), files: 0 } });
+    expect(parentsOf(repo, "main")).toEqual([targetTip, git(repo, "rev-parse", central.branch)]);
+  });
+
+  test.each(COLLECTING_KINDS)("a %s whose last commit is the target's tip lands as a commit on that tip alone", async (kind) => {
+    const repo = makeRepo();
+    const central = await makeCentral(kind, repo);
+    const targetTip = git(repo, "rev-parse", "main");
+
+    const { result } = await landCentral(central, await landingOf(central));
+
+    expect(result).toMatchObject({ kind: "merged", merge: { commit: git(repo, "rev-parse", "main") } });
+    expect(parentsOf(repo, "main")).toEqual([targetTip]);
   });
 
   test("a chat lands as one commit that holds its uncommitted changes", async () => {

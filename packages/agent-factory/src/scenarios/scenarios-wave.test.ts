@@ -25,12 +25,12 @@ scenario(
     expect([waited.timedOut, waited.attention]).toEqual([false, []]);
     const [doneA, doneB] = [(await c.act("waves.get", { id: a.id })).wave, (await c.act("waves.get", { id: b.id })).wave];
     expect([doneA.stage, doneB.stage]).toEqual(["merged", "merged"]);
-    // A lands as one commit on the target, its task commits kept under its ref; B is on the same line.
+    // Each lands as one first-parent entry on the target, a merge commit of its last commit, kept under its ref.
     // When B landed first, A's ref also holds the merge that brought B in.
-    expect(c.git("rev-list", "--count", `${doneA.merge.from}..${doneA.merge.to}`)).toBe("1");
+    expect(c.git("rev-list", "--first-parent", "--count", `${doneA.merge.from}..${doneA.merge.to}`)).toBe("1");
     expect(c.git("rev-list", "--no-merges", "--count", `${doneA.merge.from}..${doneA.merge.ref}`)).toBe("2");
     for (const file of ["b.txt", "c.txt", "d.txt"]) expect(c.git("show", `main:${file}`)).toBe(file);
-    expect(c.git("rev-list", "--merges", "--count", "main")).toBe("0");
+    expect(c.git("rev-list", "--first-parent", "--merges", "--count", "main")).toBe("2");
     // Exactly the two merges: no `interrupted` for a task or wave whose runner ended after its last state.
     await c.until(() => events(c.notices).length >= 2);
     expect(events(c.notices).sort()).toEqual([`wave:${a.id}:merged`, `wave:${b.id}:merged`].sort());
@@ -58,6 +58,48 @@ scenario(
     for (const kind of ["agent", "review_wait", "landing"] as const) expect(spanKinds).toContain(kind);
   },
   { factory: 'gates:\n  - [sh, -c, "true"]\n' },
+);
+
+const secondStarted = Promise.withResolvers<void>();
+const fixReachedSecond = Promise.withResolvers<void>();
+let firstWaveReviews = 0;
+
+scenario(
+  "S4c a wave starts on the built code of the one before it, gets its review fix while both are open, and both merge without a conflict",
+  async ({ role, prompt, request }) => {
+    if (role === "coder") return prompt.includes("FIX b") ? [write("b.txt", "fixed\n")] : writesNamed({ role, prompt, request });
+    if (!prompt.includes('Review the wave "feat: first"')) return verdict();
+    if (++firstWaveReviews === 1) {
+      await secondStarted.promise;
+      return verdict({ file: "b.txt", severity: "major", text: "FIX b" });
+    }
+    await fixReachedSecond.promise;
+    return verdict();
+  },
+  async (c) => {
+    await c.act("repos.add");
+    const { wave: first } = await c.act("waves.start", {
+      tag: "s4c/first",
+      title: "feat: first",
+      request: "review",
+      tasks: [{ key: "x", title: "feat: add b", request: "WRITE b.txt" }, { key: "y", title: "feat: add c", request: "WRITE c.txt" }],
+    });
+    const { wave: second } = await c.act("waves.start", { tag: "s4c/second", title: "feat: second", request: "review", after: [first.id], tasks: [{ key: "z", title: "feat: add d", request: "WRITE d.txt" }] });
+    await c.until(async () => (await readWave(second.id)).fold.tasks[0]!.started);
+    expect((await readWave(first.id)).fold.merge).toBeNull();
+    expect(c.git("show", `${second.branch}:b.txt`)).toBe("b.txt");
+    secondStarted.resolve();
+    await c.until(() => c.git("show", `${second.branch}:b.txt`) === "fixed");
+    expect((await readWave(first.id)).fold.merge).toBeNull();
+    fixReachedSecond.resolve();
+
+    const waited = await c.wait({ tag: "s4c" });
+    expect([waited.timedOut, waited.attention]).toEqual([false, []]);
+    const folds = [(await readWave(first.id)).fold, (await readWave(second.id)).fold];
+    expect(folds.map(({ stage, conflicts }) => [stage, conflicts])).toEqual([["merged", []], ["merged", []]]);
+    expect(c.git("log", "--first-parent", "--format=%s", "main")).toBe("feat: second\nfeat: first\ninit");
+    expect(["b.txt", "c.txt", "d.txt"].map((file) => c.git("show", `main:${file}`))).toEqual(["fixed", "c.txt", "d.txt"]);
+  },
 );
 
 /** Holds every task's merge until `$HOME/release` exists. */
@@ -92,8 +134,8 @@ scenario(
     expect([waited.timedOut, waited.attention]).toEqual([false, []]);
     const merged = (await c.act("waves.get", { id: wave.id })).wave;
     expect(merged.stage).toBe("merged");
-    // One commit on the target, the task commits kept under the wave's ref.
-    expect(c.git("log", "--format=%s", "main")).toBe("feat: wave\ninit");
+    // One first-parent entry on the target, the task commits kept under the wave's ref.
+    expect(c.git("log", "--first-parent", "--format=%s", "main")).toBe("feat: wave\ninit");
     expect(c.git("log", "--reverse", "--format=%s", `${merged.merge.from}..${merged.merge.ref}`)).toBe("feat: add b\nfeat: edit b");
     expect(c.git("rev-parse", "main^{tree}")).toBe(c.git("rev-parse", `${merged.merge.ref}^{tree}`));
     expect(c.git("show", "main:b.txt")).toBe("edited by y");

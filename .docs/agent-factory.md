@@ -9,7 +9,7 @@ Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map:
 - **A task** is one request carried out by a coder agent in its own git worktree: code, check, merge. One task
   is one commit.
 - **A wave** is a set of tasks declared together. They build on one central branch, are reviewed once as a whole (a task declared with `review: true` also on its own, before it merges), and merge
-  into the target branch as a whole.
+  into the target branch as a whole, as one merge commit that keeps their commits.
 - **A central branch** collects work and lands on its target as a whole: a plan, a wave and a session's workspace each have
   one. Its checkout is a **central worktree** (a wave has none), a coder's own copy a **task worktree**. Terms and how
   the three differ: the header of `packages/agent-factory/src/central/central.ts`.
@@ -94,7 +94,7 @@ sequenceDiagram
     C->>C: coder turn, then gates (lint, types)
   end
   C->>F: task merges into the wave's central branch (its own tests)
-  F->>F: all tasks done: rebase on target
+  F->>F: all tasks done, upstream waves merged: merge the target in
   F->>R: whole diff, each task's request and last message
   alt approved
     R->>F: verdict
@@ -109,6 +109,12 @@ sequenceDiagram
 
 - **Declared once**: `waves.start {repo, tag, title, request, tasks: [{key, title, request, after?, model?, review?}]}`. The
   wave's central branch is named from the supervisor's branch and the tag.
+- **Waves after others** (`after`, their upstreams): a wave is built once all its tasks merged into its central branch.
+  A waiting wave then starts, cut from the target, with the branches of the upstreams not yet merged merged in; later
+  changes of them follow by syncs. It is reviewed and merges only once all upstreams merged and their last commits are in
+  its branch, and until then says what it waits for.
+- **Conflicts** of a sync, review or merge merge nothing and become a task of the wave; while one is open, no other task
+  of it starts. A conflict in a protected file blocks the wave, naming the files.
 - **Gate proof**: a wave without `after` lets its tasks start only once `merge_gates` passed on its target's tip. A tip that a wave's
   merge or a plan's latest landing produced needs no proof, one a plan only found on its target does; `waves.retry` after a failed or interrupted proof still proves a plan's landing.
 - **The reviewer only judges.** Findings go to the supervisor, who decides and adds fix tasks. The factory never
@@ -156,10 +162,11 @@ flowchart LR
   G -- fail --> T
   G -- pass --> Q[merge into the wave's central branch<br/>its own tests]
   Q -- fail --> T
-  Q --> A{all tasks done?}
-  A -- yes --> MG[merge_gates<br/>on the rebased wave]
+  Q --> A{all tasks done,<br/>upstreams merged?}
+  A -- yes --> RV[review<br/>with the target merged in]
+  RV -- approved --> MG[merge_gates]
   MG -- fail --> X[wave blocked: gates]
-  MG -- pass --> RV[review]
+  MG -- pass --> L[merge commit on the target]
 ```
 
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
@@ -290,8 +297,8 @@ Deeper behavior from here on.
   - a `tasks.start` without `tag` gets the requesting login as its tag (the core would fall back to the host's system
     user), each character the core refuses in a tag replaced by `-`
   - reverting a done task's `merged` commit on `tasks.remove` (`lib/factory_client/factory_revert.py`: a dry run first refuses
-    when the task's target is not checked out; when the commit is not on it (a task of a wave, whose code reached the
-    target only in the wave's one commit); when a revert, merge or rebase is open; and when the revert conflicts with
+    when the task's target is not checked out; when the commit is not on it (a task of a wave that has not merged, or that
+    an earlier release landed squashed) or is a merge commit; when a revert, merge or rebase is open; and when the revert conflicts with
     later commits or uncommitted changes. A task that merged more than once has only its last commit reverted. Then, once the core removed the task, `git revert` in the repo's
     checkout; last, because the revert reloads the dev server)
   - a task's code read by gigachad (`lib/factory_client/factory_task_code.py`, `GET /api/factory/tasks/{id}/diff`): the landed commit of
@@ -417,12 +424,13 @@ stateDiagram-v2
 
 - The target is the branch of the supervisor's session; it is not chosen by the user.
 - A task worktree is rebased onto its target when a run opens and again at merge.
-- A wave's central branch is rebased onto the target before its review and at its merge, unless it has merge commits of
-  its own: then a moved target is merged in, so a conflict solved there does not come back. The merged wave lands on the
-  target as one commit (a ref keeps its task commits).
+- A wave's central branch is never rebased, since other branches hold its commits: a moved target is merged in, before
+  its review, at its merge and by syncs. The wave lands on the target as a merge commit of the target's former tip and
+  the branch's last commit (a ref keeps that commit), so the target's first-parent history shows one entry per wave; a
+  plan lands the same way.
 - A landed plan is deployed by calling `redeploy.sh landed <kind> <repo dir> <branch> <commit>` of the production checkout; the hook that calls it lives in agent-factory.
 - Starting a plan whose name still has an old central worktree with uncommitted changes is refused and names that worktree.
-- Nothing reaches a live wave's central branch except through that wave's tasks and the sync with its target: `tasks.start` refuses it as a target.
+- Nothing reaches a live wave's central branch except through that wave's tasks and the syncs with its target and upstream waves: `tasks.start` refuses it as a target.
 
 ## Merge queue
 
@@ -435,7 +443,7 @@ Where each step of a landing lives (modules under `packages/agent-factory/src`):
 | Step | Owner |
 |---|---|
 | Preparing the branch: committing, bringing the target in, saving a dead task's work | `task/prepare-branch.ts` |
-| The landing commit: squash, module map, changelog | `task/landing-commit.ts` |
+| The landing commit: a squashed commit (task, chat) or a merge commit (wave, plan), module map, changelog | `task/landing-commit.ts` |
 | Handing the landing to the queue (`mergeTask`, the only caller of the package's `merge`) | `task/merge.ts` |
 | Order per target, retries, batches, when checks run, the move under the merge lock | `packages/merge-queue` |
 | `hooks.after_merge` in the main checkout, and which changed files need them | `task/after-merge.ts` |
@@ -461,14 +469,15 @@ What a task's merge does with the queue:
 - **Per task, only when declared with `review: true`** (the orchestrator's or supervisor's choice for work others build
   on): it runs in a reviewer run of its own (own reading folder, own session), at the same time as the other ones; only the cap on reading folders queues them. Every
   review is a fresh thread, a later round's too: it gets the earlier verdicts as text.
-- **Per wave (final review)**: on the whole diff since the target, in a reading folder of its own at the rebased commit; the
+- **Per wave (final review)**: on the wave's own change (not what the target and upstream waves brought in, but how it
+  resolved them), in a reading folder of its own at the commit with the target merged in; the
   wave holds no pi-slot meanwhile and takes one again for the `merge_gates` after the approval, which run only while its
-  branch is still at the reviewed commit (else the wave is rebased and reviewed again). It judges the tasks without a review of their own in full, and how all fit together. Only a wave
+  branch is still at the reviewed commit (else the review stage runs again). It judges the tasks without a review of their own in full, and how all fit together. Only a wave
   whose one task had its own review and whose UI check is not due skips it; its prompt carries the earlier verdicts as text, it shares no session with the
   task reviews. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and, per done task, its
   title, request and the coder's last message. No time limit.
 - **Folders**, each kind with a cap per machine:
-  - pi-slots, with packages: coders, workspaces, a wave's rebase, suite and merge, borrows; `agentSlots` of the machine file
+  - pi-slots, with packages: coders, workspaces, a wave's review preparation, suite and merge, borrows; `agentSlots` of the machine file
     `~/.config/gigachad-bot/machine.yaml` (`packages/machine-settings/README.md`)
   - reading folders, bare: reviewer, orchestrator, architect, scout, committer; `FACTORY_READING_FOLDERS`, else by
     memory: 4, from 24 GiB 20, from 48 GiB 60
@@ -573,9 +582,9 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 | `review_<status>` | the reviewer gave no usable verdict | retry |
 | `pipeline_error: …` | an unexpected error | read it, retry |
 | wave `infra` "task … lost the engine" (task `engine: …`) | the engine service, or a thread coder's Pi process, ended during its turn or took no message | see that the engine runs, `waves.retry`: each such coder goes on in its thread |
-| wave `conflict` | the factory's own tries did not settle it (additions-only merge, then two conflict tasks), or the wave's change touches a file its target protects, which no task may resolve | rebase it, or merge the target in, by hand in a worktree of your own, run the gates, remove the worktree, `waves.retry` |
+| wave `conflict` | the factory's own tries did not settle it (two conflict tasks of its review and merge; those of syncs do not count), a conflicting file is protected, which no task may resolve, or its conflict task was cancelled (`waves.retry` then tries again with a new one) | merge what the block names (the target or an upstream wave's branch) in by hand in a worktree of your own, never rebase, run the gates, remove the worktree, `waves.retry` |
 | "The factory is not installed (… Export named … not found …)" | the backend cannot run the `factory` command (not on `PATH`/`AGENT_FACTORY_CLI`, or not executable) | install or link the factory release, then retry |
-| wave `dirty` | a gate or the rebase left changed or untracked files in the review worktree | `waves.add` a task that fixes the cause, `waves.retry` |
+| wave `dirty` | a gate or bringing the target in left changed or untracked files in the review worktree | `waves.add` a task that fixes the cause, `waves.retry` |
 
 ## Settings and models
 

@@ -15,7 +15,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realp
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { callAction } from "../core.ts";
-import { stopRunners } from "../task/launch.ts";
+import { STACK_SUBJECT, stopRunners } from "../task/launch.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { caseDigits, caseSerial, caseTests, copyRepoTemplate, git, GIT_ENV, removeHome, restoreEnv } from "../base/base-test-kit.ts";
 import { TASK_ENTRY } from "../task/core-test-kit.ts";
@@ -131,14 +131,16 @@ export async function waveRepo(config = 'gates:\n  - ["true"]\n', state = "done"
 }
 
 /**
- * Asserts the wave `WAVE()` landed on `main` as one commit on `below` (main's log under it, newest first): the
- * wave's title, the tree of its ref, `subjects` (oldest first) its task commits under the ref.
+ * Asserts the wave `WAVE()` landed on `main` as one first-parent entry on `below` (main's first-parent log under it,
+ * newest first): the wave's title, the tree and commit of its ref, `subjects` (oldest first) its task commits under the ref, a stack
+ * commit of an earlier release aside.
  */
 export function expectLandedAsOne(repo: string, below: string, subjects = ["feat: add b", "feat: add c"]): void {
   const ref = waveCommitsRef({ id: WAVE(), tag: TAG });
-  expect(git(repo, "log", "--format=%s", "main")).toBe(`feat: Wave one\n${below}`);
+  expect(git(repo, "log", "--first-parent", "--format=%s", "main")).toBe(`feat: Wave one\n${below}`);
+  expect(git(repo, "rev-parse", "main^2")).toBe(git(repo, "rev-parse", ref));
   expect(git(repo, "rev-parse", "main^{tree}")).toBe(git(repo, "rev-parse", `${ref}^{tree}`));
-  expect(git(repo, "log", "--reverse", "--no-merges", "--format=%s", `main^..${ref}`)).toBe(subjects.join("\n"));
+  expect(git(repo, "log", "--reverse", "--no-merges", "--invert-grep", `--grep=^${STACK_SUBJECT}`, "--format=%s", `main^..${ref}`)).toBe(subjects.join("\n"));
 }
 
 /** A folder with the task's branch checked out, for a test that works on the branch by hand; remove it after. */

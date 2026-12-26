@@ -352,7 +352,7 @@ describe("waves", () => {
     writeFileSync(green, "");
     await expectError(finish(), "failed");
     await until(() => finish().then((answer) => "commit" in answer, () => false));
-    expect(git(repo, "rev-parse", "HEAD")).toBe(git(repo, "rev-parse", plan.branch));
+    expect(git(repo, "rev-parse", "HEAD^2")).toBe(git(repo, "rev-parse", plan.branch));
   });
 
   test("two landings of an ended plan started at once land it once, after one gate proof", async () => {
@@ -372,8 +372,8 @@ describe("waves", () => {
     await until(async () => (await Promise.all(proofIds().map(proofView))).every((proof) => proof.state === "passed"));
     const landings = await Promise.all([finish(), finish()]);
     expect(landings.map((landing) => landing.alreadyLanded).sort()).toEqual([false, true]);
-    expect(git(repo, "rev-parse", "HEAD")).toBe(git(repo, "rev-parse", plan.branch));
-    expect(git(repo, "log", "--format=%s", "-2")).toBe("feat: planned\nfeat: gated");
+    expect(git(repo, "rev-parse", "HEAD^2")).toBe(git(repo, "rev-parse", plan.branch));
+    expect(git(repo, "log", "--first-parent", "--format=%s", "-2")).toBe(`Merge plan ${planNameOf(plan.plan)}\nfeat: gated`);
     expect(readFileSync(gateRuns, "utf8")).toBe("ran\n");
   });
 
@@ -406,8 +406,8 @@ describe("waves", () => {
     await until(async () => (await notes()).length > 0, 60_000);
     await runners.ended();
     const [landed] = await notes();
-    expect(git(repo, "rev-parse", "HEAD")).toBe(base);
-    expect(landed).toMatchObject({ by: "plan", card: { kind: "plan", landing: { sha: base.slice(0, 8) } } });
+    expect(git(repo, "rev-parse", "HEAD^2")).toBe(base);
+    expect(landed).toMatchObject({ by: "plan", card: { kind: "plan", landing: { sha: git(repo, "rev-parse", "HEAD").slice(0, 8) } } });
   });
 
   test("plans.finish runs its after_land hook on the landed tip", async () => {
@@ -467,7 +467,7 @@ describe("waves", () => {
     expect(await getWave(wave.id)).toMatchObject({ stage: "blocked", reason: "conflict" });
   });
 
-  test("a task with after starts once its predecessor is done (its runner pokes the wave); a wave without changes ends merged", async () => {
+  test("a task with after starts once its predecessor is done (its runner pokes the wave); a wave without changes lands without a review", async () => {
     runners.isolated();
     // The wave runner never polls in this test: only the pokes of the tasks' runners move it on.
     process.env.FACTORY_WAVE_POLL_MS = "600000";
@@ -480,11 +480,12 @@ describe("waves", () => {
     expect(await stateOf(a)).toBe("done");
     const b = await recordById(taskOf(await getWave(wave.id), "b").taskId);
     expect(b.wave).toBe(wave.id);
-    // Nothing differs from the target: no review, no merge, the wave rests merged and its runner ends.
+    // Nothing differs from the target: no review, but a landing of its own; the wave rests merged and its runner ends.
     await until(async () => (await getWave(wave.id)).stage === "merged");
     await until(async () => (await liveWaveRunners(wave.id)).length === 0);
     const done = await getWave(wave.id);
-    expect([done.counts, done.merge, done.running, done.interrupted]).toEqual([{ total: 2, done: 2 }, null, false, false]);
+    expect([done.counts, done.gates, done.running, done.interrupted]).toEqual([{ total: 2, done: 2 }, [], false, false]);
+    expect(done.merge).toMatchObject({ to: git(repo, "rev-parse", wave.target), commits: 0 });
   });
 
   test("a task whose runner does not start blocks the wave (infra) and stays pending; waves.retry with a working runner starts it", async () => {

@@ -181,9 +181,9 @@ async function reviewerPrompt(role: "reviewer" | "reviewer-fit", fold: WaveFold,
 /** The task's session entries and its change: `tree` of its branch's `commit`, on `base`. */
 async function taskChange(fold: WaveFold, record: TaskRecord, exec: Exec) {
   const entries = (await sessionEntries(await sessionFile({ dir: record.sessionDir, id: record.sessionId }))) as { type: string; customType?: string; data?: GateData }[];
-  const taskEntry = entries.find((entry) => entry.customType === "factory-task")?.data as Pick<Task, "baseSha"> | undefined;
+  const taskEntry = entries.find((entry) => entry.customType === "factory-task")?.data as Pick<Task, "baseSha" | "mergesIn"> | undefined;
   const commit = await git(exec, fold.repo, ["rev-parse", `refs/heads/${record.branch}`]);
-  const base = await taskBase(exec, fold.repo, { mainBranch: fold.branch, baseSha: taskEntry?.baseSha ?? "" }, commit);
+  const base = await taskBase(exec, fold.repo, { mainBranch: fold.branch, baseSha: taskEntry?.baseSha ?? "", mergesIn: taskEntry?.mergesIn }, commit);
   const tree = await git(exec, fold.repo, ["rev-parse", `${commit}^{tree}`]);
   return { entries, commit, base, tree };
 }
@@ -253,7 +253,7 @@ export type FinalReviewRun = Omit<WaveReviewerRun, "uiChecks"> & { uiChecks: UiC
 /**
  * The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and
  * on how all tasks fit together, the wave's whole change at `commit`
- * (`diff`, against the target) behind `read_diff`; with the preview of the wave's central branch and the wave's UI checks when
+ * (`diff`, without what its target and the waves it comes after brought) behind `read_diff`; with the preview of the wave's central branch and the wave's UI checks when
  * its change is user-visible. Null when cut short.
  */
 export async function reviewFit(fold: WaveFold, input: { commit: string; round: number; diff: TaskDiff }, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
@@ -280,8 +280,8 @@ export async function reviewFit(fold: WaveFold, input: { commit: string; round: 
     gates: "",
     flaky: text(await proofFlakySection(fold)),
     instruction: text([
-      `Review the wave "${fold.title}" (wave review round ${input.round}): every task is done and merged into ${fold.branch}, the wave is rebased onto ${fold.target}. Each task passed its own tests; the full suite runs once you approve, so do not run it.`,
-      `Its review folder is ${folder}: read its files there by absolute path. read_diff shows the wave's whole change against ${fold.target}; it is the only diff you get.`,
+      `Review the wave "${fold.title}" (wave review round ${input.round}): every task is done and merged into ${fold.branch}, which holds the tip of ${fold.target}. Each task passed its own tests; the full suite runs once you approve, so do not run it.`,
+      `Its review folder is ${folder}: read its files there by absolute path. read_diff shows the wave's whole own change, without what came in from ${fold.target} or the waves it comes after; it is the only diff you get.`,
       ...earlier,
       ...judged,
       ...previewInstruction(preview, uiChecks),

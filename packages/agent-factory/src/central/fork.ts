@@ -24,7 +24,7 @@ import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import type { CentralBranch } from "./central.ts";
 
 /** The central branch to create; whether it gets a worktree says `rules.checkout`. */
-export interface CentralFork extends Omit<CentralBranch, "worktree"> {
+export interface CentralFork extends Omit<CentralBranch, "worktree" | "sources" | "startedOn"> {
   /**
    * string -> the commit-ish the new branch starts at
    * null -> the branch exists and is gone on with; a failed fork keeps it
@@ -40,7 +40,7 @@ export interface CentralCleanUp {
 }
 
 export interface CleanUpOptions {
-  /** The branch landed: its commits may have been squashed. Open work left by then was edited during the landing. */
+  /** The branch landed. Open work left by then was edited during the landing. */
   isLanded?: boolean;
   /** The message open work is committed with, for a kind that commits it. */
   openWorkMessage?: string;
@@ -66,7 +66,8 @@ export async function forkCentral<Recorded>(
   // An own worktree is created together with its branch.
   if (base !== null && rules.checkout !== "own-worktree") await git(runCommand, repo, ["branch", branch, base]);
   try {
-    const central: CentralBranch = { ...identity, worktree: await createCheckout(fork) };
+    // A branch just forked builds on its target alone.
+    const central: CentralBranch = { ...identity, sources: [], startedOn: null, worktree: await createCheckout(fork) };
     return record === undefined ? central : await record(central);
   } catch (error) {
     await undoFork(fork);
@@ -131,7 +132,9 @@ export async function cleanUpCentral(central: CentralBranch, options: CleanUpOpt
   }
 
   const tip = await git(runCommand, repo, ["rev-parse", `refs/heads/${branch}`]);
-  const isTakenByLanding = isLanded && rules.landsAs === "squashed-branch";
+  // Only merges move a branch without a checkout, and its landing keeps them under a ref: the target lacks them after
+  // the squashed landing of an earlier release.
+  const isTakenByLanding = isLanded && rules.checkout === "none";
   const isBranchKept = !isTakenByLanding && !(await isHeldByTarget(central, tip));
   const isWorktreeKept = isBranchKept && rules.checkout === "own-worktree";
   if (!isWorktreeKept) await freeCheckout(central);
@@ -147,8 +150,8 @@ async function requireNoOpenWork({ repo, branch }: CentralBranch): Promise<void>
 }
 
 /** Cleans up what a cut-off fork left under the name of a new central branch; `refused` when it holds work its target lacks. */
-export async function removeLeftover(leftover: CentralBranch): Promise<void> {
-  const { isBranchKept } = await cleanUpCentral(leftover);
+export async function removeLeftover(leftover: Omit<CentralBranch, "sources" | "startedOn">): Promise<void> {
+  const { isBranchKept } = await cleanUpCentral({ ...leftover, sources: [], startedOn: null });
   const { repo, branch, target } = leftover;
   if (isBranchKept) throw new FactoryError("refused", `${repo} has a branch ${branch} already, with commits ${target} lacks`);
 }
@@ -164,7 +167,7 @@ async function ownWorktree({ repo, branch }: Pick<CentralBranch, "repo" | "branc
   return path === "" ? null : path;
 }
 
-async function freeCheckout({ id, repo, branch, rules }: Omit<CentralBranch, "worktree">): Promise<void> {
+async function freeCheckout({ id, repo, branch, rules }: Pick<CentralBranch, "id" | "repo" | "branch" | "rules">): Promise<void> {
   switch (rules.checkout) {
     case "none":
       return detachOrphanedBranch(repo, branch);

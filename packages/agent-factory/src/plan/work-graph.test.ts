@@ -14,7 +14,7 @@ function wave(id: string, fields: Partial<WorkWaveInput> = {}): WorkWaveInput {
   const stage = fields.stage ?? "building";
   const tasks = fields.tasks ?? [];
   const counts = { done: tasks.filter(({ state }) => state === "done").length, total: tasks.length };
-  return { id, tag: `p/${id}`, title: "feat", plan: "app/p", specifications: [], stage, reason: null, detail: null, after: [], interrupted: false, stuck: false, counts, isStarted: stage !== "queued", isProofRunning: false, tasks, ...fields };
+  return { id, tag: `p/${id}`, title: "feat", plan: "app/p", specifications: [], stage, reason: null, detail: null, after: [], interrupted: false, stuck: false, counts, isStarted: stage !== "queued", isBuilt: stage === "reviewing" || stage === "merged", isProofRunning: false, tasks, ...fields };
 }
 
 /** The nodes of the plans `plans`, each running unless `standings` says otherwise. */

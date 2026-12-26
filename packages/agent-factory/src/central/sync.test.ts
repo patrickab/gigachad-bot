@@ -1,6 +1,7 @@
 /**
  * What a sync (`sync.ts`) does for one kind or one rule value, over real git repos: what a wave's orchestrator and a
- * workspace's agent are told, when a workspace may be merged into, the merge into a checkout someone works in. The rules
+ * workspace's agent are told, when a workspace may be merged into, the merge into a checkout someone works in, and how
+ * a branch takes in its sources, with hooks made here since no kind's records are needed for it. The rules
  * all kinds share are in `kinds.test.ts`. Green tips have no `merge_gates`, or a merged wave's `merge.to` marks them.
  */
 import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
@@ -25,7 +26,8 @@ import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { syncMovedTarget } from "../workspace/target-moved-runner.ts";
 import { syncAtStep } from "../workspace/workspace-sync.ts";
 import { announceSession, beginTurn, endTurn, workspaceOfRoot } from "../workspace/workspace-turns.ts";
-import { makeCentral, recordAsWaveMerge } from "./central-test-kit.ts";
+import { commitOnCentral, makeCentral, recordAsWaveMerge } from "./central-test-kit.ts";
+import { RULES, type CentralBranch, type SyncConflict } from "./central.ts";
 import { proofsOfCommit } from "./proof.ts";
 import * as centralSync from "./sync.ts";
 
@@ -143,7 +145,10 @@ describe("plans and waves", () => {
     const slowBranch = await makeCentral("plan", repo);
     const slowKind: centralSync.SyncHooks = {
       openBranches: () => Promise.resolve([slowBranch]),
-      syncOwn: async () => void (await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null })),
+      syncOwn: async () => {
+        await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
+        return null;
+      },
     };
     const waves = syncedWaves(syncRecords, () => listWaves({ repo }));
     await greenCommit(repo, "unrelated.txt", "unrelated\n");
@@ -154,10 +159,181 @@ describe("plans and waves", () => {
   }, 30_000);
 });
 
-describe("workspaces and what a sync tells", () => {
+describe("workspaces, sources and what a sync tells", () => {
   const { declaration } = waveKit;
   useInProcessRunners();
   useCoreFixture();
+
+  describe("a branch and its sources", () => {
+    /** A new branch at `main` that lands there and builds on `upstreams`; the id of each as a source is its branch. */
+    function branchOn(repo: string, branch: string, upstreams: readonly CentralBranch[] = []): CentralBranch {
+      git(repo, "branch", branch, "main");
+      const sources = upstreams.map((upstream) => ({ id: upstream.branch, label: `wave ${upstream.branch}`, ref: `refs/heads/${upstream.branch}` }));
+      return { kind: "wave", id: branch, repo, branch, target: "main", worktree: null, rules: RULES.wave, sources, startedOn: null };
+    }
+
+    const tipOf = (repo: string, ref: string): string => git(repo, "rev-parse", ref);
+    const fileOf = (repo: string, branch: string, file: string): string => git(repo, "show", `${branch}:${file}`);
+    const holds = (repo: string, branch: string, commitId: string): boolean => git(repo, "branch", "--contains", commitId, "--list", branch) !== "";
+
+    /** The hooks of `branches`; `seen` gets the branch of each finished look, in order. */
+    function recordingHooks(branches: CentralBranch[], seen: string[] = []): centralSync.SyncHooks {
+      return { openBranches: () => Promise.resolve(branches), afterSync: async ({ branch }) => void seen.push(branch) };
+    }
+
+    const run = (repo: string, start: string, hooks: centralSync.SyncHooks): Promise<void> =>
+      syncDependents(repo, start, process.env, { kinds: [hooks], landed: syncRecords.landed });
+
+    test("a branch gets the target and all its sources beside its own commits", async () => {
+      const repo = makeRepo();
+      const [first, second] = [branchOn(repo, "first"), branchOn(repo, "second")];
+      const central = branchOn(repo, "central", [first, second]);
+      const commits = [first, second, central].map((branch) => commitOnCentral(branch, `${branch.branch}.txt`, "new\n"));
+      commits.push(waveKit.commit(repo, "b.txt", "b\n", "feat: b"));
+
+      const sync = await centralSync.syncCentral(central);
+
+      expect(sync).toEqual({ tip: tipOf(repo, "central"), merged: 3, conflicts: [], deferred: null });
+      expect(commits.map((commitId) => holds(repo, "central", commitId))).toEqual([true, true, true, true]);
+    });
+
+    test("a conflicting source keeps neither the target nor another source out and is answered with id, commit and files", async () => {
+      const repo = makeRepo();
+      const [conflicting, fitting] = [branchOn(repo, "conflicting"), branchOn(repo, "fitting")];
+      const central = branchOn(repo, "central", [conflicting, fitting]);
+      const own = commitOnCentral(central, "a.txt", "own\n");
+      const refused = commitOnCentral(conflicting, "a.txt", "other\n");
+      const taken = [commitOnCentral(fitting, "c.txt", "c\n"), waveKit.commit(repo, "b.txt", "b\n", "feat: b")];
+
+      const sync = await centralSync.syncCentral(central);
+
+      expect(sync.conflicts).toEqual([{ from: { kind: "source", id: "conflicting" }, commit: refused, files: ["a.txt"] }]);
+      expect([own, ...taken, refused].map((commitId) => holds(repo, "central", commitId))).toEqual([true, true, true, false]);
+    });
+
+    test("a target commit that conflicts is no conflict once a source brings it in resolved", async () => {
+      const repo = makeRepo();
+      const source = branchOn(repo, "source");
+      commitOnCentral(source, "a.txt", "source\n");
+      const central = branchOn(repo, "central", [source]);
+      git(repo, "branch", "-f", "central", "source");
+      const targetTip = waveKit.commit(repo, "a.txt", "target\n", "feat: a");
+      const resolution = join(repo, "..", "resolution");
+      git(repo, "worktree", "add", "--quiet", resolution, "source");
+      git(resolution, "merge", "--quiet", "-X", "ours", "-m", "merge main", "main");
+
+      const sync = await centralSync.syncCentral(central);
+
+      expect(sync.conflicts).toEqual([]);
+      expect(holds(repo, "central", targetTip)).toBe(true);
+    });
+
+    test("a source's lines the branch changed further do not conflict once the source arrives through the target too", async () => {
+      const repo = makeRepo();
+      const source = branchOn(repo, "source");
+      const central = branchOn(repo, "central", [source]);
+      commitOnCentral(source, "a.txt", "source\n");
+      waveKit.commit(repo, "b.txt", "b\n", "feat: b");
+      await centralSync.syncCentral(central);
+      commitOnCentral(central, "a.txt", "source, changed further\n");
+      git(repo, "merge", "--quiet", "--no-ff", "-m", "feat: the source lands", "source");
+
+      const sync = await centralSync.syncCentral(central);
+
+      expect(sync.conflicts).toEqual([]);
+      expect(holds(repo, "central", tipOf(repo, "main"))).toBe(true);
+      expect(fileOf(repo, "central", "a.txt")).toBe("source, changed further");
+    });
+
+    test.each(["main", "source"])("sources merge while the target has no green tip, in a run started at %s", async (start) => {
+      const repo = makeRepo();
+      const source = branchOn(repo, "source");
+      const central = branchOn(repo, "central", [source]);
+      const ofSource = commitOnCentral(source, "c.txt", "c\n");
+      const red = waveKit.commit(repo, "factory.yaml", 'gates: []\nmerge_gates: [["false"]]\n', "chore: a gate that fails");
+
+      await run(repo, start, recordingHooks([central]));
+
+      expect([holds(repo, "central", ofSource), holds(repo, "central", red)]).toEqual([true, false]);
+    }, 60_000);
+
+    test("a chain and a diamond of sources are synced in order, each branch once", async () => {
+      const repo = makeRepo();
+      const root = branchOn(repo, "root");
+      const [left, right] = [branchOn(repo, "left", [root]), branchOn(repo, "right", [root])];
+      const joined = branchOn(repo, "joined", [left, right]);
+      const last = branchOn(repo, "last", [joined, root]);
+      const unrelated = branchOn(repo, "unrelated");
+      const moved = commitOnCentral(root, "root.txt", "root\n");
+      const seen: string[] = [];
+
+      await run(repo, "root", recordingHooks([last, unrelated, joined, right, left, root], seen));
+
+      expect(seen).toEqual(["right", "left", "joined", "last"]);
+      expect(holds(repo, "last", moved)).toBe(true);
+    });
+
+    test("branches in a loop are skipped, the others synced", async () => {
+      const repo = makeRepo();
+      const [one, two] = [branchOn(repo, "one"), branchOn(repo, "two")];
+      const loop = [{ ...one, sources: [{ id: "two", label: "two", ref: "refs/heads/two" }] }, { ...two, sources: [{ id: "one", label: "one", ref: "refs/heads/one" }] }];
+      const other = branchOn(repo, "other");
+      const moved = waveKit.commit(repo, "b.txt", "b\n", "feat: b");
+      const seen: string[] = [];
+
+      await run(repo, "main", recordingHooks([...loop, other], seen));
+
+      expect(seen).toEqual(["other"]);
+      expect(holds(repo, "other", moved)).toBe(true);
+    });
+
+    test("settle gets the conflicts before afterSync, and is not called without any", async () => {
+      const repo = makeRepo();
+      const [conflicting, clean] = [branchOn(repo, "conflicting"), branchOn(repo, "clean")];
+      commitOnCentral(conflicting, "a.txt", "own\n");
+      const targetTip = waveKit.commit(repo, "a.txt", "target\n", "feat: a");
+      const calls: [string, string, (readonly SyncConflict[])?][] = [];
+
+      await run(repo, "main", {
+        openBranches: () => Promise.resolve([conflicting, clean]),
+        settle: async ({ branch }, conflicts) => void calls.push(["settle", branch, conflicts]),
+        afterSync: async ({ branch }) => void calls.push(["afterSync", branch]),
+      });
+
+      expect(calls).toEqual([
+        ["settle", "conflicting", [{ from: { kind: "target" }, commit: targetTip, files: ["a.txt"] }]],
+        ["afterSync", "conflicting"],
+        ["afterSync", "clean"],
+      ]);
+    });
+
+    test("moves announced while a run is at work end in one further run that reads the last tip", async () => {
+      const repo = makeRepo();
+      const central = branchOn(repo, "central");
+      const seen: string[] = [];
+      const announced: Promise<void>[] = [];
+      let endedCount = 0;
+      let last = "";
+      const hooks = recordingHooks([central], seen);
+      const busy: centralSync.SyncHooks = {
+        ...hooks,
+        afterSync: async () => {
+          for (const file of ["b.txt", "c.txt", "d.txt"]) {
+            last = waveKit.commit(repo, file, "new\n", `feat: ${file}`);
+            announced.push(run(repo, "main", hooks).then(() => void endedCount++));
+          }
+          // Two of the three find another one waiting and end while this run still holds the lock.
+          await until(() => endedCount === 2);
+        },
+      };
+
+      await run(repo, "main", busy);
+      await Promise.all(announced);
+
+      expect(seen).toEqual(["central"]);
+      expect(holds(repo, "central", last)).toBe(true);
+    });
+  });
 
   async function openOn(repo: string, isAnnounced = true): Promise<{ id: string; path: string }> {
     const { id, worktree } = await makeCentral("chat", repo);
@@ -573,7 +749,7 @@ describe("a checkout someone works in", () => {
     expect(gitIn(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task");
   });
 
-  test("a HEAD that conflicts with the synced commit is left as it is: no commit holds markers", async () => {
+  test("a HEAD that conflicts with the synced commit is left as it is and the conflict answered: no commit holds markers", async () => {
     writeFileSync(join(worktree, "README.md"), "task readme\n");
     gitIn(worktree, "commit", "--quiet", "-am", "task's round");
     const head = gitIn(worktree, "rev-parse", "HEAD");
@@ -581,7 +757,7 @@ describe("a checkout someone works in", () => {
 
     const sync = await syncWorktree(runCommand, worktree, TASK, tip);
 
-    expect(sync).toBeNull();
+    expect(sync).toMatchObject({ to: tip, isSynced: false, conflicts: ["README.md"] });
     expect(gitIn(worktree, "rev-parse", "HEAD")).toBe(head);
     expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
   });
