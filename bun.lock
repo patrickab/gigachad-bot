@@ -21,6 +21,7 @@
         "linkedom": "^0.16.0",
         "machine-settings": "workspace:*",
         "memory-store": "workspace:*",
+        "perf": "workspace:*",
         "turndown": "^7.2.0",
       },
       "devDependencies": {
@@ -78,6 +79,7 @@
         "@earendil-works/pi-mcp": "*",
         "@earendil-works/pi-schema": "*",
         "@modelcontextprotocol/sdk": "^1.32.3",
+        "perf": "workspace:*",
         "proper-lockfile": "^4.1.2",
       },
       "devDependencies": {
@@ -115,6 +117,12 @@
       "devDependencies": {
         "@types/bun": "latest",
         "typescript": "^5.9.0",
+      },
+    },
+    "perf": {
+      "name": "perf",
+      "devDependencies": {
+        "@types/bun": "latest",
       },
     },
     "src/c4": {
@@ -706,6 +714,8 @@
     "path-to-regexp": ["path-to-regexp@8.4.2", "", {}, "sha512-qRcuIdP69NPm4qbACK+aDogI5CBDMi1jKe0ry5rSQJz8JVLsC7jV8XpiJjGRLLol3N+R5ihGYcrPLTno6pAdBA=="],
 
     "pathe": ["pathe@2.0.3", "", {}, "sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w=="],
+
+    "perf": ["perf@workspace:perf"],
 
     "pi-usage-meters": ["pi-usage-meters@0.6.4", "", { "peerDependencies": { "@earendil-works/pi-coding-agent": "*", "@earendil-works/pi-tui": "*" } }, "sha512-5Tmk4dkmhC1N+P4urGUtMgKgEi2jW7+K1VOdUuPNAAkqbQFuuMPieX91qlayPSsNp7Nimq8E7yPIZTRzWjLvdA=="],
 
