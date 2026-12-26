@@ -1,25 +1,33 @@
 # `src/backend/routes/file_watch.py`
 
-WebSocket that tells the browser when files or folders it has open change on disk.
+WebSocket that tells the browser when files, folders or git checkouts it shows change on disk.
+
+Views that show disk content send the whole set of paths they follow over one socket per page, so they need not poll. A checkout is a folder of a git repository, reported when its git state changes.
 
 Consumes:
-- File roots: which paths this login may watch.
-- The file watcher library, which observes the disk.
-- The client's `watch` frames listing absolute files and folders.
+- File roots: which paths this login may watch
+- The file watcher, which observes files and folders on disk
+- The checkout watcher, which asks git whether a checkout's state differs
+- The client's `watch` frames listing absolute files, folders and checkouts
 
 Provides:
-- A `changed` frame for a created, modified, moved-in or deleted file.
-- A `changed` frame for each path that is new in the set, changed or not, a folder by its own path.
-- A `refused` frame with a reason per path that may not be watched; the rest of the set is watched anyway.
+- A `changed` frame for a created, modified, moved-in or deleted file
+- A `changed` frame for each path that is new in the set, changed or not, a folder by its own path
+- A `checkout_changed` frame when a watched checkout's git state changes, and once when its watch runs
+- A `refused` frame with a reason per path that may not be watched; the rest of the set is watched anyway
 
 Invariants:
-- Each `watch` frame replaces the socket's whole watch set; it does not add to it.
-- The watch lives exactly as long as the socket.
+- Each `watch` frame replaces the socket's whole watch set; it does not add to it
+- The watch lives exactly as long as the socket
+
+State:
+- One file watcher and one checkout watcher per socket
 
 Facts:
-- A deleted file is reported as `changed`: the client reads it again and handles the 404.
-- Folder watches leave out LaTeX build output, `.git` and `node_modules`.
-- Checking paths can run git to list worktrees, so it happens off the event loop.
+- A deleted file is reported as `changed`: the client reads it again and handles the 404
+- Folder watches leave out LaTeX build output, `.git` and `node_modules`
+- A checkout outside a git repository is never reported
+- Checking paths can run git to list worktrees, so it happens off the event loop
 
 ## Directory
 

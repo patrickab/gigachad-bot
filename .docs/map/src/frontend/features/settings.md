@@ -13,7 +13,7 @@ Holds the controls with which the user decides which model answers, how much it 
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
 | [`LazySettings.ts`](settings/LazySettings.ts.md)               | Loads the prompt editor, model settings, store and machines window on demand, outside the start page's bundle. |
-| [`MachinesWindow.tsx`](settings/MachinesWindow.tsx.md)         | The gigachad network (`/api/machines`): the map of its machines, below it the settings of the selected one. |
+| [`MachinesWindow.tsx`](settings/MachinesWindow.tsx.md)         | Window showing the user's network of machines and the settings of each. |
 | [`ModelDropdown.tsx`](settings/ModelDropdown.tsx.md)           | The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models. |
 | [`ModelSettingsPanel.tsx`](settings/ModelSettingsPanel.tsx.md) | The "Manage models" view: model providers and models, Pi picks with their sign-ins, and the default models. |
 | [`NetworkMap.tsx`](settings/NetworkMap.tsx.md)                 | The gigachad network as a read-only React Flow surface: this host in the middle, the workhorses left of it, the other… |

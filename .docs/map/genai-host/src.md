@@ -34,7 +34,7 @@ At start, `server.ts` loads two access tokens, opens the tool server on a port o
 | [`zettelkasten/`](src/zettelkasten.md)            | ? |
 | [`auth.ts`](src/auth.ts.md)                       | Access control of genai-host: creates its two bearer tokens and checks every request to its main port against them. |
 | [`explainers.ts`](src/explainers.ts.md)           | The finding explainer as genai-host reaches it (contracts finding-explainer, findings-explainer): agent-factory runs… |
-| [`explorations.ts`](src/explorations.ts.md)       | The app's Findings panel over HTTP, from memory-store's `exploration` plugin, which owns the store and the order of the… |
+| [`explorations.ts`](src/explorations.ts.md)       | HTTP routes of the app's Findings panel, answered from memory-store's exploration library. |
 | [`factoryCli.ts`](src/factoryCli.ts.md)           | Runs one agent-factory action through its command line, for the callers in genai-host. |
 | [`json.ts`](src/json.ts.md)                       | Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk. |
 | [`library.ts`](src/library.ts.md)                 | Serves the store over HTTP: searches, installs and removes agents, skills and connectors. |

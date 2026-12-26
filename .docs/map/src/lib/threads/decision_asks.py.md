@@ -1,6 +1,23 @@
 # `src/lib/threads/decision_asks.py`
 
-Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api).
+Stores agents' questions to the owner and decisions taken for them, and delivers answers and corrections back.
+
+An agent that needs a ruling, or took one on the owner's behalf, is recorded here; the owner's answer or overrule goes back to the task, wave or thread that asked. Factory decisions are read from the factory and only their overrules are stored here.
+
+Consumes:
+- PostgreSQL tables for asks and decided entries
+- The factory actions `tasks.message`, `waves.message` and `decisions.list`
+- The agent engine, to inject an answer into a thread
+
+Provides:
+- Create, list, answer, record and overrule functions behind `/api/decisions`
+
+Invariants:
+- An answer or overrule is stored before it is delivered; a failed delivery keeps it and records `failed`
+
+Facts:
+- Writes send no database notification, so clients of the open asks learn of new ones only by reading again
+- Listing decided entries of a session starts one factory process
 
 ## Directory
 

@@ -7,7 +7,7 @@ It gathers the data and actions of projects, chats, documents and mounted code f
 Consumes:
 - The tab in front, for highlighting rows
 - Branch, project, undo-delete and memory viewer contexts
-- Host access, which gates the memory button, session inbox, plugins and adding file mounts
+- Host access, which gates the memory and zettelkasten buttons, session inbox, plugins and adding file mounts
 
 Provides:
 - Requests to open items, start chats and select projects through the shell's callbacks
@@ -24,7 +24,6 @@ Facts:
 - Every hook's data is read in the one component, so any list that changes identity rebuilds and re-renders all rows
 - Plugins are polled every 10 seconds, because agents write them as folders on disk that no change event reports
 - Opening a stored file in the workbench moves it to disk, so a rename looks the file up by name when the row's path is gone
-- Moving or deleting a document changes no tab from here: tabs follow the announced move or removal
 
 ## Directory
 

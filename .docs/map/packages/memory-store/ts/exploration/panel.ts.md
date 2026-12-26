@@ -1,6 +1,21 @@
 # `packages/memory-store/ts/exploration/panel.ts`
 
-What the app's Findings panel reads of a repository's explorations and dismisses in them; published through `index.ts`.…
+Decides what the Findings panel shows of a repository's recorded problems, and dismisses findings.
+
+Sections, order and scope are decided here alone, so every reader draws what it gets.
+
+Consumes:
+- The repository's exploration logs in the memory store
+- Git, to tell which findings are outdated
+- Whether an explainer clean-up runs
+
+Provides:
+- The panel answer, finding details and dismissal
+
+Facts:
+- One panel read reads the reported log and every exploration log of the repository
+- Git is asked once per answer, only for findings answered in full
+- Its sources are the logs, the checkout's git state and the clean-up state, so a change notice has to cover all three
 
 ## Directory
 

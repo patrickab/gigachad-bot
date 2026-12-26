@@ -24,7 +24,7 @@ The agent factory, which has coding agents build changes in the background, is a
 | [`factory_supervisors.py`](factory_client/factory_supervisors.py.md) | Finds which sessions started a factory wave, which the app marks as supervisors. |
 | [`factory_task_code.py`](factory_client/factory_task_code.py.md)     | Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree. |
 | [`factory_workspaces.py`](factory_client/factory_workspaces.py.md)   | The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release. |
-| [`plan_starts.py`](factory_client/plan_starts.py.md)                 | Factory work that was left behind (machine off, process died) goes on without any chat or client open: a background… |
+| [`plan_starts.py`](factory_client/plan_starts.py.md)                 | Background sweep that lets the factory resume missed work: due plans and finding explainers. |
 | [`pyproject.toml`](factory_client/pyproject.toml.md)                 | ? |
 
 ## Imports from

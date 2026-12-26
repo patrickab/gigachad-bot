@@ -1,6 +1,19 @@
 # `src/lib/factory_client/plan_starts.py`
 
-Factory work that was left behind (machine off, process died) goes on without any chat or client open: a background…
+Background sweep that lets the factory resume missed work: due plans and finding explainers.
+
+Work left behind because the machine was off or a process died goes on without any chat or client open. The factory alone decides what is due; this file only asks it every five minutes.
+
+Consumes:
+- The factory actions `repos.list`, `plans.start` and `explainers.wake`
+
+Provides:
+- The background job `sweep_forever`, which the backend server starts
+
+Facts:
+- Each round is one factory process for the repository list, one per registered repository and one for the explainers
+- A failing call logs one warning, repeated only when its message changes
+- It is a timer because what it looks for, a died process or a machine that was off, reports no change
 
 ## Directory
 

@@ -1,6 +1,18 @@
 # `genai-host/src/explorations.ts`
 
-The app's Findings panel over HTTP, from memory-store's `exploration` plugin, which owns the store and the order of the…
+HTTP routes of the app's Findings panel, answered from memory-store's exploration library.
+
+The panel's reads and the user's dismiss, reopen and clean-up arrive here; the library owns the store and the panel's order.
+
+Consumes:
+- The exploration library's panel functions
+- The factory's explainer clean-up, started through `explainers.ts`
+
+Provides:
+- The `/explorations/*` routes with refusals as `{code, message}`
+
+Facts:
+- Each panel request reads the repository's logs anew; nothing here tells a client of a change
 
 ## Directory
 

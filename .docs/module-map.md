@@ -159,7 +159,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── threadSetup.ts                    Updates an existing agent thread to the current settings of its role and agent just before its next turn starts.
 │   │   │   └── threadsStore.ts                   Disk store for threads of the retired agent engine: which were moved to Pi, and read-only copies of the rest.
 │   │   ├── explainers.ts                         The finding explainer as genai-host reaches it (contracts finding-explainer, findings-explainer): agent-factory runs…
-│   │   ├── explorations.ts                       The app's Findings panel over HTTP, from memory-store's `exploration` plugin, which owns the store and the order of the…
+│   │   ├── explorations.ts                       HTTP routes of the app's Findings panel, answered from memory-store's exploration library.
 │   │   ├── factoryCli.ts                         Runs one agent-factory action through its command line, for the callers in genai-host.
 │   │   ├── gateway/                              Serves language models to the app through an OpenAI-style HTTP API: chat completions, model list and provider quota.
 │   │   │   ├── cheapModel.ts                     The `cheap` tier: small one-shot chores that need no agent, e.g. choosing a folder for a note.
@@ -793,7 +793,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── cli.ts                        The `memory-store exploration` command: record problems in a repository, have them checked, settle and report them.
 │   │   │   │   ├── explainer.ts                  The log's side of the explainer, a read-only agent that checks findings in the code, rates them and explains them to a…
 │   │   │   │   ├── index.ts                      Library through which many agents record, check and resolve problems found in one repository, and get a report of them.
-│   │   │   │   ├── panel.ts                      What the app's Findings panel reads of a repository's explorations and dismisses in them; published through `index.ts`.…
+│   │   │   │   ├── panel.ts                      Decides what the Findings panel shows of a repository's recorded problems, and dismisses findings.
 │   │   │   │   ├── records.ts                    Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep.
 │   │   │   │   ├── report-tool.ts                The tool `report_finding`, with which an agent reports what it noticed while working: the categories it gets, the…
 │   │   │   │   ├── report.ts                     Renders the findings of a repository search as a Markdown report and as a short overview to decide from.
@@ -1020,7 +1020,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── file_attach.py                    Attaches files from mounted host folders to chats and projects, and stored project PDFs to chats, as live references.
 │   │   │   ├── file_git.py                       Git API for mounted folders: changed files and their diffs, and creating or removing worktrees of a clone.
 │   │   │   ├── file_roots.py                     HTTP API for the host folders a user mounts into the app: mount, clone, browse, list, read and write files.
-│   │   │   ├── file_watch.py                     WebSocket that tells the browser when files or folders it has open change on disk.
+│   │   │   ├── file_watch.py                     WebSocket that tells the browser when files, folders or git checkouts it shows change on disk.
 │   │   │   ├── files.py                          HTTP API for files uploaded into a chat: store one, parse them for the model, delete one.
 │   │   │   ├── fileviewer.py                     Serves any file the app can preview, as text or raw bytes, and finds the canvas with a PDF's annotations.
 │   │   │   ├── histories.py                      HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete.
@@ -1826,7 +1826,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── ProjectDashboard.tsx          A project's kanban board in a floating window: add, move and delete cards in Backlog, Doing and Done.
 │   │   │   ├── settings/                         The app's settings: models, reasoning, providers, system prompts, theme, server address and machines.
 │   │   │   │   ├── LazySettings.ts               Loads the prompt editor, model settings, store and machines window on demand, outside the start page's bundle.
-│   │   │   │   ├── MachinesWindow.tsx            The gigachad network (`/api/machines`): the map of its machines, below it the settings of the selected one.
+│   │   │   │   ├── MachinesWindow.tsx            Window showing the user's network of machines and the settings of each.
 │   │   │   │   ├── ModelDropdown.tsx             The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models.
 │   │   │   │   ├── ModelSettingsPanel.tsx        The "Manage models" view: model providers and models, Pi picks with their sign-ins, and the default models.
 │   │   │   │   ├── NetworkMap.tsx                The gigachad network as a read-only React Flow surface: this host in the middle, the workhorses left of it, the other…
@@ -1998,7 +1998,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── changes.ts                Streams changes to the user's documents, assets and mounts, so open views follow other devices.
 │   │   │   │   │   ├── connection.ts             The shared reconnect logic of the frontend's live streams, and the app-wide connection state.
 │   │   │   │   │   ├── factoryChanges.ts         Tells factory views over one WebSocket when the factory's state changed, so they re-read instead of polling.
-│   │   │   │   │   ├── fileWatch.ts              Follows disk changes of the files and folders open views show, over one WebSocket.
+│   │   │   │   │   ├── fileWatch.ts              Follows disk changes of the files, folders and git checkouts open views show, over one WebSocket.
 │   │   │   │   │   ├── pacedRuns.ts              Paces a repeated read that change notices trigger: never two at once, and a rest between them.
 │   │   │   │   │   ├── pluginLive.ts             Tells an open plugin page when its data or its files changed, and keeps the plugin's server running.
 │   │   │   │   │   ├── threadBrowser.ts          Streams the web browser an agent uses as live images and sends the user's mouse and keyboard input to it.
@@ -2157,7 +2157,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── factory_supervisors.py            Finds which sessions started a factory wave, which the app marks as supervisors.
 │       │   ├── factory_task_code.py              Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree.
 │       │   ├── factory_workspaces.py             The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release.
-│       │   ├── plan_starts.py                    Factory work that was left behind (machine off, process died) goes on without any chat or client open: a background…
+│       │   ├── plan_starts.py                    Background sweep that lets the factory resume missed work: due plans and finding explainers.
 │       │   └── pyproject.toml                    ?
 │       ├── foundation/                           Small helpers without knowledge of the app: running git, locks, safe file writes, text merging, child processes.
 │       │   ├── __init__.py                       ?
@@ -2238,7 +2238,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── __init__.py                       ?
 │       │   ├── app_slots.py                      A pool of warm running copies of the app whose code is switched to whichever agent's worktree claims one.
 │       │   ├── factory_preview.py                On-demand previews of a factory task's code and of the commit a wave's review looks at, on…
-│       │   ├── preview_cleanup.py                Previews nobody uses end by themselves: a background sweep stops the idle live ones (`workspace_preview.stop_idle`) and…
+│       │   ├── preview_cleanup.py                Background sweeps that stop idle previews and drop those of ended workspaces, removed tasks or old age.
 │       │   ├── preview_plans.py                  Feed a running preview with the owner's present plans, so that the plan graph is judged in the real app.
 │       │   ├── preview_runtime.py                The machinery every kind of preview runs on: processes on loopback ports with a database and a data folder of their own.
 │       │   ├── pyproject.toml                    ?
@@ -2259,7 +2259,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   └── user_settings.py                  Per-user settings: what follows a user to every device, kept in the `users.settings` jsonb column.
 │       └── threads/                              Manages agent threads: who owns them, how they are started and configured, their workspaces and chats beside files.
 │           ├── __init__.py                       ?
-│           ├── decision_asks.py                  Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api).
+│           ├── decision_asks.py                  Stores agents' questions to the owner and decisions taken for them, and delivers answers and corrections back.
 │           ├── engine.py                         The backend's one client of the agent engine, which it reaches through genai-host over HTTP.
 │           ├── factory_sessions.py               A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app.
 │           ├── own_threads.py                    Which threads this backend may change (contract own-threads): a preview only those it created.

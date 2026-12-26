@@ -2,6 +2,19 @@
 
 # 2026-12-26
 
+## docs(zettelkasten): add a user guide with examples
+
+*Interactive session*
+
+- The zettelkasten has a user guide with examples: writing, searching, editing and organising notes, and using them with Obsidian or Notion. It is in `.docs/zettelkasten.md`
+
+<details><summary>What changed</summary>
+
+- The system overview's section on the zettelkasten is shorter and links to the guide
+- `AGENTS.md` lists the guide, so agents keep it current
+
+</details>
+
 ## feat(plots): agents draw plots; save, copy and insert visuals anywhere
 
 *Interactive session*

@@ -13,7 +13,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | Name                                                                      | Description |
 | ------------------------------------------------------------------------- | --- |
 | [`__init__.py`](threads/__init__.py.md)                                   | ? |
-| [`decision_asks.py`](threads/decision_asks.py.md)                         | Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api). |
+| [`decision_asks.py`](threads/decision_asks.py.md)                         | Stores agents' questions to the owner and decisions taken for them, and delivers answers and corrections back. |
 | [`engine.py`](threads/engine.py.md)                                       | The backend's one client of the agent engine, which it reaches through genai-host over HTTP. |
 | [`factory_sessions.py`](threads/factory_sessions.py.md)                   | A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app. |
 | [`own_threads.py`](threads/own_threads.py.md)                             | Which threads this backend may change (contract own-threads): a preview only those it created. |
