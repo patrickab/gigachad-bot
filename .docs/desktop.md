@@ -23,6 +23,7 @@ Android too, where it opens the phone UI (`/m`) and has prod mode only. The fron
   backend trusts both (`APP_ORIGINS` in `src/config.py`). A page on `https` cannot call a plain `http://` server except loopback, so the address form refuses one there
 - Android's side is Kotlin: `gen/android/` is committed and edited by hand (manifest, signing, `AppPlugin.kt`), only its ignored
   files are generated
+- Windows shows colors as plain sRGB like Linux, not converted to the monitor's profile (`WEBVIEW2_ARGUMENTS` in `src/mode.rs`)
 - What differs per system lies in `tauri.windows.conf.json` and `tauri.android.conf.json`, merged over `tauri.conf.json`
 - Any other IPC command is refused by the ACL (checked: `plugin:fs|read_file` → "not allowed by ACL")
 - A new plugin or permission goes into the `desktop-app` contract first

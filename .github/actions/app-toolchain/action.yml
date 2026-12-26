@@ -30,7 +30,9 @@ runs:
         mkdir -p ~/.cargo/bin
         if [ "$RUNNER_OS" = Windows ]; then
           curl -fsSL --retry 3 -o cli.zip "$url-pc-windows-msvc.zip"
-          unzip -q cli.zip -d ~/.cargo/bin
+          # Windows' own tar: Git Bash has no unzip, and its tar reads no zip
+          /c/Windows/System32/tar.exe -xf cli.zip -C "$(cygpath -w ~/.cargo/bin)" cargo-tauri.exe
+          rm cli.zip
         else
           curl -fsSL --retry 3 "$url-unknown-linux-gnu.tgz" | tar -xz -C ~/.cargo/bin
         fi

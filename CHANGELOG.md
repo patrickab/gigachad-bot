@@ -2,6 +2,31 @@
 
 # 2026-12-26
 
+## fix(desktop): show plain sRGB colors on Windows like on Linux
+
+*Interactive session*
+
+- The Windows app shows colors as plain sRGB, like the Linux app, instead of converting them to the monitor's color profile. This should remove the yellow, warm tint some monitors get.
+
+<details><summary>What changed</summary>
+
+- The Windows webview starts with `--force-color-profile=srgb`, in normal and dev mode. Linux and Android ignore it.
+- Not yet confirmed on a Windows machine.
+
+</details>
+
+## ci(desktop): unpack the Tauri CLI on Windows without unzip
+
+*Interactive session*
+
+- The Windows build of the app no longer stops at its first step on GitHub. A Windows installer appears on the release page once a build passes all steps.
+
+<details><summary>What changed</summary>
+
+- `.github/actions/app-toolchain/action.yml` unpacks the Tauri CLI on Windows with the system's own `tar.exe`, because the GitHub runner has no `unzip`
+
+</details>
+
 ## feat(factory): coders ask and get answers through message pools
 
 *Brainstorm plan factory-message-pools*
