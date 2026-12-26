@@ -5,7 +5,7 @@
 # repository and the one user extension every thread needs (pi-context-prune, with its settings). The owner's home files,
 # skills, user extensions and agent-dir items, and the workspace's AGENTS.md, come from the global place file
 # (`~/.config/agents/place.md`), the repository's AGENTS.md from its project place file (`.agents/place.md`).
-# The body stays empty: no prompt of gigachad's own. Relative paths resolve against this folder, `~` to home.
+# The body stays empty: gigachad's own prompt is the context file below, after Pi's default system prompt. Relative paths resolve against this folder, `~` to home.
 name: thread
 # Runs in the main checkout, not in a workspace.
 worktree: false
@@ -17,6 +17,9 @@ defaults:
 skills: [../skills/gigachad-plugin]
 # Pi's default tools; a bare launch with extensions keeps only the built-ins listed here.
 tools: [read, bash, edit, write]
+# What gigachad's chat draws from a reply. A terminal cannot, so it is not in the owner's global prompts.
+contextFiles:
+  - role:../templates/thread/diagrams.md
 # gigachad's tool server (genai-host `src/tools/`), the thread's own browser among its tools.
 serverTools:
   gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets, browser, show_widget, show_preview, plugin_list, plugin_call, request_gpu_runner, request_cpu_runner, request_ci_runner]

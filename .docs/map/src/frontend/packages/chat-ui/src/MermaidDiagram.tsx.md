@@ -40,6 +40,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](CodeBlock.tsx.md)
+- [`src/frontend/packages/chat-ui/src/diagramFrame.ts`](diagramFrame.ts.md)
 - [`src/frontend/packages/chat-ui/src/fenceCode.ts`](fenceCode.ts.md)
 - [`src/frontend/packages/chat-ui/src/themeColors.ts`](themeColors.ts.md)
 
@@ -52,22 +53,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MermaidDiagram`](#interface-MermaidDiagram) | function | ×2 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails.… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:91-126` |
-| [`useDrawDelayMs`](#interface-useDrawDelayMs) | function | ×1 | ×1 | How long `code` must rest before it is drawn: not at all for the code the component mounted with. | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:20-23` |
+| [`MermaidDiagram`](#interface-MermaidDiagram) | function | ×2 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails.… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:99-135` |
+| [`useDrawDelayMs`](#interface-useDrawDelayMs) | function | ×1 | ×1 | How long `code` must rest before it is drawn: not at all for the code the component mounted with. | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:21-24` |
 
 <a id="interface-MermaidDiagram"></a>
 
-**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:91-126` · function · ×2 files · ×1 uses
+**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:99-135` · function · ×2 files · ×1 uses
 
 ```tsx
-export function MermaidDiagram({ code, theme }: { code: string; theme: ColorScheme })
+export function MermaidDiagram({ code, theme, Frame }: { code: string; theme: ColorScheme; Frame: DiagramFrame })
 ```
 
 A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails. Styled by `code.css`.
 
 <a id="interface-useDrawDelayMs"></a>
 
-**`useDrawDelayMs`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:20-23` · function · ×1 files · ×1 uses
+**`useDrawDelayMs`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:21-24` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useDrawDelayMs(code: string): number

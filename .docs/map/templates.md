@@ -19,6 +19,7 @@ These are content rather than program code. A LaTeX document created from a temp
 | -------------------------------------- | --- |
 | [`latex/`](templates/latex.md)         | Starting templates for the LaTeX documents users create in the app: draft talks, polished slide decks and letters. |
 | [`prompts/`](templates/prompts.md)     | The system prompts a user can choose for a chat, each setting how the model answers: as tutor, critic, article writer. |
+| [`thread/`](templates/thread.md)       | ? |
 | [`workbench/`](templates/workbench.md) | Instructions for the AI agents that work beside an open document in the app, one prompt per document type. |
 
 ## Imports from

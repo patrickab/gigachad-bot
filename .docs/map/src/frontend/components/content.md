@@ -43,6 +43,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 ## Imports from
 
+- [`src/frontend/components/diagram/`](diagram.md)
 - [`src/frontend/components/ui/`](ui.md)
 - [`src/frontend/components/ui/composerEditor/`](ui/composerEditor.md)
 - [`src/frontend/contexts/`](../contexts.md)

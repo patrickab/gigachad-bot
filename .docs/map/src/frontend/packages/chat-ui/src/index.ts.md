@@ -20,6 +20,7 @@ Facts:
 - [`src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`](MarkmapDiagram.tsx.md)
 - [`src/frontend/packages/chat-ui/src/MermaidDiagram.tsx`](MermaidDiagram.tsx.md)
 - [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md)
+- [`src/frontend/packages/chat-ui/src/diagramFrame.ts`](diagramFrame.ts.md)
 - [`src/frontend/packages/chat-ui/src/fenceCode.ts`](fenceCode.ts.md)
 - [`src/frontend/packages/chat-ui/src/listEditing.ts`](listEditing.ts.md)
 - [`src/frontend/packages/chat-ui/src/previewHead.ts`](previewHead.ts.md)
@@ -32,6 +33,7 @@ Facts:
 - [`src/frontend/components/content/markdown/components.tsx`](../../../components/content/markdown/components.tsx.md)
 - [`src/frontend/components/content/markdown/selectionToMarkdown.ts`](../../../components/content/markdown/selectionToMarkdown.ts.md)
 - [`src/frontend/components/content/passages/passageText.ts`](../../../components/content/passages/passageText.ts.md)
+- [`src/frontend/components/diagram/PictureFrame.tsx`](../../../components/diagram/PictureFrame.tsx.md)
 - [`src/frontend/components/ui/InlineText.tsx`](../../../components/ui/InlineText.tsx.md)
 - [`src/frontend/components/ui/composerEditor/markdownEditing.ts`](../../../components/ui/composerEditor/markdownEditing.ts.md)
 - [`src/frontend/features/chat/ChatPair.tsx`](../../../features/chat/ChatPair.tsx.md)
@@ -52,33 +54,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fenceCode`](fenceCode.ts.md#interface-fenceCode) | re-export | ×6 | ×8 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
+| [`fenceCode`](fenceCode.ts.md#interface-fenceCode) | re-export | ×6 | ×8 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:9` |
 | [`CodeBlock`](CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`handleListKey`](listEditing.ts.md#interface-handleListKey) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
 | [`CodeBlockProps`](CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
-| [`PREVIEW_HEAD_CHARS`](previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:7` |
-| [`TurnPreview`](Turn.tsx.md#interface-TurnPreview) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:9` |
-| [`TurnSurface`](Turn.tsx.md#interface-TurnSurface) | re-export | ×2 | ×6 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:9` |
-| [`previewHead`](previewHead.ts.md#interface-previewHead) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:7` |
-| [`CopyAction`](Turn.tsx.md#interface-CopyAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:9` |
-| [`ForkAction`](Turn.tsx.md#interface-ForkAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:9` |
-| [`MarkmapDiagram`](MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:5` |
-| [`MarkmapViewport`](MarkmapDiagram.tsx.md#interface-MarkmapViewport) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:5` |
-| [`MermaidDiagram`](MermaidDiagram.tsx.md#interface-MermaidDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MermaidDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:6` |
+| [`PREVIEW_HEAD_CHARS`](previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
+| [`TurnPreview`](Turn.tsx.md#interface-TurnPreview) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
+| [`TurnSurface`](Turn.tsx.md#interface-TurnSurface) | re-export | ×2 | ×6 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
+| [`previewHead`](previewHead.ts.md#interface-previewHead) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
+| [`CopyAction`](Turn.tsx.md#interface-CopyAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
+| [`DiagramFrameProps`](diagramFrame.ts.md#interface-DiagramFrameProps) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/diagramFrame.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
+| [`ForkAction`](Turn.tsx.md#interface-ForkAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
+| [`MarkmapDiagram`](MarkmapDiagram.tsx.md#interface-MarkmapDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:6` |
+| [`MermaidDiagram`](MermaidDiagram.tsx.md#interface-MermaidDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MermaidDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`TextEdit`](listEditing.ts.md#interface-TextEdit) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
-| [`TurnAction`](Turn.tsx.md#interface-TurnAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:9` |
-| [`TurnCard`](Turn.tsx.md#interface-TurnCard) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:9` |
-| [`TurnHeader`](Turn.tsx.md#interface-TurnHeader) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:9` |
-| [`TurnRegion`](Turn.tsx.md#interface-TurnRegion) | re-export | ×1 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:9` |
+| [`TurnAction`](Turn.tsx.md#interface-TurnAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
+| [`TurnCard`](Turn.tsx.md#interface-TurnCard) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
+| [`TurnHeader`](Turn.tsx.md#interface-TurnHeader) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
+| [`TurnRegion`](Turn.tsx.md#interface-TurnRegion) | re-export | ×1 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`itemEnd`](listEditing.ts.md#interface-itemEnd) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
 | [`listEnter`](listEditing.ts.md#interface-listEnter) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
 | [`listTab`](listEditing.ts.md#interface-listTab) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
-| [`useHighlightedHtml`](useHighlightedHtml.ts.md#interface-useHighlightedHtml) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/useHighlightedHtml.ts | `src/frontend/packages/chat-ui/src/index.ts:10` |
-| [`usePreviewInteraction`](previewHead.ts.md#interface-usePreviewInteraction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:7` |
+| [`useHighlightedHtml`](useHighlightedHtml.ts.md#interface-useHighlightedHtml) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/useHighlightedHtml.ts | `src/frontend/packages/chat-ui/src/index.ts:11` |
+| [`usePreviewInteraction`](previewHead.ts.md#interface-usePreviewInteraction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
+| [`DiagramFrame`](diagramFrame.ts.md#interface-DiagramFrame) | re-export | ×0 | ×0 | from src/frontend/packages/chat-ui/src/diagramFrame.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
 
 <a id="interface-fenceCode"></a>
 
-**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:8` · re-export · ×6 files · ×8 uses
+**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×6 files · ×8 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/fenceCode.ts`](fenceCode.ts.md#interface-fenceCode)
 
@@ -102,55 +105,55 @@ Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](CodeBlock.tsx.md#
 
 <a id="interface-PREVIEW_HEAD_CHARS"></a>
 
-**`PREVIEW_HEAD_CHARS`** · `src/frontend/packages/chat-ui/src/index.ts:7` · re-export · ×2 files · ×2 uses
+**`PREVIEW_HEAD_CHARS`** · `src/frontend/packages/chat-ui/src/index.ts:8` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](previewHead.ts.md#interface-PREVIEW_HEAD_CHARS)
 
 <a id="interface-TurnPreview"></a>
 
-**`TurnPreview`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×2 files · ×4 uses
+**`TurnPreview`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×2 files · ×4 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnPreview)
 
 <a id="interface-TurnSurface"></a>
 
-**`TurnSurface`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×2 files · ×6 uses
+**`TurnSurface`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×2 files · ×6 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnSurface)
 
 <a id="interface-previewHead"></a>
 
-**`previewHead`** · `src/frontend/packages/chat-ui/src/index.ts:7` · re-export · ×2 files · ×2 uses
+**`previewHead`** · `src/frontend/packages/chat-ui/src/index.ts:8` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](previewHead.ts.md#interface-previewHead)
 
 <a id="interface-CopyAction"></a>
 
-**`CopyAction`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×1 files · ×1 uses
+**`CopyAction`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-CopyAction)
 
+<a id="interface-DiagramFrameProps"></a>
+
+**`DiagramFrameProps`** · `src/frontend/packages/chat-ui/src/index.ts:5` · re-export · ×1 files · ×2 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/diagramFrame.ts`](diagramFrame.ts.md#interface-DiagramFrameProps)
+
 <a id="interface-ForkAction"></a>
 
-**`ForkAction`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×1 files · ×1 uses
+**`ForkAction`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-ForkAction)
 
 <a id="interface-MarkmapDiagram"></a>
 
-**`MarkmapDiagram`** · `src/frontend/packages/chat-ui/src/index.ts:5` · re-export · ×1 files · ×1 uses
+**`MarkmapDiagram`** · `src/frontend/packages/chat-ui/src/index.ts:6` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`](MarkmapDiagram.tsx.md#interface-MarkmapDiagram)
 
-<a id="interface-MarkmapViewport"></a>
-
-**`MarkmapViewport`** · `src/frontend/packages/chat-ui/src/index.ts:5` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`](MarkmapDiagram.tsx.md#interface-MarkmapViewport)
-
 <a id="interface-MermaidDiagram"></a>
 
-**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/index.ts:6` · re-export · ×1 files · ×1 uses
+**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/index.ts:7` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/MermaidDiagram.tsx`](MermaidDiagram.tsx.md#interface-MermaidDiagram)
 
@@ -162,25 +165,25 @@ Defined in [`src/frontend/packages/chat-ui/src/listEditing.ts`](listEditing.ts.m
 
 <a id="interface-TurnAction"></a>
 
-**`TurnAction`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×1 files · ×1 uses
+**`TurnAction`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnAction)
 
 <a id="interface-TurnCard"></a>
 
-**`TurnCard`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×1 files · ×2 uses
+**`TurnCard`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnCard)
 
 <a id="interface-TurnHeader"></a>
 
-**`TurnHeader`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×1 files · ×1 uses
+**`TurnHeader`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnHeader)
 
 <a id="interface-TurnRegion"></a>
 
-**`TurnRegion`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×1 files · ×4 uses
+**`TurnRegion`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×4 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnRegion)
 
@@ -204,12 +207,18 @@ Defined in [`src/frontend/packages/chat-ui/src/listEditing.ts`](listEditing.ts.m
 
 <a id="interface-useHighlightedHtml"></a>
 
-**`useHighlightedHtml`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×1 uses
+**`useHighlightedHtml`** · `src/frontend/packages/chat-ui/src/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/useHighlightedHtml.ts`](useHighlightedHtml.ts.md#interface-useHighlightedHtml)
 
 <a id="interface-usePreviewInteraction"></a>
 
-**`usePreviewInteraction`** · `src/frontend/packages/chat-ui/src/index.ts:7` · re-export · ×1 files · ×1 uses
+**`usePreviewInteraction`** · `src/frontend/packages/chat-ui/src/index.ts:8` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](previewHead.ts.md#interface-usePreviewInteraction)
+
+<a id="interface-DiagramFrame"></a>
+
+**`DiagramFrame`** · `src/frontend/packages/chat-ui/src/index.ts:5` · re-export · ×0 files · ×0 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/diagramFrame.ts`](diagramFrame.ts.md#interface-DiagramFrame)

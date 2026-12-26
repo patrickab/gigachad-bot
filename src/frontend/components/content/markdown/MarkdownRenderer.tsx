@@ -17,12 +17,10 @@
 import { Streamdown, defaultRehypePlugins, defaultRemarkPlugins, type Components } from "streamdown"
 import remarkBreaks from "remark-breaks"
 import remarkMath from "remark-math"
-import { CodeBlock, MarkmapDiagram, MermaidDiagram, type CodeBlockProps, type MarkmapViewport } from "@gigachad/chat-ui"
+import { CodeBlock, MarkmapDiagram, MermaidDiagram, type CodeBlockProps } from "@gigachad/chat-ui"
 import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type ComponentProps, type CSSProperties, type MouseEvent as ReactMouseEvent, type RefObject } from "react"
-import { HostScaleContext } from "@/contexts/HostScaleContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useThemeName } from "@/hooks/useThemeName"
-import { useViewportReframe } from "@/hooks/useViewportReframe"
 import { rehypeSafeAddresses } from "@/components/content/markdown/addresses"
 import { followAnchorLink } from "@/components/content/markdown/anchors"
 import { remarkBoxGlyphs, TASK_CHECKBOX } from "@/components/content/markdown/boxGlyphs"
@@ -37,8 +35,8 @@ import { withTask } from "@/components/content/markdown/sourceBlocks"
 import { useTableEditing } from "@/components/content/markdown/TableCellEditor"
 import { provideMarkdownRenderer, type MarkdownProps } from "@/components/content/markdown/loadRenderer"
 import { FileImage } from "@/components/content/MissingFile"
+import { PictureFrame } from "@/components/diagram/PictureFrame"
 import { apiRoot, fileViewerRawUrl } from "@/lib/client"
-import { offsetToCamera } from "@/lib/domain/viewport"
 import { remarkInlineCodeFileLinks, resolveLocalFileHref } from "@/lib/fileLinks"
 import { baseName } from "@/lib/paths"
 import "katex/dist/katex.min.css"
@@ -50,21 +48,11 @@ function ShellCodeBlock(props: CodeBlockProps) {
 }
 
 function ShellMermaid({ code }: { code: string }) {
-  return <MermaidDiagram code={code} theme={useThemeName()} />
+  return <MermaidDiagram code={code} theme={useThemeName()} Frame={PictureFrame} />
 }
 
-/** A markmap in the shell's theme. Inside a canvas it magnifies with the canvas's zoom, and it keeps the world point at its center centered when its frame resizes. */
 function ShellMarkmap({ code }: { code: string }) {
-  const viewport = useRef<MarkmapViewport>(null)
-  const frame = useMemo<RefObject<HTMLElement | null>>(() => ({ get current() { return viewport.current?.element ?? null } }), [])
-  useViewportReframe(frame, {
-    hostScale: useContext(HostScaleContext),
-    ready: true,
-    skipFromEmpty: true,
-    read: () => viewport.current?.camera() ?? null,
-    write: (offset, scale, size) => viewport.current?.setCamera(offsetToCamera(offset, scale, size), size),
-  })
-  return <MarkmapDiagram code={code} theme={useThemeName()} viewportRef={viewport} />
+  return <MarkmapDiagram code={code} theme={useThemeName()} Frame={PictureFrame} />
 }
 
 const PROSE_COMPONENTS: Components = { ...proseComponents({ code: ShellCodeBlock, mermaid: ShellMermaid, markmap: ShellMarkmap }), ...FORMULA_COMPONENTS }

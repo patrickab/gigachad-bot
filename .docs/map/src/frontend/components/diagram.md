@@ -36,6 +36,8 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 | [`DiagramLine.tsx`](diagram/DiagramLine.tsx.md)               | The one line of a diagram connection, drawn along given points inside a feature's React Flow edge type. |
 | [`DiagramSurface.css`](diagram/DiagramSurface.css.md)         | React Flow ships a light palette of its own. Mapped to the app's tokens, so its selection box, handles and connection… |
 | [`DiagramSurface.tsx`](diagram/DiagramSurface.tsx.md)         | The canvas every diagram is drawn on: the app's one mount of React Flow, with its look, gestures and view controls. |
+| [`PictureFrame.css`](diagram/PictureFrame.css.md)             | The frame of a drawn diagram (`PictureFrame.tsx`), which sets its height and moves the layer in it. |
+| [`PictureFrame.tsx`](diagram/PictureFrame.tsx.md)             | The frame around a drawn mermaid diagram or mind map: never wider than its text, panned and zoomed like the drawing… |
 | [`nestedNodes.ts`](diagram/nestedNodes.ts.md)                 | Converts a diagram's nested cards between absolute positions and the parent-relative ones React Flow needs. |
 | [`useConnectionRoutes.ts`](diagram/useConnectionRoutes.ts.md) | Decides when a diagram's connections are routed around its cards, and what is drawn until the routes arrive |
 | [`useDiagramDetail.ts`](diagram/useDiagramDetail.ts.md)       | How much a diagram card should show at the current zoom. DiagramSurface keeps the level in a context, so a card… |
@@ -49,9 +51,11 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
+- [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
 ## Imported by
 
+- [`src/frontend/components/content/markdown/`](content/markdown.md)
 - [`src/frontend/features/editor/architecture/`](../features/editor/architecture.md)
 - [`src/frontend/features/factory/panel/planGraph/`](../features/factory/panel/planGraph.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
@@ -73,6 +77,7 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 | [`MAX_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:20` |
 | [`MIN_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×1 | ×1 | The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:19` |
 | [`NestableCard`](diagram/nestedNodes.ts.md#interface-NestableCard) | interface | ×1 | ×2 |  | `src/frontend/components/diagram/nestedNodes.ts:11-19` |
+| [`PictureFrame`](diagram/PictureFrame.tsx.md#interface-PictureFrame) | function | ×1 | ×2 |  | `src/frontend/components/diagram/PictureFrame.tsx:44-233` |
 | [`reconcile`](diagram/nestedNodes.ts.md#interface-reconcile) | function | ×1 | ×2 | Rebuild flow items from the graph, carrying over only what React Flow owns. A blind replace clears selection and drops… | `src/frontend/components/diagram/nestedNodes.ts:77-88` |
 | [`useConnectionRoutes`](diagram/useConnectionRoutes.ts.md#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:226-250` |
 | [`useFrameRoutes`](diagram/useConnectionRoutes.ts.md#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:326-359` |
@@ -172,6 +177,12 @@ The zoom range at a host scale of 1; a surface's limits are these times its `hos
 
 ```ts
 export interface NestableCard
+```
+
+**`PictureFrame`** · `src/frontend/components/diagram/PictureFrame.tsx:44-233` · function · ×1 files · ×2 uses
+
+```tsx
+export function PictureFrame({ source, bounds, children }: DiagramFrameProps)
 ```
 
 **`reconcile`** · `src/frontend/components/diagram/nestedNodes.ts:77-88` · function · ×1 files · ×2 uses
