@@ -16,6 +16,7 @@ import type { Item } from "memory-store";
 import type { WaveStage } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
 import { goalLinksOf, linkChains } from "../wave-graph/goal-links.ts";
+import { currentWave, servesGoals } from "../wave-graph/upstreams.ts";
 import { contractKind, contractNames, waveContractName } from "../wave/contracts.ts";
 import type { WaveFile, WaveFold } from "../wave/wave-record.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";
@@ -133,18 +134,13 @@ async function readRecords(brainstorm: Brainstorm): Promise<GoalRecords> {
   return { brainstorm, specifications, planRecords, seqs, wavesOfStore, recordedRepo: recordedReposOnce(brainstorm), planStatus };
 }
 
-/** `waves`: of the goal's plan store, oldest first. */
-function currentWave(goalId: string, repo: string, waves: readonly WaveFile[]) {
-  const serving = waves.map((wave) => wave.fold).filter((fold) => fold.repo === repo && fold.specifications?.includes(goalId));
-  return serving.findLast((fold) => fold.stage !== "cancelled") ?? serving.at(-1);
-}
-
 /** A goal joined with its current wave; `store`: its plan's in its repository. */
 async function joinWave({ brainstorm, recordedRepo, wavesOfStore }: GoalRecords, goal: Item) {
   // The recorded path of a repository that is gone: it must not hide the other goals.
   const repo = await recordedRepo(goal);
   const store = storeOf(repo, String(goal.plan_name));
-  const fold: WaveFold | undefined = currentWave(goal.id, repo, wavesOfStore.get(store) ?? []);
+  const folds = (wavesOfStore.get(store) ?? []).map((wave) => wave.fold);
+  const fold = currentWave(goal.id, folds.filter((candidate) => candidate.repo === repo));
   return {
     store,
     fold,
@@ -226,17 +222,21 @@ export async function readGoal(brainstorm: Brainstorm, goalId: string): Promise<
 async function wavesWithoutGoal(records: GoalRecords, stores: ReadonlySet<string>): Promise<Surroundings["wavesWithoutGoal"]> {
   const wavesPerStore = await Promise.all([...stores].map(async (store) => records.wavesOfStore.get(store) ?? (await listWaves({ plan: store }))));
   const folds = wavesPerStore.flat().map((wave) => wave.fold);
-  const goalless = folds.filter((fold) => (fold.specifications ?? []).length === 0);
+  const goalless = folds.filter((fold) => !servesGoals(fold));
   return Promise.all(
     goalless.map(async (fold) => ({ id: fold.id, tag: fold.tag, title: fold.title, stage: fold.stage, contracts: await readableContracts(fold.plan!, contractsOfWave(fold)) })),
   );
 }
 
-/** What surrounds a wave of the plan store `store` that serves `goalIds` (empty: a wave without goals). */
-export async function readSurroundings(brainstorm: Brainstorm, store: string, goalIds: readonly string[]): Promise<Surroundings> {
+/**
+ * What surrounds a wave of the plan store `store` that serves `goalIds` (empty: a wave without goals).
+ * `neededGoalIds`: the goals a wave without goals comes after; they and what they wait for are upstream.
+ */
+export async function readSurroundings(brainstorm: Brainstorm, store: string, goalIds: readonly string[], neededGoalIds: readonly string[] = []): Promise<Surroundings> {
   const records = await readRecords(brainstorm);
   const planName = planNameOf(store);
-  const { upstreamIds, downstreamIds } = linkChains(records.specifications, goalIds);
+  const { downstreamIds, ...chains } = linkChains(records.specifications, goalIds);
+  const upstreamIds = new Set([...chains.upstreamIds, ...neededGoalIds, ...linkChains(records.specifications, neededGoalIds).upstreamIds]);
   const relationOf = (goal: Item): RelatedGoal["relation"] | null => {
     if (goalIds.includes(goal.id)) return "own";
     if (upstreamIds.has(goal.id)) return "upstream";

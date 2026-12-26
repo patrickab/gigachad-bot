@@ -8,7 +8,7 @@ import { caseDir, fakeRecord, runnerHolding, TASK_ENTRY, taskId, useCoreFixture,
 import { scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
 import { lockFile } from "../base/lock.ts";
-import { proofsDir } from "../central/central.ts";
+import { proofsDir } from "../central-worktree/central.ts";
 import { appendArchitectEvent, architectsDir } from "../plan/architect.ts";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlannerEvent, plannerJob, plannersDir, type PlannerEnd } from "../plan/planner.ts";

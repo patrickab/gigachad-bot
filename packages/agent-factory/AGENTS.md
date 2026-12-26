@@ -146,10 +146,10 @@ a model or the network.
   | `src/pool/` | The machine-wide pools: the one pool, pi-slots, reading folders and the pi-slot they borrow, the core budget |
   | `src/agents/` | What an agent starts with and what it costs: the role table, agent records, launch contexts (composing, records, map parts), prompts, the run of every read-only role child (`role-child.ts`), scouts, metrics, map use |
   | `src/task/` | One task: its state, record, round pipeline, gates, steps that need no wave, runner. The landing: preparing the branch (`prepare-branch.ts`), the landing commit (`landing-commit.ts`), handing it to the package `merge-queue` (`merge.ts`), the `after_merge` hooks (`after-merge.ts`), push and `after_land` job (`land-hook.ts`) |
-  | `src/central/` | What the central branches of plans, waves and workspaces share: fork and clean-up, sync with the target, gate proof, landing. Terms and the rules the kinds differ in: header and `RULES` of `central.ts` |
-  | `src/wave-graph/` | The pure rules of links between goals: their stored lines, faults and loops, and what a link holds back. No git, no store |
-  | `src/wave/` | One wave: its record, store and fold, declaration, queue, task start rules and task steps, what it hands to the shared sync, the runner and its build and review stages, orchestrator, contracts, the wave's own fix tasks, the wave's look |
-  | `src/plan/` | One plan: its store and state, approval, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, planner, brainstorm, points, feedback, where an agent's findings come from (`report-finding.ts`) |
+  | `src/central-worktree/` | What the central branches of plans, waves and workspaces share: fork and clean-up, sync with the target, gate proof, landing. Terms and the rules the kinds differ in: header and `RULES` of `central.ts` |
+  | `src/wave-graph/` | Every rule of links between goals and their waves that works on values alone. Stored lines, faults, loops and order (`goal-links.ts`), a batch of changes (`goal-batch.ts`), old links between plans (`links-of-plans.ts`), a goal's current wave, what an upstream holds back and its name (`upstreams.ts`), who waits or is stuck behind what, and why (`waiting.ts`). No git, no store |
+  | `src/wave/` | One wave: its record, store and fold, declaration, queue, the lookup of its upstreams (`wave-links.ts`), task start rules and task steps, what it hands to the shared sync, the runner and its build and review stages, orchestrator, contracts, the wave's own fix tasks, the wave's look |
+  | `src/plan/` | One plan: its store and state, approval, what refuses a start, its standing, the writes of links and what follows them, the work graph's nodes, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, planner, brainstorm, points, feedback, where an agent's findings come from (`report-finding.ts`) |
   | `src/workspace/` | The workspaces of outside agents: their records, when they sync and what their agents are told, land and review steps, the full run after a landing and its fix task, and the runners of the land, review and sync jobs |
   | `src/stats/` | What a run records for the retro: the plan report, cold resumes, tool failures |
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |
@@ -163,21 +163,22 @@ a model or the network.
   `src/wave/wave-runner.ts`, `src/agents/scout-runner.ts`, `src/agents/tool-server-runner.ts`, `src/plan/architect-runner.ts`, `src/plan/planner-runner.ts`,
   `src/workspace/workspace-land-runner.ts`, `src/workspace/workspace-review-runner.ts`,
   `src/base/machine-sampler-runner.ts`) lives beside the module that spawns it: that module finds it through its own directory.
-  Two are started by path from `src/central/`, which holds no entry since an entry knows all kinds:
+  Two are started by path from `src/central-worktree/`, which holds no entry since an entry knows all kinds:
   `src/wave/gates-prove-runner.ts` (from `proof.ts`) and `src/workspace/target-moved-runner.ts` (from `sync.ts`)
 - Areas import in one direction (the table's order). A module imports only its own tier or a lower one; type-only and
   dynamic relative imports count. `src/area-order.test.ts` holds the tier table and enforces it:
 
-  `base` < `pool` < `agents` < `task`, `central`, `wave-graph` (one tier) < `wave` < `plan` < `workspace` < `stats`, `views`, `notify` (one tier) < `actions` < `pi` and the entry points
+  `base` < `pool` < `agents` < `task`, `central-worktree`, `wave-graph` (one tier) < `wave` < `plan` < `workspace` < `stats`, `views`, `notify` (one tier) < `actions` < `pi` and the entry points
 
-  - `src/central/` and `src/wave-graph/` never import each other
+  - `src/central-worktree/` and `src/wave-graph/` never import each other
+  - `src/wave-graph/` is pure: of the package it imports only its own directory, `base/util.ts` and `answers.ts`
   - `src/plan/brainstorm.ts` and `src/plan/plan-state.ts` only read and write records and sit in the tier of `task`, so `src/wave/` may import them
 
-  - `src/central/` knows no kind: what only plans, waves or workspaces know reaches it as a value or a hook on the call,
+  - `src/central-worktree/` knows no kind: what only plans, waves or workspaces know reaches it as a value or a hook on the call,
     and a difference between them is a field of `CentralRules` with its reason, never a branch on `kind`. A new or
     changed field also changes the table in `README.md` ("What plans, waves and workspaces differ in")
-  - A rule all three kinds share is tested in `src/central/kinds.test.ts`, once per kind, and nowhere else
-  - Code outside `src/central/` imports its operations from `src/central/central.ts` alone; the other files are internal
+  - A rule all three kinds share is tested in `src/central-worktree/kinds.test.ts`, once per kind, and nowhere else
+  - Code outside `src/central-worktree/` imports its operations from `src/central-worktree/central.ts` alone; the other files are internal
   - `src/answers.ts` imports nothing and `src/detail-text.ts` (`agent-factory/detail-text`, the markdown Pi and clients
     show about a task, orchestrator or review) only that, so every tier may import them
   - Entry points are every `src/*.ts` but those two, and the runner entries. A runner entry is its process's

@@ -30,7 +30,7 @@ import { lockHeld, withLock } from "../base/lock.ts";
 import { type Exec, runCommand } from "../base/run.ts";
 import { factoryHome, registeredRepos, repoDirName } from "../base/home.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
-import { cleanUpCentral, forkCentral, isHeldByTarget, RULES, type CentralBranch } from "../central/central.ts";
+import { cleanUpCentral, forkCentral, isHeldByTarget, RULES, type CentralBranch } from "../central-worktree/central.ts";
 import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
@@ -89,7 +89,7 @@ export const turnsDir = (id: string): string => join(workspacesDir(), `${id}.tur
 export const turnLockPath = (id: string, session: string): string => join(turnsDir(id), `${encodeURIComponent(session)}.lock`);
 const isEnded = (record: WorkspaceRecord): boolean => ENDED_STATES.includes(record.state);
 
-/** The workspace's central branch as the shared code of `central/` takes it. */
+/** The workspace's central branch as the shared code of `central-worktree/` takes it. */
 export const workspaceCentral = ({ id, repo, branch, target, path }: WorkspaceRecord): CentralBranch => ({ kind: "chat", id, repo, branch, target, worktree: path, rules: RULES.chat, sources: [], startedOn: null });
 
 /** The record `id` (exact) as it is now. */

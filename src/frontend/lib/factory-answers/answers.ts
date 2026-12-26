@@ -384,7 +384,7 @@ export interface WaveDeclaration {
   after?: string[];
   /** It starts `queued` without naming its upstreams: they follow from the links of the specifications it serves. Stored only: not part of a `WaveView`. */
   isQueued?: true;
-  /** The gate proof of `base` its tasks wait for (`proveCentral` in `central/proof.ts`); a `proof` event replaces it in the fold, whose flaky names reach the reviewer. */
+  /** The gate proof of `base` its tasks wait for (`proveCentral` in `central-worktree/proof.ts`); a `proof` event replaces it in the fold, whose flaky names reach the reviewer. */
   proof?: string;
   /** The contracts (memory-store, the store is `plan`) its tasks work by (absent: none). */
   contracts?: string[];

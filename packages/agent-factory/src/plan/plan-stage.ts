@@ -25,10 +25,11 @@ import { pokeDuePlans } from "./plan-due.ts";
 import type { PlanState } from "../answers.ts";
 import { readPlanState } from "./plan-state.ts";
 import { errorText, FactoryError, oneLine } from "../base/util.ts";
-import { planUpstreams, upstreamsHolding } from "../wave/wave-links.ts";
+import { upstreamsHolding } from "../wave-graph/upstreams.ts";
+import { planUpstreams } from "../wave/wave-links.ts";
 import { waveFinal, type WaveFold } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, readWave } from "../wave/wave-store.ts";
-import { targetMoved } from "../central/central.ts";
+import { targetMoved } from "../central-worktree/central.ts";
 import type { LandPlanStore, PlanLanding } from "./plan-landing.ts";
 
 /**

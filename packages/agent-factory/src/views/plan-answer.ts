@@ -8,6 +8,7 @@ import { ANSWER_VERSIONS, type PlanAnswer, type PlanSpecification, type PlanStag
 import { cost, sumKnown, unknownRuns } from "../agents/metrics.ts";
 import { registeredRepos } from "../base/home.ts";
 import { dollars, FactoryError, nonEmpty, short } from "../base/util.ts";
+import { servesGoals } from "../wave-graph/upstreams.ts";
 import { namedUpstreams } from "../wave/wave-links.ts";
 import type { WaveFile, WaveFold } from "../wave/wave-record.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";
@@ -140,6 +141,17 @@ function goallessWaveLine({ tag, title, stage, contracts }: Surroundings["wavesW
   return `- wave ${tag} "${title}", without a goal: ${stage}; contracts${store}: ${contractList(contracts)}`;
 }
 
+/** The goals served by the waves a wave without goals comes after, also through further waves without goals. */
+async function goalsBefore(upstreams: Awaited<ReturnType<typeof namedUpstreams>>): Promise<string[]> {
+  const goalIds = await Promise.all(
+    upstreams.map(async ({ wave }) => {
+      if (wave === null) return [];
+      return servesGoals(wave) ? wave.specifications! : goalsBefore(await namedUpstreams(wave));
+    }),
+  );
+  return goalIds.flat();
+}
+
 /**
  * The waves of the plan of `fold` and those linked to it through the chain, a line each, grouped by their relation to it;
  * its own goals, cancelled waves without a goal and all texts are left out. Null for a store of no plan.
@@ -149,12 +161,14 @@ export async function surroundingsText(fold: WaveFold & { plan: string }): Promi
   const brainstorm = plan === null ? null : findBrainstorm(plan.brainstormRepo);
   if (brainstorm === null) return null;
 
-  const { goals, wavesWithoutGoal } = await readSurroundings(brainstorm, fold.plan, fold.specifications ?? []);
+  const upstreams = await namedUpstreams(fold);
+  const neededGoalIds = servesGoals(fold) ? [] : await goalsBefore(upstreams);
+  const { goals, wavesWithoutGoal } = await readSurroundings(brainstorm, fold.plan, fold.specifications ?? [], neededGoalIds);
   const otherGoals = goals.filter((goal) => goal.relation !== "own");
   const goallessWaves = wavesWithoutGoal.filter((wave) => wave.id !== fold.id && wave.stage !== "cancelled");
 
   // An upstream is named by its goal, or by its wave when `fold` serves no goal.
-  const directIds = new Set((await namedUpstreams(fold)).map(({ link }) => link.id));
+  const directIds = new Set(upstreams.map(({ link }) => link.id));
   const isDirectGoal = ({ record, wave }: RelatedGoal) => directIds.has(record.id) || (wave !== null && directIds.has(wave.id));
   const fartherGoals = otherGoals.filter((goal) => !isDirectGoal(goal));
   const goalLines = (relation: RelatedGoal["relation"]) => fartherGoals.filter((goal) => goal.relation === relation).map(goalIndexLine);

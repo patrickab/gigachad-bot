@@ -10,7 +10,7 @@
  *   well while an open wave holds it, and that of a wave that started and did not merge
  */
 import { existsSync } from "node:fs";
-import { cleanUpCentral, detachOrphanedBranch } from "../central/central.ts";
+import { cleanUpCentral, detachOrphanedBranch } from "../central-worktree/central.ts";
 import { deleteTask } from "../task/launch.ts";
 import { unlockFile } from "../base/lock.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
@@ -21,7 +21,8 @@ import { errorText, FactoryError, isBusy, short } from "../base/util.ts";
 import { waveCentral, waveFinal, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { findWave, liveWaveRunners, listWaves, lockWave, pokeWave, readWave, removeWave, stopWaveRunners, waveLockPath, wavePath, waveRecords } from "./wave-store.ts";
 import { hasLandedWithWave, withTaskLock } from "./wave-task-steps.ts";
-import { removalBlockers, servesGoals, wavesLinkedTo } from "./wave-links.ts";
+import { servesGoals } from "../wave-graph/upstreams.ts";
+import { removalBlockers, wavesLinkedTo } from "./wave-links.ts";
 import { taskView } from "./wave-views.ts";
 
 /** How long `withUnstartedWaves` tries for a wave's lock while pokes keep starting runners or another process holds it. */

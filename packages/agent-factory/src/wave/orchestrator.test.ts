@@ -331,6 +331,24 @@ test("the brief names the waves linked to its own through the chain, across plan
   expect(brief).not.toContain("TEXT-");
 }, 30_000);
 
+test("a wave without a goal lists the goals linked through the waves it comes after, across plans", async () => {
+  const repo = makeRepo(true, "after-repo");
+  await declaredPlan(repo, "base");
+  await declaredPlan(repo, "own");
+  const farGoal = await addGoal(repo, "base");
+  const nearGoal = await addGoal(repo, "own", [farGoal]);
+  const served = await goalWave(repo, "own", "served", [nearGoal]);
+  const first = await goalWave(repo, "own", "first-fix", []);
+  await appendWaveEvent(first, { kind: "update", after: [served] });
+  const id = await goalWave(repo, "own", "second-fix", []);
+  await appendWaveEvent(id, { kind: "update", goal: "OWN-GOAL", after: [first] });
+
+  await orchestrate(id, repo);
+
+  expect(sectionOf(briefOf(id), "### You come after through the chain")).toContain(farGoal);
+  expect(sectionOf(briefOf(id), "### You come after through the chain")).toContain(nearGoal);
+}, 30_000);
+
 test("a wave without a goal lists the other waves of its plan, neither itself nor a cancelled one without a goal", async () => {
   const repo = makeRepo(true, "fix-repo");
   await declaredPlan(repo, "own");

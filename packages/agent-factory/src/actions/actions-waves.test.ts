@@ -22,7 +22,7 @@ import { busyUntilAborted, fakePiPrompt } from "../../../harness-bridge/test/sup
 import { orchestratorHome } from "../wave/orchestrator.ts";
 import { seedOrchestratorRecord, writeJsonl } from "../wave/wave-test-kit.ts";
 import { sessionWave } from "../pi/task-session.ts";
-import { failingProof, proofsDir, proofView } from "../central/central.ts";
+import { failingProof, proofsDir, proofView } from "../central-worktree/central.ts";
 import { landHooksDir } from "../task/land-hook.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";

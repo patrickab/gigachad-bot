@@ -1,6 +1,6 @@
 /**
  * Brings a running coder's worktree up to the tip of its mainBranch (contract target-sync, task side); the merge itself is
- * `syncWorktree` of `central/sync.ts`. A tip that conflicts with the coder's commits is not synced: the coder is told,
+ * `syncWorktree` of `central-worktree/sync.ts`. A tip that conflicts with the coder's commits is not synced: the coder is told,
  * once per tip, to merge it itself; the task's merge and its conflict round remain the last resort.
  * - `boundarySync` is the sync at a coder's turn or run boundary, never while a tool runs, for both coder paths: the
  *   Pi task session (`pi/task-session.ts`) and a thread coder's step and run ends (`thread-task.ts`). Outside a wave the
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { git, isAncestor, primaryCheckout, stackInHistory } from "../base/git.ts";
 import type { Exec } from "../base/run.ts";
 import { errorText, ifMissing, isRecord, writeAtomic } from "../base/util.ts";
-import { affectedFiles, changedFiles, syncMessage, syncWorktree, targetGate, touchedFiles, type SyncRecords } from "../central/central.ts";
+import { affectedFiles, changedFiles, syncMessage, syncWorktree, targetGate, touchedFiles, type SyncRecords } from "../central-worktree/central.ts";
 import type { Task } from "./state.ts";
 import type { TaskRecord } from "./tasks.ts";
 

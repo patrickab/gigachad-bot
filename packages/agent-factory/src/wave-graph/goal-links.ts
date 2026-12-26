@@ -4,7 +4,7 @@
  * `<specification id>: <reason>`. A record without the field has the specifications of its own plan that its `from`
  * names as links.
  * Values in, values out: reads no store and no git, and never imports the central branches; callers hand in the live
- * records and how far each upstream is.
+ * records and how far each upstream is. The links joined with waves are `upstreams.ts`.
  */
 import type { Item } from "memory-store";
 import { FactoryError } from "../base/util.ts";
@@ -49,6 +49,78 @@ export function goalLinksOf(specification: Item, specifications: readonly Item[]
 /** The lines to store for these links. */
 export function goalLinkLines(links: readonly GoalLink[]): string[] {
   return links.map(({ id, reason }) => (reason === null ? id : `${id}: ${reason}`));
+}
+
+/** The links of every one of `specifications`, by its id. */
+export const linksByGoal = (specifications: readonly Item[]): Map<string, GoalLink[]> =>
+  new Map(specifications.map((item) => [item.id, goalLinksOf(item, specifications)]));
+
+/** The links of the goals `goalIds`, in stored order, one per upstream. */
+export function linksOfGoals(goalIds: ReadonlySet<string>, specifications: readonly Item[]): GoalLink[] {
+  const links = specifications.filter((specification) => goalIds.has(specification.id)).flatMap((goal) => goalLinksOf(goal, specifications));
+  const firstLinks = new Map<string, GoalLink>();
+  for (const link of links) if (!firstLinks.has(link.id)) firstLinks.set(link.id, link);
+  return [...firstLinks.values()];
+}
+
+/** The links of the goals a wave serves to goals beside them: a link among them holds nothing back. */
+export function linksBeyondGoals(goalIds: readonly string[], specifications: readonly Item[]): GoalLink[] {
+  const servedIds = new Set(goalIds);
+  return linksOfGoals(servedIds, specifications).filter((link) => !servedIds.has(link.id));
+}
+
+/** The goals beside `goalIds` that link to one of them. */
+export function goalsLinkingTo(goalIds: ReadonlySet<string>, specifications: readonly Item[]): Item[] {
+  return specifications.filter((goal) => !goalIds.has(goal.id) && goalLinksOf(goal, specifications).some((link) => goalIds.has(link.id)));
+}
+
+/** The goals still live that linked to a goal deleted since `goalsBefore`. */
+export function goalsLosingUpstream(goalsBefore: readonly Item[], goals: readonly Item[]): Item[] {
+  const liveIds = new Set(goals.map((goal) => goal.id));
+  return goalsBefore.filter((goal) => liveIds.has(goal.id) && goalLinksOf(goal, goalsBefore).some((link) => !liveIds.has(link.id)));
+}
+
+/** Whether a write changed the goal's stored links or its plan; `before` undefined: it added the goal. */
+export function hasOtherLinksOrPlan(before: Item | undefined, after: Item): boolean {
+  return before === undefined || before.plan_name !== after.plan_name || !Bun.deepEquals(before.after, after.after);
+}
+
+/** The specifications of the plan `planName` among all live `specifications`, in topological order of their links: built-on first, ties in the given order. */
+export function linkedOrder(planName: string, specifications: readonly Item[]): Item[] {
+  const goals = specifications.filter((item) => item.plan_name === planName);
+  const goalIds = new Set(goals.map((goal) => goal.id));
+  const placed = new Set<string>();
+  const isReady = (goal: Item) => !placed.has(goal.id) && goalLinksOf(goal, specifications).every(({ id }) => !goalIds.has(id) || placed.has(id));
+  const ordered: Item[] = [];
+  while (ordered.length < goals.length) {
+    const next = goals.find(isReady);
+    // A write of links refuses a cycle; one implied by the `from` of old records leaves no order to land in.
+    if (next === undefined) throw new FactoryError("invalid", `the specifications ${goals.filter((goal) => !placed.has(goal.id)).map((goal) => goal.id).join(", ")} build on each other in a cycle`);
+    ordered.push(next);
+    placed.add(next.id);
+  }
+  return ordered;
+}
+
+/** The first cycle among the goals of one plan along `buildsOn`, as ids; null when there is none. */
+export function buildsOnCycle(goals: readonly { id: string; buildsOn: readonly string[] }[]): string[] | null {
+  const byId = new Map(goals.map((goal) => [goal.id, goal]));
+  const done = new Set<string>();
+  const visit = (id: string, path: string[]): string[] | null => {
+    if (path.includes(id)) return [...path.slice(path.indexOf(id)), id];
+    if (done.has(id)) return null;
+    for (const next of byId.get(id)?.buildsOn ?? []) {
+      const cycle = visit(next, [...path, id]);
+      if (cycle !== null) return cycle;
+    }
+    done.add(id);
+    return null;
+  };
+  for (const id of byId.keys()) {
+    const cycle = visit(id, []);
+    if (cycle !== null) return cycle;
+  }
+  return null;
 }
 
 /** The nodes reached from `starts` in one or more steps along `nextOf`. */
@@ -160,16 +232,17 @@ export function linkFaults(specifications: readonly Item[], changedIds: Readonly
   ];
 }
 
-type Upstream = { link: GoalLink; state: UpstreamState; isSameRepository: boolean; isSamePlan: boolean };
+/** A link and how far its upstream is. `link` of a wave without goals: the upstream wave's id, reason null. */
+export type UpstreamLink = { link: GoalLink; state: UpstreamState; isSameRepository: boolean; isSamePlan: boolean };
 
 /** The upstream states that let the dependent take `step`. */
-function passingStates(step: LinkStep, { isSameRepository, isSamePlan }: Upstream): UpstreamState[] {
+function passingStates(step: LinkStep, { isSameRepository, isSamePlan }: UpstreamLink): UpstreamState[] {
   if (step === "start" && isSameRepository) return ["built", "merged", "held"];
   const isLandingAcrossPlans = step === "land" && isSameRepository && !isSamePlan;
   return isLandingAcrossPlans ? ["held"] : ["merged", "held"];
 }
 
 /** The links that still hold back `step`; empty: it may go on. */
-export function linksHolding(step: LinkStep, links: readonly Upstream[]): GoalLink[] {
+export function linksHolding(step: LinkStep, links: readonly UpstreamLink[]): GoalLink[] {
   return links.filter((upstream) => !passingStates(step, upstream).includes(upstream.state)).map((upstream) => upstream.link);
 }

@@ -20,9 +20,9 @@ import { factoryHome } from "../base/home.ts";
 import { create } from "../base/store.ts";
 import { FactoryError } from "../base/util.ts";
 import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.ts";
-import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch } from "../central/central.ts";
+import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch } from "../central-worktree/central.ts";
 import { requireTarget } from "../task/launch.ts";
-import { goalLinksOf } from "../wave-graph/goal-links.ts";
+import { linkedOrder } from "../wave-graph/goal-links.ts";
 import { waveFinal, type WaveConflict, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves, planNameOf, waveMerges } from "../wave/wave-store.ts";
 import type { WavePlanSteps } from "../wave/wave-declare.ts";
@@ -101,23 +101,6 @@ export async function planStoresInLandingOrder(state: PlanState): Promise<PlanSt
   return [...shares].map(([store, specifications]) => ({ store, specifications }));
 }
 
-/** The specifications of the plan `planName` among all live `specifications`, in topological order of their links: built-on first, ties in the given order. */
-function linkedOrder(planName: string, specifications: readonly Item[]): Item[] {
-  const goals = specifications.filter((item) => item.plan_name === planName);
-  const goalIds = new Set(goals.map((goal) => goal.id));
-  const placed = new Set<string>();
-  const isReady = (goal: Item) => !placed.has(goal.id) && goalLinksOf(goal, specifications).every(({ id }) => !goalIds.has(id) || placed.has(id));
-  const ordered: Item[] = [];
-  while (ordered.length < goals.length) {
-    const next = goals.find(isReady);
-    // A write of links refuses a cycle; one implied by the `from` of old records leaves no order to land in.
-    if (next === undefined) throw new FactoryError("invalid", `the specifications ${goals.filter((goal) => !placed.has(goal.id)).map((goal) => goal.id).join(", ")} build on each other in a cycle`);
-    ordered.push(next);
-    placed.add(next.id);
-  }
-  return ordered;
-}
-
 /**
  * What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,
  * Requirements and Constraints as bullets, each only with entries.
@@ -159,7 +142,7 @@ export async function createPlanStore(repo: string, planName: string, brainstorm
   });
 }
 
-/** The plan's central branch as the shared code of `central/` takes it. */
+/** The plan's central branch as the shared code of `central-worktree/` takes it. */
 export const planCentral = ({ plan, repo, branch, target, worktree }: PlanState): CentralBranch => ({ kind: "plan", id: plan, repo, branch, target, worktree, rules: RULES.plan, sources: [], startedOn: null });
 
 /**

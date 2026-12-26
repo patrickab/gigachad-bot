@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { factoryHome } from "../base/home.ts";
 import { withLock } from "../base/lock.ts";
 import type { PlanState } from "../answers.ts";
-import type { SyncConflict } from "../central/central.ts";
+import type { SyncConflict } from "../central-worktree/central.ts";
 import type { RunnerEnv } from "../task/launch.ts";
 import { declareWave } from "../wave/wave-declare.ts";
 import { planConflict } from "../wave/wave-fixes.ts";

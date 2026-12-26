@@ -26,7 +26,8 @@
  */
 import { answerQuestion, relayChanges, ruleOn, runOrchestrator, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps } from "./orchestrator.ts";
 import { waveTaskViews } from "./wave-views.ts";
-import { upstreamsHolding, upstreamText, type WaveUpstream } from "./wave-links.ts";
+import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
+import type { WaveUpstream } from "./wave-links.ts";
 import { isOnStackCommit } from "./wave-queue.ts";
 import { syncSources } from "./wave-sync.ts";
 import { proofGate } from "./wave-proof-gate.ts";

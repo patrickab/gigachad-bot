@@ -3,10 +3,14 @@
  * test process. A stand-in listens on the tool server's socket, so a sent message starts no process.
  */
 import { afterEach, expect } from "bun:test";
+import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { join } from "node:path";
-import { toolServerPaths } from "../agents/tool-server.ts";
+import type { SessionId } from "harness-bridge";
+import { recordSessionThread } from "../agents/agent-runs.ts";
+import { writeThreadRecord } from "../agents/thread-launch.ts";
+import { readThreadRecord, toolServerPaths } from "../agents/tool-server.ts";
 import { caseTests, noted } from "../base/base-test-kit.ts";
 import { callAction } from "../core.ts";
 import { plannerInbox, readPlanMessages, sendPlanMessage } from "../notify/plan-messages.ts";
@@ -15,7 +19,7 @@ import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { addGoal } from "../wave/wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
-import { appendPlannerEvent, type PlannerDone, type PlannerRun } from "./planner.ts";
+import { appendPlannerEvent, plannersDir, type PlannerDone, type PlannerRun } from "./planner.ts";
 
 useInProcessAgents();
 const runners = useInProcessRunners();
@@ -93,11 +97,15 @@ test("a run that failed after changing a link still has the changed plan told an
   expect(await waitingTexts(repo)).toEqual(["wait for me"]);
 });
 
-test("a run whose process died reads interrupted and the next one starts", async () => {
+test("a run whose process died reads interrupted and the next one ends its thread and starts", async () => {
   const { repo, runToEnd } = await plannableRepo();
   await appendPlannerEvent(repo, { kind: "run", id: "dead-run", plans: [], request: null, origin: null });
+  const leftThread = randomUUID() as SessionId;
+  await recordSessionThread({ dir: join(plannersDir(), encodeURIComponent(repo), "dead-run"), id: "dead-run" }, leftThread);
+  await writeThreadRecord(leftThread, { role: "planner", systemPrompt: "", values: {}, startedAt: 0, workspace: repo, factoryRoot: repo });
   expect((await callAction("planner.get", { repo })).run).toMatchObject({ id: "dead-run", state: "interrupted", endedAt: null });
 
   process.env.FAKE_PLANNER = JSON.stringify({ done: DONE });
   expect((await runToEnd()).state).toBe("done");
+  expect(await readThreadRecord(leftThread)).toBeNull();
 });

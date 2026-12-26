@@ -7,7 +7,7 @@
  */
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
-import { RULES, type CentralBranch, type SyncConflict } from "../central/central.ts";
+import { RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
 import { gateStepPassed } from "../task/gates.ts";
 import type { GateStep } from "../answers.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
@@ -303,7 +303,7 @@ export interface WaveFold extends WaveDeclaration {
   kept?: Kept;
 }
 
-/** The wave's central branch as the shared code of `central/` takes it. */
+/** The wave's central branch as the shared code of `central-worktree/` takes it. */
 export const waveCentral = ({ id, repo, branch, target, base }: WaveDeclaration): CentralBranch => ({ kind: "wave", id, repo, branch, target, worktree: null, rules: RULES.wave, sources: [], startedOn: base });
 
 /** A minors task of the wave: its key, the ids of the plan's points it was given, whether it is the wave's closing one. */

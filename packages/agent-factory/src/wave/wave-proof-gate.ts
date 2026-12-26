@@ -2,12 +2,12 @@
  * The proof gate of a wave: its tasks start only once the gate proof of its base passed (`proofGate`). A wave that leaves
  * the queue proves the base it starts on (`proveBase`), and `waves.retry` proves a failed or interrupted base again on the
  * target's tip (`reproveWave`).
- * - The proofs themselves are `central/proof.ts`, which may not read wave records: `isWaveMerge` is handed to it
+ * - The proofs themselves are `central-worktree/proof.ts`, which may not read wave records: `isWaveMerge` is handed to it
  * - A plan's landing is read in plan/, which lies above wave: `isPlanLanding` comes from the caller
  * - The branch move is the queue's `cutCentralBranch` (`wave-queue.ts`)
  * - A plan wave's target is its plan's central branch: its proof links the plan store's dependencies
  */
-import { proofNeedsAttention, proofRests, proofView, proveCentral, type LandedCommits } from "../central/central.ts";
+import { proofNeedsAttention, proofRests, proofView, proveCentral, type LandedCommits } from "../central-worktree/central.ts";
 import type { RunnerEnv } from "../task/launch.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import type { WaveEvent, WaveFold } from "./wave-record.ts";

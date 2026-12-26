@@ -1,11 +1,11 @@
 /**
- * The gates namespace: `gates.prove`, a branch's merge_gates proven in the background (`central/proof.ts`), and the
+ * The gates namespace: `gates.prove`, a branch's merge_gates proven in the background (`central-worktree/proof.ts`), and the
  * notices of a proof that ended or was interrupted.
  */
 import { opt, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
 import { lineNotice, notice, proofCard } from "../views/cards.ts";
-import { proveBranch, type ProofView } from "../central/central.ts";
+import { proveBranch, type ProofView } from "../central-worktree/central.ts";
 import { checkedOutBranch } from "../base/git.ts";
 import type { Notice } from "../notify/notify.ts";
 import { runCommand } from "../base/run.ts";

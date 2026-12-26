@@ -1,6 +1,6 @@
 /**
  * A plan's landing (`plans.finish`, `actions-plans.ts`): its central branch, synced with its target and proven green,
- * lands on the target through `landCentral` and `followLanding` of `central/`; a fresh landing writes the plan's report,
+ * lands on the target through `landCentral` and `followLanding` of `central-worktree/`; a fresh landing writes the plan's report,
  * appends its owner notes (`owner-notes.ts`), notes its card and runs the approval again (`plan-approval.ts`).
  * - However a call ends, a landed store starts the plans due since (`plan-due.ts`), outside the landing's lock
  * - A landing the links of the plan's goals hold back (`requireUpstreamsHeld`, contract wave-links) is refused and
@@ -29,7 +29,7 @@
  *   dependencies (`storeDependencies`, linked by `linkDependencies`; contract dependency-checkouts)
  * - A landed plan is recognised by its branch's tip being the last landing's commit or its second parent (`holdsOnlyLanded`):
  *   the branch stays on its own last commit
- * - Consumes: `landCentral` (the merge commit) and `followLanding` of `central/`, `moveBranch` of the package
+ * - Consumes: `landCentral` (the merge commit) and `followLanding` of `central-worktree/`, `moveBranch` of the package
  *   `merge-queue` for a fix wave's markers commit
  * - Provides: `finishPlan`, one repository's landing of a plan
  */
@@ -49,9 +49,10 @@ import { errorText, FactoryError, fileStamp, outputTail } from "../base/util.ts"
 import type { PlanState } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
 import { type FailedGateRun, type MergeResult } from "../task/merge.ts";
-import { failingProof, followLanding, landCentral, proofView, proveCentral, redProof, syncCentral, syncMoveError, targetMoved, tipOf, type CentralSync, type SyncConflict } from "../central/central.ts";
+import { failingProof, followLanding, landCentral, proofView, proveCentral, redProof, syncCentral, syncMoveError, targetMoved, tipOf, type CentralSync, type SyncConflict } from "../central-worktree/central.ts";
 import { configConflictText, ProtectedConflictError } from "../wave/wave-fixes.ts";
-import { planUpstreams, upstreamsHolding, upstreamText } from "../wave/wave-links.ts";
+import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
+import { planUpstreams } from "../wave/wave-links.ts";
 import { waveFinal, waveLanding, type WaveFile } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-store.ts";
 import { declareWave } from "../wave/wave-declare.ts";

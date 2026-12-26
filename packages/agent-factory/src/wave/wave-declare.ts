@@ -4,7 +4,7 @@
  * - A plan's wave that gets a gate proof starts on its central branch synced with the plan's target
  * - A wave with upstreams waits in the queue (`wave-queue.ts`): one with `after`, or one whose goals link to other goals
  *   (`wave-links.ts`; its record says `isQueued` and stores no upstreams). Any other starts at once on a base proof
- *   (`central/proof.ts`), or on none when a wave's merge or a plan's landing produced its base
+ *   (`central-worktree/proof.ts`), or on none when a wave's merge or a plan's landing produced its base
  * - One declared for a conflict of its plan's branch with the plan's target (`WaveInput.conflict`) starts at once on that
  *   branch as it is, without sync or proof: neither can hold back what resolves the conflict
  * - A wave with `specifications` is recorded under the plan-records lock, after a look that its goals still belong to its
@@ -16,7 +16,7 @@
  *   declared without them gets its plan store's (`storeDependencies`)
  */
 import { realpath, rm } from "node:fs/promises";
-import { cleanUpCentral, forkCentral, proveCentral, type LandedCommits } from "../central/central.ts";
+import { cleanUpCentral, forkCentral, proveCentral, type LandedCommits } from "../central-worktree/central.ts";
 import { waveContracts } from "./contracts.ts";
 import { cancelTask, findTask } from "./wave-task-steps.ts";
 import { checkedOutBranch, git } from "../base/git.ts";

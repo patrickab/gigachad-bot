@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { json, line, Log, record as logRecord } from "memory-store";
 import { lockFile, unlockFile } from "../base/lock.ts";
-import { proofKind, proofsDir } from "../central/central.ts";
+import { proofKind, proofsDir } from "../central-worktree/central.ts";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
 import { caseTests, git } from "../base/base-test-kit.ts";

@@ -20,8 +20,9 @@ import { ls } from "../base/store.ts";
 import { FactoryError } from "../base/util.ts";
 import { isConventionalTitle } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
-import { goalLinksOf, type GoalLink } from "../wave-graph/goal-links.ts";
-import { planUpstreams, upstreamsHolding, upstreamText, type WaveUpstream } from "../wave/wave-links.ts";
+import { buildsOnCycle, linksByGoal, type GoalLink } from "../wave-graph/goal-links.ts";
+import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
+import { planUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import type { WaveFold } from "../wave/wave-record.ts";
 import { storeDependencies } from "../wave/wave-store.ts";
 import { lookBrainstorm, requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
@@ -65,31 +66,6 @@ export async function approvedSpecifications(brainstorm: Brainstorm, planName: s
   const goalTitles = new Map(logs.specification.items.map((item) => [item.id, String(item.title)]));
   return { brainstormRepo: brainstorm.repo, plan, specifications, goalTitles, goalLinks, openQuestions, missingLinks };
 }
-
-/** The first cycle among the specifications' builds-on links, as ids; null when there is none. */
-function buildsOnCycle(specifications: ApprovedSpecification[]): string[] | null {
-  const byId = new Map(specifications.map((specification) => [specification.id, specification]));
-  const done = new Set<string>();
-  const visit = (id: string, path: string[]): string[] | null => {
-    if (path.includes(id)) return [...path.slice(path.indexOf(id)), id];
-    if (done.has(id)) return null;
-    for (const next of byId.get(id)?.buildsOn ?? []) {
-      const cycle = visit(next, [...path, id]);
-      if (cycle !== null) return cycle;
-    }
-    done.add(id);
-    return null;
-  };
-  for (const id of byId.keys()) {
-    const cycle = visit(id, []);
-    if (cycle !== null) return cycle;
-  }
-  return null;
-}
-
-/** The links of every one of `specifications`, by its id. */
-export const linksByGoal = (specifications: readonly Item[]): Map<string, GoalLink[]> =>
-  new Map(specifications.map((item) => [item.id, goalLinksOf(item, specifications)]));
 
 /**
  * What a goal waits for: the upstreams its links name (`linked`), and what its wave takes from other repositories when it

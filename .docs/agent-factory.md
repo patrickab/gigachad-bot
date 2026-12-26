@@ -12,7 +12,7 @@ Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map:
   into the target branch as a whole, as one merge commit that keeps their commits.
 - **A central branch** collects work and lands on its target as a whole: a plan, a wave and a session's workspace each have
   one. Its checkout is a **central worktree** (a wave has none), a coder's own copy a **task worktree**. Terms and how
-  the three differ: the header of `packages/agent-factory/src/central/central.ts`.
+  the three differ: the header of `packages/agent-factory/src/central-worktree/central.ts`.
 - **Nothing merges unchecked**: quick checks after every coder turn, a task's own tests at its merge, and before a wave lands one review of its whole change, then the whole suite on what was approved.
 - **gigachad is a thin client.** The factory is a package of its own and runs with or without gigachad. gigachad adds
   the board, the settings dialog, previews and a revert on removal.
@@ -452,8 +452,8 @@ Where each step of a landing lives (modules under `packages/agent-factory/src`):
 | Handing the landing to the queue (`mergeTask`, the only caller of the package's `merge`) | `task/merge.ts` |
 | Order per target, retries, batches, when checks run, the move under the merge lock | `packages/merge-queue` |
 | `hooks.after_merge` in the main checkout, and which changed files need them | `task/after-merge.ts` |
-| Landing a plan, wave or workspace (`landCentral`) | `central/land.ts` |
-| Publishing: push, telling the target's dependents, `hooks.after_land` (`publishLanding`; a lone task's from `task/ops.ts`) | `central/land.ts`, the push and hook job in `task/land-hook.ts` |
+| Landing a plan, wave or workspace (`landCentral`) | `central-worktree/land.ts` |
+| Publishing: push, telling the target's dependents, `hooks.after_land` (`publishLanding`; a lone task's from `task/ops.ts`) | `central-worktree/land.ts`, the push and hook job in `task/land-hook.ts` |
 
 What a task's merge does with the queue:
 
@@ -698,7 +698,7 @@ thread-workspaces).
   - Forks and side questions share their origin's workspace; only the thread it was opened for releases it
   - The binding of thread to workspace lives in the backend's database, never in the factory
 - **Keeping up with the target**: the factory keeps every workspace up to the branch it lands on, whichever branch that is
-  (`syncDependents` in `packages/agent-factory/src/central/sync.ts`). A merge, never a rebase: commits the agent knows keep their ids
+  (`syncDependents` in `packages/agent-factory/src/central-worktree/sync.ts`). A merge, never a rebase: commits the agent knows keep their ids
   - A repository branch's commit is merged only once its gates passed; a plan's central branch hands on its tip as it is in a
     run started at the plan's target. Only a conflict with a commit that may be merged is told to an agent
   - Started by a wave's, plan's or task's landing and by a passed proof (`targetMoved`), which a session's landing gets

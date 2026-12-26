@@ -9,7 +9,7 @@ import { json, line, Log, record as logRecord } from "memory-store";
 import type { WaveStage } from "../answers.ts";
 import { lockFile, unlockFile, withLock } from "../base/lock.ts";
 import { loadDefaults } from "../base/settings.ts";
-import { proofKind, proofsDir } from "../central/central.ts";
+import { proofKind, proofsDir } from "../central-worktree/central.ts";
 import { callAction } from "../core.ts";
 import { git } from "../base/base-test-kit.ts";
 import { runnerHolding } from "../task/core-test-kit.ts";

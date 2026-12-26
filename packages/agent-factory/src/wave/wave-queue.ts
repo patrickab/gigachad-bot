@@ -3,7 +3,8 @@
  * a queued wave, one stalled in the queue, why a wave waits, the note on an upstream that was cancelled or deleted, the
  * sources of its central branch (contracts central-sources and wave-sync-seams), the pokes of the waves linked to one that
  * moved on, and the names a wave without goals gives in `after`.
- * - The caller looks the upstreams up once per look and hands them on; nothing here stores one or a reason to wait
+ * - The caller looks the upstreams up once per look and hands them on; nothing here stores one or a reason to wait. What
+ *   an upstream holds back and the sentences about it are rules of `wave-graph/`
  * - A queued wave starts on the target's tip, proven unless known green, once no upstream holds its start. The upstreams'
  *   work comes in as sources (`waveSources`), which the wave's runner merges before the first task starts (`syncSources`,
  *   `wave-sync.ts`)
@@ -20,11 +21,13 @@
 import { git, isAncestor, mergeTrees } from "../base/git.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { runCommand } from "../base/run.ts";
-import type { CentralBranch, CentralSource, LandedCommits } from "../central/central.ts";
+import type { CentralBranch, CentralSource, LandedCommits } from "../central-worktree/central.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { requireBrainstorm, withPlanRecordsLock } from "../plan/brainstorm.ts";
 import { readPlanState } from "../plan/plan-state.ts";
-import { servesGoals, upstreamsHolding, upstreamText, wavesLinkedTo, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
+import { isLost, servesGoals, upstreamsHolding } from "../wave-graph/upstreams.ts";
+import { lostUpstreamText, waveWaitText } from "../wave-graph/waiting.ts";
+import { wavesLinkedTo, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { proveBase } from "./wave-proof-gate.ts";
 import { waveCentral, type NewWaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, listReadableWaves, listWaves, liveWaveRunners, pokeWave, readWave } from "./wave-store.ts";
@@ -50,10 +53,8 @@ export async function waveWaitDetail(fold: WaveFold, upstreams: readonly WaveUps
   if (goneGoals.length > 0) return `it cannot start: goal ${goneGoals.join(", ")} is no longer in its plan; waves.cancel ends it`;
   const isWaitingToReview = stage === "building" && isWorkDone;
   if (stage !== "queued" && !isWaitingToReview) return null;
-  const holding = upstreamsHolding(stage === "queued" ? "start" : "merge", upstreams);
-  if (holding.length === 0) return null;
-  const names = holding.map(upstreamText).join("; ");
-  return stage === "queued" ? `it starts once it can build on ${names}` : `its tasks are done; it reviews once merged: ${names}`;
+  const step = stage === "queued" ? "start" : "merge";
+  return waveWaitText(step, upstreamsHolding(step, upstreams));
 }
 
 /**
@@ -61,19 +62,11 @@ export async function waveWaitDetail(fold: WaveFold, upstreams: readonly WaveUps
  * the factory does lets it go on.
  */
 export async function noteLostUpstreams({ fold, events }: WaveFile, upstreams: readonly WaveUpstream[]): Promise<void> {
-  const lost = upstreams.filter(({ state }) => state === "cancelled" || state === "deleted");
+  const lost = upstreams.filter(isLost);
   const notedTexts = new Set(events.flatMap((event) => (event.kind === "note" ? [event.text] : [])));
   const newTexts = lost.map((upstream) => lostUpstreamText(fold, upstream)).filter((text) => !notedTexts.has(text));
   if (newTexts.length === 0) return;
   await appendWaveEvents(fold.id, newTexts.map((text) => ({ kind: "note", text, taskId: null, by: "upstream" })));
-}
-
-/** It names the upstream wave by its id too: a second wave of the goal that is cancelled is told again. */
-function lostUpstreamText(fold: WaveFold, upstream: WaveUpstream): string {
-  const id = upstream.wave === null ? "" : ` (${short(upstream.wave.id)})`;
-  const replacement = upstream.state === "cancelled" ? "A new wave for that goal lets it go on, or " : "";
-  const wayOut = servesGoals(fold) ? `${replacement}graph.apply removes the link` : "waves.update changes its after while none of its tasks started, waves.cancel ends it";
-  return `Wave ${fold.tag} keeps its work and waits for ${upstreamText(upstream)}${id}. ${wayOut}.`;
 }
 
 /**

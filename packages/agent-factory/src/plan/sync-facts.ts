@@ -1,6 +1,6 @@
 /**
- * What plans hand in for the syncs of central branches (`central/sync.ts`; contract target-sync) and a landing's proof.
- * - `landedCommits`: what `central/proof.ts` cannot know itself, whether a wave's merge or a plan's
+ * What plans hand in for the syncs of central branches (`central-worktree/sync.ts`; contract target-sync) and a landing's proof.
+ * - `landedCommits`: what `central-worktree/proof.ts` cannot know itself, whether a wave's merge or a plan's
  *   landing produced a commit. Its gates ran on that tree then, so it is green without a proof
  * - `syncRecords`: that, the specifications merged waves served and which tasks resolve a wave's conflict, for whoever
  *   tells an agent of a sync
@@ -9,7 +9,7 @@
  */
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import type { CentralBranch, LandedCommits, SyncHooks, SyncRecords } from "../central/central.ts";
+import type { CentralBranch, LandedCommits, SyncHooks, SyncRecords } from "../central-worktree/central.ts";
 import { isWaveMerge } from "../wave/wave-proof-gate.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
 import { listWaves, readWave } from "../wave/wave-store.ts";

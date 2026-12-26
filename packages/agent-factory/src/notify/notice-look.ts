@@ -28,7 +28,7 @@ import { basename, join } from "node:path";
 import { callerKey } from "../agents/agent-runs.ts";
 import { notice as buildNotice } from "../views/cards.ts";
 import { card } from "../base/card.ts";
-import { proofsDir, proofsOf } from "../central/central.ts";
+import { proofsDir, proofsOf } from "../central-worktree/central.ts";
 import { landHooksDir, landHooksOf } from "../task/land-hook.ts";
 import { claimSendings, readDelivered, type Claimed, type Sending } from "./notified.ts";
 import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, openWork, peerNotices, pendingNotices, reportsStuckTests, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";

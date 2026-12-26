@@ -1,11 +1,11 @@
 /**
- * `bun target-moved-runner.ts <repo> <target> [origin]`: the detached runner `targetMoved` of `central/sync.ts` starts,
+ * `bun target-moved-runner.ts <repo> <target> [origin]`: the detached runner `targetMoved` of `central-worktree/sync.ts` starts,
  * with the one list of all kinds' hooks. It ends at once when another one already waits to run for the same target.
  * Session `origin` is told of the end of a proof the run starts.
  */
 import { closeEngine } from "../base/engine.ts";
 import { errorText } from "../base/util.ts";
-import { syncDependents, type SyncHooks } from "../central/central.ts";
+import { syncDependents, type SyncHooks } from "../central-worktree/central.ts";
 import { landedCommits, syncedPlans, syncRecords } from "../plan/sync-facts.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";

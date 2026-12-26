@@ -50,7 +50,7 @@ export type MergeRecord = GateRecord & { taskId: string | null };
  * commit (a task, a workspace); `merge-commit` merges the branch's commits as they are, from a clean worktree.
  */
 export type WhatLands =
-  /** Only a task's merge is refused for stale notes (`central/land.ts` says why). */
+  /** Only a task's merge is refused for stale notes (`central-worktree/land.ts` says why). */
   | { kind: "committed-worktree"; message: CommitMessage; refusesStaleNotes: boolean }
   /**
    * A wave, a plan: one merge commit of the target's former tip and the branch's last commit. A moved target is merged

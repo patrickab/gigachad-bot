@@ -5,10 +5,12 @@
  * - Nothing waits for it: no approval, wave or landing reads this module
  * - One detached job per repository (`plannerJob`, id: the primary checkout); its lock is what makes it one run at a
  *   time. `startPlanner` writes the run's record while it holds the lock, then `planner-runner.ts` does the work
+ * - A dead runner leaves its agent's thread at work in the engine: the next start revokes and interrupts it first, so
+ *   that two planners never change the graph at once
  * - A run's id is its record's, the agent value `plannerRun` and the one its graph changes carry
  *   (`notify/planner-report.ts` finds them by it): all three stay the same
  * - Records: `<factory home>/planner/<repository URI-encoded>/`: `log.jsonl` (runs and their ends), one directory per
- *   run (its fresh session and `brief.md`), `lock` and `runner.log`. A run without an end whose runner died reads
+ *   run (its fresh session, with the run's id, and `brief.md`), `lock` and `runner.log`. A run without an end whose runner died reads
  *   `interrupted`
  * - Every append to a log rewrites the empty marker `planner/<repository URI-encoded>.changed`: the notifier watches
  *   `plannersDir()` alone, so one watch hears every repository
@@ -17,14 +19,19 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import { arr, obj, str, type Static } from "harness-bridge/schema";
 import { Log, record } from "memory-store";
+import { sessionThread } from "../agents/agent-runs.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { goalMap } from "../agents/context-map.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "../agents/role-child.ts";
+import { endLeftRun } from "../agents/thread-launch.ts";
+import { revokeThread } from "../agents/tool-server.ts";
 import type { AgentLaunch, PlanSpecification } from "../answers.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { loadSettings } from "../base/config.ts";
+import { agentEngine } from "../base/engine.ts";
 import { checkedOutBranch, git } from "../base/git.ts";
 import { factoryHome } from "../base/home.ts";
 import { readJob, startJob, type Job, type JobKind } from "../base/job.ts";
@@ -169,6 +176,26 @@ async function askedPlans(brainstorm: Brainstorm, named: readonly string[] | und
   return [...new Map(named.map(openPlanNamed).map((plan) => [plan.id, plan])).values()];
 }
 
+/** Interrupts a left thread; one the engine no longer has is at rest. */
+async function interruptLeftThread(engine: Engine, thread: SessionId): Promise<void> {
+  try {
+    await endLeftRun(engine, thread);
+  } catch (error) {
+    if (!(error instanceof EngineError && error.code === "not_found")) throw error;
+  }
+}
+
+/** Ends the agent a dead runner left on the latest run. Only under the job's lock: a run without an end is then dead. */
+async function endInterruptedRun(repo: string): Promise<void> {
+  const { run, end } = latestRun(await readPlannerEvents(repo));
+  if (run === undefined || end !== undefined) return;
+  const thread = await sessionThread({ dir: join(plannerDir(repo), run.id), id: run.id });
+  if (thread === null) return;
+  // Revoked first: from here on it can change nothing.
+  await revokeThread(thread);
+  await interruptLeftThread(await agentEngine(console.error), thread);
+}
+
 /** `plans`: names or record ids; undefined: all open plans. */
 export type PlannerRequest = { repo: string; plans: readonly string[] | undefined; request: string | null; origin: string | null };
 
@@ -178,7 +205,10 @@ export async function startPlanner({ repo, plans: named, request, origin }: Plan
   if (plans.length < FEWEST_PLANS) throw new FactoryError("invalid", `the planner needs at least ${FEWEST_PLANS} open plans, got ${plans.length}: there is nothing between fewer`);
 
   const id = randomUUID();
-  const declare = () => appendPlannerEvent(repo, { kind: "run", id, plans, request, origin });
+  const declare = async () => {
+    await endInterruptedRun(repo);
+    await appendPlannerEvent(repo, { kind: "run", id, plans, request, origin });
+  };
   const discard = () => recordPlannerEnd(repo, id, { state: "failed", error: "the planner's process did not start" });
   try {
     await startJob(plannerJob, repo, { env, cwd: import.meta.dirname, declare, discard });
@@ -257,7 +287,7 @@ export async function runPlannerAgent(run: PlannerRun, briefing: PlannerBriefing
     return await runRoleChild("planner", {
       slot,
       dir,
-      sessionId: randomUUID(),
+      sessionId: id,
       agentRole: "planner",
       handle: `planner:${id}`,
       caller: { kind: "planner", id: repo },

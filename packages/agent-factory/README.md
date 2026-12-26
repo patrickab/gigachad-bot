@@ -151,7 +151,7 @@ An optional agent (`src/plan/planner.ts`) that reads the graph, the goals of the
 
 Every branch merges the one it lands on: repository target → plan's central branch → wave's central branch → task worktree; a lone task and a workspace merge their own target. A wave's task never merges the repository target directly, so its diff stays its own.
 
-Plans, waves and workspaces follow their target by one rule, in one run, started by one trigger (`src/central/sync.ts`):
+Plans, waves and workspaces follow their target by one rule, in one run, started by one trigger (`src/central-worktree/sync.ts`):
 
 - **One rule for which commit is merged**: a look that starts at a branch, or meets a target that is no open central branch, merges that branch's tip into what lands on it only when its `targetGate` is green; the tips of the other central branches and of a branch's sources (further branches it builds on) merge as they are. A workspace's own look (between two steps, `workspaces.sync`) starts at its target
 - **One run**: `syncDependents` brings a branch's tip to every plan, wave and workspace that has it as target or source, then theirs to what builds on those, each once and after all it builds on: a workspace on a plan's central branch follows the plan's target too. A failed sync is logged and holds back no other branch, a conflicting target or source none of the branch's others. Announcements during a run end in one further run
@@ -167,7 +167,7 @@ Plans, waves and workspaces follow their target by one rule, in one run, started
 
 ## What plans, waves and workspaces differ in
 
-Shared code reads each difference from a field of `CentralRules` (`src/central/central.ts`); what they share is tested per kind in `src/central/kinds.test.ts`.
+Shared code reads each difference from a field of `CentralRules` (`src/central-worktree/central.ts`); what they share is tested per kind in `src/central-worktree/kinds.test.ts`.
 
 | Field | Plan | Wave | Workspace | Reason |
 |---|---|---|---|---|

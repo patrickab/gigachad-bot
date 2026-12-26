@@ -2,7 +2,7 @@
 import { expect } from "bun:test";
 import { join } from "node:path";
 import type { WaveReason, WaveStage, WaveView } from "../answers.ts";
-import { proofRests, proofsOfCommit, proofView, proveBranch, type ProofState } from "../central/central.ts";
+import { proofRests, proofsOfCommit, proofView, proveBranch, type ProofState } from "../central-worktree/central.ts";
 import { callAction } from "../core.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { expectError, git, until } from "../base/base-test-kit.ts";

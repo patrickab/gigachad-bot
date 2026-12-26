@@ -18,7 +18,7 @@ import { listTasks, writeTask } from "../task/tasks.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
 import { announceSession } from "../workspace/workspace-turns.ts";
 import { findWorkspace } from "../workspace/workspaces.ts";
-import { proofsOfCommit } from "../central/central.ts";
+import { proofsOfCommit } from "../central-worktree/central.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { registerRepo } from "../base/home.ts";
 import { create, memoryStoreRoot } from "../base/store.ts";
@@ -31,7 +31,7 @@ import { useFakePiModels, useInProcessAgents } from "./in-process-agents-test-ki
 import { readDiffText } from "../task/reviewer.ts";
 import * as merges from "../task/merge.ts";
 import * as reviews from "./review-each.ts";
-import { proofView, proveCentral } from "../central/central.ts";
+import { proofView, proveCentral } from "../central-worktree/central.ts";
 
 const agents = useInProcessAgents();
 const runners = useInProcessRunners();

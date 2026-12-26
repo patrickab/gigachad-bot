@@ -13,7 +13,7 @@ import { waveUpstreams } from "./wave-links.ts";
 import { addGoal, beforePlanRecordsLock, editGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
 import { declareWave } from "./wave-declare.ts";
 import { syncSources } from "./wave-sync.ts";
-import { proofView } from "../central/central.ts";
+import { proofView } from "../central-worktree/central.ts";
 import { openBrainstorm, withPlanRecordsLock } from "../plan/brainstorm.ts";
 import { createPlanStore, WAVE_PLAN_STEPS } from "../plan/plan-store.ts";
 import type { WaveReason, WaveView } from "../answers.ts";

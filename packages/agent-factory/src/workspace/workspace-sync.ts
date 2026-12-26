@@ -21,7 +21,7 @@ import { git, isAncestor } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText } from "../base/util.ts";
-import { affectedFiles, changedFiles, commitConflicts, markedFiles, syncCentral, syncMessage, targetMoved, tipOf, touchedFiles, type CentralSync, type SyncHooks } from "../central/central.ts";
+import { affectedFiles, changedFiles, commitConflicts, markedFiles, syncCentral, syncMessage, targetMoved, tipOf, touchedFiles, type CentralSync, type SyncHooks } from "../central-worktree/central.ts";
 import { landedCommits, syncRecords } from "../plan/sync-facts.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { localBranchExists } from "../task/launch.ts";

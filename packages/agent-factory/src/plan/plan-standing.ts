@@ -21,15 +21,17 @@
  * - An architect is at work while its runner lives, and from being asked for until its first turn begins; a failed turn
  *   or one whose runner died is not
  * Reads the plan stores (`plan-state.ts`), their architect turns (`architect.ts`), what refuses a start
- * (`plan-startable.ts`) and the upstreams of goals and waves (`wave-links.ts`); writes nothing.
+ * (`plan-startable.ts`) and the upstreams of goals and waves (`wave-links.ts`), judged by `wave-graph/waiting.ts`; writes nothing.
  */
 import { existsSync } from "node:fs";
 import type { Item } from "memory-store";
 import type { BrainstormLook, PlanState, WorkLink, WorkState } from "../answers.ts";
 import { readJob } from "../base/job.ts";
 import { FactoryError } from "../base/util.ts";
-import { goalLinksOf } from "../wave-graph/goal-links.ts";
-import { upstreamsHolding, upstreamText, waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
+import { goalLinksOf, linksByGoal } from "../wave-graph/goal-links.ts";
+import { distinctUpstreams, upstreamsHolding } from "../wave-graph/upstreams.ts";
+import { judgeHeldPlan, rootUpstreams } from "../wave-graph/waiting.ts";
+import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import { waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
 import { isOpenTask } from "../wave/wave-tasks.ts";
@@ -37,7 +39,7 @@ import { waveTaskViews } from "../wave/wave-views.ts";
 import { architectJob, architectPending, cutOffTurns, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import type { Brainstorm } from "./brainstorm.ts";
 import type { PlanStatus } from "./brainstorm-graph.ts";
-import { approvedSpecifications, goalUpstreams, holdingDeclaration, linksByGoal, requireStartable, storeOf, storeTarget, type GoalUpstreams } from "./plan-startable.ts";
+import { approvedSpecifications, goalUpstreams, holdingDeclaration, requireStartable, storeOf, storeTarget, type GoalUpstreams } from "./plan-startable.ts";
 import { readPlanState } from "./plan-state.ts";
 import { isConflictWaveOpen, isLandedWith, isPlanWorkCancelled, lastEndedWave, specificationRepo } from "./plan-store.ts";
 
@@ -236,21 +238,7 @@ async function linksAloneHolding({ planName, stores }: PlanParts, goals: readonl
   if (heldSteps.some((holding) => holding.length === 0)) return [];
   const architectsAtWork = await Promise.all(stores.map((store) => isArchitectAtWork(store, isArchitectAskedFor)));
   if (architectsAtWork.includes(true)) return [];
-  const holding = distinctUpstreams(heldSteps.flat());
-  // A wave or goal of the plan itself is held back too, by what is named beside it.
-  const isHeldItself = (upstream: WaveUpstream) => upstream.planName === planName && !standsStill(upstream);
-  const roots = holding.filter((upstream) => !isHeldItself(upstream));
-  return roots.length > 0 ? roots : holding;
-}
-
-/** One entry per upstream, however many goals link to it. */
-function distinctUpstreams(upstreams: readonly WaveUpstream[]): WaveUpstream[] {
-  return [...new Map(upstreams.map((upstream) => [upstream.link.id, upstream])).values()];
-}
-
-/** Whether the upstream goes on only once someone acts. */
-function standsStill({ state, wave }: WaveUpstream): boolean {
-  return state === "cancelled" || state === "deleted" || wave?.stage === "blocked";
+  return rootUpstreams(planName, heldSteps.flat());
 }
 
 /** Whether a goal of the started plan may get the wave it lacks now: its store needs no architect turn and nothing in another repository holds it back. */
@@ -323,10 +311,7 @@ export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook
     const obstacle = await landingObstacle(brainstorm, parts, plan.architect === "yes", wavesOfStore);
     if (obstacle !== null) return { state: "stuck", why: obstacle };
     const holding = await linksAloneHolding(parts, goals, plan.architect === "yes", wavesOfStore);
-    if (holding.length === 0) return { state: "running", why: null };
-    const standing = holding.filter(standsStill);
-    const named = standing.length > 0 ? standing : holding;
-    return { state: standing.length > 0 ? "stuck" : "waiting", why: `it waits for ${named.map(upstreamText).join("; ")}` };
+    return holding.length === 0 ? { state: "running", why: null } : judgeHeldPlan(holding);
   };
 
   const judgeUnstarted = async (plan: Item): Promise<Judgement> => {

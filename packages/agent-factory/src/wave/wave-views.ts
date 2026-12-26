@@ -12,7 +12,8 @@ import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
 import { awaitsOrchestratorAnswer, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
-import { isWaveId, listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
+import { isWaveId, upstreamsHolding } from "../wave-graph/upstreams.ts";
+import { listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
 import { readyForReview, stackOf, startsTasks, stuckKeys, unreachableKeys, waveTaskState, type TaskStates } from "./wave-tasks.ts";
 import { openConflict } from "./wave-fixes.ts";
 import { lockHeld } from "../base/lock.ts";
@@ -21,7 +22,7 @@ import { agentSessionIds, agentSessions, readAgentRecords, type AgentRecord } fr
 import { runsUsage, taskCount, unknownRuns, waveTime } from "../agents/metrics.ts";
 import { isWaitingForCores } from "../pool/core-budget.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { namedUpstreams, removalBlockers, upstreamsHolding, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
+import { namedUpstreams, removalBlockers, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { queueStalled, waveWaitDetail } from "./wave-queue.ts";
 import { readWaveOrchestrator, turnsTime, type WaveOrchestrator } from "./orchestrator-session.ts";
 

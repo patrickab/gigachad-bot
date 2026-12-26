@@ -34,7 +34,7 @@ import { AGENT_VALUE } from "../base/agent-values.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { readFile } from "node:fs/promises";
 import { contractsByStability, readContract, stampOf, type ContractFacts } from "./contracts.ts";
-import { proofView } from "../central/central.ts";
+import { proofView } from "../central-worktree/central.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { changeId, git, taskBase, treeDiff, type TaskDiff } from "../base/git.ts";
 import { liveRunners, messageTask, type RunnerEnv } from "../task/launch.ts";

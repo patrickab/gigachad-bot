@@ -24,7 +24,7 @@ import { awaitsWaveRuling, waveRests, waveFinal, type WaveFile, type WaveFold } 
 import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePokePath, appendWaveEvents, readWave } from "./wave-store.ts";
 import { lockHolderPid, unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
-import { targetMoved } from "../central/central.ts";
+import { targetMoved } from "../central-worktree/central.ts";
 import { MARKER_POLL_MS, type Next, runner, stopped, stopping, stopRunner, log, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
 import { build, findingLine, recordChangelog, rule } from "./wave-build.ts";
 import { followWaveLanding, suiteRulingDetail, review, merge } from "./wave-review.ts";

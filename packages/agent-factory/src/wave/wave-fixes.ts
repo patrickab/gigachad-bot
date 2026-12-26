@@ -18,7 +18,7 @@ import { loadTaskFiles, pathsMatching } from "../base/config.ts";
 import { commitSubjects, CONFIG_PATH, git, holdsFile, isAncestor, mergeWithMarkers, stackInHistory, targetMergeBase } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { Tier } from "../answers.ts";
-import type { CentralBranch, SyncConflict } from "../central/central.ts";
+import type { CentralBranch, SyncConflict } from "../central-worktree/central.ts";
 import type { LaunchInput } from "../task/launch.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
 import { FactoryError } from "../base/util.ts";

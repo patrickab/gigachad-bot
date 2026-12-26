@@ -13,7 +13,7 @@ import { scrub, scrubAround } from "./agent-view.ts";
 import type { ContractChange } from "../wave/contracts.ts";
 import type { Notice } from "../notify/notify.ts";
 import type { Promotion, ReleaseStatus, TaskView } from "../answers.ts";
-import type { ProofView } from "../central/central.ts";
+import type { ProofView } from "../central-worktree/central.ts";
 import {
   type Finding,
   type MinorFinding,

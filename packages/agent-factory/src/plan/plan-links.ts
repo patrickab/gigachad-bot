@@ -1,6 +1,7 @@
 /**
  * Turns the links between plans, which a plan record's `after` held before links named goals, into links of the plans'
- * goals (contract wave-upstreams, Links of plans). Nothing else reads or writes that field.
+ * goals (contract wave-upstreams, Links of plans). Nothing else writes that field; which goals a line links is decided by
+ * `wave-graph/links-of-plans.ts`.
  * - Turned before any start (`turnPlanLinks`, `plan-approval.ts`), so that plans queued by plan links keep their order.
  *   Repeating it changes nothing: a goal that has a link already gets it no second time
  * - A line that cannot be turned stays in the record, also past the plan's start, until the plan has a first wave to tell
@@ -10,62 +11,11 @@
  */
 import type { Item } from "memory-store";
 import { card } from "../base/card.ts";
-import { goalLinkLines, goalLinksOf, linkFaults, linkOf, type GoalLink } from "../wave-graph/goal-links.ts";
+import { linkOf } from "../wave-graph/goal-links.ts";
+import { goalsOf, linkGoalsByLines, planLinkLines } from "../wave-graph/links-of-plans.ts";
 import { noteToSupervisor } from "../wave/wave-store.ts";
 import { isStartedPlan, type Brainstorm } from "./brainstorm.ts";
 import { hasEverLanded } from "./plan-standing.ts";
-
-/** A line of a plan's `after` that became no link of goals, and why. */
-type LeftLine = { line: string; why: string };
-
-const planLinkLines = (plan: Item): string[] => (plan.after as string[] | undefined) ?? [];
-const goalsOf = (plan: Item, specifications: readonly Item[]): Item[] => specifications.filter((item) => item.plan_name === plan.plan_name);
-
-/** The goals of the plan without a link to another goal of it. */
-function firstGoals(plan: Item, specifications: readonly Item[]): Item[] {
-  const goals = goalsOf(plan, specifications);
-  const goalIds = new Set(goals.map((goal) => goal.id));
-  return goals.filter((goal) => !goalLinksOf(goal, specifications).some((link) => goalIds.has(link.id)));
-}
-
-/** The goals of the plan that no other goal of it links to. */
-function lastGoals(plan: Item, specifications: readonly Item[]): Item[] {
-  const goals = goalsOf(plan, specifications);
-  const linkedIds = new Set(goals.flatMap((goal) => goalLinksOf(goal, specifications)).map((link) => link.id));
-  return goals.filter((goal) => !linkedIds.has(goal.id));
-}
-
-/** `specifications` with every first goal of `plan` linked to every last goal of the plan `line` names, or why that cannot be. */
-function linkGoals(plan: Item, line: string, plans: readonly Item[], specifications: readonly Item[]): { specifications: readonly Item[] } | { why: string } {
-  const { id: upstreamId, reason } = linkOf(line);
-  const upstream = plans.find((candidate) => candidate.id === upstreamId);
-  if (upstream === undefined) return { why: `${upstreamId} was deleted` };
-  const upstreamGoals = lastGoals(upstream, specifications);
-  if (upstreamGoals.length === 0) return { why: `${upstreamId} has no specification` };
-  const linkingIds = new Set(firstGoals(plan, specifications).map((goal) => goal.id));
-  if (linkingIds.size === 0) return { why: `${plan.id} has no specification` };
-
-  const withLinks = (goal: Item): Item => {
-    const links = goalLinksOf(goal, specifications);
-    const newLinks = upstreamGoals.map(({ id }): GoalLink => ({ id, reason })).filter(({ id }) => !links.some((link) => link.id === id));
-    return newLinks.length === 0 ? goal : { ...goal, after: goalLinkLines([...links, ...newLinks]) };
-  };
-  const linked = specifications.map((item) => (linkingIds.has(item.id) ? withLinks(item) : item));
-  const faults = linkFaults(linked, linkingIds);
-  return faults.length > 0 ? { why: faults.join("; ") } : { specifications: linked };
-}
-
-/** Turns `lines` of `plan` one after another; a line that cannot be turned keeps none of the others from it. */
-function linkGoalsByLines(plan: Item, lines: readonly string[], plans: readonly Item[], specifications: readonly Item[]): { specifications: readonly Item[]; left: LeftLine[] } {
-  let linked = specifications;
-  const left: LeftLine[] = [];
-  for (const line of lines) {
-    const result = linkGoals(plan, line, plans, linked);
-    if ("why" in result) left.push({ line, why: result.why });
-    else linked = result.specifications;
-  }
-  return { specifications: linked, left };
-}
 
 /** The lines of `plan` whose plan has not landed; a link to a landed plan is fulfilled. */
 async function openLines(brainstorm: Brainstorm, plan: Item, plans: readonly Item[]): Promise<string[]> {

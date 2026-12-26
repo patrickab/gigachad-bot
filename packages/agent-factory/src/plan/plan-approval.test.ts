@@ -14,7 +14,7 @@ import { basename, join } from "node:path";
 import { memoryStoreRoot } from "../base/store.ts";
 import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { loadDefaults } from "../base/settings.ts";
-import { proofsOfCommit } from "../central/proof.ts";
+import { proofsOfCommit } from "../central-worktree/proof.ts";
 import { callAction } from "../core.ts";
 import { git } from "../base/base-test-kit.ts";
 import { declareWave } from "../wave/wave-declare.ts";

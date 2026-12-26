@@ -11,7 +11,7 @@ import { callAction } from "../actions/namespaces.ts";
 import { registerRepo } from "../base/home.ts";
 import { git, until } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
-import { proofsOfCommit, proofView, targetGate } from "../central/central.ts";
+import { proofsOfCommit, proofView, targetGate } from "../central-worktree/central.ts";
 import { syncMovedTarget } from "./target-moved-runner.ts";
 import { syncAtStep } from "./workspace-sync.ts";
 import { announceSession, beginTurn, endTurn, workspaceOfRoot } from "./workspace-turns.ts";

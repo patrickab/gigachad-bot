@@ -13,7 +13,7 @@ import { needsAttention, rests, tasksIn } from "../task/task-views.ts";
 import type { TaskView } from "../answers.ts";
 import { tagInGroup, tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { FactoryError } from "../base/util.ts";
-import { findProof, proofNeedsAttention, proofRests, proofView, type ProofView } from "../central/central.ts";
+import { findProof, proofNeedsAttention, proofRests, proofView, type ProofView } from "../central-worktree/central.ts";
 import type { WaveFile } from "./wave-record.ts";
 import { listWaves, readWave } from "./wave-store.ts";
 import { findTask } from "./wave-task-steps.ts";

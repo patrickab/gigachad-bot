@@ -18,7 +18,7 @@ import { card } from "../base/card.ts";
 import { isAncestor, isCommitPresent } from "../base/git.ts";
 import { isSandboxCall, runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../task/launch.ts";
-import { goalLinksOf } from "../wave-graph/goal-links.ts";
+import { goalLinksOf, goalsLosingUpstream, hasOtherLinksOrPlan } from "../wave-graph/goal-links.ts";
 import { waveFinal, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves, noteToSupervisor, pokeWave } from "../wave/wave-store.ts";
 import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
@@ -77,16 +77,6 @@ async function actOnChanges(brainstorm: Brainstorm, goalsBefore: readonly Item[]
     await linksChanged(brainstorm.repo, [...new Set(affectedGoals.map((goal) => goal.id))], context);
   }
   return notes;
-}
-
-function hasOtherLinksOrPlan(before: Item | undefined, after: Item): boolean {
-  return before === undefined || before.plan_name !== after.plan_name || !Bun.deepEquals(before.after, after.after);
-}
-
-/** The goals still live that linked to a goal the write deleted: their waves have to tell of it. */
-function goalsLosingUpstream(goalsBefore: readonly Item[], goals: readonly Item[]): Item[] {
-  const liveIds = new Set(goals.map((goal) => goal.id));
-  return goalsBefore.filter((goal) => liveIds.has(goal.id) && goalLinksOf(goal, goalsBefore).some((link) => !liveIds.has(link.id)));
 }
 
 /** The waves of any stage that serve `goal`, oldest first; none while its repository does not resolve. */

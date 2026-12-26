@@ -6,7 +6,7 @@ import { caseDir, folderStateDir, makeRepo, setMachine, useCoreFixture } from ".
 import { runCommand } from "../base/run.ts";
 import { releaseApps, serveApp } from "./app-claims.ts";
 import { acquireSlot, lookPiSlots, pinnedSlot, pinSlot, unpinSlot, type PiSlot, type SlotLease, type SlotOwner } from "./pi-slots.ts";
-import { detachOrphanedBranch } from "../central/central.ts";
+import { detachOrphanedBranch } from "../central-worktree/central.ts";
 import { writeTask } from "../task/tasks.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { scoutSnapshotRef } from "../agents/scouts.ts";

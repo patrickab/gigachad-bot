@@ -1,5 +1,6 @@
 // The area order (contract area-order), its one home: a module imports only modules of its own tier or a lower one.
-// - `wave-graph` and `central` share a tier and never import each other (contract graph-directories)
+// - `wave-graph` and `central-worktree` share a tier and never import each other (contract graph-directories)
+// - `wave-graph` is pure: beyond its own directory it imports only `base/util.ts` and `answers.ts`
 // - Reads sources as text, so type-only imports count too (Bun's transpiler drops them)
 // - Counted: static `import … from`, side-effect `import "…"`, `export … from`, dynamic `import("…")` of a relative path
 // - Not checked: tests, test kits, test-preload, scenarios; scripts/ lies outside src/
@@ -19,7 +20,7 @@ const AREA_TIERS: Record<string, number> = {
   pool: 1,
   agents: 2,
   task: 3,
-  central: 3,
+  "central-worktree": 3,
   "wave-graph": 3,
   wave: 4,
   plan: 5,
@@ -32,7 +33,10 @@ const AREA_TIERS: Record<string, number> = {
 };
 /** Files below their directory's tier: they read and write records, so `wave/` may read them. */
 const FILE_TIERS: Record<string, number> = { "plan/brainstorm.ts": 3, "plan/plan-state.ts": 3 };
-const SEPARATED_AREAS = ["central", "wave-graph"];
+const SEPARATED_AREAS = ["central-worktree", "wave-graph"];
+/** The pure area: no git, no store, no process. */
+const PURE_AREA = "wave-graph";
+const PURE_AREA_IMPORTS = ["base/util.ts", "answers.ts"];
 
 const STATIC_IMPORT = /(?:^|[\n;])\s*(?:import|export)\s+(?:[^'";]*?\sfrom\s+)?["'](\.{1,2}\/[^"']+)["']/g;
 const DYNAMIC_IMPORT = /\bimport\(\s*([^)]*?)\s*\)/g;
@@ -78,10 +82,14 @@ const areaOf = (file: string): string => file.split("/")[0];
 const isBetweenSeparatedAreas = ({ importer, imported }: Import): boolean =>
   areaOf(importer) !== areaOf(imported) && [importer, imported].every((file) => SEPARATED_AREAS.includes(areaOf(file)));
 
+const isImpureImport = ({ importer, imported }: Import): boolean =>
+  areaOf(importer) === PURE_AREA && areaOf(imported) !== PURE_AREA && !PURE_AREA_IMPORTS.includes(imported);
+
 /** Why an import breaks the order, or null when it keeps it. */
 function violation({ importer, imported }: Import): string | null {
   if (isRunnerEntry(imported)) return `${importer} imports ${imported}: no module imports a runner entry`;
   if (isBetweenSeparatedAreas({ importer, imported })) return `${importer} imports ${imported}: ${SEPARATED_AREAS.join(" and ")} never import each other`;
+  if (isImpureImport({ importer, imported })) return `${importer} imports ${imported}: ${PURE_AREA} is pure and imports only its own directory, ${PURE_AREA_IMPORTS.join(" and ")}`;
   const importerTier = tierOf(importer);
   const importedTier = tierOf(imported);
   if (importedTier <= importerTier) return null;
@@ -125,11 +133,17 @@ test("a violation names the importing file and the imported path", () => {
     [{ importer: "base/util.ts", imported: "wave/wave-record.ts" }, "base/util.ts (tier 0) imports wave/wave-record.ts (tier 4)"],
     [{ importer: "answers.ts", imported: "base/util.ts" }, "answers.ts (tier -1) imports base/util.ts (tier 0)"],
     [{ importer: "core.ts", imported: "task/runner.ts" }, "core.ts imports task/runner.ts: no module imports a runner entry"],
-    [{ importer: "central/sync.ts", imported: "wave/wave-store.ts" }, "central/sync.ts (tier 3) imports wave/wave-store.ts (tier 4)"],
+    [{ importer: "central-worktree/sync.ts", imported: "wave/wave-store.ts" }, "central-worktree/sync.ts (tier 3) imports wave/wave-store.ts (tier 4)"],
     [{ importer: "stats/plan-report.ts", imported: "views/cards.ts" }, null],
     [{ importer: "wave/wave-runner.ts", imported: "pi/tool.ts" }, null],
-    [{ importer: "wave-graph/goal-links.ts", imported: "central/central.ts" }, "wave-graph/goal-links.ts imports central/central.ts: central and wave-graph never import each other"],
-    [{ importer: "central/sync.ts", imported: "wave-graph/goal-links.ts" }, "central/sync.ts imports wave-graph/goal-links.ts: central and wave-graph never import each other"],
+    [{ importer: "wave-graph/goal-links.ts", imported: "central-worktree/central.ts" }, "wave-graph/goal-links.ts imports central-worktree/central.ts: central-worktree and wave-graph never import each other"],
+    [{ importer: "central-worktree/sync.ts", imported: "wave-graph/goal-links.ts" }, "central-worktree/sync.ts imports wave-graph/goal-links.ts: central-worktree and wave-graph never import each other"],
+    [{ importer: "wave-graph/goal-links.ts", imported: "base/util.ts" }, null],
+    [{ importer: "wave-graph/goal-links.ts", imported: "answers.ts" }, null],
+    [{ importer: "wave-graph/goal-batch.ts", imported: "wave-graph/goal-links.ts" }, null],
+    [{ importer: "wave-graph/goal-links.ts", imported: "base/git.ts" }, "wave-graph/goal-links.ts imports base/git.ts: wave-graph is pure and imports only its own directory, base/util.ts and answers.ts"],
+    [{ importer: "wave-graph/goal-links.ts", imported: "plan/brainstorm.ts" }, "wave-graph/goal-links.ts imports plan/brainstorm.ts: wave-graph is pure and imports only its own directory, base/util.ts and answers.ts"],
+    [{ importer: "wave-graph/goal-links.ts", imported: "wave/wave-record.ts" }, "wave-graph/goal-links.ts imports wave/wave-record.ts: wave-graph is pure and imports only its own directory, base/util.ts and answers.ts"],
     [{ importer: "wave/wave-links.ts", imported: "plan/brainstorm.ts" }, null],
     [{ importer: "wave/wave-links.ts", imported: "plan/plan-state.ts" }, null],
     [{ importer: "wave/wave-links.ts", imported: "plan/plan-links.ts" }, "wave/wave-links.ts (tier 4) imports plan/plan-links.ts (tier 5)"],

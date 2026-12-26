@@ -3,9 +3,9 @@
  * event handlers in `index.ts`, over an explicit `OpsDeps`. An operation reports an expected failure (no task, wrong
  * state, invalid payload, not a worktree) as `{ ok: false }` and never throws for it; showing it is the caller's job.
  * - A task's merge goes through `mergeTask` (`merge.ts`). Outside a wave it then tells the target's dependents
- *   (`targetMoved` of `central/`)
+ *   (`targetMoved` of `central-worktree/`)
  * - A task outside a wave whose merge landed (also found landed on resume) is published through `publishLanding` of
- *   `central/` (push, then `hooks.after_land`), and the push's line is recorded as `factory-push`; a wave's task is not.
+ *   `central-worktree/` (push, then `hooks.after_land`), and the push's line is recorded as `factory-push`; a wave's task is not.
  *   A hook that does not start leaves the task `done`, its reason says why. So does an unreadable task record: the
  *   landing is still published, naming no session
  * - Its merge renders the module map into the landing commit (`MergeInput.renderFailed`); a failed render lands without it, the reason says why
@@ -43,7 +43,7 @@ import {
   taskGit,
   treeDiff,
 } from "../base/git.ts";
-import { publishLanding, targetMoved } from "../central/central.ts";
+import { publishLanding, targetMoved } from "../central-worktree/central.ts";
 import { refreshTarget } from "./upstream.ts";
 import { confirmCarriedNotes, mapGaps } from "./map-gaps.ts";
 import { needsAfterMerge } from "./after-merge.ts";

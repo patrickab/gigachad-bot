@@ -1,5 +1,5 @@
 /**
- * What waves hand in for the syncs of their central branches (`central/sync.ts`; contracts target-sync and central-sources),
+ * What waves hand in for the syncs of their central branches (`central-worktree/sync.ts`; contracts target-sync and central-sources),
  * and the runner's own look at the waves its wave comes after (`syncSources`), by which a lost announcement costs nothing.
  * - Only a building wave whose review has not begun takes a merge; its record is read again right before it, since the
  *   run may spend minutes on other branches after listing the wave
@@ -13,7 +13,7 @@ import { runCommand } from "../base/run.ts";
 import { ownFactoryRoot, taskFactoryRoot } from "../base/release-roots.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { short } from "../base/util.ts";
-import { affectedFiles, changedFiles, syncCentral, syncMessage, syncMoveError, tipOf, type CentralBranch, type SyncConflict, type SyncHooks, type SyncRecords } from "../central/central.ts";
+import { affectedFiles, changedFiles, syncCentral, syncMessage, syncMoveError, tipOf, type CentralBranch, type SyncConflict, type SyncHooks, type SyncRecords } from "../central-worktree/central.ts";
 import { isFinal } from "../task/state.ts";
 import type { TaskView } from "../answers.ts";
 import type { FoldedTask, WaveFile, WaveFold } from "./wave-record.ts";

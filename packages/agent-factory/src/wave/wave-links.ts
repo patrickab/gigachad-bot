@@ -1,18 +1,18 @@
 /**
  * Which waves a wave or a plan has as upstreams, of any plan and repository, and how far each is (contracts wave-links
- * and wave-upstreams): the one place that joins the stored links with waves. Nobody else reads `fold.after` to learn
- * what a wave waits for.
+ * and wave-upstreams): the one place that looks up the waves behind the stored links. Nobody else reads `fold.after`
+ * to learn what a wave waits for. What follows from the upstreams found is decided by the rules of `wave-graph/`.
  * - A wave that serves goals (`specifications`) has the links of its goals' records; the `after` an earlier release
  *   stored for it is not read. Any other wave has the waves of its `after`
- * - Links name goals: a goal's upstream wave is the newest one that serves it and is not cancelled, else the newest
- *   cancelled one, in the store of the plan the goal belongs to now. So a replacement is the upstream at once
+ * - Links name goals: a goal's upstream wave is its current one (`currentWave`) in the store of the plan the goal belongs
+ *   to now. So a replacement is the upstream at once
  * - With `waves` handed in the caller shows a view: an upstream that cannot be read is `open`, its `wave` null, and a wave
  *   whose plan or brainstorm is gone has none. Without them the caller acts on the answer: both throw
  * - The calls of a view that hand in the same array share what they read: the array is one look, a later look has its own
  * - Only states of the dependent's own repository are read from git: `held` looks at the branch the dependent's plan
  *   lands on, and a wave of another plan that landed there squashed is `open` until then, since its commits cannot
  *   reach the dependent
- * - Consumes the pure rules of `wave-graph/goal-links.ts`, the records of `plan/brainstorm.ts` and `plan/plan-state.ts`,
+ * - Consumes the pure rules of `wave-graph/`, the records of `plan/brainstorm.ts` and `plan/plan-state.ts`,
  *   and the waves of `wave-store.ts`. Reads only: it writes nothing and wakes nobody
  */
 import { basename } from "node:path";
@@ -23,21 +23,12 @@ import { runCommand } from "../base/run.ts";
 import { FactoryError, short } from "../base/util.ts";
 import { findBrainstorm, requireBrainstorm } from "../plan/brainstorm.ts";
 import { lastLandingCovers, readPlanState } from "../plan/plan-state.ts";
-import { goalLinksOf, linksHolding, type GoalLink, type LinkStep, type UpstreamState } from "../wave-graph/goal-links.ts";
+import { goalsLinkingTo, linksBeyondGoals, linksOfGoals, type GoalLink, type UpstreamState } from "../wave-graph/goal-links.ts";
+import { currentWave, servesGoals, type Upstream } from "../wave-graph/upstreams.ts";
 import { waveFinal, type WaveFile, type WaveFold } from "./wave-record.ts";
-import { isWaveId, listReadableWaves, listWaves, planNameOf, readWave, UnreadableWave } from "./wave-store.ts";
+import { listReadableWaves, listWaves, planNameOf, readWave, UnreadableWave } from "./wave-store.ts";
 
-export type WaveUpstream = {
-  /** A wave without goals: the upstream wave's id, reason null. */
-  link: GoalLink;
-  /** The upstream's current wave; null when it has none, was deleted or removed, or cannot be read (`open`). */
-  wave: WaveFold | null;
-  /** The plan name of the upstream; null: a wave of no plan, or a deleted goal. */
-  planName: string | null;
-  state: UpstreamState;
-  isSameRepository: boolean;
-  isSamePlan: boolean;
-};
+export type WaveUpstream = Upstream<WaveFold>;
 
 /** An upstream before git is asked: `stateWithoutWave` when there is no wave to judge. */
 type FoundUpstream = Omit<WaveUpstream, "state" | "wave"> & ({ wave: WaveFold } | { wave: null; stateWithoutWave: UpstreamState });
@@ -108,23 +99,6 @@ function readsOfView(waves: readonly WaveFile[]): Reads {
   return reads;
 }
 
-/** Whether the wave's upstreams follow from its goals' links; any other wave names them in `after`. */
-export const servesGoals = (fold: Pick<WaveFold, "specifications">): boolean => (fold.specifications ?? []).length > 0;
-
-/** The links of the goals `goalIds`, in stored order, one per upstream. */
-function linksOfGoals(goalIds: ReadonlySet<string>, specifications: readonly Item[]): GoalLink[] {
-  const links = specifications.filter((specification) => goalIds.has(specification.id)).flatMap((goal) => goalLinksOf(goal, specifications));
-  const firstLinks = new Map<string, GoalLink>();
-  for (const link of links) if (!firstLinks.has(link.id)) firstLinks.set(link.id, link);
-  return [...firstLinks.values()];
-}
-
-/** The links of the goals a wave serves to goals beside them: a link among them holds nothing back. */
-function linksBeyondGoals(goalIds: readonly string[], specifications: readonly Item[]): GoalLink[] {
-  const servedIds = new Set(goalIds);
-  return linksOfGoals(servedIds, specifications).filter((link) => !servedIds.has(link.id));
-}
-
 /** Whether a wave serving `goalIds` has upstreams, so is declared queued. */
 export async function hasGoalUpstreams(brainstormRepo: string, goalIds: readonly string[]): Promise<boolean> {
   const specifications = await requireBrainstorm(brainstormRepo).logs.specification.state();
@@ -138,8 +112,7 @@ async function goalUpstream(link: GoalLink, brainstormRepo: string, dependent: O
   const planName = String(goal.plan_name);
   const repo = await reads.repository((goal.repo as string) || brainstormRepo);
   const { folds, hasUnreadable } = await reads.storeWaves(`${basename(repo)}/${planName}`);
-  const serving = folds.filter((fold) => fold.repo === repo && fold.specifications?.includes(link.id));
-  const wave = serving.findLast((fold) => fold.stage !== "cancelled") ?? serving.at(-1);
+  const wave = currentWave(link.id, folds.filter((fold) => fold.repo === repo));
   const place = { link, planName, isSameRepository: repo === dependent.repo, isSamePlan: planName === dependent.planName };
   // The wave that cannot be read may be the goal's, or replace its cancelled one.
   const isWaveUnknown = hasUnreadable && (wave === undefined || wave.stage === "cancelled");
@@ -235,27 +208,6 @@ export async function planUpstreams(plan: PlanState): Promise<WaveUpstream[]> {
   return withStates(found, plan, reads);
 }
 
-/** The upstreams that still hold back `step`; empty: it may go on. */
-export function upstreamsHolding(step: LinkStep, upstreams: readonly WaveUpstream[]): WaveUpstream[] {
-  const holding = new Set(linksHolding(step, upstreams));
-  return upstreams.filter((upstream) => holding.has(upstream.link));
-}
-
-/** Why an upstream does not go on by itself, or is not known to; null for one that does. */
-const STANDSTILL: Partial<Record<UpstreamState, string>> = { no_wave: "has no wave yet", cancelled: "was cancelled", deleted: "was deleted" };
-
-/** How a person reads the upstream: its wave's tag, or the goal without one, its plan, and why it cannot go on by itself. */
-export function upstreamText({ link, wave, planName, state }: WaveUpstream): string {
-  const isWaveNamed = isWaveId(link.id);
-  const nameWithoutWave = isWaveNamed ? `wave ${short(link.id)}` : `goal ${link.id}`;
-  const name = wave === null ? nameWithoutWave : `wave ${wave.tag}`;
-  const place = planName === null ? "" : ` of plan ${planName}`;
-  const isUnreadable = wave === null && state === "open";
-  const unreadableText = isWaveNamed ? "cannot be read" : "has a wave that cannot be read";
-  const standstill = isUnreadable ? unreadableText : STANDSTILL[state];
-  return `${name}${place}${standstill === undefined ? "" : `, which ${standstill}`}`;
-}
-
 /** The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read. */
 export async function wavesLinkedTo(fold: WaveFold, waves: readonly WaveFile[]): Promise<WaveFold[]> {
   const reads = readsOfView(waves);
@@ -273,9 +225,7 @@ async function goalsAwaiting(fold: WaveFold, waves: readonly WaveFile[]): Promis
   const reads = readsOfView(waves);
   const plan = fold.plan === null || !servesGoals(fold) ? null : await reads.plan(fold.plan);
   if (plan === null) return [];
-  const servedIds = new Set(fold.specifications);
-  const specifications = await reads.specifications(plan.brainstormRepo);
-  const linking = specifications.filter((goal) => !servedIds.has(goal.id) && goalLinksOf(goal, specifications).some((link) => servedIds.has(link.id)));
+  const linking = goalsLinkingTo(new Set(fold.specifications), await reads.specifications(plan.brainstormRepo));
   const awaiting: Item[] = [];
   for (const goal of linking) {
     const repo = await reads.repository((goal.repo as string) || plan.brainstormRepo);

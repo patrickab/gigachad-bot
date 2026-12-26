@@ -9,7 +9,7 @@ import { getWave } from "../actions/actions-test-kit.ts";
 import { runCommand } from "../base/run.ts";
 import { unlockFile } from "../base/lock.ts";
 import * as releaseRoots from "../base/release-roots.ts";
-import { syncDependents, type CentralBranch, type LandedCommits, type SyncConflict } from "../central/central.ts";
+import { syncDependents, type CentralBranch, type LandedCommits, type SyncConflict } from "../central-worktree/central.ts";
 import { mergeTask } from "../task/merge.ts";
 import { DEFAULT_PROTECTED, parseFactoryConfig } from "../base/config.ts";
 import { startWaveTasks } from "./wave-task-start.ts";

@@ -17,7 +17,7 @@ import { callAction } from "../core.ts";
 import { PLAN_FIX_WAVES } from "./plan-landing.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { planNameOf } from "../wave/wave-store.ts";
-import { proofsDir, proofView } from "../central/central.ts";
+import { proofsDir, proofView } from "../central-worktree/central.ts";
 import { openBrainstorm } from "./brainstorm.ts";
 import { ownerNotesPath } from "./owner-notes.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
