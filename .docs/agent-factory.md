@@ -524,6 +524,8 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
   - the note that an agent waits for cores or a slot
 - `packages/agent-factory/scripts/measure-looks.ts [factory root] [seconds]` measures looks and their CPU on a synthetic
   store, for this checkout or any installed release
+  - With `idle` as third argument: what one running task costs per minute in CPU, reads and whole engine threads read,
+    through a `tasks.wait`, a supervisor's notifier and an open board
 
 ## Failures
 

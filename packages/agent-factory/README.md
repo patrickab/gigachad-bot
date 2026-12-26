@@ -249,6 +249,8 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/waves/index/origins.jsonl` | cache of the session that declared each wave; a session's lookup of its waves adds the missing ones by itself. Lines of removed waves stay and are ignored |
 | `<home>/waves/index/ended.jsonl` | cache of the repository, plan and merge commit of each ended wave, by which a commit is recognised as a wave's merge or a plan's landing; the lookup (`waveMerges`) adds the missing ones. Lines of removed waves stay and are ignored |
 | `<home>/cache/brainstorm-waves/<wave id>.json` | cache of what `brainstorm.get` takes from an ended wave, computed again when the wave's log changes or a task of it is removed; safe to delete |
+| `<home>/cache/sessions/` | cache of what views show of each session (state, usage, last message), read again when the session's file, threads or activity marker changed; safe to delete |
+| `<home>/thread-activity/<session id>` | empty marker per agent session, rewritten while its engine threads have news (at most every 10 s, and when a run ends): readers compare its time and read the threads again only after a change. No notifier watches it |
 | `<home>/architects/` | per plan store (URI-encoded) a folder with the architect's log, turns and lock; `<store>.changed`: empty marker, rewritten after each event of that log |
 | `<home>/planner/` | per primary checkout (URI-encoded) a folder with the log of its planner's runs, each run's brief and session, and the lock |
 | `<home>/workspaces/` | per workspace its record |

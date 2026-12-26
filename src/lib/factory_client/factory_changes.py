@@ -22,6 +22,8 @@ The factory board, the task view and the Pi tab's factory panel re-read their li
 - Notices are throttled: the first change opens a window of `WINDOW_SECONDS`, its end notifies every listener once.
   Agents' session transcripts grow all the time: their writes alone cause at most one notice per
   `TRANSCRIPT_INTERVAL_SECONDS`, and one that waits for it never holds back the notice of another change
+- An activity marker (`thread-activity/<session id>`, contract thread-activity) counts as a transcript: it tells of
+  news of an agent thread, whose own session file lies outside the watched folders
 - The folders are resolved at every scan (`config.pi_agent_dir`, `config.memory_store_root`), unless given to the watch
 - One watch per process, shared by every listener: it starts with the first and stops after the last
 
@@ -81,6 +83,7 @@ _RUNNER_LOCK = re.compile(
 )
 # Pi names a session file `<timestamp>_<session id>.jsonl`.
 _TRANSCRIPT = re.compile(r"/\d{4}-\d\d-\d\dT[\d-]+Z_[^/]+\.jsonl$")
+_ACTIVITY_MARKER = re.compile(r"/thread-activity/[^/]+$")
 
 
 @dataclass(frozen=True)
@@ -122,8 +125,9 @@ def _is_silent(path: str) -> bool:
     return is_other_lock or path.endswith(_DERIVED_SUFFIXES)
 
 
-def _is_transcript(path: str) -> bool:
-    return _TRANSCRIPT.search(path) is not None
+def _is_transcript_write(path: str) -> bool:
+    """Whether a write of *path* only tells that an agent's transcript grew: the file itself or its activity marker."""
+    return _TRANSCRIPT.search(path) is not None or _ACTIVITY_MARKER.search(path) is not None
 
 
 def _is_inside(path: str, roots: tuple[str, ...]) -> bool:
@@ -317,8 +321,8 @@ class FactoryChanges:
         reported = [path for _change, path in batch if os.path.dirname(path) in watch_set.reported and not _is_silent(path)]
         if not reported:
             return
-        has_transcript_write = any(_is_transcript(path) for path in reported)
-        has_other_change = not all(_is_transcript(path) for path in reported)
+        has_transcript_write = any(_is_transcript_write(path) for path in reported)
+        has_other_change = not all(_is_transcript_write(path) for path in reported)
         self._post(loop, partial(self._changed, loop, has_transcript_write, has_other_change))
 
     @staticmethod
