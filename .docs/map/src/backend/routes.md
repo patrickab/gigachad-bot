@@ -57,7 +57,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`models.py`](routes/models.py.md)                     | HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts. |
 | [`neovim.py`](routes/neovim.py.md)                     | WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection. |
 | [`ocr.py`](routes/ocr.py.md)                           | Streams the text and LaTeX formulas a vision model reads out of an image. |
-| [`pi.py`](routes/pi.py.md)                             | Supporting HTTP API of the agent chat tab: start folders, file mentions, videos, packages, findings and user memory. |
+| [`pi.py`](routes/pi.py.md)                             | Supporting HTTP API of the agent chat tab: start folders, file mentions, videos, packages, findings, memory and notes. |
 | [`plugins.py`](routes/plugins.py.md)                   | HTTP and WebSocket API that lists projects' plugins, serves their pages and runs their actions. |
 | [`projects.py`](routes/projects.py.md)                 | HTTP routes for projects: list, create, rename, archive and delete them, and edit their kanban cards and chat tabs. |
 | [`repo_map.py`](routes/repo_map.py.md)                 | Shows the machine's repository map viewer inside the app, as a read-only proxy on the backend. |

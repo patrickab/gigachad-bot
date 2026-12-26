@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/diff/diffTree.tsx`
 
-The changed-files tree of the diff views, with git status, line counts, note counts and totals
+The changed-files tree of the diff views, with git status, line counts, note counts, a path filter and totals
 
 Sidebar navigation of both the folder diff and the branch diff. Chains of folders that hold only one folder are shown as a single row.
 
@@ -10,14 +10,15 @@ Consumes:
 Provides:
 - The `+added −removed` label used across the diff views
 - A memoized tree that skips renders while its props keep their identity
+- From 8 changed files on, a case-insensitive substring filter on the path; Enter opens the first match, Escape clears
 
 Invariants:
 - Folder ids are `dir:<path>` and a merged row keeps the deepest folder's id: the ids passed as initially expanded must follow the same scheme
 - Callers keep the file list, the selection handler and the notes map stable across renders; one unstable prop makes every arriving patch render the whole tree again
 
 Facts:
-- The initially expanded folders are computed from the files handed over as the tree's default expansion
 - Files without counts add zero to the totals but still count as files
+- The tree is rebuilt on each render of the component, finding each folder by a scan of its siblings
 
 ## Directory
 

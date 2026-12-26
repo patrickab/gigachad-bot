@@ -1,6 +1,25 @@
 # `src/lib/model_access/pi_session_files.py`
 
-Read-only transcripts of Pi and OMP session files that are not threads (contract legacy-session-transcript).
+Reads Pi and OMP session files that are not threads and turns them into thread-view transcripts.
+
+Serves factory agents' sessions, imported history and the lists of terminal sessions; it never writes a file.
+
+Consumes:
+- Pi and OMP JSONL session files under the known session roots
+
+Provides:
+- The active branch of a session as thread items, its images and its summary facts
+- A listing of session files and the one walker over session roots
+
+Invariants:
+- Files are only opened for reading
+
+State:
+- Two bounded in-memory caches: where a session file was found, and parsed transcripts
+
+Facts:
+- A transcript is parsed again only when the file's inode, size or mtime changed, and each call answers a fresh copy of the whole transcript
+- A transcript answer holds every item of the branch with whole tool outputs: there is no paging or cursor
 
 ## Directory
 

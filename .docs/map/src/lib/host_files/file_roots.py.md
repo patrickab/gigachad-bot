@@ -1,6 +1,25 @@
 # `src/lib/host_files/file_roots.py`
 
-Access seam for file roots: directories of Attachment-compatible files.
+The mounted host folders of a user: which they are, what lies in them and which paths may be read or written.
+
+Consumes:
+- The user's stored root list
+- The ignore-aware folder walk
+
+Provides:
+- Mounting and unmounting folders, also the repositories of the user's threads
+- Flat file list and tree of all roots
+- Validated read, write, create and rename of files under a root
+
+Invariants:
+- Paths handed in are accepted only inside a root or its worktrees, or, for host access, where the host may read
+
+State:
+- Loads the roots per instance; a request builds its own instance
+
+Facts:
+- The flat file list walks every root and sorts all paths on each call, without a cache
+- Writes replace the file atomically and keep its CRLF line endings
 
 ## Directory
 

@@ -58,7 +58,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`InlineText.tsx`](ui/InlineText.tsx.md)               | Text the user edits in place: click to edit, Enter or leaving saves, Escape cancels. |
 | [`MenuPopover.tsx`](ui/MenuPopover.tsx.md)             | A button with a dropdown menu that closes on an outside press or Escape and flips upward when space is short. |
 | [`Meter.tsx`](ui/Meter.tsx.md)                         | Hairline bar filled to `percent`, in muted ink. |
-| [`ModalBackdrop.tsx`](ui/ModalBackdrop.tsx.md)         | The dimmed full-screen layer behind dialogs and floating windows, centering them over the main content. |
+| [`ModalBackdrop.tsx`](ui/ModalBackdrop.tsx.md)         | The fading, dimmed full-window layer behind dialogs, floating windows and picker previews. |
 | [`PanelToggleButton.tsx`](ui/PanelToggleButton.tsx.md) | Icon button that opens or closes a side panel, its icon and name following side and state. |
 | [`PillPopover.tsx`](ui/PillPopover.tsx.md)             | A pill-shaped button that opens an animated panel above or below it; the base of the app's pickers. |
 | [`PillTabs.tsx`](ui/PillTabs.tsx.md)                   | A row of pill buttons to choose one option, usable as plain toggles or as accessible tabs. |

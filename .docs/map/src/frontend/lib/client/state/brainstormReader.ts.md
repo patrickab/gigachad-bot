@@ -1,6 +1,22 @@
 # `src/frontend/lib/client/state/brainstormReader.ts`
 
-Reads a repository's brainstorm again without its settled part: what hangs under ended plans is most of the answer…
+Reads a repository's brainstorm without re-downloading the part under ended plans when it did not change.
+
+The settled part under ended plans is most of the answer and rarely changes, so the factory leaves it out while the reader still holds it.
+
+Consumes:
+- `brainstorm.get` with the `held` key of the settled part
+
+Provides:
+- The whole brainstorm, settled part merged back in, and the same object while nothing changed
+
+State:
+- Per reader the held settled part and the last answer, in memory
+
+Facts:
+- The first read of a page is whole
+- Every later read still transfers the whole live part, also when nothing changed
+- A factory that refuses `held` is asked for whole answers until the page reloads
 
 ## Directory
 

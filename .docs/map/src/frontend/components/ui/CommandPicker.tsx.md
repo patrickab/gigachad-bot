@@ -2,14 +2,14 @@
 
 The search-list-and-preview picker behind the app's finders, opened by a button or a shortcut.
 
-A picker shows a search field over grouped rows and, when asked, a live preview of the highlighted row in a large window over the dimmed page. Finders supply the rows, how to draw them and what picking does; this file owns keyboard and pointer behaviour, layout and closing. It also holds the project filter bar and the Alt+key open state that finders share.
+A picker shows a search field over grouped rows and, when asked, a live preview of the highlighted row in a large window over the dimmed page. Finders supply the rows, how to draw them and what picking does; this file owns keyboard and pointer behaviour, layout, closing, the project filter bar and the Alt+key open state.
 
 Consumes:
 - Whether the surrounding tab is active, since the open list lies in a portal outside its tab
-- The shared popover, sidebar card and floating window looks, so finder and preview match the rest of the app
+- The shared popover, sidebar card, backdrop and floating panel looks
 
 Provides:
-- One row is always highlighted while any is shown; the search field takes focus on opening, and pointing at or picking a row does not move it
+- One row is always highlighted while any is shown; the search field takes focus on opening and keeps it
 - Filtering by every typed word, or a caller-owned search when no search text function is given
 - Caller key handling runs first and can take a key from the list
 - A project filter cycled with Tab and Shift+Tab
@@ -21,13 +21,16 @@ Invariants:
 
 State:
 - Highlight and locked list height live in the open list and reset on each opening, as does the query unless the caller owns it
-- The chosen project filter lives in the caller's component and outlasts an opening while that component stays mounted and does not reset it
+- The chosen project filter lives in the caller's component and outlasts an opening unless the caller resets it
 
 Facts:
-- The preview window lets the pointer through, except for content that takes it back, such as the preview's control wrapper or a conversation's turn rail
-- Wheel events over the preview are caught on the window and forwarded to its first scrollable content, including a copy of the event because a transcript holds its end until it sees one
-- A pointer event at an unchanged position leaves the highlight alone, so scrolling rows under a resting pointer does not move it
-- The list keeps its height from the first keystroke on, so it does not jump as rows are filtered
+- Every row is mounted, without virtualization or row memo, so each highlight move renders all of them
+- The list renders twice on opening, because its root element is kept in state to place the preview
+- The preview dims and blurs the whole window and fades in (backdrop 0.18 s, panel 0.2 s); the list itself appears without animation
+- One Alt picker does not close another: each toggles on its own key only
+- The preview window lets the pointer through, except for content that takes it back
+- Wheel events over the preview are forwarded to its first scrollable content, including a copy of the event
+- A pointer event at an unchanged position leaves the highlight alone
 - The preview's corner radius constant repeats the panel class's rounded-2xl: change both together
 
 ## Directory

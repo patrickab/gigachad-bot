@@ -1,6 +1,6 @@
 # `src/backend/routes/pi.py`
 
-Supporting HTTP API of the agent chat tab: start folders, file mentions, videos, packages, findings and user memory.
+Supporting HTTP API of the agent chat tab: start folders, file mentions, videos, packages, findings, memory and notes.
 
 The Pi tab is where the user talks to coding agents running on the host; the conversations themselves have their own routes. This file supplies what its message box and side windows need around them.
 
@@ -8,16 +8,16 @@ Consumes:
 - Repository index: the host's repositories by name
 - The user's agent threads, to order repositories by last use
 - File roots and the workbench folder, which bound the folders a request may name as `cwd`
-- genai-host's user memory and exploration routes
+- genai-host's user memory, zettelkasten and exploration routes
 - Pi's user `settings.json`, for installed packages
 - genai-host's list of agents a thread can start with
 
 Provides:
-- The agents a new thread can start with on this host, genai-host's list unchanged; empty when genai-host does not know the route yet
+- The agents a new thread can start with on this host, genai-host's list unchanged
 - Repositories, the most recently used first; without the engine they keep their discovery order
 - Files for `@` completion, unranked: the browser ranks them
 - The Findings panel's reads, dismiss, reopen and clean-up, relayed to genai-host for the repository a folder belongs to
-- Memory and findings answers and refusals of genai-host, passed on with their status
+- Memory and zettelkasten reads and changes, relayed to genai-host with its refusal status and body
 
 Invariants:
 - Every route needs host access
@@ -26,12 +26,12 @@ Invariants:
 - A finding ref reaches genai-host only when it names `<repository>/explorations/<name>` of the request's repository, else 400
 
 Facts:
-- A findings `repo` is a folder path, not a repository name: a worktree answers for its primary checkout, whose folder name is the repository
-- Listing repositories builds the summaries of all the user's threads to order them, so it costs as much server time as the thread list
+- `@` completion walks the folder anew on every request (no cache) and stops at 20,000 files when the request names no limit
+- A findings `repo` is a folder path, not a repository name: a worktree answers for its primary checkout
+- Listing repositories builds the summaries of all the user's threads to order them
 - Worktrees under `~/git/worktrees` are left out of the repositories
 - Generated map pages and repomix dumps are left out of file completion
-- Completion is capped at 20,000 files when the request names no limit
-- Pasted videos are stored in the session folder's `.pi/pastes/`, at most 200 MB
+- Pasted videos are stored in the session folder's `.pi/pastes/`
 
 ## Directory
 

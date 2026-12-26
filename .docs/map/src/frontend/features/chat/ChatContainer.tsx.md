@@ -2,7 +2,7 @@
 
 The chat view: the conversation's question and answer pairs, the floating composer and attachment previews.
 
-Turns a tab's message list into the turns of the shared conversation column and places the composer over it. It also scrolls to and highlights a search hit when the chat was opened from one, and lets the reader comment on a selected answer passage. Sending, editing and saving are the caller's; this file only reports them.
+Turns a tab's message list into the turns of the shared conversation column and places the composer over it. It also scrolls to and highlights a search hit when the chat was opened from one, and lets the reader comment on a selected answer passage. Sending, editing and saving are the caller's.
 
 Consumes:
 - The chat's messages, streaming state and callbacks from the tab
@@ -12,12 +12,11 @@ Consumes:
 Provides:
 - The complete chat surface of a tab
 - A failed history load told in the column, with a retry
-- Comments on selected answer passages, staged as chips on the chat's draft
+- Comments on selected answer passages, kept for the chat's draft key
 - The contract for revealing a pair or a search hit in a chat
 
 Invariants:
-- A reveal is settled once, only for its own chat and after its history loaded; one for a pair that does not exist settles to nothing
-- A hit revealed in an answer opens that answer's reasoning in the same commit, before the column scrolls; other answers stay as they are
+- A reveal is settled once, only for its own chat and after its history loaded
 - Settled pairs get equal props on every streamed frame, else the whole conversation re-renders per token
 - The search highlight must match like the backend's chat search: the query verbatim, case-insensitive, counted by ordinal
 
@@ -25,15 +24,12 @@ State:
 - Open preview, wide mode, the column element and the settled reveal in component state; wide mode is held here because the column remounts per chat
 
 Facts:
+- A chat with messages starts loading the markdown renderer
+- Every streamed frame pairs the whole message list, keys the pairs and collects all attachments again
 - While the history is missing the composer is disabled and refuses a send
-- While attachments are prepared the composer blocks the send but its editor stays enabled: a disabled editor loses the focus, and every send passes through that state
-- The backend counts hits in the raw answer: a query that matches the `<thought>` tags themselves gets ordinals the rendered text does not have
+- While attachments are prepared the composer blocks the send but its editor stays enabled: a disabled editor loses the focus
 - An edit is not possible while a reply streams or attachments are prepared
-- An edit closes the preview of an attachment whose message it removes
-- A send the caller refuses with `false` leaves the text in the composer and does not scroll
-- A loading history keeps the composer at the bottom, since its empty message list must not show the empty state
-- A text attachment's preview waits for the fresh file, because Neovim starts from the text it is given; PDFs and images open at once
-- Passages can be commented only when the caller gives a draft key, which holds the comments
+- A text attachment's preview waits for the fresh file, because Neovim starts from the text it is given
 
 ## Directory
 

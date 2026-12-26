@@ -19,8 +19,8 @@ The backend and the other packages of the backend's library reach the database t
 | [`database_copy.py`](storage/database_copy.py.md)             | Copies a PostgreSQL database under a new name on the same server, for previews that work on real data. |
 | [`db_schema.py`](storage/db_schema.py.md)                     | Apply checksum-protected PostgreSQL schema steps. |
 | [`identity_store.py`](storage/identity_store.py.md)           | Maps a trusted login name to its database user and keeps track of the user's browser devices. |
-| [`json_docs.py`](storage/json_docs.py.md)                     | JSON documents over a ``DataStore``: one reader with a fallback, one writer in the stored byte format. |
-| [`postgres_data_store.py`](storage/postgres_data_store.py.md) | PostgreSQL implementation of the application DataStore contract. |
+| [`json_docs.py`](storage/json_docs.py.md)                     | Reads and writes JSON documents by storage key, with metadata kept beside them. |
+| [`postgres_data_store.py`](storage/postgres_data_store.py.md) | Keeps a user's documents as rows in PostgreSQL, behind the app's storage interface. |
 | [`postgres_pool.py`](storage/postgres_pool.py.md)             | The process-wide PostgreSQL connection pool, and listening to a NOTIFY channel on a connection outside it. |
 | [`pyproject.toml`](storage/pyproject.toml.md)                 | ? |
 | [`storage_namespace.py`](storage/storage_namespace.py.md)     | Canonical database namespaces for application-owned artifacts. |

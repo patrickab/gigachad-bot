@@ -12,7 +12,7 @@ Consumes:
 Provides:
 - One shared read per action and parameters, whatever the parameters' order
 - The last good answer, kept through failed reads and while nobody watches
-- An answer equal as JSON to the held one keeps the held object and notifies no listener
+- An answer equal to the held one keeps the held object and notifies no listener
 - A refresh that never rejects and settles once a read begun after the call has ended
 - A reread of every visibly shown read of one action, without the rest after a notice, for a change the user just made
 
@@ -25,10 +25,10 @@ State:
 - All reads asked for so far, in module-level maps per action, emptied when the resources are reset
 
 Facts:
+- Each read is a whole answer over POST: the equal-answer check spares rendering, not transfer
+- `brainstorm.get` alone is read through its own reader, which holds the settled part and compares by object identity
 - The time of the last good read advances with an equal answer too, but nothing renders for it, so a view that took it during a render holds the older time
 - What a view derives from the clock needs its own timer, since an unchanged list renders nothing
-- The time is stamped before the answer is stored, so listeners of a new answer already rank it
-- The parts of a wave list are typed as optional: a reader handles a part's absence before the first answer and for parts it did not ask
 - The shortest rest any visible reader asks for paces the reads after notices
 - Calls during a running read share one further read
 - A failed read is not repeated by itself: the next notice, a reader that shows again or a refresh does it

@@ -29,14 +29,14 @@ Connectors are MCP servers that agents can use; Pi packages are extensions for t
 | [`AddConnector.tsx`](store/AddConnector.tsx.md)   | The Connectors tab's control beside the search field: installs an MCP server by its address. |
 | [`LibraryDetail.tsx`](store/LibraryDetail.tsx.md) | The right side of the store for an agent, a skill or a connector: what it is and brings, and installing, updating and… |
 | [`StoreDetail.tsx`](store/StoreDetail.tsx.md)     | Shared parts of a store tab's `Detail`, so all tabs look alike: the entry's header, the titled parts below it, and what… |
-| [`StoreTabView.tsx`](store/StoreTabView.tsx.md)   | One tab of the store window: search row, list of entries and the selected entry's `Detail`. |
+| [`StoreTabView.tsx`](store/StoreTabView.tsx.md)   | One tab of the store window: a search row, the list of entries and the selected entry's details. |
 | [`StoreWindow.tsx`](store/StoreWindow.tsx.md)     | The store: one window for everything that can be browsed and installed, each kind in a tab (contract store-window). |
 | [`defineStoreTab.ts`](store/defineStoreTab.ts.md) | What a tab of the store window has to provide (contract store-window): a catalogue to search and a view of one entry. |
 | [`libraryItems.ts`](store/libraryItems.ts.md)     | The items of the tabs Agents, Skills and Connectors beyond one view: their details, and the installs, updates and… |
 | [`libraryTabs.tsx`](store/libraryTabs.tsx.md)     | The store's tabs Agents, Skills and Connectors, all made from one part over `/api/library` and told apart by data. |
 | [`piPackages.tsx`](store/piPackages.tsx.md)       | The store's tab of Pi packages: npm packages with the `pi-package` keyword (what pi.dev/packages lists), with the… |
 | [`storeTabs.ts`](store/storeTabs.ts.md)           | The tabs of the store window, in the order shown: a new kind of thing to install is one entry here. Loads with the… |
-| [`useCatalogue.ts`](store/useCatalogue.ts.md)     | The loaded pages of one store tab's search: first page, loading more, and repeating the search after something changed. |
+| [`useCatalogue.ts`](store/useCatalogue.ts.md)     | Loads the pages of a store tab's search and repeats them after something changed. |
 
 ## Imports from
 

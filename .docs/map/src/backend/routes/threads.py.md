@@ -5,7 +5,7 @@ The web app's API for agent chats: create, list, send to, fork and delete thread
 A thread is one agent conversation, run by the separate Pi engine service, which the backend reaches through genai-host. This file is the browser's main way to it, beside the workbench and workspace routes: it checks who owns a thread, adds what the backend stores about threads (role, model and agent record, workspace, secrets, imports) and relays the engine's events to open pages.
 
 Consumes:
-- The engine client for genai-host, through which transcripts, summaries and events are read; its failures escape to the app-wide upstream error handlers, except an unknown thread (404) and an outdated engine on a send, which are answered here
+- The engine client for genai-host; its failures escape to the app-wide upstream error handlers, except an unknown thread (404) and an outdated engine on a send, which are answered here
 - Postgres records of threads: owner, side questions, configuration, imports, workspaces, secret requests, UI-only parts and tool status
 - Postgres notifications for registered, adopted, hidden and archived threads, secrets, UI parts, tool status and notices, so changes made by another worker reach the sockets here
 - Factory workspaces, when the resolved settings of a new thread ask for a worktree
@@ -13,46 +13,36 @@ Consumes:
 
 Provides:
 - One socket per page with per-thread event subscriptions and `threads_changed` announcements to the owner's sockets
-- Thread creation: resolve the role and the chosen agent in the folder, open a workspace if asked, create in the engine, register the owner, store the config; `lib.threads.user_threads` does the steps
-- The user's thread list, newest registered first, or only the named threads
+- Thread creation through `lib.threads.user_threads`, the user's thread list and the listed threads whose workspace holds unmerged work
 - The transcript in pages with long tool outputs shortened, and a whole tool output on request
 - A relay between the browser panel and genai-host's browser stream of a thread
-- The role (null for `coding` or no record) and the agent of the thread's record in the summaries of the thread routes, and that agent's present issues in a thread's configuration
+- The role (null for `coding` or no record) and the agent of the thread's record in the summaries of the thread routes
 
 Invariants:
 - Every HTTP route needs host access, and a thread id in the path passes the ownership check; each socket subscribe checks ownership itself
 - A created thread, fork or side question is registered to its user before the answer
 - A model change reaches the stored record only after the engine accepted the switch
 - No default model is resolved or hard-coded here: genai-host's resolve route decides
-- Fixed paths such as `/defaults`, `/search`, `/skills` are declared before `/{thread_id}`, which would otherwise take them for an id
+- Fixed paths such as `/defaults`, `/search`, `/skills` are declared before `/{thread_id}`
 - Archiving or deleting the thread a workspace was opened for releases the workspace first; a refused release fails the request with nothing deleted
-- Deleting a thread deletes its side questions after the release and before the thread itself, so a failure on the way leaves the thread to delete again
-- An agent is accepted beside the coding role only, another role with it answers 400; an agent genai-host does not know (404) or finds invalid (400) is refused before a workspace or thread is created
+- An agent is accepted beside the coding role only, another role with it answers 400
 
 State:
-- Open sockets per user, in this process only: a new thread, an archived read-only import and a secret request reach the owner's sockets on every worker through Postgres, while a model, pin, title, engine archive, rewind, turn removal or delete is announced by its route to this process's sockets only
-- One Postgres listener per change kind and one all-threads engine stream per process, held only while a socket is open; the engine client's thread directory holds a second such stream of its own
+- Open sockets per user, in this process only
+- One Postgres listener per change kind and one all-threads engine stream per process, held only while a socket is open
 
 Facts:
-- When a change listener stands again after any failed attempt or loss, every socket of the process is closed with 1012 so the browser reconnects and reads again; a `tool_notice` sent in the gap is lost, as none is stored
-- A thread's relay whose engine stream ends without a failure posts an `error` frame too, unless the thread was deleted: the browser would wait on it forever
+- When a change listener stands again after a failed attempt or loss, every socket of the process is closed with 1012 so the browser reconnects and reads again
+- A thread's relay whose engine stream ends without a failure posts an `error` frame unless the thread was deleted
 - The outbox of a socket has no bound: a slow browser's frames pile up in memory
-- Socket refusals accept first and then close with a code: a close before the handshake reaches the browser as 1006 for every case
-- A refused resume cursor becomes a `resync` frame, so the browser reloads instead of retrying a cursor that cannot work
-- The browser socket refuses threads a preview instance did not create: browser sessions are machine-wide and named by thread id
-- A read-only import has no engine thread: engine actions answer 409, except checkpoints, usage, fork and rewind, which skip that check and fail at the engine
-- Listing threads has a side effect: it mounts the repository of each thread read, unless the user unmounted it, and gives each new mount a project, under a process lock
-- Side questions are hidden forks, absent from lists and search; the relay drops their change notifications
-- The items of a side question leave out what it inherited from its parent: only items later than the fork's registration are answered
-- If starting a thread in a new workspace fails at any point, the workspace is released again
-- A `!` command runs in the main checkout read-only while the thread's merge runs and after it landed, and answers 409 after a release
+- A refused resume cursor becomes a `resync` frame
+- A read-only import has no engine thread: engine actions answer 409, except checkpoints, usage, fork and rewind
+- Listing threads mounts the repository of each thread read, unless the user unmounted it
 - A send to an outdated engine answers 503 with code `engine_outdated`, which the browser holds and repeats
-- A widget page carries a sandbox policy that must match the limits of the panel's frame in the frontend's `HtmlFrame.tsx`
-- Images are served only as `image/*` and under `content_policy`'s sandbox policy, because SVG would otherwise run script on this origin
+- Images are served only as `image/*` under a sandbox content policy, because SVG would otherwise run script on this origin
 - A running thread with an open secret request is listed as `waiting`, but the single-thread route answers the engine's status
-- Interrupting a thread declines its open secret requests
-- The engine client knows no thread records: a route that answers a summary it read or listed must pass it through `user_threads.with_records`, else its `role` and `agent` are not the record's
-- While genai-host does not answer agents yet, a start with an agent goes through and the thread is recorded without one
+- A rewind forgets that the agent was told it reads the main checkout, so it is told again
+- A route that answers a summary must pass it through `user_threads.with_records`, else its `role` and `agent` are not the record's
 
 ## Directory
 

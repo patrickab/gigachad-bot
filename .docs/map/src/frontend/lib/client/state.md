@@ -30,10 +30,10 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 
 | Name                                                  | Description |
 | ----------------------------------------------------- | --- |
-| [`brainstormReader.ts`](state/brainstormReader.ts.md) | Reads a repository's brainstorm again without its settled part: what hangs under ended plans is most of the answer… |
+| [`brainstormReader.ts`](state/brainstormReader.ts.md) | Reads a repository's brainstorm without re-downloading the part under ended plans when it did not change. |
 | [`documentChanges.ts`](state/documentChanges.ts.md)   | Deletes, renames and moves documents and updates open views and document lists to match. |
 | [`factoryReads.ts`](state/factoryReads.ts.md)         | Shares the agent factory's lists of tasks, waves, plans and releases between views and keeps them current. |
-| [`factoryViews.ts`](state/factoryViews.ts.md)         | What each view reads of the factory (contract factory-read-client): per read the action, the params built from the… |
+| [`factoryViews.ts`](state/factoryViews.ts.md)         | Declares what each factory view reads: the action, its parameters and the least rest between re-reads. |
 | [`fileEvents.ts`](state/fileEvents.ts.md)             | Tells editors and lists when a file moved, changed, was deleted or is no longer open, on this or another device. |
 | [`liveThread.ts`](state/liveThread.ts.md)             | Keeps one agent thread's transcript, status, notices and connection current for every view showing it. |
 | [`resource.ts`](state/resource.ts.md)                 | The shared cache for a value read from the backend, so many views share one copy and one request. |

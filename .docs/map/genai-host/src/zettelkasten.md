@@ -12,7 +12,7 @@
 | ---------------------------------------------------- | --- |
 | [`routes.ts`](zettelkasten/routes.ts.md)             | The app's routes to the zettelkasten (`store.ts`), behind the full token by `server.ts`. |
 | [`sortNote.ts`](zettelkasten/sortNote.ts.md)         | Which folder and tags a new zettelkasten note gets: what the cheap model is asked, and how its answer is read. |
-| [`store.ts`](zettelkasten/store.ts.md)               | The user's zettelkasten: Markdown notes sorted into folders, written by agents and read by the user in the app. |
+| [`store.ts`](zettelkasten/store.ts.md)               | Reads, searches and changes the user's zettelkasten, Markdown notes in one level of folders. |
 | [`writeRequest.ts`](zettelkasten/writeRequest.ts.md) | What a thread's model is asked when it writes a zettelkasten note, and how its answer is read. |
 
 ## Imports from

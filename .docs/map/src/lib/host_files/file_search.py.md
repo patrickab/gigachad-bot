@@ -1,6 +1,24 @@
 # `src/lib/host_files/file_search.py`
 
-Fuzzy search over the names and paths of every file-root file, for clients too slow to load and rank the whole list.
+Fuzzy search over the names and paths of all mounted files, run on the host for clients that cannot rank them all.
+
+Consumes:
+- The flat listing of all mounted files from the file roots
+
+Provides:
+- The best matches of a query as path and name, over all mounts or within one folder
+- A way to have the listing ready before the first query
+
+Invariants:
+- The scoring matches `src/frontend/lib/fuzzy.ts`; change both together
+
+State:
+- One listing per set of roots, at most four, in each backend worker's memory
+
+Facts:
+- A listing older than 30 s is renewed in a background thread while the old one is still read; one older than 300 s or none makes the search wait for a full walk
+- Every query scores all files in a pure-Python loop and replaces the home prefix and lower-cases each path anew
+- Walks are serialized by one lock
 
 ## Directory
 

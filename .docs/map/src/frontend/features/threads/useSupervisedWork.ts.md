@@ -1,6 +1,15 @@
 # `src/frontend/features/threads/useSupervisedWork.ts`
 
-What the factory does right now for the sessions that started waves, for the inbox's dots.
+Tells the session inbox which supervising sessions have factory waves building, reviewing or merging.
+
+Consumes:
+- The shared factory read of all waves' short rows
+
+Provides:
+- A lookup from a session row to its factory work under way
+
+Facts:
+- One `waves.list` read covers all sessions, and none is made while no listed session started a wave
 
 ## Directory
 
