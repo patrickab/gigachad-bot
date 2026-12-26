@@ -45,6 +45,10 @@ export interface DocumentChat {
   /** A PDF whose text is still extracted while the thread still has to be told where it is: nothing may be sent yet. */
   pending: boolean
   onLeadSent: () => void
+  /** Whether the thread the item asks for is another than the open one: it still opens, or could not (`error`). */
+  isSwitching: boolean
+  /** Try again to open a thread that failed to. */
+  retry: () => void
   /** Show thread `threadId` of the file. */
   select: (threadId: string) => void
   /** Start a new thread of the file on `model` (the shown thread's), null for its role's defaults. */
@@ -83,6 +87,7 @@ function useHadUserMessage(chat: OpenedWorkbenchChat | null, isHeld: boolean): b
 export function useDocumentChat(path: string, lead: (cwd: string) => string, binding?: DocumentChatBinding, enabled = true): DocumentChat {
   const [opened, setOpened] = useState<{ path: string; chat: OpenedWorkbenchChat } | null>(null)
   const [failure, setFailure] = useState<{ path: string; message: string } | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [localId, setLocalId] = useState<string | undefined>(undefined)
   const [leadSent, setLeadSent] = useState<ReadonlySet<string>>(() => new Set())
   // Closed after it failed: opening it again is a new try, which must not start out as failed
@@ -109,7 +114,7 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
     openChatOn(path, requested)
       .then((chat) => { if (!cancelled) onOpened(chat) }, (cause: unknown) => { if (!cancelled) onFailed(cause) })
     return () => { cancelled = true }
-  }, [enabled, path, requested, shownId])
+  }, [enabled, path, requested, shownId, attempt])
 
   const hadUserMessage = useHadUserMessage(current, enabled)
   // Counts as owed while the transcript is unknown: a pending PDF must not be sent anything yet
@@ -143,6 +148,10 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
     if (binding) binding.onSessionChange(threadId)
     else setLocalId(threadId)
   }
+  const retry = () => {
+    setFailure(null)
+    setAttempt((count) => count + 1)
+  }
   const reset = (model: ModelRef | null) => {
     openWorkbenchChat({ path, new: true, model }).then(show, fail)
   }
@@ -154,6 +163,8 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
     lead: shownLead,
     pending,
     onLeadSent,
+    isSwitching: shownId !== undefined && requested !== undefined && requested !== shownId,
+    retry,
     select,
     reset,
   }

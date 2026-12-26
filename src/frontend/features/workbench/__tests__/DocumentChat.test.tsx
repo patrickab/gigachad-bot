@@ -284,6 +284,27 @@ describe("A chat that began elsewhere", () => {
     expect(api.markWorkbenchChatInformed).toHaveBeenCalledExactlyOnceWith(MARKDOWN, "t9")
   })
 
+  it("gets no message through the document's earlier chat when it cannot be attached, and is tried again with the next one", async () => {
+    api.openWorkbenchChat.mockResolvedValueOnce(openedChat({ id: "t1", cwd: MARKDOWN_CWD }))
+    const { result, rerender } = renderHook(({ chatSessionId }) => useWorkbenchChat(MARKDOWN, markdownLead, {
+      chatSessionId, onChatSessionChange: () => {}, drawerOpen: true, onDrawerOpenChange: () => {}, modelProps: MODEL_PROPS,
+    }), { initialProps: { chatSessionId: "t1" } })
+    await waitFor(() => expect(result.current.chat.opened?.thread.threadId).toBe("t1"))
+
+    api.openWorkbenchChat.mockRejectedValue(new Error("The engine is down"))
+    rerender({ chatSessionId: "t9" })
+    await waitFor(() => expect(result.current.chat.error).toBe("The engine is down"))
+    let refused!: Promise<boolean>
+    act(() => { refused = result.current.submit("shorten it") })
+    expect(result.current.outgoing).toBeNull()
+    await expect(refused).rejects.toThrow("The engine is down")
+
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t9", cwd: "/repo" }))
+    act(() => { void result.current.submit("shorten it") })
+    await waitFor(() => expect(result.current.chat.opened?.thread.threadId).toBe("t9"))
+    expect(result.current.outgoing?.text).toBe("shorten it")
+  })
+
   it("answers a question about a passage while its drawer is closed", async () => {
     api.openWorkbenchChat.mockResolvedValue(attached())
     const { result } = renderHook(() => useWorkbenchChat(MARKDOWN, markdownLead, {

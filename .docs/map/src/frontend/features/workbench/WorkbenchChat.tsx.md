@@ -39,15 +39,15 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkbenchChat`](#interface-WorkbenchChat) | function | ×2 | ×2 | The chat drawer of a workbench in the tab's file panel. Its header holds the thread's model and thinking controls, a… | `src/frontend/features/workbench/WorkbenchChat.tsx:78-91` |
+| [`WorkbenchChat`](#interface-WorkbenchChat) | function | ×2 | ×2 | The chat drawer of a workbench in the tab's file panel. Its header holds the thread's model and thinking controls, a… | `src/frontend/features/workbench/WorkbenchChat.tsx:83-96` |
 | [`WorkbenchChatProps`](#interface-WorkbenchChatProps) | interface | ×2 | ×2 | What a workbench's owner hands its chat: the thread the tab's item shows, the drawer, the composer's commands and the… | `src/frontend/features/workbench/WorkbenchChat.tsx:19-28` |
-| [`useWorkbenchChat`](#interface-useWorkbenchChat) | function | ×2 | ×2 | The chat linked to `key` (`useDocumentChat`), naming the file to a new thread with `lead(cwd)`, with quotes into its… | `src/frontend/features/workbench/WorkbenchChat.tsx:48-75` |
+| [`useWorkbenchChat`](#interface-useWorkbenchChat) | function | ×2 | ×2 | The chat linked to `key` (`useDocumentChat`), naming the file to a new thread with `lead(cwd)`, with quotes into its… | `src/frontend/features/workbench/WorkbenchChat.tsx:48-80` |
 | [`WorkbenchChatState`](#interface-WorkbenchChatState) | interface | ×1 | ×1 | One workbench's chat and the text waiting to go into its composer draft. | `src/frontend/features/workbench/WorkbenchChat.tsx:31-42` |
-| [`WorkbenchMainChat`](#interface-WorkbenchMainChat) | function | ×1 | ×1 | The chat as the tab's main view while its document shows in a window or panel: laid out like an agent thread's tab,… | `src/frontend/features/workbench/WorkbenchChat.tsx:94-120` |
+| [`WorkbenchMainChat`](#interface-WorkbenchMainChat) | function | ×1 | ×1 | The chat as the tab's main view while its document shows in a window or panel: laid out like an agent thread's tab,… | `src/frontend/features/workbench/WorkbenchChat.tsx:99-125` |
 
 <a id="interface-WorkbenchChat"></a>
 
-**`WorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:78-91` · function · ×2 files · ×2 uses
+**`WorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:83-96` · function · ×2 files · ×2 uses
 
 ```tsx
 export function WorkbenchChat({ state, drawerOpen, onDrawerOpenChange, modelProps }: Pick<WorkbenchChatProps, "drawerOpen" | "onDrawerOpenChange" | "modelProps"> & { state: WorkbenchChatState })
@@ -67,7 +67,7 @@ What a workbench's owner hands its chat: the thread the tab's item shows, the dr
 
 <a id="interface-useWorkbenchChat"></a>
 
-**`useWorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:48-75` · function · ×2 files · ×2 uses
+**`useWorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:48-80` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { chatSessionId, onChatSessionChange, drawerOpen, onDrawerOpenChange }: WorkbenchChatProps): WorkbenchChatState
@@ -87,7 +87,7 @@ One workbench's chat and the text waiting to go into its composer draft.
 
 <a id="interface-WorkbenchMainChat"></a>
 
-**`WorkbenchMainChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:94-120` · function · ×1 files · ×1 uses
+**`WorkbenchMainChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:99-125` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkbenchMainChat({ state, modelProps }: { state: WorkbenchChatState; modelProps: PiCatalogProps })

@@ -219,12 +219,13 @@ describe("useFactoryRead", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
     api.callFactory.mockResolvedValue(good)
     const { result } = renderHook(() => useFactoryRead<typeof declared.action>(declared))
-    await waitFor(() => expect(result.current.answer).toBe(good))
+    await waitFor(() => expect(result.current.answer).toEqual(good))
+    const held = result.current.answer
 
     api.callFactory.mockResolvedValue({ ...good, [field]: undefined })
     await act(() => result.current.refresh())
     expect(result.current.error).toBe(`${action}: ${field} is missing`)
-    expect(result.current.answer).toBe(good)
+    expect(result.current.answer).toBe(held)
     expect(consoleError).toHaveBeenCalled()
   })
 

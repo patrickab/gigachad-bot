@@ -8,13 +8,13 @@ export interface OutgoingText {
   text: string
   /** True for the one view that sends it: a view mounted again meanwhile must not. */
   claim: () => boolean
-  /** Whether the thread took it; the view tells the user why not. */
-  onSettled: (isSent: boolean) => void
+  /** Whether the thread took it; the view tells the user why not, unless `reason` does. */
+  onSettled: (isSent: boolean, reason?: string) => void
 }
 
 export interface Outgoing {
   outgoing: OutgoingText | null
-  /** Answers whether the thread took `text`; the chat tells the user why not. */
+  /** Answers whether the thread took `text`; the chat tells the user why not. Rejects with the reason when the chat could not open. */
   submit: (text: string) => Promise<boolean>
 }
 
@@ -23,22 +23,26 @@ export function useRefusedOutgoing(outgoing: OutgoingText | null, hasFailed: boo
   useEffect(() => { if (hasFailed && outgoing?.claim()) outgoing.onSettled(false) }, [outgoing, hasFailed])
 }
 
-/** `isOpen` is whether the chat shows. One closed before it could send, or that `hasFailed` to open, sends nothing. */
-export function useOutgoing({ isOpen, open, hasFailed = false }: { isOpen: boolean; open: () => void; hasFailed?: boolean }): Outgoing {
+/** `isOpen` is whether the chat shows. One closed before it could send, or that failed to open for the reason `failure`, sends nothing. */
+export function useOutgoing({ isOpen, open, failure = null }: { isOpen: boolean; open: () => void; failure?: string | null }): Outgoing {
   const [outgoing, setOutgoing] = useState<OutgoingText | null>(null)
   const submit = (text: string) => {
-    const { promise, resolve } = Promise.withResolvers<boolean>()
+    const { promise, resolve, reject } = Promise.withResolvers<boolean>()
     let isClaimed = false
     open()
     setOutgoing({
       text,
       claim: () => { const isFree = !isClaimed; isClaimed = true; return isFree },
-      onSettled: (isSent) => { setOutgoing(null); resolve(isSent) },
+      onSettled: (isSent, reason) => {
+        setOutgoing(null)
+        if (reason === undefined) resolve(isSent)
+        else reject(new Error(reason))
+      },
     })
     return promise
   }
-  const isStranded = outgoing !== null && (!isOpen || hasFailed)
-  const giveBack = useEffectEvent(() => { if (outgoing?.claim()) outgoing.onSettled(false) })
+  const isStranded = outgoing !== null && (!isOpen || failure !== null)
+  const giveBack = useEffectEvent(() => { if (outgoing?.claim()) outgoing.onSettled(false, failure ?? undefined) })
   useEffect(() => { if (isStranded) giveBack() }, [isStranded])
   // The document is gone before its chat could take the message
   useEffect(() => () => giveBack(), [])

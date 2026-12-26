@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import { useOutgoing, useRefusedOutgoing } from "../useOutgoing"
 
-const setup = () => renderHook((props: { isOpen: boolean; hasFailed: boolean }) => useOutgoing({ ...props, open: vi.fn() }), { initialProps: { isOpen: true, hasFailed: false } })
+const setup = () => renderHook((props: { isOpen: boolean; failure: string | null }) => useOutgoing({ ...props, open: vi.fn() }), { initialProps: { isOpen: true, failure: null as string | null } })
 type View = ReturnType<typeof setup>
 const submit = (view: View) => {
   let sent!: Promise<boolean>
@@ -12,13 +12,19 @@ const submit = (view: View) => {
 
 it.each<[string, (view: View) => void]>([
   ["the document goes away", (view) => view.unmount()],
-  ["the chat is closed", (view) => view.rerender({ isOpen: false, hasFailed: false })],
-  ["the chat fails to open", (view) => view.rerender({ isOpen: true, hasFailed: true })],
+  ["the chat is closed", (view) => view.rerender({ isOpen: false, failure: null })],
 ])("gives an unsent message back when %s", async (_case, end) => {
   const view = setup()
   const sent = submit(view)
   act(() => end(view))
   await expect(sent).resolves.toBe(false)
+})
+
+it("gives an unsent message back with the reason when the chat fails to open", async () => {
+  const view = setup()
+  const sent = submit(view)
+  act(() => view.rerender({ isOpen: true, failure: "The engine is down" }))
+  await expect(sent).rejects.toThrow("The engine is down")
 })
 
 it("leaves a message to the view that already sends it", async () => {
