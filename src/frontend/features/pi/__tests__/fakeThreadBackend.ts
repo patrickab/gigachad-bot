@@ -28,7 +28,10 @@ export class FakeSocket {
     FakeSocket.instances.push(this)
   }
 
-  send() {}
+  send(data: string) {
+    const { type, threadId, cursor } = JSON.parse(data)
+    if (type === "subscribe") this.frame({ type: "subscribed", threadId, resumed: cursor !== undefined })
+  }
 
   close() {}
 

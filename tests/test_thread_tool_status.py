@@ -94,8 +94,11 @@ def test_an_item_for_a_thread_that_is_no_gigachad_thread_answers_404(alice, body
 
 
 async def _endless_events(thread_id: str, cursor: str | None) -> AsyncIterator[engine.Event]:
-    await asyncio.Event().wait()
-    yield {}
+    async def silent_stream() -> AsyncIterator[engine.Event]:
+        await asyncio.Event().wait()
+        yield {}
+
+    return silent_stream()
 
 
 def test_status_changes_and_notices_reach_the_subscribed_sockets_and_notices_are_not_stored(alice, monkeypatch):
@@ -103,9 +106,8 @@ def test_status_changes_and_notices_reach_the_subscribed_sockets_and_notices_are
 
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine"})
-        # Frames are handled in order: the refusal proves "mine" is subscribed and the relays listen.
-        socket.send_json({"type": "subscribe", "threadId": "unknown"})
-        assert socket.receive_json()["type"] == "error"
+        # Its answer proves "mine" is subscribed and the relays listen.
+        assert socket.receive_json()["type"] == "subscribed"
 
         _post_item("other", NOTICE)
         _post_item("mine", _status("agent-proc", "1 running"))

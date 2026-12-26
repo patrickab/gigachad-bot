@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from lib.factory_task_code import MAX_PATCH_CHARS, FactoryTaskRef, TaskCodeUnavailable, export_task_code, task_diff
+from lib.git import snapshot_tree
 
 TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
 
@@ -172,6 +173,34 @@ def test_a_worktree_on_a_branch_without_a_commit_is_unavailable(task, worktree):
 
     with pytest.raises(TaskCodeUnavailable):
         task_diff(task)
+
+
+@pytest.mark.parametrize(
+    ("nested", "has_commit"),
+    [
+        pytest.param("nested", False, id="without a commit"),
+        pytest.param("nested", True, id="with a commit"),
+        pytest.param("folder/deeper/nested", False, id="inside an untracked folder"),
+        pytest.param("odd[1]", True, id="glob characters"),
+        pytest.param("carriage\rreturn", True, id="carriage return"),
+    ],
+)
+def test_a_snapshot_leaves_out_nested_repositories(tmp_path, nested, has_commit):
+    _git(tmp_path, "init", "-q")
+    repository = tmp_path / nested
+    repository.mkdir(parents=True)
+    _git(repository, "init", "-q")
+    (repository / "inner.txt").write_text("inner")
+    if has_commit:
+        _git(repository, "add", ".")
+        _git(repository, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "inner")
+    beside = (Path(nested).parent / "beside.txt").as_posix()
+    (tmp_path / beside).write_text("beside")
+    (tmp_path / "odd1").write_text("matched by `odd[1]` read as a glob")
+
+    tree = snapshot_tree(tmp_path)
+
+    assert set(_git(tmp_path, "ls-tree", "-r", "--name-only", tree).splitlines()) == {beside, "odd1"}
 
 
 def test_export_writes_the_snapshot_as_plain_files(task, tmp_path):

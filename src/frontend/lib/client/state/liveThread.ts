@@ -1,7 +1,8 @@
 // One agent thread's live state on the shared socket (`threadSocket.ts`): summary, transcript, context usage, connection.
 // - Holders count: the first `attach` subscribes, the last release unsubscribes and empties the state; the object itself
 //   stays registered, so a view that keeps it across a remount and a newcomer share one subscriber
-// - A reload (first subscribe, resync, reconnect without cursor, `reread`) reads summary, items and checkpoints; events
+// - A reload (`reread`, or a subscription without cursor once the backend says it stands: first subscribe, resync,
+//   reconnect before any event) reads summary, items and checkpoints; events
 //   arriving meanwhile are held and applied after them, replacing items by id, so nothing is lost or doubled
 // - A reload that failed with a 5xx or without a connection is tried again with a growing, capped delay until it succeeds, a
 //   newer reload starts or the last holder leaves. Events stay held meanwhile: no read answers the activity they tell.

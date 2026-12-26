@@ -25,7 +25,11 @@ class FakeSocket {
     FakeSocket.instances.push(this)
   }
 
-  send() {}
+  send(data: string) {
+    const { type, threadId, cursor } = JSON.parse(data)
+    const answer = { type: "subscribed", threadId, resumed: cursor !== undefined }
+    if (type === "subscribe") act(() => this.onmessage?.({ data: JSON.stringify(answer) }))
+  }
 
   close() {}
 

@@ -5,16 +5,19 @@ from collections.abc import AsyncIterator, Iterator
 import threading
 from uuid import UUID
 
-from fastapi import FastAPI, WebSocket
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+import httpx
 import pytest
+from starlette.requests import HTTPConnection
 
 from backend import thread_feed
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
-from lib import engine
+from lib import engine, genai_host
 from lib.thread_owners import ThreadOwners
 from tests.conftest import create_user
+from tests.test_engine_client import SESSION, THREAD_ID, TOKEN, FakeEngine
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -22,6 +25,8 @@ ORIGIN = "http://localhost:2999"
 SOCKET = "/api/threads/ws"
 USER_HEADER = "x-test-user"
 OPEN_TIMEOUT_SECONDS = 5
+# Long enough for the watch to reconnect, announce and have the list read before the directory reconnects.
+LATE_RECONNECT_SECONDS = 0.5
 
 
 def _event(cursor: str, thread_id: str, event_type: str = "session.deleted") -> engine.Event:
@@ -56,9 +61,9 @@ class FakeAllEvents:
         with self._opened:
             assert self._opened.wait_for(lambda: len(self._streams) >= count, OPEN_TIMEOUT_SECONDS)
 
-    def push(self, item: engine.Event | Exception) -> None:
-        """Feed the latest stream."""
-        loop, queue = self._streams[-1]
+    def push(self, item: engine.Event | Exception, stream: int = -1) -> None:
+        """Feed the latest stream, or the *stream*th opened."""
+        loop, queue = self._streams[stream]
         loop.call_soon_threadsafe(queue.put_nowait, item)
 
 
@@ -82,8 +87,8 @@ def _owner(pool, *thread_ids: str) -> UUID:
     return user_id
 
 
-def _identity_from_header(websocket: WebSocket) -> RequestIdentity:
-    user_id = UUID(websocket.headers[USER_HEADER])
+def _identity_from_header(connection: HTTPConnection) -> RequestIdentity:
+    user_id = UUID(connection.headers[USER_HEADER])
     return RequestIdentity(user_id, f"{user_id}@example.test", None, has_host_access=True)
 
 
@@ -168,6 +173,40 @@ def test_a_dialog_event_announces_its_thread_to_the_owner(pool, all_events, clie
         all_events.push(_event("c3", "alice-other"))
 
         assert alice_socket.receive_json() == {"type": "threads_changed", "threadIds": ["alice-thread"]}
+
+
+def test_a_list_read_on_the_watchs_reconnect_answers_the_state_after_the_drop(
+    pool, all_events, client, monkeypatch, tmp_path
+):
+    token_file = tmp_path / "genai-host.token"
+    token_file.write_text(TOKEN)
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
+    fake = FakeEngine({"getSession": SESSION, "pendingDialogs": []})
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(fake.handle))
+    monkeypatch.setattr(engine, "DIRECTORY_RETRY_SECONDS", LATE_RECONNECT_SECONDS)
+    monkeypatch.setattr(thread_feed, "CHANGES_LISTEN_RETRY_SECONDS", 0)
+    alice = _owner(pool, THREAD_ID)
+
+    def listed_statuses() -> list[str]:
+        response = client.get("/api/threads", headers={USER_HEADER: str(alice)})
+        return [thread["status"] for thread in response.json()]
+
+    client.portal.call(engine.start_directory)
+    try:
+        all_events.wait_for_opens(1)  # the directory's stream, then the watch's
+        with _connect(client, alice) as alice_socket:
+            _wait_until_served(alice_socket)
+            all_events.wait_for_opens(2)
+            assert listed_statuses() == ["running"]
+
+            fake.answers["getSession"] = {**SESSION, "status": "idle"}  # the turn ends while both streams are down
+            for stream in (0, 1):
+                all_events.push(engine.EngineUnavailable("the engine went away"), stream)
+
+            assert alice_socket.receive_json() == {"type": "threads_changed", "threadIds": [THREAD_ID]}
+            assert listed_statuses() == ["idle"]
+    finally:
+        client.portal.call(engine.stop_directory)
 
 
 def test_an_unresumable_stream_announces_each_owners_threads_once(pool, all_events, client):

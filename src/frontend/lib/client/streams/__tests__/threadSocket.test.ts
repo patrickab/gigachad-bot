@@ -1,5 +1,6 @@
 // The thread socket's per-thread resume against a fake socket: cursors survive a drop, the server's `resync` reloads one
-// thread, an `error` frame resubscribes the thread from its cursor after the backoff, except for a 404.
+// thread, an `error` frame resubscribes the thread from its cursor after the backoff, except for a 404. A thread is read
+// on the backend's `subscribed` answer, which the fake sends at once unless a test holds it back.
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { EngineEvent, ThreadId } from "@/lib/domain/threads"
@@ -14,6 +15,7 @@ const at = "2026-01-01T00:00:00Z"
 
 class FakeSocket {
   static instances: FakeSocket[] = []
+  static isHoldingSubscribed = false
   sent: { type: string; threadId: string; cursor?: string }[] = []
   onopen: (() => void) | null = null
   onmessage: ((message: { data: string }) => void) | null = null
@@ -24,7 +26,10 @@ class FakeSocket {
   }
 
   send(data: string) {
-    this.sent.push(JSON.parse(data))
+    const frame = JSON.parse(data)
+    this.sent.push(frame)
+    const isAnswered = frame.type === "subscribe" && !FakeSocket.isHoldingSubscribed
+    if (isAnswered) this.emit({ type: "subscribed", threadId: frame.threadId, resumed: frame.cursor !== undefined })
   }
 
   close() {}
@@ -53,6 +58,7 @@ interface Heard {
   events: string[]
   reloads: number
   errors: number[]
+  summaryChanges: number
   uiPartsChanges: number
   toolStatusChanges: number
   connection: ConnectionState[]
@@ -61,11 +67,11 @@ interface Heard {
 const releases: (() => void)[] = []
 
 function watch(threadId: ThreadId): Heard {
-  const heard: Heard = { events: [], reloads: 0, errors: [], uiPartsChanges: 0, toolStatusChanges: 0, connection: [] }
+  const heard: Heard = { events: [], reloads: 0, errors: [], summaryChanges: 0, uiPartsChanges: 0, toolStatusChanges: 0, connection: [] }
   const subscriber: ThreadSubscriber = {
     onEvent: (event) => heard.events.push(event.cursor),
     onReload: () => { heard.reloads += 1 },
-    onSummaryChanged: () => {},
+    onSummaryChanged: () => { heard.summaryChanges += 1 },
     onUiPartsChanged: () => { heard.uiPartsChanges += 1 },
     onToolStatusChanged: () => { heard.toolStatusChanges += 1 },
     onError: (status) => heard.errors.push(status),
@@ -86,6 +92,7 @@ beforeEach(() => {
   vi.stubGlobal("window", new EventTarget())
   vi.stubGlobal("document", new EventTarget())
   FakeSocket.instances = []
+  FakeSocket.isHoldingSubscribed = false
 })
 
 afterEach(() => {
@@ -120,6 +127,35 @@ describe("the thread socket", () => {
     expect(b.events).toEqual(["b1"])
     expect([a.reloads, b.reloads]).toEqual([1, 1])
     expect(a.connection.at(-1)).toBe("open")
+  })
+
+  it("reads a thread only once its subscription stands: by a reload without a cursor, else its parts", () => {
+    FakeSocket.isHoldingSubscribed = true
+    const thread = watch("w")
+    const socket = currentSocket()
+    socket.open()
+    const readsHeard = () => [thread.reloads, thread.summaryChanges, thread.uiPartsChanges, thread.toolStatusChanges]
+    expect(readsHeard()).toEqual([0, 0, 0, 0])
+
+    socket.emit({ type: "subscribed", threadId: "w", resumed: false })
+    expect(readsHeard()).toEqual([1, 0, 0, 0])
+
+    socket.emit({ type: "subscribed", threadId: "w", resumed: true })
+    expect(readsHeard()).toEqual([1, 1, 1, 1])
+  })
+
+  it("does not resume a never-read thread from the cursor of an event that arrived before its first reload", () => {
+    FakeSocket.isHoldingSubscribed = true
+    watch("l")
+    const first = currentSocket()
+    first.open()
+    first.emit(eventFrame("l", "l1"))
+
+    first.drop()
+    vi.advanceTimersByTime(LONGEST_BACKOFF_MS)
+    currentSocket().open()
+
+    expect(currentSocket().subscribes("l")).toEqual([{ type: "subscribe", threadId: "l" }])
   })
 
   it("tells the subscriber to read UI parts and status lines again on a resubscription with a cursor", () => {

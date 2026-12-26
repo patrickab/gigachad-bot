@@ -617,8 +617,9 @@ class _Directory:
     - Lazy on purpose: the engine's paged `list` asks a run projection per listed thread, so filling every thread (hidden
       factory threads included) made thousands of engine calls per backend worker after each restart
     - The stream is opened before any fetch, so no change between the two is lost; an event outranks a fetch still in flight
-    - A broken stream reconnects and forgets everything, since changes in between are lost; until then lists answer from
-      the last state
+    - A broken stream reconnects and forgets everything, since changes in between are lost. Meanwhile a list waits for
+      the reconnect, so one read on another stream's announcement is not answered with the state from before the drop;
+      past `TIMEOUT_SECONDS` it answers from the last state. Before the first connect it raises instead
     """
 
     def __init__(self) -> None:
@@ -627,7 +628,9 @@ class _Directory:
         self.absent: set[ThreadId] = set()
         self.fetching: dict[ThreadId, asyncio.Future[None]] = {}
         self.slots = asyncio.Semaphore(LIST_CONCURRENCY)
+        # Set while the stream stands
         self.ready = asyncio.Event()
+        self.has_connected = False
         self.task: asyncio.Task[None] | None = None
 
     def put(self, session: _Session, is_waiting: bool) -> None:
@@ -702,9 +705,11 @@ class _Directory:
                 try:
                     self.forget()
                     self.ready.set()
+                    self.has_connected = True
                     async for event in stream:
                         self._apply(event)
                 finally:
+                    self.ready.clear()
                     await stream.aclose()
             except asyncio.CancelledError:
                 raise
@@ -716,7 +721,8 @@ class _Directory:
         try:
             await asyncio.wait_for(self.ready.wait(), TIMEOUT_SECONDS)
         except TimeoutError as exc:
-            raise EngineUnavailable(f"{LABEL} thread events are not connected after {TIMEOUT_SECONDS:.0f} s") from exc
+            if not self.has_connected:
+                raise EngineUnavailable(f"{LABEL} thread events are not connected after {TIMEOUT_SECONDS:.0f} s") from exc
 
 
 _directory = _Directory()
@@ -726,6 +732,7 @@ def start_directory() -> None:
     """Follows the thread directory's event stream in the background (backend lifespan); lists ask per thread before."""
     if _directory.task is None:
         _directory.ready = asyncio.Event()  # bound to the running loop on first use
+        _directory.has_connected = False
         _directory.slots = asyncio.Semaphore(LIST_CONCURRENCY)
         _directory.task = asyncio.create_task(_directory._run(), name="engine-thread-directory")
 
@@ -1144,14 +1151,15 @@ async def _socket_events(socket: ClientConnection, source: str) -> AsyncIterator
 
 
 async def events(thread_id: ThreadId, cursor: Cursor | None = None) -> AsyncIterator[Event]:
-    """The thread's live `EngineEvent`s, each with its `cursor`: those after *cursor*, else from now on.
+    """The thread's live `EngineEvent`s, connected before it returns: those after *cursor*, else from now on.
 
+    - A refused connection raises `EngineUnavailable` here, so a returned stream stands; iterate it at once, it owns
+      the socket
     - The stream ends when the engine closes it (after `session.deleted`); a refused cursor raises `EngineRejected`
-      (410 `cursor_expired`, 400 `invalid_input`)
+      (410 `cursor_expired`, 400 `invalid_input`) from the stream
     """
     socket = await _connect_events({"session": thread_id}, cursor)
-    async for event in _socket_events(socket, f"thread {thread_id}"):
-        yield event
+    return _socket_events(socket, f"thread {thread_id}")
 
 
 async def open_all_events(cursor: Cursor | None = None) -> AsyncIterator[Event]:

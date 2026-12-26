@@ -1,5 +1,6 @@
 // A thread's checkpoints against a fake backend: `turn.ended` re-reads checkpoints,
-// `removeTurn` re-reads the thread before it resolves and changes nothing in a dry run.
+// `removeTurn` re-reads the thread before it resolves and changes nothing in a dry run; items are read once the
+// subscription stands.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Checkpoint, EngineEvent, ThreadSummary, TranscriptItem, TurnId } from "@/lib/domain/threads"
@@ -15,6 +16,7 @@ let cursor = 0
 class FakeSocket {
   static OPEN = 1
   static instances: FakeSocket[] = []
+  static isHoldingSubscribed = false
   readyState = 0
   onopen: (() => void) | null = null
   onmessage: ((message: { data: string }) => void) | null = null
@@ -24,7 +26,16 @@ class FakeSocket {
     FakeSocket.instances.push(this)
   }
 
-  send() {}
+  send(data: string) {
+    const { type, threadId, cursor } = JSON.parse(data)
+    const isAnswered = type === "subscribe" && !FakeSocket.isHoldingSubscribed
+    if (isAnswered) this.confirm(threadId, cursor !== undefined)
+  }
+
+  /** The subscription stands. */
+  confirm(threadId: string, resumed = false) {
+    act(() => this.onmessage?.({ data: JSON.stringify({ type: "subscribed", threadId, resumed }) }))
+  }
 
   close() {}
 
@@ -63,6 +74,9 @@ function summary(threadId: string): ThreadSummary {
 
 /** The backend's persisted thread state. */
 const persisted = new Map<string, { items: TranscriptItem[]; checkpoints: Checkpoint[] }>()
+/** The threads whose items were requested, and what each such answer waits for. */
+const itemReads: string[] = []
+let itemsAnswer = Promise.resolve()
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(body === null ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
@@ -85,8 +99,12 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   switch (rest) {
     case "":
       return jsonResponse(summary(threadId))
-    case "/items":
-      return jsonResponse({ items: thread.items })
+    case "/items": {
+      itemReads.push(threadId)
+      const items = [...thread.items]
+      await itemsAnswer
+      return jsonResponse({ items })
+    }
     case "/checkpoints":
       return jsonResponse(thread.checkpoints)
     case "/pending":
@@ -129,6 +147,31 @@ beforeAll(() => {
 afterEach(() => {
   unmounts.splice(0).forEach((unmount) => unmount())
   persisted.clear()
+  FakeSocket.isHoldingSubscribed = false
+  itemReads.length = 0
+  itemsAnswer = Promise.resolve()
+})
+
+describe("opening a thread while its agent works", () => {
+  it("reads the items once the subscription stands and applies what streams meanwhile, each item once", async () => {
+    persisted.set("op", { items: [user("u1", "t1")], checkpoints: [] })
+    FakeSocket.isHoldingSubscribed = true
+    const view = mountThread("op")
+    const itemIds = () => view.current.transcript.items.map(({ itemId }) => itemId)
+    persisted.get("op")!.items.push(assistant("a1", "t1"))
+    expect(itemReads).toEqual([])
+
+    let answerItems = () => {}
+    itemsAnswer = new Promise((resolve) => { answerItems = resolve })
+    persisted.get("op")!.items.push(assistant("a2", "t1"))
+    socket().confirm("op")
+    await vi.waitFor(() => expect(itemReads).toEqual(["op"]))
+    socket().emit("op", { type: "item.added", item: assistant("a2", "t1") })
+    socket().emit("op", { type: "item.added", item: assistant("a3", "t1") })
+    answerItems()
+
+    await vi.waitFor(() => expect(itemIds()).toEqual(["u1", "a1", "a2", "a3"]))
+  })
 })
 
 describe("a live thread's checkpoints", () => {

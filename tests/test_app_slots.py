@@ -180,6 +180,13 @@ def test_a_snapshot_leaves_the_worktree_and_its_index_alone(worktrees):
     assert snapshot(a) == commit
 
 
+def test_a_claim_serves_a_worktree_holding_a_nested_repository_without_a_commit(worktrees):
+    a, _ = worktrees
+    git(a, "init", "-q", "nested")
+    (a / "nested" / "file.txt").write_text("nested")
+    assert _page(claim("main", "agent-a", a).url) == "a"
+
+
 def test_broken_code_is_reported_and_the_claim_survives_it(worktrees):
     a, _ = worktrees
     claim("main", "agent-a", a)

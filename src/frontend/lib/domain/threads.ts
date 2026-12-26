@@ -252,6 +252,8 @@ export type ThreadClientFrame =
 
 export type ThreadServerFrame =
   | { type: "event"; threadId: ThreadId; event: EngineEvent }
+  /** A `subscribe` is accepted and the stream stands: read now. `resumed`: the `subscribe` carried a cursor. */
+  | { type: "subscribed"; threadId: ThreadId; resumed: boolean }
   /** The cursor expired: read `items` again and subscribe without a cursor. */
   | { type: "resync"; threadId: ThreadId }
   /** A subscribe was refused: 404 not owned or unknown, 503 engine down. */

@@ -4,8 +4,8 @@
   of the `preview` section's processes it runs. Slots are pooled per repository and app
 - A slot is a detached git worktree at a fixed path with fixed ports. The path never changes, because a dev server's
   build state is tied to it: a switch checks out the claimant's commit there and hot reload rebuilds what differs
-- The claimant's code is a commit of its files as they are, uncommitted and new ones included, made on an index of its
-  own: its branch, index and files stay untouched
+- The claimant's code is a commit of its files as they are (`lib.git.snapshot_tree`: uncommitted and new ones included,
+  nested repositories left out): its branch, index and files stay untouched
 - What a switch does beyond the checkout is declared, never derived: `sync` runs a package manager when its lockfile
   changed, a process restarts when a `restart_on` path changed or its command line or environment did. A process without
   `keeps_running` also restarts for every new claimant, whose data is fresh
@@ -51,13 +51,12 @@ import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.error
 
 from pydantic import BaseModel, Field, ValidationError
 
-from lib.git import main_checkout
+from lib.git import GitError, main_checkout, snapshot_tree
 from lib.machine_settings import MachineFileError, MachineSettings, MachineSettingsUnavailable, machine_settings
 from lib.preview_runtime import (
     DIRECT_OPENER,
@@ -365,15 +364,10 @@ def remove(key: str) -> None:
 def snapshot(worktree: Path) -> str:
     """A commit of *worktree*'s files as they are now, HEAD itself when nothing differs from it."""
     head = _git(worktree, "rev-parse", "HEAD")
-    index = Path(_git(worktree, "rev-parse", "--path-format=absolute", "--git-path", "index"))
-    with tempfile.TemporaryDirectory() as directory:
-        # A copy of the real index: its file times spare git from reading every unchanged file.
-        own_index = Path(directory) / "index"
-        if index.exists():
-            shutil.copy2(index, own_index)
-        environment = {"GIT_INDEX_FILE": str(own_index)}
-        _git(worktree, "add", "--all", environment=environment)
-        tree = _git(worktree, "write-tree", environment=environment)
+    try:
+        tree = snapshot_tree(worktree)
+    except GitError as error:
+        raise PreviewError(f"git snapshot failed in {worktree}: {str(error)[-600:]}") from error
     if tree == _git(worktree, "rev-parse", "HEAD^{tree}"):
         return head
     identity = ["-c", "user.name=app-slots", "-c", "user.email=app-slots@localhost"]

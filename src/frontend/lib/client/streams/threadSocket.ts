@@ -5,10 +5,13 @@
 //   thread's cursor: expired or invalid) reloads a thread, so a refused cursor is never retried
 // - Per-thread resume lives here, not in the core (one cursor per stream there): each thread keeps its last event cursor and
 //   every open resubscribes with it, so the engine replays exactly what was missed
-// - UI parts, status lines and secret requests live outside the engine's events and are not replayed: every resubscription
-//   tells the subscriber and the observers to read them again
-// - A subscribe without a cursor (the first, after the server's `resync` frame, or a reopen before any event) asks the
-//   subscriber to `onReload`: it reads `items` after the subscribe is sent, so no event falls between the two
+// - Nothing is read on sending `subscribe`, only on the server's `subscribed` answer (contract thread-subscribed-frame): the
+//   backend listens to the engine from then on, so no event falls between the read and the stream
+// - `subscribed` with `resumed: false` (no cursor: the first subscribe, after `resync`, a reopen before any event) asks the
+//   subscriber to `onReload`: it reads `items`. Until then events move no cursor, as a late frame of an earlier
+//   subscription would otherwise let a never-read thread resume
+// - UI parts, status lines and secret requests live outside the engine's events and are not replayed: every `subscribed`
+//   tells the subscriber (by `onReload`, or if `resumed` by its change callbacks) and the observers to read them again
 // - An `error` frame is a drop of that thread: it resubscribes from its cursor with the same backoff, while the thread
 //   reads `reconnecting`
 // - `liveThread.ts` is the one per-thread subscriber (events, summary, `ui_parts_changed`, `tool_status_changed`,
@@ -20,7 +23,7 @@ import { createReconnectingStream, type ConnectionState, type StreamLink, type S
 
 export interface ThreadSubscriber {
   onEvent: (event: EngineEvent) => void
-  /** Subscribed without a cursor: everything before now must be read from `items`. */
+  /** A subscription without a cursor stands: everything before now must be read from `items`. */
   onReload: () => void
   /** The thread's summary may have changed (`threads_changed`, or frames lost while the socket was down). */
   onSummaryChanged: () => void
@@ -40,7 +43,7 @@ export interface SocketObserver {
   onThreadsChanged?: (threadIds: ThreadId[]) => void
   /** The thread's open secret requests changed. Only arrives for a subscribed thread. */
   onSecretsChanged?: (threadId: ThreadId) => void
-  /** The thread was subscribed: frames sent before now may not have been delivered. */
+  /** The thread's subscription stands: frames sent before now may not have been delivered. */
   onSubscribed?: (threadId: ThreadId) => void
   /** The socket reopened after a drop: frames sent while it was down are lost. */
   onResync?: () => void
@@ -49,6 +52,8 @@ export interface SocketObserver {
 interface WatchedThread {
   subscriber: ThreadSubscriber
   cursor?: Cursor
+  /** `onReload` was called since the watch began or the last `resync`: only then do events move the cursor. */
+  hasReloaded: boolean
   failedAttempts: number
   retryTimer?: ReturnType<typeof setTimeout>
 }
@@ -84,17 +89,21 @@ function cancelRetry(watched: WatchedThread) {
   watched.retryTimer = undefined
 }
 
-/** Subscribe `threadId` from its last cursor, or from now on with a reload when it has none. Only while open. */
-function sendSubscribe(threadId: ThreadId, watched: WatchedThread) {
-  if (!openSocket) return
-  const { cursor, subscriber } = watched
+/** Subscribe `threadId` from its last cursor, or from now on when it has none. Sends only while open. */
+function sendSubscribe(threadId: ThreadId, { cursor }: WatchedThread) {
   send(cursor === undefined ? { type: "subscribe", threadId } : { type: "subscribe", threadId, cursor })
-  if (cursor === undefined) {
-    subscriber.onReload()
-  } else {
+}
+
+/** Read what the standing subscription of `threadId` does not deliver. */
+function readSubscribedThread(threadId: ThreadId, watched: WatchedThread, isResumed: boolean) {
+  const { subscriber } = watched
+  if (isResumed) {
     subscriber.onSummaryChanged()
     subscriber.onUiPartsChanged()
     subscriber.onToolStatusChanged?.()
+  } else {
+    watched.hasReloaded = true
+    subscriber.onReload()
   }
   for (const observer of observers) observer.onSubscribed?.(threadId)
 }
@@ -115,8 +124,10 @@ function receiveThreadFrame(frame: Exclude<ThreadServerFrame, { type: "threads_c
   const watched = watchedThreads.get(frame.threadId)
   if (!watched) return
   switch (frame.type) {
+    case "subscribed":
+      return readSubscribedThread(frame.threadId, watched, frame.resumed)
     case "event":
-      watched.cursor = frame.event.cursor
+      if (watched.hasReloaded) watched.cursor = frame.event.cursor
       watched.failedAttempts = 0
       return watched.subscriber.onEvent(frame.event)
     case "ui_parts_changed":
@@ -127,6 +138,7 @@ function receiveThreadFrame(frame: Exclude<ThreadServerFrame, { type: "threads_c
       return watched.subscriber.onToolNotice?.(frame.notice)
     case "resync":
       watched.cursor = undefined
+      watched.hasReloaded = false
       return sendSubscribe(frame.threadId, watched)
     case "error":
       watched.subscriber.onError(frame.status, frame.message)
@@ -210,7 +222,7 @@ export function isThreadSocketOpen(): boolean {
 export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber): () => void {
   const previous = watchedThreads.get(threadId)
   if (previous) cancelRetry(previous)
-  const watched: WatchedThread = { subscriber, failedAttempts: 0 }
+  const watched: WatchedThread = { subscriber, hasReloaded: false, failedAttempts: 0 }
   watchedThreads.set(threadId, watched)
   const release = holdSocket()
   subscriber.onConnection(threadConnection(watched))

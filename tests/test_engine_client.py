@@ -228,6 +228,29 @@ async def test_a_reconnected_stream_forgets_what_it_may_have_missed(monkeypatch)
     assert fake.args_of("getSession") == [[THREAD_ID], [THREAD_ID]]
 
 
+async def test_a_list_during_a_long_outage_answers_the_last_known_state(monkeypatch):
+    _fake(monkeypatch, {"getSession": SESSION, "pendingDialogs": []})
+    events = _directory_stream(monkeypatch)
+    monkeypatch.setattr(engine, "DIRECTORY_RETRY_SECONDS", 0)
+
+    async def refused(cursor=None):
+        raise engine.EngineUnavailable("refused")
+
+    engine.start_directory()
+    try:
+        before = await engine.list_threads([THREAD_ID])
+        monkeypatch.setattr(engine, "open_all_events", refused)
+        monkeypatch.setattr(engine, "TIMEOUT_SECONDS", 0.05)
+        await events.put(None)  # the stream ends and cannot be opened again
+        await _settled()
+        during = await engine.list_threads([THREAD_ID])
+    finally:
+        await engine.stop_directory()
+
+    assert during == before
+    assert [summary.thread_id for summary in during] == [THREAD_ID]
+
+
 async def test_list_threads_asks_for_a_bounded_number_of_summaries_at_once(monkeypatch):
     in_flight = 0
     most_in_flight = 0
@@ -565,7 +588,7 @@ LONG_CURSOR = "c" * 20_000
 
 
 async def _thread_events(cursor):
-    return engine.events(THREAD_ID, cursor)
+    return await engine.events(THREAD_ID, cursor)
 
 
 @pytest.mark.parametrize(
@@ -594,7 +617,7 @@ async def test_an_error_frame_raises_its_exception(monkeypatch):
     frames = [{"type": "error", "error": {"code": "cursor_expired", "message": "too old"}}]
     async with await _serve_events(monkeypatch, FakeEventSocket(frames).handle):
         with pytest.raises(engine.EngineRejected) as raised:
-            [event async for event in engine.events(THREAD_ID, "c0")]
+            [event async for event in await engine.events(THREAD_ID, "c0")]
 
     assert (raised.value.status, raised.value.code) == (410, "cursor_expired")
 
@@ -605,7 +628,7 @@ async def test_a_refused_connection_raises_without_url_or_cursor(monkeypatch):
 
     async with await _serve_events(monkeypatch, FakeEventSocket([]).handle, process_request=refuse):
         with pytest.raises(engine.EngineUnavailable) as raised:
-            [event async for event in engine.events(THREAD_ID, LONG_CURSOR)]
+            await engine.events(THREAD_ID, LONG_CURSOR)
 
     message = str(raised.value)
     assert "431" in message
