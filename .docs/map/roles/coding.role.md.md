@@ -1,6 +1,6 @@
 # `roles/coding.role.md`
 
-Role of the Pi tab's coding threads: adds an own workspace, its review and merge tools, and the user memory.
+Role of the Pi tab's coding threads: adds an own workspace, its review and merge tools, user memory and a LaTeX skill.
 Entry: Role `coding`, for threads in the Pi tab
 
 It includes the base role, which holds the model, tools and extensions every thread gets, and states only what coding threads have beyond that.
@@ -8,6 +8,7 @@ It includes the base role, which holds the model, tools and extensions every thr
 Consumes:
 - The base role `thread`, which it includes
 - genai-host's user memory extension, which puts the memory prompt block into the thread
+- The gigachad LaTeX skill
 
 Provides:
 - Threads that work in their own factory workspace when the repository is registered with the factory
@@ -18,6 +19,7 @@ Invariants:
 
 Facts:
 - A tool or extension added here reaches coding threads only; one for every thread belongs in the base role
+- genai-host's role test compares this role with the base role plus exactly its workspace and memory tools, LaTeX skill and memory extension, so a new tool here needs that test updated
 
 ## Directory
 

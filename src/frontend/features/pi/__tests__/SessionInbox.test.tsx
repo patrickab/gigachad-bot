@@ -58,6 +58,13 @@ it("lists the sessions of the last hour and older ones waiting for the user, non
   expect(onOpenItem).toHaveBeenCalledWith({ kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "older", repo: "/git/proj" } })
 })
 
+it("keeps a pinned session past the hour, grouped as pinned, until it needs the user", async () => {
+  api.threads = [{ ...thread("kept", 3000 * MINUTE), pinned: true }, thread("newer", MINUTE),
+    { ...thread("kept question", 3000 * MINUTE), pinned: true, status: "waiting" }]
+  await renderInbox(["kept question", "kept", "newer"])
+  expect(within(screen.getByRole("region", { name: "Pinned" })).getByRole("button", { name: /^Archive / })).toHaveAccessibleName("Archive kept")
+})
+
 it("keeps an unread session past the hour until it is read", async () => {
   api.threads = [thread("finished", 300 * MINUTE), thread("seen", 300 * MINUTE)]
   await renderInbox([])

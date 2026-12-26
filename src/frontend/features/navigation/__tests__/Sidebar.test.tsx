@@ -791,6 +791,9 @@ describe("Project navigation", () => {
     linkProjToFolder()
     pi.repositories = piRepositories("proj")
     pi.threads = [piThread("keep", "/git/proj"), piThread("old", "/git/proj")]
+    api.pinThread.mockImplementationOnce(async (threadId, pinned) => {
+      pi.threads = pi.threads.map((listed) => listed.threadId === threadId ? { ...listed, pinned } : listed)
+    })
     try {
       const view = render(<Sidebar />)
       const section = within(view.getByLabelText("Projects"))

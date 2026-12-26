@@ -409,10 +409,11 @@ export function useProjectFilter(projects: readonly string[], extras: readonly s
  * Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while `enabled`.
  * A tab sent to the background closes it, and so does another tab coming to the front of the app's chrome.
  */
-export function useAltKeyPicker(key: string, enabled = true): { open: boolean; close: () => void } {
+export function useAltKeyPicker(key: string, enabled = true): { open: boolean; show: () => void; close: () => void } {
   const tabActive = useTabActive()
   const tabId = useTabId()
   const [open, setOpen] = useState(false)
+  const show = useCallback(() => setOpen(true), [])
   const close = useCallback(() => setOpen(false), [])
   useEventListener("window", "keydown", (event) => {
     if (!isAltOnly(event) || event.key.toLowerCase() !== key || isTerminalKeyEvent(event)) return
@@ -421,7 +422,7 @@ export function useAltKeyPicker(key: string, enabled = true): { open: boolean; c
   }, { active: tabActive && enabled, capture: true })
   // The list lies in a portal, a tab sent to the background takes its open list along
   useResetOnChange(tabActive && tabId, close)
-  return { open, close }
+  return { open: open && tabActive, show, close }
 }
 
 /** Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See `PickerList`. */
@@ -430,7 +431,7 @@ export function FloatingPicker<T>({ onClose, panelClassName, ...list }: PickerLi
   // Escape above every layer underneath, a press outside the list (the preview's dimmed page too) closes it
   useEscapeLayer(onClose)
   useOutsidePress(panelRef, onClose)
-  return createPortal(<div ref={panelRef} role="dialog" aria-label={list.label}
+  return createPortal(<div ref={panelRef} role="dialog" data-floating-picker aria-label={list.label}
     className={cn("z-[var(--z-picker-list)] w-80", !list.renderPreview && "fixed left-3 top-12", listPanelClass(Boolean(list.renderPreview)), panelClassName)}>
     <PickerList {...list} close={onClose} />
   </div>, document.body)

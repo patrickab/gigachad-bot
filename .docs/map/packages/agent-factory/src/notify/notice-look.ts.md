@@ -8,6 +8,7 @@ Consumes:
 - What only the plugin knows: its session, repository, last turn and the finished work it can skip; whether the session draws the work tree
 - The factory's stored tasks, waves, scouts, gate proofs, land hooks and plans
 - The log of notices sent so far
+- The recorded commands of waves without a goal and of work outside waves, read once per look and scope while such a task is at work, for repeated slow tests
 
 Provides:
 - Notices already claimed for this session, in sending order, each with the ids of its claims so that an undelivered one can be given back
@@ -20,7 +21,7 @@ Invariants:
 - Every returned notice or retry was claimed first, a folded line through the notices it stands for, whose claims it carries: no two looks hold the same key
 - Other sessions' notes come before the session's own notices, but after folded lines: in a Pi session the last message starts the turn when a notice needs an answer, and such a note never may
 - Folding works only on what this session claimed; notices a racing session claimed are that one's to deliver
-- A source a notice is computed from must change something in a watched folder; one that does not needs a marker there
+- A source a notice is computed from must change something in a watched folder; one that does not needs a marker there; known exceptions, heard at the notifier's next regular look, are an agent gone silent and a repeated slow test
 - Notices, retries, settled ids and shared folders are the same with and without the tree; only the watch of the brainstorm depends on it, whose edits nothing but the tree shows
 
 Facts:
