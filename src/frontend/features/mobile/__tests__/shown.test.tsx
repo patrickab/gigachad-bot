@@ -118,3 +118,13 @@ it("starts the app preview when it is opened, not before", async () => {
   expect((await screen.findByTitle("Workspace preview")).getAttribute("src")).toBe("http://preview.test/app")
   expect(api.selectThreadPreview).toHaveBeenCalledWith("t1")
 })
+
+it("shows factory notices as one row that opens to each notice, without the agent's commands", () => {
+  const text = "factory: wave a was merged  id 11111111  merged  2/2 done  $1.50\n  next: waves.remove\n\nfactory: task b is blocked  id 22222222  blocked\n  why: gates failed"
+  render(<TranscriptItemView item={{ kind: "contextInjected", itemId: "n1", text, summary: text, outcome: "info", source: { kind: "toolServer", server: "factory" } }} />)
+  expect(screen.queryByText("gates failed")).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "2 factory updates · task b is blocked" }))
+  expect(screen.getByText("wave a was merged")).toBeTruthy()
+  expect(screen.getByText("gates failed")).toBeTruthy()
+  expect(screen.queryByText(/waves\.remove/)).toBeNull()
+})
