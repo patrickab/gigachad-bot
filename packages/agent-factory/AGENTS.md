@@ -26,6 +26,13 @@ What the factory is and how it works: `README.md`. How plans, goals, links and w
 - A step that changes a worktree is all or nothing: snapshot first, restore on any failure
 - Never merge text with git's `union` driver: it keeps both versions of changed lines
 
+### Message pools
+What they are for: `.docs/planning.md`, "Messages". What a pool guarantees: [`message-pools.md`](../harness-bridge/.docs/message-pools.md).
+- One holder: the tool server's process (`src/agents/message-host.ts`). Every other process uses the one client, `src/agents/message-client.ts`; a kind of pool's own functions call neither the client nor the pool tool, they would wait for themselves
+- One home of pool names and post addresses: `src/agents/messages.ts`. Nothing else assembles these strings
+- Messages are kept in the pools only: no second copy and no second inbox
+- A new kind of pool: its name and address forms in `src/agents/messages.ts`, a `PoolKind` added to `MESSAGE_KINDS` (`src/plan/message-kinds.ts`); the host stays as it is. Its members are computed at each call, never stored
+
 ### Calls from a sandbox
 - An app's preview runs with scratch state yet calls the real factory. It sets `FACTORY_SANDBOX_ENV` to the
   comma-separated names of the variables that are its own (e.g. `MEMORY_STORE_ROOT`), maybe none

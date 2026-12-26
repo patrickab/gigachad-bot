@@ -443,7 +443,7 @@ What a task's merge does with the queue:
 
 The factory tells the Pi session that declared a task or wave (`origin`) whatever needs it. Notices sent together start
 one turn there at most, and only if one of them needs an answer or tells that a plan, or the last open wave of a tag
-group without a plan, has ended, or brings a plan message. No session has to poll.
+group without a plan, has ended, or brings a pool message. No session has to poll.
 
 | Event | Notice |
 |---|---|
@@ -453,7 +453,7 @@ group without a plan, has ended, or brings a plan message. No session has to pol
 | a wave waits for a cancelled or deleted upstream | which, and how to go on, once |
 | the start of a plan that is due is refused | why, once, on a wave of a plan its goals link to (none: no notice) |
 | a wave merged | the commit range and what the review left open |
-| a plan message, to the session that supervises the plan now | sender, text, how to answer ([Messages between plans](../packages/agent-factory/.docs/planning.md#messages-between-plans)) |
+| a pool message, to the session that supervises at delivery | sender, text, for a question how to reply ([Messages](../packages/agent-factory/.docs/planning.md#messages)) |
 | a planner run ended, to the session that started it | what it did and could not do ([The planner](../packages/agent-factory/.docs/planning.md#the-planner)) |
 
 - Delivered at most once per event, also across restarts (`<agent dir>/factory/notified.jsonl`): claimed before it is sent; a claim
@@ -477,7 +477,7 @@ group without a plan, has ended, or brings a plan message. No session has to pol
 - **Decisions**: a `decision` card names the notice it answers (`answers`); while that notice is in the transcript its
   row offers "Show what this answers", which reveals and scrolls to the notice's card, mounting or opening its turn.
 - **Orchestrator question**: its card (row next `waves.message`) has an "Answer the orchestrator" button that opens an
-  input sending `waves.message` to the wave. The answer is not remembered across reloads: a message the app sends is
+  input sending `waves.message` to the wave, which answers the question as the owner's ([Messages](../packages/agent-factory/.docs/planning.md#messages)). The answer is not remembered across reloads: a message the app sends is
   logged as no decision.
 
 ### How a supervisor hears of news
@@ -488,7 +488,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 
 | Trigger | When |
 |---|---|
-| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts; once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects, planner runs, messages); with the panel also the logs of its brainstorm |
+| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts and the marker of a pool message for it (`<factory home>/message-marks/`); once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects, planner runs); with the panel also the logs of its brainstorm |
 | a factory call of the session itself ends | 0.5 s later, only while it does not watch the shared folders |
 | `lookAgainAt` in a look's answer | at that time: a notice is held back until then (blocked tasks that may share a cause), and its falling due changes no file |
 | the safety net | every 60 s, and 10 s after a look or delivery failed (a second failure in a row waits for the 60 s) |
@@ -498,10 +498,10 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
   added to `hasOwnWork` in `notice-look.ts`, never derived from the tree, which a session without the panel does not build
 - **Work of its own**: tasks, waves (ended ones too), plans, scouts, gate proofs, landing hooks or an open brainstorm. The first look that finds
   some starts the watch of the shared folders, which then stays; a session without any is not woken by the work of others
-- **Plan messages** also reach a session nobody looks for (no supervisor binding, no process of its own): the factory's
-  tool server checks at its start, on every change in `<factory home>/messages/` and on a slow repeat that each session
-  with a message due has a binding or a delivery record, so that the engine session delivery looks for it. Sending only
-  sees that the tool server runs; one that cannot start leaves the message stored for a later start
+- **Pool messages** also reach a session nobody looks for (no supervisor binding, no process of its own): the factory's
+  tool server checks at its start, when a message arrives and every 60 s that each session with a message due has a
+  binding or a delivery record, so that the engine session delivery looks for it. It leaves an open session 5 s to take
+  the message itself; a closed Pi in a terminal gets it when it is opened again
 - Task news is the marker `<task id>.changed`; another session's task starts no look with it. The removal of a task's
   lock counts too: a runner of an older release, which writes no marker, is heard by it
 - Heard only at the 60 s look:

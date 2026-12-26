@@ -286,25 +286,36 @@ It reads the graph, the goals of the asked plans and the code, and removes, adds
 - **Its end** is told to the session that started it; a start from the command line tells nobody
 - **A run** is a fresh session on the model tier of the architect, in a copy of the branch checked out in the repository. It must not change code: a run that does counts as failed
 
-## Messages between plans
+## Messages
 
-`messages.send` reaches the supervisor of another plan or the planner, `messages.list` shows a supervisor its messages. They exist because a plan's agents see the graph, but not the intentions behind another plan.
+A plan's agents see the graph, but not the intentions behind another wave or plan. So those who decide about planning message each other with the tool `factory_message`, in **pools**: groups whose members may write to each other. How a pool stores and delivers, and what it guarantees: [message pools](../../harness-bridge/.docs/message-pools.md).
 
-| | Sends | Receives |
+| Pool | Members | Settles |
 |---|---|---|
-| Supervisor | yes | yes, for each plan it supervises |
-| Architect | yes | no: an answer goes to its plan's supervisor |
-| Planner | yes | yes: messages wait until its next run and count as read once that run succeeded. A message starts no run |
-| Orchestrator, coder, reviewer | no | no: they ask their own supervisor or orchestrator |
+| `orchestrator/<wave>` | a wave's orchestrator and its supervisor | decisions the goal and contracts leave open, changed requirements |
+| `plan/<plan record id>` | the orchestrators of the plan's waves and of the waves linked with them | interfaces, shared files, timing |
+| `repository/<repo>` | the supervisors of the live plans and the planner | what concerns several plans |
 
-- **Addressed to a plan, not a session**: it reaches the session that supervises the plan at delivery. That is the first session recorded on the plan
-- **Answers** go to the sender's plan, or to `planner`. A session that supervises no plan here can write, but not be answered
-- **Refused**: a plan that landed or was cancelled, that nobody supervises, or that the sender supervises itself; a name that several live plans share
-- **Delivered once**, also after a restart or to a closed session, and starts a turn there. Nobody else is told, the owner neither
+- **No seat**: architect, coders and reviewers. A coder asks its orchestrator (`factory_ask_supervisor`) and is answered with `tasks.message`; a reviewer's `notify_supervisor` is a notice
+- **Membership is computed** from the plans, links and waves at each use
+- **Addressed to whoever is in charge**: the supervisor of a wave is the session that supervises it at delivery, so a successor gets what is undelivered and can answer what is open
+- Orchestrators of linked waves in different plans share both plan pools: a message between them names the `pool` as well as `to`
+
+What a message sets off:
+
+| To | Effect |
+|---|---|
+| an orchestrator | A question, an answer, the return of its own question and any message of the owner start a turn as soon as the wave may take one. A plain message of another orchestrator or a supervisor waits for the next turn. A turn gets everything waiting |
+| a supervisor | A turn in its session, at once or when that session can take it. Until then the message waits |
+| the planner | Nothing: it reads its messages at its next run, and they count as read once that run succeeded |
+
+- **A question carries what the asker does meanwhile** (`default`). Only an orchestrator asking its supervisor may leave it out: then the wave rests, once nothing else can go on, until the answer
+- **The orchestrator's question is also the wave's notice**: the supervisor replies with `factory_message`, or with `waves.message`, which is how the owner answers from the app
+- **Nothing is lost silently**: a message its recipient can no longer get, e.g. because its wave ended, comes back to its sender
 - **An agreement counts only once it is written down** in the graph (a link), a specification or a contract. The message itself changes nothing and binds nobody: only what is written there does the factory act on, and later agents never see the conversation
 - **Other channel**: genai-host's `intercom` is for messages between sessions, whatever they work on
 
-Code: `src/notify/plan-messages.ts`.
+Code: the pools' members `src/plan/message-kinds.ts`, their holder `src/agents/message-host.ts`.
 
 ## Worked example
 

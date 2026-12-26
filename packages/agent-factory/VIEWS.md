@@ -57,9 +57,9 @@ A `tasks.message` to a wave's task that has not started is queued and delivered 
 
 A wave that names specifications (`specifications` of `waves.start`, `waves.update`) shows them in the row `specifications`, on every card of the wave. Grouping by specification is `plans.get` and `plans.report`; a timeline keeps its order.
 
-The orchestrator's question is a notice naming `waves.message`; a message its orchestrator will not read because the wave reviews, merges or waits for approval is an attention notice that starts the supervisor's turn. The question and `plan_failed` carry the wave's state.
+The orchestrator's question is a notice naming `factory_message or waves.message`, beside the pool message that asks it; a message in the wave's log (e.g. the copy of a `tasks.message`) that its orchestrator will not read because the wave reviews, merges or waits for approval is an attention notice that starts the supervisor's turn. The question and `plan_failed` carry the wave's state.
 
-An orchestrating wave without a task that waits on its orchestrator's question is not interrupted: its card's `why` row says it waits for the supervisor's answer (`waves.message`), and the question is the same notice.
+An orchestrating wave without a task that waits on its orchestrator's question (one without a default) is not interrupted: its card's `why` row says it waits for the supervisor's answer, and the question is the same notice.
 
 A wave without an origin has the row `origin`: a plan's wave reports to the supervisor sessions of its repository, any other to nobody. A landing stop that declared a fix wave answers `plans.finish` with a quiet card `plan <name> waits for its fix wave <tag>` (rows `fix wave`, `commit`); the supervisor hears of the stop only through that wave's notices.
 
@@ -67,12 +67,12 @@ A merged wave's notice is one line without a turn; a plan wave's milestone-endin
 
 `plans.report`'s card has a row `map` when the plan's map-use log has lines: the overviews delivered and how many were current, the directories cited in decisions, the confirms, replacements and refused writes, and per wave its orchestrator's reads before its first task. A scout's card lists in `written` the directories whose overview it wrote, until its report arrives.
 
-A plan message is a notice to the session that supervises the addressed plan ([Messages between plans](.docs/planning.md#messages-between-plans)):
+A [pool message](.docs/planning.md#messages) to a supervisor is a notice of its own:
 
-- It starts a turn, but needs no answer as `tasks.wait` judges it: the factory tracks no question
-- It shows the sender; the text whole, or a long one's start and `messages.list` for the rest; how to answer (`messages.send`), or that no answer is possible; and that an agreement counts only once it is in the graph, a specification or a contract
-- One notice per message, never folded with others; its card is of an existing kind
-- What a planner run changed reaches each changed plan's supervisor as such a message, sent by `the planner`
+- The agent reads it whole, as the pools word it: kind, id, sender, pool, text, `data`, and for a question the default and how to `reply`
+- Its card is of kind `action`, `quiet`: the title is one line naming kind, sender and the text's start; the text is the message
+- It starts a turn, one per message, never folded with others; as `tasks.wait` judges it, it needs no answer
+- What a planner run changed reaches each changed plan's supervisor as one such message from the planner
 
 The planner's notice goes to the session that started the run, once per ended run; its card is of kind `plan`:
 
@@ -137,7 +137,7 @@ One row per agent of a wave, read on demand with `waves.table` by the supervisor
 - Kept in the wave's `kept` event when it ends; an open wave's is computed on read
 - Row: agent, tier, model, wall time, cost; output and input tokens by kind; per tool calls and tokens; failed calls, `probes`, turns, peak context, `waitingMs`
 - `probes`: failed calls that only probed (`isProbe`, `src/agents/session-figures.ts`: a bash command exiting 1 with no output, an `ls`/`cat` of a missing path, a read of a missing file), counted apart from `failed_calls`; `plans.report`'s tool-failure summary does the same. A Pi timeout still counts as a failure
-- `waitingMs`: time waiting on another party (a coder's question, `ask_supervisor`, a scout's report), never on the model
+- `waitingMs`: time waiting on another party (a question it asked, a scout's report), never on the model
 - Role figures: coder (output before its first change, lines changed, lines per 1,000 output tokens, rounds with their trigger), orchestrator (cost before the first task, tasks cut, longest chain, relays that changed or only acknowledged), reviewer (findings, verdicts, tokens per review, findings that led to a change), scout (tokens per report)
 - Also sums by role and the flow: coders running and free, the longest `after` chain by state, idle time
 - Estimated (characters per token): tool-argument tokens and per-tool tokens; unknown is `null`
