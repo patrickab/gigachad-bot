@@ -276,7 +276,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`displayName`](lib/models.ts.md#interface-displayName) | function | ×4 | ×6 |  | `src/frontend/lib/models.ts:46-52` |
 | [`extOf`](lib/paths.ts.md#interface-extOf) | function | ×4 | ×5 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
 | [`factoryRead`](lib/client/state/factoryReads.ts.md#interface-factoryRead) | re-export | ×4 | ×4 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:22` |
-| [`factoryRead`](lib/client/state/factoryReads.ts.md#interface-factoryRead) | function | ×4 | ×4 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:153-160` |
+| [`factoryRead`](lib/client/state/factoryReads.ts.md#interface-factoryRead) | function | ×4 | ×4 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:163-170` |
 | [`fileLead`](lib/workbenchLead.ts.md#interface-fileLead) | function | ×4 | ×4 | The line that names the file at `path` to a new session in `cwd`: relative to `cwd` when inside it, else absolute. | `src/frontend/lib/workbenchLead.ts:23-25` |
 | [`inkPoint`](lib/drawing.ts.md#interface-inkPoint) | function | ×4 | ×4 | Stored stroke point: x/y to 0.01 units, pressure to 0.001. | `src/frontend/lib/drawing.ts:111-113` |
 | [`isTurnInProgress`](lib/domain/threads.ts.md#interface-isTurnInProgress) | constant | ×4 | ×4 | A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. | `src/frontend/lib/domain/threads.ts:106` |
@@ -428,9 +428,9 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`MEMORY_TOOL_NAMES`](lib/domain/memoryTool.ts.md#interface-MEMORY_TOOL_NAMES) | constant | ×2 | ×2 | The memory tools' names; the backend expands the chat's `memory` toggle into these. | `src/frontend/lib/domain/memoryTool.ts:7` |
 | [`MachineStatus`](lib/client/api/system.ts.md#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:69` |
 | [`MachineStatus`](lib/client/api/system.ts.md#interface-MachineStatus) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
-| [`MapAgentView`](lib/factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×2 | ×3 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1338-1346` |
-| [`MapViewPart`](lib/factory-answers/answers.ts.md#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1336` |
-| [`MapViewRole`](lib/factory-answers/answers.ts.md#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1332` |
+| [`MapAgentView`](lib/factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×2 | ×3 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1342-1350` |
+| [`MapViewPart`](lib/factory-answers/answers.ts.md#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1340` |
+| [`MapViewRole`](lib/factory-answers/answers.ts.md#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1336` |
 | [`NestedCallState`](lib/domain/threads.ts.md#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:462` |
 | [`NestedCanvasAttachment`](lib/domain/canvasDocument.ts.md#interface-NestedCanvasAttachment) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:44-48` |
 | [`PI_HARNESS`](lib/domain/threads.ts.md#interface-PI_HARNESS) | constant | ×2 | ×4 | The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:293` |
@@ -576,7 +576,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`startsWithConversation`](lib/chatTurn.ts.md#interface-startsWithConversation) | function | ×2 | ×3 | Whether `messages` begins with the turns of `start`, by role and content. | `src/frontend/lib/chatTurn.ts:205-207` |
 | [`storeUnsavedEdit`](lib/storage.ts.md#interface-storeUnsavedEdit) | function | ×2 | ×4 | Keep `edit` as the unsaved one of `path`, null forgets it. | `src/frontend/lib/storage.ts:75-77` |
 | [`subscribeFactoryReads`](lib/client/state/factoryReads.ts.md#interface-subscribeFactoryReads) | re-export | ×2 | ×4 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:22` |
-| [`subscribeFactoryReads`](lib/client/state/factoryReads.ts.md#interface-subscribeFactoryReads) | function | ×2 | ×4 | Run `listener` when the value or failure of any factory read changed. | `src/frontend/lib/client/state/factoryReads.ts:174-177` |
+| [`subscribeFactoryReads`](lib/client/state/factoryReads.ts.md#interface-subscribeFactoryReads) | function | ×2 | ×4 | Run `listener` when the value or failure of any factory read changed. | `src/frontend/lib/client/state/factoryReads.ts:184-187` |
 | [`subscribeToCanvasMutationBatches`](lib/client/streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | re-export | ×2 | ×2 | from src/frontend/lib/client/streams/canvas.ts | `src/frontend/lib/client/index.ts:13` |
 | [`subscribeToCanvasMutationBatches`](lib/client/streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:119-148` |
 | [`switchColors`](lib/themeTransition.ts.md#interface-switchColors) | function | ×2 | ×2 | Apply a color change through the theme bloom: the new palette reveals from the viewport center. | `src/frontend/lib/themeTransition.ts:29-35` |
@@ -641,9 +641,9 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`FactoryPreview`](lib/domain/factory.ts.md#interface-FactoryPreview) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:151` |
 | [`FactoryPromotion`](lib/domain/factory.ts.md#interface-FactoryPromotion) | type | ×1 | ×1 | A promotion of the factory's release to its master's head (`release.promote`, `ReleaseStatus.lastPromotion`). | `src/frontend/lib/domain/factory.ts:33` |
 | [`FactoryReadAction`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAction) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:22` |
-| [`FactoryReadAction`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAction) | type | ×1 | ×1 |  | `src/frontend/lib/client/state/factoryReads.ts:30` |
+| [`FactoryReadAction`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAction) | type | ×1 | ×1 |  | `src/frontend/lib/client/state/factoryReads.ts:31` |
 | [`FactoryReadAnswers`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAnswers) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:22` |
-| [`FactoryReadAnswers`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAnswers) | interface | ×1 | ×1 | The factory reads views share, by action, with the answer each gives. | `src/frontend/lib/client/state/factoryReads.ts:22-28` |
+| [`FactoryReadAnswers`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAnswers) | interface | ×1 | ×1 | The factory reads views share, by action, with the answer each gives. | `src/frontend/lib/client/state/factoryReads.ts:23-29` |
 | [`FactoryReleaseStatus`](lib/domain/factory.ts.md#interface-FactoryReleaseStatus) | type | ×1 | ×2 | `release.status`: the release the factory runs against its master, what runs, the last promotion. | `src/frontend/lib/domain/factory.ts:35` |
 | [`FactoryRepoAdd`](lib/domain/factory.ts.md#interface-FactoryRepoAdd) | interface | ×1 | ×1 | `repos.add`: the repo it registered (the primary checkout of the path given) and every registered one. | `src/frontend/lib/domain/factory.ts:38-41` |
 | [`FactoryRepoSettings`](lib/domain/factory.ts.md#interface-FactoryRepoSettings) | interface | ×1 | ×6 | `settings.get`; `source` is the commit the settings are read from, null when the default branch has no `factory.yaml`. | `src/frontend/lib/domain/factory.ts:69-74` |
@@ -950,7 +950,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`getFactoryTaskDiff`](lib/client/api/factory.ts.md#interface-getFactoryTaskDiff) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`hasFileMoved`](lib/workbenchLead.ts.md#interface-hasFileMoved) | function | ×1 | ×1 | Whether the file moved away from the shown thread since it was last told the file's path. | `src/frontend/lib/workbenchLead.ts:52-54` |
 | [`heldFactoryAnswers`](lib/client/state/factoryReads.ts.md#interface-heldFactoryAnswers) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:22` |
-| [`heldFactoryAnswers`](lib/client/state/factoryReads.ts.md#interface-heldFactoryAnswers) | function | ×1 | ×2 | The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. | `src/frontend/lib/client/state/factoryReads.ts:168-171` |
+| [`heldFactoryAnswers`](lib/client/state/factoryReads.ts.md#interface-heldFactoryAnswers) | function | ×1 | ×2 | The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. | `src/frontend/lib/client/state/factoryReads.ts:178-181` |
 | [`historiesResource`](lib/client/state/resources.ts.md#interface-historiesResource) | re-export | ×1 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`historiesResource`](lib/client/state/resources.ts.md#interface-historiesResource) | constant | ×1 | ×3 | Every chat history file and the branch metadata of each, read together. | `src/frontend/lib/client/state/resources.ts:119-122` |
 | [`historyChanges`](lib/domain/canvasDocument.ts.md#interface-historyChanges) | function | ×1 | ×2 | Per-entity delta between two docs, matched by id. | `src/frontend/lib/domain/canvasDocument.ts:313-320` |
@@ -1071,7 +1071,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`refreshProviderUsage`](lib/client/state/resources.ts.md#interface-refreshProviderUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`refreshProviderUsage`](lib/client/state/resources.ts.md#interface-refreshProviderUsage) | function | ×1 | ×1 | Read usage past the server's cache into `providerUsageResource`. | `src/frontend/lib/client/state/resources.ts:66-68` |
 | [`refreshShownFactoryReads`](lib/client/state/factoryReads.ts.md#interface-refreshShownFactoryReads) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:22` |
-| [`refreshShownFactoryReads`](lib/client/state/factoryReads.ts.md#interface-refreshShownFactoryReads) | function | ×1 | ×1 | Read `action` again for every view showing it, without the rest after a notice: for a change the user just made. | `src/frontend/lib/client/state/factoryReads.ts:163-165` |
+| [`refreshShownFactoryReads`](lib/client/state/factoryReads.ts.md#interface-refreshShownFactoryReads) | function | ×1 | ×1 | Read `action` again for every view showing it, without the rest after a notice: for a change the user just made. | `src/frontend/lib/client/state/factoryReads.ts:173-175` |
 | [`relativeName`](lib/pathTree.ts.md#interface-relativeName) | function | ×1 | ×2 | Display label of *childPath* relative to its parent directory *parentPath*. | `src/frontend/lib/pathTree.ts:62-67` |
 | [`relativeTo`](lib/paths.ts.md#interface-relativeTo) | function | ×1 | ×1 | `path` relative to the directory `folder`: `chapters/intro.tex`, or `../main.tex` when it lies above or beside the… | `src/frontend/lib/paths.ts:84-91` |
 | [`releaseObjectUrl`](lib/client/api/uploads.ts.md#interface-releaseObjectUrl) | function | ×1 | ×1 | Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`). | `src/frontend/lib/client/api/uploads.ts:35-40` |
@@ -2201,7 +2201,7 @@ Lowercase extension of the file name without the dot, "" for none (dotfiles like
 
 Defined in [`src/frontend/lib/client/state/factoryReads.ts`](lib/client/state/factoryReads.ts.md#interface-factoryRead)
 
-**`factoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:153-160` · function · ×4 files · ×4 uses
+**`factoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:163-170` · function · ×4 files · ×4 uses
 
 ```ts
 export function factoryRead<A extends FactoryReadAction>({ action, params }: FactoryViewRead<A>): FactoryRead<FactoryReadAnswers[A]>
@@ -3249,7 +3249,7 @@ export type MachineStatus
 
 Defined in [`src/frontend/lib/client/api/system.ts`](lib/client/api/system.ts.md#interface-MachineStatus)
 
-**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1338-1346` · interface · ×2 files · ×3 uses
+**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1342-1350` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface MapAgentView
@@ -3257,7 +3257,7 @@ export interface MapAgentView
 
 `note` only when the map cannot be read: then `parts` is empty.
 
-**`MapViewPart`** · `src/frontend/lib/factory-answers/answers.ts:1336` · type · ×2 files · ×5 uses
+**`MapViewPart`** · `src/frontend/lib/factory-answers/answers.ts:1340` · type · ×2 files · ×5 uses
 
 ```ts
 export type MapViewPart
@@ -3265,7 +3265,7 @@ export type MapViewPart
 
 One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always part.
 
-**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1332` · type · ×2 files · ×4 uses
+**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1336` · type · ×2 files · ×4 uses
 
 ```ts
 export type MapViewRole
@@ -4254,7 +4254,7 @@ Keep `edit` as the unsaved one of `path`, null forgets it.
 
 Defined in [`src/frontend/lib/client/state/factoryReads.ts`](lib/client/state/factoryReads.ts.md#interface-subscribeFactoryReads)
 
-**`subscribeFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:174-177` · function · ×2 files · ×4 uses
+**`subscribeFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:184-187` · function · ×2 files · ×4 uses
 
 ```ts
 export function subscribeFactoryReads(listener: () => void): () => void
@@ -4705,7 +4705,7 @@ A promotion of the factory's release to its master's head (`release.promote`, `R
 
 Defined in [`src/frontend/lib/client/state/factoryReads.ts`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAction)
 
-**`FactoryReadAction`** · `src/frontend/lib/client/state/factoryReads.ts:30` · type · ×1 files · ×1 uses
+**`FactoryReadAction`** · `src/frontend/lib/client/state/factoryReads.ts:31` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryReadAction
@@ -4715,7 +4715,7 @@ export type FactoryReadAction
 
 Defined in [`src/frontend/lib/client/state/factoryReads.ts`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAnswers)
 
-**`FactoryReadAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:22-28` · interface · ×1 files · ×1 uses
+**`FactoryReadAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:23-29` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryReadAnswers
@@ -6673,7 +6673,7 @@ Whether the file moved away from the shown thread since it was last told the fil
 
 Defined in [`src/frontend/lib/client/state/factoryReads.ts`](lib/client/state/factoryReads.ts.md#interface-heldFactoryAnswers)
 
-**`heldFactoryAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:168-171` · function · ×1 files · ×2 uses
+**`heldFactoryAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:178-181` · function · ×1 files · ×2 uses
 
 ```ts
 export function heldFactoryAnswers<A extends FactoryReadAction>(action: A): FactoryReadAnswers[A][]
@@ -7428,7 +7428,7 @@ Read usage past the server's cache into `providerUsageResource`.
 
 Defined in [`src/frontend/lib/client/state/factoryReads.ts`](lib/client/state/factoryReads.ts.md#interface-refreshShownFactoryReads)
 
-**`refreshShownFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:163-165` · function · ×1 files · ×1 uses
+**`refreshShownFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:173-175` · function · ×1 files · ×1 uses
 
 ```ts
 export function refreshShownFactoryReads(action: FactoryReadAction): void

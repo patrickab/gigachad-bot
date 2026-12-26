@@ -5,7 +5,7 @@ Background job that stops idle live previews and removes those of finished works
 A preview runs a version of the app with its own processes, state directory and, where the repository's preview section asks for one, database: live from a factory workspace (a worktree an agent works in), or from a task's or a reviewed wave's code. Without this job previews would stay behind when their thread is not opened again, their task is removed, their pane is closed without Stop or the process running their review is killed. A backend that is not itself a preview starts it for its whole lifetime, and it also triggers the more frequent upkeep of the app slots.
 
 Consumes:
-- The factory's `workspaces.list` and `tasks.list` (with `all: true`) answers, the only authority on which workspaces are open and which tasks exist
+- The factory's open workspaces, through `lib.factory_workspaces`, and its `tasks.list` answer (with `all: true`), the only authority on which workspaces are open and which tasks exist
 - Preview state directories, databases and the per-preview lock of `lib.preview_runtime`, which also names and finds the databases
 
 Provides:
@@ -13,12 +13,9 @@ Provides:
 
 Invariants:
 - Candidates are collected before the factory is asked, so a workspace or task made in between is never taken for an ended one
-- A failed listing or factory answer aborts the sweep before anything is dropped, overaged previews included
+- A failed listing or factory answer, one workspace of an unknown shape or one id that is no UUID aborts the sweep before anything is dropped, overaged previews included
 - Only previews whose workspace, task or wave id is a full UUID are dropped, as test suites use other ids on the same server; stopping idle ones looks at every live preview's state
 - A task or review preview is dropped 12 hours after its start even if it is in use; a task preview of a removed task is dropped at once
-
-State:
-- The two background tasks, in a module list
 
 Facts:
 - `tasks.list` without `all: true` answers only unfinished and recently ended tasks, so older tasks would be taken for removed

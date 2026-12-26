@@ -55,14 +55,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDocumentChat`](#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:83-160` |
-| [`DocumentChat`](#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:37-52` |
+| [`useDocumentChat`](#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:87-171` |
+| [`DocumentChat`](#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:37-56` |
 | [`openChatOn`](#interface-openChatOn) | function | ×1 | ×1 | Open the chat of `path` on `threadId`. One the user or the engine no longer has falls back to the file's active thread. | `src/frontend/hooks/useDocumentChat.ts:27-34` |
 | [`DocumentChatBinding`](#interface-DocumentChatBinding) | interface | ×0 | ×0 | The thread a tab's item shows, for owners that keep it (a workbench or notebook item), and how the item learns another… | `src/frontend/hooks/useDocumentChat.ts:21-24` |
 
 <a id="interface-useDocumentChat"></a>
 
-**`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:83-160` · function · ×3 files · ×3 uses
+**`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:87-171` · function · ×3 files · ×3 uses
 
 ```ts
 export function useDocumentChat(path: string, lead: (cwd: string) => string, binding?: DocumentChatBinding, enabled = true): DocumentChat
@@ -78,7 +78,7 @@ The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the f
 
 <a id="interface-DocumentChat"></a>
 
-**`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:37-52` · interface · ×2 files · ×3 uses
+**`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:37-56` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface DocumentChat

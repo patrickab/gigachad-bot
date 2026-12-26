@@ -17,6 +17,7 @@ import type { Brainstorm } from "@/lib/domain/brainstorm"
 import type { WavesListPart } from "agent-factory/answers"
 import type { FactoryReleaseStatus, FactoryTask, FactoryWaveListParts } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
+import { createBrainstormReader } from "./brainstormReader"
 
 /** The factory reads views share, by action, with the answer each gives. */
 export interface FactoryReadAnswers {
@@ -59,7 +60,7 @@ const listeners = new Set<() => void>()
 const notifyListeners = () => listeners.forEach((listener) => listener())
 
 /** The core's answer; one the parser rejects throws its problem line. */
-async function readAnswer<A extends FactoryReadAction>(action: A, params: Readonly<Record<string, unknown>>): Promise<FactoryReadAnswers[A]> {
+async function readListAnswer<A extends FactoryReadAction>(action: A, params: Readonly<Record<string, unknown>>): Promise<FactoryReadAnswers[A]> {
   const value = await callFactory<unknown>(action, params)
   const waveListParts = action === "waves.list" ? params.parts as readonly WavesListPart[] | undefined : undefined
   const parsed = parseFactoryAnswer(action, value, waveListParts)
@@ -69,14 +70,23 @@ async function readAnswer<A extends FactoryReadAction>(action: A, params: Readon
   throw new Error(parsed.problem)
 }
 
-function createFactoryRead<T>(readValue: () => Promise<T>): FactoryRead<T> {
+/** How an action's answer is read and when two are the same. */
+interface AnswerReader<T> { read: () => Promise<T>; same: (current: T, next: T) => boolean }
+const answerReaders: { [A in FactoryReadAction]?: (params: Readonly<Record<string, unknown>>) => AnswerReader<FactoryReadAnswers[A]> } = {
+  // It answers the held object while nothing changed: comparing megabytes as text is what this spares
+  "brainstorm.get": (params) => ({ read: createBrainstormReader(params), same: Object.is }),
+}
+const answerReader = <A extends FactoryReadAction>(action: A, params: Readonly<Record<string, unknown>>): AnswerReader<FactoryReadAnswers[A]> =>
+  answerReaders[action]?.(params) ?? { read: () => readListAnswer(action, params), same: KEEP_EQUAL.same }
+
+function createFactoryRead<T>({ read, same }: AnswerReader<T>): FactoryRead<T> {
   let readAtMs = 0
   // Stamped before the value is stored, so listeners of a new answer already rank it
   const resource = createResource(async () => {
-    const answer = await readValue()
+    const answer = await read()
     readAtMs = Date.now()
     return answer
-  }, KEEP_EQUAL)
+  }, { same })
   resource.subscribe(notifyListeners)
   let failure: unknown = null
   /** A notice may have come since the last read began, or that read failed. */
@@ -154,7 +164,7 @@ export function factoryRead<A extends FactoryReadAction>({ action, params }: Fac
   const key = paramsKey(params)
   const known = reads[action].get(key)
   if (known) return known
-  const created = createFactoryRead(() => readAnswer(action, params))
+  const created = createFactoryRead(answerReader(action, params))
   reads[action].set(key, created)
   return created
 }

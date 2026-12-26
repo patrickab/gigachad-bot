@@ -19,7 +19,7 @@ A message a document sends to its chat, whose panel opens for it: held until the
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`OutgoingText`](#interface-OutgoingText) | interface | ×5 | ×6 | A message a document sends in its chat's thread, once that is read (`ThreadView`). | `src/frontend/hooks/useOutgoing.ts:7-13` |
-| [`useOutgoing`](#interface-useOutgoing) | function | ×2 | ×2 | `isOpen` is whether the chat shows. One closed before it could send, or that `hasFailed` to open, sends nothing. | `src/frontend/hooks/useOutgoing.ts:27-46` |
+| [`useOutgoing`](#interface-useOutgoing) | function | ×2 | ×2 | `isOpen` is whether the chat shows. One closed before it could send, or that failed to open for the reason `failure`,… | `src/frontend/hooks/useOutgoing.ts:27-50` |
 | [`useRefusedOutgoing`](#interface-useRefusedOutgoing) | function | ×1 | ×2 | Gives `outgoing` back when the chat it waits for `hasFailed` to open. | `src/frontend/hooks/useOutgoing.ts:22-24` |
 | [`Outgoing`](#interface-Outgoing) | interface | ×0 | ×0 |  | `src/frontend/hooks/useOutgoing.ts:15-19` |
 
@@ -35,13 +35,13 @@ A message a document sends in its chat's thread, once that is read (`ThreadView`
 
 <a id="interface-useOutgoing"></a>
 
-**`useOutgoing`** · `src/frontend/hooks/useOutgoing.ts:27-46` · function · ×2 files · ×2 uses
+**`useOutgoing`** · `src/frontend/hooks/useOutgoing.ts:27-50` · function · ×2 files · ×2 uses
 
 ```ts
-export function useOutgoing({ isOpen, open, hasFailed = false }: { isOpen: boolean; open: () => void; hasFailed?: boolean }): Outgoing
+export function useOutgoing({ isOpen, open, failure = null }: { isOpen: boolean; open: () => void; failure?: string | null }): Outgoing
 ```
 
-`isOpen` is whether the chat shows. One closed before it could send, or that `hasFailed` to open, sends nothing.
+`isOpen` is whether the chat shows. One closed before it could send, or that failed to open for the reason `failure`, sends nothing.
 
 <a id="interface-useRefusedOutgoing"></a>
 

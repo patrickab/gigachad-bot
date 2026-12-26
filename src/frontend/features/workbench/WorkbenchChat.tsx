@@ -55,12 +55,17 @@ export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { c
     onDrawerOpenChange(true)
     setInsertion({ id: ++insertionCount.current, text })
   }
+  const failure = chat.opened === null || chat.isSwitching ? chat.error : null
   const { outgoing, submit } = useOutgoing({
     isOpen: drawerOpen,
-    open: () => { freePanelFront(); onDrawerOpenChange(true) },
-    hasFailed: chat.error !== null && chat.opened === null,
+    open: () => {
+      freePanelFront()
+      onDrawerOpenChange(true)
+      if (failure !== null) chat.retry()
+    },
+    failure,
   })
-  const threadId = async () => chat.opened?.thread.threadId ?? (await openChatOn(key, chatSessionId)).thread.threadId
+  const threadId = async () => (chat.isSwitching ? undefined : chat.opened?.thread.threadId) ?? (await openChatOn(key, chatSessionId)).thread.threadId
   // The thread's own tab sends it too, whichever message goes out first
   const owedTo = chat.opened?.thread.threadId
   const owed = chat.lead
@@ -71,7 +76,7 @@ export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { c
     owedLeads.set([...owedLeads.get(), offer])
     return () => owedLeads.set(owedLeads.get().filter((other) => other !== offer))
   }, [owedTo, owed])
-  return { chat, insertion, quote, onInserted: () => setInsertion(null), outgoing, submit, threadId }
+  return { chat, insertion, quote, onInserted: () => setInsertion(null), outgoing: chat.isSwitching ? null : outgoing, submit, threadId }
 }
 
 /** The chat drawer of a workbench in the tab's file panel. Its header holds the thread's model and thinking controls, a chat's dropdown and selector. */

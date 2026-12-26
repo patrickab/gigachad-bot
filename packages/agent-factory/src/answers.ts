@@ -1149,6 +1149,10 @@ export interface OrchestratorView {
 }
 /** The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the work of its plans. */
 export type BrainstormAnswer = BrainstormLook & { version: number; graph: BrainstormGraph; work: WorkGraph };
+/** What hangs under the plans that ended: waves, tasks, agents and points with their graph nodes. */
+export type BrainstormSettledPart = { graphNodes: GraphNode[]; workNodes: WorkNode[]; points: BrainstormItem[] };
+/** The answer of `brainstorm.get` with `held`: the settled part is left out of the rest and comes apart, `part` null when `held` is its `key`. */
+export type BrainstormSplitAnswer = BrainstormAnswer & { settled: { key: string; part: BrainstormSettledPart | null } };
 /**
  * The answer of `waves.list`.
  * - `brainstormRef`: the brainstorm of the session `origin`; null without a brainstorm session's `origin`

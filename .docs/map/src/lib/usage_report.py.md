@@ -20,11 +20,11 @@ Invariants:
 - A changed file's stamp is taken again under the lock, right before it is parsed: the walk's own stamp can be outdated by then
 - A change to a parser or to the price table needs `PARSER_VERSION` raised: costs are fixed when a file is parsed
 - Deleting a file's row in `usage_files` must delete its `usage_records`: nothing here deletes those itself
-- The column order of `usage_daily` must match both the insert and the row type read from it, as neither names columns
+- The column order of `usage_daily` must match the insert, which names no columns; the report names the ones it reads, in the order of its row type
 
 State:
 - Parsed requests and daily sums in PostgreSQL
-- Per process: the refresh task and the time of its last refresh
+- Per process: the time of its last refresh
 
 Facts:
 - The factory's releases folder below the Pi root is skipped here only; other users of the walker still search it

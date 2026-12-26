@@ -8,13 +8,15 @@ Stores of documents, uploads and mounted folders are bound to one user and enter
 
 A user's message to an agent passes `thread_sends.py`, which adds what the agent must know, and `engine.py` hands it to genai-host. For a thread with a workspace, `thread_workspaces.py` decides where that turn runs: in the thread's worktree (its own git checkout), or reading the repository's main checkout without changing it, as while a merge runs and, unless the agent asked for a new worktree, after it landed. It opens, reviews, lands and releases workspaces through `factory_workspaces.py`, the client of the factory's workspace actions, which knows neither threads nor the database. `thread_workspaces.py` also stores the steps still due after a review or merge was started, and the background job `workspace_follow_ups.py` carries them out: it passes review results to the agent, starts a merge that was approved or asked for once the turn it waits for completed and no session works in the worktree, and wakes the agent after a merge that an approved review led to by itself, unless a user's message came first. A step that starts a review or merge or gives the agent a text is claimed in the database before it runs, so it is not repeated after a restart; when a worker died in such a step, the effect is not tried again. Merging the target branch into the worktree and opening a fresh worktree can come before the claim and then run again.
 
+Periodic work, such as adopting terminal sessions, dropping unused previews or syncing with the user's other hosts, is a job in its own module. `background.py` repeats a job and goes on after a failed run; the backend decides which jobs start.
+
 ## Boundaries
 
 - The backend app, its routes and the LaTeX template scripts import from here; modules here do not import the routes
 - `engine.py` and the stores of thread settings, secrets, status lines and tool output do not check who owns a thread: the routes a browser calls check it through `thread_owners.py`, the routes genai-host calls check its token instead
 - Factory actions go through `factory_cli.py`, which keeps backend-only variables out of the environment the factory's runners inherit; `process_owner.py` filters nothing, it marks child processes so that leftovers can be ended
 - `plugin_runner.py` runs in a project's own Python when the project has a `.venv`, else in the backend's: standard library only, valid on Python 3.9
-- The backend's workspace actions go through `factory_workspaces.py`; `preview_cleanup.py` still asks for the workspace list through `factory_cli.py` itself
+- The backend's workspace actions go through `factory_workspaces.py`
 
 ## Where to change
 

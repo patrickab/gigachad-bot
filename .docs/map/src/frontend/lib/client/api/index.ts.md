@@ -48,6 +48,7 @@ Facts:
 
 - [`src/frontend/lib/client/api/references.ts`](references.ts.md)
 - [`src/frontend/lib/client/index.ts`](../index.ts.md)
+- [`src/frontend/lib/client/state/brainstormReader.ts`](../state/brainstormReader.ts.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](../state/factoryReads.ts.md)
 - [`src/frontend/lib/client/state/liveThread.ts`](../state/liveThread.ts.md)
 - [`src/frontend/lib/client/state/resources.ts`](../state/resources.ts.md)
@@ -62,6 +63,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ApiError`](../http/request.ts.md#interface-ApiError) | re-export | ×2 | ×3 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:3` |
+| [`callFactory`](factory.ts.md#interface-callFactory) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchThreadHistory`](threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`fetchThreadItems`](threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`NewThread`](threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
@@ -70,7 +72,6 @@ Facts:
 | [`ThreadListFilter`](threads.ts.md#interface-ThreadListFilter) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`archiveThread`](threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`attachRootFile`](fileroots.ts.md#interface-attachRootFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:8` |
-| [`callFactory`](factory.ts.md#interface-callFactory) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`deleteThread`](threads.ts.md#interface-deleteThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`fetchBackendConfig`](system.ts.md#interface-fetchBackendConfig) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`fetchBranchMeta`](chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:6` |
@@ -126,6 +127,12 @@ Facts:
 
 Defined in [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md#interface-ApiError)
 
+<a id="interface-callFactory"></a>
+
+**`callFactory`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×2 files · ×4 uses
+
+Defined in [`src/frontend/lib/client/api/factory.ts`](factory.ts.md#interface-callFactory)
+
 <a id="interface-fetchThreadHistory"></a>
 
 **`fetchThreadHistory`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×2 files · ×2 uses
@@ -173,12 +180,6 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-ar
 **`attachRootFile`** · `src/frontend/lib/client/api/index.ts:8` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interface-attachRootFile)
-
-<a id="interface-callFactory"></a>
-
-**`callFactory`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/factory.ts`](factory.ts.md#interface-callFactory)
 
 <a id="interface-deleteThread"></a>
 
