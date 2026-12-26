@@ -148,7 +148,7 @@ fails and its summary goes back to the coder.
 |---|---|---|
 | `gates` | after every coder turn; on a session's central worktree, uncommitted, before it lands, where its verdict blocks nothing | `gates.sh --changed --reuse --fix lint types`: repairs the changed files, then checks them |
 | `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's central branch | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) nothing but the test files it changed |
-| `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved); a task outside a wave at its merge; in the background [after a session landed](#workspace-threads) | `gates.sh`, then `gates.sh --changed --reuse desktop` |
+| `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved); a task outside a wave at its merge; in the background [after a session landed](#workspace-threads) | `gates.sh --reuse`, then `gates.sh --changed --reuse desktop` |
 
 ```mermaid
 flowchart LR
@@ -177,8 +177,9 @@ flowchart LR
   - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
     A path the graph cannot judge (configuration, SQL, fixtures, shell scripts, `conftest.py`, a deleted file) runs its
     steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
-  - `--reuse`: a step is skipped when it passed on the same files before, counting only files whose change reaches it. A
-    run narrowed to some tests never counts as a pass of the whole step.
+  - `--reuse`: a step is skipped when it passed in the last 7 days on the same inputs: the files whose change reaches it,
+    submodule files, the machine's programs and the installed Python packages. A run narrowed to some tests never counts
+    as a pass of the whole step, nor does one whose tests skipped for a missing database or missing C4 packages.
   - Hermetic (`env -i`), at low priority. Without booked cores a suite runs on every core but one, at most 10. Each pytest worker has
     a database of its own. A failed test, in the frontend and the bun suites (`packages`, `genai-host`) a failed test file, is rerun once, alone:
     passing then, the step passes and says `flaky`. A vitest or bun run that broke off, or whose failure names no test file, stays failed.

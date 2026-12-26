@@ -450,12 +450,112 @@ def passed_run(repository_copy: Path) -> str:
 
 @pytest.mark.parametrize(
     ("fixed_path", "is_reused"),
-    [("src/frontend/lib/domain/edgeRouting.ts", True), ("src/lib/text_merge.py", False), ("factory/gates.sh", False)],
+    [
+        ("src/desktop/build.rs", True),
+        ("src/lib/text_merge.py", False),
+        ("factory/gates.sh", False),
+        # Read by the Python tests that run the factory's CLI or select from the whole tree.
+        ("packages/agent-factory/src/cli.ts", False),
+        ("src/frontend/lib/domain/edgeRouting.ts", False),
+    ],
 )
 def test_a_pass_is_reused_until_a_file_the_step_reads_changes(selected_steps, passed_run, fixed_path, is_reused) -> None:
     after_fix = selected_steps(fixed_path, "--reuse", PYTEST_SAMPLE)["python"]
 
     assert ("passed on these files before" in after_fix) == is_reused
+
+
+def test_a_pass_does_not_count_for_other_installed_python_packages(repository_copy, passed_run, tmp_path) -> None:
+    """The main checkout's packages follow uv.lock only after the landing."""
+    package = tmp_path / "newer-1.0.dist-info"
+    package.mkdir()
+    (package / "METADATA").write_text("Metadata-Version: 2.1\nName: newer\nVersion: 1.0\n")
+    environment = repository_copy / ".venv"
+    installed = environment.readlink()
+    environment.unlink()
+    (environment / "bin").mkdir(parents=True)
+    python = environment / "bin/python3"
+    python.write_text(f'#!/bin/sh\nPYTHONPATH="{tmp_path}:$PYTHONPATH" exec {installed}/bin/python3 "$@"\n')
+    python.chmod(0o755)
+    try:
+        output = run_gates(repository_copy, "--dry-run", "--reuse", PYTEST_SAMPLE)
+    finally:
+        shutil.rmtree(environment)
+        environment.symlink_to(installed)
+
+    assert "passed on these files before" not in output
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "POSTGRES_TEST_DATABASE_URL is required for Postgres-backed tests",
+        "the packages of the C4 service (src/c4/node_modules) are missing",
+    ],
+)
+def test_a_pass_without_a_service_its_tests_need_is_not_reused(repository_copy, reason) -> None:
+    sample = "tests/test_needs_service.py"
+    (repository_copy / sample).write_text(f'import pytest\n\ndef test_service() -> None: pytest.skip("{reason}")\n')
+    try:
+        run_gates(repository_copy, "--reuse", sample)
+        output = run_gates(repository_copy, "--dry-run", "--reuse", sample)
+    finally:
+        undo_changes(repository_copy)
+
+    assert "passed on these files before" not in output
+
+
+def test_a_pass_does_not_count_for_another_node_version(repository_copy, passed_run) -> None:
+    home = repository_copy.parent / "home"
+    fake_command(home, "node", "echo v0.0.1")
+    try:
+        output = run_gates(repository_copy, "--dry-run", "--reuse", PYTEST_SAMPLE)
+    finally:
+        (home / "node").unlink()
+
+    assert "passed on these files before" not in output
+
+
+def test_a_pass_is_not_recorded_when_a_file_changed_during_the_run(repository_copy) -> None:
+    sample, changed = "tests/test_changes_a_file.py", repository_copy / "db/added_by_test.sql"
+    (repository_copy / sample).write_text(f"def test_adds() -> None: open({str(changed)!r}, 'w').close()\n")
+    try:
+        run_gates(repository_copy, "--reuse", sample)
+        changed.unlink()
+        output = run_gates(repository_copy, "--dry-run", "--reuse", sample)
+    finally:
+        undo_changes(repository_copy)
+
+    assert "passed on these files before" not in output
+
+
+def test_a_reused_pass_keeps_its_age(repository_copy, passed_run) -> None:
+    """Else a pass that is reused every day would never expire."""
+    passes = list((repository_copy / ".git/check-passed").glob("*-python"))
+    yesterday = time.time() - 86400
+    for recorded in passes:
+        os.utime(recorded, (yesterday, yesterday))
+
+    output = run_gates(repository_copy, "--reuse", PYTEST_SAMPLE)
+
+    assert "passed before on these files" in output
+    assert passes
+    assert all(recorded.stat().st_mtime < yesterday + 60 for recorded in passes)
+
+
+def test_the_answer_copies_are_compared_again_after_a_change_of_a_package_the_factory_imports(repository_copy) -> None:
+    """The openapi step runs the factory's CLI. Its key alone is computed: the real step costs seconds."""
+    changed = ["packages/harness-bridge/src/schema/index.ts", "src/frontend/lib/x.ts", "explorations/a/findings.jsonl"]
+    inputs = subprocess.run(
+        ["bash", "-c", """
+            eval "$(sed -n '/^set_reached_steps() {/,/^}/p;/^step_inputs() {/,/^}/p;/^SHARED_INPUTS=/p' factory/gates.sh)"
+            all_steps=(openapi)
+            step_inputs openapi
+        """],
+        cwd=repository_copy, input="".join(f"1\t{path}\n" for path in changed), text=True, capture_output=True, check=True,
+    ).stdout
+
+    assert inputs == f"1\t{changed[0]}\n"
 
 
 def test_a_pass_of_one_test_does_not_count_for_the_whole_step(repository_copy, passed_run) -> None:

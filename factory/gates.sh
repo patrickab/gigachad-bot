@@ -83,10 +83,13 @@
 #   - In doubt a test runs: most files of packages/agent-factory start runners by path, so its suite runs nearly whole
 # - --fix repairs before any step starts, so every step checks the repaired files. It never fails by itself
 # - --reuse: a step that passed is recorded in `<git common dir>/check-passed` under a hash of the files whose change
-#   reaches it (untracked ones included), shared configuration (`SHARED_INPUTS`) and the step's scope. Run again on the
+#   reaches it (untracked ones included), shared configuration (`SHARED_INPUTS`), submodule files, the machine's programs
+#   (`toolchain`), the installed Python packages and the step's scope. Not when tests skipped for a missing database or
+#   missing C4 packages, nor when one of these changed during the run. A pass counts for 7 days. Run again on the
 #   same, it is skipped: a fix in the backend repeats no frontend test. A run narrowed to some tests has a scope of its
 #   own, so its pass never counts for the whole step. A step's test that starts to read a file outside its paths needs a
-#   line in `set_reached_steps`
+#   line in `set_reached_steps`: merge_gates reuse passes too, so no later run would catch the gap. Python tests run the
+#   factory's CLI and select from the whole tree: any code outside src/desktop counts as read by them (`step_inputs`)
 # - Every test runner gets the booked cores as workers (FACTORY_TEST_JOBS), without a booking every core of the machine but
 #   one, at most 10 (`test_workers`). Each pytest worker has a database of its own; a single Python test file needs none and
 #   runs in pytest's own process. Flaky tests, except in a named run: failed pytest tests run once more, alone
@@ -379,7 +382,7 @@ changed_paths() {
 # Sets `reached_steps` to the steps a change of path $1 reaches. A path no rule knows reaches every step but desktop.
 set_reached_steps() {
     case "$1" in
-        .docs/*|docs/*|README.md|CONTEXT.md|LICENSE|"") reached_steps="" ;;
+        .docs/*|docs/*|explorations/*|README.md|CONTEXT.md|LICENSE|"") reached_steps="" ;;
         src/desktop/*) reached_steps="desktop" ;;
         src/frontend/next.config.mjs|src/frontend/lib/platform/*) reached_steps="lint types frontend desktop" ;;
         src/frontend/lib/client/generated/*|src/frontend/lib/factory-answers/*|src/frontend/package.json|src/frontend/package-lock.json)
@@ -442,7 +445,7 @@ with_dependent_packages() {
 }
 
 has_path_of_no_part() {
-    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
+    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|explorations/|README\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
 }
 
 has_python_source() {
@@ -1540,25 +1543,63 @@ step_scope() {
 # Files every step's result may depend on: this script, manifests, lockfiles and tool configuration.
 SHARED_INPUTS='^factory|(^|/)(package(-lock)?\.json|bun\.lock|bunfig\.toml|uv\.lock|pyproject\.toml|mise\.toml|tsconfig[^/]*\.json|[^/]+\.config\.[a-z]+)$'
 
-# The lines of a `git ls-tree -r` on stdin whose files step $1 may read: those whose change reaches it. The desktop
-# build reads most of the frontend, which `set_reached_steps` does not map to it: it gets the whole tree.
+# The lines of a `git ls-tree -r` on stdin whose files step $1 may read: those whose change reaches it. Three steps read
+# more than `set_reached_steps` maps to them:
+# - The desktop build reads most of the frontend: it gets the whole tree
+# - Python tests run the factory's CLI (tests/test_factory_reads_quiet.py) and select from the whole tree
+#   (tests/test_gates_selection.py): they get every file but documentation and src/desktop
+# - openapi runs the factory's CLI, which imports other packages: it gets all of them
 step_inputs() {
     local line path reached_steps
     [[ $1 != desktop ]] || { cat; return; }
     while IFS= read -r line; do
         path="${line#*$'\t'}"
         set_reached_steps "$path"
+        [[ $1 != python || -z $reached_steps || $reached_steps == desktop ]] || reached_steps="python"
+        [[ $1 != openapi || $path != packages/* ]] || reached_steps="openapi"
         if [[ " $reached_steps " == *" $1 "* || $path =~ $SHARED_INPUTS ]]; then printf '%s\n' "$line"; fi
     done
 }
 
-# Sets `step_keys`: per step the hash of the files it may read, as they are now, and of its scope.
+# The Python packages step $1 runs on. The main checkout's .venv follows uv.lock only after a landing, so the files alone do
+# not tell them. npm and bun packages follow the worktree's lockfiles before a step uses them.
+python_packages_of() {
+    case "$1" in lint|types|python|openapi) printf '%s\n' "$python_packages" ;; esac
+}
+
+# The programs the suites run on, and which of those there are whose tests skip without them.
+toolchain() {
+    local tool
+    bun --version
+    node --version 2>/dev/null || echo 'no node'
+    for tool in nvim tmux latexmk pdflatex synctex bwrap rsync flock; do
+        command -v "$tool" >/dev/null || printf 'no %s\n' "$tool"
+    done
+    [[ -S /run/user/$UID/systemd/private ]] || echo 'no user manager'
+}
+
+# The hashes of the submodules' files: git's tree holds only their commit, a worktree has a plain copy of them.
+submodule_files() {
+    local path
+    while read -r _ _ _ path; do
+        find "$path" \( -name node_modules -o -name .git \) -prune -o -type f -print0 | sort -z | xargs -0r sha256sum
+    done < <(git ls-files -s | awk '$1 == "160000"')
+}
+
+# Sets `step_keys`: per step the hash of the files it may read, as they are now, of the programs and Python packages it
+# runs on and of its scope.
 declare -A step_keys
 compute_step_keys() {
-    local tree step
+    local tree step python_packages machine
+    machine="$(toolchain; submodule_files)"
     tree="$(git ls-tree -r "$(working_tree)")"
+    python_packages="$("$python" -c '
+import sys
+from importlib.metadata import distributions
+print(sys.version, *sorted({f"{package.name}=={package.version}" for package in distributions()}), sep="\n")
+')"
     for step in "${steps[@]}"; do
-        step_keys[$step]="$({ step_inputs "$step" <<<"$tree"; step_scope "$step"; } | sha256sum | cut -d' ' -f1)"
+        step_keys[$step]="$({ step_inputs "$step" <<<"$tree"; printf '%s\n' "$machine"; python_packages_of "$step"; step_scope "$step"; } | sha256sum | cut -d' ' -f1)"
     done
 }
 
@@ -1571,13 +1612,11 @@ fi
 
 # The state of every file of the worktree, a submodule's included, whose files git's tree does not hold.
 worktree_state() {
-    local tree path
+    local tree
     tree="$(working_tree)"
     [[ -n $tree ]] || return 1
     printf '%s\n' "$tree"
-    while read -r _ _ _ path; do
-        find "$path" \( -name node_modules -o -name .git \) -prune -o -type f -print0 | sort -z | xargs -0r sha256sum
-    done < <(git ls-files -s | awk '$1 == "160000"')
+    submodule_files
 }
 
 # The output of the last failure of the same named tests, limit and files in this worktree. Empty when the run holds
@@ -1599,6 +1638,12 @@ fi
 
 has_passed_before() {
     [[ $reuse -eq 1 && -e $passed_dir/${step_keys[$1]}-$1 ]]
+}
+
+# Whether tests of step $1 skipped because the database or the C4 service's packages were missing: such a pass is not
+# recorded, else the tests would stay skipped once the machine has them again.
+lacked_a_service() {
+    [[ $1 == python ]] && grep -qE 'POSTGRES_TEST_DATABASE_URL is required|packages of the C4 service' <<<"${skipped[$1]}"
 }
 
 # How many lines of a summary Python type errors may take: the rest is left to the TypeScript errors below them.
@@ -1994,7 +2039,7 @@ else
     run_steps
     write_test_report
 fi
-failed=() broken=() reasons=()
+failed=() broken=() reasons=() new_passes=()
 for step in "${steps[@]}"; do
     # The record of a pass holds the skipped tests of its run.
     if has_passed_before "$step"; then
@@ -2008,10 +2053,20 @@ for step in "${steps[@]}"; do
         reasons+=("$(tail -n 1 "$logs/$step")")
     elif [[ $code -ne 0 ]]; then
         failed+=("$step")
-    elif [[ $reuse -eq 1 && $dry_run -eq 0 ]]; then
-        printf '%s' "${skipped[$step]}" >"$passed_dir/${step_keys[$step]}-$step"
+    elif [[ $reuse -eq 1 && $dry_run -eq 0 ]] && ! has_passed_before "$step" && ! lacked_a_service "$step"; then
+        new_passes+=("$step")
     fi
 done
+# Only of files that did not change since the start: the pass is of what the step found, the key of what was there before.
+# A reused pass is not written again, so that it expires.
+if [[ ${#new_passes[@]} -gt 0 ]]; then
+    declare -A keys_at_start=()
+    for step in "${new_passes[@]}"; do keys_at_start[$step]="${step_keys[$step]}"; done
+    compute_step_keys
+    for step in "${new_passes[@]}"; do
+        [[ ${step_keys[$step]} != "${keys_at_start[$step]}" ]] || printf '%s' "${skipped[$step]}" >"$passed_dir/${step_keys[$step]}-$step"
+    done
+fi
 if [[ $dry_run -eq 0 ]]; then
     mkdir -p "$kept" && cp "$logs"/* "$kept"/ 2>/dev/null || true
     remove_old_logs "$(dirname "$kept")"

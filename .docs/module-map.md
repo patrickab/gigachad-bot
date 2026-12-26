@@ -116,6 +116,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── load-env.sh                               Loads gigachad's environment file into the script that sources it, without overriding variables already set.
 │   ├── run-production-genai-host.sh              Launcher of production's genai-host: loads secrets and the environment file, then starts the common launcher.
 │   └── tailscale-serve.sh                        Opens a local port to the private Tailnet over HTTPS, for the backend or the preview gate.
+├── explorations/                                 ?
+│   └── test-and-merge-cost/                      ?
+│       └── .memory_store                         ?
 ├── factory.yaml                                  Tells the agent factory how to handle this repository: hooks, checks, protected files, previews and claimable apps.
 ├── factory/                                      Scripts that check a change to this repository and start a preview of it, for developers and the agent factory.
 │   ├── gates.sh                                  The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory.
@@ -2174,6 +2177,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`compose.yaml`](map/compose.yaml.md)
 - [`db/`](map/db.md)
 - [`deploy/`](map/deploy.md)
+- [`explorations/`](map/explorations.md)
 - [`factory/`](map/factory.md)
 - [`factory.yaml`](map/factory.yaml.md)
 - [`genai-host/`](map/genai-host.md)

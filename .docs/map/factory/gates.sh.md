@@ -11,7 +11,7 @@ Consumes:
 - Docker with the postgres image compose.yaml names, for a PostgreSQL container per run; POSTGRES_TEST_DATABASE_URL replaces it
 - `factory slot`, when the `factory` command has it: it runs the booked part and hands it FACTORY_TEST_JOBS and FACTORY_SLOT_HELD
 - factory/suite_times.py, which wraps the test command of a suite that runs in full and prints the --times report
-- The network, mise and the WebKitGTK headers, for the desktop build only
+- mise and the WebKitGTK headers, for the desktop build only
 - The caller's machine file, read through scripts/machine-settings.sh for the core count; not read when FACTORY_TEST_JOBS is set
 - A `types` script in the package.json of each package
 - The `name` and `workspace:` dependencies in each package's package.json, to find the packages that depend on a changed one
@@ -67,6 +67,7 @@ Facts:
 - Named Python tests of a single file run without xdist, whose loadfile distribution could not spread them
 - Every process whose TMPDIR is the run's folder is killed when the run ends: a daemon that must outlive it needs another TMPDIR
 - The clean environment drops PI_CODING_AGENT_DIR and XDG_RUNTIME_DIR: a `factory slot` started from here uses the factory home below ~/.pi/agent, and agent-factory's tests that need a systemd user manager skip
+- The clean environment also drops PYTEST_ADDOPTS: pytest options for a run inside a test repository have to come from that repository's own config, else every installed pytest plugin loads
 - Bun suites get a limit of 60 s per test here instead of bun's 5 s; a setDefaultTimeout in a preload or test file and a test's own limit win over it, so agent-factory keeps the limit of its preload, unless --timeout is given: that adds a preload which runs after those of bunfig.toml
 - A plain `bun test` in a package has bun's 5 s limit and can fail on a loaded machine where this script passes
 - Without FACTORY_TEST_JOBS a suite runs on every core of the machine but one, at most 10
