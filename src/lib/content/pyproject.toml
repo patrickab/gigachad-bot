@@ -8,7 +8,7 @@ dependencies = [
     "gigachad-host-files",
     "agent-sandbox",
     "httpx>=0.27",
-    "psycopg[binary,pool]>=3.2",
+    "psycopg[binary,pool]>=3.3.10",
     "pydantic>=2",
 ]
 

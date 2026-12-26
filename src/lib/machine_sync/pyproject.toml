@@ -8,7 +8,7 @@ dependencies = [
     "gigachad-model-access",
     "anyio>=4",
     "httpx>=0.27",
-    "psycopg[binary,pool]>=3.2",
+    "psycopg[binary,pool]>=3.3.10",
     "pydantic>=2",
     "pyyaml>=6.0",
 ]
