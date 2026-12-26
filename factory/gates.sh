@@ -393,7 +393,7 @@ changed_paths() {
 # Sets `reached_steps` to the steps a change of path $1 reaches. A path no rule knows reaches every step but desktop.
 set_reached_steps() {
     case "$1" in
-        .docs/*|docs/*|explorations/*|README.md|CONTEXT.md|LICENSE|"") reached_steps="" ;;
+        .docs/*|docs/*|explorations/*|README.md|CHANGELOG.md|CONTEXT.md|LICENSE|"") reached_steps="" ;;
         src/desktop/*) reached_steps="desktop" ;;
         src/frontend/next.config.mjs|src/frontend/lib/platform/*) reached_steps="lint types frontend desktop" ;;
         src/frontend/lib/client/generated/*|src/frontend/lib/factory-answers/*|src/frontend/package.json|src/frontend/package-lock.json)
@@ -456,7 +456,7 @@ with_dependent_packages() {
 }
 
 has_path_of_no_part() {
-    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|conftest\.py$|src/lib/[^/]+/pyproject\.toml$|db/|\.docs/|docs/|explorations/|README\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
+    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|conftest\.py$|src/lib/[^/]+/pyproject\.toml$|db/|\.docs/|docs/|explorations/|README\.md$|CHANGELOG\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
 }
 
 # Whether one of the changed paths $1 is a Python source of the app, tests excepted, or the manifest of a package.
