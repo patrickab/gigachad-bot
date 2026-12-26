@@ -249,7 +249,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/messages/<url-encoded primary checkout>.jsonl` | a repository's plan messages, append-only. Delivery is not stored there: it is the claim of `message:<id>` in `notified.jsonl` |
 | `<home>/explainers/<repo>/` | per repository's explainer its lock, log, `checkout` (the primary checkout) and `queue.json` (the run in progress, batching, cooldown, what a clean-up missed) |
 | `<home>/threads/<session>.json`, `supervisors/<session>.json` | a thread; a bound supervisor |
-| `<home>/tool-server/` | the tool server's state |
+| `<home>/tool-server/` | the tool server's state, `messages.sqlite` with the pool messages included |
 | `<home>/agents/<caller>.jsonl` | per agent launch, per task, wave, workspace, plan store or session |
 | `<home>/agents.yaml` | per-machine `agents` override |
 | `<home>/core-budget/` | the core budget's bookings, held and waiting, and the recorded sizes of commands |
@@ -275,7 +275,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 
 Role files `roles/<role>.role.md` hold a reading role's fixed prompt and built-in tools. A role's tools are changed in its row of `ROLES` (`src/agents/agent-roles.ts`), its answer format in the TypeScript schema beside the code that takes the answer. What a thread starts with: `src/agents/thread-agent.ts`.
 
-The **tool server** (one per machine, on demand) serves a run's token only its granted tools, each call in a child `src/agent-call.ts`. Orchestrator and coder threads resume across turns; others end revoked.
+The **tool server** (one per machine, on demand) serves a run's token only its granted tools, each call in a child `src/agent-call.ts`. Only `factory_message` runs in the server itself, the one holder of the message pools (`src/agents/message-host.ts`); every other process uses `src/agents/message-client.ts`. Orchestrator and coder threads resume across turns; others end revoked.
 
 **Coder threads**:
 - `roles/coder.role.md` holds the coder's and documenter's built-in tools (no prompt); `harnesses` in `agents.yaml` (tier → harness; the Pi engine serves `pi-bare` only)

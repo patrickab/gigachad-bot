@@ -4,7 +4,10 @@
  * - Two kit servers (`createToolServer`), both under the server name `factory`: the agents' one serves the agent tool
  *   table (`AGENT_TOOLS`), the supervisor's one its own table (`SUPERVISOR_AGENT_TOOLS`); a kit server lists one schema
  *   per name and role, and the supervisor's table differs beyond that. A token sees only its grant's tools
- * - Each tool call is one child (`agent-call.ts <tool> --session <session>`, the input as JSON on stdin,
+ * - It is the one holder of the machine's pool messages (`message-host.ts`), opened with the kinds of pools and the
+ *   reactions to arrived messages that `openMessageHost` is given here. Both kit servers serve `factory_message`, which
+ *   runs in this process and seats a session by the id its grant is bound to
+ * - Each other tool call is one child (`agent-call.ts <tool> --session <session>`, the input as JSON on stdin,
  *   `{text, isError}` on stdout), killed when the call's signal aborts. It runs from the factory root of the session's
  *   thread record, this process's own without one that is on disk; a bound supervisor's runs from the current release.
  *   The listed names and schemas are this process's. A call's end is announced here (`announceFactoryCallEnd`), where
@@ -13,14 +16,17 @@
  *   server's own port, so a restart answers at the same url. It shares the port (`reusePort`) with the successor's,
  *   and stopping it lets running calls end, which closing a kit server would abort
  * - Retiring, for a successor of another release: waits for the issued grants to be bound or revoked (they live in
- *   this process only), stops the delivery, gives up the lock and the control socket, starts the successor, stops
- *   listening once that one listens, and exits when the running calls ended. An `issue` asked meanwhile is answered
- *   by the successor
+ *   this process only), stops the delivery, closes the message store, gives up the lock and the control socket, starts
+ *   the successor, stops listening once that one listens, and exits when the running calls ended. An `issue` asked
+ *   meanwhile is answered by the successor, as is every message request and `factory_message` call from the moment
+ *   the store is to close
+ * - Stopping answers the message requests under way before the store closes and leaves later ones without an answer, so
+ *   that their client repeats them at the next server
  * - Needs the engine (`connectEngine`) to wake sessions and to read a bound supervisor's workspace: without one it
  *   exits, logging why
  * - Serves the control protocol of `tool-server.ts` on `server.sock`: issue (the server picked by the grant's role),
  *   bind (a supervisor grant also writes the session's supervisor binding), revoke a grant, revoke a session (on both
- *   servers, dropping its binding), wake (the agents' server's threads)
+ *   servers, dropping its binding), wake (the agents' server's threads), messages (the message host)
  * - A supervisor is known by gigachad's id of its thread (`session`: tokens, binding file, agent calls); every engine
  *   call the supervisor's server makes for it (workspace at bind, wake's session lookup, context injection, steer)
  *   addresses its binding's `engineSession` instead, the engine's id of a moved thread
@@ -40,11 +46,13 @@ import { connectEngine } from "../base/engine.ts";
 import { unlockFile } from "../base/lock.ts";
 import { onPath } from "../base/spawn.ts";
 import { currentFactoryRoot, ownFactoryRoot } from "../base/release-roots.ts";
-import { errorText, writeAtomic } from "../base/util.ts";
+import { errorText, FactoryError, writeAtomic } from "../base/util.ts";
 import { AGENT_TOOLS, SUPERVISOR_AGENT_TOOLS, type AgentTool } from "../actions/agent-tools.ts";
 import { startEngineSessionDelivery, startThreadSupervisors } from "../actions/thread-supervisors.ts";
 import { announceFactoryCallEnd } from "../actions/factory-call.ts";
-import { control as askSuccessor, ensureToolServer, GRANT_BIND_TIMEOUT_MS, readSupervisorBinding, readThreadRecord, supervisorBindingPath, TOOL_SERVER_NAME, toolServerPaths, type ControlAnswer, type ControlRequest, type SupervisorBinding } from "./tool-server.ts";
+import { callPoolTool } from "./message-client.ts";
+import { openMessageHost } from "./message-host.ts";
+import { control as askSuccessor, controlLine, ensureToolServer, GRANT_BIND_TIMEOUT_MS, readSupervisorBinding, readThreadRecord, supervisorBindingPath, TOOL_SERVER_NAME, toolServerPaths, type ControlAnswer, type ControlRequest, type SupervisorBinding } from "./tool-server.ts";
 
 /** The child's entry below its factory root. */
 const AGENT_CALL_ENTRY = "src/agent-call.ts";
@@ -109,6 +117,42 @@ if (engine === null) {
   process.exit(1);
 }
 
+const messageHost = await openMessageHost({ kinds: [], engine, stateDir: paths.dir });
+
+/** From here on this process answers nothing about messages: its store closes. */
+let isHandingMessagesOver = false;
+const handedOver = Promise.withResolvers<void>();
+/** Message requests this process answers itself: they end before the store closes. */
+const messageAnswers = new Set<Promise<unknown>>();
+/** Message requests the successor answers: this process passes the answers on before it exits. */
+const forwardedAnswers = new Set<Promise<unknown>>();
+
+function tracked<Result>(answers: Set<Promise<unknown>>, answered: Promise<Result>): Promise<Result> {
+  answers.add(answered);
+  return answered.finally(() => answers.delete(answered));
+}
+
+/** `here` while this process holds the messages, else `atSuccessor` once that one may start. */
+function whereMessagesAre<Result>(here: () => Promise<Result>, atSuccessor: () => Promise<Result>): Promise<Result> {
+  if (isHandingMessagesOver) return tracked(forwardedAnswers, handedOver.promise.then(atSuccessor));
+  return tracked(messageAnswers, here());
+}
+
+async function closeMessages(): Promise<void> {
+  isHandingMessagesOver = true;
+  await Promise.allSettled(messageAnswers);
+  await messageHost.close();
+}
+
+const messageTool: Tool = {
+  ...messageHost.tool,
+  call: (input, context) =>
+    whereMessagesAre(
+      () => messageHost.tool.call(input, context),
+      () => callPoolTool(context.session, input, context.signal),
+    ),
+};
+
 /** The engine's id of a session: a bound supervisor's `engineSession`, else the session itself. */
 async function engineSessionOf(session: SessionId): Promise<SessionId> {
   const binding = await readSupervisorBinding(session);
@@ -143,9 +187,9 @@ function forwardPort(port: number, kitUrl: string) {
   });
 }
 
-/** A kit server of `tools` behind the port kept in `portPath`, its bound tokens in `statePath`. */
+/** A kit server of `tools` and the message tool behind the port kept in `portPath`, its bound tokens in `statePath`. */
 const startKitServer = async (tools: readonly AgentTool[], statePath: string, portPath: string, serverEngine: Engine) => {
-  const kit = await createToolServer({ name: TOOL_SERVER_NAME, engine: serverEngine, tools: tools.map(kitTool), statePath });
+  const kit = await createToolServer({ name: TOOL_SERVER_NAME, engine: serverEngine, tools: [...tools.map(kitTool), messageTool], statePath });
   const keptPort = await readFile(portPath, "utf8").catch(() => null);
   const listener = forwardPort(Number(keptPort ?? 0), kit.url);
   if (keptPort === null) await writeAtomic(portPath, String(listener.port));
@@ -197,6 +241,7 @@ async function answer(request: ControlRequest): Promise<ControlAnswer> {
     await rm(supervisorBindingPath(session), { force: true });
     return done;
   }
+  if (request.op === "messages") return { ...done, result: await messageHost.answer(request.request) };
   if (request.op === "retire") {
     void retire();
     return done;
@@ -206,12 +251,12 @@ async function answer(request: ControlRequest): Promise<ControlAnswer> {
 }
 
 function refusal(error: unknown): ControlAnswer {
+  if (error instanceof FactoryError) return { ok: false, error: error.message, code: error.code };
   const isInvalidInput = error instanceof EngineError && error.code === "invalid_input";
   return { ok: false, error: errorText(error), ...(isInvalidInput ? { code: "invalid" as const } : {}) };
 }
 
 let isRetiring = false;
-const handedOver = Promise.withResolvers<void>();
 /** Requests this process is still answering itself: they end before it hands over. */
 const answering = new Set<Promise<ControlAnswer>>();
 
@@ -220,15 +265,15 @@ async function reply(request: ControlRequest): Promise<ControlAnswer> {
     await handedOver.promise;
     return askSuccessor(request).catch(refusal);
   }
-  const answered = answer(request).catch(refusal);
-  answering.add(answered);
-  return answered.finally(() => answering.delete(answered));
+  const answerHere = () => answer(request).catch(refusal);
+  if (request.op === "messages") return whereMessagesAre(answerHere, () => askSuccessor(request).catch(refusal));
+  return tracked(answering, answerHere());
 }
 
 function serveControl(socket: Socket): void {
   socket.on("error", () => {});
   createInterface({ input: socket }).once("line", async (line) => {
-    socket.end(`${JSON.stringify(await reply(JSON.parse(line) as ControlRequest))}\n`);
+    socket.end(controlLine(await reply(JSON.parse(line) as ControlRequest)));
   });
 }
 
@@ -253,12 +298,15 @@ const retire = async (): Promise<void> => {
   const deadline = Date.now() + GRANT_BIND_TIMEOUT_MS;
   while (grants.size > 0 && Date.now() < deadline) await Bun.sleep(RETIRE_POLL_MS);
   await stopDelivery();
+  await closeMessages();
+  // Last before the lock: what is answered here writes files that the successor reads.
   await Promise.all(answering);
   // Both at once: a client that finds the lock free must not find this process listening.
   await unlockFile(paths.lock);
   controlServer.close();
   handedOver.resolve();
   await ensureToolServer().catch((error) => log(`starting the successor: ${errorText(error)}`));
+  await Promise.allSettled(forwardedAnswers);
   await Promise.all(servers.map(({ listener }) => listener.stop()));
   await Promise.all(servers.map(({ kit }) => kit.close()));
   await engine.close();
@@ -272,6 +320,7 @@ const stop = async (): Promise<void> => {
   controlServer.close();
   // First: a running look still wakes its thread, through the supervisor's server or the engine.
   await stopDelivery();
+  await closeMessages();
   await Promise.all(servers.map(({ listener }) => listener.stop(true)));
   await Promise.all(servers.map(({ kit }) => kit.close()));
   await engine.close();

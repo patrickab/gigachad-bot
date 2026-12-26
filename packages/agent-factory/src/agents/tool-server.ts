@@ -7,6 +7,9 @@
  *   from the process before
  * - Every other operation (bind, revoke, wake) reaches the process over its control socket: one connection per
  *   request, one JSON line each way; the grant steps of the CLI (`grants.*`) are such requests too
+ * - The process also holds the machine's pool messages (`message-host.ts`); `message-client.ts` reaches them with the
+ *   operation `messages`
+ * - A server that ended before it answered is a `ToolServerGoneError`; only the caller knows whether to repeat
  * - State under `<factoryHome>/tool-server/`; each server's loopback port is kept (`port`, `supervisor-port`), picked
  *   free on the first start and reused by every restart, so a thread's MCP url stays valid; bound tokens survive
  *   restarts (`state.json`, `supervisor-state.json`); an issued, unbound grant lives in the process only
@@ -35,8 +38,9 @@ import type { FindingCategories } from "memory-store/report-finding";
 import { lockFile, lockHeld, lockHolderPid, procStart, startRunner } from "../base/lock.ts";
 import { currentFactoryRoot, ownFactoryRoot } from "../base/release-roots.ts";
 import { factoryHome } from "../base/home.ts";
-import { FactoryError, writeAtomic, type FactoryErrorCode } from "../base/util.ts";
+import { errorText, FactoryError, writeAtomic, type FactoryErrorCode } from "../base/util.ts";
 import { threadRecordIn } from "../base/thread-record.ts";
+import type { MessageRequest } from "./message-host.ts";
 
 export const TOOL_SERVER_NAME = "factory";
 
@@ -59,10 +63,11 @@ export type ControlRequest =
   | { op: "revokeGrant"; grant: string }
   | { op: "revoke"; session: string }
   | { op: "wake"; session: string; line: string }
+  | { op: "messages"; request: MessageRequest }
   | { op: "retire" };
 
-/** `grant` and `mcpServer` answer `issue` only; a refusal's `code` is `failed` unless given. */
-export type ControlAnswer = { ok: true; url: string; grant?: string; mcpServer?: McpServer } | { ok: false; error: string; code?: FactoryErrorCode };
+/** `grant` and `mcpServer` answer `issue` only, `result` `messages` only; a refusal's `code` is `failed` unless given. */
+export type ControlAnswer = { ok: true; url: string; grant?: string; mcpServer?: McpServer; result?: unknown } | { ok: false; error: string; code?: FactoryErrorCode };
 
 /**
  * A thread bound as the factory's supervisor, keyed by gigachad's id of it (`session`); `engineSession`: the engine's
@@ -242,24 +247,56 @@ export async function revokeSession(session: string): Promise<void> {
   await control({ op: "revoke", session });
 }
 
-/** Sends one request to the running process, starting it when none listens; a refused request throws `failed`. */
-export async function control(request: ControlRequest): Promise<Extract<ControlAnswer, { ok: true }>> {
+/** The process ended before it answered; `isSent`: it may have carried the request out. */
+export class ToolServerGoneError extends FactoryError {
+  constructor(
+    readonly isSent: boolean,
+    cause: unknown,
+  ) {
+    super("failed", `the tool server ended before it answered (${errorText(cause)})`);
+  }
+}
+
+/**
+ * Sends one request to the running process, starting it when none listens; a refused request throws the refusal's code.
+ * `signal` ends the wait for the answer, not what the process does.
+ */
+export async function control(request: ControlRequest, signal?: AbortSignal): Promise<Extract<ControlAnswer, { ok: true }>> {
   // A grant lives in the process that issued it: replacing that one first would lose it.
   const isAboutAGrant = request.op === "bind" || request.op === "revokeGrant";
   await ensureToolServer({ isReplacing: !isAboutAGrant });
-  const answer = await send(request);
-  if (!answer.ok) throw new FactoryError(answer.code ?? "failed", `the tool server refused ${request.op}: ${answer.error}`);
-  return answer;
+  const answer = await send(request, signal);
+  if (answer.ok) return answer;
+  // The texts of the messages' refusals reach people as they are.
+  const problem = request.op === "messages" ? answer.error : `the tool server refused ${request.op}: ${answer.error}`;
+  throw new FactoryError(answer.code ?? "failed", problem);
+}
+
+/**
+ * `value` as one line of the control protocol. U+2028 and U+2029 are escaped: JSON leaves them as they are, but Bun's
+ * `readline`, which reads the lines on both ends, splits at them.
+ */
+export function controlLine(value: ControlRequest | ControlAnswer): string {
+  const json = JSON.stringify(value).replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
+  return `${json}\n`;
 }
 
 /** One request over the control socket of the listening process. */
-async function send(request: ControlRequest): Promise<ControlAnswer> {
+async function send(request: ControlRequest, signal?: AbortSignal): Promise<ControlAnswer> {
   const socket = createConnection(toolServerPaths().socket);
+  let isSent = false;
   try {
-    await once(socket, "connect");
-    socket.write(`${JSON.stringify(request)}\n`);
-    const [line] = (await once(createInterface({ input: socket }), "line")) as [string];
+    await once(socket, "connect", { signal });
+    // Without it an end of the process before its answer would be waited out for good.
+    const closed = once(socket, "close").then(() => Promise.reject(new Error("it closed the connection")));
+    const answered = once(createInterface({ input: socket }), "line", { signal });
+    socket.write(controlLine(request));
+    isSent = true;
+    const [line] = (await Promise.race([answered, closed])) as [string];
     return JSON.parse(line) as ControlAnswer;
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw new ToolServerGoneError(isSent, error);
   } finally {
     socket.destroy();
   }
