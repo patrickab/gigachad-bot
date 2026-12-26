@@ -19,6 +19,7 @@ const ENTRIES_IN_ORDER = [
   "appCompressBelowMb",
   "appStopBelowMb",
   "warmPreviews",
+  "perfDetailDays",
 ] as const;
 const originalMachineFile = process.env.GIGACHAD_MACHINE_FILE;
 
