@@ -23,16 +23,26 @@
  *   `continue` of that run end. One that waits when a round's steps end gets a round of its own (`hasPendingMessages`).
  *   Feedback a run end drops (the task rests) stays in the log only.
  *   Each message taken is logged as `factory-message`, which tells it from the factory's own deliveries (`followUpMessages`)
- * - At a run end: the tool outbox is drained (notes recorded; an ask makes the task wait and ends the run), then the
- *   round's steps and, for a passed round, its merge run before the hook answers
+ * - Messages of agents, supervisors and the owner come from the coder's pool (`coder-inbox.ts`), fetched after the
+ *   command, on the task's signal, at a run end's start and once its steps ran, before the runner leaves and every `FETCH_INTERVAL_MS`. The runner's
+ *   inbox file holds the factory's own words; a line or argument with a sender line is an older release's and is first
+ *   posted into the pool. `/factory messages` does nothing itself: the fetch after it takes the task up, or none does
+ * - A question of the coder pauses the task while the pools hold it open: asked after a step that called the pool tool
+ *   and at each run end, before the round's steps. An answer that is there by then goes on in the same round. Pools that
+ *   cannot be reached at a run end block the task as a lost engine does
+ * - A factory word still waiting then (a contract note, a sync, a notice) goes to the coder in one more run before the
+ *   pause: it is kept nowhere else, while a pool message stays unconfirmed and comes with the answer. A text that may
+ *   hold both, as sent texts are joined, counts as a factory word
+ * - At a run end: what the old tools left in the outbox is posted, then the round's steps and, for a passed round, its
+ *   merge run before the hook answers
  * - Guards, as on Pi: `beforeTool` refuses a write outside the worktree (`worktreeRefusal`), every gated call after the output stop, and an ask that could not end the turn
  *   (`askTurnRefusal`); it ranges an unranged `read` (`rangedReadDecision`)
- * - Between steps (`afterStep`), as Pi's `turn_end`: an accepted ask ends the turn; else the coder reads a sync of its
+ * - Between steps (`afterStep`), as Pi's `turn_end`: a pausing question ends the turn; else the coder reads a sync of its
  *   worktree and its output limit's report or stop (`boundaryDrafts`). The step after the stop ends the turn, and
  *   the round ends blocked with `OUTPUT_LIMIT_REASON`. A run end does the same for the run's last answer, continuing
  *   the run. A thread created without `afterStep` (an earlier release's) has the run ends alone
  * - A step that ends the turn takes the pending messages back: the engine would start a turn of its own with them. The
- *   run end sends them in the next run, reopening the task it rests. A step that failed ends the turn the same way. A
+ *   run end sends them in the next run, reopening the task it rests unless a question pauses it. A step that failed ends the turn the same way. A
  *   cancelled or interrupted run sends nothing more
  * - A task that lost the engine (`isEngineLoss`: the service or the thread's Pi process gone) blocks with
  *   `ENGINE_REASON_PREFIX`, not `agent_error`: its wave blocks and `waves.retry` continues it on its thread
@@ -53,12 +63,15 @@ import { appendFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, type Engine, type RunEnd, type RunEndDecision, type RunHooks, type RunStep, type SessionId, type StepDecision, type ToolCallRequest, type ToolDecision, type TurnId, type TurnResult } from "harness-bridge";
+import type { PoolMessage } from "harness-bridge/message-pools";
 import { TURN_LEFT_WITHOUT_END } from "harness-bridge/pi";
-import type { AgentLaunch, State, TaskRole } from "../answers.ts";
+import type { AgentLaunch, NoteData, State, TaskRole } from "../answers.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
 import { attachAsCreated, endLeftRun, RATE_LIMIT_RETRIES, rateLimitWaitMs, startThread, takeBackPending, waitUnlessCancelled, writeThreadRecord } from "../agents/thread-launch.ts";
-import { agentSessionEntries, askThread, bareToolName, modelRequests, SERVER_TOOL_PREFIX, ThreadFollower } from "../agents/thread-transcript.ts";
+import { agentSessionEntries, askThread, bareToolName, modelRequests, SERVER_TOOL_PREFIX, ThreadFollower, transcriptItems } from "../agents/thread-transcript.ts";
+import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
+import { messageData } from "../agents/messages.ts";
 import { loadThreadRole, rangedReadDecision } from "../agents/thread-agent.ts";
 import type { ThreadRecord } from "../agents/tool-server.ts";
 import { rateLimitError, type PiEvent } from "../base/pi-events.ts";
@@ -68,6 +81,7 @@ import { ownFactoryRoot } from "../base/release-roots.ts";
 import { errorText, fileStamp, jsonLines, oneLine } from "../base/util.ts";
 import type { ThreadMeasurement } from "../pool/agent-usage.ts";
 import { COMMIT_MESSAGE_PROMPT } from "./commitmsg.ts";
+import { type CoderHost, openCoderInbox, PoolsUnreachableError, recordAnswerWait } from "./coder-inbox.ts";
 import { coderFirstMessage, DONE_REFUSAL, MERGING_REFUSAL } from "./launch.ts";
 import {
   askSupervisor,
@@ -89,12 +103,13 @@ import {
   type OpResult,
   type OpsDeps,
 } from "./ops.ts";
-import { readFactoryStates, readInboxOffset, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";
+import { completeLines, inboxLineText, readFactoryStates, readInboxOffset, writeInboxOffset } from "./session-inbox.ts";
+import { messageRoundDrafts } from "./pipeline.ts";
 import { createScratchFolder } from "./prepare-branch.ts";
 import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, type SessionEntry, stepEntry } from "./output-limits.ts";
 import { COMMIT_ASK_TYPE, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
 import { readTask, signalTaskChanged, taskChangedPath } from "./tasks.ts";
-import { askTurnRefusal, drainOutbox, hasUndrainedAsk } from "./tool-outbox.ts";
+import { askTurnRefusal, hasUndrainedAsk, olderMessage, type OlderMessage } from "./tool-outbox.ts";
 import type { SyncRecords } from "../central-worktree/central.ts";
 import { boundarySync, syncDraft, worktreeRefusal } from "./worktree-sync.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -106,6 +121,8 @@ const LEAVES_REST = /^\/factory\s+(retry|reviewed)(\s|$)/;
 const NEWS_POLL_MS = 250;
 /** How often a runner reads the task's state without any news: the safety net for a missed signal. */
 const CHECK_INTERVAL_MS = 2000;
+/** How often a runner fetches the coder's messages without any news: the safety net for a missed signal, and the retry of a failed fetch. */
+const FETCH_INTERVAL_MS = 30_000;
 
 /** Starts the reason of a task blocked because it lost the engine. */
 export const ENGINE_REASON_PREFIX = "engine: ";
@@ -118,12 +135,17 @@ export function isEngineBlock(task: { state: State | null; reason: string | null
 function isEngineLoss(failure: unknown): boolean {
   if (failure instanceof EngineError) return failure.code === "unavailable";
   const result = failure as Partial<Extract<TurnResult, { status: "failed" }>> | null;
+  // Without the pools the coder can neither ask nor be answered: `waves.retry` continues it as after a lost engine.
+  if (failure instanceof PoolsUnreachableError) return true;
   return result?.status === "failed" && result.message === (TURN_LEFT_WITHOUT_END as { message: string }).message;
 }
 
 const engineReason = (message: string): string => `${ENGINE_REASON_PREFIX}${oneLine(message)}`;
 
 const FACTORY_COMMAND = "/factory ";
+/** Asks a runner to do what the coder's waiting messages ask for, which it does after every command. */
+export const MESSAGES_COMMAND = "/factory messages";
+const MESSAGE_TOOL = `${SERVER_TOOL_PREFIX}${MESSAGE_TOOL_NAME}`;
 const ASK_TOOL = `${SERVER_TOOL_PREFIX}factory_ask_supervisor`;
 const RUN_DONE: RunEndDecision = { action: "done" };
 const RATE_LIMIT_RERUN_MESSAGE = "Your last run ended on the provider's rate limit. Continue where you left off.";
@@ -141,9 +163,10 @@ export interface ThreadTaskInput {
   agent: AgentLaunch;
   /** The factory's composed system prompt. */
   systemPrompt: string;
-  /** The runner's inbox: lines sent to the coder while the runner holds the task. */
+  /** The runner's inbox: the factory's commands and words while the runner holds the task. */
   inboxPath: string;
   wave: OpsDeps["wave"];
+  seat: CoderHost["seat"];
   retitle: OpsDeps["retitle"];
   /** Keeps a message the done wave task refuses: it was accepted, so its sender believes it arrived. */
   noteUndelivered: (waveId: string, message: string) => Promise<void>;
@@ -165,11 +188,13 @@ function taskNewsStamp(taskId: string, inboxPath: string): string {
 }
 
 /**
- * Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it
- * left its rest, sending the inbox's lines meanwhile; resolves with the runner's exit code.
+ * Runs `argument` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it
+ * left its rest, giving the coder's messages and the inbox's lines meanwhile; resolves with the runner's exit code.
  */
-export async function runThreadTask(input: ThreadTaskInput, command: string): Promise<number> {
+export async function runThreadTask(input: ThreadTaskInput, argument: string): Promise<number> {
   const { session } = input;
+  let olderArgument: OlderMessage | null = olderMessage(argument);
+  const command = olderArgument === null ? argument : MESSAGES_COMMAND;
   let states = await readFactoryStates(session.dir, session.id);
   const startCount = states.count;
   // A thread that starts now, on a task that ran before, knows nothing of it: its session ran on a Pi of its own, or
@@ -182,43 +207,86 @@ export async function runThreadTask(input: ThreadTaskInput, command: string): Pr
   let inboxOffset = await readInboxOffset(input.inboxPath);
   let seenNews: string | undefined;
   let nextCheckAt = 0;
+  let nextFetchAt = 0;
+  let nextTakeOverAt = 0;
+  const hasLeftRest = (): boolean => !mustLeave || states.count > startCount;
+  /** Whether the pools could be asked; a failure is logged and tried again at the interval. */
+  const fetchMessages = async (): Promise<boolean> => {
+    nextFetchAt = Date.now() + FETCH_INTERVAL_MS;
+    return isDone("fetching the coder's messages", () => task.fetchMessages(commandResult.ok && hasLeftRest()));
+  };
+  /** Posts a message of an older release and gives it to the coder; false: the pools cannot be reached, it is tried again. */
+  const takeOver = async (message: OlderMessage): Promise<boolean> => {
+    if (Date.now() < nextTakeOverAt) return false;
+    const isPosted = await isDone("posting an older release's message", () => task.takeOverMessage(message));
+    if (isPosted) await fetchMessages();
+    else nextTakeOverAt = Date.now() + FETCH_INTERVAL_MS;
+    return isPosted;
+  };
   while (!input.signal.aborted) {
     await Bun.sleep(NEWS_POLL_MS);
     // Taken before the read: what changes during it is news for the next pass.
     const news = `${task.isRunActive()} ${taskNewsStamp(input.taskId, input.inboxPath)}`;
-    if (news !== seenNews || Date.now() >= nextCheckAt) {
+    const hasNews = news !== seenNews;
+    if (hasNews || Date.now() >= nextCheckAt) {
       seenNews = news;
       nextCheckAt = Date.now() + CHECK_INTERVAL_MS;
       states = await readFactoryStates(session.dir, session.id);
     }
-    const { count, last } = states;
-    const hasLeftRest = !mustLeave || count > startCount;
+    if (olderArgument !== null && (await takeOver(olderArgument))) olderArgument = null;
+    if (hasNews || Date.now() >= nextFetchAt) await fetchMessages();
+    const { last } = states;
     // Into an active run while the task runs; at rest a line opens the next run, once this runner's command left rest.
-    const isInboxOpen = last !== undefined && (task.isRunActive() ? last.state === "running" : isResting(last.state) && hasLeftRest && commandResult.ok);
+    const isInboxOpen = last !== undefined && (task.isRunActive() ? last.state === "running" : isResting(last.state) && hasLeftRest() && commandResult.ok);
     // Read after the state: a line sent before the task came to rest is seen before the runner ends.
-    const { texts, next } = await unreadInboxLines(input.inboxPath, inboxOffset);
-    if (isInboxOpen && next > inboxOffset) {
-      // The offset is stored before the lines go out: a line is never sent twice, by this runner or the next.
-      await writeInboxOffset(input.inboxPath, next);
-      inboxOffset = next;
-      for (const text of texts) await task.command(text);
-      continue;
+    const lines = olderArgument === null ? await completeLines(input.inboxPath, inboxOffset) : [];
+    let unsent = lines.length;
+    for (const { line, start, end } of lines) {
+      const text = inboxLineText(line);
+      const older = text === undefined ? null : olderMessage(text);
+      // Its offset is stored once it is in the pool: posted again under its derived id, it is stored once.
+      if (older !== null && !(await takeOver({ ...older, offset: start }))) break;
+      if (older === null && text !== undefined && !isInboxOpen) break;
+      // The offset is stored before another line goes out: it is never sent twice, by this runner or the next.
+      await writeInboxOffset(input.inboxPath, end);
+      inboxOffset = end;
+      unsent -= 1;
+      if (older === null && text !== undefined) await task.command(text);
     }
-    if (task.isRunActive()) continue;
+    // What was sent may have changed the state.
+    if (unsent < lines.length || task.isRunActive()) continue;
     // A refused command changed nothing: an unsent line goes with the next runner (`messageTask`).
-    if (!commandResult.ok) break;
+    if (!commandResult.ok && olderArgument === null) break;
     // A line that cannot go out yet keeps the runner; one that comes after its end goes with the next runner.
-    if (next > inboxOffset) continue;
-    if (last !== undefined && isResting(last.state) && hasLeftRest) break;
+    if (unsent > 0 || olderArgument !== null) continue;
+    if (last === undefined || !isResting(last.state) || !hasLeftRest()) continue;
+    // A message may have come without a signal; without the pools the tool server's next look finds it.
+    await fetchMessages();
+    if (!task.isRunActive()) break;
   }
   if (input.signal.aborted) await task.interrupt();
   await task.close();
   return 0;
 }
 
+/** Runs `step`; a failure is logged as one of `what`. */
+async function isDone(what: string, step: () => Promise<void>): Promise<boolean> {
+  try {
+    await step();
+    return true;
+  } catch (error) {
+    console.error(`runner: ${what}: ${errorText(error)}`);
+    return false;
+  }
+}
+
 interface ThreadTask {
   /** A `/factory` verb or a message for the coder, as the factory Pi extension takes them. */
   command(text: string): Promise<OpResult>;
+  /** Gives the coder the messages of its pool; `mayTakeUp`: also when that starts a task at rest. */
+  fetchMessages(mayTakeUp: boolean): Promise<void>;
+  /** Posts a message of an older release into the coder's pool. */
+  takeOverMessage(message: OlderMessage): Promise<void>;
   /** A run of the thread is active or about to start. */
   isRunActive(): boolean;
   interrupt(): Promise<void>;
@@ -252,6 +320,14 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   let isInRunEnd = false;
   /** A step ended the turn: messages wait for its run end. */
   let isTurnStopped = false;
+  /** It ended for a question that was open then. */
+  let isStoppedOnQuestion = false;
+  /** A question pauses the task as soon as the coder has read the factory's words: the next step looks for it. */
+  let isPauseDue = false;
+  /** The texts that are one pool message and nothing else: the pools keep them until the coder has read them. */
+  const poolTexts = new Set<string>();
+  /** The inputs of the active run's calls of the pool tool, by call id: a step names its calls only. */
+  const messageCalls = new Map<string, ToolCallRequest["input"]>();
   let sending = Promise.resolve();
   let commitAsk: CommitAsk | undefined;
   /** The round the output stop was told in. */
@@ -312,7 +388,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   };
 
   const hooks: RunHooks = {
-    beforeTool: { alsoTools: ["read", ASK_TOOL], decide: decideToolCall },
+    beforeTool: { alsoTools: ["read", ASK_TOOL, MESSAGE_TOOL], decide: decideToolCall },
     afterStep: async (step) => {
       try {
         return await stepEnded(step);
@@ -340,6 +416,8 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     onFollowLost: (error) => {
       if (!isRunActive) return;
       isRunActive = false;
+      // No run end follows that would reset it, and a later message must start a run.
+      isTurnStopped = false;
       const current = taskSession.snapshot;
       if (current !== undefined && taskSession.runner.cancelled) settleRun(deps, current, undefined, true);
       else blockOnError("run", error);
@@ -350,6 +428,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     const current = taskSession.snapshot;
     // In a running round past its output stop every tool call is refused.
     if (current?.state === "running" && stoppedRound === current.round) return { allow: false, reason: OUTPUT_STOP_REFUSAL };
+    if (call.name === MESSAGE_TOOL) messageCalls.set(call.callId, call.input);
     // A write by bash passes, as on Pi: the round's check of the main checkout catches it.
     const writeRefusal = worktreeRefusal(call.name, call.input, workspace);
     if (writeRefusal !== null) return { allow: false, reason: writeRefusal };
@@ -373,14 +452,20 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
    * The entries the output limits count at a boundary of the run `turn`, with the answer that just ended: `calls` its
    * tool calls, `runOutputTokens` the run's output so far.
    */
-  async function runEntries(turn: TurnId, runOutputTokens: number, calls: readonly string[]): Promise<SessionEntry[]> {
+  async function runEntries(turn: TurnId, runOutputTokens: number, calls: RunStep["calls"]): Promise<SessionEntry[]> {
     if (activeRun?.turn !== turn) {
       const finished = (await agentSessionEntries(session)).filter((entry) => entry.turn !== turn);
       activeRun = { turn, entries: finished as SessionEntry[], countedTokens: 0 };
     }
-    activeRun.entries.push(stepEntry(calls.map(bareToolName), runOutputTokens - activeRun.countedTokens));
+    activeRun.entries.push(stepEntry(calls.map(countedCall), runOutputTokens - activeRun.countedTokens));
     activeRun.countedTokens = runOutputTokens;
     return activeRun.entries;
+  }
+
+  /** A call as the output limits count it: one of the pool tool with its input, as only an ask is a report. */
+  function countedCall({ callId, name }: RunStep["calls"][number]): Parameters<typeof stepEntry>[0][number] {
+    const input = messageCalls.get(callId);
+    return input === undefined ? bareToolName(name) : { name: MESSAGE_TOOL_NAME, arguments: input };
   }
 
   /**
@@ -405,22 +490,43 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
 
   async function stepEnded(step: RunStep): Promise<StepDecision> {
     // The question ends the turn; the run end records it.
-    if (await hasUndrainedAsk(session)) return stopTurn(step.session);
+    if (await hasUndrainedAsk(session)) return stopOnQuestion(step.session);
     const current = taskSession.snapshot;
     if (current?.state !== "running") return { action: "continue" };
     // Past its output stop the coder was to write its handoff, not to call tools.
     if (stoppedRound === current.round) return stopTurn(step.session);
-    const calls = step.calls.map((call) => call.name);
-    const notice = await boundaryNotice(current, await runEntries(step.turn, step.run.outputTokens, calls), true);
+    const hasMessaged = step.calls.some(({ name }) => bareToolName(name) === MESSAGE_TOOL_NAME);
+    if ((hasMessaged || isPauseDue) && (await hasPausingQuestion())) return stopOnQuestion(step.session);
+    const notice = await boundaryNotice(current, await runEntries(step.turn, step.run.outputTokens, step.calls), true);
     return notice === null ? { action: "continue" } : { action: "continue", message: notice };
+  }
+
+  /** Without the pools the coder goes on: the run end asks them again. */
+  async function hasPausingQuestion(): Promise<boolean> {
+    try {
+      return (await inbox.pausingQuestion()) !== null;
+    } catch (error) {
+      console.error(`runner: looking for the coder's open question: ${errorText(error)}`);
+      return false;
+    }
+  }
+
+  function stopOnQuestion(stopped: SessionId): Promise<StepDecision> {
+    isStoppedOnQuestion = true;
+    return stopTurn(stopped);
   }
 
   async function stopTurn(stopped: SessionId): Promise<StepDecision> {
     isTurnStopped = true;
+    await takeBackSteered(stopped);
+    return { action: "stop" };
+  }
+
+  /** Puts the messages the ended turn did not read back before the outgoing ones. */
+  async function takeBackSteered(ended: SessionId): Promise<void> {
     // A steer on its way is pending only once it arrived.
     await sending;
-    outgoing.unshift(...(await takeBackPending(engine, stopped)));
-    return { action: "stop" };
+    outgoing.unshift(...(await takeBackPending(engine, ended)));
   }
 
   /** The outgoing texts, with the changed contracts' follow-ups. */
@@ -475,14 +581,25 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   }
 
   async function runEnded(run: RunEnd): Promise<RunEndDecision> {
+    const wasTurnStopped = isTurnStopped;
+    const wasStoppedOnQuestion = isStoppedOnQuestion;
+    isTurnStopped = false;
+    isStoppedOnQuestion = false;
+    isPauseDue = false;
+    messageCalls.clear();
     // A new thread's first run may end before its start returned.
     const events = await (await followerOf(run.session, true)).endRun(run.turn, run.result);
     input.measurement.read();
-    const wasTurnStopped = isTurnStopped;
-    isTurnStopped = false;
-    if (await drainToolOutbox()) return wasTurnStopped ? runWaitingMessages() : RUN_DONE;
     const current = taskSession.snapshot;
     if (current === undefined) return RUN_DONE;
+    if (current.state === "running" && run.result.status !== "interrupted" && !isStopping()) {
+      const pause = await pauseOnQuestion(run.session);
+      if (pause !== null) return pause;
+      const given = await inbox.fetch(() => false);
+      const isAnswered = wasStoppedOnQuestion || given.some(({ kind }) => kind === "answer" || kind === "returned");
+      const canGoOn = run.result.status === "completed" && stoppedRound !== current.round && !isStopping();
+      if (isAnswered && canGoOn && outgoing.length > 0) return { action: "continue", message: await nextMessage() };
+    }
     const carry = current.state === "running" && !isStopping() ? await carryOn(current, run, events) : null;
     if (carry === "continue") return { action: "continue", message: await nextMessage() };
     const isAborted = run.result.status === "interrupted" || carry === "cancelled";
@@ -496,11 +613,15 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
       // change the coder makes there gets its round.
       const isAskedAside = nextAsk !== undefined && outgoing.length === 0;
       const answer = isAskedAside ? await askThread(engine, session, COMMIT_MESSAGE_PROMPT, console.error) : null;
+      if (answer !== null) await fetchLateMessages();
       if (answer !== null && outgoing.length === 0 && taskSession.snapshot?.state === "running") {
         recordRoundDrafts(result.entries.filter((draft) => draft.customType !== COMMIT_ASK_TYPE));
         ({ result, commitAsk: nextAsk } = await endRound(deps, taskSession.snapshot, { stopReason: null, answer }, nextAsk));
       }
       commitAsk = nextAsk;
+      if (!result.continue) await fetchLateMessages();
+      const isRoundDue = !result.continue && outgoing.length > 0 && !isStopping();
+      if (isRoundDue) result = { entries: [...result.entries, ...messageRoundDrafts(taskSession.snapshot!.round)], continue: true };
       recordRoundDrafts(result.entries);
       if (result.continue) return { action: "continue", message: await nextMessage() };
       ended = taskSession.snapshot?.state;
@@ -512,6 +633,18 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     if (isCancelled || isAborted) return RUN_DONE;
     if (wasTurnStopped) return runWaitingMessages();
     return outgoing.length > 0 ? { action: "continue", message: await nextMessage() } : RUN_DONE;
+  }
+
+  /**
+   * Fetches what was stored while the round's steps ran, before the task leaves its round: at the merge it is too late, and
+   * a wave's done task takes none. Without the pools the task goes on, a later fetch finds the messages.
+   */
+  async function fetchLateMessages(): Promise<void> {
+    try {
+      await inbox.fetch(() => false);
+    } catch (error) {
+      console.error(`runner: fetching the coder's messages before the round ends: ${errorText(error)}`);
+    }
   }
 
   /** The run that follows a stopped turn for the messages that waited, reopening the task its run end rested. */
@@ -553,20 +686,31 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     }
   }
 
-  /** Records the coder tools' notes and ask; true when the coder asked, so the task waits for the answer. */
-  async function drainToolOutbox(): Promise<boolean> {
-    let hasAsked = false;
-    for (const line of await drainOutbox(session)) {
-      if (line.kind === "note") {
-        record(deps, "factory-note", line.note);
-        continue;
-      }
-      const current = taskSession.snapshot;
-      if (current?.state !== "running") continue;
-      askSupervisor(deps, current, line.question, line.ask ?? undefined);
-      hasAsked = true;
+  /**
+   * Pauses the running task on the coder's oldest open question without a default, after one more run when a factory
+   * word waits for the coder. Null: it has no such question, or the task was cancelled or stopped meanwhile.
+   */
+  async function pauseOnQuestion(ended: SessionId): Promise<RunEndDecision | null> {
+    await inbox.takeOverOutbox(session, recordLeftNote);
+    const question = await inbox.pausingQuestion();
+    if (question === null) return null;
+    // The engine would start a turn with a message still pending.
+    await takeBackSteered(ended);
+    if (isStopping()) return null;
+    if (outgoing.some((text) => !poolTexts.has(text))) {
+      isPauseDue = true;
+      const message = await nextMessage();
+      return isStopping() ? null : { action: "continue", message };
     }
-    return hasAsked;
+    const current = taskSession.snapshot;
+    if (current?.state !== "running") return null;
+    askSupervisor(deps, current, question.text, messageData(question).ask, question.id);
+    return RUN_DONE;
+  }
+
+  function recordLeftNote(note: NoteData): void {
+    const isRecorded = taskSession.snapshot?.notes?.some(({ kind, point, text }) => kind === note.kind && point === note.point && text === note.text);
+    if (!isRecorded) record(deps, "factory-note", note);
   }
 
   async function interrupt(): Promise<void> {
@@ -595,7 +739,10 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
       return `this task ${DONE_REFUSAL}`;
     }
     if (route.kind === "blocked") return `the message starts no run: ${route.reason}`;
-    if (route.kind === "answer") resumeAnswered(deps, atRest);
+    if (route.kind === "answer") {
+      resumeAnswered(deps, atRest);
+      if (atRest.at !== null) await recordAnswerWait(taskRecord, atRest.at);
+    }
     if (route.kind === "opens") {
       const { opening } = route;
       startRun(deps, atRest, "message", opening);
@@ -605,12 +752,48 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     return null;
   }
 
+  /** Takes the task at rest up for the messages of its pool; false: no run opened, which its log or the runner's says. */
+  async function takeUp(): Promise<boolean> {
+    try {
+      const refusal = await openFor(taskSession.snapshot!, "");
+      if (refusal !== null) console.error(`runner: ${refusal}`);
+      return refusal === null;
+    } catch (error) {
+      console.error(`runner: taking the task up for its messages: ${errorText(error)}`);
+      return false;
+    }
+  }
+
+  let readItemCount = 0;
+  let readTexts = "";
+  /** The texts of the thread's user messages, of which each call reads the new ones. */
+  async function conversation(): Promise<string> {
+    if (thread === null) return "";
+    const items = await transcriptItems(engine, thread, readItemCount);
+    readItemCount += items.length;
+    const texts = items.flatMap((item) => (item.type === "user" ? item.content.flatMap((part) => (part.type === "text" ? [part.text] : [])) : []));
+    readTexts += texts.join("\n");
+    return readTexts;
+  }
+
   const logEntries = await sessionEntries(log.path);
   taskSession.snapshot = rebuild(logEntries);
+  for (const { customType, data } of logEntries) {
+    const { text, message: poolMessage } = (data ?? {}) as { text?: string; message?: string };
+    if (customType === "factory-message" && text !== undefined && poolMessage !== undefined) poolTexts.add(text);
+  }
   if (taskSession.snapshot && isOutputStopped(logEntries as SessionEntry[])) stoppedRound = taskSession.snapshot.round;
   const attached = await attachedThread(engine, session, hooks);
   thread = attached.thread;
   outgoing.push(...attached.unsent);
+  const deliverPoolMessage = (text: string) => {
+    poolTexts.add(text);
+    deliver(text);
+  };
+  const inbox = openCoderInbox(
+    { task: taskRecord, seat: input.seat, snapshot: () => taskSession.snapshot, takeUp, record: (entry) => record(deps, "factory-message", entry), deliver: deliverPoolMessage, conversation },
+    attached.unsent,
+  );
   if (thread !== null) {
     await writeThreadRecord(thread, threadRecord);
     // Before a run is resumed: all that comes after is news.
@@ -622,6 +805,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   return {
     async command(text) {
       const trimmed = text.trimStart();
+      if (trimmed.trimEnd() === MESSAGES_COMMAND) return { ok: true };
       const result = trimmed.startsWith(FACTORY_COMMAND)
         ? await runTaskVerb(deps, trimmed.slice(FACTORY_COMMAND.length)).catch((error): OpResult => ({ ok: false, error: errorText(error) }))
         : trimmed.startsWith("/")
@@ -630,6 +814,11 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
       await sending;
       return result;
     },
+    async fetchMessages(mayTakeUp) {
+      await inbox.fetch(() => mayTakeUp && !isRunActive && !isInRunEnd);
+      await sending;
+    },
+    takeOverMessage: (message) => inbox.takeOverMessage(message),
     isRunActive: () => isRunActive || isInRunEnd,
     interrupt,
     close: async () => (await follower)?.close(),

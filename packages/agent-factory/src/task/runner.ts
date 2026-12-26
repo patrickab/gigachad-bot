@@ -13,6 +13,7 @@
  */
 import { TASK_ROLES, type TaskRole } from "../answers.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
+import { coderSeat } from "../wave/coder-seat.ts";
 import { contractCheck } from "../wave/contracts.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { recordThreadLaunch } from "../agents/thread-launch.ts";
@@ -30,6 +31,7 @@ import { unlockFile } from "../base/lock.ts";
 import { commitRestingWork, saveDeadTaskWork } from "./prepare-branch.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText, FactoryError } from "../base/util.ts";
+import { olderMessage } from "./tool-outbox.ts";
 import { lastFactoryState, readFactoryStates } from "./session-inbox.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { pokeWave, readWave, waveSlotDependencies } from "../wave/wave-store.ts";
@@ -106,8 +108,8 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
   /** The command's run on the task's thread in the slot, until the task rests after it left its rest. */
   async function runInSlot(slot: PiSlot, slotWait: SlotWait): Promise<number> {
     const startCount = (await readFactoryStates(sessionDir, sessionId)).count;
-    /** Not a command: a message for the coder. */
-    const plain = !command.trimStart().startsWith("/");
+    /** Not a command: a message for the coder, not one with an older release's sender line, which goes through the pool. */
+    const plain = !command.trimStart().startsWith("/") && olderMessage(command) === null;
     // Before a coder turn this runner starts: a changed contract goes with its message (an answer included).
     const startNotes = plain ? await contractNotes(taskId) : null;
     const message = startNotes === null ? command : `${command}\n\n${startNotes}`;
@@ -159,6 +161,7 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
         systemPrompt: composed.system,
         inboxPath,
         wave: () => taskRunWave(record),
+        seat: () => coderSeat(record),
         retitle: (title) => retitleTask(taskId, title),
         noteUndelivered: (waveId, text) => noteUndelivered(waveId, taskId, text),
         syncRecords,

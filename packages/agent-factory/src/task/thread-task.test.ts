@@ -7,32 +7,44 @@
  * gets the moved target, it is told to report and then to stop at its output limit, and its question ends the turn. A
  * message pending at such a stop gets a run of the task's own, and a runner lost during a turn is followed by one that
  * goes on in the same thread. A task cancelled during its run end stays cancelled.
+ *
+ * What the messages of the coder's pool do to the task runs the runner's command and the pools in this process
+ * (`useInProcessAgents`): there the test posts for the coder too, as the tool of its thread writes to the pools of a tool
+ * server process.
  */
-import { expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Engine, SessionId } from "harness-bridge";
+import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
 import { connectPi } from "harness-bridge/pi";
-import { callServerTool, fakePiNativeCommand, fakePiPrompt, outsideReply, readFileToolCall, reply, streamedText, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, fakePiNativeCommand, fakePiPrompt, outsideReply, readFileToolCall, reply, streamedText, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
+import * as messageClient from "../agents/message-client.ts";
 import { sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
 import { agentSessionEntries, modelRequests, transcriptItems } from "../agents/thread-transcript.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
 import { TIERS, type StoredSettings } from "../answers.ts";
+import { connectEngine } from "../base/engine.ts";
 import { lockHeld } from "../base/lock.ts";
 import { sessionFolder } from "../base/session-move.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";
 import { callAction, type TaskView } from "../core.ts";
+import { coderKind } from "../plan/coder-kind.ts";
+import { type CoderSeat, coderSeat } from "../wave/coder-seat.ts";
+import { useInProcessAgents, useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 import { readWave } from "../wave/wave-store.ts";
 import { commitSettings, fakePiEngine, git, until } from "../base/base-test-kit.ts";
-import { caseDir, recordOf, runnerEnded, stateEntry, stateOf, TASK_ENTRY, useCoreFixture, writeRestingTask, writeSession } from "./core-test-kit.ts";
+import { caseDir, fakeRecord, ID_1, makeRepo, messagesTaken, recordOf, runnerEnded, stateEntry, stateOf, TASK_ENTRY, useCoreFixture, writeRestingTask, writeSession } from "./core-test-kit.ts";
 import { registeredRepo, startWave } from "../actions/actions-test-kit.ts";
 import { liveRunners, taskInboxPath } from "./launch.ts";
 import { OUTPUT_LIMIT_REASON, OUTPUT_REPORT_TYPE, OUTPUT_STOP_TYPE } from "./output-limits.ts";
+import { runTaskCommand } from "./runner.ts";
 import { lastFactoryState } from "./session-inbox.ts";
-import { followUpMessages } from "./state.ts";
-import { listTasks, taskChangedPath, tasksDir, type TaskRecord } from "./tasks.ts";
+import { followUpMessages, rebuild } from "./state.ts";
+import { listTasks, signalTaskChanged, taskChangedPath, tasksDir, type TaskRecord, writeTask } from "./tasks.ts";
+import { MESSAGES_COMMAND } from "./thread-task.ts";
 
 useCoreFixture();
 
@@ -42,6 +54,9 @@ const STATE_WAIT_MS = 90_000;
 const FAKE_PI_MODEL_ID = "fake/echo";
 /** Words of the ask for the commit message, which stays outside the coder's conversation unless a message joins it. */
 const COMMIT_MESSAGE_ASK = "Write its commit message";
+
+/** The coder's question to its supervisor, which pauses its task. */
+const askSupervisor = callServerTool("factory", "factory_message", { action: "ask", to: "supervisor", message: "QUESTION?" });
 
 async function stopToolServer(): Promise<void> {
   const { lock } = toolServerPaths();
@@ -92,7 +107,7 @@ test(
     const pi = fakePiEngine(caseDir);
     try {
       const repo = await makeThreadRepo(pi, "changelog: true\n");
-      const request = fakePiPrompt(callServerTool("factory", "factory_ask_supervisor", { question: "QUESTION?" }), reply("asked"));
+      const request = fakePiPrompt(askSupervisor, reply("asked"));
       const record = await recordOf((await callAction("tasks.start", { title: "feat: add b", request }, { cwd: repo })) as TaskView);
       await settles(record, "waiting_answer");
       const session = { dir: record.sessionDir, id: record.sessionId };
@@ -161,7 +176,7 @@ test(
 );
 
 test(
-  "the coder's notes, question and state move the task's marker once they are in its log; a streamed answer does not",
+  "the coder's question and state move the task's marker once they are in its log; a streamed answer does not",
   async () => {
     const pi = fakePiEngine(caseDir);
     const repo = await makeThreadRepo(pi, "task_gates: []\n");
@@ -177,8 +192,7 @@ test(
         writeFileToolCall("stream-start.txt", "s\n"),
         streamedText(["one ", "two ", "three ", "four"]),
         writeFileToolCall("stream-end.txt", "e\n"),
-        callServerTool("factory", "factory_note", { kind: "risk", text: "RISK" }),
-        callServerTool("factory", "factory_ask_supervisor", { question: "QUESTION?" }),
+        askSupervisor,
         reply("asked"),
       );
       const record = await recordOf((await callAction("tasks.start", { title: "feat: add b", request }, { cwd: repo })) as TaskView);
@@ -192,7 +206,7 @@ test(
 
       const logPath = (await sessionFile(session))!;
       const entryTypes = (await sessionEntries(logPath)).map((entry) => entry.customType);
-      expect(entryTypes.slice(-3)).toEqual(["factory-note", "factory-question", "factory-state"]);
+      expect(entryTypes.slice(-2)).toEqual(["factory-question", "factory-state"]);
       expect(statSync(marker).mtimeMs).toBeGreaterThanOrEqual(statSync(logPath).mtimeMs);
       expect(signalTimesMs.filter((time) => time > streamStartMs && time < streamEndMs)).toEqual([]);
       expect(signalTimesMs.some((time) => time >= streamEndMs)).toBe(true);
@@ -354,8 +368,7 @@ test(
     const pi = fakePiEngine(caseDir);
     try {
       const repo = await makeThreadRepo(pi, "task_gates: []\n");
-      const ask = callServerTool("factory", "factory_ask_supervisor", { question: "QUESTION?" });
-      const request = fakePiPrompt(ask, writeFileToolCall("after-ask.txt", "a\n"), reply("asked"));
+      const request = fakePiPrompt(askSupervisor, writeFileToolCall("after-ask.txt", "a\n"), reply("asked"));
       const record = await recordOf((await callAction("tasks.start", { title: "feat: add b", request }, { cwd: repo })) as TaskView);
       await settles(record, "waiting_answer");
       const session = { dir: record.sessionDir, id: record.sessionId };
@@ -462,3 +475,203 @@ test(
   },
   ENGINE_TEST_TIMEOUT_MS,
 );
+
+describe("the messages of the coder's pool", () => {
+  const agents = useInProcessAgents();
+  beforeEach(() => agents.isolated());
+  // After `isolated`, which points the client at the tool server: that one would start runners of its own.
+  useInProcessPools();
+
+  /** A lone task whose thread coder starts with `request`; with `task_gates` its merge runs. */
+  async function coderTask(request: string, taskGates: string[][] = []) {
+    const repo = makeRepo();
+    writeFileSync(join(repo, "factory.yaml"), Bun.YAML.stringify({ gates: [], task_gates: taskGates }));
+    git(repo, "commit", "--quiet", "--all", "-m", "gates");
+    const record = fakeRecord(ID_1, repo);
+    git(repo, "branch", record.branch, "main");
+    await writeTask(record);
+    const settings = { branch: "main", maxRounds: 3, lane: "fast" };
+    const start = `/factory start ${JSON.stringify({ title: "feat: add b", request, settings, agents: { coder: { tier: "big", model: FAKE_PI_MODEL_ID, thinking: null } } })}`;
+    return { record, start, seat: (await coderSeat(record))! };
+  }
+
+  const run = (record: TaskRecord, command: string) => runTaskCommand(record.id, record.sessionDir, record.sessionId, taskInboxPath(record.id), "coder", command);
+  const sessionOf = (record: TaskRecord): AgentSession => ({ dir: record.sessionDir, id: record.sessionId });
+  const snapshotOf = async (record: TaskRecord) => rebuild(await sessionEntries(await sessionFile(sessionOf(record))))!;
+  /** Stores a message of the partner and signals the task's runner, as the tool server does. */
+  async function tell({ pool, post, partner }: CoderSeat, text: string): Promise<void> {
+    await messageClient.postMessage({ kind: "message", pool, from: partner, to: post, text });
+    signalTaskChanged(ID_1);
+  }
+  const ask = ({ pool, post, partner }: CoderSeat, fallback: string | null) => messageClient.postMessage({ kind: "question", pool, from: post, to: partner, text: "WHICH-WAY", default: fallback });
+  const answer = ({ pool, post, partner }: CoderSeat, question: MessageId, text: string) => messageClient.postMessage({ kind: "answer", question, pool, from: partner, to: post, text, data: { author: "owner" } });
+  const isAllConfirmed = async (seat: CoderSeat) => (await messageClient.pendingMessages(seat.post)).length === 0;
+
+  /** How often the coder's conversation holds `text`. */
+  async function readCount(record: TaskRecord, text: string): Promise<number> {
+    const items = await transcriptItems((await connectEngine(() => {}))!, (await sessionThread(sessionOf(record)))!);
+    return JSON.stringify(items.filter((item) => item.type === "user")).split(text).length - 1;
+  }
+
+  /** A step that called the pool tool, as the runner sees it; the question itself is the test's. */
+  const askStep = toolCall({ name: "mcp__factory__factory_message", input: { action: "ask", to: "supervisor", message: "WHICH-WAY" }, output: "stored" });
+
+  /** Starts a coder that holds between two steps until `meanwhile` has run, then plays `rest`; ends with its runner. */
+  async function runWithPause(rest: string[], meanwhile: (task: { record: TaskRecord; seat: CoderSeat }) => Promise<void>) {
+    const heldBy = join(caseDir, "stream-released");
+    const task = await coderTask(fakePiPrompt(writeFileToolCall("b.txt", "b\n"), streamedText(["one ", "two"], { pauseMs: 0, heldBy }), ...rest));
+    const running = run(task.record, task.start);
+    await until(() => existsSync(join(sessionFolder(sessionOf(task.record)), "b.txt")), STATE_WAIT_MS);
+    await meanwhile(task);
+    writeFileSync(heldBy, "");
+    expect(await running).toBe(0);
+    return task;
+  }
+
+  /** A task that waits for the answer to `question`. */
+  async function pausedTask() {
+    let question: PoolMessage | undefined;
+    const task = await runWithPause([askStep, writeFileToolCall("after-ask.txt", "a\n"), reply("asked")], async ({ seat }) => {
+      question = await ask(seat, null);
+    });
+    expect(await stateOf(task.record)).toBe("waiting_answer");
+    return { ...task, question: question! };
+  }
+
+  test(
+    "a question without a default pauses the task with its message id before the next step; a plain message leaves it paused, the owner's answer resumes the same round with both and is named as the owner's",
+    async () => {
+      const { record, seat, question } = await pausedTask();
+      expect(await snapshotOf(record)).toMatchObject({ question: "WHICH-WAY", questionMessage: question.id });
+      expect(existsSync(join(sessionFolder(sessionOf(record)), "after-ask.txt"))).toBe(false);
+
+      await tell(seat, "PLAIN");
+      await run(record, MESSAGES_COMMAND);
+      expect([await stateOf(record), await readCount(record, "PLAIN")]).toEqual(["waiting_answer", 0]);
+
+      await answer(seat, question.id, "THIS-WAY");
+      await run(record, MESSAGES_COMMAND);
+      expect(await snapshotOf(record)).toMatchObject({ state: "done", round: 1 });
+      expect([await readCount(record, "PLAIN"), await readCount(record, "THIS-WAY"), await isAllConfirmed(seat)]).toEqual([1, 1, true]);
+      expect(await readCount(record, "The owner wrote this message")).toBe(1);
+    },
+    ENGINE_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "a line of the runner's inbox that comes during the asking step reaches the coder before the question pauses the task",
+    async () => {
+      let question: PoolMessage | undefined;
+      const { record } = await runWithPause([askStep, writeFileToolCall("after-ask.txt", "a\n"), reply("asked")], async (task) => {
+        question = await ask(task.seat, null);
+        const text = `CONTRACT-NOTE ${fakePiPrompt(writeFileToolCall("note-read.txt", "n\n"), writeFileToolCall("after-note.txt", "n\n"), reply("read"))}`;
+        appendFileSync(taskInboxPath(task.record.id), `${JSON.stringify({ text })}\n`);
+        await until(async () => (await messagesTaken(task.record)).includes(text), STATE_WAIT_MS);
+      });
+      expect(await snapshotOf(record)).toMatchObject({ state: "waiting_answer", round: 1, questionMessage: question!.id });
+      expect(await readCount(record, "CONTRACT-NOTE")).toBe(1);
+      const written = ["note-read.txt", "after-note.txt", "after-ask.txt"].filter((name) => existsSync(join(sessionFolder(sessionOf(record)), name)));
+      expect(written).toEqual(["note-read.txt"]);
+    },
+    ENGINE_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "the return of a pausing question resumes its round",
+    async () => {
+      const { record, seat, question } = await pausedTask();
+      const { standing } = coderKind;
+      const partnerEnded = spyOn(coderKind, "standing").mockImplementation(async (pool, address) =>
+        address === seat.partner ? { state: "ended", inCharge: null } : standing(pool, address),
+      );
+      try {
+        await messageClient.pendingMessages(seat.partner);
+        await run(record, MESSAGES_COMMAND);
+      } finally {
+        partnerEnded.mockRestore();
+      }
+      expect(await snapshotOf(record)).toMatchObject({ state: "done", round: 1 });
+      expect(await readCount(record, `your message ${question.id} never reached`)).toBe(1);
+    },
+    ENGINE_TEST_TIMEOUT_MS,
+  );
+
+  const settledQuestions: { name: string; settle: (seat: CoderSeat) => Promise<void> }[] = [
+    {
+      name: "answered when the turn ends",
+      settle: async (seat) => {
+        const { id } = await ask(seat, null);
+        await answer(seat, id, "THIS-WAY");
+      },
+    },
+    { name: "with a default", settle: async (seat) => void (await ask(seat, "go left")) },
+  ];
+  for (const { name, settle } of settledQuestions) {
+    test(
+      `a question ${name} never pauses the task`,
+      async () => {
+        const { record } = await runWithPause([askStep, reply("added b")], ({ seat }) => settle(seat));
+        const states = (await sessionEntries(await sessionFile(sessionOf(record)), "factory-state")).map((entry) => (entry.data as { state: string }).state);
+        expect(states).not.toContain("waiting_answer");
+        expect(states.at(-1)).toBe("done");
+      },
+      ENGINE_TEST_TIMEOUT_MS,
+    );
+  }
+
+  test(
+    "messages stored before the start, during a round and during the merge at its run's end each reach the coder once",
+    async () => {
+      const [gateStarted, gateReleased, heldBy] = ["gate-started", "gate-released", "stream-released"].map((name) => join(caseDir, name)) as [string, string, string];
+      const heldGate = `if [ -f b.txt ]; then touch '${gateStarted}'; while [ ! -f '${gateReleased}' ]; do sleep 0.1; done; fi`;
+      const request = fakePiPrompt(writeFileToolCall("b.txt", "b\n"), streamedText(["one ", "two"], { pauseMs: 0, heldBy }), reply("added b"));
+      const { record, start, seat } = await coderTask(request, [["bash", "-c", heldGate]]);
+      await tell(seat, "BEFORE-START");
+      const running = run(record, start);
+      await until(() => existsSync(join(sessionFolder(sessionOf(record)), "b.txt")), STATE_WAIT_MS);
+      await tell(seat, "DURING-ROUND");
+      await until(async () => (await messagesTaken(record)).length === 2, STATE_WAIT_MS);
+      writeFileSync(heldBy, "");
+      await until(() => existsSync(gateStarted), STATE_WAIT_MS);
+      await tell(seat, "AT-RUN-END");
+      writeFileSync(gateReleased, "");
+      await running;
+
+      const texts = ["BEFORE-START", "DURING-ROUND", "AT-RUN-END"];
+      expect(await Promise.all(texts.map((text) => readCount(record, text)))).toEqual([1, 1, 1]);
+      expect((await messagesTaken(record)).map((taken) => texts.find((text) => taken.includes(text)))).toEqual(texts);
+      expect(await isAllConfirmed(seat)).toBe(true);
+    },
+    ENGINE_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "a message the coder read before its runner died is only confirmed by the next one; one it never got is given with the next run, both logged once",
+    async () => {
+      const { record, start, seat } = await coderTask(fakePiPrompt(reply("nothing to change")));
+      await tell(seat, "READ-BEFORE-CRASH");
+      const unconfirmed = spyOn(messageClient, "confirmMessages").mockRejectedValue(new Error("the runner died"));
+      try {
+        await run(record, start);
+      } finally {
+        unconfirmed.mockRestore();
+      }
+      const { round } = await snapshotOf(record);
+      expect(await isAllConfirmed(seat)).toBe(false);
+      await run(record, MESSAGES_COMMAND);
+      expect([await isAllConfirmed(seat), (await snapshotOf(record)).round, await readCount(record, "READ-BEFORE-CRASH")]).toEqual([true, round, 1]);
+
+      await tell(seat, "NEVER-GOT");
+      const { message, text } = (await messageClient.pendingMessages(seat.post))[0]!;
+      const entry = { type: "custom", customType: "factory-message", timestamp: new Date().toISOString(), data: { text, message: message.id } };
+      appendFileSync((await sessionFile(sessionOf(record)))!, `${JSON.stringify(entry)}\n`);
+      await run(record, MESSAGES_COMMAND);
+      expect((await snapshotOf(record)).round).toBe(round);
+      await tell(seat, "NEXT");
+      await run(record, MESSAGES_COMMAND);
+      expect([await readCount(record, "NEVER-GOT"), await readCount(record, "NEXT"), await isAllConfirmed(seat)]).toEqual([1, 1, true]);
+      expect((await messagesTaken(record)).filter((taken) => taken.includes("NEVER-GOT"))).toHaveLength(1);
+    },
+    ENGINE_TEST_TIMEOUT_MS,
+  );
+});
