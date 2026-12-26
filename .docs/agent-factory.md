@@ -277,6 +277,8 @@ Deeper behavior from here on.
     - The brainstorm and its plans' and waves' logs are a copy; tasks, running processes and agents are read live from the
       real factory. A wave's own events after the feeding, and a wave declared since, are missing until the preview is fed
       again, which also drops changes to the copy
+    - The factory that reads is the feeding checkout's (`packages/agent-factory`), not the installed release, so a change
+      of its answers and the views reading them are judged together
     - Invariant: a fed preview never changes the real factory. `factory/preview_factory.py` stands in for its `factory` command and
       lets through only what the factory's catalogue marks `mutates: false`; approving a plan or changing links writes the
       copy and starts nothing. Everything else is refused, `grants.*` too: a supervisor thread does not start there
