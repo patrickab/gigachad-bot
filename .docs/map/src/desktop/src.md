@@ -21,11 +21,14 @@ The program is a thin shell: the web frontend owns the app's behaviour and calls
 
 ## Contents
 
-| Name                              | Description |
-| --------------------------------- | --- |
-| [`main.rs`](src/main.rs.md)       | Starts the Linux desktop app: registers native plugins and commands and opens its one window. |
-| [`mode.rs`](src/mode.rs.md)       | Decides whether the desktop app shows its bundled frontend or a server's live page, and stores that choice. |
-| [`updates.rs`](src/updates.rs.md) | Lets the desktop app check for a newer release and install it, on request of the frontend. |
+| Name                                | Description |
+| ----------------------------------- | --- |
+| [`android.rs`](src/android.rs.md)   | ! The calls into the app's Kotlin side (`gen/android/.../AppPlugin.kt`): restart the app, find and install an update. !… |
+| [`dev_mode.rs`](src/dev_mode.rs.md) | ! Dev mode's window: it loads the server origin itself, after a probe of its root (contract desktop-mode; desktop… |
+| [`lib.rs`](src/lib.rs.md)           | ! The app on Linux, Windows and Android: opens its one window in the stored mode and registers the plugins and app !… |
+| [`main.rs`](src/main.rs.md)         | Starts the Linux desktop app: registers native plugins and commands and opens its one window. |
+| [`mode.rs`](src/mode.rs.md)         | Decides whether the desktop app shows its bundled frontend or a server's live page, and stores that choice. |
+| [`updates.rs`](src/updates.rs.md)   | Lets the desktop app check for a newer release and install it, on request of the frontend. |
 
 ## Entry points
 

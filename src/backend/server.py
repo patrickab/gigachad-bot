@@ -65,7 +65,7 @@ from backend.routes.upstream import UPSTREAM_ERRORS
 from backend.sync import get_change_broker
 from backend.ui import UiFiles
 from backend.websocket_origin import ForeignOriginMiddleware, KnownHostMiddleware
-from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN, is_cors_unsafe_for_production, is_development, is_preview, is_production
+from config import APP_ORIGINS, CORS_ORIGINS, is_cors_unsafe_for_production, is_development, is_preview, is_production
 from lib.content.architecture_workspace import ArchitectureError, ArchitectureNotFound
 from lib.content.c4_service import C4ServiceUnavailable
 from lib.factory_client import plan_starts
@@ -188,7 +188,7 @@ app.add_middleware(ForeignOriginMiddleware)
 app.add_middleware(KnownHostMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[*CORS_ORIGINS, DESKTOP_APP_ORIGIN],
+    allow_origins=[*CORS_ORIGINS, *APP_ORIGINS],
     allow_methods=["*"],
     allow_headers=["*"],
     # pdf.js only requests the byte ranges it needs when it can read these on a split-origin deployment.

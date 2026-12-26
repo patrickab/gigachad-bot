@@ -1,0 +1,56 @@
+# What each app build of .github/workflows/desktop.yml needs beside its system packages: Rust and the Tauri CLI in the versions
+# src/desktop/mise.toml pins, the compiled crates of the last build, and the frontend's export.
+# The export comes from the workflow's `web` job, which runs at the same time: this waits for it last, when all else is ready.
+name: app-toolchain
+description: Rust, Tauri CLI, crate cache and the frontend's static export
+inputs:
+  target:
+    description: Rust target beside the runner's own
+    default: ""
+  packages:
+    description: apt packages to install (Linux)
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Install Rust, the Tauri CLI and system packages
+      shell: bash
+      run: |
+        pin() { sed -n "s/^$1 = \"\([^\"]*\)\".*/\1/p" src/desktop/mise.toml; }
+        rust=$(pin rust) tauri_cli=$(pin tauri-cli)
+        test -n "$rust" && test -n "$tauri_cli"
+        echo "RUSTUP_TOOLCHAIN=$rust" >> "$GITHUB_ENV"
+
+        if [ -n "${{ inputs.packages }}" ]; then
+          (sudo apt-get update && sudo apt-get install -y --no-install-recommends ${{ inputs.packages }}) &
+          apt=$!
+        fi
+        rustup toolchain install "$rust" --profile minimal --no-self-update ${{ inputs.target && format('--target {0}', inputs.target) }}
+        url="https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v$tauri_cli/cargo-tauri-x86_64"
+        mkdir -p ~/.cargo/bin
+        if [ "$RUNNER_OS" = Windows ]; then
+          curl -fsSL --retry 3 -o cli.zip "$url-pc-windows-msvc.zip"
+          unzip -q cli.zip -d ~/.cargo/bin
+        else
+          curl -fsSL --retry 3 "$url-unknown-linux-gnu.tgz" | tar -xz -C ~/.cargo/bin
+        fi
+        [ -z "${apt:-}" ] || wait "$apt"
+
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: src/desktop
+
+    - name: Wait for the frontend's export
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # Three jobs poll at once, and the token allows 1000 requests an hour for the whole repository
+        for _ in $(seq 75); do
+          if gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name web --dir src/frontend/out 2> download.err; then exit 0; fi
+          web=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | select(.name == "web") | .conclusion') || web=
+          case "$web" in failure | cancelled | timed_out) echo "::error::the web job ended without an export: $web"; exit 1 ;; esac
+          sleep 8
+        done
+        echo "::error::no export after 10 minutes, last download error: $(cat download.err)"
+        exit 1

@@ -30,6 +30,7 @@ import { agentsResource, createThread, fetchThreadBranches, fetchThreadDefaults,
 import type { AgentChoice, AgentIssue, Harness, ThreadDefaults } from "@/lib/domain/threads"
 import { CODING_AGENT_NAME, isModelSetByPlace, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { handoffUrl, readHostHandoff, takeHostHandoff } from "@/lib/hostHandoff"
+import { platform } from "@/lib/platform"
 import { baseName, shortPath } from "@/lib/paths"
 import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
 import { readStorage, writeStorage } from "@/lib/storage"
@@ -133,7 +134,9 @@ function HostPill({ kind, project }: { kind: NewSessionKind; project: string | n
   const open = (key: string) => {
     const host = hosts.find((listed) => hostKey(listed) === key)
     if (!host?.origin || host.is_current) return
-    window.location.assign(handoffUrl(host.origin, { repo: project && baseName(project), text: readDraft(DRAFT_KEY).text }, newSessionHref({ kind })))
+    // The app's page is its own on every host: only its server changes, and its drafts stay
+    if (platform.kind === "desktop") void platform.setServerOrigin(host.origin)
+    else window.location.assign(handoffUrl(host.origin, { repo: project && baseName(project), text: readDraft(DRAFT_KEY).text }, newSessionHref({ kind })))
   }
   const choices = hosts.map((host): Choice => {
     const isAway = !host.is_current && !host.origin

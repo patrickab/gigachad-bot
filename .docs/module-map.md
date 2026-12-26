@@ -33,10 +33,16 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   └── agents/                                   This repository's own instructions for the agent factory's coding and reviewing agents.
 │       ├── coder.md                              Instructions for the coding agent that implements a factory task in this repository.
 │       └── reviewer.md                           Instructions for the agent that reviews a factory task's change in this repository, read-only.
+├── .gitattributes                                The Windows app build runs these from its checkout, where Git would turn the line ends into CRLF
 ├── .githooks/                                    Git hooks of the repository: stops a commit whose generated frontend API types lag behind the backend.
 │   └── pre-commit                                Git hook that refuses a commit whose generated frontend API types lag behind the backend's API schema.
 ├── .github/                                      GitHub's settings for this repository: publishing the Linux desktop app and weekly dependency updates.
+│   ├── actions/                                  ?
+│   │   └── app-toolchain/                        ?
+│   │       └── action.yml                        What each app build of .github/workflows/desktop.yml needs beside its system packages: Rust and the Tauri CLI in the…
 │   ├── dependabot.yml                            Schedules weekly dependency update pull requests for the Python projects, the frontend and the bun workspace.
+│   ├── scripts/                                  ?
+│   │   └── publish-app.sh                        Publishes one built app to the rolling release: publish-app.sh <built file> <asset name> <manifest> <built file>.sig…
 │   └── workflows/                                GitHub automation that builds and publishes the Linux desktop app whenever its code or the frontend changes on master.
 │       └── desktop.yml                           Builds the Linux desktop app as a signed AppImage and publishes it as the update installed apps pick up.
 ├── .gitignore                                    Lists what git leaves out: local data, credentials, dependencies, build output and tool state.
@@ -1054,15 +1060,72 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── desktop/                                  The Linux desktop app: a native window around the web frontend, with notifications and self-updates.
 │   │   ├── .gitignore                            Keeps the desktop app's build output and generated Tauri schemas and permissions out of git.
 │   │   ├── Cargo.toml                            Rust package manifest of the Linux desktop app: Tauri, its plugins and the crates for probing a server.
+│   │   ├── build-appimage.sh                     Builds the AppImage with the GStreamer plugins WebKitGTK needs: build-appimage.sh <tauri CLI command> mise exec --…
 │   │   ├── build.rs                              Build step of the desktop app: embeds its configuration and puts its own commands under access control.
 │   │   ├── capabilities/                         Permissions of the Linux desktop app: which native functions its own bundled page may call.
 │   │   │   └── default.json                      Grants the desktop app's bundled page the native functions it may call, such as notifications and updates.
+│   │   ├── gen/                                  ?
+│   │   │   └── android/                          ?
+│   │   │       ├── .editorconfig                 EditorConfig is awesome: https://EditorConfig.org
+│   │   │       ├── .gitignore                    ?
+│   │   │       ├── app/                          ?
+│   │   │       │   ├── .gitignore                ?
+│   │   │       │   ├── build.gradle.kts          ?
+│   │   │       │   ├── proguard-rules.pro        ?
+│   │   │       │   └── src/                      ?
+│   │   │       │       └── main/                 ?
+│   │   │       │           ├── AndroidManifest.xml  ?
+│   │   │       │           ├── java/             ?
+│   │   │       │           │   └── dev/          ?
+│   │   │       │           │       └── gigachadbot/  ?
+│   │   │       │           │           └── app/  ?
+│   │   │       │           │               ├── AppPlugin.kt  What the app needs from Android itself: a restart, and its own updates. Called by src/android.rs only.
+│   │   │       │           │               └── MainActivity.kt  ?
+│   │   │       │           └── res/              ?
+│   │   │       │               ├── layout/       ?
+│   │   │       │               │   └── activity_main.xml  ?
+│   │   │       │               ├── mipmap-anydpi-v26/  ?
+│   │   │       │               │   └── ic_launcher.xml  ?
+│   │   │       │               ├── values-night/  ?
+│   │   │       │               │   └── themes.xml  ?
+│   │   │       │               ├── values/       ?
+│   │   │       │               │   ├── colors.xml  ?
+│   │   │       │               │   ├── ic_launcher_background.xml  ?
+│   │   │       │               │   ├── strings.xml  ?
+│   │   │       │               │   └── themes.xml  ?
+│   │   │       │               └── xml/          ?
+│   │   │       │                   └── file_paths.xml  ?
+│   │   │       ├── build.gradle.kts              ?
+│   │   │       ├── buildSrc/                     ?
+│   │   │       │   ├── build.gradle.kts          ?
+│   │   │       │   └── src/                      ?
+│   │   │       │       └── main/                 ?
+│   │   │       │           └── java/             ?
+│   │   │       │               └── dev/          ?
+│   │   │       │                   └── gigachadbot/  ?
+│   │   │       │                       └── app/  ?
+│   │   │       │                           └── kotlin/  ?
+│   │   │       │                               ├── BuildTask.kt  ?
+│   │   │       │                               └── RustPlugin.kt  ?
+│   │   │       ├── gradle.properties             ?
+│   │   │       ├── gradle/                       ?
+│   │   │       │   └── wrapper/                  ?
+│   │   │       │       ├── gradle-wrapper.jar    ?
+│   │   │       │       └── gradle-wrapper.properties  ?
+│   │   │       ├── gradlew                       Copyright © 2015 the original authors.
+│   │   │       ├── gradlew.bat                   ?
+│   │   │       └── settings.gradle               ?
 │   │   ├── mise.toml                             Pins the Rust and Tauri CLI versions the desktop app is built with, installed by `mise install`.
 │   │   ├── src/                                  The native program of the Linux desktop app: one window around the web frontend, with app updates and a dev/prod mode.
+│   │   │   ├── android.rs                        ! The calls into the app's Kotlin side (`gen/android/.../AppPlugin.kt`): restart the app, find and install an update. !…
+│   │   │   ├── dev_mode.rs                       ! Dev mode's window: it loads the server origin itself, after a probe of its root (contract desktop-mode; desktop…
+│   │   │   ├── lib.rs                            ! The app on Linux, Windows and Android: opens its one window in the stored mode and registers the plugins and app !…
 │   │   │   ├── main.rs                           Starts the Linux desktop app: registers native plugins and commands and opens its one window.
 │   │   │   ├── mode.rs                           Decides whether the desktop app shows its bundled frontend or a server's live page, and stores that choice.
 │   │   │   └── updates.rs                        Lets the desktop app check for a newer release and install it, on request of the frontend.
-│   │   └── tauri.conf.json                       Main configuration of the desktop app: window, bundled frontend, update source and Linux packages.
+│   │   ├── tauri.android.conf.json               ?
+│   │   ├── tauri.conf.json                       Main configuration of the desktop app: window, bundled frontend, update source and Linux packages.
+│   │   └── tauri.windows.conf.json               ?
 │   ├── frontend/                                 The app's web frontend: the desktop workspace, the phone UI and shared-link pages, built with Next.js as static files.
 │   │   ├── .npmrc                                npm install policy of the web frontend: no dependency install scripts, only releases at least 7 days old.
 │   │   ├── AGENTS.md                             Tells coding agents to read the installed Next.js version's own docs before writing frontend code.
@@ -2369,6 +2432,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 
 - [`.agents/`](map/.agents.md)
 - [`.factory/`](map/.factory.md)
+- [`.gitattributes`](map/.gitattributes.md)
 - [`.githooks/`](map/.githooks.md)
 - [`.github/`](map/.github.md)
 - [`.gitignore`](map/.gitignore.md)

@@ -5,10 +5,12 @@
 //   home-screen meta and the touch icon. No service worker on purpose: the export changes with every deploy and a cache
 //   would serve stale code
 // - Every page renders in the browser only (`BrowserOnly`): the prerendered page knows neither the device nor its storage
+// - The Android app opens here: without a server address it shows the prompt for one instead of a page
 // - `icons` here replaces the root layout's, so it repeats the favicon
 // - Theme colour is the dark `--paper` (`packages/chat-ui/src/palette.css`) as hex; keep it equal to the manifest's
 import type { Metadata, Viewport } from "next"
 import { BrowserOnly } from "@/features/mobile/ui"
+import { ServerAddressGate } from "@/features/settings/ServerAddress"
 import type { ReactNode } from "react"
 import { appPath } from "@/lib/paths"
 
@@ -31,5 +33,5 @@ export const viewport: Viewport = {
 }
 
 export default function MobileLayout({ children }: { children: ReactNode }) {
-  return <BrowserOnly>{children}</BrowserOnly>
+  return <BrowserOnly><ServerAddressGate>{children}</ServerAddressGate></BrowserOnly>
 }
