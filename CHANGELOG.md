@@ -2,6 +2,19 @@
 
 # 2026-12-26
 
+## fix(desktop): show plain sRGB colors on Windows like on Linux
+
+*Interactive session*
+
+- The Windows app shows colors as plain sRGB, like the Linux app, instead of converting them to the monitor's color profile. This should remove the yellow, warm tint some monitors get.
+
+<details><summary>What changed</summary>
+
+- The Windows webview starts with `--force-color-profile=srgb`, in normal and dev mode. Linux and Android ignore it.
+- Not yet confirmed on a Windows machine.
+
+</details>
+
 ## ci(desktop): unpack the Tauri CLI on Windows without unzip
 
 *Interactive session*
