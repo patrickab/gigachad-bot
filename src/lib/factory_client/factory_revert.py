@@ -2,12 +2,13 @@
 
 - Consumes the core's `TaskView.merged` (the commit the task's last merge landed; the view names no earlier one),
   `TaskView.settings.branch` (its target) and `git` in the repo's main checkout
+- Only for a task without a wave: a wave's merged task is never reverted, its caller refuses to delete it
 - Provides `check_revert(repo, commit, target)` (a dry run, the checkout's files and staged changes untouched) and
   `revert_merge(repo, commit, target)`: the same check, then `git revert --no-edit <commit>` unless its change is gone
   already. A failed revert is aborted, leaves the tree as it was and raises `RevertError`
 - The task is gone once the revert runs, so the dry run has to find every reason git would refuse it for
 - A target that is not checked out raises `RevertError`: the revert would land on whatever branch is. So does a commit
-  that is not on the target: the task's wave is not merged, or an earlier release landed it squashed
+  that is not on the target
 - An operation the owner has open (a revert, merge, ...) refuses the revert and is never aborted
 """
 
@@ -57,7 +58,7 @@ def _refuse_other_branch(repo: str, commit: str, target: str) -> None:
     if _git(repo, "symbolic-ref", "--quiet", "HEAD").stdout.strip() != f"refs/heads/{target}":
         raise _refusal(commit, f"its target branch {target} is not checked out in {repo}")
     if _git(repo, "merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
-        raise _refusal(commit, f"it is not on {target} (its wave is not merged, or an earlier release landed it squashed)")
+        raise _refusal(commit, f"it is not on {target}")
     if _git(repo, "rev-parse", "--verify", "--quiet", f"{commit}^2").returncode == 0:
         raise _refusal(commit, "it is a merge commit")
 
