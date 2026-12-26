@@ -172,23 +172,37 @@ async def test_records_and_runner_locks_are_noticed_temporary_files_and_other_lo
         notices.close()
 
 
-async def test_transcript_writes_are_noticed_at_once_then_once_per_interval_without_holding_records_back(tmp_path, roots):
+def append_to_transcript(transcript: Path) -> None:
+    with transcript.open("a") as file:
+        file.write("{}\n")
+
+
+@pytest.mark.parametrize(
+    ("written_path", "write"),
+    [(f"waves/w1/{TRANSCRIPT}", append_to_transcript), (f"thread-activity/{ID}", Path.touch)],
+    ids=["transcript", "activity-marker"],
+)
+async def test_agent_activity_is_noticed_at_once_then_once_per_interval_without_holding_records_back(
+    tmp_path, roots, written_path, write,
+):
     interval_seconds = 2.5
-    # Many windows long, so a transcript write that is not held back is noticed in it.
+    # Many windows long, so a write that is not held back is noticed in it.
     held_back_seconds = 0.6
     factory_root, _ = roots
-    transcript = factory_root / "waves" / "w1" / TRANSCRIPT
+    written = factory_root / written_path
     changes = FactoryChanges(*roots, window_seconds=WINDOW_SECONDS, transcript_interval_seconds=interval_seconds)
     notices = Notices(changes)
 
-    async def write_transcript() -> None:
+    async def keep_writing() -> None:
         while True:
-            with transcript.open("a") as file:
-                file.write("{}\n")
+            write(written)
             await asyncio.sleep(0.05)
 
     await notices.running(factory_root / "tasks" / "probe.json")
-    writing = asyncio.create_task(write_transcript())
+    # The marker folder appears only now: the running watch has to find it.
+    written.parent.mkdir(exist_ok=True)
+    await notices.quiet_count()
+    writing = asyncio.create_task(keep_writing())
     try:
         assert await notices.comes_within(NOTICE_TIMEOUT_SECONDS)
         rest_began = time.monotonic()
