@@ -11,15 +11,9 @@ import { join } from "node:path";
 import type { CommandFact, CoreBooking } from "../answers.ts";
 import { isUserManagerReachable, userRuntimeDirectory } from "../base/control-group.ts";
 import { procStart } from "../base/lock.ts";
-<<<<<<< 43ddbd96e3de0b702bbbd75d5633d9ca032d552a
-import { readRunFacts } from "../base/run-facts.ts";
-import { until } from "../base/base-test-kit.ts";
-import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, overtakingLimitMs, runBooked } from "./core-budget.ts";
-=======
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
-import { until } from "../task/core-test-kit.ts";
+import { until } from "../base/base-test-kit.ts";
 import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, overtakingLimitMs, runBooked, runBookedAttached } from "./core-budget.ts";
->>>>>>> 2d705afd1e9410aac48ccc916b0de776ff781341
 
 /** Without the folder of the fake `systemd-run` that `test-preload.ts` puts first. */
 const REAL_PATH = (process.env.PATH ?? "").replace(`${join(process.env.FACTORY_TEST_RUN ?? "", "bin")}:`, "");

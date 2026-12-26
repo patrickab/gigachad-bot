@@ -62,12 +62,8 @@ import { ls } from "../base/store.ts";
 import { planScouts, type PlanScout } from "../agents/scouts.ts";
 import { waveContractName } from "./contracts.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-<<<<<<< 43ddbd96e3de0b702bbbd75d5633d9ca032d552a
-=======
 import { stuckTestKey, stuckTests, type StuckTest } from "../pool/test-streaks.ts";
 import { readCommands } from "../base/run-facts.ts";
-import { ROLES } from "../agents/agent-roles.ts";
->>>>>>> 2d705afd1e9410aac48ccc916b0de776ff781341
 import { type AgentLaunch, type Tier } from "../answers.ts";
 import { entryText } from "memory-store/changelog";
 import { CHANGELOG_FORMAT } from "../task/commitmsg.ts";

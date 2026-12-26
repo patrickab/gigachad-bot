@@ -98,13 +98,8 @@ function nextScreenshotPath(directory: string): string {
 
 /** Runs one reviewer browser call on the preview; refused before agent-browser runs when it would leave it. */
 export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, exec: Exec, cwd: string): Promise<{ text: string; isError: boolean }> {
-<<<<<<< 43ddbd96e3de0b702bbbd75d5633d9ca032d552a
   const previewUrlText = value(AGENT_VALUE.reviewPreviewUrl);
-  if (!previewUrlText) throw refused("no preview runs for this review");
-=======
-  const previewUrlText = value(REVIEW_PREVIEW_URL_VALUE);
   if (!previewUrlText) throw refused("no app is claimed and no preview runs: claim an app with the `app` tool first; where `app` lists none, record the check as not checked");
->>>>>>> 2d705afd1e9410aac48ccc916b0de776ff781341
   const previewUrl = new URL(previewUrlText);
   const session = requiredReviewValue(value, AGENT_VALUE.reviewBrowserSession);
   const { command } = call;
