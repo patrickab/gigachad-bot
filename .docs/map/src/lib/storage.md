@@ -50,12 +50,12 @@ The backend and the other packages of the backend's library reach the database t
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AssetStore`](storage/asset_store.py.md#interface-AssetStore) | class | ×17 | ×62 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
-| [`StorageNotFoundError`](storage/data_store.py.md#interface-StorageNotFoundError) | class | ×16 | ×34 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
-| [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×15 | ×50 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
+| [`StorageNotFoundError`](storage/data_store.py.md#interface-StorageNotFoundError) | class | ×17 | ×35 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
+| [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×16 | ×53 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
+| [`InvalidStorageKey`](storage/data_store.py.md#interface-InvalidStorageKey) | class | ×15 | ×18 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
 | [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×15 | ×51 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
-| [`InvalidStorageKey`](storage/data_store.py.md#interface-InvalidStorageKey) | class | ×14 | ×17 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
+| [`validate_key`](storage/data_store.py.md#interface-validate_key) | function | ×15 | ×20 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
 | [`StorageConflictError`](storage/data_store.py.md#interface-StorageConflictError) | class | ×14 | ×28 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:25-26` |
-| [`validate_key`](storage/data_store.py.md#interface-validate_key) | function | ×14 | ×19 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
 | [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×12 | ×37 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
 | [`library_pdf`](storage/storage_namespace.py.md#interface-library_pdf) | function | ×6 | ×10 | A PDF in the user's shared library. | `src/lib/storage/storage_namespace.py:69-71` |
 | [`ABSENT`](storage/data_store.py.md#interface-ABSENT) | constant | ×5 | ×9 |  | `src/lib/storage/data_store.py:45` |
@@ -133,7 +133,7 @@ class AssetStore
 
 A binary asset store permanently scoped to one authenticated user.
 
-**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×16 files · ×34 uses
+**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×17 files · ×35 uses
 
 ```python
 class StorageNotFoundError(StorageError, FileNotFoundError)
@@ -141,13 +141,21 @@ class StorageNotFoundError(StorageError, FileNotFoundError)
 
 A requested storage key does not exist.
 
-**`DataStore`** · `src/lib/storage/data_store.py:68-112` · class · ×15 files · ×50 uses
+**`DataStore`** · `src/lib/storage/data_store.py:68-112` · class · ×16 files · ×53 uses
 
 ```python
 class DataStore(ByteStore, Protocol)
 ```
 
 Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is taken.
+
+**`InvalidStorageKey`** · `src/lib/storage/data_store.py:33-34` · class · ×15 files · ×18 uses
+
+```python
+class InvalidStorageKey(ValueError)
+```
+
+A caller supplied an absolute or traversal-containing storage key.
 
 **`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×15 files · ×51 uses
 
@@ -157,13 +165,13 @@ def get_postgres_pool() -> ConnectionPool
 
 Return the process-wide connection pool for Postgres storage.
 
-**`InvalidStorageKey`** · `src/lib/storage/data_store.py:33-34` · class · ×14 files · ×17 uses
+**`validate_key`** · `src/lib/storage/data_store.py:147-164` · function · ×15 files · ×20 uses
 
 ```python
-class InvalidStorageKey(ValueError)
+def validate_key(key: str, *, allow_empty: bool = False) -> str
 ```
 
-A caller supplied an absolute or traversal-containing storage key.
+Normalize a logical key and reject paths outside the storage root.
 
 **`StorageConflictError`** · `src/lib/storage/data_store.py:25-26` · class · ×14 files · ×28 uses
 
@@ -172,14 +180,6 @@ class StorageConflictError(StorageError)
 ```
 
 A file changed after the caller read the revision it is trying to save.
-
-**`validate_key`** · `src/lib/storage/data_store.py:147-164` · function · ×14 files · ×19 uses
-
-```python
-def validate_key(key: str, *, allow_empty: bool = False) -> str
-```
-
-Normalize a logical key and reject paths outside the storage root.
 
 **`UserScope`** · `src/lib/storage/changes.py:29-63` · class · ×12 files · ×37 uses
 

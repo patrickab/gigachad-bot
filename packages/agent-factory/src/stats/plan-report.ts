@@ -640,7 +640,7 @@ async function planSummary(store: string, waveFigures: readonly WaveFigures[], t
 }
 
 function summaryMarkdown(summary: readonly CardSection[]): string[] {
-  return summary.flatMap((section) => [`## ${section.title[0]!.toUpperCase()}${section.title.slice(1)}`, "", ...section.items.map((item) => `- ${item}`), ""]);
+  return summary.flatMap((section) => [`## ${section.title[0]!.toUpperCase()}${section.title.slice(1)}`, "", ...section.items.map((item) => `- ${item.replaceAll("\n", "\n  ")}`), ""]);
 }
 
 /** The decisions of the wave's own contract, every `decisions` fact of it. */

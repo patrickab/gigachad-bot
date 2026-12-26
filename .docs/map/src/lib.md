@@ -66,18 +66,18 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×16 | ×70 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-325` |
+| [`FileRoots`](lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×16 | ×75 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-325` |
 | [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×37 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
 | [`AssetStore`](lib/storage/asset_store.py.md#interface-AssetStore) | class | ×9 | ×28 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
 | [`ProjectStore`](lib/content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
 | [`UpstreamUnavailable`](lib/foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×9 | ×9 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
 | [`ThreadOwners`](lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×12 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:119-273` |
+| [`DataStore`](lib/storage/data_store.py.md#interface-DataStore) | class | ×6 | ×29 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
+| [`InvalidStorageKey`](lib/storage/data_store.py.md#interface-InvalidStorageKey) | class | ×6 | ×7 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
+| [`StorageNotFoundError`](lib/storage/data_store.py.md#interface-StorageNotFoundError) | class | ×6 | ×11 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
 | [`UpstreamRequestFailed`](lib/foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×6 | ×7 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:33-38` |
-| [`DataStore`](lib/storage/data_store.py.md#interface-DataStore) | class | ×5 | ×26 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
-| [`DiskFiles`](lib/host_files/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×8 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
-| [`InvalidStorageKey`](lib/storage/data_store.py.md#interface-InvalidStorageKey) | class | ×5 | ×6 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
+| [`DiskFiles`](lib/host_files/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×11 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
 | [`StorageConflictError`](lib/storage/data_store.py.md#interface-StorageConflictError) | class | ×5 | ×8 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:25-26` |
-| [`StorageNotFoundError`](lib/storage/data_store.py.md#interface-StorageNotFoundError) | class | ×5 | ×10 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
 | [`ThreadImports`](lib/threads/thread_imports.py.md#interface-ThreadImports) | class | ×5 | ×6 | The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`. | `src/lib/threads/thread_imports.py:68-106` |
 | [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×8 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:85-86` |
 | [`UserScope`](lib/storage/changes.py.md#interface-UserScope) | class | ×5 | ×24 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
@@ -85,11 +85,12 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`GitError`](lib/foundation/git.py.md#interface-GitError) | class | ×4 | ×5 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:50-51` |
 | [`ModelProviderStore`](lib/model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_access/model_provider_store.py:164-247` |
 | [`UpstreamContractError`](lib/foundation/upstream.py.md#interface-UpstreamContractError) | class | ×4 | ×6 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
+| [`validate_key`](lib/storage/data_store.py.md#interface-validate_key) | function | ×4 | ×4 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
 | [`ArchitectureError`](lib/content/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/content/architecture_workspace.py:50-51` |
 | [`CanvasMutationStore`](lib/content/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/content/canvas_store.py:274-361` |
 | [`ChatCleanup`](lib/assistant/chat_cleanup.py.md#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/assistant/chat_cleanup.py:13-39` |
 | [`ChatStore`](lib/content/chat_store.py.md#interface-ChatStore) | class | ×3 | ×16 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/content/chat_store.py:93-611` |
-| [`ContractModel`](lib/model_access/genai_host.py.md#interface-ContractModel) | class | ×3 | ×54 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:95-98` |
+| [`ContractModel`](lib/model_access/genai_host.py.md#interface-ContractModel) | class | ×3 | ×57 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:95-98` |
 | [`PluginNotFound`](lib/host_programs/plugins.py.md#interface-PluginNotFound) | class | ×3 | ×4 | No such plugin, or it has no page. | `src/lib/host_programs/plugins.py:56-57` |
 | [`PreviewError`](lib/previews/preview_runtime.py.md#interface-PreviewError) | class | ×3 | ×3 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:101-102` |
 | [`References`](lib/content/references.py.md#interface-References) | class | ×3 | ×6 | One user's references, and the release of derived data nothing uses any more. | `src/lib/content/references.py:299-510` |
@@ -99,7 +100,6 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/threads/thread_workspaces.py:144-145` |
 | [`is_foreign_thread`](lib/threads/own_threads.py.md#interface-is_foreign_thread) | function | ×3 | ×3 | Whether this process is a preview that did not create the thread. | `src/lib/threads/own_threads.py:19-30` |
 | [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:142-145` |
-| [`validate_key`](lib/storage/data_store.py.md#interface-validate_key) | function | ×3 | ×3 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
 | [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:59-60` |
 | [`ArchitectureNotFound`](lib/content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:54-55` |
 | [`Asset`](lib/storage/asset_store.py.md#interface-Asset) | class | ×2 | ×3 |  | `src/lib/storage/asset_store.py:40-48` |
@@ -127,6 +127,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ProfileUnavailable`](lib/machine_sync/login_sync.py.md#interface-ProfileUnavailable) | re-export | ×2 | ×2 | from src/lib/machine_sync/login_sync.py | `src/lib/machine_sync/claude_accounts.py:28` |
 | [`ProfileUnavailable`](lib/machine_sync/login_sync.py.md#interface-ProfileUnavailable) | class | ×2 | ×2 | Anthropic did not say whose login this is. | `src/lib/machine_sync/login_sync.py:138-139` |
 | [`PromptStore`](lib/model_access/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/model_access/prompt_store.py:77-183` |
+| [`SandboxRunner`](lib/assistant/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×2 | ×3 |  | `src/lib/assistant/agent_sandbox_adapter.py:15-18` |
 | [`SandboxService`](lib/assistant/sandbox_service.py.md#interface-SandboxService) | class | ×2 | ×4 | Architecture & Behavior. | `src/lib/assistant/sandbox_service.py:170-514` |
 | [`SecretReferenceRefused`](lib/threads/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:61-62` |
 | [`SecretRequestNotFound`](lib/threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:53-54` |
@@ -136,9 +137,9 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ThreadConfig`](lib/threads/thread_configs.py.md#interface-ThreadConfig) | class | ×2 | ×4 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:98-101` |
 | [`ThreadSecrets`](lib/threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×2 | ×4 | The secret requests of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_secrets.py:85-234` |
 | [`ThreadToolStatus`](lib/threads/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×2 | ×5 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/threads/thread_tool_status.py:61-110` |
-| [`ThreadUiParts`](lib/threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_ui_parts.py:69-169` |
+| [`ThreadUiParts`](lib/threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_ui_parts.py:72-182` |
 | [`ToolNotice`](lib/threads/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 | A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`. | `src/lib/threads/thread_tool_status.py:50-58` |
-| [`UiPart`](lib/threads/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 | One tool call's output for people. | `src/lib/threads/thread_ui_parts.py:47-53` |
+| [`UiPart`](lib/threads/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 | One tool call's output for people. | `src/lib/threads/thread_ui_parts.py:50-56` |
 | [`UserSettingsStore`](lib/storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/storage/user_settings.py:73-93` |
 | [`WorkspaceBusy`](lib/threads/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×3 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:175-179` |
 | [`database_url`](lib/storage/db_schema.py.md#interface-database_url) | function | ×2 | ×3 | Return an explicit URL or the required runtime configuration value. | `src/lib/storage/db_schema.py:40-47` |
@@ -212,6 +213,8 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`PREVIEW_PORTS`](lib/foundation/addresses.py.md#interface-PREVIEW_PORTS) | constant | ×1 | ×1 |  | `src/lib/foundation/addresses.py:34` |
 | [`ParentDiverged`](lib/content/chat_store.py.md#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/content/chat_store.py:39-40` |
 | [`PathNotAllowed`](lib/threads/workbench_chats.py.md#interface-PathNotAllowed) | class | ×1 | ×1 | The path lies outside the user's file roots. | `src/lib/threads/workbench_chats.py:46-47` |
+| [`PlotFailed`](lib/assistant/plots.py.md#interface-PlotFailed) | class | ×1 | ×1 | The script failed or printed no figure; the message says why. | `src/lib/assistant/plots.py:66-67` |
+| [`PlotImageFailed`](lib/assistant/plot_image.py.md#interface-PlotImageFailed) | class | ×1 | ×1 | The figure could not be drawn as an image; the message says why. | `src/lib/assistant/plot_image.py:70-71` |
 | [`PluginHost`](lib/host_programs/plugins.py.md#interface-PluginHost) | class | ×1 | ×1 | Starts, watches and stops the servers of the plugins in use. Lives on the event loop. | `src/lib/host_programs/plugins.py:326-454` |
 | [`PostgresKeyRelocator`](lib/content/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/content/project_rename.py:343-402` |
 | [`Preview`](lib/previews/preview_runtime.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/previews/preview_runtime.py:119-124` |
@@ -229,7 +232,6 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`Runner`](lib/machine_sync/machines.py.md#interface-Runner) | class | ×1 | ×1 | A reserved place on a machine: the session to run the job in. | `src/lib/machine_sync/machines.py:192-200` |
 | [`RunnerRequest`](lib/machine_sync/machines.py.md#interface-RunnerRequest) | class | ×1 | ×1 | What a task needs. | `src/lib/machine_sync/machines.py:170-180` |
 | [`SYS_OCR_TEXT_EXTRACTION`](lib/assistant/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/assistant/non_user_prompts.py:57-77` |
-| [`SandboxRunner`](lib/assistant/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×1 | ×2 |  | `src/lib/assistant/agent_sandbox_adapter.py:15-18` |
 | [`SandboxRuntimeState`](lib/assistant/sandbox_service.py.md#interface-SandboxRuntimeState) | class | ×1 | ×1 | Per-slot locks and the asset lock of this process. | `src/lib/assistant/sandbox_service.py:106-112` |
 | [`SecretHandleUnusable`](lib/threads/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The thread's request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/threads/thread_secrets.py:57-58` |
 | [`SecretNameUnknown`](lib/threads/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 | The name is not on the allow list. | `src/lib/threads/secret_allow_list.py:31-32` |
@@ -325,7 +327,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`walk_files`](lib/host_files/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/host_files/file_walk.py:168-175` |
 | [`with_packed_points`](lib/content/canvas_store.py.md#interface-with_packed_points) | function | ×1 | ×1 | A copy of the canonical *document* for the wire whose strokes hold `packedPoints` in place of `points`. | `src/lib/content/canvas_store.py:382-393` |
 
-**`FileRoots`** · `src/lib/host_files/file_roots.py:85-325` · class · ×16 files · ×70 uses
+**`FileRoots`** · `src/lib/host_files/file_roots.py:85-325` · class · ×16 files · ×75 uses
 
 ```python
 class FileRoots
@@ -373,6 +375,30 @@ class ThreadOwners
 
 One user's view of thread ownership.
 
+**`DataStore`** · `src/lib/storage/data_store.py:68-112` · class · ×6 files · ×29 uses
+
+```python
+class DataStore(ByteStore, Protocol)
+```
+
+Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is taken.
+
+**`InvalidStorageKey`** · `src/lib/storage/data_store.py:33-34` · class · ×6 files · ×7 uses
+
+```python
+class InvalidStorageKey(ValueError)
+```
+
+A caller supplied an absolute or traversal-containing storage key.
+
+**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×6 files · ×11 uses
+
+```python
+class StorageNotFoundError(StorageError, FileNotFoundError)
+```
+
+A requested storage key does not exist.
+
 **`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:33-38` · class · ×6 files · ×7 uses
 
 ```python
@@ -381,29 +407,13 @@ class UpstreamRequestFailed(Exception)
 
 The upstream service refused the request, `status` and `message` are its own.
 
-**`DataStore`** · `src/lib/storage/data_store.py:68-112` · class · ×5 files · ×26 uses
-
-```python
-class DataStore(ByteStore, Protocol)
-```
-
-Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is taken.
-
-**`DiskFiles`** · `src/lib/host_files/disk_files.py:23-68` · class · ×5 files · ×8 uses
+**`DiskFiles`** · `src/lib/host_files/disk_files.py:23-68` · class · ×5 files · ×11 uses
 
 ```python
 class DiskFiles
 ```
 
 Creates and overwrites files under the file roots and records the change.
-
-**`InvalidStorageKey`** · `src/lib/storage/data_store.py:33-34` · class · ×5 files · ×6 uses
-
-```python
-class InvalidStorageKey(ValueError)
-```
-
-A caller supplied an absolute or traversal-containing storage key.
 
 **`StorageConflictError`** · `src/lib/storage/data_store.py:25-26` · class · ×5 files · ×8 uses
 
@@ -412,14 +422,6 @@ class StorageConflictError(StorageError)
 ```
 
 A file changed after the caller read the revision it is trying to save.
-
-**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×5 files · ×10 uses
-
-```python
-class StorageNotFoundError(StorageError, FileNotFoundError)
-```
-
-A requested storage key does not exist.
 
 **`ThreadImports`** · `src/lib/threads/thread_imports.py:68-106` · class · ×5 files · ×6 uses
 
@@ -477,6 +479,14 @@ class UpstreamContractError(Exception)
 
 The upstream service answered with a shape the adapter does not know.
 
+**`validate_key`** · `src/lib/storage/data_store.py:147-164` · function · ×4 files · ×4 uses
+
+```python
+def validate_key(key: str, *, allow_empty: bool = False) -> str
+```
+
+Normalize a logical key and reject paths outside the storage root.
+
 **`ArchitectureError`** · `src/lib/content/architecture_workspace.py:50-51` · class · ×3 files · ×3 uses
 
 ```python
@@ -509,7 +519,7 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`ContractModel`** · `src/lib/model_access/genai_host.py:95-98` · class · ×3 files · ×54 uses
+**`ContractModel`** · `src/lib/model_access/genai_host.py:95-98` · class · ×3 files · ×57 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -586,14 +596,6 @@ def stop_owned() -> list[int]
 ```
 
 SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids.
-
-**`validate_key`** · `src/lib/storage/data_store.py:147-164` · function · ×3 files · ×3 uses
-
-```python
-def validate_key(key: str, *, allow_empty: bool = False) -> str
-```
-
-Normalize a logical key and reject paths outside the storage root.
 
 **`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:59-60` · class · ×2 files · ×2 uses
 
@@ -797,6 +799,12 @@ class PromptStore
 
 Reads, resolves, and manages stored prompt definitions. The library is read on first use.
 
+**`SandboxRunner`** · `src/lib/assistant/agent_sandbox_adapter.py:15-18` · class · ×2 files · ×3 uses
+
+```python
+class SandboxRunner(Protocol)
+```
+
 **`SandboxService`** · `src/lib/assistant/sandbox_service.py:170-514` · class · ×2 files · ×4 uses
 
 ```python
@@ -876,7 +884,7 @@ class ThreadToolStatus
 
 Every thread's tool-server status lines and notices; callers check thread ownership themselves.
 
-**`ThreadUiParts`** · `src/lib/threads/thread_ui_parts.py:69-169` · class · ×2 files · ×4 uses
+**`ThreadUiParts`** · `src/lib/threads/thread_ui_parts.py:72-182` · class · ×2 files · ×4 uses
 
 ```python
 class ThreadUiParts
@@ -892,7 +900,7 @@ class ToolNotice
 
 A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`.
 
-**`UiPart`** · `src/lib/threads/thread_ui_parts.py:47-53` · class · ×2 files · ×2 uses
+**`UiPart`** · `src/lib/threads/thread_ui_parts.py:50-56` · class · ×2 files · ×2 uses
 
 ```python
 class UiPart
@@ -1464,6 +1472,22 @@ class PathNotAllowed(Exception)
 
 The path lies outside the user's file roots.
 
+**`PlotFailed`** · `src/lib/assistant/plots.py:66-67` · class · ×1 files · ×1 uses
+
+```python
+class PlotFailed(Exception)
+```
+
+The script failed or printed no figure; the message says why.
+
+**`PlotImageFailed`** · `src/lib/assistant/plot_image.py:70-71` · class · ×1 files · ×1 uses
+
+```python
+class PlotImageFailed(Exception)
+```
+
+The figure could not be drawn as an image; the message says why.
+
 **`PluginHost`** · `src/lib/host_programs/plugins.py:326-454` · class · ×1 files · ×1 uses
 
 ```python
@@ -1607,12 +1631,6 @@ What a task needs.
 
 ```python
 SYS_OCR_TEXT_EXTRACTION
-```
-
-**`SandboxRunner`** · `src/lib/assistant/agent_sandbox_adapter.py:15-18` · class · ×1 files · ×2 uses
-
-```python
-class SandboxRunner(Protocol)
 ```
 
 **`SandboxRuntimeState`** · `src/lib/assistant/sandbox_service.py:106-112` · class · ×1 files · ×1 uses

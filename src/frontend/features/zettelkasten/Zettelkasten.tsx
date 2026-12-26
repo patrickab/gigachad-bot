@@ -15,7 +15,7 @@ import { MenuPopover } from "@/components/ui/MenuPopover"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { markZettelkastenNoteRead, zettelkastenNote, type ZettelkastenEntry, type ZettelkastenNote } from "@/lib/client"
 import { cn } from "@/lib/utils"
-import { linkedNote, linkingTo, withNoteLinks } from "./noteLinks"
+import { linkedNote, linkingTo, withNoteImages, withNoteLinks } from "./noteLinks"
 import { hasDraft, NoteEditor } from "./NoteEditor"
 import { NoteGraph } from "./NoteGraph"
 import { byFolder, useRefreshed, useZettelkasten, type NoteFolder, type ZettelkastenLibrary } from "./useZettelkasten"
@@ -217,7 +217,7 @@ function NoteReader({ name, library, onOpen, onOpenTag }: { name: string; librar
               {note.created && <><dt className="text-ink-faint">created</dt><dd className="text-ink-muted"><time dateTime={note.created}>{note.created}</time></dd></>}
             </dl>}
             <div className="mt-6">
-              <LaTeXMarkdown content={withNoteLinks(note.body, (target) => library.notes?.find((listed) => listed.name === target)?.title)} />
+              <LaTeXMarkdown content={withNoteLinks(withNoteImages(note.body), (target) => library.notes?.find((listed) => listed.name === target)?.title)} />
             </div>
             {linking.length > 0 && (
               <section aria-label="Linked from" className="mt-10">

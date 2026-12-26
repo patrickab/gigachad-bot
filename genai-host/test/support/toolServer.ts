@@ -26,7 +26,8 @@ export const NO_SESSION_PROCESSES: Pick<ToolHostOptions, "browsers" | "terminals
 };
 
 export type ListedTool = { name: string; description?: string; inputSchema?: Json };
-export type CalledToolResult = { text: string; isError: boolean };
+/** `images`: the base64 data of each image, left out without one. */
+export type CalledToolResult = { text: string; images?: string[]; isError: boolean };
 
 /** An MCP client that calls as one session. */
 export type ToolClient = {
@@ -230,7 +231,7 @@ function sendingEngine(): Engine {
 
 type McpEndpoint = { url: string; headers: Record<string, string> };
 type JsonRpcResponse = { result?: Json; error?: { code: number; message: string } };
-type ToolCallContent = { type: string; text?: string };
+type ToolCallContent = { type: string; text?: string; data?: string };
 
 async function initialize(endpoint: McpEndpoint): Promise<void> {
   const params = { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: CLIENT_INFO };
@@ -250,7 +251,8 @@ async function callTool(endpoint: McpEndpoint, name: string, args: { [key: strin
   if (response.error !== undefined) return { text: response.error.message, isError: true };
   const { content, isError } = response.result as { content: ToolCallContent[]; isError?: boolean };
   const textParts = content.flatMap((part) => (part.type === "text" && part.text !== undefined ? [part.text] : []));
-  return { text: textParts.join("\n"), isError: isError ?? false };
+  const images = content.flatMap((part) => (part.type === "image" && part.data !== undefined ? [part.data] : []));
+  return { text: textParts.join("\n"), ...(images.length > 0 && { images }), isError: isError ?? false };
 }
 
 async function request(endpoint: McpEndpoint, method: string, params: Json): Promise<JsonRpcResponse> {

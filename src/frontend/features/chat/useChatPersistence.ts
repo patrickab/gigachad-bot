@@ -112,15 +112,14 @@ export function useChatPersistence({
   }, [])
 
   /**
-   * Save the shown chat's messages to the file the chat has once earlier saves and `ready` are done; a no-op for an unnamed chat.
+   * Save the shown chat's messages to the file the chat has once earlier saves are done; a no-op for an unnamed chat.
    *
    * - Call it as soon as the messages are taken from the chat: only merges after the call are applied to them
    * - `onlyUnsaved` writes nothing when the file holds the same turns as far as this tab knows
    */
-  const enqueueSave = useCallback((messages: Message[], usage: Usage, { ready, onlyUnsaved = false }: { ready?: Promise<unknown>; onlyUnsaved?: boolean } = {}) => {
+  const enqueueSave = useCallback((messages: Message[], usage: Usage, { onlyUnsaved = false }: { onlyUnsaved?: boolean } = {}) => {
     const knownMergeCount = savedStates.current.get(tabChatId)?.merges.length ?? 0
     return enqueue(async () => {
-      await ready
       const file = chatFiles.current.get(tabChatId)
       if (!file) return
       const state = savedStates.current.get(tabChatId)
@@ -133,8 +132,8 @@ export function useChatPersistence({
     })
   }, [enqueue, tabChatId, saveHistory])
 
-  const handleSave = useCallback((messagesToSave: Message[], usageToSave: Usage, ready?: Promise<unknown>) =>
-    enqueueSave(messagesToSave, usageToSave, { ready }), [enqueueSave])
+  const handleSave = useCallback((messagesToSave: Message[], usageToSave: Usage) =>
+    enqueueSave(messagesToSave, usageToSave), [enqueueSave])
 
   const handleQuickSave = useCallback(() => {
     const { messages, usage } = chat.get()

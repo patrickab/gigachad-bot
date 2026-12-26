@@ -88,6 +88,7 @@ Facts:
 - [`src/frontend/lib/client/api/projects.ts`](../client/api/projects.ts.md)
 - [`src/frontend/lib/client/api/references.ts`](../client/api/references.ts.md)
 - [`src/frontend/lib/client/api/system.ts`](../client/api/system.ts.md)
+- [`src/frontend/lib/client/api/threads.ts`](../client/api/threads.ts.md)
 - [`src/frontend/lib/client/api/uploads.ts`](../client/api/uploads.ts.md)
 - [`src/frontend/lib/client/http/streaming.ts`](../client/http/streaming.ts.md)
 - [`src/frontend/lib/client/state/resources.ts`](../client/state/resources.ts.md)
@@ -104,10 +105,10 @@ Facts:
 | [`Attachment`](#interface-Attachment) | interface | ×25 | ×97 |  | `src/frontend/lib/domain/types.ts:19-38` |
 | [`Message`](#interface-Message) | type | ×15 | ×88 |  | `src/frontend/lib/domain/types.ts:152-159` |
 | [`ModelsResponse`](#interface-ModelsResponse) | type | ×9 | ×23 |  | `src/frontend/lib/domain/types.ts:172` |
+| [`PlotFigure`](#interface-PlotFigure) | interface | ×9 | ×14 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:56-60` |
 | [`Usage`](#interface-Usage) | type | ×9 | ×21 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:13-17` |
-| [`PlotFigure`](#interface-PlotFigure) | interface | ×8 | ×11 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:56-60` |
-| [`ToolCallRecord`](#interface-ToolCallRecord) | interface | ×7 | ×18 | A tool invocation the model made on its own, rendered as its own chat element. Unlike a QA pair it has no user turn: it… | `src/frontend/lib/domain/types.ts:118-129` |
 | [`ChatRequest`](#interface-ChatRequest) | type | ×6 | ×12 | The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional,… | `src/frontend/lib/domain/types.ts:168-170` |
+| [`ToolCallRecord`](#interface-ToolCallRecord) | interface | ×6 | ×16 | A tool invocation the model made on its own, rendered as its own chat element. Unlike a QA pair it has no user turn: it… | `src/frontend/lib/domain/types.ts:118-129` |
 | [`ModelProvider`](#interface-ModelProvider) | type | ×5 | ×16 |  | `src/frontend/lib/domain/types.ts:179` |
 | [`ModelDefaults`](#interface-ModelDefaults) | type | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:177` |
 | [`PiCatalog`](#interface-PiCatalog) | type | ×3 | ×8 |  | `src/frontend/lib/domain/types.ts:181` |
@@ -149,6 +150,16 @@ export type Message
 export type ModelsResponse
 ```
 
+<a id="interface-PlotFigure"></a>
+
+**`PlotFigure`** · `src/frontend/lib/domain/types.ts:56-60` · interface · ×9 files · ×14 uses
+
+```ts
+export interface PlotFigure
+```
+
+Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior.
+
 <a id="interface-Usage"></a>
 
 **`Usage`** · `src/frontend/lib/domain/types.ts:13-17` · type · ×9 files · ×21 uses
@@ -158,28 +169,6 @@ export type Usage
 ```
 
 `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat
-
-<a id="interface-PlotFigure"></a>
-
-**`PlotFigure`** · `src/frontend/lib/domain/types.ts:56-60` · interface · ×8 files · ×11 uses
-
-```ts
-export interface PlotFigure
-```
-
-Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior.
-
-<a id="interface-ToolCallRecord"></a>
-
-**`ToolCallRecord`** · `src/frontend/lib/domain/types.ts:118-129` · interface · ×7 files · ×18 uses
-
-```ts
-export interface ToolCallRecord
-```
-
-A tool invocation the model made on its own, rendered as its own chat element.
- Unlike a QA pair it has no user turn: it is produced mid-answer and belongs to the
- assistant message it interrupted, so pair indexing and branching stay untouched.
 
 <a id="interface-ChatRequest"></a>
 
@@ -191,6 +180,18 @@ export type ChatRequest
 
 The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional, prior
 messages are role and content pairs, and only `ToolName`s may be offered; empty or absent `tools` means a tool-free completion.
+
+<a id="interface-ToolCallRecord"></a>
+
+**`ToolCallRecord`** · `src/frontend/lib/domain/types.ts:118-129` · interface · ×6 files · ×16 uses
+
+```ts
+export interface ToolCallRecord
+```
+
+A tool invocation the model made on its own, rendered as its own chat element.
+ Unlike a QA pair it has no user turn: it is produced mid-answer and belongs to the
+ assistant message it interrupted, so pair indexing and branching stay untouched.
 
 <a id="interface-ModelProvider"></a>
 

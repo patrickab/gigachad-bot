@@ -21,7 +21,7 @@ Loads what `LaTeXMarkdown` draws with (`MarkdownRenderer.tsx`) and names the pro
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileLinks`](#interface-FileLinks) | interface | ×10 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:7-11` |
+| [`FileLinks`](#interface-FileLinks) | interface | ×11 | ×18 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:7-11` |
 | [`loadMarkdownRenderer`](#interface-loadMarkdownRenderer) | function | ×3 | ×3 | Load the renderer unless it is there; a load that failed is tried again by the next call. | `src/frontend/components/content/markdown/loadRenderer.ts:43-46` |
 | [`MarkdownProps`](#interface-MarkdownProps) | interface | ×2 | ×2 |  | `src/frontend/components/content/markdown/loadRenderer.ts:13-30` |
 | [`currentMarkdownRenderer`](#interface-currentMarkdownRenderer) | constant | ×1 | ×2 |  | `src/frontend/components/content/markdown/loadRenderer.ts:53` |
@@ -30,7 +30,7 @@ Loads what `LaTeXMarkdown` draws with (`MarkdownRenderer.tsx`) and names the pro
 
 <a id="interface-FileLinks"></a>
 
-**`FileLinks`** · `src/frontend/components/content/markdown/loadRenderer.ts:7-11` · interface · ×10 files · ×17 uses
+**`FileLinks`** · `src/frontend/components/content/markdown/loadRenderer.ts:7-11` · interface · ×11 files · ×18 uses
 
 ```ts
 export interface FileLinks

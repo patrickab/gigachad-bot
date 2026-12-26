@@ -35,6 +35,7 @@ Facts:
 - [`src/frontend/features/latex/useLatexTemplates.ts`](../../features/latex/useLatexTemplates.ts.md)
 - [`src/frontend/features/latex/useTexProject.ts`](../../features/latex/useTexProject.ts.md)
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](../../features/mobile/workbench/DocumentScreen.tsx.md)
+- [`src/frontend/features/workbench/InsertIntoDocument.tsx`](../../features/workbench/InsertIntoDocument.tsx.md)
 - [`src/frontend/hooks/useLatexBuild.ts`](../../hooks/useLatexBuild.ts.md)
 - [`src/frontend/lib/client/api/latex.ts`](../client/api/latex.ts.md)
 - [`src/frontend/lib/client/api/workbench.ts`](../client/api/workbench.ts.md)
@@ -44,10 +45,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TexProject`](#interface-TexProject) | type | ×4 | ×6 | The LaTeX project a file belongs to. | `src/frontend/lib/domain/latex.ts:24` |
+| [`StoredImage`](#interface-StoredImage) | type | ×3 | ×9 | A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the… | `src/frontend/lib/domain/latex.ts:36` |
 | [`LatexBuild`](#interface-LatexBuild) | type | ×2 | ×3 | `pdf_path`: the newest PDF on disk, from an earlier build when this one failed, null when none exists. | `src/frontend/lib/domain/latex.ts:15` |
 | [`LatexIssue`](#interface-LatexIssue) | type | ×2 | ×2 | A TeX error: `file` (absolute) and `line` are null when the log names none. | `src/frontend/lib/domain/latex.ts:12` |
 | [`LatexTemplates`](#interface-LatexTemplates) | type | ×2 | ×4 | The template set of a LaTeX root: `theme` is null when the root is not a presentation, then `primitives` is empty. | `src/frontend/lib/domain/latex.ts:45` |
-| [`StoredImage`](#interface-StoredImage) | type | ×2 | ×2 | A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the… | `src/frontend/lib/domain/latex.ts:36` |
 | [`LatexPrimitive`](#interface-LatexPrimitive) | type | ×1 | ×4 | One slide primitive of a template set: `id` is `&lt;group>/&lt;name>`, `group_label` the group's heading, `summary` a… | `src/frontend/lib/domain/latex.ts:42` |
 | [`SynctexClickedSource`](#interface-SynctexClickedSource) | type | ×1 | ×1 | The source spot SyncTeX finds for a double-clicked spot in the PDF, with the 0-based UTF-8 byte `column` of the clicked… | `src/frontend/lib/domain/latex.ts:30` |
 | [`SynctexSource`](#interface-SynctexSource) | type | ×1 | ×1 | The source spot SyncTeX finds for a spot in the PDF: the absolute `path` of the source file and its 1-based `line`. | `src/frontend/lib/domain/latex.ts:27` |
@@ -68,6 +69,16 @@ The LaTeX project a file belongs to.
 - `folder` is the project folder (the root's folder), the chat and the rebuild watch are keyed by it
 - `root` is the `.tex` that builds, null when no rule found one
 - `candidates` are the root `.tex` files a picker offers when `root` is null (empty for non-`.tex` files)
+
+<a id="interface-StoredImage"></a>
+
+**`StoredImage`** · `src/frontend/lib/domain/latex.ts:36` · type · ×3 files · ×9 uses
+
+```ts
+export type StoredImage
+```
+
+A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the folder it is stored under, the `reference` line to insert into the open file and the `changed` absolute paths of other files the paste rewrote (the root when `graphicx` was added).
 
 <a id="interface-LatexBuild"></a>
 
@@ -98,16 +109,6 @@ export type LatexTemplates
 ```
 
 The template set of a LaTeX root: `theme` is null when the root is not a presentation, then `primitives` is empty.
-
-<a id="interface-StoredImage"></a>
-
-**`StoredImage`** · `src/frontend/lib/domain/latex.ts:36` · type · ×2 files · ×2 uses
-
-```ts
-export type StoredImage
-```
-
-A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the folder it is stored under, the `reference` line to insert into the open file and the `changed` absolute paths of other files the paste rewrote (the root when `graphicx` was added).
 
 <a id="interface-LatexPrimitive"></a>
 

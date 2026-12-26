@@ -538,6 +538,28 @@ async def zettelkasten_delete_folder(folder: str) -> ZettelkastenDone:
     return await _request("POST", "/zettelkasten/folders/delete", ZettelkastenDone, json={"folder": folder})
 
 
+class ZettelkastenImage(ContractModel):
+    """An image stored for the notes; `reference` is the Markdown that shows it in any of them."""
+
+    reference: str
+
+
+class ZettelkastenImageData(ContractModel):
+    """A PNG as base64."""
+
+    data: str
+
+
+async def zettelkasten_save_image(name: str, data: str) -> ZettelkastenImage:
+    """Store the PNG *data* (base64) under the file name *name*."""
+    return await _request("POST", "/zettelkasten/images", ZettelkastenImage, json={"name": name, "data": data})
+
+
+async def zettelkasten_image(name: str) -> ZettelkastenImageData:
+    """The stored image *name*."""
+    return await _request("GET", "/zettelkasten/image", ZettelkastenImageData, params={"name": name})
+
+
 def _is_absent(value: str | None) -> bool:
     return value is None
 

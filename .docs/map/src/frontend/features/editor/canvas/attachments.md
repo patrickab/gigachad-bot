@@ -56,7 +56,7 @@ Besides ink and text notes, a canvas holds two kinds of placed content. Frames a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasAddMenu`](attachments/CanvasAddMenu.tsx.md#interface-CanvasAddMenu) | function | ×1 | ×1 | The toolbar's "+" popover: pages, project images/PDFs/documents, an architecture window and canvases. It shows the… | `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:60-182` |
+| [`CanvasAddMenu`](attachments/CanvasAddMenu.tsx.md#interface-CanvasAddMenu) | function | ×1 | ×1 | The toolbar's "+" popover: pages, project images/PDFs/documents, an architecture window and canvases. It shows the… | `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:61-191` |
 | [`CanvasAttachmentWindow`](attachments/CanvasAttachmentWindow.tsx.md#interface-CanvasAttachmentWindow) | function | ×1 | ×1 | A live, scrollable window over the canvas for a PDF, document, architecture diagram or nested canvas. Never baked into… | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:54-156` |
 | [`CanvasFrameView`](attachments/CanvasFrameView.tsx.md#interface-CanvasFrameView) | function | ×1 | ×1 | A page or image frame: pointer-transparent content with a top drag band, resize corner and delete button. | `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:25-112` |
 | [`StrokeDrop`](attachments/canvasTransfer.ts.md#interface-StrokeDrop) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:15` |
@@ -68,7 +68,7 @@ Besides ink and text notes, a canvas holds two kinds of placed content. Frames a
 | [`useCanvasInsert`](attachments/useCanvasInsert.ts.md#interface-useCanvasInsert) | function | ×1 | ×1 | Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images. | `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:30-101` |
 | [`useCanvasScreenshot`](attachments/useCanvasScreenshot.ts.md#interface-useCanvasScreenshot) | function | ×1 | ×1 | Rasterizes a canvas-space rectangle, hands it to `CanvasCaptureContext` and copies it to the clipboard as PNG; only the… | `src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts:20-54` |
 
-**`CanvasAddMenu`** · `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:60-182` · function · ×1 files · ×1 uses
+**`CanvasAddMenu`** · `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:61-191` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onDocumentDeleted }: CanvasAddMenuProps)

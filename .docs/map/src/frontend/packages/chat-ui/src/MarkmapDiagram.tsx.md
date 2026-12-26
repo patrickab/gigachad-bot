@@ -45,20 +45,54 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/packages/chat-ui/src/diagramPrint.ts`](diagramPrint.ts.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](index.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MarkmapDiagram`](#interface-MarkmapDiagram) | function | ×2 | ×1 | A markmap fence as a mind map in the host's color scheme, the source as a code block when it fails. Styled by… | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:37-85` |
+| [`MarkmapDiagram`](#interface-MarkmapDiagram) | function | ×2 | ×1 | A markmap fence as a mind map in the host's color scheme, the source as a code block when it fails. Styled by… | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:48-95` |
+| [`MARKMAP_COLOR_ROLES`](#interface-MARKMAP_COLOR_ROLES) | constant | ×1 | ×1 | markmap's color variables and the role each takes. An unresolved role leaves markmap's default. | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:23-28` |
+| [`loadMarkmap`](#interface-loadMarkmap) | function | ×1 | ×1 | markmap, loaded on the first map: it and its d3 are large and most messages have none. | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:37-41` |
+| [`mapBounds`](#interface-mapBounds) | function | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:43-45` |
 
 <a id="interface-MarkmapDiagram"></a>
 
-**`MarkmapDiagram`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:37-85` · function · ×2 files · ×1 uses
+**`MarkmapDiagram`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:48-95` · function · ×2 files · ×1 uses
 
 ```tsx
 export function MarkmapDiagram({ code, theme, Frame }: { code: string; theme: ColorScheme; Frame: DiagramFrame })
 ```
 
 A markmap fence as a mind map in the host's color scheme, the source as a code block when it fails. Styled by `code.css`.
+
+<a id="interface-MARKMAP_COLOR_ROLES"></a>
+
+**`MARKMAP_COLOR_ROLES`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:23-28` · constant · ×1 files · ×1 uses
+
+```tsx
+export const MARKMAP_COLOR_ROLES
+```
+
+markmap's color variables and the role each takes. An unresolved role leaves markmap's default.
+
+<a id="interface-loadMarkmap"></a>
+
+**`loadMarkmap`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:37-41` · function · ×1 files · ×1 uses
+
+```tsx
+export async function loadMarkmap()
+```
+
+markmap, loaded on the first map: it and its d3 are large and most messages have none.
+
+It takes KaTeX from `window`. Without one it fetches its own from a CDN and shows formulas as their source until then
+
+<a id="interface-mapBounds"></a>
+
+**`mapBounds`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:43-45` · function · ×1 files · ×1 uses
+
+```tsx
+export function mapBounds({ state: { rect } }: Markmap): Bounds
+```

@@ -39,6 +39,7 @@ Facts:
 - [`src/backend/routes/files.py`](../../backend/routes/files.py.md)
 - [`src/backend/routes/fileviewer.py`](../../backend/routes/fileviewer.py.md)
 - [`src/backend/routes/histories.py`](../../backend/routes/histories.py.md)
+- [`src/backend/routes/pi.py`](../../backend/routes/pi.py.md)
 - [`src/backend/routes/projects.py`](../../backend/routes/projects.py.md)
 - [`src/backend/routes/share_links.py`](../../backend/routes/share_links.py.md)
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
@@ -71,10 +72,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×19 | ×40 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
-| [`validate_key`](#interface-validate_key) | function | ×17 | ×43 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
-| [`DataStore`](#interface-DataStore) | class | ×16 | ×51 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
-| [`InvalidStorageKey`](#interface-InvalidStorageKey) | class | ×15 | ×18 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
+| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×20 | ×41 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
+| [`validate_key`](#interface-validate_key) | function | ×18 | ×44 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
+| [`DataStore`](#interface-DataStore) | class | ×17 | ×54 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
+| [`InvalidStorageKey`](#interface-InvalidStorageKey) | class | ×16 | ×19 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
 | [`StorageConflictError`](#interface-StorageConflictError) | class | ×15 | ×32 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:25-26` |
 | [`ABSENT`](#interface-ABSENT) | constant | ×6 | ×10 |  | `src/lib/storage/data_store.py:45` |
 | [`Revision`](#interface-Revision) | class | ×6 | ×41 | Opaque content revision; a digest of the stored bytes. | `src/lib/storage/data_store.py:38-41` |
@@ -91,7 +92,7 @@ Facts:
 
 <a id="interface-StorageNotFoundError"></a>
 
-**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×19 files · ×40 uses
+**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×20 files · ×41 uses
 
 ```python
 class StorageNotFoundError(StorageError, FileNotFoundError)
@@ -101,7 +102,7 @@ A requested storage key does not exist.
 
 <a id="interface-validate_key"></a>
 
-**`validate_key`** · `src/lib/storage/data_store.py:147-164` · function · ×17 files · ×43 uses
+**`validate_key`** · `src/lib/storage/data_store.py:147-164` · function · ×18 files · ×44 uses
 
 ```python
 def validate_key(key: str, *, allow_empty: bool = False) -> str
@@ -111,7 +112,7 @@ Normalize a logical key and reject paths outside the storage root.
 
 <a id="interface-DataStore"></a>
 
-**`DataStore`** · `src/lib/storage/data_store.py:68-112` · class · ×16 files · ×51 uses
+**`DataStore`** · `src/lib/storage/data_store.py:68-112` · class · ×17 files · ×54 uses
 
 ```python
 class DataStore(ByteStore, Protocol)
@@ -121,7 +122,7 @@ Key-addressed byte store. A stale `expected` revision raises StorageConflictErro
 
 <a id="interface-InvalidStorageKey"></a>
 
-**`InvalidStorageKey`** · `src/lib/storage/data_store.py:33-34` · class · ×15 files · ×18 uses
+**`InvalidStorageKey`** · `src/lib/storage/data_store.py:33-34` · class · ×16 files · ×19 uses
 
 ```python
 class InvalidStorageKey(ValueError)

@@ -11,8 +11,9 @@ from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 import hashlib
-from pathlib import Path
-from typing import Annotated
+import json
+from pathlib import Path, PurePosixPath
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import Depends, HTTPException
@@ -40,7 +41,7 @@ from lib.model_access.model_provider_store import ModelProviderStore
 from lib.model_access.prompt_store import PromptStore, seed_prompts
 from lib.storage.asset_store import AssetStore
 from lib.storage.changes import UserScope
-from lib.storage.data_store import DataStore
+from lib.storage.data_store import DataStore, InvalidStorageKey, StorageNotFoundError, validate_key
 from lib.storage.postgres_data_store import PostgresDataStore
 from lib.storage.postgres_pool import get_postgres_pool
 from lib.storage.user_settings import UserSettingsStore
@@ -53,6 +54,9 @@ from lib.threads.thread_tool_status import ThreadToolStatus
 from lib.threads.thread_ui_parts import ThreadUiParts
 
 ExtractionPublisher = Callable[[str, str, str], None]
+
+# A saved plot, a Plotly figure as JSON (`VisualActions.tsx`).
+PLOT_SUFFIX = ".plot.json"
 
 # The same text as genai-host's refusal.
 FOREIGN_THREAD = (
@@ -239,6 +243,27 @@ def resolve_allowed(path: str, roots: FileRoots) -> Path:
     """The live file-root file at *path*, 403 outside the allowed roots and 404 when no file lives there."""
     with http_errors((ValueError, 403, "Unknown file path"), (FileNotFoundError, 404, "File not found")):
         return roots.resolve(path)
+
+
+def saved_plot(key: str, docs: DataStore, roots: FileRoots) -> tuple[str, dict[str, Any]]:
+    """Name and figure of the saved plot *key*, a stored document or a file on disk that a project lists by its absolute path.
+
+    400 for a document that is no plot, 403 for a file outside the allowed roots, 404 for one that is gone.
+    """
+    if not key.endswith(PLOT_SUFFIX):
+        raise HTTPException(status_code=400, detail="Not a saved plot")
+    if Path(key).is_absolute():
+        content = resolve_allowed(key, roots).read_bytes()
+    else:
+        with http_errors((InvalidStorageKey, 400, None), (StorageNotFoundError, 404, "This plot no longer exists")):
+            content, _ = docs.read_bytes(validate_key(key))
+    try:
+        figure = json.loads(content)
+    except ValueError:
+        figure = None
+    if not isinstance(figure, dict):
+        raise HTTPException(status_code=422, detail="This file holds no plot")
+    return PurePosixPath(key).name.removesuffix(PLOT_SUFFIX), figure
 
 
 def get_disk_files(roots: FileRoots = Depends(get_file_roots), scope: UserScope = Depends(get_user_scope)) -> DiskFiles:

@@ -28,13 +28,14 @@ Facts:
 
 - [`src/frontend/features/editor/NeovimEditor.tsx`](NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](useWorkbenchEditor.ts.md)
+- [`src/frontend/features/workbench/InsertIntoDocument.tsx`](../workbench/InsertIntoDocument.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../workbench/Workbench.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NeovimCommand`](#interface-NeovimCommand) | type | ×3 | ×5 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-24` |
+| [`NeovimCommand`](#interface-NeovimCommand) | type | ×4 | ×6 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-24` |
 | [`NeovimEvent`](#interface-NeovimEvent) | type | ×1 | ×1 | What a session reports to the app. | `src/frontend/features/editor/neovimProtocol.ts:37-47` |
 | [`NeovimEventHandlers`](#interface-NeovimEventHandlers) | type | ×1 | ×1 | One handler per event type, each optional. | `src/frontend/features/editor/neovimProtocol.ts:50` |
 | [`NeovimSessionFrame`](#interface-NeovimSessionFrame) | type | ×1 | ×1 | Frames the session hook itself sends to keep the terminal running. | `src/frontend/features/editor/neovimProtocol.ts:27-34` |
@@ -44,7 +45,7 @@ Facts:
 
 <a id="interface-NeovimCommand"></a>
 
-**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-24` · type · ×3 files · ×5 uses
+**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-24` · type · ×4 files · ×6 uses
 
 ```ts
 export type NeovimCommand

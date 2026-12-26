@@ -1,17 +1,19 @@
 """Workbench files on disk (`lib.content.workbench`) and the chat sessions of each, for logins with host access.
 
-- Files: open a stored or mounted one, create one, turn a LaTeX file into a project folder, store a pasted image
+- Files: open a stored or mounted one, create one, turn a LaTeX file into a project folder
+- Images for these files: store a pasted one, a saved plot or a diagram
 - `/chat*`: the agent threads of a file, all rules in `lib.threads.workbench_chats`; its refusals become 400, 403 and 404 here
   (`_CHAT_REFUSALS`)
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down)
 """
 
+import asyncio
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
@@ -26,8 +28,10 @@ from backend.routes.deps import (
     get_thread_imports,
     get_thread_owners,
     resolve_allowed,
+    saved_plot,
 )
 import config
+from lib.assistant import plot_image
 from lib.content import document_service
 from lib.content.attachment_materialize import sync_library_pdf
 from lib.content.document_service import DocumentNameConflict, DocumentNotFound, Relocate, under
@@ -59,6 +63,10 @@ router = APIRouter(prefix="/api/workbench", tags=["workbench"], dependencies=[ho
 _CONTENT: dict[Kind, str] = {"latex": latex.NEW_DOCUMENT, "markdown": ""}
 _IMAGE_DIRECTORY = latex_templates.IMAGE_DIRECTORY
 _MAX_IMAGE_BYTES = 20 * 1024 * 1024
+# A diagram this wide fills the line, its texts then about as large as the document's.
+_FULL_LINE_PIXELS = 560
+# Its largest height, in widths of the line, so that it fits a page with its caption.
+_MAX_HEIGHT_IN_LINES = 1.2
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _CHAT_REFUSALS = ((UnsupportedPath, 400, None), (PathNotAllowed, 403, None), ((ChatFileNotFound, ChatThreadNotFound), 404, None))
 
@@ -270,10 +278,80 @@ def post_image(
         raise HTTPException(status_code=413, detail="Images are at most 20 MB")
     if not content.startswith(_PNG_SIGNATURE):
         raise HTTPException(status_code=400, detail="Only PNG images can be pasted")
+    return _stored_image(source, content, f"img-{datetime.now():%Y%m%d-%H%M%S}.png", roots, files)
+
+
+class PlotInsertion(BaseModel):
+    """The saved plot `plot` (a document key) goes into the workbench file `path`."""
+
+    path: str
+    plot: str
+
+
+@router.post("/plot")
+async def post_plot(
+    body: PlotInsertion,
+    roots: FileRoots = Depends(get_file_roots),
+    files: DiskFiles = Depends(get_disk_files),
+    docs: DataStore = Depends(get_document_store),
+) -> StoredImage:
+    """Store a saved plot as a still image beside the file, like a pasted one, and say how to reference it.
+
+    - A LaTeX file gets a PDF, whose lines and texts stay sharp in print, a Markdown file a PNG
+    - The image does not follow later changes of the plot; inserting again stores another one
+    - A figure that cannot be drawn answers 422
+    """
+    source = resolve_allowed(body.path, roots)
+    kind = _kind(source.name)
+    if kind not in ("latex", "markdown"):
+        raise HTTPException(status_code=400, detail="Plots are inserted into .tex and .md files")
+    name, figure = await asyncio.to_thread(saved_plot, body.plot, docs, roots)
+    image_format = "pdf" if kind == "latex" else "png"
+    with http_errors((plot_image.PlotImageFailed, 422, None)):
+        content = await plot_image.render(figure, image_format)
+    file_name = f"{plot_image.file_stem(name)}-{datetime.now():%Y%m%d-%H%M%S}.{image_format}"
+    return await asyncio.to_thread(_stored_image, source, content, file_name, roots, files)
+
+
+class DiagramInsertion(BaseModel):
+    """The drawing `svg` of the diagram `name`, `width` by `height` CSS pixels, goes into the LaTeX file `path`."""
+
+    path: str
+    name: str
+    svg: str = Field(max_length=_MAX_IMAGE_BYTES)
+    width: float = Field(gt=0, le=plot_image.MAX_PRINT_PIXELS)
+    height: float = Field(gt=0, le=plot_image.MAX_PRINT_PIXELS)
+
+
+@router.post("/diagram")
+async def post_diagram(
+    body: DiagramInsertion, roots: FileRoots = Depends(get_file_roots), files: DiskFiles = Depends(get_disk_files)
+) -> StoredImage:
+    """Store a diagram the app has drawn as a PDF for a LaTeX file, like a plot, and say how to reference it.
+
+    A small diagram stays small and a tall one fits the page: its share of the line's width follows its size.
+    """
+    source = resolve_allowed(body.path, roots)
+    if _kind(source.name) != "latex":
+        raise HTTPException(status_code=400, detail="Diagrams are stored as images for .tex files only")
+    with http_errors((plot_image.PlotImageFailed, 422, None)):
+        content = await plot_image.print_diagram(body.svg, body.width, body.height)
+    file_name = f"{plot_image.file_stem(body.name)}-{datetime.now():%Y%m%d-%H%M%S}.pdf"
+    share = min(1, body.width / _FULL_LINE_PIXELS, _MAX_HEIGHT_IN_LINES * body.width / body.height)
+    return await asyncio.to_thread(_stored_image, source, content, file_name, roots, files, share)
+
+
+def _stored_image(
+    source: Path, content: bytes, name: str, roots: FileRoots, files: DiskFiles, line_share: float = 1
+) -> StoredImage:
+    """Store *content* as `imgs/<name>` for the workbench file *source*, see `post_image`.
+
+    *line_share*: how much of the line's width it takes in a plain LaTeX document.
+    """
+    kind = _kind(source.name)
     project = None if kind == "markdown" else latex.project_of(source, ceiling=roots.ceiling_of(source))
     base = source.parent if project is None else project.folder
     theme = None if project is None or project.root is None else latex_templates.presentation_theme(project.root)
-    name = f"img-{datetime.now():%Y%m%d-%H%M%S}.png"
     target = base / _IMAGE_DIRECTORY / name
     with http_errors((FileExistsError, 409, "An image with that name exists already"), (OSError, 400, None)):
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -283,16 +361,18 @@ def post_image(
         files.record(project.root)
         changed.append(str(project.root))
     image = f"{_IMAGE_DIRECTORY}/{name}"
-    return StoredImage(path=str(target), placeholder_path=image, reference=_image_reference(kind, theme, image), changed=changed)
+    reference = _image_reference(kind, theme, image, line_share)
+    return StoredImage(path=str(target), placeholder_path=image, reference=reference, changed=changed)
 
 
-def _image_reference(kind: Kind, theme: latex_templates.TemplateSet | None, image: str) -> str:
+def _image_reference(kind: Kind, theme: latex_templates.TemplateSet | None, image: str, line_share: float) -> str:
     """The text that shows *image* in a *kind* document: Markdown `![]()`, the presentation *theme*'s image macro,
     else `\\includegraphics`."""
     if kind == "markdown":
         return f"![]({image})"
     themed = None if theme is None else theme.image_reference(image)
-    return themed or rf"\includegraphics[width=\linewidth]{{{image}}}"
+    share = "" if line_share == 1 else f"{line_share:.2f}"
+    return themed or rf"\includegraphics[width={share}\linewidth]{{{image}}}"
 
 
 class ChatTarget(BaseModel):

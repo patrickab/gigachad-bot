@@ -31,6 +31,7 @@ Facts:
 - [`src/frontend/components/content/AssistantChat.tsx`](../components/content/AssistantChat.tsx.md)
 - [`src/frontend/components/content/MissingFile.tsx`](../components/content/MissingFile.tsx.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../components/content/PlotElement.tsx.md)
+- [`src/frontend/components/content/VisualActions.tsx`](../components/content/VisualActions.tsx.md)
 - [`src/frontend/components/content/passages/CommentTray.tsx`](../components/content/passages/CommentTray.tsx.md)
 - [`src/frontend/components/content/passages/useSendComments.ts`](../components/content/passages/useSendComments.ts.md)
 - [`src/frontend/components/content/pdf/usePdfZoom.ts`](../components/content/pdf/usePdfZoom.ts.md)
@@ -263,6 +264,7 @@ Facts:
 - [`src/frontend/features/threads/useThreadSecrets.ts`](../features/threads/useThreadSecrets.ts.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../features/workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../features/workbench/FileChat.tsx.md)
+- [`src/frontend/features/workbench/InsertIntoDocument.tsx`](../features/workbench/InsertIntoDocument.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../features/workbench/NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../features/workbench/Workbench.tsx.md)
@@ -290,10 +292,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×143 | ×399 |  | `src/frontend/lib/utils.ts:8-10` |
-| [`errorMessage`](#interface-errorMessage) | function | ×62 | ×89 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
+| [`cn`](#interface-cn) | function | ×144 | ×401 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`errorMessage`](#interface-errorMessage) | function | ×64 | ×92 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
 | [`describeError`](#interface-describeError) | function | ×52 | ×65 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
-| [`isRecord`](#interface-isRecord) | function | ×18 | ×56 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
+| [`isRecord`](#interface-isRecord) | function | ×18 | ×57 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
 | [`isModKey`](#interface-isModKey) | function | ×17 | ×17 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×8 | ×8 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
 | [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×7 | ×7 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:24-26` |
@@ -307,7 +309,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×143 files · ×399 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×144 files · ×401 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -315,7 +317,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×62 files · ×89 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×64 files · ×92 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -335,7 +337,7 @@ Message of an `Error`, else the string form of `error`.
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `src/frontend/lib/utils.ts:80-82` · function · ×18 files · ×56 uses
+**`isRecord`** · `src/frontend/lib/utils.ts:80-82` · function · ×18 files · ×57 uses
 
 ```ts
 export function isRecord<V = unknown>(value: unknown): value is Record<string, V>

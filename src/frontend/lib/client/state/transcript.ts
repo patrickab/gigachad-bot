@@ -202,7 +202,7 @@ function uiPartItem(part: UiPart, index: number): ThreadItem {
   const itemId = `ui-part:${index}`
   const knownItem = uiPartItems.get(part)
   if (knownItem?.itemId === itemId) return knownItem
-  const item: ThreadItem = { kind: "uiPart", itemId, tool: part.tool, at: part.at, content: part.content }
+  const item: ThreadItem = { kind: "uiPart", itemId, callId: part.callId, tool: part.tool, at: part.at, content: part.content }
   uiPartItems.set(part, item)
   return item
 }

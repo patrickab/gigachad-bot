@@ -37,6 +37,7 @@ Facts:
 - [`src/frontend/contexts/ProjectContext.tsx`](../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/features/editor/useEditorView.ts`](../editor/useEditorView.ts.md)
 - [`src/frontend/features/editor/usePreviewEdits.ts`](../editor/usePreviewEdits.ts.md)
+- [`src/frontend/features/workbench/InsertIntoDocument.tsx`](InsertIntoDocument.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](Workbench.tsx.md)
 - [`src/frontend/features/workbench/pages.ts`](pages.ts.md)
 - [`src/frontend/features/workbench/useWorkbenchNotice.ts`](useWorkbenchNotice.ts.md)
@@ -53,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MarkdownWorkbench`](#interface-MarkdownWorkbench) | function | ×0 | ×0 | One `.md` file in the workbench: Neovim, its rendered preview and the Pi chat drawer. | `src/frontend/features/workbench/MarkdownWorkbench.tsx:119-131` |
+| [`MarkdownWorkbench`](#interface-MarkdownWorkbench) | function | ×0 | ×0 | One `.md` file in the workbench: Neovim, its rendered preview and the Pi chat drawer. | `src/frontend/features/workbench/MarkdownWorkbench.tsx:120-133` |
 
 <a id="interface-MarkdownWorkbench"></a>
 
-**`MarkdownWorkbench`** · `src/frontend/features/workbench/MarkdownWorkbench.tsx:119-131` · function · ×0 files · ×0 uses
+**`MarkdownWorkbench`** · `src/frontend/features/workbench/MarkdownWorkbench.tsx:120-133` · function · ×0 files · ×0 uses
 
 ```tsx
 export function MarkdownWorkbench({ projectSlug, onNavigate, onModeLabel, ...props }: MarkdownWorkbenchProps)

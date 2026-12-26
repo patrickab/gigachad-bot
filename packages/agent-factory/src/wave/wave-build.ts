@@ -9,6 +9,7 @@
  *   its supervisor may ask back, the conflict's coder may ask) or what is untold needs a decision
  *   (`relayReason`; coders' handoffs: contract coder-handoffs, branch syncs with a message: contract target-sync); none when
  *   the recorded stage left the look's (a turn that ended during the look blocked the wave)
+ * - A turn that throws runs again; one that throws the same error twice in a row blocks the wave (`blockedOnRepeat`)
  * - Pool messages (contract pool-inboxes): each look without a running turn fetches them. A plain one makes no turn due and
  *   goes with the next, but a coder's gets a turn before the wave leaves `building` or rests. While the pools cannot be
  *   reached the wave neither rests nor goes on to its review, and a turn due
@@ -96,7 +97,7 @@ export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], 
   if (fold.goal !== undefined && !isJobRunning("turn")) {
     const inbox = await lookInbox(id, await awaitedCoderQuestions(views));
     const turn = await dueOrchestratorTurn(fold, states, views, inbox?.messages ?? [], surroundingsOf);
-    if (turn !== null) runInBackground(id, "turn", () => turnOncePoolsAnswer(id, turn));
+    if (turn !== null) runInBackground(id, "turn", () => blockedOnRepeat(fold, () => turnOncePoolsAnswer(id, turn)));
     else await leaveToSupervisor(id, inbox?.leftOpen ?? []);
     arePoolsUnreachable = inbox === null;
     hasNothingUntold = inbox !== null && turn === null;
@@ -254,6 +255,31 @@ async function startTasks(fold: WaveFold, upstreams: readonly WaveUpstream[]): P
     if (isBuilding) return { reason: "infra", detail: `${error.message}; waves.retry starts it again` };
     log(id, `starting an orchestrated task: ${errorText(error)}`);
     return false;
+  }
+}
+
+/** Per wave of this process: what its last orchestrator turn threw, absent after a turn that ended. */
+const lastTurnErrors = new Map<string, string>();
+
+/**
+ * Runs `turn`. Every turn costs the orchestrator's whole context, so the same error twice in a row blocks the wave with
+ * it instead of starting the turn a third time.
+ */
+async function blockedOnRepeat(fold: WaveFold, turn: TurnJob): Promise<boolean> {
+  const { id } = fold;
+  try {
+    const isChanged = await turn();
+    lastTurnErrors.delete(id);
+    return isChanged;
+  } catch (error) {
+    const text = oneLine(errorText(error));
+    if (lastTurnErrors.get(id) !== text) {
+      lastTurnErrors.set(id, text);
+      throw error;
+    }
+    lastTurnErrors.delete(id);
+    await moveStage(fold, fold.stage, choice("blocked", "infra", `the orchestrator's turn failed twice in a row: ${text}; waves.retry runs it again`));
+    return true;
   }
 }
 

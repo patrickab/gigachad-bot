@@ -42,24 +42,47 @@ Facts:
 ## Imported by
 
 - [`src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`](MarkmapDiagram.tsx.md)
+- [`src/frontend/packages/chat-ui/src/diagramPrint.ts`](diagramPrint.ts.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](index.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MermaidDiagram`](#interface-MermaidDiagram) | function | ×2 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails.… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:99-135` |
+| [`MermaidDiagram`](#interface-MermaidDiagram) | function | ×2 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails.… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:100-136` |
+| [`enqueueMermaidRender`](#interface-enqueueMermaidRender) | function | ×1 | ×1 | `code` as an SVG in the colors of `colorOf`; `id` must be fresh. Rejects when mermaid cannot draw it. | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:63-90` |
+| [`naturalSize`](#interface-naturalSize) | function | ×1 | ×1 | The size mermaid laid the diagram out for, from the drawing's `viewBox`. | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:93-97` |
 | [`useDrawDelayMs`](#interface-useDrawDelayMs) | function | ×1 | ×1 | How long `code` must rest before it is drawn: not at all for the code the component mounted with. | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:21-24` |
 
 <a id="interface-MermaidDiagram"></a>
 
-**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:99-135` · function · ×2 files · ×1 uses
+**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:100-136` · function · ×2 files · ×1 uses
 
 ```tsx
 export function MermaidDiagram({ code, theme, Frame }: { code: string; theme: ColorScheme; Frame: DiagramFrame })
 ```
 
 A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails. Styled by `code.css`.
+
+<a id="interface-enqueueMermaidRender"></a>
+
+**`enqueueMermaidRender`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:63-90` · function · ×1 files · ×1 uses
+
+```tsx
+export function enqueueMermaidRender(id: string, code: string, theme: ColorScheme, signal: AbortSignal, colorOf: RoleColor = roleColor): Promise<string>
+```
+
+`code` as an SVG in the colors of `colorOf`; `id` must be fresh. Rejects when mermaid cannot draw it.
+
+<a id="interface-naturalSize"></a>
+
+**`naturalSize`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:93-97` · function · ×1 files · ×1 uses
+
+```tsx
+export function naturalSize(svg: string): { width: number; height: number }
+```
+
+The size mermaid laid the diagram out for, from the drawing's `viewBox`.
 
 <a id="interface-useDrawDelayMs"></a>
 

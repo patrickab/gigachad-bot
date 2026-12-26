@@ -33,31 +33,31 @@ Server-to-server client for genai-host, the Bun service that serves the completi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContractModel`](#interface-ContractModel) | class | ×4 | ×86 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:95-98` |
+| [`ContractModel`](#interface-ContractModel) | class | ×4 | ×89 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:95-98` |
 | [`Login`](#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:281-287` |
 | [`LoginMethod`](#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:273` |
 | [`SignInFlow`](#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:322-330` |
 | [`StoreItemDetail`](#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:390-394` |
 | [`StoreItemPage`](#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:397-400` |
-| [`Acknowledged`](#interface-Acknowledged) | class | ×0 | ×0 | genai-host's `{}` answer to a write. | `src/lib/model_access/genai_host.py:655-656` |
-| [`CategoryNumbers`](#interface-CategoryNumbers) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:634-640` |
-| [`CommandEvidence`](#interface-CommandEvidence) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:586-589` |
+| [`Acknowledged`](#interface-Acknowledged) | class | ×0 | ×0 | genai-host's `{}` answer to a write. | `src/lib/model_access/genai_host.py:677-678` |
+| [`CategoryNumbers`](#interface-CategoryNumbers) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:656-662` |
+| [`CommandEvidence`](#interface-CommandEvidence) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:608-611` |
 | [`DEFAULT_URL`](#interface-DEFAULT_URL) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:56` |
 | [`DeviceCode`](#interface-DeviceCode) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:316-319` |
 | [`EditApplied`](#interface-EditApplied) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:131-133` |
 | [`EditFailed`](#interface-EditFailed) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:136-139` |
 | [`EditResults`](#interface-EditResults) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:142-143` |
-| [`Explanation`](#interface-Explanation) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:558-563` |
+| [`Explanation`](#interface-Explanation) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:580-585` |
 | [`ExplanationState`](#interface-ExplanationState) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:456` |
-| [`FileEvidence`](#interface-FileEvidence) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:581-583` |
-| [`FindingDetails`](#interface-FindingDetails) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:599-620` |
-| [`FindingDetailsList`](#interface-FindingDetailsList) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:623-624` |
-| [`FindingHead`](#interface-FindingHead) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:566-578` |
+| [`FileEvidence`](#interface-FileEvidence) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:603-605` |
+| [`FindingDetails`](#interface-FindingDetails) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:621-642` |
+| [`FindingDetailsList`](#interface-FindingDetailsList) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:645-646` |
+| [`FindingHead`](#interface-FindingHead) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:588-600` |
 | [`FindingImpact`](#interface-FindingImpact) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:455` |
-| [`FindingRef`](#interface-FindingRef) | class | ×0 | ×0 | One finding: its id is only unique within its exploration (`&lt;repository>/explorations/&lt;name>`). | `src/lib/model_access/genai_host.py:545-549` |
-| [`FindingSection`](#interface-FindingSection) | class | ×0 | ×0 | `refs` holds every finding of the section in order; `findings` is None for a collapsed one nobody asked for. | `src/lib/model_access/genai_host.py:627-631` |
-| [`FindingSighting`](#interface-FindingSighting) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:592-596` |
-| [`FindingsPanel`](#interface-FindingsPanel) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:643-652` |
+| [`FindingRef`](#interface-FindingRef) | class | ×0 | ×0 | One finding: its id is only unique within its exploration (`&lt;repository>/explorations/&lt;name>`). | `src/lib/model_access/genai_host.py:567-571` |
+| [`FindingSection`](#interface-FindingSection) | class | ×0 | ×0 | `refs` holds every finding of the section in order; `findings` is None for a collapsed one nobody asked for. | `src/lib/model_access/genai_host.py:649-653` |
+| [`FindingSighting`](#interface-FindingSighting) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:614-618` |
+| [`FindingsPanel`](#interface-FindingsPanel) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:665-674` |
 | [`GenaiHostBadResponse`](#interface-GenaiHostBadResponse) | class | ×0 | ×0 | genai-host answered with a shape this adapter does not know, the message names the field. | `src/lib/model_access/genai_host.py:83-84` |
 | [`GenaiHostRejected`](#interface-GenaiHostRejected) | class | ×0 | ×0 | genai-host refused the request: `status` and `body` (its JSON, else its text) are its own. | `src/lib/model_access/genai_host.py:87-92` |
 | [`GenaiHostUnavailable`](#interface-GenaiHostUnavailable) | class | ×0 | ×0 | genai-host does not answer, or its token file is missing (it never started). | `src/lib/model_access/genai_host.py:75-76` |
@@ -74,7 +74,7 @@ Server-to-server client for genai-host, the Bun service that serves the completi
 | [`SLOW_SECONDS`](#interface-SLOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:58` |
 | [`SelectQuestion`](#interface-SelectQuestion) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:306-308` |
 | [`SignInPage`](#interface-SignInPage) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:311-313` |
-| [`Solution`](#interface-Solution) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:552-555` |
+| [`Solution`](#interface-Solution) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:574-577` |
 | [`StoreBundleContents`](#interface-StoreBundleContents) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:380-382` |
 | [`StoreItem`](#interface-StoreItem) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:367-377` |
 | [`StoreKind`](#interface-StoreKind) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:364` |
@@ -85,14 +85,16 @@ Server-to-server client for genai-host, the Bun service that serves the completi
 | [`UnappliedField`](#interface-UnappliedField) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:385-387` |
 | [`ZettelkastenDone`](#interface-ZettelkastenDone) | class | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:487-488` |
 | [`ZettelkastenEntry`](#interface-ZettelkastenEntry) | class | ×0 | ×0 | A note of the zettelkasten as its list shows it. | `src/lib/model_access/genai_host.py:460-477` |
+| [`ZettelkastenImage`](#interface-ZettelkastenImage) | class | ×0 | ×0 | An image stored for the notes; `reference` is the Markdown that shows it in any of them. | `src/lib/model_access/genai_host.py:541-544` |
+| [`ZettelkastenImageData`](#interface-ZettelkastenImageData) | class | ×0 | ×0 | A PNG as base64. | `src/lib/model_access/genai_host.py:547-550` |
 | [`ZettelkastenNote`](#interface-ZettelkastenNote) | class | ×0 | ×0 | A note with its text; `source` is the whole file, YAML header included. | `src/lib/model_access/genai_host.py:480-484` |
 | [`add_library_connector`](#interface-add_library_connector) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:421-423` |
 | [`answer_login_flow`](#interface-answer_login_flow) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:351-353` |
 | [`base_url`](#interface-base_url) | function | ×0 | ×0 | Base URL the backend reaches genai-host at (`GIGACHAD_GENAI_HOST_URL`). | `src/lib/model_access/genai_host.py:157-159` |
 | [`cancel_login_flow`](#interface-cancel_login_flow) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:356-357` |
-| [`dismiss_findings`](#interface-dismiss_findings) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:688-690` |
-| [`finding_details`](#interface-finding_details) | function | ×0 | ×0 | The details of *findings* in the order asked. | `src/lib/model_access/genai_host.py:682-685` |
-| [`findings_panel`](#interface-findings_panel) | function | ×0 | ×0 | The Findings panel of *repository*, whose primary checkout is *directory*. | `src/lib/model_access/genai_host.py:659-675` |
+| [`dismiss_findings`](#interface-dismiss_findings) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:710-712` |
+| [`finding_details`](#interface-finding_details) | function | ×0 | ×0 | The details of *findings* in the order asked. | `src/lib/model_access/genai_host.py:704-707` |
+| [`findings_panel`](#interface-findings_panel) | function | ×0 | ×0 | The Findings panel of *repository*, whose primary checkout is *directory*. | `src/lib/model_access/genai_host.py:681-697` |
 | [`gateway_token`](#interface-gateway_token) | function | ×0 | ×0 | The gateway-only token (`/v1/*`) genai-host wrote on first start, for sandboxed callers. `GenaiHostUnavailable` when… | `src/lib/model_access/genai_host.py:190-199` |
 | [`gateway_url`](#interface-gateway_url) | function | ×0 | ×0 | Base URL of genai-host's OpenAI-compatible completion gateway. | `src/lib/model_access/genai_host.py:162-164` |
 | [`install_library_item`](#interface-install_library_item) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:416-418` |
@@ -104,15 +106,15 @@ Server-to-server client for genai-host, the Bun service that serves the completi
 | [`memory_edit`](#interface-memory_edit) | function | ×0 | ×0 | Apply the Memory window's *edits* as the user; genai-host's plugin validates them. | `src/lib/model_access/genai_host.py:449-451` |
 | [`memory_topic`](#interface-memory_topic) | function | ×0 | ×0 | The user memory's topic *path* with its facts. | `src/lib/model_access/genai_host.py:443-446` |
 | [`memory_tree`](#interface-memory_tree) | function | ×0 | ×0 | The user memory's topics below *path*, the whole tree without it. | `src/lib/model_access/genai_host.py:437-440` |
-| [`open_browser_stream`](#interface-open_browser_stream) | function | ×0 | ×0 | genai-host's stream socket of the thread's browser (`/browser/stream`), `GenaiHostUnavailable` when it cannot be opened. | `src/lib/model_access/genai_host.py:702-708` |
+| [`open_browser_stream`](#interface-open_browser_stream) | function | ×0 | ×0 | genai-host's stream socket of the thread's browser (`/browser/stream`), `GenaiHostUnavailable` when it cannot be opened. | `src/lib/model_access/genai_host.py:724-730` |
 | [`put_secret_value`](#interface-put_secret_value) | function | ×0 | ×0 | Hand genai-host the value answering the thread's secret request *request_id*. | `src/lib/model_access/genai_host.py:262-264` |
 | [`remove_library_item`](#interface-remove_library_item) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:426-428` |
 | [`renew_login`](#interface-renew_login) | function | ×0 | ×0 | Have Pi renew its login for *provider* unless it stays valid for *min_validity*. | `src/lib/model_access/genai_host.py:267-270` |
-| [`reopen_findings`](#interface-reopen_findings) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:693-694` |
+| [`reopen_findings`](#interface-reopen_findings) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:715-716` |
 | [`running_terminal`](#interface-running_terminal) | function | ×0 | ×0 | Where the thread's running `terminal` processes can be attached to, None when none runs. | `src/lib/model_access/genai_host.py:431-434` |
 | [`send_request`](#interface-send_request) | function | ×0 | ×0 | One authenticated request, `GenaiHostRejected` for an error status. A failure and a slow answer are logged with the… | `src/lib/model_access/genai_host.py:213-243` |
 | [`sign_out`](#interface-sign_out) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:360-361` |
-| [`start_findings_clean_up`](#interface-start_findings_clean_up) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:697-699` |
+| [`start_findings_clean_up`](#interface-start_findings_clean_up) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:719-721` |
 | [`start_login_flow`](#interface-start_login_flow) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:343-344` |
 | [`token`](#interface-token) | function | ×0 | ×0 | The shared bearer token genai-host wrote on first start, `GenaiHostUnavailable` when there is none. | `src/lib/model_access/genai_host.py:173-187` |
 | [`zettelkasten_create_folder`](#interface-zettelkasten_create_folder) | function | ×0 | ×0 | Create an empty folder. | `src/lib/model_access/genai_host.py:526-528` |
@@ -120,15 +122,17 @@ Server-to-server client for genai-host, the Bun service that serves the completi
 | [`zettelkasten_delete_folder`](#interface-zettelkasten_delete_folder) | function | ×0 | ×0 | Delete an empty folder. | `src/lib/model_access/genai_host.py:536-538` |
 | [`zettelkasten_edit`](#interface-zettelkasten_edit) | function | ×0 | ×0 | Replace the file of the note *name*; a 409 when it no longer is *replaced*. | `src/lib/model_access/genai_host.py:511-513` |
 | [`zettelkasten_folders`](#interface-zettelkasten_folders) | function | ×0 | ×0 | The names of all folders, the empty ones too. | `src/lib/model_access/genai_host.py:521-523` |
+| [`zettelkasten_image`](#interface-zettelkasten_image) | function | ×0 | ×0 | The stored image *name*. | `src/lib/model_access/genai_host.py:558-560` |
 | [`zettelkasten_mark_read`](#interface-zettelkasten_mark_read) | function | ×0 | ×0 | Note that the user opened the note *name*. | `src/lib/model_access/genai_host.py:501-503` |
 | [`zettelkasten_move`](#interface-zettelkasten_move) | function | ×0 | ×0 | Move the note *name* into *folder*, "" for unsorted. | `src/lib/model_access/genai_host.py:516-518` |
 | [`zettelkasten_note`](#interface-zettelkasten_note) | function | ×0 | ×0 | The note *name* with its text. | `src/lib/model_access/genai_host.py:496-498` |
 | [`zettelkasten_notes`](#interface-zettelkasten_notes) | function | ×0 | ×0 | The notes that hold every word of *query*, all of them for an empty one. | `src/lib/model_access/genai_host.py:491-493` |
 | [`zettelkasten_rename_folder`](#interface-zettelkasten_rename_folder) | function | ×0 | ×0 | Rename *folder*; its notes keep their names. | `src/lib/model_access/genai_host.py:531-533` |
+| [`zettelkasten_save_image`](#interface-zettelkasten_save_image) | function | ×0 | ×0 | Store the PNG *data* (base64) under the file name *name*. | `src/lib/model_access/genai_host.py:553-555` |
 
 <a id="interface-ContractModel"></a>
 
-**`ContractModel`** · `src/lib/model_access/genai_host.py:95-98` · class · ×4 files · ×86 uses
+**`ContractModel`** · `src/lib/model_access/genai_host.py:95-98` · class · ×4 files · ×89 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -178,7 +182,7 @@ class StoreItemPage(ContractModel)
 
 <a id="interface-Acknowledged"></a>
 
-**`Acknowledged`** · `src/lib/model_access/genai_host.py:655-656` · class · ×0 files · ×0 uses
+**`Acknowledged`** · `src/lib/model_access/genai_host.py:677-678` · class · ×0 files · ×0 uses
 
 ```python
 class Acknowledged(ContractModel)
@@ -188,7 +192,7 @@ genai-host's `{}` answer to a write.
 
 <a id="interface-CategoryNumbers"></a>
 
-**`CategoryNumbers`** · `src/lib/model_access/genai_host.py:634-640` · class · ×0 files · ×0 uses
+**`CategoryNumbers`** · `src/lib/model_access/genai_host.py:656-662` · class · ×0 files · ×0 uses
 
 ```python
 class CategoryNumbers(ContractModel)
@@ -196,7 +200,7 @@ class CategoryNumbers(ContractModel)
 
 <a id="interface-CommandEvidence"></a>
 
-**`CommandEvidence`** · `src/lib/model_access/genai_host.py:586-589` · class · ×0 files · ×0 uses
+**`CommandEvidence`** · `src/lib/model_access/genai_host.py:608-611` · class · ×0 files · ×0 uses
 
 ```python
 class CommandEvidence(ContractModel)
@@ -244,7 +248,7 @@ class EditResults(MemoryModel)
 
 <a id="interface-Explanation"></a>
 
-**`Explanation`** · `src/lib/model_access/genai_host.py:558-563` · class · ×0 files · ×0 uses
+**`Explanation`** · `src/lib/model_access/genai_host.py:580-585` · class · ×0 files · ×0 uses
 
 ```python
 class Explanation(ContractModel)
@@ -260,7 +264,7 @@ ExplanationState
 
 <a id="interface-FileEvidence"></a>
 
-**`FileEvidence`** · `src/lib/model_access/genai_host.py:581-583` · class · ×0 files · ×0 uses
+**`FileEvidence`** · `src/lib/model_access/genai_host.py:603-605` · class · ×0 files · ×0 uses
 
 ```python
 class FileEvidence(ContractModel)
@@ -268,7 +272,7 @@ class FileEvidence(ContractModel)
 
 <a id="interface-FindingDetails"></a>
 
-**`FindingDetails`** · `src/lib/model_access/genai_host.py:599-620` · class · ×0 files · ×0 uses
+**`FindingDetails`** · `src/lib/model_access/genai_host.py:621-642` · class · ×0 files · ×0 uses
 
 ```python
 class FindingDetails(FindingRef)
@@ -276,7 +280,7 @@ class FindingDetails(FindingRef)
 
 <a id="interface-FindingDetailsList"></a>
 
-**`FindingDetailsList`** · `src/lib/model_access/genai_host.py:623-624` · class · ×0 files · ×0 uses
+**`FindingDetailsList`** · `src/lib/model_access/genai_host.py:645-646` · class · ×0 files · ×0 uses
 
 ```python
 class FindingDetailsList(ContractModel)
@@ -284,7 +288,7 @@ class FindingDetailsList(ContractModel)
 
 <a id="interface-FindingHead"></a>
 
-**`FindingHead`** · `src/lib/model_access/genai_host.py:566-578` · class · ×0 files · ×0 uses
+**`FindingHead`** · `src/lib/model_access/genai_host.py:588-600` · class · ×0 files · ×0 uses
 
 ```python
 class FindingHead(FindingRef)
@@ -300,7 +304,7 @@ FindingImpact
 
 <a id="interface-FindingRef"></a>
 
-**`FindingRef`** · `src/lib/model_access/genai_host.py:545-549` · class · ×0 files · ×0 uses
+**`FindingRef`** · `src/lib/model_access/genai_host.py:567-571` · class · ×0 files · ×0 uses
 
 ```python
 class FindingRef(ContractModel)
@@ -310,7 +314,7 @@ One finding: its id is only unique within its exploration (`<repository>/explora
 
 <a id="interface-FindingSection"></a>
 
-**`FindingSection`** · `src/lib/model_access/genai_host.py:627-631` · class · ×0 files · ×0 uses
+**`FindingSection`** · `src/lib/model_access/genai_host.py:649-653` · class · ×0 files · ×0 uses
 
 ```python
 class FindingSection(ContractModel)
@@ -320,7 +324,7 @@ class FindingSection(ContractModel)
 
 <a id="interface-FindingSighting"></a>
 
-**`FindingSighting`** · `src/lib/model_access/genai_host.py:592-596` · class · ×0 files · ×0 uses
+**`FindingSighting`** · `src/lib/model_access/genai_host.py:614-618` · class · ×0 files · ×0 uses
 
 ```python
 class FindingSighting(ContractModel)
@@ -328,7 +332,7 @@ class FindingSighting(ContractModel)
 
 <a id="interface-FindingsPanel"></a>
 
-**`FindingsPanel`** · `src/lib/model_access/genai_host.py:643-652` · class · ×0 files · ×0 uses
+**`FindingsPanel`** · `src/lib/model_access/genai_host.py:665-674` · class · ×0 files · ×0 uses
 
 ```python
 class FindingsPanel(ContractModel)
@@ -478,7 +482,7 @@ class SignInPage(ContractModel)
 
 <a id="interface-Solution"></a>
 
-**`Solution`** · `src/lib/model_access/genai_host.py:552-555` · class · ×0 files · ×0 uses
+**`Solution`** · `src/lib/model_access/genai_host.py:574-577` · class · ×0 files · ×0 uses
 
 ```python
 class Solution(ContractModel)
@@ -570,6 +574,26 @@ A note of the zettelkasten as its list shows it.
 - `links` are the names its text links to, existing notes or not; `created` is a date, "" when unknown
 - `length` counts the characters of its text without the header
 
+<a id="interface-ZettelkastenImage"></a>
+
+**`ZettelkastenImage`** · `src/lib/model_access/genai_host.py:541-544` · class · ×0 files · ×0 uses
+
+```python
+class ZettelkastenImage(ContractModel)
+```
+
+An image stored for the notes; `reference` is the Markdown that shows it in any of them.
+
+<a id="interface-ZettelkastenImageData"></a>
+
+**`ZettelkastenImageData`** · `src/lib/model_access/genai_host.py:547-550` · class · ×0 files · ×0 uses
+
+```python
+class ZettelkastenImageData(ContractModel)
+```
+
+A PNG as base64.
+
 <a id="interface-ZettelkastenNote"></a>
 
 **`ZettelkastenNote`** · `src/lib/model_access/genai_host.py:480-484` · class · ×0 files · ×0 uses
@@ -616,7 +640,7 @@ async def cancel_login_flow(flow_id: str) -> None
 
 <a id="interface-dismiss_findings"></a>
 
-**`dismiss_findings`** · `src/lib/model_access/genai_host.py:688-690` · function · ×0 files · ×0 uses
+**`dismiss_findings`** · `src/lib/model_access/genai_host.py:710-712` · function · ×0 files · ×0 uses
 
 ```python
 async def dismiss_findings(findings: list[FindingRef], reason: str) -> Acknowledged
@@ -624,7 +648,7 @@ async def dismiss_findings(findings: list[FindingRef], reason: str) -> Acknowled
 
 <a id="interface-finding_details"></a>
 
-**`finding_details`** · `src/lib/model_access/genai_host.py:682-685` · function · ×0 files · ×0 uses
+**`finding_details`** · `src/lib/model_access/genai_host.py:704-707` · function · ×0 files · ×0 uses
 
 ```python
 async def finding_details(directory: Path, findings: list[FindingRef]) -> FindingDetailsList
@@ -634,7 +658,7 @@ The details of *findings* in the order asked.
 
 <a id="interface-findings_panel"></a>
 
-**`findings_panel`** · `src/lib/model_access/genai_host.py:659-675` · function · ×0 files · ×0 uses
+**`findings_panel`** · `src/lib/model_access/genai_host.py:681-697` · function · ×0 files · ×0 uses
 
 ```python
 async def findings_panel(
@@ -752,7 +776,7 @@ The user memory's topics below *path*, the whole tree without it.
 
 <a id="interface-open_browser_stream"></a>
 
-**`open_browser_stream`** · `src/lib/model_access/genai_host.py:702-708` · function · ×0 files · ×0 uses
+**`open_browser_stream`** · `src/lib/model_access/genai_host.py:724-730` · function · ×0 files · ×0 uses
 
 ```python
 async def open_browser_stream(thread_id: str) -> ClientConnection
@@ -790,7 +814,7 @@ Have Pi renew its login for *provider* unless it stays valid for *min_validity*.
 
 <a id="interface-reopen_findings"></a>
 
-**`reopen_findings`** · `src/lib/model_access/genai_host.py:693-694` · function · ×0 files · ×0 uses
+**`reopen_findings`** · `src/lib/model_access/genai_host.py:715-716` · function · ×0 files · ×0 uses
 
 ```python
 async def reopen_findings(findings: list[FindingRef]) -> Acknowledged
@@ -834,7 +858,7 @@ async def sign_out(login: str) -> None
 
 <a id="interface-start_findings_clean_up"></a>
 
-**`start_findings_clean_up`** · `src/lib/model_access/genai_host.py:697-699` · function · ×0 files · ×0 uses
+**`start_findings_clean_up`** · `src/lib/model_access/genai_host.py:719-721` · function · ×0 files · ×0 uses
 
 ```python
 async def start_findings_clean_up(repository: str, directory: Path) -> Acknowledged
@@ -908,6 +932,16 @@ async def zettelkasten_folders() -> list[str]
 
 The names of all folders, the empty ones too.
 
+<a id="interface-zettelkasten_image"></a>
+
+**`zettelkasten_image`** · `src/lib/model_access/genai_host.py:558-560` · function · ×0 files · ×0 uses
+
+```python
+async def zettelkasten_image(name: str) -> ZettelkastenImageData
+```
+
+The stored image *name*.
+
 <a id="interface-zettelkasten_mark_read"></a>
 
 **`zettelkasten_mark_read`** · `src/lib/model_access/genai_host.py:501-503` · function · ×0 files · ×0 uses
@@ -957,3 +991,13 @@ async def zettelkasten_rename_folder(folder: str, to: str) -> ZettelkastenDone
 ```
 
 Rename *folder*; its notes keep their names.
+
+<a id="interface-zettelkasten_save_image"></a>
+
+**`zettelkasten_save_image`** · `src/lib/model_access/genai_host.py:553-555` · function · ×0 files · ×0 uses
+
+```python
+async def zettelkasten_save_image(name: str, data: str) -> ZettelkastenImage
+```
+
+Store the PNG *data* (base64) under the file name *name*.

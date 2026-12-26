@@ -3,39 +3,9 @@
 // - An app document loads from its `vaultPath` instead: a rename rewrites that key, not the stored URL
 // - A request and a removal name an upload by the storage key in its URL: names like `img-01.png` repeat in every chat
 // - A branch shows uploads of its parent: only the chat an upload was made in deletes it
-import type { Attachment, ChatRequest, Message, ToolCallRecord } from "@/lib/domain/types"
-import { apiRoot, chatFileUrl, deleteAttachment, fetchPlotFigure, fileViewerRawUrl, ApiError } from "@/lib/client"
+import type { Attachment, ChatRequest, Message } from "@/lib/domain/types"
+import { apiRoot, chatFileUrl, deleteAttachment, fileViewerRawUrl, ApiError } from "@/lib/client"
 import { isImageAttachment, withReferenceRead, type ReferenceReads } from "@/features/conversation/attachments"
-import { toolPayload } from "@/lib/toolCalls"
-
-interface ToolArtifactDocument {
-  name: string
-  content: string
-}
-
-function artifactName(call: ToolCallRecord, extension: string): string {
-  const id = call.id.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "generated"
-  return `${call.name}-${id}${extension}`
-}
-
-/** Turn a renderable chat-tool result into a normal document for later reuse. */
-export async function toolArtifactDocument(call: ToolCallRecord): Promise<ToolArtifactDocument | null> {
-  const payload = toolPayload(call)
-  if (payload.family === "diagram" && payload.mermaid !== null) {
-    return {
-      name: artifactName(call, ".md"),
-      content: `# Mermaid diagram\n\n\`\`\`mermaid\n${payload.mermaid}\n\`\`\`\n`,
-    }
-  }
-  if (payload.family === "mindmap" && payload.content !== null) {
-    return { name: artifactName(call, ".md"), content: payload.content }
-  }
-  if (payload.family === "plot") {
-    const figure = payload.figureAsset ? await fetchPlotFigure(payload.figureAsset) : payload.figure
-    return figure && { name: artifactName(call, ".plot.json"), content: JSON.stringify(figure, null, 2) }
-  }
-  return null
-}
 
 const isActiveImage = (a: Attachment) => a.active && isImageAttachment(a)
 

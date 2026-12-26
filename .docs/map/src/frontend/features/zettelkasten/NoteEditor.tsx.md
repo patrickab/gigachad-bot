@@ -10,6 +10,7 @@ A note's whole file as text, its YAML header included, saved by the button or Ct
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/editor/ConsoleEditor.tsx`](../editor/ConsoleEditor.tsx.md)
+- [`src/frontend/features/editor/InsertVisual.tsx`](../editor/InsertVisual.tsx.md)
 - [`src/frontend/features/zettelkasten/useZettelkasten.ts`](useZettelkasten.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -23,13 +24,13 @@ A note's whole file as text, its YAML header included, saved by the button or Ct
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NoteEditor`](#interface-NoteEditor) | function | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteEditor.tsx:25-89` |
-| [`dropDraft`](#interface-dropDraft) | constant | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteEditor.tsx:21` |
-| [`hasDraft`](#interface-hasDraft) | constant | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteEditor.tsx:19` |
+| [`NoteEditor`](#interface-NoteEditor) | function | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteEditor.tsx:31-128` |
+| [`dropDraft`](#interface-dropDraft) | constant | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteEditor.tsx:24` |
+| [`hasDraft`](#interface-hasDraft) | constant | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteEditor.tsx:22` |
 
 <a id="interface-NoteEditor"></a>
 
-**`NoteEditor`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:25-89` · function · ×1 files · ×1 uses
+**`NoteEditor`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:31-128` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NoteEditor({ name, library, onDone }: { name: string; library: ZettelkastenLibrary; onDone: () => void })
@@ -37,7 +38,7 @@ export function NoteEditor({ name, library, onDone }: { name: string; library: Z
 
 <a id="interface-dropDraft"></a>
 
-**`dropDraft`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:21` · constant · ×1 files · ×1 uses
+**`dropDraft`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:24` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const dropDraft
@@ -45,7 +46,7 @@ export const dropDraft
 
 <a id="interface-hasDraft"></a>
 
-**`hasDraft`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:19` · constant · ×1 files · ×1 uses
+**`hasDraft`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:22` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const hasDraft

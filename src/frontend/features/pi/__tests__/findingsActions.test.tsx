@@ -123,36 +123,22 @@ beforeEach(() => {
 
 afterEach(() => { vi.useRealTimers() })
 
-it("hands on one finding with evidence, explanation and only the recommended solution", async () => {
+it("hands on one finding by its number, with how to read and close it", async () => {
   const onFix = await renderView()
   await press("Fix finding 1", within(screen.getByRole("list", { name: "Reported findings" })))
   expect(onFix).toHaveBeenCalledTimes(1)
   const [message] = onFix.mock.calls[0]
-  for (const part of ["Data lost", "src/lock.ts:12", "shop unlock", "still locked", EXPLANATION.problem, "Compare versions", "Refuse an old save.", "It needs no lock."]) {
-    expect(message).toContain(part)
-  }
-  expect(message).not.toContain("Lock the row")
+  for (const part of [`Fix findings [1] of \`${REPORTED}\`.`, "exploration list", "exploration settle"]) expect(message).toContain(part)
 })
 
-it("hands on a selection as one message, with the evidence of findings without an explanation", async () => {
-  const onFix = await renderView()
-  select("Select finding 2")
-  select("Select all medium findings")
-  expect(client.readFindingDetails).not.toHaveBeenCalled()
-  await press("Fix", selection())
-  expect(client.readFindingDetails).toHaveBeenCalledExactlyOnceWith(REPO, [LOCK, SLOW, LABEL].map(refOf))
-  expect(onFix).toHaveBeenCalledTimes(1)
-  const [message] = onFix.mock.calls[0]
-  for (const part of ["Lock leaks", "Slow list", "Odd label", "src/lock.ts:12"]) expect(message).toContain(part)
-  expect(message).not.toContain("Explanation")
-})
-
-it("hands on all findings of the panel, collapsed ones included, in one message", async () => {
+it("hands on all findings of the panel, collapsed ones included, one line per exploration", async () => {
   const onFix = await renderView()
   select("Select all findings")
   await press("Fix", selection())
   expect(onFix).toHaveBeenCalledTimes(1)
-  for (const { title } of ALL_OPEN) expect(onFix.mock.calls[0][0]).toContain(title)
+  const [message] = onFix.mock.calls[0]
+  expect(message).toContain(`Fix findings [1, 2, 3, 4] of \`${REPORTED}\`.`)
+  expect(message).toContain(`Fix findings [1] of \`${SEARCH}\`.`)
 })
 
 it("dismisses one finding with an empty reason once its undo has run out", async () => {

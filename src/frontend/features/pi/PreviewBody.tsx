@@ -79,7 +79,7 @@ export function PreviewBody({ preview, actions, reloadRound = 0 }: { preview: Wo
           <pre aria-label="Preview error" className={ERROR_LOG_CLASS}>{preview.error}</pre>
         </details>
       )}
-      <iframe key={`${preview.url}#${reloadRound}`} title="Workspace preview" src={preview.url} sandbox={FRAME_SANDBOX} className="min-h-0 w-full flex-1 border-0 bg-paper" />
+      <iframe key={`${preview.url}#${reloadRound}`} title="Workspace preview" src={preview.url} sandbox={FRAME_SANDBOX} allow="fullscreen" className="min-h-0 w-full flex-1 border-0 bg-paper" />
     </div>
   )
 }

@@ -2,7 +2,6 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { ChatToolCall } from "@/features/chat/toolRenderers"
-import { toolArtifactDocument } from "@/features/chat/attachments"
 import type { ToolCallRecord } from "@/lib/domain/types"
 
 vi.mock("@/components/content/PlotElement", () => ({ PlotElement: ({ figure }: { figure: unknown }) => <div>figure {JSON.stringify(figure)}</div> }))
@@ -19,7 +18,7 @@ describe("chat tool rows: sandbox plots", () => {
 
   const plot = (detail: ToolCallRecord["detail"]): ToolCallRecord => ({ id: "plot-1", name: "sandbox_plot", arguments: {}, status: "done", detail })
 
-  it("draws a stored figure and one an older chat holds itself, and makes a document of either", async () => {
+  it("draws a stored figure and one an older chat holds itself", async () => {
     const fetch = vi.fn(async () => Response.json({ data: ["stored"] }))
     vi.stubGlobal("fetch", fetch)
     const stored = plot({ figureAsset: "sandbox/assets/abc" })
@@ -29,8 +28,6 @@ describe("chat tool rows: sandbox plots", () => {
     expect(await screen.findByText('figure {"data":["stored"]}')).toBeInTheDocument()
     expect(screen.getByText('figure {"data":["held"]}')).toBeInTheDocument()
     expect(fetch).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("/api/assets/sandbox/assets/abc"), expect.anything())
-    expect(JSON.parse((await toolArtifactDocument(stored))!.content)).toEqual({ data: ["stored"] })
-    expect(JSON.parse((await toolArtifactDocument(held))!.content)).toEqual({ data: ["held"] })
   })
 
   it("renders an unknown saved tool name as a generic call", () => {

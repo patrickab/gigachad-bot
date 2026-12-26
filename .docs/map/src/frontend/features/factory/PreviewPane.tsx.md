@@ -41,12 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewPane`](#interface-PreviewPane) | function | ×1 | ×1 | A task's preview, started on demand: the task's checkout served by the backend, shown in a frame. | `src/frontend/features/factory/PreviewPane.tsx:28-97` |
+| [`PreviewPane`](#interface-PreviewPane) | function | ×1 | ×1 | A task's preview, started on demand: the task's checkout served by the backend, shown in a frame. | `src/frontend/features/factory/PreviewPane.tsx:28-98` |
 | [`PREVIEW_POLL_MS`](#interface-PREVIEW_POLL_MS) | constant | ×0 | ×0 |  | `src/frontend/features/factory/PreviewPane.tsx:15` |
 
 <a id="interface-PreviewPane"></a>
 
-**`PreviewPane`** · `src/frontend/features/factory/PreviewPane.tsx:28-97` · function · ×1 files · ×1 uses
+**`PreviewPane`** · `src/frontend/features/factory/PreviewPane.tsx:28-98` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PreviewPane({ taskId }: { taskId: string })

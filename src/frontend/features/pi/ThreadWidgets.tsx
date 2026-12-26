@@ -4,6 +4,7 @@
 // - A version is a UI-only part `{widget, title, html}`; a tab always shows the newest one, so an edit updates an open tab
 // - A new version opens and comes to the front by itself only when it arrives live in the thread the user is looking at;
 //   loaded ones and those of a background tab wait for a click on their row. A canvas over the panel stays there until that click
+// - A plot (tool `show_plot`) is drawn in the transcript itself (`ThreadPlot.tsx`)
 // - A zettelkasten note (tool `zettelkasten_write`) is a row too, `{name, title}`, that opens the zettelkasten instead of a tab
 // - A script error of an open widget goes to the backend, which hands it to the agent with the next message; its row says so
 // - Untrusted pages: framed by `HtmlFrame`, and as a browser tab of their own served in a sandbox (`threadWidgetPageUrl`)
@@ -24,8 +25,10 @@ import { openSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { useDetachDrag } from "@/components/ui/snap-view/detachDrag"
 import type { SnapRect } from "@/components/ui/snap-view/openViews"
 import { fileView } from "@/features/editor/snapViews"
+import { VisualOutputs } from "@/components/content/VisualActions"
+import { ThreadPlot } from "./ThreadPlot"
 import { openZettelkasten } from "@/features/zettelkasten/snapZettelkastenView"
-import { filePreviewOf, newestWidgets, PREVIEW_UI_PART_TOOL, shownFiles, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, writtenNoteOf, ZETTELKASTEN_UI_PART_TOOL, type UiPart } from "@/lib/domain/threads"
+import { filePreviewOf, newestWidgets, PLOT_UI_PART_TOOL, plotTitleOf, PREVIEW_UI_PART_TOOL, shownFiles, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, writtenNoteOf, ZETTELKASTEN_UI_PART_TOOL, type UiPart } from "@/lib/domain/threads"
 
 // Loaded with the first file shown: Neovim and the notebook sync stay out of the start page's bundle.
 const LazyFilePreview = dynamic(
@@ -102,7 +105,7 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
   const actions = useMemo(() => ({ threadId, open: (tab: string) => { freePanelFront(); open(tab) } }), [threadId, open, freePanelFront])
   return (
     <WidgetContext.Provider value={actions}>
-      {children}
+      <VisualOutputs>{children}</VisualOutputs>
       {[...widgets.values()].filter((widget) => openTabs.includes(widgetTab(widget.widget))).map(({ widget, title, html }) => (
         <PinnedPanel key={widget} id={widgetTab(widget)} label={title} icon={PanelsTopLeft} order={WIDGET_TAB_ORDER} onClose={() => close(widgetTab(widget))}>
           <HtmlFrame html={html} title={title} isFilling onScriptError={(message) => reportError(widget, message)} />
@@ -162,6 +165,17 @@ registerUiPartRenderer(WIDGET_UI_PART_TOOL, (part, next) => {
   const widget = widgetOf(part.content)
   if (!widget) return next()
   return <ShownRow onOpen={({ open }) => open(widgetTab(widget.widget))} title={widget.title} icon={PanelsTopLeft} pageUrl={(threadId) => threadWidgetPageUrl(threadId, widget.widget)} />
+})
+
+/** A plot needs its thread to read the figure; a transcript outside one shows only its name. */
+function PlotRow({ callId, title }: { callId: string; title: string }) {
+  const actions = useContext(WidgetContext)
+  return actions ? <ThreadPlot threadId={actions.threadId} callId={callId} title={title} /> : <p className="my-1 px-1 text-xs text-ink-muted">{title}</p>
+}
+
+registerUiPartRenderer(PLOT_UI_PART_TOOL, (part, next) => {
+  const title = plotTitleOf(part.content)
+  return title === null ? next() : <PlotRow callId={part.callId} title={title} />
 })
 
 // No browser tab of its own: the raw file URL is the app's origin, where an untrusted page would reach the app

@@ -3,6 +3,7 @@
 export { CodeBlock, type CodeBlockProps } from "./CodeBlock.tsx"
 export { handleListKey, itemEnd, listEnter, listTab, type TextEdit } from "./listEditing.ts"
 export type { DiagramFrame, DiagramFrameProps } from "./diagramFrame.ts"
+export { drawDiagramForPrint, type PrintedDiagram } from "./diagramPrint.ts"
 export { MarkmapDiagram } from "./MarkmapDiagram.tsx"
 export { MermaidDiagram } from "./MermaidDiagram.tsx"
 export { PREVIEW_HEAD_CHARS, previewHead, usePreviewInteraction } from "./previewHead.ts"

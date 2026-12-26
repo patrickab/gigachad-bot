@@ -15,7 +15,7 @@ A finding is a problem recorded in the repository, with evidence and often an ex
 | [`Finding.tsx`](findings/Finding.tsx.md)                 | One finding of the Findings panel: its row, its explanation below it, and its details once opened. |
 | [`FindingActions.tsx`](findings/FindingActions.tsx.md)   | What a user does with findings of the Findings panel: select, fix, dismiss and reopen them, and start the explainer's… |
 | [`FindingSections.tsx`](findings/FindingSections.tsx.md) | The sections of the Findings panel, drawn from one answer of the backend (contract findings-panel). |
-| [`fixMessage.ts`](findings/fixMessage.ts.md)             | The message that asks the agent to fix findings of the Findings panel, as Markdown for the user to read and send. |
+| [`fixMessage.ts`](findings/fixMessage.ts.md)             | The message that asks the agent to fix findings of the Findings panel, for the user to add how and to send. |
 
 ## Imports from
 
@@ -27,7 +27,6 @@ A finding is a problem recorded in the repository, with evidence and often an ex
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
-- [`src/frontend/packages/chat-ui/src/`](../../packages/chat-ui/src.md)
 
 ## Imported by
 

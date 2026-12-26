@@ -9,14 +9,13 @@ import type { TabConfig } from "@/contexts/SettingsContext"
 import { useEnabledTools } from "@/features/chat/useEnabledTools"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { messagesBefore, type ChatStore, type ChatStreamCompletion } from "@/features/chat/chatStore"
-import { parseFiles, createDocument, attachReference } from "@/lib/client"
+import { parseFiles, attachReference } from "@/lib/client"
 import {
   applyReferenceReads,
   buildAttachedSend,
   collectActiveImagePaths,
   deleteOwnUpload,
   findAttachment,
-  toolArtifactDocument,
   withAttachment,
   withAttachments,
 } from "@/features/chat/attachments"
@@ -66,10 +65,10 @@ export const chatUnsaved = (reason: unknown) => `The chat could not be saved: ${
 interface PreparedTurn { request: ChatRequest; answer: Message }
 
 /**
- * Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal.
+ * Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal.
  *
  * - `track` counts a send as busy while its attachments are read and extracted
- * - `save` writes the file the chat has by then (a no-op without one), once `ready` is settled; it rejects when it fails
+ * - `save` writes the file the chat has by then (a no-op without one); it rejects when it fails
  * - `turnError`: why the last edit left its pair in place or the last autosave failed, null once a later edit or a send
  *   goes through. The tab reports a failed branch or save there too (`setTurnError`)
  */
@@ -93,7 +92,7 @@ export function useChatTurns({
   /** The chat's saved history has not arrived, also after a failed load. */
   historyLoading: boolean
   track: <T>(work: () => Promise<T>) => Promise<T>
-  save: (messages: Message[], usage: Usage, ready?: Promise<unknown>) => Promise<void>
+  save: (messages: Message[], usage: Usage) => Promise<void>
 }) {
   const [turnError, setTurnError] = useState<string | null>(null)
   const { schedule: scheduleDelete } = useUndoDelete()
@@ -111,9 +110,9 @@ export function useChatTurns({
   useEffect(() => { historyLoadingRef.current = historyLoading }, [historyLoading])
 
   /** Save the chat after a turn and tell a failure. */
-  const autosave = useCallback(async ({ messages, usage }: ChatStreamCompletion, ready?: Promise<unknown>) => {
+  const autosave = useCallback(async ({ messages, usage }: ChatStreamCompletion) => {
     try {
-      await save(messages, usage, ready)
+      await save(messages, usage)
     } catch (reason) {
       setTurnError(chatUnsaved(reason))
     }
@@ -122,17 +121,10 @@ export function useChatTurns({
   /** Save the chat after a stopped or failed answer: the draft is cleared already, the question would be lost. */
   const storeUnfinished = useCallback((partial: ChatStreamCompletion) => void autosave(partial), [autosave])
 
-  /** Persist the turn's tool artifacts as documents, then autosave the chat: queued at once, so an edit or a turn after it is saved after it. */
-  const finishTurn = useCallback(async (completion: ChatStreamCompletion | null) => {
-    if (!completion) return
-    const scope = projectSlug ?? ""
-    const artifactsWritten = Promise.allSettled((completion.messages.at(-1)?.tool_calls ?? []).map(async (call) => {
-      const artifact = await toolArtifactDocument(call)
-      if (artifact) await createDocument(scope, artifact.name, artifact.content)
-    }))
-    void autosave(completion, artifactsWritten)
-    await artifactsWritten
-  }, [projectSlug, autosave])
+  /** Queue the finished turn's save. The turn does not wait for it: the next message can be sent meanwhile. */
+  const finishTurn = useCallback((completion: ChatStreamCompletion | null) => {
+    if (completion) void autosave(completion)
+  }, [autosave])
 
   /**
    * Re-read the chat's live references and those of `draft`, patched into the latest chat for the next `send`.

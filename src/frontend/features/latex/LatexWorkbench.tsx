@@ -8,6 +8,7 @@ import { useEffect, useEffectEvent } from "react"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { Workbench, type WorkbenchProps } from "@/features/workbench/Workbench"
 import { useWorkbenchNotice } from "@/features/workbench/useWorkbenchNotice"
+import { InsertIntoDocument } from "@/features/workbench/InsertIntoDocument"
 import { pdfFileNameOf, type TexProject } from "@/lib/domain/latex"
 import { AddSlide } from "./AddSlide"
 import { DownloadPdfButton } from "./DownloadPdfButton"
@@ -21,7 +22,10 @@ import { LatexComments } from "./LatexComments"
 import { useForwardSearch, useInverseSearch, useSlideGap } from "./useSynctex"
 import { useTexProject } from "./useTexProject"
 
-type ProjectWorkbenchProps = Omit<WorkbenchProps, "project" | "renderPane" | "status" | "center" | "notices" | "onSaved" | "quoteLanguage" | "onForwardSearch">
+type ProjectWorkbenchProps = Omit<WorkbenchProps, "project" | "renderPane" | "status" | "center" | "notices" | "onSaved" | "quoteLanguage" | "onForwardSearch"> & {
+  /** The project whose saved plots can be inserted, null for a file outside any. */
+  projectSlug: string | null
+}
 
 type LatexWorkbenchProps = ProjectWorkbenchProps & {
   /** The project folder the tab's item remembers, undefined before the first one. */
@@ -63,7 +67,7 @@ export function LatexWorkbench({ texFolder, onTexFolder, ...props }: LatexWorkbe
   return <ProjectWorkbench {...props} project={project} reload={reload} choose={choose} />
 }
 
-function ProjectWorkbench({ project, reload, choose, ...props }: ProjectWorkbenchProps & {
+function ProjectWorkbench({ project, projectSlug, reload, choose, ...props }: ProjectWorkbenchProps & {
   project: TexProject
   reload: () => void
   choose: (root: string) => Promise<void>
@@ -106,12 +110,15 @@ function ProjectWorkbench({ project, reload, choose, ...props }: ProjectWorkbenc
         {project.root !== null && <DownloadPdfButton pdfUrl={build.pdfUrl} fileName={pdfFileNameOf(project.root)} />}
         {project.root !== null && <PresentButton pdfUrl={build.pdfUrl} />}
       </>}
-      center={theme === null ? undefined : (editor) => <AddSlide theme={theme} primitives={primitives} onInsert={(text) => {
+      center={(editor) => <>
+        <InsertIntoDocument path={props.path} projectSlug={projectSlug} editor={editor} onNotice={notices.report} />
+        {theme !== null && <AddSlide theme={theme} primitives={primitives} onInsert={(text) => {
         if (!editor.send({ type: "insert_frame", text }, "Neovim is not ready, the slide was not added")) return false
         editor.focus()
         slideGap.clear()
         return true
       }} />}
+      </>}
       onForwardSearch={forwardSearch.reveal}
       onSaved={(_, savedPath) => {
         // A saved magic comment may change the root

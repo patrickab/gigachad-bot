@@ -38,8 +38,10 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`MissingFile.tsx`](content/MissingFile.tsx.md)     | The shared "File missing" placeholder, with image and video elements that fall back to it. |
 | [`PdfViewer.tsx`](content/PdfViewer.tsx.md)         | The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF. |
 | [`PlotElement.tsx`](content/PlotElement.tsx.md)     | Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download. |
+| [`VisualActions.tsx`](content/VisualActions.tsx.md) | Copy and Save of a visual a model made: a plot, a Mermaid diagram or a mind map. |
 | [`WholeOutput.tsx`](content/WholeOutput.tsx.md)     | The whole text of a tool output, for the opened part of a tool row (desktop and phone). |
 | [`plotTheme.ts`](content/plotTheme.ts.md)           | Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme. |
+| [`visualFiles.ts`](content/visualFiles.ts.md)       | How a saved visual is told from other documents: by the ending of its file name (`VisualActions.tsx` stores them). |
 
 ## Imports from
 
@@ -56,6 +58,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 ## Imported by
 
 - [`src/frontend/app/_components/`](../app/_components.md)
+- [`src/frontend/components/diagram/`](diagram.md)
 - [`src/frontend/components/ui/composerEditor/`](ui/composerEditor.md)
 - [`src/frontend/features/chat/`](../features/chat.md)
 - [`src/frontend/features/chat/messages/`](../features/chat/messages.md)
@@ -90,7 +93,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×41 | ×69 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:13-18` |
 | [`FileLinks`](content/markdown/loadRenderer.ts.md#interface-FileLinks) | re-export | ×9 | ×17 | from src/frontend/components/content/markdown/loadRenderer.ts | `src/frontend/components/content/LaTeXMarkdown.tsx:10` |
 | [`FileLinks`](content/markdown/loadRenderer.ts.md#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:7-11` |
-| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×8 | ×10 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:83-219` |
+| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:94-252` |
 | [`AskProps`](content/passages/Passages.tsx.md#interface-AskProps) | interface | ×6 | ×7 | What an ask surface draws at the passage, `AskCard` with its own way to an answer. | `src/frontend/components/content/passages/Passages.tsx:34` |
 | [`Passages`](content/passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:68-183` |
 | [`FileImage`](content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
@@ -100,10 +103,12 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`PdfDocument`](content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
 | [`commentsFor`](content/passages/commentStore.ts.md#interface-commentsFor) | function | ×4 | ×5 |  | `src/frontend/components/content/passages/commentStore.ts:32-39` |
 | [`MissingFile`](content/MissingFile.tsx.md#interface-MissingFile) | function | ×3 | ×3 | Says that the file `name` is missing, in place of its content. | `src/frontend/components/content/MissingFile.tsx:16-27` |
+| [`VisualOutputs`](content/VisualActions.tsx.md#interface-VisualOutputs) | function | ×3 | ×6 | Marks `children` as the output of a chat or thread, whose visuals can be saved. | `src/frontend/components/content/VisualActions.tsx:31-33` |
 | [`WholeOutput`](content/WholeOutput.tsx.md#interface-WholeOutput) | function | ×3 | ×6 |  | `src/frontend/components/content/WholeOutput.tsx:12-20` |
 | [`commentsMessage`](content/passages/passage.ts.md#interface-commentsMessage) | function | ×3 | ×3 | `comments` as one message to an agent. | `src/frontend/components/content/passages/passage.ts:162-169` |
 | [`useLoadFailure`](content/MissingFile.tsx.md#interface-useLoadFailure) | function | ×3 | ×3 | Whether loading `source` failed, as reported through `onError`. | `src/frontend/components/content/MissingFile.tsx:35-41` |
 | [`useSendComments`](content/passages/useSendComments.ts.md#interface-useSendComments) | function | ×3 | ×3 | `prepare` runs first, e.g. to save the text the lines count in; `submit` answers whether the agent has the message. | `src/frontend/components/content/passages/useSendComments.ts:10-31` |
+| [`visualTitle`](content/visualFiles.ts.md#interface-visualTitle) | constant | ×3 | ×3 | `name` as the user gave it. | `src/frontend/components/content/visualFiles.ts:11` |
 | [`AskCard`](content/passages/PassageCards.tsx.md#interface-AskCard) | function | ×2 | ×2 | Asks and shows the answer in place; another question may follow, the card stays until it is closed. | `src/frontend/components/content/passages/PassageCards.tsx:60-98` |
 | [`AssistantChat`](content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies, not under failed… | `src/frontend/components/content/AssistantChat.tsx:147-205` |
 | [`FileVideo`](content/MissingFile.tsx.md#interface-FileVideo) | function | ×2 | ×2 | A `&lt;video>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:60-64` |
@@ -115,12 +120,15 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`ReadPassage`](content/passages/Passages.tsx.md#interface-ReadPassage) | interface | ×2 | ×2 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:23-29` |
 | [`SelectedPassage`](content/passages/Passages.tsx.md#interface-SelectedPassage) | interface | ×2 | ×3 |  | `src/frontend/components/content/passages/Passages.tsx:31` |
 | [`frameFontSize`](content/MissingFile.tsx.md#interface-frameFontSize) | function | ×2 | ×2 | `fontSize` for a frame `width` canvas units wide: it scales with the frame, so it reads at any zoom that shows the… | `src/frontend/components/content/MissingFile.tsx:30-32` |
+| [`isDiagramPath`](content/visualFiles.ts.md#interface-isDiagramPath) | constant | ×2 | ×2 |  | `src/frontend/components/content/visualFiles.ts:8` |
+| [`isPlotPath`](content/visualFiles.ts.md#interface-isPlotPath) | constant | ×2 | ×4 |  | `src/frontend/components/content/visualFiles.ts:7` |
 | [`loadMarkdownRenderer`](content/markdown/loadRenderer.ts.md#interface-loadMarkdownRenderer) | function | ×2 | ×2 | Load the renderer unless it is there; a load that failed is tried again by the next call. | `src/frontend/components/content/markdown/loadRenderer.ts:43-46` |
 | [`passageText`](content/passages/passageText.ts.md#interface-passageText) | function | ×2 | ×2 | The text of `range`, the current selection, when it lies in `container`; a triple click's range may end at the start of… | `src/frontend/components/content/passages/passageText.ts:21-30` |
 | [`readPdfPassage`](content/pdf/pdfPassages.ts.md#interface-readPdfPassage) | function | ×2 | ×2 | The selected text when it lies on one page. | `src/frontend/components/content/pdf/pdfPassages.ts:34-39` |
 | [`useAssistantChat`](content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:75-102` |
 | [`useComments`](content/passages/commentStore.ts.md#interface-useComments) | function | ×2 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:128-130` |
 | [`useOneShotStream`](content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. A failed stream's message is the last line of `text` with `appendErrors`,… | `src/frontend/components/content/AssistantChat.tsx:105-123` |
+| [`DIAGRAM_EXTENSION`](content/visualFiles.ts.md#interface-DIAGRAM_EXTENSION) | constant | ×1 | ×1 | Still Markdown to everything that opens it. | `src/frontend/components/content/visualFiles.ts:5` |
 | [`LazyPdfPages`](content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:15-18` |
 | [`LineRange`](content/passages/passage.ts.md#interface-LineRange) | interface | ×1 | ×1 | 1-based and inclusive. | `src/frontend/components/content/passages/passage.ts:27` |
 | [`Outline`](content/markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
@@ -132,6 +140,8 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:76-464` |
 | [`SendStopButton`](content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×1 | ×1 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:126-144` |
 | [`SourcePlace`](content/passages/sourceLines.ts.md#interface-SourcePlace) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/sourceLines.ts:8` |
+| [`Visual`](content/VisualActions.tsx.md#interface-Visual) | interface | ×1 | ×1 |  | `src/frontend/components/content/VisualActions.tsx:20-26` |
+| [`VisualActions`](content/VisualActions.tsx.md#interface-VisualActions) | function | ×1 | ×1 |  | `src/frontend/components/content/VisualActions.tsx:44-65` |
 | [`anchorOfLines`](content/passages/passage.ts.md#interface-anchorOfLines) | function | ×1 | ×1 | The whole lines `start` to `end` of `text`, null when it has none such or they are blank: nothing would find them again. | `src/frontend/components/content/passages/passage.ts:100-107` |
 | [`clearComments`](content/passages/commentStore.ts.md#interface-clearComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:81-83` |
 | [`elementOf`](content/passages/passageText.ts.md#interface-elementOf) | constant | ×1 | ×1 |  | `src/frontend/components/content/passages/passageText.ts:5` |
@@ -153,6 +163,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`sourcePlaceOf`](content/passages/sourceLines.ts.md#interface-sourcePlaceOf) | function | ×1 | ×1 | Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it. | `src/frontend/components/content/passages/sourceLines.ts:37-55` |
 | [`takeComments`](content/passages/commentStore.ts.md#interface-takeComments) | function | ×1 | ×1 | Takes every comment of `recipient`; `restore` puts them back before those written since. | `src/frontend/components/content/passages/commentStore.ts:68-72` |
 | [`updateComment`](content/passages/commentStore.ts.md#interface-updateComment) | function | ×1 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:53-55` |
+| [`useIsVisualOutput`](content/VisualActions.tsx.md#interface-useIsVisualOutput) | constant | ×1 | ×1 | Whether visuals here can be saved, see the module comment. | `src/frontend/components/content/VisualActions.tsx:36` |
 | [`wholeWords`](content/passages/shownText.ts.md#interface-wholeWords) | function | ×1 | ×1 | `range` with the words it begins and ends in taken whole. | `src/frontend/components/content/passages/shownText.ts:62-69` |
 
 **`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:13-18` · constant · ×41 files · ×69 uses
@@ -175,7 +186,7 @@ export interface FileLinks
 
 Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
 
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:83-219` · constant · ×8 files · ×10 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:94-252` · constant · ×9 files · ×11 uses
 
 ```tsx
 export const PlotElement
@@ -260,6 +271,14 @@ Says that the file `name` is missing, in place of its content.
 - Sized in em: `fontSize` (px) scales it as a whole, e.g. in canvas units
 - Phrasing content only, markdown shows it inside a paragraph
 
+**`VisualOutputs`** · `src/frontend/components/content/VisualActions.tsx:31-33` · function · ×3 files · ×6 uses
+
+```tsx
+export function VisualOutputs({ children }: { children: ReactNode })
+```
+
+Marks `children` as the output of a chat or thread, whose visuals can be saved.
+
 **`WholeOutput`** · `src/frontend/components/content/WholeOutput.tsx:12-20` · function · ×3 files · ×6 uses
 
 ```tsx
@@ -299,6 +318,14 @@ export function useSendComments(recipient: string, { prepare, submit, onError }:
 ```
 
 `prepare` runs first, e.g. to save the text the lines count in; `submit` answers whether the agent has the message.
+
+**`visualTitle`** · `src/frontend/components/content/visualFiles.ts:11` · constant · ×3 files · ×3 uses
+
+```ts
+export const visualTitle
+```
+
+`name` as the user gave it.
 
 **`AskCard`** · `src/frontend/components/content/passages/PassageCards.tsx:60-98` · function · ×2 files · ×2 uses
 
@@ -391,6 +418,18 @@ export function frameFontSize(width: number): number
 
 `fontSize` for a frame `width` canvas units wide: it scales with the frame, so it reads at any zoom that shows the frame whole.
 
+**`isDiagramPath`** · `src/frontend/components/content/visualFiles.ts:8` · constant · ×2 files · ×2 uses
+
+```ts
+export const isDiagramPath
+```
+
+**`isPlotPath`** · `src/frontend/components/content/visualFiles.ts:7` · constant · ×2 files · ×4 uses
+
+```ts
+export const isPlotPath
+```
+
 **`loadMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:43-46` · function · ×2 files · ×2 uses
 
 ```ts
@@ -436,6 +475,14 @@ export function useOneShotStream(model: string, { appendErrors }: { appendErrors
 ```
 
 One streamed reply to a single question. A failed stream's message is the last line of `text` with `appendErrors`, otherwise `error`.
+
+**`DIAGRAM_EXTENSION`** · `src/frontend/components/content/visualFiles.ts:5` · constant · ×1 files · ×1 uses
+
+```ts
+export const DIAGRAM_EXTENSION
+```
+
+Still Markdown to everything that opens it.
 
 **`LazyPdfPages`** · `src/frontend/components/content/LazyPdfViewer.tsx:15-18` · constant · ×1 files · ×1 uses
 
@@ -556,6 +603,18 @@ Stop button while streaming, otherwise the send button.
 
 ```ts
 export interface SourcePlace extends LineRange
+```
+
+**`Visual`** · `src/frontend/components/content/VisualActions.tsx:20-26` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface Visual
+```
+
+**`VisualActions`** · `src/frontend/components/content/VisualActions.tsx:44-65` · function · ×1 files · ×1 uses
+
+```tsx
+export function VisualActions({ visual }: { visual: Visual })
 ```
 
 **`anchorOfLines`** · `src/frontend/components/content/passages/passage.ts:100-107` · function · ×1 files · ×1 uses
@@ -713,6 +772,14 @@ Takes every comment of `recipient`; `restore` puts them back before those writte
 ```ts
 export function updateComment(recipient: string, id: string, change: Partial<Omit<PassageComment, "id">>)
 ```
+
+**`useIsVisualOutput`** · `src/frontend/components/content/VisualActions.tsx:36` · constant · ×1 files · ×1 uses
+
+```tsx
+export const useIsVisualOutput
+```
+
+Whether visuals here can be saved, see the module comment.
 
 **`wholeWords`** · `src/frontend/components/content/passages/shownText.ts:62-69` · function · ×1 files · ×1 uses
 

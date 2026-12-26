@@ -9,6 +9,8 @@
   id), which `changes()` listens to; `backend.thread_feed` relays it to sockets as `ui_parts_changed`
 - A part whose content object holds `contextPending: true` (`lib.threads.thread_shell`'s `!` runs) waits for the thread's
   next send: `take_pending_context` clears the mark in one UPDATE, so of several workers only one gets each part
+- A plot (`PLOT_TOOL`) is a part `{title, script, figure}`; `parts()` leaves the figure out, since a thread reads all its
+  parts at once and on every change, and `figure()` answers it
 - A widget (`WIDGET_TOOL`) is one part per version, content `{widget, title, html}`; the newest one counts
 - A script error of a shown widget (`WIDGET_ERROR_TOOL`) waits for the next send as well; each is kept once per version
 """
@@ -35,6 +37,7 @@ if TYPE_CHECKING:
 CHANNEL = "thread_ui_parts"
 PENDING_CONTEXT_KEY = "contextPending"
 WIDGET_TOOL = "show_widget"
+PLOT_TOOL = "show_plot"
 WIDGET_ERROR_TOOL = "widget_error"
 # A page failing in a loop must not fill the agent's context.
 MAX_ERRORS_PER_WIDGET_VERSION = 3
@@ -85,13 +88,23 @@ class ThreadUiParts:
             raise ThreadNotOwned(thread_id) from exc
 
     def parts(self, thread_id: str) -> list[UiPart]:
-        """The thread's parts, oldest first."""
+        """The thread's parts, oldest first, plots without their figures."""
         with self._pool.connection() as connection:
             rows = connection.execute(
-                "SELECT call_id, tool, at, content FROM thread_ui_parts WHERE thread_id = %s ORDER BY at, seq",
-                (thread_id,),
+                "SELECT call_id, tool, at, CASE WHEN tool = %s THEN content - 'figure' ELSE content END"
+                " FROM thread_ui_parts WHERE thread_id = %s ORDER BY at, seq",
+                (PLOT_TOOL, thread_id),
             ).fetchall()
         return [UiPart(*row) for row in rows]
+
+    def figure(self, thread_id: str, call_id: str) -> JsonValue:
+        """The Plotly figure of a plot the thread's agent showed, None when it has no such plot."""
+        with self._pool.connection() as connection:
+            row = connection.execute(
+                "SELECT content->'figure' FROM thread_ui_parts WHERE thread_id = %s AND call_id = %s AND tool = %s",
+                (thread_id, call_id, PLOT_TOOL),
+            ).fetchone()
+        return row[0] if row else None
 
     def widget(self, thread_id: str, widget_id: str) -> UiPart | None:
         """The newest version of a widget the thread's agent showed, None when it has none."""

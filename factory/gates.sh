@@ -1622,13 +1622,20 @@ step_desktop() {
     run env CARGO_TARGET_DIR="$target" "${desktop_mise[@]}" cargo tauri build --bundles deb
 }
 
-# The tree the working tree holds now, untracked files included, without touching the real index.
+# The tree the working tree holds now, untracked files included, without touching the real index. Fails with git's reason
+# on stderr, e.g. for a file it cannot read or one that vanished meanwhile.
 working_tree() {
-    local index
+    local index errors status=0
     index="$(mktemp)"
     cp "$(git rev-parse --git-path index)" "$index" 2>/dev/null || true
-    GIT_INDEX_FILE="$index" git add -A >/dev/null 2>&1 && GIT_INDEX_FILE="$index" git write-tree
+    if errors="$(GIT_INDEX_FILE="$index" git add -A 2>&1 >/dev/null)"; then
+        GIT_INDEX_FILE="$index" git write-tree || status=$?
+    else
+        status=$?
+        printf 'git cannot record the files of the working tree:\n%s\n' "$errors" >&2
+    fi
     rm -f "$index"
+    return "$status"
 }
 
 # What of step $1 this run covers. A pass of a narrower run never counts for a wider one.
@@ -1697,12 +1704,12 @@ submodule_files() {
 }
 
 # Sets `step_keys`: per step the hash of the files it may read, as they are now, of the programs and Python packages it
-# runs on and of its scope.
+# runs on and of its scope. Fails when git cannot record the files.
 declare -A step_keys
 compute_step_keys() {
     local tree step python_packages machine
+    tree="$(working_tree)" && tree="$(git ls-tree -r "$tree")" || return 1
     machine="$(toolchain; submodule_files)"
-    tree="$(git ls-tree -r "$(working_tree)")"
     python_packages="$("$python" -c '
 import sys
 from importlib.metadata import distributions
@@ -1713,11 +1720,18 @@ print(sys.version, *sorted({f"{package.name}=={package.version}" for package in 
     done
 }
 
+# Without keys no pass can be reused or recorded, but the checks themselves can run.
+compute_step_keys_or_stop_reuse() {
+    compute_step_keys && return
+    printf -- '--reuse is off for this run: every step runs\n' >&2
+    reuse=0
+}
+
 passed_dir="$(git rev-parse --git-common-dir)/check-passed"
 if [[ $reuse -eq 1 ]]; then
     mkdir -p "$passed_dir"
     find "$passed_dir" -type f -mtime +7 -delete 2>/dev/null || true
-    compute_step_keys
+    compute_step_keys_or_stop_reuse
 fi
 
 # The state of every file of the worktree, a submodule's included, whose files git's tree does not hold.
@@ -2216,7 +2230,7 @@ fi
 # Before any step starts: they check, and --reuse records, the repaired files.
 if [[ $fix -eq 1 && " ${steps[*]} " == *" lint "* ]] && ! has_passed_before lint; then
     fix_changed_files >"$logs/fix" 2>&1
-    [[ $reuse -eq 0 ]] || compute_step_keys
+    [[ $reuse -eq 0 ]] || compute_step_keys_or_stop_reuse
 fi
 if must_book; then
     run_booked_steps
@@ -2248,7 +2262,7 @@ done
 if [[ ${#new_passes[@]} -gt 0 ]]; then
     declare -A keys_at_start=()
     for step in "${new_passes[@]}"; do keys_at_start[$step]="${step_keys[$step]}"; done
-    compute_step_keys
+    compute_step_keys || new_passes=()
     for step in "${new_passes[@]}"; do
         [[ ${step_keys[$step]} != "${keys_at_start[$step]}" ]] || printf '%s' "${skipped[$step]}" >"$passed_dir/${step_keys[$step]}-$step"
     done

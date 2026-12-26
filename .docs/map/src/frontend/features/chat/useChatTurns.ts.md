@@ -60,13 +60,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`chatUnsaved`](#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:63` |
-| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:76-289` |
-| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 | What the reader is told when an edit's cut could not be saved: the pair stays. | `src/frontend/features/chat/useChatTurns.ts:60` |
+| [`chatUnsaved`](#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:62` |
+| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:75-281` |
+| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 | What the reader is told when an edit's cut could not be saved: the pair stays. | `src/frontend/features/chat/useChatTurns.ts:59` |
 
 <a id="interface-chatUnsaved"></a>
 
-**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:63` · constant · ×1 files · ×1 uses
+**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:62` · constant · ×1 files · ×1 uses
 
 ```ts
 export const chatUnsaved
@@ -76,7 +76,7 @@ What the reader is told when saving the chat to its file failed.
 
 <a id="interface-useChatTurns"></a>
 
-**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:76-289` · function · ×1 files · ×1 uses
+**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:75-281` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatTurns({
@@ -99,20 +99,20 @@ export function useChatTurns({
   /** The chat's saved history has not arrived, also after a failed load. */
   historyLoading: boolean
   track: <T>(work: () => Promise<T>) => Promise<T>
-  save: (messages: Message[], usage: Usage, ready?: Promise<unknown>) => Promise<void>
+  save: (messages: Message[], usage: Usage) => Promise<void>
 })
 ```
 
-Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal.
+Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal.
 
 - `track` counts a send as busy while its attachments are read and extracted
-- `save` writes the file the chat has by then (a no-op without one), once `ready` is settled; it rejects when it fails
+- `save` writes the file the chat has by then (a no-op without one); it rejects when it fails
 - `turnError`: why the last edit left its pair in place or the last autosave failed, null once a later edit or a send
   goes through. The tab reports a failed branch or save there too (`setTurnError`)
 
 <a id="interface-EDIT_UNSAVED"></a>
 
-**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:60` · constant · ×0 files · ×0 uses
+**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:59` · constant · ×0 files · ×0 uses
 
 ```ts
 export const EDIT_UNSAVED

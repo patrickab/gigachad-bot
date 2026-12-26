@@ -16,6 +16,7 @@
 - An address of this machine the agent's browser opens: the workspace's preview starts when it is that preview's
 - The worktree a reading session's agent asks for (contract reading-session): stored here, carried out by
   `lib.threads.workspace_follow_ups` once the turn ended
+- The figure a plot script draws (`lib.assistant.plots`); a script that fails answers 422 with the text to repair it from
 - A reserved place on a machine for a job (`lib.machine_sync.machines`); a refusal says for every machine why it cannot take it
 - The login of a further Claude subscription genai-host signed in to (`lib.machine_sync.claude_accounts`, contract claude-account)
 - `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
@@ -23,6 +24,7 @@
 """
 
 import asyncio
+import base64
 from datetime import datetime
 import hmac
 from pathlib import Path
@@ -33,7 +35,11 @@ from fastapi import APIRouter, Body, Depends, Header, HTTPException
 from pydantic import ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
-from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts
+from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts, get_sandbox_runner
+from lib.assistant import plot_image, plots
+from lib.assistant.agent_sandbox_adapter import SandboxRunner
+from lib.assistant.plot_image import PlotImageFailed
+from lib.assistant.plots import PlotFailed
 from lib.content.project_store import project_states
 from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
 from lib.foundation.git import main_checkout
@@ -425,6 +431,34 @@ async def post_plugin_call(body: PluginCall) -> PluginCallResult:
         raise HTTPException(status_code=404, detail=f"This project has no plugin {body.plugin}. Plugins: {names}")
     with http_errors((PluginNotFound, 404, None), (PluginFailed, 422, None)):
         return PluginCallResult(result=await plugin_service.host().call(plugin, folder, body.action, body.input))
+
+
+class PlotScript(ContractModel):
+    script: str
+
+
+@router.post("/plots")
+async def post_plot(body: PlotScript, runner: Annotated[SandboxRunner, Depends(get_sandbox_runner)]) -> dict[str, JsonValue]:
+    """The Plotly figure the script draws."""
+    with http_errors((PlotFailed, 422, None)):
+        return await plots.draw(runner, body.script)
+
+
+class PlotImageRequest(ContractModel):
+    figure: dict[str, JsonValue]
+
+
+class PlotImage(ContractModel):
+    # Base64 PNG.
+    data: str
+
+
+@router.post("/plots/image")
+async def post_plot_image(body: PlotImageRequest) -> PlotImage:
+    """The figure as the image its agent checks it by."""
+    with http_errors((PlotImageFailed, 422, None)):
+        image = await plot_image.render(body.figure, "png")
+    return PlotImage(data=base64.b64encode(image).decode())
 
 
 @router.post("/runners")

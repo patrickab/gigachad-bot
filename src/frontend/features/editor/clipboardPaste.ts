@@ -1,5 +1,6 @@
-// Pasting into LaTeX and Markdown files: clipboard text, or a screenshot stored in `imgs/` beside the document.
-import { storeWorkbenchImage, announceFileChange } from "@/lib/client"
+// Images for LaTeX and Markdown files, stored in `imgs/` beside the document: a pasted screenshot, a saved plot or diagram. Pastes clipboard text too.
+import { drawDiagramForPrint } from "@gigachad/chat-ui"
+import { storeWorkbenchDiagram, storeWorkbenchImage, storeWorkbenchPlot, announceFileChange } from "@/lib/client"
 import type { StoredImage } from "@/lib/domain/latex"
 import { errorMessage } from "@/lib/utils"
 
@@ -12,12 +13,25 @@ function takesImages(path: string): boolean {
 export async function storeClipboardImage(path: string, image: Blob): Promise<StoredImage> {
   if (!takesImages(path)) throw new Error("Images paste only into LaTeX or Markdown files on disk")
   try {
-    const stored = await storeWorkbenchImage(path, image)
-    for (const changed of [stored.path, ...stored.changed]) announceFileChange(changed)
-    return stored
+    return announced(await storeWorkbenchImage(path, image))
   } catch (cause) {
     throw new Error(errorMessage(cause, "Could not store the image"))
   }
+}
+
+/** Store the saved plot *plot* as a still image next to the document at *path*, like `storeClipboardImage`. */
+export async function storePlotImage(path: string, plot: string): Promise<StoredImage> {
+  return announced(await storeWorkbenchPlot(path, plot))
+}
+
+/** Store the diagram *fence* as a PDF next to the LaTeX file at *path*, like `storePlotImage`, named after *name*. */
+export async function storeDiagramImage(path: string, name: string, fence: string): Promise<StoredImage> {
+  return announced(await storeWorkbenchDiagram(path, name, await drawDiagramForPrint(fence)))
+}
+
+function announced(stored: StoredImage): StoredImage {
+  for (const changed of [stored.path, ...stored.changed]) announceFileChange(changed)
+  return stored
 }
 
 /** What the browser clipboard pastes into the document at *path*: the plain text, else a PNG as its stored reference and a newline. Rejects with a readable message. */

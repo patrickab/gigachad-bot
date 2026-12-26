@@ -5,7 +5,7 @@
 // - `onContentChange` makes it editable: task checkboxes, pipe tables (TableCellEditor.tsx) and any block's source (BlockLayer.tsx)
 // - Content passes `escapeCurrencyDollars` then `normalizeMathDelimiters` (math.ts) before Streamdown parses it
 // - Formulas are drawn once and cached, however often the text around them is parsed again (formulas.tsx)
-// - Without `imageDirectory` and `fileLinks`, links and images with an unsafe address show as blocked (addresses.ts)
+// - Links and images with an unsafe address show as blocked (addresses.ts): images unless `imageDirectory` or `fileLinks` is set, links unless `fileLinks` is
 // - Raw HTML tags outside the sanitize schema, or unpaired, render as text (literalTags.ts)
 // - `[Title](#title)` jumps to that heading of the same text (anchors.ts), else the click is left to the element around it
 // - Box characters (☐ ☑) become read-only checkboxes (boxGlyphs.ts)
@@ -21,7 +21,7 @@ import { CodeBlock, MarkmapDiagram, MermaidDiagram, type CodeBlockProps } from "
 import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type ComponentProps, type CSSProperties, type MouseEvent as ReactMouseEvent, type RefObject } from "react"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useThemeName } from "@/hooks/useThemeName"
-import { rehypeSafeAddresses } from "@/components/content/markdown/addresses"
+import { rehypeSafeAddresses, rehypeSafeLinks } from "@/components/content/markdown/addresses"
 import { followAnchorLink } from "@/components/content/markdown/anchors"
 import { remarkBoxGlyphs, TASK_CHECKBOX } from "@/components/content/markdown/boxGlyphs"
 import { EDITABLE_TABLE_COMPONENTS, proseComponents } from "@/components/content/markdown/components"
@@ -33,7 +33,7 @@ import { Outline } from "@/components/content/markdown/Outline"
 import { copyAcrossTexts, selectionToMarkdown } from "@/components/content/markdown/selectionToMarkdown"
 import { withTask } from "@/components/content/markdown/sourceBlocks"
 import { useTableEditing } from "@/components/content/markdown/TableCellEditor"
-import { provideMarkdownRenderer, type MarkdownProps } from "@/components/content/markdown/loadRenderer"
+import { provideMarkdownRenderer, type FileLinks, type MarkdownProps } from "@/components/content/markdown/loadRenderer"
 import { FileImage } from "@/components/content/MissingFile"
 import { PictureFrame } from "@/components/diagram/PictureFrame"
 import { apiRoot, fileViewerRawUrl } from "@/lib/client"
@@ -102,6 +102,13 @@ const FILE_LINK_REMARK_PLUGINS: PluginList = [...DEFAULT_REMARK_PLUGINS, remarkI
 /** Streamdown's default rehype chain without its URL hardening: the host resolves relative paths and `file:` links itself. */
 const HOST_RESOLVED_ADDRESSES: PluginList = Object.entries(defaultRehypePlugins).flatMap(([name, plugin]) => name === "harden" ? [] : [plugin])
 const SAFE_ADDRESSES: PluginList = [...HOST_RESOLVED_ADDRESSES, rehypeSafeAddresses]
+const SAFE_LINKS: PluginList = [...HOST_RESOLVED_ADDRESSES, rehypeSafeLinks]
+
+/** The rehype chain whose address checks leave out what the host resolves itself. */
+function rehypePluginsFor(imageDirectory: string | undefined, fileLinks: FileLinks | undefined): PluginList {
+  if (fileLinks) return HOST_RESOLVED_ADDRESSES
+  return imageDirectory === undefined ? SAFE_ADDRESSES : SAFE_LINKS
+}
 
 const COPIED_MS = 1200
 
@@ -241,7 +248,7 @@ function MarkdownRenderer({
         controls={{ code: false, table: { copy: true, download: true }, mermaid: false }}
         plugins={PLUGINS}
         remarkPlugins={fileLinks ? FILE_LINK_REMARK_PLUGINS : DEFAULT_REMARK_PLUGINS}
-        rehypePlugins={imageDirectory === undefined && !fileLinks ? SAFE_ADDRESSES : HOST_RESOLVED_ADDRESSES}
+        rehypePlugins={rehypePluginsFor(imageDirectory, fileLinks)}
         linkSafety={LINK_SAFETY_OFF}
         components={components}
       >

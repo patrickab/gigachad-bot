@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/findings/fixMessage.ts`
 
-The message that asks the agent to fix findings of the Findings panel, as Markdown for the user to read and send.
+The message that asks the agent to fix findings of the Findings panel, for the user to add how and to send.
 
 ## Directory
 
@@ -9,7 +9,6 @@ The message that asks the agent to fix findings of the Findings panel, as Markdo
 ## Imports
 
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
-- [`src/frontend/packages/chat-ui/src/index.ts`](../../../packages/chat-ui/src/index.ts.md)
 
 ## Imported by
 
@@ -19,14 +18,14 @@ The message that asks the agent to fix findings of the Findings panel, as Markdo
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fixMessage`](#interface-fixMessage) | function | ×1 | ×1 | One message for all `findings`, in their order. | `src/frontend/features/pi/findings/fixMessage.ts:9-12` |
+| [`fixMessage`](#interface-fixMessage) | function | ×1 | ×1 | One message for all `findings`, one line per exploration, as a number is only unique within its own. | `src/frontend/features/pi/findings/fixMessage.ts:6-15` |
 
 <a id="interface-fixMessage"></a>
 
-**`fixMessage`** · `src/frontend/features/pi/findings/fixMessage.ts:9-12` · function · ×1 files · ×1 uses
+**`fixMessage`** · `src/frontend/features/pi/findings/fixMessage.ts:6-15` · function · ×1 files · ×1 uses
 
 ```ts
-export function fixMessage(findings: readonly FindingDetails[]): string
+export function fixMessage(findings: readonly FindingRef[]): string
 ```
 
-One message for all `findings`, in their order.
+One message for all `findings`, one line per exploration, as a number is only unique within its own.

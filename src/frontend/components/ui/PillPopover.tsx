@@ -94,12 +94,14 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
  *     "center" -> centred on the trigger, clamped inside the viewport; needs `portal="trigger"`.
  */
 export function PillPopover({
-  popover, triggerLabel, triggerContent, triggerClassName, label, placement = "above", align = "start", panelClassName, onKeyDown, portal, children,
+  popover, triggerLabel, triggerContent, triggerClassName, disabled, label, placement = "above", align = "start", panelClassName, onKeyDown, portal, children,
 }: {
   popover: PillPopoverState
   triggerLabel: string
   triggerContent: ReactNode
   triggerClassName?: string
+  /** The trigger opens nothing. */
+  disabled?: boolean
   label: string
   placement?: "above" | "below"
   align?: "start" | "end" | "center"
@@ -158,11 +160,12 @@ export function PillPopover({
     <button
       ref={triggerRef}
       type="button"
+      disabled={disabled}
       onClick={() => open ? close() : show()}
       aria-label={triggerLabel}
       aria-haspopup="dialog"
       aria-expanded={open}
-      className={cn("flex h-7 min-w-0 items-center gap-1.5 rounded-full px-3 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-none", open && "text-ink", triggerClassName)}
+      className={cn("flex h-7 min-w-0 items-center gap-1.5 rounded-full px-3 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50", open && "text-ink", triggerClassName)}
     >
       {triggerContent}
     </button>

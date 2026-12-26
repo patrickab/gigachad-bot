@@ -9,6 +9,8 @@
 
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react"
 import type { DiagramFrameProps } from "@gigachad/chat-ui"
+import { useIsVisualOutput, VisualActions, type Visual } from "@/components/content/VisualActions"
+import { DIAGRAM_EXTENSION } from "@/components/content/visualFiles"
 import { HostScaleContext } from "@/contexts/HostScaleContext"
 import { prefersReducedMotion, useCameraGestures } from "@/hooks/useCameraGestures"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -41,8 +43,22 @@ function centredOffset(frameLength: number, start: number, length: number, scale
   return (frameLength - length * scale) / 2 - start * scale
 }
 
+/** The visual of a Markdown fence: named by a mind map's root or a diagram's title, stored so that its editor fills the page with it. */
+function visualOf(source: string): Visual {
+  const isMindMap = /^`{3,}markmap/.test(source)
+  const title = isMindMap ? /^#{1,6}\s+(.+)$/m.exec(source) : /^\s*title:?\s+(.+)$/m.exec(source)
+  const body = source.replace(/^`{3,}\w*\n/, "").replace(/\n`{3,}\s*$/, "\n")
+  return {
+    name: title?.[1].trim() ?? (isMindMap ? "Mind map" : "Diagram"),
+    extension: DIAGRAM_EXTENSION,
+    content: () => isMindMap ? source + "\n" : `# Mermaid diagram\n\n\`\`\`mermaid\n${body.trimEnd()}\n\`\`\`\n`,
+    copy: () => navigator.clipboard.writeText(source),
+  }
+}
+
 export function PictureFrame({ source, bounds, children }: DiagramFrameProps) {
   const hostScale = useContext(HostScaleContext)
+  const isOutput = useIsVisualOutput()
   const frameRef = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
   const cameraRef = useRef({ offset: { x: 0, y: 0 }, scale: 1 })
@@ -213,7 +229,7 @@ export function PictureFrame({ source, bounds, children }: DiagramFrameProps) {
     settleTimerRef.current = window.setTimeout(settle, FIT_GLIDE_MS)
   }
 
-  return (
+  const frame = (
     <div
       ref={frameRef}
       className="gc-diagram"
@@ -228,6 +244,16 @@ export function PictureFrame({ source, bounds, children }: DiagramFrameProps) {
       onDoubleClick={handleDoubleClick}
     >
       <div ref={layerRef} className="gc-diagram-layer">{children}</div>
+    </div>
+  )
+  if (!isOutput) return frame
+  // Beside the frame, which clips: the form of a small diagram is taller than it
+  return (
+    <div className="group/visual relative">
+      {frame}
+      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/visual:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100">
+        <VisualActions visual={visualOf(source)} />
+      </div>
     </div>
   )
 }

@@ -11,6 +11,7 @@ import "@gigachad/chat-ui/turn.css"
 import { AssistantMessageContent, ChatMessage } from "@/features/chat/messages/ChatMessage"
 import { MessageAttachments } from "@/features/conversation/MessageAttachments"
 import { isImageAttachment } from "@/features/conversation/attachments"
+import { VisualOutputs } from "@/components/content/VisualActions"
 import { ChatToolCall } from "@/features/chat/toolRenderers"
 import { toolDisplay } from "./tools"
 
@@ -91,7 +92,7 @@ interface ChatPairBodyProps {
 /** An open pair's card content: the question, its tool calls and the answer. Props stay equal for a settled pair, so a streamed frame skips it. */
 export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreaming, onCollapse, onAttachmentClick, onEdit, laterTurnsOf, onBranch, reasoningRevealSeq }: ChatPairBodyProps) {
   return (
-    <>
+    <VisualOutputs>
       <ChatMessage
         role="user"
         content={user.content}
@@ -121,6 +122,6 @@ export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreamin
           reasoningRevealSeq={reasoningRevealSeq}
         />
       </TurnSurface>
-    </>
+    </VisualOutputs>
   )
 }

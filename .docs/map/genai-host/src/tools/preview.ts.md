@@ -28,17 +28,29 @@ Facts:
 ## Imported by
 
 - [`genai-host/src/tools/index.ts`](index.ts.md)
+- [`genai-host/src/tools/plot.ts`](plot.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`previewTools`](#interface-previewTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/preview.ts:20-51` |
+| [`previewTools`](#interface-previewTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/preview.ts:33-59` |
+| [`workspaceFile`](#interface-workspaceFile) | function | ×1 | ×1 | The real path of `file` in the session's working directory, else the refusal its agent gets. | `genai-host/src/tools/preview.ts:17-26` |
 
 <a id="interface-previewTools"></a>
 
-**`previewTools`** · `genai-host/src/tools/preview.ts:20-51` · constant · ×1 files · ×1 uses
+**`previewTools`** · `genai-host/src/tools/preview.ts:33-59` · constant · ×1 files · ×1 uses
 
 ```ts
 export const previewTools: ToolFactory
 ```
+
+<a id="interface-workspaceFile"></a>
+
+**`workspaceFile`** · `genai-host/src/tools/preview.ts:17-26` · function · ×1 files · ×1 uses
+
+```ts
+export async function workspaceFile(deps: ToolDeps, session: SessionId, file: string): Promise<{ path: string } | ToolResult>
+```
+
+The real path of `file` in the session's working directory, else the refusal its agent gets.

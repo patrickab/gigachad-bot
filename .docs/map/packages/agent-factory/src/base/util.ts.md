@@ -239,12 +239,12 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×115 | ×385 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×89 | ×208 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`errorText`](#interface-errorText) | function | ×89 | ×209 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×47 | ×191 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×34 | ×68 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×34 | ×43 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×21 | ×59 |  | `packages/agent-factory/src/base/util.ts:57-59` |
-| [`oneLine`](#interface-oneLine) | function | ×21 | ×40 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
+| [`oneLine`](#interface-oneLine) | function | ×21 | ×41 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
 | [`isBusy`](#interface-isBusy) | re-export | ×16 | ×18 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×27 |  | `packages/agent-factory/src/base/util.ts:179-181` |
 | [`plural`](#interface-plural) | function | ×14 | ×53 |  | `packages/agent-factory/src/base/util.ts:109-111` |
@@ -284,7 +284,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×89 files · ×208 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×89 files · ×209 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -318,7 +318,7 @@ export function isRecord(value: unknown): value is Record<string, unknown>
 
 <a id="interface-oneLine"></a>
 
-**`oneLine`** · `packages/agent-factory/src/base/util.ts:105-107` · function · ×21 files · ×40 uses
+**`oneLine`** · `packages/agent-factory/src/base/util.ts:105-107` · function · ×21 files · ×41 uses
 
 ```ts
 export function oneLine(text: string): string

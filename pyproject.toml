@@ -258,7 +258,8 @@ uses_config = true
 [tool.importlinter.contracts.packages.assistant]
 interface = [
   "lib.assistant.agent_sandbox_adapter", "lib.assistant.chat_cleanup", "lib.assistant.image_paths", "lib.assistant.non_user_prompts",
-  "lib.assistant.sandbox_service", "lib.assistant.tool_context", "lib.assistant.tools",
+  "lib.assistant.plot_image",
+  "lib.assistant.plots", "lib.assistant.sandbox_service", "lib.assistant.tool_context", "lib.assistant.tools",
 ]
 internal = ["lib.assistant.research", "lib.assistant.sandbox_plot", "lib.assistant.toolcalling", "lib.assistant.web_search"]
 may_import = ["foundation", "storage", "content", "model_access"]

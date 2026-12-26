@@ -8,12 +8,14 @@
 import dynamic from "next/dynamic"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Download, Maximize2, Minimize2 } from "lucide-react"
+import { PLOT_EXTENSION } from "@/components/content/visualFiles"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useThemeName } from "@/hooks/useThemeName"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
+import { VisualActions, VISUAL_BUTTON, type Visual } from "@/components/content/VisualActions"
 import type { PlotFigure } from "@/lib/domain/types"
 import { cn } from "@/lib/utils"
-import { chartHeightFor, readPlotTheme, subplotRowsFor, themedPlotLayout, withoutModelSizing } from "./plotTheme"
+import { chartHeightFor, readPlotTheme, subplotRowsFor, themedPlotLayout, withAppNeutrals, withoutModelSizing } from "./plotTheme"
 
 // Plotly touches `window` and is sizable (a few hundred KB minified even with the
 // "dist-min" bundle), so it must load lazily, client-only, and only for chats that
@@ -58,6 +60,15 @@ interface PlotElementProps {
   figure: PlotFigure
   /** Take the height of the parent, which must have a definite one, instead of the width-based aspect ratio. */
   fill?: boolean
+  /** The plot's name, proposed when it is saved; left out: its title. */
+  name?: string
+}
+
+/** The figure's own title as plain text, "Plot" without one. */
+function titleOf(figure: PlotFigure): string {
+  const title = figure.layout?.title
+  const text = typeof title === "object" && title !== null && "text" in title ? title.text : title
+  return typeof text === "string" && text.replace(/<[^>]*>/g, "").trim() || "Plot"
 }
 
 // react-plotly calls `Plotly.react` whenever `data`, `layout` or `config` changes identity,
@@ -80,7 +91,7 @@ const sizeUpdate = (host: HTMLElement, width: number, height: number, fill: bool
 /** Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can
  *  override; dimensions and hover behavior are controlled by the chat host. Memoized: canvas
  *  pan/zoom re-renders its host every frame while the figure stays the same object. */
-export const PlotElement = memo(function PlotElement({ figure, fill = false }: PlotElementProps) {
+export const PlotElement = memo(function PlotElement({ figure, fill = false, name }: PlotElementProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const graphRef = useRef<HTMLElement | null>(null)
   // Height only counts in fullscreen or fill mode; inline it follows the width-based aspect ratio.
@@ -112,23 +123,37 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false }: P
   })
 
   const toggleFullscreen = useCallback(() => {
-    if (document.fullscreenElement === hostRef.current) void document.exitFullscreen()
-    else void hostRef.current?.requestFullscreen()
+    // The browser may still refuse, which leaves the plot as it is
+    const change = document.fullscreenElement === hostRef.current ? document.exitFullscreen() : hostRef.current?.requestFullscreen?.()
+    change?.catch(() => {})
   }, [])
 
-  /** Export a PNG on the page background, since the live plot is transparent. */
-  const downloadPng = useCallback(async () => {
+  /** Run `run` on the drawn plot with the page's background, since the live plot is transparent. Rejects while nothing is drawn yet. */
+  const withPaper = useCallback(async (run: (plotly: typeof import("plotly.js-dist-min")["default"], graph: HTMLElement, size: { format: "png"; width: number; height: number }) => Promise<void>) => {
     const graph = graphRef.current
-    if (!graph) return
+    if (!graph) throw new Error("The plot is not drawn yet")
     const { default: Plotly } = await import("plotly.js-dist-min")
     const paper = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim()
     await Plotly.relayout(graph, { paper_bgcolor: paper })
     try {
-      await Plotly.downloadImage(graph, { format: "png", filename: "plot", width: graph.clientWidth, height: graph.clientHeight })
+      await run(Plotly, graph, { format: "png", width: graph.clientWidth, height: graph.clientHeight })
     } finally {
       await Plotly.relayout(graph, { paper_bgcolor: "transparent" })
     }
   }, [])
+  const visual = useMemo<Visual>(() => ({
+    name: name ?? titleOf(figure),
+    extension: PLOT_EXTENSION,
+    content: () => JSON.stringify(figure, null, 2),
+    copy: () => withPaper(async (Plotly, graph, size) => {
+      const png = await (await fetch(await Plotly.toImage(graph, { ...size, scale: 2 }))).blob()
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
+    }),
+  }), [figure, name, withPaper])
+  const downloadPng = () => {
+    // Nothing to download before the plot is drawn
+    withPaper(async (Plotly, graph, size) => { await Plotly.downloadImage(graph, { ...size, filename: visual.name }) }).catch(() => {})
+  }
 
   // A scroll gesture zooms the plot, inline and fullscreen alike. Trackpad pinches arrive as trusted
   // ctrl+wheel events, which Plotly zooms far too slowly and the browser would turn into page zoom,
@@ -177,42 +202,50 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false }: P
     if (typeof window === "undefined") return modelLayout
     return themedPlotLayout(modelLayout, readPlotTheme(themeName === "light"), dimensions)
   }, [dimensions, figure.layout, themeName])
+  const { data, frames } = useMemo(() => {
+    const written = { data: figure.data ?? NO_TRACES, frames: figure.frames }
+    return typeof window === "undefined" ? written : withAppNeutrals(written, readPlotTheme(themeName === "light"))
+  }, [figure.data, figure.frames, themeName])
 
   return (
     <div
       ref={hostRef}
       className={cn(
-        "group relative w-full overflow-hidden rounded-lg [&:fullscreen]:rounded-none [&:fullscreen]:bg-[var(--paper)]",
+        "group relative w-full overflow-hidden rounded-lg [&:fullscreen]:rounded-none [&:fullscreen]:bg-surface-elevated",
         fill && "h-full",
       )}
     >
       {dimensions && (
         <Plot
-          data={figure.data ?? NO_TRACES}
+          data={data}
           layout={layout}
-          frames={figure.frames}
+          frames={frames}
           config={PLOT_CONFIG}
           style={{ width: "100%", height: `${dimensions.height}px`, touchAction: "none" }}
           onInitialized={(_figure, graph) => { graphRef.current = graph }}
         />
       )}
-      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100">
+        <VisualActions visual={visual} />
         <button
           type="button"
           onClick={() => void downloadPng()}
           aria-label="Download plot"
-          className="rounded p-1.5 text-ink-subtle transition-colors hover:bg-hover hover:text-ink"
+          className={VISUAL_BUTTON}
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          aria-label={isFullscreen ? "Exit plot fullscreen" : "Enter plot fullscreen"}
-          className="rounded p-1.5 text-ink-subtle transition-colors hover:bg-hover hover:text-ink"
-        >
-          {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />}
-        </button>
+        {/* A frame without the fullscreen permission cannot enter it */}
+        {dimensions && document.fullscreenEnabled !== false && (
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? "Exit plot fullscreen" : "Enter plot fullscreen"}
+            className={VISUAL_BUTTON}
+          >
+            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />}
+          </button>
+        )}
       </div>
     </div>
   )

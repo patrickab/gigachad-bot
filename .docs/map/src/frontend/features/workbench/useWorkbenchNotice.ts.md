@@ -15,6 +15,7 @@ Provides:
 - [`src/frontend/features/latex/LatexComments.tsx`](../latex/LatexComments.tsx.md)
 - [`src/frontend/features/latex/LatexWorkbench.tsx`](../latex/LatexWorkbench.tsx.md)
 - [`src/frontend/features/latex/useSynctex.ts`](../latex/useSynctex.ts.md)
+- [`src/frontend/features/workbench/InsertIntoDocument.tsx`](InsertIntoDocument.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](Workbench.tsx.md)
 
@@ -22,13 +23,13 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ReportNotice`](#interface-ReportNotice) | type | ×3 | ×5 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:6` |
+| [`ReportNotice`](#interface-ReportNotice) | type | ×4 | ×6 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:6` |
 | [`useWorkbenchNotice`](#interface-useWorkbenchNotice) | function | ×2 | ×2 | The notice channel of one workbench, shown in its top bar's status. | `src/frontend/features/workbench/useWorkbenchNotice.ts:21-27` |
 | [`WorkbenchNoticeChannel`](#interface-WorkbenchNoticeChannel) | interface | ×1 | ×1 | A workbench's one notice: why the latest thing beside the editor did not work. | `src/frontend/features/workbench/useWorkbenchNotice.ts:9-13` |
 
 <a id="interface-ReportNotice"></a>
 
-**`ReportNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:6` · type · ×3 files · ×5 uses
+**`ReportNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:6` · type · ×4 files · ×6 uses
 
 ```ts
 export type ReportNotice

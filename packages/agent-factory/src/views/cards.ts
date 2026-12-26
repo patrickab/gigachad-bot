@@ -623,7 +623,7 @@ function planLines({ specifications = [], minors, summary = [] }: FactoryCard): 
   return [
     ...specifications.flatMap(specificationLines),
     ...(minors === undefined ? [] : [`  minors: fixed ${minors.fixed}, open ${minors.open}`]),
-    ...summary.flatMap((section) => [`  ${section.title}:`, ...section.items.map((item) => `    - ${item}`)]),
+    ...summary.flatMap((section) => [`  ${section.title}:`, ...section.items.map((item) => `    - ${item.replaceAll("\n", "\n      ")}`)]),
   ];
 }
 

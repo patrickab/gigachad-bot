@@ -55,8 +55,8 @@ These modules are how the app works with real files on the host's disk: the fold
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](host_files/file_roots.py.md#interface-FileRoots) | class | ×20 | ×80 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-325` |
-| [`DiskFiles`](host_files/disk_files.py.md#interface-DiskFiles) | class | ×6 | ×10 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
+| [`FileRoots`](host_files/file_roots.py.md#interface-FileRoots) | class | ×20 | ×85 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-325` |
+| [`DiskFiles`](host_files/disk_files.py.md#interface-DiskFiles) | class | ×6 | ×13 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
 | [`project_folder`](host_files/project_folder.py.md#interface-project_folder) | function | ×4 | ×4 | The project's linked root, else the first mount named like it, else None. | `src/lib/host_files/project_folder.py:24-28` |
 | [`FileWatcher`](host_files/file_watch.py.md#interface-FileWatcher) | class | ×2 | ×4 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/host_files/file_watch.py:131-213` |
 | [`PostgresFileRootRepository`](host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×2 | ×2 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/host_files/file_roots_repository.py:33-91` |
@@ -73,7 +73,7 @@ These modules are how the app works with real files on the host's disk: the fold
 | [`search_files`](host_files/file_search.py.md#interface-search_files) | function | ×1 | ×1 | The *limit* best matches of *query* as ``{path, name}``, best first. Within *folder* only its files, by their path in… | `src/lib/host_files/file_search.py:92-108` |
 | [`walk_files`](host_files/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/host_files/file_walk.py:168-175` |
 
-**`FileRoots`** · `src/lib/host_files/file_roots.py:85-325` · class · ×20 files · ×80 uses
+**`FileRoots`** · `src/lib/host_files/file_roots.py:85-325` · class · ×20 files · ×85 uses
 
 ```python
 class FileRoots
@@ -81,7 +81,7 @@ class FileRoots
 
 All access to the user's file-root roots goes through this class.
 
-**`DiskFiles`** · `src/lib/host_files/disk_files.py:23-68` · class · ×6 files · ×10 uses
+**`DiskFiles`** · `src/lib/host_files/disk_files.py:23-68` · class · ×6 files · ×13 uses
 
 ```python
 class DiskFiles

@@ -34,6 +34,16 @@ export function storeWorkbenchImage(path: string, image: Blob): Promise<StoredIm
   return dataOf(apiClient.POST("/api/workbench/image", { params: { query: { path } }, body: { file: "" }, bodySerializer }))
 }
 
+/** Store the saved plot *plot* as a still image next to the workbench file at *path*: a PDF for LaTeX, a PNG for Markdown. */
+export function storeWorkbenchPlot(path: string, plot: string): Promise<StoredImage> {
+  return dataOf(apiClient.POST("/api/workbench/plot", { body: { path, plot } }))
+}
+
+/** Store a diagram's drawing (`drawDiagramForPrint`) as PDF next to the LaTeX file at *path*, its file named after *name*. */
+export function storeWorkbenchDiagram(path: string, name: string, drawing: { svg: string; width: number; height: number }): Promise<StoredImage> {
+  return dataOf(apiClient.POST("/api/workbench/diagram", { body: { path, name, ...drawing } }))
+}
+
 /** What a workbench chat is about, from its path: the system prompt and folder follow it. */
 export type WorkbenchChatKind = "latex" | "markdown" | "pdf" | "canvas" | "notebook"
 

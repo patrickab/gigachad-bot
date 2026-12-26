@@ -298,3 +298,18 @@ test("the user edits a note with its header; a broken header or a note changed m
   expect((await route("/zettelkasten/edit", { name: "raft", source: "---\ntitle: [a\n---\ntext", replaced: `${edited}\n` })).status).toBe(400);
   expect((await read()).source).toBe(`${edited}\n`);
 });
+
+test("an image is stored beside the notes, shown by a reference that survives moving a note, and its folder is no folder of notes", async () => {
+  const post = (body: object) => handleZettelkasten(new Request("http://host/zettelkasten/images", { method: "POST", body: JSON.stringify(body) }), new URL("http://host/zettelkasten/images"));
+  const read = (name: string) => { const url = new URL(`http://host/zettelkasten/image?name=${encodeURIComponent(name)}`); return handleZettelkasten(new Request(url), url); };
+  const data = Buffer.from("png").toString("base64");
+
+  expect(await (await post({ name: "sine-1.png", data }))!.json()).toEqual({ reference: "![](imgs/sine-1.png)" });
+  expect(await readFile(join(folder, "imgs/sine-1.png"), "utf8")).toBe("png");
+  expect(await (await read("sine-1.png"))!.json()).toEqual({ data });
+  expect((await post({ name: "sine-1.png", data }))!.status).toBe(409);
+  expect((await read("gone.png"))!.status).toBe(404);
+  expect((await read("../secret.png"))!.status).toBe(400);
+  const folders = new URL("http://host/zettelkasten/folders");
+  expect(await (await handleZettelkasten(new Request(folders), folders))!.json()).toEqual([]);
+});

@@ -17,16 +17,18 @@ const live = vi.hoisted(() => {
   }
 })
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), selectThreadPreview: vi.fn() }))
+const fetchThreadPlot = vi.hoisted(() => vi.fn(async () => ({ data: [], layout: {} })))
 const reportWidgetError = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
-vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<object>(), liveThread: () => live, reportWidgetError }))
+vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<object>(), liveThread: () => live, reportWidgetError, fetchThreadPlot }))
+vi.mock("@/components/content/PlotElement", () => ({ PlotElement: ({ name }: { name: string }) => <p>draws {name}</p> }))
 vi.mock("@/features/editor/RootFileView", () => ({ FilePreview: ({ path }: { path: string }) => <p>shows {path}</p> }))
 // Next follows the browser's address; here every render reads it, and the wrapper below renders on its changes
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(window.location.search), useRouter: () => ({}) }))
 
 import { OpenShownContext, useShown } from "../thread/shown"
 import { ShownView } from "../thread/ShownView"
-import { TranscriptItemView } from "../thread/transcriptParts"
+import { TranscriptItemView, TranscriptThreadContext } from "../thread/transcriptParts"
 
 const addressListeners = new Set<() => void>()
 const noteAddress = () => act(() => addressListeners.forEach((listener) => listener()))
@@ -127,4 +129,12 @@ it("shows factory notices as one row that opens to each notice, without the agen
   expect(screen.getByText("wave a was merged")).toBeTruthy()
   expect(screen.getByText("gates failed")).toBeTruthy()
   expect(screen.queryByText(/waves\.remove/)).toBeNull()
+})
+
+it("draws a plot from its thread instead of showing its script", async () => {
+  const plot = part("p1", "show_plot", { title: "Sine", script: "print(fig.to_json())" })
+  render(<TranscriptThreadContext value="t1"><TranscriptItemView item={{ ...plot, kind: "uiPart", itemId: "p1" }} /></TranscriptThreadContext>)
+  await screen.findByText("draws Sine")
+  expect(fetchThreadPlot).toHaveBeenCalledWith("t1", "p1")
+  expect(screen.queryByText(/to_json/)).toBeNull()
 })

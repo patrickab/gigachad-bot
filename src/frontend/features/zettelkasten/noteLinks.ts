@@ -19,6 +19,14 @@ export function withNoteLinks(body: string, titleOf: (name: string) => string | 
   })
 }
 
+const IMAGE = /(?<=^!\[[^\]\n]*\]\()imgs\/([a-z0-9-]+\.png)(?=\)$)/
+const CODE_OR_IMAGE = /(^|\n)(`{3,}|~{3,})[\s\S]*?(?:\n\2|$(?![\s\S]))|(`+)(?!`)[\s\S]*?[^`]\3(?!`)|!\[[^\]\n]*\]\(imgs\/[a-z0-9-]+\.png\)/g
+
+/** `body` with the images of the zettelkasten's own `imgs` folder read through the backend, wherever its note lies. */
+export function withNoteImages(body: string): string {
+  return body.replace(CODE_OR_IMAGE, (match) => match.replace(IMAGE, (_path, name: string) => `/api/pi/zettelkasten/image?name=${name}`))
+}
+
 /** The note a link's `href` names, null for any other link. */
 export function linkedNote(href: string | null | undefined): string | null {
   return href?.startsWith(LINK_PREFIX) ? decodeURIComponent(href.slice(LINK_PREFIX.length)) : null

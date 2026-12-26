@@ -18,8 +18,9 @@ import { ARTIFACT_FILL, followFileLink, isToolArtifact } from "@/features/editor
 import { usePreviewEdits } from "@/features/editor/usePreviewEdits"
 import { useModeLabel } from "@/hooks/useModeLabel"
 import { writeRootFile } from "@/lib/client"
-import { baseName } from "@/lib/paths"
+import { baseName, dirName } from "@/lib/paths"
 import { cn } from "@/lib/utils"
+import { InsertIntoDocument } from "./InsertIntoDocument"
 import { FRAMED_PAGE, PREVIEW_PAGE } from "./pages"
 import { useWorkbenchNotice, type ReportNotice } from "./useWorkbenchNotice"
 import { Workbench, type WorkbenchPane, type WorkbenchProps } from "./Workbench"
@@ -85,7 +86,7 @@ function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, ref
           className={cn("mx-auto", PREVIEW_PAGE, layout.isFramed && FRAMED_PAGE, artifact && ARTIFACT_FILL)}
           style={{ width: layout.width, minHeight: layout.height, height: artifact ? layout.height : undefined }}
         >
-          {artifact ? <LaTeXMarkdown content={shownText} /> : <LaTeXMarkdown outline content={shownText} onContentChange={edit} savesWhileTyping />}
+          {artifact ? <LaTeXMarkdown content={shownText} /> : <LaTeXMarkdown outline content={shownText} imageDirectory={dirName(path)} onContentChange={edit} savesWhileTyping />}
         </div>
       </div>
     </div>
@@ -126,6 +127,7 @@ export function MarkdownWorkbench({ projectSlug, onNavigate, onModeLabel, ...pro
       renderPane={(pane) => <MarkdownPage key={props.path} path={props.path} onNavigate={onNavigate} onNotice={notices.report} {...pane} />}
       notices={notices}
       quoteLanguage="markdown"
+      center={(editor) => <InsertIntoDocument path={props.path} projectSlug={projectSlug} editor={editor} onNotice={notices.report} />}
     />
   )
 }
