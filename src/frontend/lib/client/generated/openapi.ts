@@ -5350,7 +5350,7 @@ export interface components {
          *
          *     - `attempt`: 1 or 2 for a fix
          *     - `waits_for`: the bound sessions that work now, the asking and the reading one included. Filled by
-         *       `with_working_sessions` for the UI only
+         *       `as_shown` for the UI only
          */
         FollowUp: {
             /**
@@ -7404,6 +7404,8 @@ export interface components {
         /**
          * ThreadWorkspace
          * @description A thread's factory workspace: its branch, its folder (None once released) and its state.
+         *
+         *     - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
          */
         ThreadWorkspace: {
             /** Id */
@@ -7430,6 +7432,11 @@ export interface components {
             full_run?: components["schemas"]["WorkspaceFullRun"] | null;
             conflict: components["schemas"]["WorkspaceConflict"] | null;
             follow_up: components["schemas"]["FollowUp"] | null;
+            /**
+             * Has Uncommitted Changes
+             * @default false
+             */
+            has_uncommitted_changes: boolean;
         };
         /**
          * ThreadWorkspaceState
