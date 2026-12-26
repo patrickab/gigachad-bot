@@ -66,7 +66,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×18 | ×46 |  | `src/frontend/lib/client/state/liveThread.ts:62-73` |
+| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×19 | ×50 |  | `src/frontend/lib/client/state/liveThread.ts:62-73` |
 | [`liveThread`](#interface-liveThread) | function | ×13 | ×16 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:110-117` |
 | [`LiveNotice`](#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:55-60` |
 | [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:75-85` |
@@ -76,7 +76,7 @@ Facts:
 
 <a id="interface-LiveThreadState"></a>
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:62-73` · interface · ×18 files · ×46 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:62-73` · interface · ×19 files · ×50 uses
 
 ```ts
 export interface LiveThreadState

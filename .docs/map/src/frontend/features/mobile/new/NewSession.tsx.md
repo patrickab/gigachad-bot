@@ -23,6 +23,7 @@ The phone's new-session screen (`/m/new`): begin an agent session, a chat or a f
 - [`src/frontend/features/mobile/thread/ThreadModelPicker.tsx`](../thread/ThreadModelPicker.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/features/pi/piModels.ts`](../../pi/piModels.ts.md)
+- [`src/frontend/features/sign-in/SignInControl.tsx`](../../sign-in/SignInControl.tsx.md)
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../../threads/sessionCheckouts.ts.md)
 - [`src/frontend/features/threads/threadLists.ts`](../../threads/threadLists.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
@@ -44,11 +45,11 @@ The phone's new-session screen (`/m/new`): begin an agent session, a chat or a f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewSession`](#interface-NewSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/new/NewSession.tsx:66-96` |
+| [`NewSession`](#interface-NewSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/new/NewSession.tsx:69-99` |
 
 <a id="interface-NewSession"></a>
 
-**`NewSession`** · `src/frontend/features/mobile/new/NewSession.tsx:66-96` · function · ×1 files · ×1 uses
+**`NewSession`** · `src/frontend/features/mobile/new/NewSession.tsx:69-99` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NewSession({ kind: firstKind, repo, text }: NewSessionProps)

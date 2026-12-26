@@ -2,7 +2,7 @@
 
 Defines the common in-memory shape every source of agent settings is read into before the sources are merged.
 
-A place is one source of an agent thread's settings: the user's global file, a role file, a project file or the thread's own deviations. All of them are parsed into this one shape, so the merge step treats them alike, except that it groups adjacent role layers when it orders context files.
+A place is one source of an agent thread's settings: the user's global file, a role file, a project file, the agent the thread is or the thread's own deviations. All of them are parsed into this one shape, so the merge step treats them alike, except that it groups adjacent role layers when it orders context files.
 
 Consumes:
 - The engine contract's harness, model, tool and MCP server types
@@ -18,6 +18,7 @@ Invariants:
 Facts:
 - Defaults (harness, model, thinking) lie flat on the layer, while place and role files nest them under `defaults`
 - `worktree` is a top-level setting, not one of the defaults
+- Only an agent or a thread's deviations can limit the tools of an MCP server by its name here; no place or role file sets that field
 
 ## Directory
 
@@ -39,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlaceLayer`](#interface-PlaceLayer) | type | ×4 | ×35 |  | `packages/harness-bridge/src/places/layer.ts:10-33` |
+| [`PlaceLayer`](#interface-PlaceLayer) | type | ×4 | ×39 |  | `packages/harness-bridge/src/places/layer.ts:10-35` |
 | [`ContextFileRef`](#interface-ContextFileRef) | type | ×3 | ×11 | The element type of `Role["contextFiles"]`. | `packages/harness-bridge/src/places/layer.ts:8` |
 
 <a id="interface-PlaceLayer"></a>
 
-**`PlaceLayer`** · `packages/harness-bridge/src/places/layer.ts:10-33` · type · ×4 files · ×35 uses
+**`PlaceLayer`** · `packages/harness-bridge/src/places/layer.ts:10-35` · type · ×4 files · ×39 uses
 
 ```ts
 export type PlaceLayer

@@ -50,9 +50,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BackendError`](#interface-BackendError) | class | ×7 | ×11 | A backend answer other than success; `status` tells the cases of the contract apart. | `genai-host/src/tools/backend.ts:28-35` |
+| [`BackendError`](#interface-BackendError) | class | ×8 | ×12 | A backend answer other than success; `status` tells the cases of the contract apart. | `genai-host/src/tools/backend.ts:28-35` |
 | [`threadPath`](#interface-threadPath) | function | ×5 | ×12 | The path of a thread's `route`, e.g. `workspace/review`. | `genai-host/src/tools/backend.ts:77-79` |
-| [`BackendRequest`](#interface-BackendRequest) | type | ×3 | ×5 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:48-52` |
+| [`BackendRequest`](#interface-BackendRequest) | type | ×4 | ×6 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:48-52` |
 | [`createBackendRequest`](#interface-createBackendRequest) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:54-65` |
 | [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `genai-host/src/tools/backend.ts:89-109` |
 | [`isConnectionRefused`](#interface-isConnectionRefused) | function | ×1 | ×1 | Whether a call failed because nothing listens at the backend's address, as during its restart: it got no request. | `genai-host/src/tools/backend.ts:38-40` |
@@ -61,7 +61,7 @@ Facts:
 
 <a id="interface-BackendError"></a>
 
-**`BackendError`** · `genai-host/src/tools/backend.ts:28-35` · class · ×7 files · ×11 uses
+**`BackendError`** · `genai-host/src/tools/backend.ts:28-35` · class · ×8 files · ×12 uses
 
 ```ts
 export class BackendError extends Error
@@ -81,7 +81,7 @@ The path of a thread's `route`, e.g. `workspace/review`.
 
 <a id="interface-BackendRequest"></a>
 
-**`BackendRequest`** · `genai-host/src/tools/backend.ts:48-52` · type · ×3 files · ×5 uses
+**`BackendRequest`** · `genai-host/src/tools/backend.ts:48-52` · type · ×4 files · ×6 uses
 
 ```ts
 export type BackendRequest

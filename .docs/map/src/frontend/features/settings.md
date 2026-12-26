@@ -1,20 +1,8 @@
 # `src/frontend/features/settings`
 
-The app's settings: models, reasoning, providers, system prompts, theme, server address, Pi packages and machines.
+The app's settings: models, reasoning, providers, system prompts, theme, server address and machines.
 
-Holds the controls with which the user decides which model answers, how much it reasons and how the app behaves. Two entry points lead to most of it: the settings menu in the sidebar, and the model picker that the desktop's chats and agent threads use; the phone has pickers of its own. The settings menu opens the prompt editor and, for users with host access, the gallery of Pi packages (extensions for the Pi coding agent) and the window of the machines in the gigachad network. The model picker switches in place to the "Manage models" view and holds that view's state: provider and model changes are saved at once, while edited default models are saved only when the picker closes. For an agent thread whose harness (agent program) brings only its own models, the caller puts a list of these in place of that view.
-
-## Boundaries
-
-- Start-page code reaches the prompt editor, the "Manage models" view, the package gallery and the machines window through the on-demand loader: a static import puts them into the start page's bundle
-- The desktop app's server address prompt must not call the backend: it shows before any server is known
-
-## Where to change
-
-- Add a switch or option to the settings menu: `src/frontend/features/settings/SettingsMenu.tsx`
-- Change how providers or default models are edited and when they are saved: `src/frontend/features/settings/ModelSettingsPanel.tsx`, `src/frontend/features/settings/useModelSettings.tsx`
-- Change how the picker groups and lists models, or shows the harness choice its caller hands it: `src/frontend/features/settings/ModelDropdown.tsx`
-- Change which effort is sent when a model lacks the user's chosen level: `src/frontend/features/settings/ReasoningSelector.tsx`
+Holds the controls with which the user decides which model answers, how much it reasons and how the app behaves. Two entry points lead to most of it: the settings menu in the sidebar, and the model picker that the desktop's chats and agent threads use; the phone has pickers of its own. The settings menu opens the prompt editor and, for users with host access, the store (the window of `features/store/` for browsing what can be installed) and the window of the machines in the gigachad network. The model picker switches in place to the "Manage models" view and holds that view's state: provider and model changes are saved at once, while edited default models are saved only when the picker closes. With host access that view also shows which model providers of the coding agent Pi are signed in and signs in and out of them through `features/sign-in/`, after which Pi's models are read again. For an agent thread whose harness (agent program) brings only its own models, the caller puts a list of these in place of that view.
 
 ## Parent
 
@@ -27,10 +15,9 @@ Holds the controls with which the user decides which model answers, how much it 
 | [`LazySettings.ts`](settings/LazySettings.ts.md)               | Loads the prompt editor, model settings, store and machines window on demand, outside the start page's bundle. |
 | [`MachinesWindow.tsx`](settings/MachinesWindow.tsx.md)         | The gigachad network (`/api/machines`): the map of its machines, below it the settings of the selected one. |
 | [`ModelDropdown.tsx`](settings/ModelDropdown.tsx.md)           | The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models. |
-| [`ModelSettingsPanel.tsx`](settings/ModelSettingsPanel.tsx.md) | The "Manage models" view: add and remove model providers and models, pick Pi models, set the default models. |
+| [`ModelSettingsPanel.tsx`](settings/ModelSettingsPanel.tsx.md) | The "Manage models" view: model providers and models, Pi picks with their sign-ins, and the default models. |
 | [`NetworkMap.tsx`](settings/NetworkMap.tsx.md)                 | The gigachad network as a read-only React Flow surface: this host in the middle, the workhorses left of it, the other… |
 | [`ParamSlider.tsx`](settings/ParamSlider.tsx.md)               | A labelled slider for whole-number settings, showing the current value. |
-| [`PiPackageGallery.tsx`](settings/PiPackageGallery.tsx.md)     | Window for browsing Pi extension packages on npm, seeing which are installed and copying the install command. |
 | [`PromptEditor.tsx`](settings/PromptEditor.tsx.md)             | Window for managing system prompts: edit, create, reorder and delete them, and insert reusable text blocks. |
 | [`ReasoningSelector.tsx`](settings/ReasoningSelector.tsx.md)   | The control for how much a model should reason, and the rule for which effort level a model actually gets. |
 | [`ServerAddress.tsx`](settings/ServerAddress.tsx.md)           | The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode. |
@@ -44,6 +31,8 @@ Holds the controls with which the user decides which model answers, how much it 
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/top-bar/`](../components/ui/top-bar.md)
 - [`src/frontend/contexts/`](../contexts.md)
+- [`src/frontend/features/sign-in/`](sign-in.md)
+- [`src/frontend/features/store/`](store.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)
@@ -63,9 +52,9 @@ Holds the controls with which the user decides which model answers, how much it 
 | [`HarnessChoice`](settings/ModelDropdown.tsx.md#interface-HarnessChoice) | interface | ×3 | ×10 | An agent thread's harness and the harnesses it may switch to. | `src/frontend/features/settings/ModelDropdown.tsx:18-22` |
 | [`ModelDropdown`](settings/ModelDropdown.tsx.md#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:54-101` |
 | [`ReasoningSelector`](settings/ReasoningSelector.tsx.md#interface-ReasoningSelector) | function | ×2 | ×2 |  | `src/frontend/features/settings/ReasoningSelector.tsx:49-65` |
-| [`LazyMachinesWindow`](settings/LazySettings.ts.md#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:21-24` |
-| [`LazyPiPackageGallery`](settings/LazySettings.ts.md#interface-LazyPiPackageGallery) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:16-19` |
-| [`LazyPromptEditor`](settings/LazySettings.ts.md#interface-LazyPromptEditor) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: these open on demand, a static import would put them in the start page's… | `src/frontend/features/settings/LazySettings.ts:6-9` |
+| [`LazyMachinesWindow`](settings/LazySettings.ts.md#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:27-30` |
+| [`LazyPromptEditor`](settings/LazySettings.ts.md#interface-LazyPromptEditor) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:9-12` |
+| [`LazyStoreWindow`](settings/LazySettings.ts.md#interface-LazyStoreWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:19-25` |
 | [`ServerAddressPrompt`](settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:54-67` |
 | [`SettingsMenu`](settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:76-303` |
 | [`ThemeToggle`](settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×4 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
@@ -92,25 +81,23 @@ export function ModelDropdown({ models, pickModels, loadError, selectedModel, on
 export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, placement = "above" }: ReasoningSelectorProps)
 ```
 
-**`LazyMachinesWindow`** · `src/frontend/features/settings/LazySettings.ts:21-24` · constant · ×1 files · ×1 uses
+**`LazyMachinesWindow`** · `src/frontend/features/settings/LazySettings.ts:27-30` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyMachinesWindow
 ```
 
-**`LazyPiPackageGallery`** · `src/frontend/features/settings/LazySettings.ts:16-19` · constant · ×1 files · ×1 uses
-
-```ts
-export const LazyPiPackageGallery
-```
-
-**`LazyPromptEditor`** · `src/frontend/features/settings/LazySettings.ts:6-9` · constant · ×1 files · ×1 uses
+**`LazyPromptEditor`** · `src/frontend/features/settings/LazySettings.ts:9-12` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyPromptEditor
 ```
 
-Own module, like LazyAnnotatedPdfViewer: these open on demand, a static import would put them in the start page's bundle.
+**`LazyStoreWindow`** · `src/frontend/features/settings/LazySettings.ts:19-25` · constant · ×1 files · ×1 uses
+
+```ts
+export const LazyStoreWindow
+```
 
 **`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:54-67` · function · ×1 files · ×1 uses
 
@@ -128,7 +115,7 @@ export function SettingsMenu({
   config,
   onConfigChange,
   onEditPrompts,
-  onOpenPackages,
+  onOpenStore,
   onOpenMachines,
   models,
   researchEnabled,

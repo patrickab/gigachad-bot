@@ -20,8 +20,9 @@ Invariants:
 
 - [`src/frontend/features/settings/MachinesWindow.tsx`](MachinesWindow.tsx.md)
 - [`src/frontend/features/settings/ModelSettingsPanel.tsx`](ModelSettingsPanel.tsx.md)
-- [`src/frontend/features/settings/PiPackageGallery.tsx`](PiPackageGallery.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](PromptEditor.tsx.md)
+- [`src/frontend/features/store/StoreWindow.tsx`](../store/StoreWindow.tsx.md)
+- [`src/frontend/features/store/storeTabs.ts`](../store/storeTabs.ts.md)
 
 ## Imported by
 
@@ -32,14 +33,14 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyMachinesWindow`](#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:21-24` |
-| [`LazyModelSettingsPanel`](#interface-LazyModelSettingsPanel) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:11-14` |
-| [`LazyPiPackageGallery`](#interface-LazyPiPackageGallery) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:16-19` |
-| [`LazyPromptEditor`](#interface-LazyPromptEditor) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: these open on demand, a static import would put them in the start page's… | `src/frontend/features/settings/LazySettings.ts:6-9` |
+| [`LazyMachinesWindow`](#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:27-30` |
+| [`LazyModelSettingsPanel`](#interface-LazyModelSettingsPanel) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:14-17` |
+| [`LazyPromptEditor`](#interface-LazyPromptEditor) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:9-12` |
+| [`LazyStoreWindow`](#interface-LazyStoreWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:19-25` |
 
 <a id="interface-LazyMachinesWindow"></a>
 
-**`LazyMachinesWindow`** · `src/frontend/features/settings/LazySettings.ts:21-24` · constant · ×1 files · ×1 uses
+**`LazyMachinesWindow`** · `src/frontend/features/settings/LazySettings.ts:27-30` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyMachinesWindow
@@ -47,26 +48,24 @@ export const LazyMachinesWindow
 
 <a id="interface-LazyModelSettingsPanel"></a>
 
-**`LazyModelSettingsPanel`** · `src/frontend/features/settings/LazySettings.ts:11-14` · constant · ×1 files · ×1 uses
+**`LazyModelSettingsPanel`** · `src/frontend/features/settings/LazySettings.ts:14-17` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyModelSettingsPanel
 ```
 
-<a id="interface-LazyPiPackageGallery"></a>
-
-**`LazyPiPackageGallery`** · `src/frontend/features/settings/LazySettings.ts:16-19` · constant · ×1 files · ×1 uses
-
-```ts
-export const LazyPiPackageGallery
-```
-
 <a id="interface-LazyPromptEditor"></a>
 
-**`LazyPromptEditor`** · `src/frontend/features/settings/LazySettings.ts:6-9` · constant · ×1 files · ×1 uses
+**`LazyPromptEditor`** · `src/frontend/features/settings/LazySettings.ts:9-12` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyPromptEditor
 ```
 
-Own module, like LazyAnnotatedPdfViewer: these open on demand, a static import would put them in the start page's bundle.
+<a id="interface-LazyStoreWindow"></a>
+
+**`LazyStoreWindow`** · `src/frontend/features/settings/LazySettings.ts:19-25` · constant · ×1 files · ×1 uses
+
+```ts
+export const LazyStoreWindow
+```

@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - Starting a redeploy of the app, for logins with host access
-- The ways into the prompt editor, the Pi package gallery and the gigachad network window
+- The ways into the prompt editor and, with host access, the store and the gigachad network window
 - Deep Research model selects that offer served models only
 
 Invariants:
@@ -65,7 +65,7 @@ export function SettingsMenu({
   config,
   onConfigChange,
   onEditPrompts,
-  onOpenPackages,
+  onOpenStore,
   onOpenMachines,
   models,
   researchEnabled,

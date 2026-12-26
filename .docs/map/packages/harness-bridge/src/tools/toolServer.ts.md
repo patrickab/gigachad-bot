@@ -55,11 +55,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createToolServer`](#interface-createToolServer) | function | ×0 | ×0 |  | `packages/harness-bridge/src/tools/toolServer.ts:28-161` |
+| [`createToolServer`](#interface-createToolServer) | function | ×0 | ×0 |  | `packages/harness-bridge/src/tools/toolServer.ts:28-162` |
 
 <a id="interface-createToolServer"></a>
 
-**`createToolServer`** · `packages/harness-bridge/src/tools/toolServer.ts:28-161` · function · ×0 files · ×0 uses
+**`createToolServer`** · `packages/harness-bridge/src/tools/toolServer.ts:28-162` · function · ×0 files · ×0 uses
 
 ```ts
 export async function createToolServer(options: ToolServerOptions): Promise<RunningToolServer>

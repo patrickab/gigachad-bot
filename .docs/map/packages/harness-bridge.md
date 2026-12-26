@@ -4,19 +4,19 @@ Package through which apps configure, run and follow coding agents without depen
 
 gigachad-bot runs its agent threads through it, and the agent factory runs each of its agents as such a thread. Its interface says what an operation means, and an adapter per agent program (a harness, today Pi) decides how it is done, so callers do not depend on the program behind it.
 
-For a thread, the package merges global, role, project and per-thread settings into one agent setup. The Pi adapter then runs the session in a background service that starts the installed `pi` program as a child process and outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit. During the session the agent can call the app's own tools through the package's tool server. A reusable agent description (a role) runs as such a session and hands back its result.
+For a thread, the package merges global, role, project, agent and per-thread settings into one agent setup; an agent here is who the thread is (name, prompt and optional settings), read from files or another source. The Pi adapter then runs the session in a background service that starts the installed `pi` program as a child process and outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit. During the session the agent can call the app's own tools through the package's tool server. A reusable agent description (a role) runs as such a session and hands back its result.
 
 ## Boundaries
 
-- Consumers use this package's contract and no engine types; only to connect do they import `connectPi` from the Pi entry, though agent-factory's test support also reaches the Pi client and the fake Pi by path
+- Consumers use this package's contract and no engine types; from the Pi entry they import what connects to the engine and Pi-specific values such as a turn error text, and some tests also reach the Pi client and Pi launch paths by path
 - completion-bridge and harness-bridge never import each other
-- The engine runs the installed `pi` program, not Pi's SDK; Pi's npm packages serve its Pi extension and the service's reading of partly streamed tool arguments, and their version is left open
+- The engine runs the installed `pi` program, not Pi's SDK; Pi's npm packages serve its Pi extensions, the service's reading of partly streamed tool arguments and the schema entry, and their version is left open
 
 ## Where to change
 
 - Change the interface apps call: read the adapter principle first: `packages/harness-bridge/README.md`, `packages/harness-bridge/src/conformance`, `packages/harness-bridge/src/contract.ts`
 - Move to a new Pi version, or replace part of the engine with a Pi feature: `packages/harness-bridge/docs`, `packages/harness-bridge/src/pi`
-- Change how global, role, project and thread settings combine: `packages/harness-bridge/src/places`
+- Change how global, role, project, agent and thread settings combine: `packages/harness-bridge/src/places`
 
 ## Parent
 
@@ -30,7 +30,7 @@ For a thread, the package merges global, role, project and per-thread settings i
 | [`src/`](harness-bridge/src.md)                    | Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work. |
 | [`.gitignore`](harness-bridge/.gitignore.md)       | Keeps the installed dependencies of the harness-bridge package out of git. |
 | [`AGENTS.md`](harness-bridge/AGENTS.md.md)         | Rules for coding agents that change harness-bridge, the layer between the apps and the agent engine. |
-| [`README.md`](harness-bridge/README.md.md)         | Manual of harness-bridge: how apps run agents through it, configure roles and places, and serve tools to agents. |
+| [`README.md`](harness-bridge/README.md.md)         | Manual of harness-bridge: how apps run agents through it, configure roles, places and agents, and serve tools to them. |
 | [`package.json`](harness-bridge/package.json.md)   | Package manifest of harness-bridge: its six public entries, check scripts and dependencies. |
 | [`tsconfig.json`](harness-bridge/tsconfig.json.md) | TypeScript settings for type-checking harness-bridge's source and tests. |
 

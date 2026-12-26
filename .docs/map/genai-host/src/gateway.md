@@ -42,11 +42,11 @@ A request arrives at the routes in `index.ts`, which hand its body on unchanged 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PREVIEW_MODEL`](gateway/previewModel.ts.md#interface-PREVIEW_MODEL) | constant | ×1 | ×1 | This genai-host's pinned model, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:34` |
+| [`PREVIEW_MODEL`](gateway/previewModel.ts.md#interface-PREVIEW_MODEL) | constant | ×2 | ×2 | This genai-host's pinned model, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:34` |
 | [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi. | `genai-host/src/gateway/completionBridge.ts:23-26` |
 | [`handleGateway`](gateway/index.ts.md#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:110` |
 
-**`PREVIEW_MODEL`** · `genai-host/src/gateway/previewModel.ts:34` · constant · ×1 files · ×1 uses
+**`PREVIEW_MODEL`** · `genai-host/src/gateway/previewModel.ts:34` · constant · ×2 files · ×2 uses
 
 ```ts
 export const PREVIEW_MODEL: string | undefined

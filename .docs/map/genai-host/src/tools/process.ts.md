@@ -47,6 +47,7 @@ Facts:
 
 ## Imported by
 
+- [`genai-host/src/engine/agents.ts`](../engine/agents.ts.md)
 - [`genai-host/src/server.ts`](../server.ts.md)
 - [`genai-host/src/tools/browserSessions.ts`](browserSessions.ts.md)
 - [`genai-host/src/tools/findings.ts`](findings.ts.md)
@@ -57,7 +58,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toolsStateDir`](#interface-toolsStateDir) | constant | ×3 | ×3 | The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own. | `genai-host/src/tools/process.ts:79` |
+| [`toolsStateDir`](#interface-toolsStateDir) | constant | ×4 | ×4 | The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own. | `genai-host/src/tools/process.ts:79` |
 | [`endSessionTerminals`](#interface-endSessionTerminals) | function | ×1 | ×1 | `ProcessTools.endSession` of the production `terminal` tool. | `genai-host/src/tools/process.ts:125-127` |
 | [`endTerminals`](#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:130-132` |
 | [`processTools`](#interface-processTools) | constant | ×1 | ×1 | The `terminal` tool with the production state directory and tmux socket; its watcher runs for genai-host's lifetime. | `genai-host/src/tools/process.ts:119-122` |
@@ -69,7 +70,7 @@ Facts:
 
 <a id="interface-toolsStateDir"></a>
 
-**`toolsStateDir`** · `genai-host/src/tools/process.ts:79` · constant · ×3 files · ×3 uses
+**`toolsStateDir`** · `genai-host/src/tools/process.ts:79` · constant · ×4 files · ×4 uses
 
 ```ts
 export const toolsStateDir

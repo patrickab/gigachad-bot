@@ -102,7 +102,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0042_usage_hosts.sql                  Usage of every host of the network: each host keeps a copy of the others' records (`lib/usage_sync.py`), so a request…
 │       ├── 0043_login_changes.sql                When each synced Pi login of this machine last changed (`lib/login_sync.py`): the newest wins on every host. digest: of…
 │       ├── 0044_usage_daily_host.sql             Schema step that records on which host each daily usage sum was used.
-│       └── 0045_login_choices.sql                When the owner last switched the Claude account Pi uses (`lib/login_sync.py`), NULL when never: the latest switch…
+│       ├── 0045_login_choices.sql                When the owner last switched the Claude account Pi uses (`lib/login_sync.py`), NULL when never: the latest switch…
+│       └── 0046_thread_agents.sql                The agent a thread runs as on top of its role (contract thread-agents), fixed when the thread starts: `{"id",…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-catch-up.service             One-shot systemd service that deploys on this host what other hosts landed.
@@ -136,13 +137,15 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── src/                                      Source of genai-host, the local service that gives the Python backend models, agent threads, agent tools and memory.
 │   │   ├── auth.ts                               Access control of genai-host: creates its two bearer tokens and checks every request to its main port against them.
 │   │   ├── engine/                               Connects the backend to the agent engine: starts agent threads by role, keeps their setup current and streams events.
+│   │   │   ├── agents.ts                         The agents a thread can be (contract agent-definition): genai-host's one agent registry, the machine's one library of…
 │   │   │   ├── factoryGrants.ts                  Gives agent threads access to the agent factory's tools and takes it back when the thread is deleted.
 │   │   │   ├── index.ts                          Serves the agent engine to the backend over HTTP and websocket: threads, turns, live events, agents, images and skills.
+│   │   │   ├── modelAliases.ts                   The model an agent written elsewhere names: a family (`sonnet`) or a full name (`claude-sonnet-4-5`), looked up in the…
 │   │   │   ├── ownThreads.ts                     Keeps a workspace's live preview from changing the user's real threads: it may change only threads it created.
 │   │   │   ├── piService.ts                      Small keeper process that starts the shared agent engine and brings it back when it crashed or is outdated.
 │   │   │   ├── piThreads.ts                      Shows threads of a retired agent engine next to the current ones, so every old thread keeps its id.
-│   │   │   ├── roleDefinition.ts                 Works out the full setup of an agent thread from its role, the user's and project's settings and its own changes.
-│   │   │   ├── threadSetup.ts                    Updates an existing agent thread to its role's current settings just before its next turn starts.
+│   │   │   ├── roleDefinition.ts                 Works out the full setup of an agent thread from its role, its agent, user and project settings and its own changes.
+│   │   │   ├── threadSetup.ts                    Updates an existing agent thread to the current settings of its role and agent just before its next turn starts.
 │   │   │   └── threadsStore.ts                   Disk store for threads of the retired agent engine: which were moved to Pi, and read-only copies of the rest.
 │   │   ├── explainers.ts                         The finding explainer as genai-host reaches it (contracts finding-explainer, findings-explainer): agent-factory runs…
 │   │   ├── explorations.ts                       The app's Findings panel over HTTP, from memory-store's `exploration` plugin, which owns the store and the order of the…
@@ -153,6 +156,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── index.ts                          Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota.
 │   │   │   └── previewModel.ts                   Pins a genai-host's chat completions and agent threads to one model from the environment, so review previews stay cheap.
 │   │   ├── json.ts                               Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk.
+│   │   ├── library.ts                            The store over HTTP (contract library-http): one list of what can be installed and what is, joined from the catalogues,…
+│   │   ├── logins.ts                             The one sign-in flow for everything that needs a login (contracts sign-in, genai-host-routes). It knows no service:…
 │   │   ├── machineScarcity.ts                    Whether this machine is scarce of CPU or memory, which ends what nobody uses early (thread browsers). The rule is the…
 │   │   ├── memory/                               HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them.
 │   │   │   └── routes.ts                         HTTP routes of the app's Memory window: browse, read and edit the user's long-term memory topics.
@@ -180,6 +185,21 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   └── tsconfig.json                             TypeScript settings for type-checking genai-host's source, tests and Pi extensions; nothing is compiled.
 ├── package.json                                  Joins genai-host, everything under packages/ and the diagram service src/c4 into one bun workspace with one lockfile.
 ├── packages/                                     Self-contained packages the app builds on: agent factory and control, model calls, merging, stored knowledge and more.
+│   ├── agent-catalogues/                         ?
+│   │   ├── README.md                             ?
+│   │   ├── package.json                          ?
+│   │   ├── src/                                  ?
+│   │   │   ├── index.ts                          The entry of agent-catalogues: finds and downloads what the store offers, for genai-host to install into…
+│   │   │   ├── marketplaces.ts                   The agent and skill catalogues read from marketplace repositories on GitHub, cached below `cacheDirectory`.
+│   │   │   ├── marketplaces/                     ?
+│   │   │   │   ├── download.ts                   Puts what a marketplace offers into a folder of its own below the system's temp folder, ready for the library.
+│   │   │   │   ├── git.ts                        Runs git for the marketplace catalogues and reads what it answers.
+│   │   │   │   ├── marketplace.ts                Reads `.claude-plugin/marketplace.json` of one repository copy: which plugins and skills it offers, and where each lies.
+│   │   │   │   └── repositoryCache.ts            Keeps a local copy of a GitHub repository's present state, shared by all processes that use one cache directory.
+│   │   │   ├── mcpRegistry.ts                    The searched catalogue of the connectors in the MCP registry (registry.modelcontextprotocol.io, API v0.1).
+│   │   │   ├── types.ts                          Public types of agent-catalogues: what a source of the store offers (`CatalogueEntry`), the content it delivers for…
+│   │   │   └── vendorConnectors.ts               The hand-picked catalogue of connectors: remote MCP servers that the vendor of a service runs itself and that programs…
+│   │   └── tsconfig.json                         ?
 │   ├── agent-factory/                            The agent factory: runs coding agents in the background, checks their work and merges it into a repository.
 │   │   ├── .gitignore                            Keeps installed packages and local run output of the agent factory package out of git.
 │   │   ├── AGENTS.md                             The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats.
@@ -486,7 +506,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── pi/                               Adapter that serves chat completions, the model list and subscription quotas through Pi's model library and logins.
 │   │   │   │   ├── completions.ts                Runs one chat completion, streamed or whole, through Pi's model library.
 │   │   │   │   ├── index.ts                      Adapter that serves completions, the model list and provider quotas through Pi's own runtime and logins.
-│   │   │   │   ├── login.ts                      Signing in to a further Claude subscription without touching the login Pi uses.
 │   │   │   │   ├── models.ts                     Lists and looks up the models the app may use through Pi, limited to the allowed providers.
 │   │   │   │   ├── pi-usage-meters.d.ts          Hand-written types for the two quota helpers taken from the plain-JavaScript package pi-usage-meters.
 │   │   │   │   ├── request.ts                    Translates an OpenAI-style chat request into the messages, tools and options Pi's model library expects.
@@ -498,11 +517,16 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── harness-bridge/                           Package through which apps configure, run and follow coding agents without depending on one agent program.
 │   │   ├── .gitignore                            Keeps the installed dependencies of the harness-bridge package out of git.
 │   │   ├── AGENTS.md                             Rules for coding agents that change harness-bridge, the layer between the apps and the agent engine.
-│   │   ├── README.md                             Manual of harness-bridge: how apps run agents through it, configure roles and places, and serve tools to agents.
+│   │   ├── README.md                             Manual of harness-bridge: how apps run agents through it, configure roles, places and agents, and serve tools to them.
 │   │   ├── docs/                                 Background reading on harness-bridge's Pi engine: why it is built as it is and which Pi behaviour it depends on.
 │   │   │   └── pi-engine-audit.md                Audit of the Pi engine against Pi 1.11.0: why it runs Pi as child processes and which Pi behaviour it relies on.
 │   │   ├── package.json                          Package manifest of harness-bridge: its six public entries, check scripts and dependencies.
 │   │   ├── src/                                  Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work.
+│   │   │   ├── agents/                           Defines who an agent thread is: reads agents and their optional settings and turns them into settings for a thread.
+│   │   │   │   ├── layerKinds.ts                 The built-in kinds of agent layer (contract `agent-definition`): model, thinking, prompts, tools and skills, and…
+│   │   │   │   ├── ownAgentSource.ts             `ownAgentSource`: the owner's agents, one `<name>.md` per agent (contract `agent-definition`, "The owner's file…
+│   │   │   │   ├── registry.ts                   `createAgentRegistry` (contract `agent-definition`): the one part that knows several agent sources, layer kinds and…
+│   │   │   │   └── types.ts                      Public types of contract `agent-definition`: an agent's data, where agents come from, the kinds of layer an agent may…
 │   │   │   ├── conformance/                      Shared test kit that every engine adapter must pass to prove it runs coding agents as harness-bridge promises.
 │   │   │   │   ├── btw.ts                        Conformance tests that asking an agent a side question or for a handoff leaves its conversation unchanged.
 │   │   │   │   ├── capabilities.ts               Conformance tests that operations a harness does not support are refused as unsupported, naming the capability.
@@ -535,29 +559,51 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── transcript.ts                 Conformance tests for reading a session's stored conversation: order, tool results, ids and paging.
 │   │   │   │   ├── turnControl.ts                Conformance tests for controlling a running turn: interrupting, steering into it and queueing behind it.
 │   │   │   │   └── turns.ts                      Conformance tests for turns run to their end: their result, their token usage and the session's state afterwards.
+│   │   │   ├── connectors/                       Defines connectors, the MCP servers agents name, and gives them to agent threads and to the sign-in flow.
+│   │   │   │   ├── connector.ts                  The definition of a connector (contract `connectors`): an MCP server defined once and named by agents, the check of…
+│   │   │   │   ├── connectorAt.ts                Makes a connector from an address alone (contract `connectors`): asks the server there who it is and how it signs in.
+│   │   │   │   ├── connectorKinds.ts             What connectors add to agents and to the sign-in flow (contracts `connectors`, `wave-agent-library-specification-237`):…
+│   │   │   │   ├── connectorLogins.ts            What a harness offers for the logins of connectors (contract `wave-agent-library-specification-237`): one login per…
+│   │   │   │   └── serverSignIn.ts               Asks an MCP server who it is and whether it needs a login. Internal.
 │   │   │   ├── contextBreakdown.ts               Works out what fills an agent's context window: prompt, context files, tools, skills and conversation, in tokens.
 │   │   │   ├── contract.ts                       Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions.
 │   │   │   ├── index.ts                          Main entry of harness-bridge: what apps import to describe, configure and run agents, without any engine.
+│   │   │   ├── library/                          Keeps the agents, skills and connectors the owner installed, in every version, and offers them to agent threads.
+│   │   │   │   ├── claudeAgentFile.ts            Claude's agent file (`*.md` with frontmatter) as a general agent (contract `agent-library`), and the reading of…
+│   │   │   │   ├── claudeBundle.ts               Claude's plugin bundle (a folder with `.claude-plugin/plugin.json`) as one general agent with the skills and connectors…
+│   │   │   │   ├── claudeFormats.ts              The outside agent formats the library reads by itself (contract `agent-library`): Claude's plugin bundle and Claude's…
+│   │   │   │   ├── claudeMcpServers.ts           The MCP servers of a Claude bundle (`.mcp.json`, `mcpServers` of plugin.json) as connectors (contract `connectors`).
+│   │   │   │   ├── library.ts                    `openLibrary` (contract `agent-library`): installs, previews, updates, lists and removes agents, skills and connectors,…
+│   │   │   │   ├── storage.ts                    The library's files on disk: the index of everything ever installed and the copied content. Internal to `library.ts`.
+│   │   │   │   └── types.ts                      Public types of contract `agent-library`: what the owner installed (agents, skills, connectors), the operations on it…
+│   │   │   ├── logins/                           Defines what anything needing a login must offer, so that one sign-in flow serves model providers, connectors and more.
+│   │   │   │   └── logins.ts                     Login kinds (contract `sign-in`): how one sign-in flow reaches everything that needs a login, whichever service it is…
 │   │   │   ├── pi/                               The Pi adapter of harness-bridge: lets a program run, follow and read sessions of the Pi coding agent.
 │   │   │   │   ├── agentDir.ts                   Builds a private Pi config directory per session, so Pi loads only what the session's agent definition allows.
 │   │   │   │   ├── catalogue.ts                  Index of all Pi sessions on disk: finds each session's file and reads its title, model, times and last turn state.
 │   │   │   │   ├── client.ts                     Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events.
+│   │   │   │   ├── connectorLogins.ts            The connector logins of Pi (contract `wave-agent-library-specification-237`): `ConnectorLogins` for the program that…
+│   │   │   │   ├── connectorSignIn.ts            Signs the owner in to a connector and answers the login, which `connectorLogins.ts` stores: with a key, or in the…
 │   │   │   │   ├── contextEdits.ts               Turns Pi's records of folded or pruned context into transcript items that show what was summarized away.
 │   │   │   │   ├── definition.ts                 Checks whether Pi can run an agent definition exactly as written and resolves it into the parts a launch needs.
 │   │   │   │   ├── engine.ts                     The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service.
 │   │   │   │   ├── extraModules.ts               Loads the extra modules a launch names (`ServiceLaunch.extraModules`; only tests name any): the service registers what…
 │   │   │   │   ├── files.ts                      File helpers of the Pi engine: atomic writes, reads that tolerate missing files, and detecting changed or grown files.
 │   │   │   │   ├── ids.ts                        Encodes and decodes the Pi engine's ids for turns, checkpoints and images, and makes the ids of message items.
-│   │   │   │   ├── index.ts                      Public entry of the Pi engine: checks the given directories and connects a program to the Pi service.
+│   │   │   │   ├── index.ts                      Public entry of the Pi adapter: connects a program to the Pi service and offers Pi's logins.
 │   │   │   │   ├── launch.ts                     Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources.
 │   │   │   │   ├── marks.ts                      Stores which Pi sessions are archived or pinned, in one file of the service's state dir.
+│   │   │   │   ├── mcpAuthFile.ts                Pi's store of MCP logins, `mcp-auth.json` in the user's agent dir, shared with every Pi of that dir.
 │   │   │   │   ├── piExtension.ts                Pi extension the service loads into its Pi processes to mark turns, inject context, rewind and ask side questions.
 │   │   │   │   ├── piProcess.ts                  Runs one Pi process: sends it JSON commands, passes on its events, measures its resource use and shuts it down.
+│   │   │   │   ├── properLockfile.d.ts           The part of `proper-lockfile` that `mcpAuthFile.ts` uses: the package ships no types.
+│   │   │   │   ├── providerLogins.ts             The login kinds over Pi's model providers (contracts `sign-in`, `pi-provider-logins`, `claude-account`): `provider`,…
 │   │   │   │   ├── runHooks.ts                   Runs a program's callbacks on a Pi session: at a run's end, as usage grows, before tool calls and between steps.
 │   │   │   │   ├── service/                      The background service that runs Pi agent sessions and serves them to applications over a local socket.
 │   │   │   │   │   ├── btw.ts                    Asks a Pi session's model a side question with the session's whole context, without adding to its conversation.
 │   │   │   │   │   ├── checkpoints.ts            Lists a session's checkpoints and cuts its conversation back to one, or to before a chosen turn.
 │   │   │   │   │   ├── commands.ts               Lists the slash commands, prompt templates and skills a Pi session offers, and runs one by name.
+│   │   │   │   │   ├── connectorRelay.ts         The connector relay of the Pi service: one loopback HTTP server through which sessions reach every MCP server with a…
 │   │   │   │   │   ├── contextEdits.ts           Declares that Pi sessions report folded and pruned context as transcript items.
 │   │   │   │   │   ├── contextUsage.ts           Answers how full a session's context window is and what fills it, and announces changes.
 │   │   │   │   │   ├── dialogs.ts                Carries the questions, status lines and notices of Pi's extensions to clients and takes back the answers.
@@ -590,7 +636,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── stepHooks.ts              Holds an agent's run after each tool step until a connected client decides whether it continues or stops.
 │   │   │   │   │   ├── structuredOutput.ts       Declares that Pi sessions can answer a message in a requested output schema.
 │   │   │   │   │   ├── toolHooks.ts              Holds an agent's tool calls until a client allows or denies them.
-│   │   │   │   │   ├── toolLimit.ts              Operation group of `AgentDefinition.toolLimit` (capability `toolLimit`): the limit is part of the stored setup, which…
+│   │   │   │   │   ├── toolLimit.ts              Operation group of a definition's tool limits, `AgentDefinition.toolLimit` (capability `toolLimit`) and…
 │   │   │   │   │   ├── turnControl.ts            Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt.
 │   │   │   │   │   └── writerLock.ts             Makes those who write a session file under its lock take turns and refuses sessions open in another Pi.
 │   │   │   │   ├── sessionFile.ts                Parses a Pi session file into its header and entries and picks out the conversation branch that is active.
@@ -604,7 +650,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │       ├── protocol.ts               The wire between a Pi service and its clients: one JSON frame per line over the service's unix socket.
 │   │   │   │       ├── serviceLaunch.ts          How a client starts a Pi service: the JSON argument `client.ts` passes to `service/main.ts`. Types only. Resolved paths…
 │   │   │   │       └── sourceFingerprint.ts      The fingerprint of the sources a Pi service runs: `service/main.ts` takes it at the service's start, `client.ts`…
-│   │   │   ├── places/                           Works out an agent thread's full setup by merging global, role, project and per-thread settings.
+│   │   │   ├── places/                           Works out an agent thread's full setup by merging global, role, project, agent and per-thread settings.
 │   │   │   │   ├── expandHome.ts                 The package's one expansion of a leading `~`, used for place and role files, extras identities, the Pi agent dir and…
 │   │   │   │   ├── layer.ts                      Defines the common in-memory shape every source of agent settings is read into before the sources are merged.
 │   │   │   │   ├── layerFile.ts                  Reads and validates place files and role files, including the base roles a role file includes.
@@ -612,7 +658,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── piAgentDir.ts                 Finds the user's Pi agent folder, where Pi keeps its settings, extensions and prompts.
 │   │   │   │   ├── piExtras.ts                   Completes a place's Pi extras: turns what place and role files write into what the Pi engine takes. The one home of…
 │   │   │   │   ├── projectFile.ts                Finds the project's agent settings file for a folder and reads it as committed on the default branch.
-│   │   │   │   ├── resolvePlace.ts               Works out the full agent setup for a folder from the global, role, project and per-thread settings.
+│   │   │   │   ├── resolvePlace.ts               Works out the full agent setup for a folder from the global, role, project, agent and per-thread settings.
 │   │   │   │   └── types.ts                      Public types of layered agent settings: a thread's deviations, the resolved result, its origins and errors.
 │   │   │   ├── roles/                            Loads reusable agent descriptions (roles) from files and runs them as agent sessions that return a result.
 │   │   │   │   ├── loadRole.ts                   Loads an agent role file, with the base roles it includes, into one ready-to-run role.
@@ -631,7 +677,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── tokenStore.ts                 Keeps the access tokens of the tool server and says which session, role and tools each one stands for.
 │   │   │   │   ├── toolServer.ts                 Runs the local HTTP server through which every agent thread reaches the consumer's own tools.
 │   │   │   │   └── types.ts                      Types of the tool server kit: how a consumer defines tools, starts the server and grants threads access.
-│   │   │   └── values.ts                         Small shared helpers of harness-bridge: checking plain objects, lenient JSON parsing and paging through lists.
+│   │   │   └── values.ts                         Small shared helpers of harness-bridge: checking values, lenient JSON parsing and paging through lists.
 │   │   └── tsconfig.json                         TypeScript settings for type-checking harness-bridge's source and tests.
 │   ├── machine-settings/                         Package that answers what differs per machine, such as its name and core limits, from one optional settings file.
 │   │   ├── README.md                             ?
@@ -904,6 +950,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── histories.py                      HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete.
 │   │   │   ├── jupyter.py                        Lets the browser run notebooks: starts and stops a notebook's kernel and relays traffic to the Jupyter server.
 │   │   │   ├── latex.py                          HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates.
+│   │   │   ├── library.py                        `/api/library`: the store of agents, skills and connectors (contract library-http). Host access only.
+│   │   │   ├── logins.py                         `/api/logins`: signing in to everything that needs a login (contract sign-in). Host access only.
 │   │   │   ├── machines.py                       HTTP API to list, replace and probe the machines whose compute agents may use, and to list switchable hosts.
 │   │   │   ├── models.py                         HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts.
 │   │   │   ├── neovim.py                         WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection.
@@ -919,7 +967,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── theme.py                          Serves the host's desktop color scheme as a stylesheet, so the web app matches the user's system theme.
 │   │   │   ├── thread_workspace.py               HTTP routes for an agent thread's own git worktree: its state, live preview, diff, rename, review and merge.
 │   │   │   ├── threads.py                        The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket.
-│   │   │   ├── tool_server.py                    Internal API that gives agents' tools what only the backend has: secrets, widgets, plugins, thread settings and merging.
+│   │   │   ├── tool_server.py                    Internal API giving genai-host what only the backend has: secrets, widgets, plugins, thread settings, merging, logins.
 │   │   │   ├── upstream.py                       Turns failures of previews and of services the backend uses into HTTP errors, for routes that let them escape.
 │   │   │   └── workbench.py                      HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats.
 │   │   ├── server.py                             The backend application: puts together all routes, browser access rules, background services and the built web app.
@@ -969,7 +1017,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── app/                                  The web frontend's pages by address: the main app, the phone UI, the presentation window and share links.
 │   │   │   ├── _components/                      The desktop app's shell: starts the app and joins sidebar, tabs, chats and editors into one window.
 │   │   │   │   ├── App.tsx                       The root of the desktop app: wraps the shell in the data every tab shares, such as settings and projects.
-│   │   │   │   ├── AppChrome.tsx                 The frame shown once around all tabs: the sidebar, the pickers, the prompt editor, package gallery and machines window.
+│   │   │   │   ├── AppChrome.tsx                 The frame shown once around all tabs: the sidebar, the pickers, the prompt editor, the store and the machines window.
 │   │   │   │   ├── AppEntry.dev.tsx              Development stand-in for the app entry that renders the app in the browser only.
 │   │   │   │   ├── AppEntry.tsx                  Decides at startup whether to show the app or, in a desktop app without a server, the server-address prompt.
 │   │   │   │   ├── AppShell.tsx                  The app's shell: holds the tabs, routes requests to open something to the right one, and runs the app-wide watchers.
@@ -1562,6 +1610,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useNotebookKernel.ts          Has the backend start or reuse the kernel of an open notebook and lets the user switch to another environment.
 │   │   │   │   └── webpackGlobals.ts             Declares a webpack global that the notebook library assigns, so it also loads under Turbopack.
 │   │   │   ├── pi/                               The coding-agent tab: shows and steers an agent's conversation, with panels such as browser, preview and diff.
+│   │   │   │   ├── AgentPicker.tsx               The agent in a composer's row (contract thread-agents): picked before a thread starts (`AgentPicker`), named once it…
 │   │   │   │   ├── BrainstormDiffNotice.tsx      Shows in the transcript which brainstorm changes the supervisor agent received at a turn, as a collapsed card.
 │   │   │   │   ├── BrowserPanel.tsx              File panel tab showing the agent's live browser, where the user can take control and send mouse and keyboard input.
 │   │   │   │   ├── BtwPanel.tsx                  File panel tab for `/btw` side questions: the current question with its answer and follow-ups, earlier ones collapsed.
@@ -1633,14 +1682,13 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── projects/                         A project's kanban board in a floating window, with cards in Backlog, Doing and Done.
 │   │   │   │   ├── LazyProjectDashboard.ts       Loads the project board only when it is first opened, to keep it out of the start page's bundle.
 │   │   │   │   └── ProjectDashboard.tsx          A project's kanban board in a floating window: add, move and delete cards in Backlog, Doing and Done.
-│   │   │   ├── settings/                         The app's settings: models, reasoning, providers, system prompts, theme, server address, Pi packages and machines.
+│   │   │   ├── settings/                         The app's settings: models, reasoning, providers, system prompts, theme, server address and machines.
 │   │   │   │   ├── LazySettings.ts               Loads the prompt editor, model settings, store and machines window on demand, outside the start page's bundle.
 │   │   │   │   ├── MachinesWindow.tsx            The gigachad network (`/api/machines`): the map of its machines, below it the settings of the selected one.
 │   │   │   │   ├── ModelDropdown.tsx             The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models.
-│   │   │   │   ├── ModelSettingsPanel.tsx        The "Manage models" view: add and remove model providers and models, pick Pi models, set the default models.
+│   │   │   │   ├── ModelSettingsPanel.tsx        The "Manage models" view: model providers and models, Pi picks with their sign-ins, and the default models.
 │   │   │   │   ├── NetworkMap.tsx                The gigachad network as a read-only React Flow surface: this host in the middle, the workhorses left of it, the other…
 │   │   │   │   ├── ParamSlider.tsx               A labelled slider for whole-number settings, showing the current value.
-│   │   │   │   ├── PiPackageGallery.tsx          Window for browsing Pi extension packages on npm, seeing which are installed and copying the install command.
 │   │   │   │   ├── PromptEditor.tsx              Window for managing system prompts: edit, create, reorder and delete them, and insert reusable text blocks.
 │   │   │   │   ├── ReasoningSelector.tsx         The control for how much a model should reason, and the rule for which effort level a model actually gets.
 │   │   │   │   ├── ServerAddress.tsx             The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode.
@@ -1650,6 +1698,23 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── sharing/                          Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens.
 │   │   │   │   ├── ShareButton.tsx               The share button and panel for one resource: create, copy, replace or revoke its public link.
 │   │   │   │   └── useSharedResource.ts          Loads what a share link points to, telling a dead link apart from a failed load.
+│   │   │   ├── sign-in/                          The shared sign-in: shows whether something is signed in, and the dialog that signs in to any service.
+│   │   │   │   ├── SignInControl.tsx             Whether something is signed in, with signing in, again and out (contract sign-in). It holds nothing but the login's id.…
+│   │   │   │   ├── SignInDialog.tsx              The shared sign-in dialog: shows what a running sign-in asks or reports, for any service.
+│   │   │   │   ├── loginsResource.ts             The logins as every view shares them, one resource per kind. No event announces a change: views read again as they…
+│   │   │   │   └── useSignInFlow.ts              Runs one sign-in from start to end by asking the backend about once a second.
+│   │   │   ├── store/                            The store: one window for browsing and installing agents, skills, connectors and Pi packages, each kind in its own tab.
+│   │   │   │   ├── AddConnector.tsx              The Connectors tab's control beside the search field: installs an MCP server by its address.
+│   │   │   │   ├── LibraryDetail.tsx             The right side of the store for an agent, a skill or a connector: what it is and brings, and installing, updating and…
+│   │   │   │   ├── StoreDetail.tsx               Shared parts of a store tab's `Detail`, so all tabs look alike: the entry's header, the titled parts below it, and what…
+│   │   │   │   ├── StoreTabView.tsx              One tab of the store window: search row, list of entries and the selected entry's `Detail`.
+│   │   │   │   ├── StoreWindow.tsx               The store: one window for everything that can be browsed and installed, each kind in a tab (contract store-window).
+│   │   │   │   ├── defineStoreTab.ts             What a tab of the store window has to provide (contract store-window): a catalogue to search and a view of one entry.
+│   │   │   │   ├── libraryItems.ts               The items of the tabs Agents, Skills and Connectors beyond one view: their details, and the installs, updates and…
+│   │   │   │   ├── libraryTabs.tsx               The store's tabs Agents, Skills and Connectors, all made from one part over `/api/library` and told apart by data.
+│   │   │   │   ├── piPackages.tsx                The store's tab of Pi packages: npm packages with the `pi-package` keyword (what pi.dev/packages lists), with the…
+│   │   │   │   ├── storeTabs.ts                  The tabs of the store window, in the order shown: a new kind of thing to install is one entry here. Loads with the…
+│   │   │   │   └── useCatalogue.ts               The loaded pages of one store tab's search: first page, loading more, and repeating the search after something changed.
 │   │   │   ├── threads/                          Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
 │   │   │   │   ├── PendingMessages.tsx           The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now.
 │   │   │   │   ├── SecretRequestCard.tsx         The card in which a user answers or declines an agent's request for a secret such as a password or token.
@@ -1738,9 +1803,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── index.ts                  Collects the backend call modules, one per route family, into one import.
 │   │   │   │   │   ├── jupyter.ts                Backend calls that list, start and shut down the Jupyter kernel of a notebook.
 │   │   │   │   │   ├── latex.ts                  Backend calls that build LaTeX documents, jump between source and PDF, and offer slide templates.
+│   │   │   │   │   ├── library.ts                What the store offers and the owner installed: agents, skills and connectors (contract library-http). Host access only.
+│   │   │   │   │   ├── logins.ts                 The sign-in flow for everything that needs a login (contract sign-in). Host-access logins only.
 │   │   │   │   │   ├── memory.ts                 Backend calls that read and edit the memory agents keep about the user.
 │   │   │   │   │   ├── models.ts                 Backend calls for the model catalogue, model settings and the system prompts.
-│   │   │   │   │   ├── pi.ts                     Backend calls that support the agent composer: repositories, file completion, pasted videos and Pi packages.
+│   │   │   │   │   ├── pi.ts                     Backend calls that support the agent composer: repositories, agents, file completion, pasted videos and Pi packages.
 │   │   │   │   │   ├── plugins.ts                Backend calls that list a project's plugins, load a plugin's page and run its actions.
 │   │   │   │   │   ├── projects.ts               Backend calls for projects, their kanban cards and the chats saved inside them.
 │   │   │   │   │   ├── references.ts             Attaches any app or disk file to a chat as a live reference and saves text edits back to its source.
@@ -1809,7 +1876,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── memoryTool.ts                 Turns an agent's memory tool call into the readable summary and change lines shown in a transcript
 │   │   │   │   ├── pairs.ts                      Groups chat messages into question and answer pairs and gives each pair a key that stays stable across edits
 │   │   │   │   ├── projects.ts                   Types of projects, their files and kanban cards, and the lookup of a file's display name within a project
-│   │   │   │   ├── threads.ts                    Types of agent threads and their live event stream, plus the model choice, turn and transcript rules thread views share.
+│   │   │   │   ├── threads.ts                    Types of agent threads and their live events, plus the agent, model, turn and transcript rules thread views share.
 │   │   │   │   ├── types.ts                      Shared types of the chat (messages, attachments, tool calls), the model catalogue and what an agent tab shows
 │   │   │   │   ├── usageReport.ts                Types of the usage dashboard's report: cost and tokens by provider, model, day and project
 │   │   │   │   ├── viewport.ts                   Camera maths for zoomable, pannable surfaces: converting between screen and world points, zooming and resizing
@@ -2041,7 +2108,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │           ├── pyproject.toml                    ?
 │           ├── repository_index.py               Keeps the list of folders on the host where a coding session may start.
 │           ├── secret_allow_list.py              The owner's allow list of secrets genai-host's tools may use by name, without asking (contract gigachad-tool-server).
-│           ├── thread_configs.py                 Each agent thread's configuration record (contract thread-config): its role name and its deviations.
+│           ├── thread_configs.py                 Each agent thread's configuration record (contract thread-config): its role name, its deviations and its agent.
 │           ├── thread_imports.py                 Threads made from old Pi and OMP session files: the `imported_threads` record and what gigachad serves from it.
 │           ├── thread_owners.py                  Which user owns which agent thread: the one authoritative record, the `agent_threads` table.
 │           ├── thread_secrets.py                 Secrets an agent thread asks the user for: the request store and the resolution of the user's answer.
@@ -2162,7 +2229,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`packages/completion-bridge/src/omp/index.ts`](map/packages/completion-bridge/src/omp/index.ts.md) — Package entry `completion-bridge/omp`: creates the OMP adapter
 - [`packages/completion-bridge/src/pi/index.ts`](map/packages/completion-bridge/src/pi/index.ts.md) — Package entry `completion-bridge/pi`: creates the Pi bridge
 - [`packages/harness-bridge/src/conformance/index.ts`](map/packages/harness-bridge/src/conformance/index.ts.md) — `harness-bridge/conformance`: the test kit an engine adapter's own tests run
-- [`packages/harness-bridge/src/index.ts`](map/packages/harness-bridge/src/index.ts.md) — Main entry of the package: the engine contract with the role, place and skill API
+- [`packages/harness-bridge/src/index.ts`](map/packages/harness-bridge/src/index.ts.md) — Main entry of the package: engine contract, agents, roles, places, skills, connectors, library and login kinds
 - [`packages/harness-bridge/src/pi/index.ts`](map/packages/harness-bridge/src/pi/index.ts.md) — Package entry `harness-bridge/pi`: `connectPi` opens the Pi engine
 - [`packages/harness-bridge/src/pi/service/main.ts`](map/packages/harness-bridge/src/pi/service/main.ts.md) — Pi service process, launched detached by the engine's client
 - [`packages/harness-bridge/src/tools/index.ts`](map/packages/harness-bridge/src/tools/index.ts.md) — The tool server kit, imported as `harness-bridge/tools`

@@ -26,6 +26,7 @@ Facts:
 - Without a definition, server names are cut from tool names at the first `__`, so a server name holding `__` is cut short
 - The rows of `conversationParts` are counted on their own and need not add up to `conversation`
 - It does no input or output, but it is not free of Pi: it knows the Pi extension's report format
+- The estimate of an on-demand MCP server counts its name and description alone, since its tools are not declared from the start; reported tools of the server replace it
 
 ## Directory
 
@@ -44,16 +45,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CHARACTERS_PER_TOKEN`](#interface-CHARACTERS_PER_TOKEN) | constant | ×1 | ×1 | Rule of thumb converting characters to estimated tokens. | `packages/harness-bridge/src/contextBreakdown.ts:40` |
-| [`CONTEXT_USAGE_WIDGET_KEY`](#interface-CONTEXT_USAGE_WIDGET_KEY) | constant | ×1 | ×1 | The widget key of Pi's context-usage extension. | `packages/harness-bridge/src/contextBreakdown.ts:53` |
-| [`PiContextReport`](#interface-PiContextReport) | type | ×1 | ×1 | What Pi's context-usage widget reports for the contract's parts; `null`: the category is not in the widget. | `packages/harness-bridge/src/contextBreakdown.ts:67-81` |
-| [`SizedDefinition`](#interface-SizedDefinition) | type | ×1 | ×2 | A definition as the breakdown sizes it: each context file as the block the agent gets. | `packages/harness-bridge/src/contextBreakdown.ts:56-58` |
-| [`breakdownOf`](#interface-breakdownOf) | function | ×1 | ×2 | The breakdown of `usage` into the parts; `null` when neither a definition nor a report gives them. | `packages/harness-bridge/src/contextBreakdown.ts:92-97` |
-| [`readPiContextUsage`](#interface-readPiContextUsage) | function | ×1 | ×1 | The report in a `context_usage` widget's `{ lines }`; `null` for anything not shaped as the extension writes it. | `packages/harness-bridge/src/contextBreakdown.ts:127-152` |
+| [`CHARACTERS_PER_TOKEN`](#interface-CHARACTERS_PER_TOKEN) | constant | ×1 | ×1 | Rule of thumb converting characters to estimated tokens. | `packages/harness-bridge/src/contextBreakdown.ts:42` |
+| [`CONTEXT_USAGE_WIDGET_KEY`](#interface-CONTEXT_USAGE_WIDGET_KEY) | constant | ×1 | ×1 | The widget key of Pi's context-usage extension. | `packages/harness-bridge/src/contextBreakdown.ts:55` |
+| [`PiContextReport`](#interface-PiContextReport) | type | ×1 | ×1 | What Pi's context-usage widget reports for the contract's parts; `null`: the category is not in the widget. | `packages/harness-bridge/src/contextBreakdown.ts:69-83` |
+| [`SizedDefinition`](#interface-SizedDefinition) | type | ×1 | ×2 | A definition as the breakdown sizes it: each context file as the block the agent gets. | `packages/harness-bridge/src/contextBreakdown.ts:58-60` |
+| [`breakdownOf`](#interface-breakdownOf) | function | ×1 | ×2 | The breakdown of `usage` into the parts; `null` when neither a definition nor a report gives them. | `packages/harness-bridge/src/contextBreakdown.ts:94-99` |
+| [`readPiContextUsage`](#interface-readPiContextUsage) | function | ×1 | ×1 | The report in a `context_usage` widget's `{ lines }`; `null` for anything not shaped as the extension writes it. | `packages/harness-bridge/src/contextBreakdown.ts:129-154` |
 
 <a id="interface-CHARACTERS_PER_TOKEN"></a>
 
-**`CHARACTERS_PER_TOKEN`** · `packages/harness-bridge/src/contextBreakdown.ts:40` · constant · ×1 files · ×1 uses
+**`CHARACTERS_PER_TOKEN`** · `packages/harness-bridge/src/contextBreakdown.ts:42` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CHARACTERS_PER_TOKEN
@@ -63,7 +64,7 @@ Rule of thumb converting characters to estimated tokens.
 
 <a id="interface-CONTEXT_USAGE_WIDGET_KEY"></a>
 
-**`CONTEXT_USAGE_WIDGET_KEY`** · `packages/harness-bridge/src/contextBreakdown.ts:53` · constant · ×1 files · ×1 uses
+**`CONTEXT_USAGE_WIDGET_KEY`** · `packages/harness-bridge/src/contextBreakdown.ts:55` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CONTEXT_USAGE_WIDGET_KEY
@@ -73,7 +74,7 @@ The widget key of Pi's context-usage extension.
 
 <a id="interface-PiContextReport"></a>
 
-**`PiContextReport`** · `packages/harness-bridge/src/contextBreakdown.ts:67-81` · type · ×1 files · ×1 uses
+**`PiContextReport`** · `packages/harness-bridge/src/contextBreakdown.ts:69-83` · type · ×1 files · ×1 uses
 
 ```ts
 export type PiContextReport
@@ -83,7 +84,7 @@ What Pi's context-usage widget reports for the contract's parts; `null`: the cat
 
 <a id="interface-SizedDefinition"></a>
 
-**`SizedDefinition`** · `packages/harness-bridge/src/contextBreakdown.ts:56-58` · type · ×1 files · ×2 uses
+**`SizedDefinition`** · `packages/harness-bridge/src/contextBreakdown.ts:58-60` · type · ×1 files · ×2 uses
 
 ```ts
 export type SizedDefinition
@@ -93,7 +94,7 @@ A definition as the breakdown sizes it: each context file as the block the agent
 
 <a id="interface-breakdownOf"></a>
 
-**`breakdownOf`** · `packages/harness-bridge/src/contextBreakdown.ts:92-97` · function · ×1 files · ×2 uses
+**`breakdownOf`** · `packages/harness-bridge/src/contextBreakdown.ts:94-99` · function · ×1 files · ×2 uses
 
 ```ts
 export function breakdownOf(
@@ -108,7 +109,7 @@ The breakdown of `usage` into the parts; `null` when neither a definition nor a 
 
 <a id="interface-readPiContextUsage"></a>
 
-**`readPiContextUsage`** · `packages/harness-bridge/src/contextBreakdown.ts:127-152` · function · ×1 files · ×1 uses
+**`readPiContextUsage`** · `packages/harness-bridge/src/contextBreakdown.ts:129-154` · function · ×1 files · ×1 uses
 
 ```ts
 export function readPiContextUsage(widgetOutput: Json | undefined): PiContextReport | null

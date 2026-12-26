@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`piAgentDir`](#interface-piAgentDir) | function | ×2 | ×2 | `PI_CODING_AGENT_DIR` with a leading `~` expanded as Pi does when set and non-empty, else `~/.pi/agent`. | `packages/harness-bridge/src/places/piAgentDir.ts:9-12` |
+| [`piAgentDir`](#interface-piAgentDir) | function | ×2 | ×3 | `PI_CODING_AGENT_DIR` with a leading `~` expanded as Pi does when set and non-empty, else `~/.pi/agent`. | `packages/harness-bridge/src/places/piAgentDir.ts:9-12` |
 
 <a id="interface-piAgentDir"></a>
 
-**`piAgentDir`** · `packages/harness-bridge/src/places/piAgentDir.ts:9-12` · function · ×2 files · ×2 uses
+**`piAgentDir`** · `packages/harness-bridge/src/places/piAgentDir.ts:9-12` · function · ×2 files · ×3 uses
 
 ```ts
 export function piAgentDir(env: Record<string, string | undefined> = process.env): string

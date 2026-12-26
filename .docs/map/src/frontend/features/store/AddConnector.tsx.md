@@ -1,0 +1,33 @@
+# `src/frontend/features/store/AddConnector.tsx`
+
+The Connectors tab's control beside the search field: installs an MCP server by its address.
+
+## Directory
+
+- [`src/frontend/features/store/`](../store.md)
+
+## Imports
+
+- [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/PillPopover.tsx`](../../components/ui/PillPopover.tsx.md)
+- [`src/frontend/features/store/StoreDetail.tsx`](StoreDetail.tsx.md)
+- [`src/frontend/features/store/libraryItems.ts`](libraryItems.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+
+## Imported by
+
+- [`src/frontend/features/store/libraryTabs.tsx`](libraryTabs.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`AddConnector`](#interface-AddConnector) | function | ×1 | ×1 |  | `src/frontend/features/store/AddConnector.tsx:15-64` |
+
+<a id="interface-AddConnector"></a>
+
+**`AddConnector`** · `src/frontend/features/store/AddConnector.tsx:15-64` · function · ×1 files · ×1 uses
+
+```tsx
+export function AddConnector({ onChanged }: { onChanged: () => void })
+```

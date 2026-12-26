@@ -13,6 +13,7 @@ Provides:
 - A parsed layer per place file and an ordered chain per role file, base role first
 - Each role file's text as read: the bytes the config version hashes
 - The problems of one file in a single error, each naming its field; a missing or unparsable frontmatter ends the check at once
+- The list of thinking levels and the split of a markdown file into frontmatter and body, also used for agent files by `agents/`
 
 Invariants:
 - Role file problems throw `RoleError`, place file problems `PlaceError`
@@ -22,6 +23,7 @@ Invariants:
 - An include cycle is refused
 
 Facts:
+- The `---` lines of an agent file may end in spaces or tabs, those of role and place files may not
 - The replaceable text reader covers only the role files themselves: `role:` context files and a handoff schema file are always read from disk
 - `defaults.thinking` written empty is refused, unlike an empty harness or model in a file with optional defaults
 - A `harness.<id>` block that is not a mapping is kept as opaque extras without checks
@@ -44,6 +46,9 @@ Facts:
 
 ## Imported by
 
+- [`packages/harness-bridge/src/agents/layerKinds.ts`](../agents/layerKinds.ts.md)
+- [`packages/harness-bridge/src/agents/ownAgentSource.ts`](../agents/ownAgentSource.ts.md)
+- [`packages/harness-bridge/src/library/claudeAgentFile.ts`](../library/claudeAgentFile.ts.md)
 - [`packages/harness-bridge/src/places/resolvePlace.ts`](resolvePlace.ts.md)
 - [`packages/harness-bridge/src/roles/loadRole.ts`](../roles/loadRole.ts.md)
 
@@ -51,14 +56,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readRoleChain`](#interface-readRoleChain) | function | ×2 | ×2 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `packages/harness-bridge/src/places/layerFile.ts:137-171` |
-| [`parsePlaceFile`](#interface-parsePlaceFile) | function | ×1 | ×2 | Parse a place file's text; relative paths resolve against the folder of `source.path`. Throws `PlaceError` `invalid`… | `packages/harness-bridge/src/places/layerFile.ts:115-130` |
-| [`roleFromChain`](#interface-roleFromChain) | function | ×1 | ×1 | Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one. Name, path and… | `packages/harness-bridge/src/places/layerFile.ts:177-201` |
-| [`RoleChain`](#interface-RoleChain) | type | ×0 | ×0 |  | `packages/harness-bridge/src/places/layerFile.ts:100-112` |
+| [`isThinkingLevel`](#interface-isThinkingLevel) | function | ×2 | ×2 |  | `packages/harness-bridge/src/places/layerFile.ts:685-687` |
+| [`readRoleChain`](#interface-readRoleChain) | function | ×2 | ×2 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `packages/harness-bridge/src/places/layerFile.ts:139-173` |
+| [`splitFrontmatter`](#interface-splitFrontmatter) | function | ×2 | ×3 | Split the file into its parsed frontmatter and the body without leading and trailing blank lines. | `packages/harness-bridge/src/places/layerFile.ts:295-324` |
+| [`THINKING_LEVELS`](#interface-THINKING_LEVELS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:61-69` |
+| [`parsePlaceFile`](#interface-parsePlaceFile) | function | ×1 | ×2 | Parse a place file's text; relative paths resolve against the folder of `source.path`. Throws `PlaceError` `invalid`… | `packages/harness-bridge/src/places/layerFile.ts:117-132` |
+| [`roleFromChain`](#interface-roleFromChain) | function | ×1 | ×1 | Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one. Name, path and… | `packages/harness-bridge/src/places/layerFile.ts:179-203` |
+| [`RoleChain`](#interface-RoleChain) | type | ×0 | ×0 |  | `packages/harness-bridge/src/places/layerFile.ts:102-114` |
+
+<a id="interface-isThinkingLevel"></a>
+
+**`isThinkingLevel`** · `packages/harness-bridge/src/places/layerFile.ts:685-687` · function · ×2 files · ×2 uses
+
+```ts
+export function isThinkingLevel(value: unknown): value is ThinkingLevel
+```
 
 <a id="interface-readRoleChain"></a>
 
-**`readRoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:137-171` · function · ×2 files · ×2 uses
+**`readRoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:139-173` · function · ×2 files · ×2 uses
 
 ```ts
 export async function readRoleChain(
@@ -71,9 +87,31 @@ Read a role file and its `include` chain. `readText` replaces reading from disk 
 `null` for a missing file. Throws `RoleError`: `not_found` (path: the missing file), `invalid` (a file's problems,
 an include cycle, a chain that sets no `defaults.harness` or `defaults.model`).
 
+<a id="interface-splitFrontmatter"></a>
+
+**`splitFrontmatter`** · `packages/harness-bridge/src/places/layerFile.ts:295-324` · function · ×2 files · ×3 uses
+
+```ts
+export function splitFrontmatter(
+  text: string,
+  kind: FileKind,
+  invalid: InvalidFileError,
+): { frontmatter: Record<string, unknown>; body: string }
+```
+
+Split the file into its parsed frontmatter and the body without leading and trailing blank lines.
+
+<a id="interface-THINKING_LEVELS"></a>
+
+**`THINKING_LEVELS`** · `packages/harness-bridge/src/places/layerFile.ts:61-69` · constant · ×1 files · ×1 uses
+
+```ts
+export const THINKING_LEVELS: Record<ThinkingLevel, true>
+```
+
 <a id="interface-parsePlaceFile"></a>
 
-**`parsePlaceFile`** · `packages/harness-bridge/src/places/layerFile.ts:115-130` · function · ×1 files · ×2 uses
+**`parsePlaceFile`** · `packages/harness-bridge/src/places/layerFile.ts:117-132` · function · ×1 files · ×2 uses
 
 ```ts
 export async function parsePlaceFile(
@@ -86,7 +124,7 @@ Parse a place file's text; relative paths resolve against the folder of `source.
 
 <a id="interface-roleFromChain"></a>
 
-**`roleFromChain`** · `packages/harness-bridge/src/places/layerFile.ts:177-201` · function · ×1 files · ×1 uses
+**`roleFromChain`** · `packages/harness-bridge/src/places/layerFile.ts:179-203` · function · ×1 files · ×1 uses
 
 ```ts
 export function roleFromChain<H = unknown>(chain: RoleChain, layer: PlaceLayer): Role<H>
@@ -97,7 +135,7 @@ Name, path and handoff are the chain's; defaults are the nearest of the chain; `
 
 <a id="interface-RoleChain"></a>
 
-**`RoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:100-112` · type · ×0 files · ×0 uses
+**`RoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:102-114` · type · ×0 files · ×0 uses
 
 ```ts
 export type RoleChain

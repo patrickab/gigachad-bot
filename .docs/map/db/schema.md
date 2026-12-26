@@ -75,3 +75,4 @@ Later steps change, replace or drop what earlier ones made, so a single file doe
 | [`0043_login_changes.sql`](schema/0043_login_changes.sql.md)                                         | When each synced Pi login of this machine last changed (`lib/login_sync.py`): the newest wins on every host. digest: of… |
 | [`0044_usage_daily_host.sql`](schema/0044_usage_daily_host.sql.md)                                   | Schema step that records on which host each daily usage sum was used. |
 | [`0045_login_choices.sql`](schema/0045_login_choices.sql.md)                                         | When the owner last switched the Claude account Pi uses (`lib/login_sync.py`), NULL when never: the latest switch… |
+| [`0046_thread_agents.sql`](schema/0046_thread_agents.sql.md)                                         | The agent a thread runs as on top of its role (contract thread-agents), fixed when the thread starts: `{"id",… |

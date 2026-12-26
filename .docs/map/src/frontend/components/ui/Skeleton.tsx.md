@@ -17,17 +17,18 @@ Provides:
 
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](file-tree/FileTree.tsx.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../../features/settings/ModelDropdown.tsx.md)
-- [`src/frontend/features/settings/PiPackageGallery.tsx`](../../features/settings/PiPackageGallery.tsx.md)
+- [`src/frontend/features/store/StoreTabView.tsx`](../../features/store/StoreTabView.tsx.md)
+- [`src/frontend/features/store/piPackages.tsx`](../../features/store/piPackages.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Skeleton`](#interface-Skeleton) | function | ×3 | ×5 |  | `src/frontend/components/ui/Skeleton.tsx:7-16` |
+| [`Skeleton`](#interface-Skeleton) | function | ×4 | ×5 |  | `src/frontend/components/ui/Skeleton.tsx:7-16` |
 
 <a id="interface-Skeleton"></a>
 
-**`Skeleton`** · `src/frontend/components/ui/Skeleton.tsx:7-16` · function · ×3 files · ×5 uses
+**`Skeleton`** · `src/frontend/components/ui/Skeleton.tsx:7-16` · function · ×4 files · ×5 uses
 
 ```tsx
 export function Skeleton({ className }: SkeletonProps)

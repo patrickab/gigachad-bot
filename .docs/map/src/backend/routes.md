@@ -51,6 +51,8 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`histories.py`](routes/histories.py.md)               | HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete. |
 | [`jupyter.py`](routes/jupyter.py.md)                   | Lets the browser run notebooks: starts and stops a notebook's kernel and relays traffic to the Jupyter server. |
 | [`latex.py`](routes/latex.py.md)                       | HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates. |
+| [`library.py`](routes/library.py.md)                   | `/api/library`: the store of agents, skills and connectors (contract library-http). Host access only. |
+| [`logins.py`](routes/logins.py.md)                     | `/api/logins`: signing in to everything that needs a login (contract sign-in). Host access only. |
 | [`machines.py`](routes/machines.py.md)                 | HTTP API to list, replace and probe the machines whose compute agents may use, and to list switchable hosts. |
 | [`models.py`](routes/models.py.md)                     | HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts. |
 | [`neovim.py`](routes/neovim.py.md)                     | WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection. |
@@ -66,7 +68,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`theme.py`](routes/theme.py.md)                       | Serves the host's desktop color scheme as a stylesheet, so the web app matches the user's system theme. |
 | [`thread_workspace.py`](routes/thread_workspace.py.md) | HTTP routes for an agent thread's own git worktree: its state, live preview, diff, rename, review and merge. |
 | [`threads.py`](routes/threads.py.md)                   | The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket. |
-| [`tool_server.py`](routes/tool_server.py.md)           | Internal API that gives agents' tools what only the backend has: secrets, widgets, plugins, thread settings and merging. |
+| [`tool_server.py`](routes/tool_server.py.md)           | Internal API giving genai-host what only the backend has: secrets, widgets, plugins, thread settings, merging, logins. |
 | [`upstream.py`](routes/upstream.py.md)                 | Turns failures of previews and of services the backend uses into HTTP errors, for routes that let them escape. |
 | [`workbench.py`](routes/workbench.py.md)               | HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats. |
 
