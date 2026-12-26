@@ -12,9 +12,9 @@
 import asyncio
 import atexit
 from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import json
 import logging
@@ -91,7 +91,24 @@ class Action:
     """What one user action, such as a request, causes: `model_ms` is the time it waited for models."""
 
     trace: str
-    model_ms: float = 0.0
+    _ended_wait_ms: float = field(default=0.0, init=False)
+    _running_wait_starts: list[float] = field(default_factory=list, init=False)
+
+    @property
+    def model_ms(self) -> float:
+        """The ended waits and what the running ones took so far; parallel waits add up."""
+        return self._ended_wait_ms + sum(_milliseconds_since(started) for started in self._running_wait_starts)
+
+    @contextmanager
+    def waiting_for_model(self) -> Iterator[None]:
+        """Count the block as model time."""
+        started = perf_counter()
+        self._running_wait_starts.append(started)
+        try:
+            yield
+        finally:
+            self._running_wait_starts.remove(started)
+            self._ended_wait_ms += _milliseconds_since(started)
 
 
 class _Recorder:
@@ -309,13 +326,8 @@ def measure(area: str, name: str, *, detail: Detail | None = None) -> Iterator[d
 def model_wait(area: str, name: str) -> Iterator[None]:
     """`measure` a wait for a model, *area* starting with `model.`, and add it to the enclosing action."""
     waiting_action = _current_action.get()
-    started = perf_counter()
-    try:
-        with measure(area, name):
-            yield
-    finally:
-        if waiting_action is not None:
-            waiting_action.model_ms += _milliseconds_since(started)
+    with waiting_action.waiting_for_model() if waiting_action else nullcontext(), measure(area, name):
+        yield
 
 
 @contextmanager

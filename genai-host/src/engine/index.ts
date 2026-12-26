@@ -70,7 +70,8 @@
  * Slow calls: a call through `POST /engine/call` or `connection` that takes longer than `SLOW_REQUEST_MS` is logged once,
  * with its method and outcome and never its arguments, which hold user text. `server.ts` therefore leaves `CALL_PATH`
  * out of its own slow-request log. Each of these calls is also recorded as perf area `engine.call` under its method
- * (contract perf-records); `awaitTurn` is neither logged nor recorded.
+ * (contract perf-records), but for `btw` and `handoff`: they wait for a model, which the Pi service records.
+ * `awaitTurn` is neither logged nor recorded.
  *
  * Thread deletion (contract session-browser): each `deleteSession` that succeeded is told to the one listener
  * `onSessionDeleted` set, after the tokens were revoked: the tool host (`../tools/host.ts`) closes the thread's browser
@@ -115,6 +116,9 @@ const CONNECTION_METHODS: ReadonlySet<string> = new Set([...CALLABLE_METHOD_NAME
 
 /** Waits for a turn to end by design, so its duration says nothing about a stall. */
 const TURN_WAITING_METHOD: keyof Engine = "awaitTurn";
+
+/** Wait for a model, which the Pi service records as `model.call`: an `engine.call` record would hold model time. */
+const MODEL_WAITING_METHODS: ReadonlySet<string> = new Set(["btw", "handoff"]);
 
 /** A request or engine call answered slower than this is logged, so a stall names its route or method. */
 const SLOW_REQUEST_MS = 5_000;
@@ -603,13 +607,13 @@ export function warnWhenSlow(label: string, started: number, outcome: string | n
   if (elapsed > SLOW_REQUEST_MS) console.warn(`genai-host: ${label} took ${(elapsed / 1000).toFixed(1)} s (${outcome})`);
 }
 
-/** Run one engine call, record it and log it when slow, by method and outcome only: its arguments hold user text. */
+/** Run one engine call, record it unless it waits for a model, and log it when slow, never with its arguments. */
 async function loggedWhenSlow(method: string, run: () => Promise<unknown>): Promise<unknown> {
   if (method === TURN_WAITING_METHOD) return run();
   const started = performance.now();
   let outcome = "ok";
   try {
-    return await measure("engine.call", method, run);
+    return await (MODEL_WAITING_METHODS.has(method) ? run() : measure("engine.call", method, run));
   } catch (error) {
     outcome = error instanceof EngineError ? error.code : "failed";
     throw error;

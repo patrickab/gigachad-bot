@@ -180,6 +180,21 @@ def test_the_model_time_of_an_action_is_the_sum_of_its_waits(perf_dir) -> None:
     assert action.model_ms == pytest.approx(sum(waits), abs=1)
 
 
+def test_the_model_time_read_during_a_wait_holds_the_time_so_far(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock_seconds = 0.0
+    monkeypatch.setattr(recorder, "perf_counter", lambda: clock_seconds)
+
+    with perf.action(None) as action:
+        with perf.model_wait("model.completion", "a-model"):
+            clock_seconds = 1.0
+            with perf.model_wait("model.completion", "a-model"):
+                clock_seconds = 3.0
+                assert action.model_ms == 3000 + 2000
+            clock_seconds = 4.0
+        clock_seconds = 10.0
+        assert action.model_ms == 4000 + 2000
+
+
 async def test_the_trace_is_seen_in_a_thread_and_ends_with_its_action() -> None:
     with perf.action("trace-of-browser"):
         assert await asyncio.to_thread(perf.current_trace) == "trace-of-browser"

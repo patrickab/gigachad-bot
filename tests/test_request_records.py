@@ -68,6 +68,16 @@ async def get_events(item_id: str, request: Request) -> Response:
     return StreamingResponse(events(), media_type="text/event-stream")
 
 
+@items.get("/{item_id}/answer-stream")
+async def get_answer_stream(item_id: str) -> Response:
+    async def events() -> AsyncIterator[bytes]:
+        with perf.model_wait("model.completion", "some-model"):
+            await asyncio.sleep(MODEL_SECONDS)
+            yield b"data: first\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream")
+
+
 @items.websocket("/{item_id}/ws")
 async def item_socket(websocket: WebSocket, item_id: str) -> None:
     await websocket.accept()
@@ -187,6 +197,12 @@ def test_an_event_stream_is_recorded_at_its_first_byte(client: TestClient, read_
     assert (entry["name"], entry.get("detail")) == ("GET /api/items/{item_id}/events", {"status": 200, "stream": True})
     assert "bytes" not in entry
     assert len(read_records()) == 1
+
+
+def test_a_model_still_running_at_the_first_byte_is_not_in_ms(client: TestClient, read_records: ReadRecords) -> None:
+    client.get("/api/items/alice/answer-stream")
+
+    assert 0 <= request_record(read_records()).get("ms", -1) < MODEL_SECONDS * 1000
 
 
 def test_socket_messages_are_summed_per_type(client: TestClient, read_records: ReadRecords) -> None:

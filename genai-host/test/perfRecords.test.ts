@@ -35,7 +35,7 @@ function writtenRecords(): PerfRecord[] {
   return lines.map((line) => JSON.parse(line) as PerfRecord);
 }
 
-test("engine calls are recorded by method with the request's trace, a failed one as error, awaiting a turn not", () => {
+test("engine calls are recorded by method with the request's trace, a failed one as error, a turn's wait and a side question not", () => {
   runScript(`
     import { EngineError } from "harness-bridge";
     import { startRecording } from "perf";
@@ -46,12 +46,13 @@ test("engine calls are recorded by method with the request's trace, a failed one
     const connected = {
       interrupt: async () => {},
       awaitTurn: async () => {},
+      btw: async () => {},
       transcript: async () => { throw new EngineError("unavailable", "no engine"); },
     };
     const engine = createEngineBridge({ connect: async () => connected });
     const tokens = { full: "full-token", gateway: "gateway-token" };
     const server = startServer({ hostname: "127.0.0.1", port: 0, tokens, health: { ok: true, piVersion: "0" }, engine });
-    for (const method of ["interrupt", "awaitTurn", "transcript"]) {
+    for (const method of ["interrupt", "awaitTurn", "btw", "transcript"]) {
       await fetch(\`http://127.0.0.1:\${server.port}/engine/call\`, {
         method: "POST",
         headers: { authorization: "Bearer full-token", "x-trace-id": "trace-of-" + method },
