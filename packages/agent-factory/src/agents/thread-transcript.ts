@@ -22,12 +22,15 @@
  *   cached input). No transcript holds what that cost, so it goes to `<session id>.btw.jsonl` in the session's dir as
  *   Pi `usage` entries, which `agentSessionEntries` merges in
  * - A thread whose engine session runs has its last turn open: its result is not awaited, so a view never blocks
+ * - The activity marker (`threadActivityPath`, contract thread-activity) tells readers in other processes that a session
+ *   has news, so that they need not read its threads to find out: `ThreadFollower` and `recordAskedUsage` rewrite it
  */
-import { appendFile } from "node:fs/promises";
-import { join } from "node:path";
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { EngineError, type Engine, type EngineEvent, type Json, type ModelRequest, type SessionId, type TranscriptItem, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
 import type { PiEvent } from "../base/pi-events.ts";
 import { viewEngine } from "../base/engine.ts";
+import { factoryHome } from "../base/home.ts";
 import { recordRunFact, type TokenPrices } from "../base/run-facts.ts";
 import { recordToolFailure } from "./tool-failures.ts";
 import { errorText, readJsonl } from "../base/util.ts";
@@ -282,29 +285,84 @@ class ThreadReader {
   }
 }
 
+/** The session's entries (`readSessionEntries`); its file's only while the engine is unreachable. */
+export async function agentSessionEntries(session: AgentSession): Promise<Entry[]> {
+  return (await readSessionEntries(session)).entries;
+}
+
 /**
  * The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as
  * message entries. A file entry keeps its place before a thread message of the same time.
+ * `isComplete`: false when the engine was unreachable, so that the threads' messages are missing.
  */
-export async function agentSessionEntries(session: AgentSession): Promise<Entry[]> {
+export async function readSessionEntries(session: AgentSession): Promise<{ entries: Entry[]; isComplete: boolean }> {
   const path = await sessionFile(session);
   const fileEntries = path === null ? [] : await readJsonl<Entry>(path);
   const threads = await sessionThreads(session);
-  if (threads.length === 0) return fileEntries;
+  if (threads.length === 0) return { entries: fileEntries, isComplete: true };
   // A view has no log of its own; the engine's absence is logged by the runs that need it.
   const engine = await viewEngine();
-  if (engine === null) return fileEntries;
+  if (engine === null) return { entries: fileEntries, isComplete: false };
   let threadEntries: Entry[];
   try {
     threadEntries = (await Promise.all(threads.map((thread) => threadEntriesOf(engine, thread)))).flat();
   } catch (error) {
     // A connection made before the engine went down: the same as no engine, so views and retries still answer.
-    if (error instanceof EngineError && error.code === "unavailable") return fileEntries;
+    if (error instanceof EngineError && error.code === "unavailable") return { entries: fileEntries, isComplete: false };
     throw error;
   }
   const askedEntries = await readJsonl<Entry>(askedUsagePath(session));
   const timeOf = (entry: Entry) => Date.parse(String(entry.timestamp));
-  return [...fileEntries, ...threadEntries, ...askedEntries].sort((a, b) => timeOf(a) - timeOf(b));
+  const entries = [...fileEntries, ...threadEntries, ...askedEntries].sort((a, b) => timeOf(a) - timeOf(b));
+  return { entries, isComplete: true };
+}
+
+/** The session's activity marker: an empty file whose mtime tells when its threads last had news. */
+export const threadActivityPath = (sessionId: string): string => join(factoryHome(), "thread-activity", sessionId);
+
+/** Rewrites the session's activity marker; a failure is only logged, as it must not disturb the agent. */
+async function markThreadActivity(sessionId: string): Promise<void> {
+  const path = threadActivityPath(sessionId);
+  try {
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, "");
+  } catch (error) {
+    console.error(`factory: marking the activity of the session ${sessionId}: ${errorText(error)}`);
+  }
+}
+
+const ACTIVITY_INTERVAL_MS = 10_000;
+
+/** Marks a session's activity while news goes on: the first at once, then once per interval. */
+class ActivityMarker {
+  readonly #sessionId: string;
+  readonly #intervalMs: number;
+  #nextMarkAt = 0;
+  #pendingMark: NodeJS.Timeout | undefined;
+
+  constructor(sessionId: string, intervalMs: number) {
+    this.#sessionId = sessionId;
+    this.#intervalMs = intervalMs;
+  }
+
+  noteNews(): void {
+    if (this.#pendingMark !== undefined) return;
+    const waitMs = this.#nextMarkAt - performance.now();
+    if (waitMs <= 0) {
+      void this.mark();
+      return;
+    }
+    this.#pendingMark = setTimeout(() => void this.mark(), waitMs);
+    this.#pendingMark.unref();
+  }
+
+  /** Marks now, whatever the interval; stands for the pending mark too. */
+  async mark(): Promise<void> {
+    clearTimeout(this.#pendingMark);
+    this.#pendingMark = undefined;
+    this.#nextMarkAt = performance.now() + this.#intervalMs;
+    await markThreadActivity(this.#sessionId);
+  }
 }
 
 const askedUsagePath = ({ dir, id }: AgentSession): string => join(dir, `${id}.btw.jsonl`);
@@ -334,6 +392,7 @@ export async function recordAskedUsage(session: AgentSession, modelId: string, u
   const model = { provider: modelId.slice(0, slash), model: modelId.slice(slash + 1) };
   const entry: Entry = { type: "usage", id: crypto.randomUUID(), timestamp: new Date().toISOString(), ...model, usage: piMessageUsage(usage) };
   await appendFile(askedUsagePath(session), `${JSON.stringify(entry)}\n`);
+  await markThreadActivity(session.id);
 }
 
 /**
@@ -467,6 +526,8 @@ export interface FollowOptions {
   isNewThread: boolean;
   /** Each event once, in order. */
   onEvent: (event: PiEvent) => void | Promise<void>;
+  /** The least time between two activity markers while news goes on; tests shorten it. */
+  activityIntervalMs?: number;
 }
 
 /** Follows a thread's runs, delivering their Pi events while they go on. */
@@ -475,6 +536,7 @@ export class ThreadFollower {
   readonly #thread: SessionId;
   readonly #onEvent: FollowOptions["onEvent"];
   readonly #facts: ThreadRunFacts;
+  readonly #activity: ActivityMarker;
   readonly #events: AsyncIterator<EngineEvent>;
   readonly #reader: ThreadReader;
   /** What was read and is not delivered yet: a failed delivery is tried again with the next read. */
@@ -493,18 +555,20 @@ export class ThreadFollower {
   #usedTokens: number | null = null;
   #watching: Promise<void> = Promise.resolve();
 
-  private constructor(engine: Engine, thread: SessionId, { agent, onEvent }: FollowOptions) {
+  private constructor(engine: Engine, thread: SessionId, { agent, onEvent, activityIntervalMs = ACTIVITY_INTERVAL_MS }: FollowOptions) {
     this.#engine = engine;
     this.#thread = thread;
     this.#onEvent = onEvent;
     this.#facts = new ThreadRunFacts(agent);
+    this.#activity = new ActivityMarker(agent.session, activityIntervalMs);
     this.#events = engine.events({ session: thread })[Symbol.asyncIterator]();
     this.#reader = new ThreadReader(engine, thread);
   }
 
   static async follow(engine: Engine, thread: SessionId, options: FollowOptions): Promise<ThreadFollower> {
     const follower = new ThreadFollower(engine, thread, options);
-    if (!options.isNewThread) await follower.#skipPresent();
+    if (options.isNewThread) follower.#activity.noteNews();
+    else await follower.#skipPresent();
     follower.#watching = follower.#watch().catch((error: unknown) => console.error(`factory: following the thread ${thread}: ${errorText(error)}`));
     // Those opened before the events were watched.
     for (const { requestId } of await engine.pendingDialogs(thread)) await follower.#cancelDialog(requestId);
@@ -513,6 +577,7 @@ export class ThreadFollower {
 
   /** Delivers what is left of the run that ended `turn`; answers all events of the run. */
   async endRun(turn: TurnId, result: TurnResult): Promise<PiEvent[]> {
+    await this.#activity.mark();
     await this.#enqueue(() => this.#deliverNews({ turn, result }));
     return this.#runEvents.splice(0);
   }
@@ -521,6 +586,7 @@ export class ThreadFollower {
     await this.#events.return?.();
     await this.#watching;
     await this.#queue.catch(() => {});
+    await this.#activity.mark();
     await this.#facts.close();
   }
 
@@ -540,7 +606,9 @@ export class ThreadFollower {
       if (event.type === "activity" && event.activity?.kind === "compacting") this.#isCompacting = true;
       if (event.type === "context.usage") this.#takeContextSize(event.usage.usedTokens, event.at)?.catch(logFailure);
       if (event.type === "dialog.requested") this.#cancelDialog(event.request.requestId).catch(logFailure);
-      if (!isThreadNews(event) || this.#isReadQueued) continue;
+      if (!isThreadNews(event)) continue;
+      this.#activity.noteNews();
+      if (this.#isReadQueued) continue;
       this.#isReadQueued = true;
       this.#enqueue(() => {
         this.#isReadQueued = false;

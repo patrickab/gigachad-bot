@@ -5,8 +5,10 @@
  * - A task of a wave takes more work only while its wave starts tasks, orchestrating or building (invariant 2); what it
  *   reads of its wave (`TaskWave`) its caller hands in: the wave tier's `taskWave` (`wave/wave-views.ts`) reads it
  * - A session's summary is parsed again only when its file changed; a finished task's, and any session's at rest, is
- *   cached on disk (`cachedSummary`). A session with engine threads is read through `agentSessionEntries` (its transcript
- *   grows without its file changing): only its finished summary is reused
+ *   cached on disk (`cachedSummary`). A session with engine threads grows without its file changing: its summary is
+ *   reused, from disk too, while its activity marker (contract thread-activity) stands still, and for at most
+ *   `UNCONFIRMED_READ_MS` while it may work, as a killed runner writes no marker. Without a marker only its finished
+ *   summary is reused
  * - An agent's silence counts from its `lastActivity`: a thread's work never touches its session's file, and what the
  *   factory writes for it there or sends into its running turn is no sign of life
  * - The timeline of a thread's session merges its task log with its threads' messages. A later read can bring an entry
@@ -18,7 +20,7 @@ import { basename, join } from "node:path";
 import { DONE_REFUSAL, liveRunners, MERGING_REFUSAL, refusesDone } from "./launch.ts";
 import { agentSessionIds, agentSessions, readAgentRecords, sessionFile, sessionThreads, type AgentCaller } from "../agents/agent-runs.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
-import { agentSessionEntries } from "../agents/thread-transcript.ts";
+import { agentSessionEntries, readSessionEntries, threadActivityPath } from "../agents/thread-transcript.ts";
 import { factoryHome } from "../base/home.ts";
 import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type Snapshot, type Spent } from "./state.ts";
 import { listTasks, tagInGroup, type TaskRecord } from "./tasks.ts";
@@ -144,12 +146,33 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
 /** How long a session's file must be unchanged before its summary is stored: one still being written is not stored on every read. */
 const AT_REST_MS = 5 * 60_000;
 
+/** How long a thread session's summary is trusted while its marker stands still but the thread may work on. */
+const UNCONFIRMED_READ_MS = 60_000;
+
+/** A session as it was just before its entries were read: news during the read makes the next look read again. */
+type SessionStamp = {
+  /** Of the session's file and its activity marker; null without one. */
+  size: number | null;
+  mtimeMs: number | null;
+  markedAtMs: number | null;
+  threads: string[];
+  readAtMs: number;
+};
+
+type StampedSummary<Summary extends SessionSummary = SessionSummary> = Summary & SessionStamp;
+
 /**
- * Summaries read in this process, by cache path, with the file's size and mtime: a poll parses only what changed. At
- * most `MAX_SUMMARIES`, the least recently stored go first: a long-lived host lists tasks for months.
+ * Summaries read in this process, by cache path: a poll reads only sessions that changed. At most `MAX_SUMMARIES`, the
+ * least recently stored go first: a long-lived host lists tasks for months.
  */
-const summaries = new Map<string, SessionSummary & { size: number; mtimeMs: number }>();
+const summaries = new Map<string, StampedSummary>();
 const MAX_SUMMARIES = 500;
+
+function rememberSummary(cachePath: string, summary: StampedSummary): void {
+  summaries.delete(cachePath);
+  if (summaries.size >= MAX_SUMMARIES) summaries.delete(summaries.keys().next().value as string);
+  summaries.set(cachePath, summary);
+}
 
 /** The summary of the session (none: empty), from `cachedSummary`. */
 export async function sessionSummary(session: AgentSession): Promise<SessionSummary> {
@@ -158,39 +181,64 @@ export async function sessionSummary(session: AgentSession): Promise<SessionSumm
 
 const isFinalSummary = ({ snapshot }: SessionSummary): boolean => snapshot !== undefined && isFinal(snapshot.state);
 
+async function stampSession(session: AgentSession, sessionPath: string | null, threads: string[]): Promise<SessionStamp> {
+  const readAtMs = Date.now();
+  const file = sessionPath === null ? null : await stat(sessionPath).catch(() => null);
+  const marker = await stat(threadActivityPath(session.id)).catch(() => null);
+  return { size: file?.size ?? null, mtimeMs: file?.mtimeMs ?? null, markedAtMs: marker?.mtimeMs ?? null, threads, readAtMs };
+}
+
+const isSameSession = (a: SessionStamp, b: SessionStamp): boolean =>
+  a.size === b.size && a.mtimeMs === b.mtimeMs && a.markedAtMs === b.markedAtMs && a.threads.join() === b.threads.join();
+
+/** Whether the session had been still for `AT_REST_MS` when it was read. */
+const wasReadAtRest = ({ mtimeMs, markedAtMs, readAtMs }: SessionStamp): boolean => readAtMs - Math.max(mtimeMs ?? 0, markedAtMs ?? 0) >= AT_REST_MS;
+
+/** Whether `summary` still answers for its session, which reads `now`. */
+function isReusable(summary: StampedSummary, now: SessionStamp): boolean {
+  if (!isSameSession(summary, now)) return false;
+  const isThreadSession = now.threads.length > 0;
+  if (!isThreadSession || isFinalSummary(summary)) return true;
+  if (now.markedAtMs === null) return false;
+  const isWorking = summary.snapshot !== undefined && !isResting(summary.snapshot.state);
+  const isKept = !isWorking && wasReadAtRest(summary);
+  return isKept || now.readAtMs - summary.readAtMs < UNCONFIRMED_READ_MS;
+}
+
 /**
- * What `summarizeEntries` makes of the session's entries (none: of an empty list), run again only when its file's size or
- * mtime changed. That of a finished task (`done`, `cancelled`) or of a file at rest is kept on disk too, so a new
- * process does not parse every session ever run: `cache/sessions/<file name><cacheSuffix>`, one suffix per
- * `summarizeEntries`. Its result must survive JSON; a changed shape raises `SNAPSHOT_VERSION`.
+ * What `summarizeEntries` makes of the session's entries (none: of an empty list), run again only when the session
+ * changed: its file, its threads or its activity marker; a thread session's also after a while (`isReusable`).
+ * - On disk too, so that a new process does not read every session ever run: that of a finished task (`done`,
+ *   `cancelled`), of a file at rest and of a thread session with a marker, in
+ *   `cache/sessions/<file name, without one the session id><cacheSuffix>`, one suffix per `summarizeEntries`
+ * - Never kept when the engine was unreachable: the threads' messages are missing in it
+ * - `summarizeEntries`' result must survive JSON; a changed shape raises `SNAPSHOT_VERSION`
  */
 export async function cachedSummary<Summary extends SessionSummary>(session: AgentSession, cacheSuffix: string, summarizeEntries: (entries: Record<string, unknown>[]) => Summary): Promise<Summary> {
   const sessionPath = await sessionFile(session);
-  const isThreadSession = (await sessionThreads(session)).length > 0;
-  if (sessionPath === null) return summarizeEntries(isThreadSession ? await agentSessionEntries(session) : []);
-  const file = await stat(sessionPath).catch(() => null);
-  const cachePath = join(factoryHome(), "cache", "sessions", `${basename(sessionPath)}${cacheSuffix}`);
-  const isReusable = (summary: SessionSummary) => !isThreadSession || isFinalSummary(summary);
-  if (file !== null) {
-    // SAFETY: the suffix in its key names the `summarizeEntries` that made it.
-    const known = summaries.get(cachePath) as (Summary & { size: number; mtimeMs: number }) | undefined;
-    if (known?.size === file.size && known.mtimeMs === file.mtimeMs && isReusable(known)) return known;
-    const cached: unknown = await readFile(cachePath, "utf8").then(JSON.parse, () => null).catch(() => null);
-    if (isRecord(cached) && cached.version === SNAPSHOT_VERSION && cached.size === file.size && cached.mtimeMs === file.mtimeMs) {
-      // SAFETY: a cache of this Snapshot version and file size and mtime is a summary this module wrote; one written
-      // for another Snapshot shape (or none) is read again and rewritten.
-      const stored = cached as unknown as Summary;
-      if (isReusable(stored)) return stored;
-    }
+  const threads = await sessionThreads(session);
+  const isThreadSession = threads.length > 0;
+  if (sessionPath === null && !isThreadSession) return summarizeEntries([]);
+  const stamp = await stampSession(session, sessionPath, threads);
+  const cacheName = sessionPath === null ? session.id : basename(sessionPath);
+  const cachePath = join(factoryHome(), "cache", "sessions", `${cacheName}${cacheSuffix}`);
+  // SAFETY: the suffix in its key names the `summarizeEntries` that made it.
+  const known = summaries.get(cachePath) as StampedSummary<Summary> | undefined;
+  if (known !== undefined && isReusable(known, stamp)) return known;
+  const cached: unknown = await readFile(cachePath, "utf8").then(JSON.parse, () => null).catch(() => null);
+  if (isRecord(cached) && cached.version === SNAPSHOT_VERSION) {
+    // SAFETY: a cache of this Snapshot version is a summary this module wrote; one written for another Snapshot shape
+    // (or none) is read again and rewritten.
+    const stored = cached as unknown as StampedSummary<Summary>;
+    if (isReusable(stored, stamp)) return stored;
   }
-  const summary = summarizeEntries(await agentSessionEntries(session));
-  if (file === null) return summary;
-  const stored = { ...summary, size: file.size, mtimeMs: file.mtimeMs };
-  summaries.delete(cachePath);
-  if (summaries.size >= MAX_SUMMARIES) summaries.delete(summaries.keys().next().value as string);
-  summaries.set(cachePath, stored);
-  const isAtRest = Date.now() - file.mtimeMs >= AT_REST_MS;
-  if (isFinalSummary(summary) || (isAtRest && !isThreadSession)) {
+  const { entries, isComplete } = await readSessionEntries(session);
+  const summary = summarizeEntries(entries);
+  if (!isComplete) return summary;
+  const stored = { ...summary, ...stamp };
+  rememberSummary(cachePath, stored);
+  const isWorthStoring = isThreadSession ? stamp.markedAtMs !== null : wasReadAtRest(stamp);
+  if (isFinalSummary(summary) || isWorthStoring) {
     // Only a cache: on a failure the next listing reads the session again.
     await writeAtomic(cachePath, JSON.stringify({ ...stored, version: SNAPSHOT_VERSION })).catch(() => undefined);
   }
