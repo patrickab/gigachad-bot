@@ -9,7 +9,7 @@ import type { StatusTone } from "@/components/ui/StatusDot"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePageVisible, usePolling } from "@/hooks/usePolling"
 import { useResource, useResourceFamily, useResourceOnMount } from "@/hooks/useResource"
-import { landThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource, unmergedThreadsResource, watchThreadWorkspace, type WorkspaceJob } from "@/lib/client"
+import { holdsUnmergedWork, landThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource, unmergedThreadsResource, watchThreadWorkspace, type WorkspaceJob } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
 /** The thread's workspace and preview, null until read (`error` says why when the first read failed). */
@@ -39,6 +39,13 @@ export function useUnmergedThreads(): ReadonlySet<string> {
   usePolling((signal) => unmergedThreadsResource.load(signal).catch(() => {}), { intervalMs: UNMERGED_POLL_MS })
   const threadIds = useResource(null, unmergedThreadsResource, false) ?? NO_THREADS
   return useMemo(() => new Set(threadIds), [threadIds])
+}
+
+/** What to tell the user before the thread is archived or deleted, null without unmerged work. Both release the worktree, which commits its open files to the branch. */
+export async function unmergedWarning(threadId: string, title: string, action: "archive" | "delete"): Promise<string | null> {
+  if (!await holdsUnmergedWork(threadId)) return null
+  const branch = threadWorkspaceResource(threadId).get()?.workspace?.branch
+  return `“${title}” has unmerged changes. They stay on ${branch ? `the branch ${branch}` : "its branch"}, but the session ${action === "archive" ? "leaves the inbox" : "cannot be restored"}.`
 }
 
 /** The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. */

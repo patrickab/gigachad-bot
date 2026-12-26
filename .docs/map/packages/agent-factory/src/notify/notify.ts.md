@@ -26,13 +26,14 @@ Invariants:
 Facts:
 - Stuck waves are keyed by task or wave names, not a log position, because the event saying why lands after the state is seen
 - The end of a milestone starts a turn only for waves without a plan; a plan has its own landing note
-- A cancelled wave is told when its cancel carries a detail or ends a milestone of waves without a plan; `waves.cancel` writes no detail, nor does the factory when every task was cancelled, only when a wave it is stacked on was
+- A cancelled wave is told when its cancel carries a detail or ends a milestone of waves without a plan; `waves.cancel` writes no detail; the factory writes one when every task was cancelled
 - A blocked group waits up to three minutes, only while another task of its repository is at work
 - A task's agent or a wave's reviewer at work is reported silent after 20 minutes without a write, an orchestrator or scout is not; nothing is stopped
 - Work without an originating session goes to the given receiver, or to nobody when there is none
 - A test a coder repeats slowly without a pass is one notice per due report, only while the coder is at work; in an orchestrated wave the orchestrator is told instead of the supervisor
 - A plan message is one notice that starts a turn and asks for no decision; its brief carries the text verbatim, not scrubbed of paths and ids as other briefs are, and cuts it after 2000 characters, naming `messages.list` for the rest
 - A plan message's hints to `messages.send` and `messages.list` name the message's repository, since the supervisor may work in another repository's folder
+- A wave whose upstream was cancelled or deleted gives one informing notice from its `upstream` note; it asks for no answer, since the wave keeps its work and waits
 
 ## Directory
 

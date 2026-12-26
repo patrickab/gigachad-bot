@@ -1,10 +1,13 @@
 "use client"
 
-import { useEffect, type ElementType, type ReactNode, type RefObject } from "react"
+import { useEffect, useRef, type ElementType, type ReactNode, type RefObject } from "react"
+import { createPortal } from "react-dom"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { ModalBackdrop } from "@/components/ui/ModalBackdrop"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 
+const QUIET_BUTTON_CLASS = "rounded-full px-3 py-1.5 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const CONFIRM_BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1.5 text-xs font-medium text-danger transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted"
 const DEFAULT_PANEL_CLASS = "rounded-2xl bg-paper shadow-[var(--shadow-xl),var(--inner-highlight)]"
 
 interface DialogProps {
@@ -56,5 +59,45 @@ export function Dialog({ open, onClose, icon: Icon, title, initialFocusRef, pane
         </ModalBackdrop>
       )}
     </AnimatePresence>
+  )
+}
+
+/**
+ * A yes/no question in a `Dialog`: Enter confirms (unless on Cancel), Escape and the backdrop cancel.
+ *
+ * - In a portal: a `backdrop-filter` around the caller would hold a fixed overlay inside its box
+ * - A press on it counts as inside for the menu or picker that asked, which stays open
+ */
+export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {
+  open: boolean
+  icon: ElementType
+  title: string
+  body: string
+  confirmLabel: string
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const confirmRef = useRef<HTMLButtonElement>(null)
+  if (typeof document === "undefined") return null
+  return createPortal(
+    <div className="contents" onMouseDown={(event) => event.stopPropagation()}>
+      <Dialog open={open} onClose={onCancel} icon={icon} title={title} initialFocusRef={confirmRef}>
+        <div
+          className="px-5 pb-5"
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || (event.target as HTMLElement).dataset.cancel !== undefined) return
+            event.preventDefault()
+            onConfirm()
+          }}
+        >
+          <p className="break-words text-sm text-ink-muted">{body}</p>
+          <div className="flex items-center justify-end gap-2 pt-4">
+            <button type="button" data-cancel onClick={onCancel} className={QUIET_BUTTON_CLASS}>Cancel</button>
+            <button type="button" ref={confirmRef} onClick={onConfirm} className={CONFIRM_BUTTON_CLASS}>{confirmLabel}</button>
+          </div>
+        </div>
+      </Dialog>
+    </div>,
+    document.body,
   )
 }

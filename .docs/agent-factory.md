@@ -310,7 +310,7 @@ Deeper behavior from here on.
     - a preview runs the task's genai-host, backend, frontend and C4 service; genai-host on its own ports and token files,
       without the OMP gateway, with a Pi engine of its own (`GIGACHAD_ENGINE_DIR`, `.docs/architecture.md`). Only a live
       preview connects to the machine's shared one, which it never restarts or stops
-    - its model calls are pinned to the mini tier of `factory.yaml` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin), in live previews of worktrees too: a thread made before the pin moves to it with its next message; only messages sent while a turn from before the pin still runs stay on the old model
+    - its model calls are pinned to the cheap tier of `factory.yaml` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin), in live previews of worktrees too: a thread made before the pin moves to it with its next message; only messages sent while a turn from before the pin still runs stay on the old model
   - the factory's review preview (`review_preview` in `factory.yaml`, `factory/preview.sh start|stop`, contract
     review-preview): the wave's final review, when the wave's diff touches `user_visible` paths, runs the preview of the wave's central branch's
     reviewed commit under the state key `review-<wave id>` (the value of `FACTORY_TASK_ID`; never a task's UI preview), plus a preview gate of its own on a port of the same range; `start` and `stop` run in a pi-slot borrowed for as long as the preview runs, not in the reviewer's folder

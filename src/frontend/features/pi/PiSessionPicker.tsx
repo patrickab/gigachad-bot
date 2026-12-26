@@ -18,6 +18,7 @@ import { SESSION_TEXT_WIDTH, SessionCard } from "@/components/ui/SessionCard"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { piThreadOf, threadItem, useTab, useTabActive, type WorkspaceItem } from "@/contexts/TabContext"
 import { piSessionPlace, piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
+import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
 import { isSessionNamed, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import {
   archiveSessionRow, deleteSessionRow, pinSessionRow, readSessionTranscript, searchSessionThreads,
@@ -210,6 +211,9 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
       show()
     }
   }
+  const { confirmRemoval, dialog } = useUnmergedConfirmation()
+  /** Rows whose removal is under way, the check for unmerged work included: pressing the keys again starts no second one. */
+  const removing = useRef(new Set<string>())
   const tabActive = useTabActive()
   // The open panel handles the key itself, for its highlighted row; in another picker or a modal it means nothing
   useEventListener("window", "keydown", (event) => {
@@ -219,7 +223,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     event.preventDefault()
     if (!event.repeat) void togglePin(front)
   }, { active: tabActive && hostAccess && !open, capture: true })
-  if (!hostAccess || !open) return null
+  if (!hostAccess || !open) return dialog
 
   const rows = listed.filter(inProject)
   const changeRow = async (row: SessionRow, action: RowAction) => {
@@ -230,14 +234,20 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
       setChanging((current) => new Set([...current].filter((key) => key !== row.key)))
     }
   }
-  const remove = async (row: SessionRow, action: "archive" | "delete") => {
+  const remove = async (row: SessionRow, action: "archive" | "delete", onConfirmed: () => void) => {
+    if (removing.current.has(row.key)) return
+    removing.current.add(row.key)
     setActionError("")
     try {
+      if (!await confirmRemoval(row.key, row.title, action)) return
+      onConfirmed()
       await changeRow(row, action)
       // The front tab showing the removed thread falls back to the start page
       if (piThreadOf(tab) === row.key) dropItem()
     } catch (cause) {
       setActionError(errorMessage(cause, `Could not ${action} this session`))
+    } finally {
+      removing.current.delete(row.key)
     }
   }
   const openRow = async (row: SessionRow) => {
@@ -272,7 +282,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const isListMissing = listError !== null && listed.length === 0
   const error = actionError || search.error || (isListMissing ? "" : listError)
 
-  return <FloatingPicker<Entry>
+  return <>{dialog}<FloatingPicker<Entry>
     label="Agents"
     onClose={close}
     groups={groups}
@@ -313,8 +323,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
         return true
       }
       const neighbour = neighbourKey(list, key)
-      if (neighbour) list.highlight(neighbour)
-      void remove(entry.row, isDelete ? "delete" : "archive")
+      void remove(entry.row, isDelete ? "delete" : "archive", () => { if (neighbour) list.highlight(neighbour) })
       return true
     }}
     onPick={(entry) => {
@@ -323,5 +332,5 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
       void openRow(row)
       return true
     }}
-  />
+  /></>
 }

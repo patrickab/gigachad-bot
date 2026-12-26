@@ -34,12 +34,14 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/mobile/sessions/SessionActions.tsx`](../mobile/sessions/SessionActions.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](../mobile/thread/ThreadConversation.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../mobile/thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../pi/useThreadWorkspace.tsx.md)
+- [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](../pi/useUnmergedConfirmation.tsx.md)
 - [`src/frontend/features/pi/useWorkspacePreview.ts`](../pi/useWorkspacePreview.ts.md)
 
 ## Interfaces
@@ -47,16 +49,17 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×6 | ×6 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:16-20` |
-| [`ACTION_LABELS`](#interface-ACTION_LABELS) | constant | ×2 | ×3 |  | `src/frontend/features/threads/threadWorkspace.ts:68` |
-| [`ACTION_REQUESTS`](#interface-ACTION_REQUESTS) | constant | ×2 | ×2 |  | `src/frontend/features/threads/threadWorkspace.ts:63-66` |
-| [`LANDING_FAILURES`](#interface-LANDING_FAILURES) | constant | ×2 | ×2 | Why a landing failed, by the factory's `last_land.reason`. | `src/frontend/features/threads/threadWorkspace.ts:71-77` |
-| [`WorkspaceAction`](#interface-WorkspaceAction) | type | ×2 | ×5 |  | `src/frontend/features/threads/threadWorkspace.ts:60` |
-| [`offeredActions`](#interface-offeredActions) | function | ×2 | ×4 | The actions the factory accepts in the workspace's state. | `src/frontend/features/threads/threadWorkspace.ts:114-119` |
-| [`workspaceStatus`](#interface-workspaceStatus) | function | ×2 | ×2 | The one thing the owner must know first, as the bar's short label. | `src/frontend/features/threads/threadWorkspace.ts:93-103` |
+| [`ACTION_LABELS`](#interface-ACTION_LABELS) | constant | ×2 | ×3 |  | `src/frontend/features/threads/threadWorkspace.ts:75` |
+| [`ACTION_REQUESTS`](#interface-ACTION_REQUESTS) | constant | ×2 | ×2 |  | `src/frontend/features/threads/threadWorkspace.ts:70-73` |
+| [`LANDING_FAILURES`](#interface-LANDING_FAILURES) | constant | ×2 | ×2 | Why a landing failed, by the factory's `last_land.reason`. | `src/frontend/features/threads/threadWorkspace.ts:78-84` |
+| [`WorkspaceAction`](#interface-WorkspaceAction) | type | ×2 | ×5 |  | `src/frontend/features/threads/threadWorkspace.ts:67` |
+| [`offeredActions`](#interface-offeredActions) | function | ×2 | ×4 | The actions the factory accepts in the workspace's state. | `src/frontend/features/threads/threadWorkspace.ts:121-126` |
+| [`unmergedWarning`](#interface-unmergedWarning) | function | ×2 | ×3 | What to tell the user before the thread is archived or deleted, null without unmerged work. Both release the worktree,… | `src/frontend/features/threads/threadWorkspace.ts:45-49` |
+| [`workspaceStatus`](#interface-workspaceStatus) | function | ×2 | ×2 | The one thing the owner must know first, as the bar's short label. | `src/frontend/features/threads/threadWorkspace.ts:100-110` |
 | [`useUnmergedThreads`](#interface-useUnmergedThreads) | function | ×1 | ×1 | The threads whose workspace holds work not merged yet, read again while the page is visible; a failed read keeps the… | `src/frontend/features/threads/threadWorkspace.ts:38-42` |
 | [`useWatchedThreadWorkspace`](#interface-useWatchedThreadWorkspace) | function | ×1 | ×1 | Keeps the thread's workspace read and polled while the caller is mounted and in view. | `src/frontend/features/threads/threadWorkspace.ts:23-32` |
-| [`useWorkspaceJobs`](#interface-useWorkspaceJobs) | function | ×1 | ×1 | The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing… | `src/frontend/features/threads/threadWorkspace.ts:52-58` |
-| [`workspaceJob`](#interface-workspaceJob) | function | ×1 | ×1 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:45-49` |
+| [`useWorkspaceJobs`](#interface-useWorkspaceJobs) | function | ×1 | ×1 | The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing… | `src/frontend/features/threads/threadWorkspace.ts:59-65` |
+| [`workspaceJob`](#interface-workspaceJob) | function | ×1 | ×1 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:52-56` |
 
 <a id="interface-useThreadWorkspaceState"></a>
 
@@ -70,7 +73,7 @@ The thread's workspace and preview, null until read (`error` says why when the f
 
 <a id="interface-ACTION_LABELS"></a>
 
-**`ACTION_LABELS`** · `src/frontend/features/threads/threadWorkspace.ts:68` · constant · ×2 files · ×3 uses
+**`ACTION_LABELS`** · `src/frontend/features/threads/threadWorkspace.ts:75` · constant · ×2 files · ×3 uses
 
 ```ts
 export const ACTION_LABELS: Record<WorkspaceAction | "rename", string>
@@ -78,7 +81,7 @@ export const ACTION_LABELS: Record<WorkspaceAction | "rename", string>
 
 <a id="interface-ACTION_REQUESTS"></a>
 
-**`ACTION_REQUESTS`** · `src/frontend/features/threads/threadWorkspace.ts:63-66` · constant · ×2 files · ×2 uses
+**`ACTION_REQUESTS`** · `src/frontend/features/threads/threadWorkspace.ts:70-73` · constant · ×2 files · ×2 uses
 
 ```ts
 export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>>
@@ -86,7 +89,7 @@ export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Prom
 
 <a id="interface-LANDING_FAILURES"></a>
 
-**`LANDING_FAILURES`** · `src/frontend/features/threads/threadWorkspace.ts:71-77` · constant · ×2 files · ×2 uses
+**`LANDING_FAILURES`** · `src/frontend/features/threads/threadWorkspace.ts:78-84` · constant · ×2 files · ×2 uses
 
 ```ts
 export const LANDING_FAILURES: Record<string, string>
@@ -96,7 +99,7 @@ Why a landing failed, by the factory's `last_land.reason`.
 
 <a id="interface-WorkspaceAction"></a>
 
-**`WorkspaceAction`** · `src/frontend/features/threads/threadWorkspace.ts:60` · type · ×2 files · ×5 uses
+**`WorkspaceAction`** · `src/frontend/features/threads/threadWorkspace.ts:67` · type · ×2 files · ×5 uses
 
 ```ts
 export type WorkspaceAction
@@ -104,7 +107,7 @@ export type WorkspaceAction
 
 <a id="interface-offeredActions"></a>
 
-**`offeredActions`** · `src/frontend/features/threads/threadWorkspace.ts:114-119` · function · ×2 files · ×4 uses
+**`offeredActions`** · `src/frontend/features/threads/threadWorkspace.ts:121-126` · function · ×2 files · ×4 uses
 
 ```ts
 export function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[]
@@ -112,9 +115,19 @@ export function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[]
 
 The actions the factory accepts in the workspace's state.
 
+<a id="interface-unmergedWarning"></a>
+
+**`unmergedWarning`** · `src/frontend/features/threads/threadWorkspace.ts:45-49` · function · ×2 files · ×3 uses
+
+```ts
+export async function unmergedWarning(threadId: string, title: string, action: "archive" | "delete"): Promise<string | null>
+```
+
+What to tell the user before the thread is archived or deleted, null without unmerged work. Both release the worktree, which commits its open files to the branch.
+
 <a id="interface-workspaceStatus"></a>
 
-**`workspaceStatus`** · `src/frontend/features/threads/threadWorkspace.ts:93-103` · function · ×2 files · ×2 uses
+**`workspaceStatus`** · `src/frontend/features/threads/threadWorkspace.ts:100-110` · function · ×2 files · ×2 uses
 
 ```ts
 export function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus
@@ -144,7 +157,7 @@ Keeps the thread's workspace read and polled while the caller is mounted and in 
 
 <a id="interface-useWorkspaceJobs"></a>
 
-**`useWorkspaceJobs`** · `src/frontend/features/threads/threadWorkspace.ts:52-58` · function · ×1 files · ×1 uses
+**`useWorkspaceJobs`** · `src/frontend/features/threads/threadWorkspace.ts:59-65` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkspaceJobs(threadIds: readonly string[]): ReadonlyMap<string, WorkspaceJob>
@@ -154,7 +167,7 @@ The review or merge of each of `threadIds` that has one, from what `useWatchedTh
 
 <a id="interface-workspaceJob"></a>
 
-**`workspaceJob`** · `src/frontend/features/threads/threadWorkspace.ts:45-49` · function · ×1 files · ×1 uses
+**`workspaceJob`** · `src/frontend/features/threads/threadWorkspace.ts:52-56` · function · ×1 files · ×1 uses
 
 ```ts
 export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): WorkspaceJob | null

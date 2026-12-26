@@ -45,6 +45,8 @@ const backend = {
   chats: [] as ChatListing[],
   threadSearch: new Map<string, string[]>(),
   chatSearch: new Map<string, ChatListing[]>(),
+  unmerged: [] as string[],
+  archived: [] as string[],
 }
 
 function json(value: unknown): Response {
@@ -63,6 +65,11 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     return json({ hits: (backend.chatSearch.get(query) ?? []).map((listing) => ({ ...listing, matches: [] })) })
   }
   if (url.pathname.endsWith("/pi/repos")) return json(backend.repositories)
+  if (url.pathname.endsWith("/threads/unmerged")) return json(backend.unmerged)
+  if (url.pathname.endsWith("/archive")) {
+    backend.archived.push(url.pathname.split("/").at(-2)!)
+    return new Response(null, { status: 204 })
+  }
   if (url.pathname.endsWith("/threads")) return json(backend.threads)
   if (url.pathname.endsWith("/chat-histories/all")) return json({ chats: backend.chats })
   throw new Error(`Unexpected request ${url.pathname}`)
@@ -86,6 +93,8 @@ beforeEach(() => {
 afterEach(() => {
   backend.threadSearch.clear()
   backend.chatSearch.clear()
+  backend.unmerged = []
+  backend.archived = []
   router.push.mockReset()
 })
 
@@ -148,6 +157,39 @@ describe("mobile sessions list", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search sessions" }), { target: { value: "gone" } })
     await waitFor(() => expect(screen.queryByText("Thread busy")).not.toBeInTheDocument())
     expect(await rowTitles(1)).toEqual(["Thread gone"])
+  })
+
+  it("asks in the sheet before it archives a session with unmerged work, and archives others at once", async () => {
+    backend.unmerged = ["older"]
+    render(<SessionsScreen />)
+    await rowTitles(4)
+
+    fireEvent.click(screen.getByRole("button", { name: "Actions of Thread older" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Archive" }))
+    await screen.findByText(/has unmerged changes/)
+    fireEvent.click(screen.getByRole("button", { name: "Keep it" }))
+    expect(backend.archived).toEqual([])
+    fireEvent.click(await screen.findByRole("button", { name: "Archive" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, archive this session" }))
+    await waitFor(() => expect(backend.archived).toEqual(["older"]))
+
+    fireEvent.click(await screen.findByRole("button", { name: "Actions of Thread busy" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Archive" }))
+    await waitFor(() => expect(backend.archived).toEqual(["older", "busy"]))
+  })
+
+  it("names unmerged work when it asks to delete a session", async () => {
+    backend.unmerged = ["older"]
+    render(<SessionsScreen />)
+    await rowTitles(4)
+
+    fireEvent.click(screen.getByRole("button", { name: "Actions of Thread older" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }))
+    expect(await screen.findByRole("button", { name: "Yes, delete this session" })).toBeInTheDocument()
+    expect(screen.getByText(/has unmerged changes.*cannot be restored/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Keep it" }))
+    expect(await screen.findByRole("button", { name: "Archive" })).toBeInTheDocument()
+    expect(screen.queryByText(/has unmerged changes/)).not.toBeInTheDocument()
   })
 
   it("links thread rows to the thread route and chat rows to the chat route", async () => {

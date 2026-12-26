@@ -915,6 +915,32 @@ describe("Project navigation", () => {
     }
   })
 
+  it("asks before it deletes a session with unmerged work, and brings it back on Cancel", async () => {
+    pi.repositories = piRepositories("tool")
+    pi.threads = [piThread("open", "/git/tool")]
+    const readUnmerged = vi.mocked((await import("@/lib/client/api")).readUnmergedThreads)
+    readUnmerged.mockImplementation(async () => ["open"])
+    api.deleteThread.mockClear()
+    try {
+      const view = render(<Sidebar />)
+      const section = within(view.getByLabelText("Projects"))
+      fireEvent.click(await section.findByRole("button", { name: "tool" }))
+      fireEvent.click(within(section.getByRole("group", { name: "tool contents" })).getByRole("button", { name: "Sessions" }))
+
+      fireEvent.click(section.getByRole("button", { name: "Delete open" }))
+      fireEvent.click(await view.findByRole("button", { name: "Cancel" }))
+      expect(await section.findByRole("button", { name: "open" })).toBeVisible()
+      expect(api.deleteThread).not.toHaveBeenCalled()
+
+      fireEvent.click(section.getByRole("button", { name: "Delete open" }))
+      fireEvent.click(await view.findByRole("button", { name: "Delete" }))
+      await waitFor(() => expect(api.deleteThread).toHaveBeenCalledWith("open"))
+    } finally {
+      readUnmerged.mockImplementation(async () => [])
+      resetPi()
+    }
+  })
+
   it("keeps a session whose delete fails, saying why", async () => {
     pi.repositories = piRepositories("tool")
     pi.threads = [piThread("busy", "/git/tool")]

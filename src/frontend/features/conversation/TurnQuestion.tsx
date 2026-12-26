@@ -3,15 +3,11 @@
 // - `laterTurns` is a getter read when an action is confirmed: a settled turn's props must not change with every send
 "use client"
 
-import { createContext, useContext, useRef, useState, type ElementType, type ReactNode } from "react"
-import { createPortal } from "react-dom"
+import { createContext, useContext, useState, type ReactNode } from "react"
 import { Pencil } from "lucide-react"
 import { CopyAction, ForkAction, TurnAction, TurnRegion } from "@gigachad/chat-ui"
-import { Dialog } from "@/components/ui/Dialog"
+import { ConfirmDialog } from "@/components/ui/Dialog"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
-
-const QUIET_BUTTON_CLASS = "rounded-full px-3 py-1.5 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
-const CONFIRM_BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1.5 text-xs font-medium text-danger transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted"
 
 /**
  * True while a reply streams in the conversation: no turn offers its edit then, in the chat as in Pi. A context, not
@@ -21,42 +17,6 @@ export const TurnEditsPaused = createContext(false)
 
 function turnCount(count: number): string {
   return count === 1 ? "1 later turn" : `${count} later turns`
-}
-
-/**
- * A yes/no question in the shared `Dialog`: Enter confirms (unless on Cancel), Escape and the backdrop cancel.
- * In a portal: a turn card's `backdrop-filter` would hold a fixed overlay inside the card.
- */
-function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {
-  open: boolean
-  icon: ElementType
-  title: string
-  body: string
-  confirmLabel: string
-  onConfirm: () => void
-  onCancel: () => void
-}) {
-  const confirmRef = useRef<HTMLButtonElement>(null)
-  if (typeof document === "undefined") return null
-  return createPortal(
-    <Dialog open={open} onClose={onCancel} icon={icon} title={title} initialFocusRef={confirmRef}>
-      <div
-        className="px-5 pb-5"
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || (event.target as HTMLElement).dataset.cancel !== undefined) return
-          event.preventDefault()
-          onConfirm()
-        }}
-      >
-        <p className="text-sm text-ink-muted">{body}</p>
-        <div className="flex items-center justify-end gap-2 pt-4">
-          <button type="button" data-cancel onClick={onCancel} className={QUIET_BUTTON_CLASS}>Cancel</button>
-          <button type="button" ref={confirmRef} onClick={onConfirm} className={CONFIRM_BUTTON_CLASS}>{confirmLabel}</button>
-        </div>
-      </div>
-    </Dialog>,
-    document.body,
-  )
 }
 
 /** The prompt in a textarea, focused with the caret at its end: Enter submits, Shift+Enter is a newline, Escape cancels. */
