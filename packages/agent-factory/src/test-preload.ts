@@ -9,7 +9,7 @@
  * - A default test timeout of 30 s (a test's own timeout wins): beside other test runs on a loaded machine, a test that
  *   takes 2 s alone passes 5 s, and a timed-out body runs on into the next test of its file
  * - A folder of the run's own as `TMPDIR`, removed with all that runners and pi hosts left running, also when the run
- *   was killed (`scripts/test-run-folder.ts`)
+ *   was killed (`machine-settings/test-run-folder`)
  * - No machine sampler (`FACTORY_MACHINE_SAMPLER`): every runner a test starts would start one beside it
  * - No automatic git maintenance (`GIT_CONFIG_COUNT`): each commit, merge and rebase would start a process for it
  * - Pi's library and a few others load at the first call of one of their functions (`pi/test-preload.ts`), here and in every bun process a
@@ -27,7 +27,7 @@ import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { setDefaultTimeout } from "bun:test";
-import { runFolder } from "../../../scripts/test-run-folder.ts";
+import { runFolder } from "machine-settings/test-run-folder";
 import "./pi/test-preload.ts";
 
 // Names by which the factory hands a process its role (a pi-slot's pi: its assignment file).

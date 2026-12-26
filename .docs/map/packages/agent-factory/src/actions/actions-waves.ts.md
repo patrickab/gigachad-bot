@@ -16,7 +16,7 @@ Provides:
 
 Invariants:
 - Declaring and retrying a wave do their work in the current release, every other action here in the caller's own
-- Retrying a plan's wave first brings the plan's target into its central branch; a conflict there blocks the wave and stops the retry
+- Retrying a plan's wave first brings the plan's target into its central branch; a conflict there that no fix wave of the plan works on blocks the wave and stops the retry
 
 Facts:
 - The list action's result type is the full answer, although a call with `parts` gets only those: its card must not assume a part is there

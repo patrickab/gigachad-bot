@@ -62,7 +62,6 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 ## Imports from
 
 - [`packages/harness-bridge/src/pi/`](../harness-bridge/src/pi.md)
-- [`scripts/`](../../scripts.md)
 
 ## Imported by
 

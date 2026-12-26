@@ -6,7 +6,7 @@ Factory tests start real runner processes. Without this setup they would open re
 
 Consumes:
 - The test runner's preload setting in `bunfig.toml`
-- scripts/test-run-folder.ts: the run's own temp folder and the end of what the run left behind
+- `machine-settings/test-run-folder`: the run's own temp folder and the end of what the run left behind
 - The preload in `pi/`, which loads Pi's library and a few others at the first call of one of their functions
 - The user's Pi cache of compiled plugin files, `/tmp/jiti`
 
@@ -25,6 +25,7 @@ Provides:
 Invariants:
 - A new environment variable that hands a process its factory role must match the patterns here, or tests started by an agent inherit it
 - A test that asserts a booking or a command fact of `runBooked` in its own process must delete `FACTORY_SLOT_HELD` and use a factory home of its own
+- What it imports must lie in the factory release's paths: a promotion runs the scenarios in the release tree
 
 Facts:
 - `/tmp/jiti` is shared and stays after a run on purpose: with an empty cache the first Pi of every test file compiles the plugin files again
@@ -40,4 +41,3 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/pi/test-preload.ts`](pi/test-preload.ts.md)
-- [`scripts/test-run-folder.ts`](../../../scripts/test-run-folder.ts.md)

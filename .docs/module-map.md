@@ -688,11 +688,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── README.md                             ?
 │   │   ├── bunfig.toml                           A temp folder of the run's own, removed with it.
 │   │   ├── package.json                          ?
-│   │   ├── src/                                  Source of the machine settings reader: the declared entries, the file's check and the command that prints them.
+│   │   ├── src/                                  Source of the machine settings reader and its command, plus the temp-folder preload of the repository's bun tests.
 │   │   │   ├── command.ts                        The command behind `scripts/machine-settings.sh`: prints this machine's effective settings.
 │   │   │   ├── entries.ts                        The one declaration of the machine file's entries: what each accepts and what it is when the file leaves it out.
 │   │   │   ├── index.ts                          What TypeScript callers get of this machine's settings: the values, their sources and the error of a refused file.…
-│   │   │   └── reader.ts                         Reads the machine file and answers every entry's effective value and source.
+│   │   │   ├── reader.ts                         Reads the machine file and answers every entry's effective value and source.
+│   │   │   └── test-run-folder.ts                Preload of every `bun test` run (the `bunfig.toml` of each folder with bun tests, and the root's): the run gets a…
 │   │   └── tsconfig.json                         ?
 │   ├── memory-store/                             Package for what agents remember: file-based memory, repository map, memory about the user, exploration findings.
 │   │   ├── .gitignore                            Keeps run output and installed dependencies of the memory-store package out of git.
@@ -912,15 +913,14 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── run-pi-engine.sh                              Starts the Pi engine: the long-lived service that holds the running coding-agent process of every thread.
 ├── run-preview-gate.sh                           Starts the shared preview gate, through which a browser reaches the app previews of factory tasks and sessions.
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
-├── scripts/                                      Maintenance and helper scripts: databases, machine settings and jobs, the web UI, copied types, test temp folders.
+├── scripts/                                      Maintenance and helper commands: databases, machine settings and jobs, the built web UI, and the factory's copied types.
 │   ├── compact_stored_data.py                    Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <fresh dump>]`, once per database.
 │   ├── compress_ui.py                            Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
 │   ├── machine-job.sh                            Runs a project's long job in a reserved terminal session on this or another machine and follows its log.
 │   ├── machine-settings.sh                       Shell entry that prints this machine's settings, such as its name and core count, for scripts and services.
 │   ├── setup-postgres.sh                         Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker.
-│   ├── sync-factory-answers.sh                   Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them.
-│   └── test-run-folder.ts                        Gives every bun test run a temp folder of its own and removes it, with the processes the run left behind.
+│   └── sync-factory-answers.sh                   Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them.
 ├── skills/                                       Skills shipped with the app: instructions its agents load when a task calls for them.
 │   ├── gigachad-latex/                           ?
 │   │   └── SKILL.md                              ?
