@@ -38,6 +38,7 @@ Facts:
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
+- [`packages/agent-factory/src/views/brainstorm-settled.ts`](../views/brainstorm-settled.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 
 ## Imported by
@@ -48,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BRAINSTORM`](#interface-BRAINSTORM) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-brainstorm.ts:49-149` |
+| [`BRAINSTORM`](#interface-BRAINSTORM) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-brainstorm.ts:50-155` |
 
 <a id="interface-BRAINSTORM"></a>
 
-**`BRAINSTORM`** · `packages/agent-factory/src/actions/actions-brainstorm.ts:49-149` · constant · ×1 files · ×1 uses
+**`BRAINSTORM`** · `packages/agent-factory/src/actions/actions-brainstorm.ts:50-155` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BRAINSTORM

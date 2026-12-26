@@ -341,6 +341,8 @@ Deeper behavior from here on.
     The repeated `waves.list` reads name the `parts` they show (its help lists them), since the full answer of a long session is
     megabytes: the board `waves`, a session `waveRows`, `activeAgents`, `cost` and `brainstormRef`. The parser requires
     each part asked for.
+    `brainstorm.get` is read again without what hangs under ended plans, most of its megabytes: the page names the part it
+    holds by its hash (`held`) and gets it anew only once that changed (`lib/client/state/brainstormReader.ts`).
   - `tasks.list` answers the current tasks (its help names the window); only the board's "Show all" and the phone's factory
     channel read the whole history with `all`. Its window for tasks outside waves and the Plans tab's are two constants that must
     agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/factory-panel/fastLaneCards.ts`)

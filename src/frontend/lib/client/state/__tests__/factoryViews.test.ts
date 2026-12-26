@@ -14,7 +14,7 @@ const DECLARED_READS: [string, FactoryViewRead, string, Record<string, unknown>]
   ["board.tasks", FACTORY_VIEWS.board.tasks(REPO), "tasks.list", { repo: REPO }],
   ["board.waves", FACTORY_VIEWS.board.waves(REPO), "waves.list", { repo: REPO, parts: ["waves"] }],
   ["olderTasks.tasks", FACTORY_VIEWS.olderTasks.tasks(REPO), "tasks.list", { repo: REPO, all: true }],
-  ["plansPanel.brainstorm", FACTORY_VIEWS.plansPanel.brainstorm(REPO), "brainstorm.get", { repo: REPO }],
+  ["plansPanel.brainstorm", FACTORY_VIEWS.plansPanel.brainstorm(REPO), "brainstorm.get", { repo: REPO, held: "" }],
   ["plansPanel.fastLaneTasks", FACTORY_VIEWS.plansPanel.fastLaneTasks(REPO), "tasks.list", { repo: REPO }],
   ["sessionWork.waves", FACTORY_VIEWS.sessionWork.waves("session1"), "waves.list", { origin: "session1", parts: SESSION_PARTS }],
   ["releaseIndicator.status", FACTORY_VIEWS.releaseIndicator.status(REPO), "release.status", { repo: REPO }],

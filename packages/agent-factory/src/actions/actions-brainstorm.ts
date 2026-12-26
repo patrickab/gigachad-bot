@@ -18,6 +18,7 @@ import type { Notice } from "../notify/notify.ts";
 import { performUserCall } from "../plan/plan-approval.ts";
 import { FactoryError } from "../base/util.ts";
 import { brainstormAnswer } from "../views/brainstorm-answer.ts";
+import { splitSettled } from "../views/brainstorm-settled.ts";
 
 async function brainstormOf(repoParam: string | undefined, cwd: string | undefined, origin?: string): Promise<Brainstorm> {
   return requireBrainstorm(await primaryOf(repoParam as string, cwd), origin);
@@ -60,11 +61,16 @@ export const BRAINSTORM = namespace({
         "  - `work`: `{nodes: {kind, id, title, state, why, progress, parent, after, actions}[]}`: the plans, their waves and those waves' tasks as work to follow; ids as in `graph`",
         "    - `state`: `draft` (a plan not approved), `parked` (such a plan set aside), `waiting` (starts by itself once every `after` is fulfilled), `ready`, `running`, `done`, `cancelled` or `stuck` (does not go on by itself); `why`: what it waits for or needs",
         "    - `after`: `{id, reason, fulfilled}[]`, the siblings it waits for; `actions`: what `brainstorm.call` takes for the plan now: `approve`, `withdraw`, `edit_links`, `park`, `unpark` (an edit of `parked`)",
+        "- With `held` what hangs under ended plans (their waves, tasks, agents and points) is left out of the above and comes as `settled`: `{key, part: {graphNodes, workNodes, points}}`",
+        "  - `held`: the `key` of the part you already hold, empty for none; `part` is null while that key still holds",
         "- Refused (`not_found`) when the repository has no brainstorm store",
       ].join("\n"),
-      params: { repo: REPO },
+      params: { repo: REPO, held: opt(str({ description: "The `settled.key` of the last answer, to be sent the part of ended plans only when it changed; empty for none" })) },
       mutates: false,
-      run: async ({ repo }, { cwd }) => brainstormAnswer(await lookBrainstorm(await brainstormOf(repo, cwd))),
+      run: async ({ repo, held }, { cwd }) => {
+        const answer = await brainstormAnswer(await lookBrainstorm(await brainstormOf(repo, cwd)));
+        return held === undefined ? answer : splitSettled(answer, held);
+      },
     }),
     "brainstorm.call": action({
       summary: "Add, edit or purge one item of the repository's brainstorm as the user",

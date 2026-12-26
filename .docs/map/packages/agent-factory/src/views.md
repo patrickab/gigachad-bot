@@ -26,19 +26,20 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 
 ## Contents
 
-| Name                                                    | Description |
-| ------------------------------------------------------- | --- |
-| [`agent-view.ts`](views/agent-view.ts.md)               | Cleans paths and long ids out of text shown to agents and words factory errors with a way out. |
-| [`brainstorm-answer.ts`](views/brainstorm-answer.ts.md) | Builds the brainstorm answer: its records, what each led to as a graph, and the state of its plans, waves and tasks. |
-| [`cards.ts`](views/cards.ts.md)                         | Builds the cards of tasks, waves and other factory events, and the text and notices an agent reads from them. |
-| [`plan-answer.ts`](views/plan-answer.ts.md)             | Builds the answer to "show me this plan": where it stands, its waves, tasks and what each specification cost. |
-| [`plan-card.ts`](views/plan-card.ts.md)                 | Builds the short card that tells the supervisor a plan has landed on its target branch. |
-| [`session-widget.ts`](views/session-widget.ts.md)       | Lays out the factory panel above the Pi editor: tree of work, agents table, clicks, sorting and scrolling. |
-| [`task-detail.ts`](views/task-detail.ts.md)             | Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect. |
-| [`tree-input.ts`](views/tree-input.ts.md)               | Gathers from the factory's state everything the work tree and agents table show, and what notifications judge. |
-| [`view-fixtures.ts`](views/view-fixtures.ts.md)         | Ready-made example data for the factory's tests, and the sample answers that guard its published answer format. |
-| [`view-rows.ts`](views/view-rows.ts.md)                 | Turns the factory's state into the work tree (now, plans, history) and agents table of the wave listing and Pi panel. |
-| [`wave-answers.ts`](views/wave-answers.ts.md)           | Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in. |
+| Name                                                      | Description |
+| --------------------------------------------------------- | --- |
+| [`agent-view.ts`](views/agent-view.ts.md)                 | Cleans paths and long ids out of text shown to agents and words factory errors with a way out. |
+| [`brainstorm-answer.ts`](views/brainstorm-answer.ts.md)   | Builds the brainstorm answer: its records, what each led to as a graph, and the state of its plans, waves and tasks. |
+| [`brainstorm-settled.ts`](views/brainstorm-settled.ts.md) | Splits the settled part off a `brainstorm.get` answer, so that a reader who polls gets it once: the waves, tasks,… |
+| [`cards.ts`](views/cards.ts.md)                           | Builds the cards of tasks, waves and other factory events, and the text and notices an agent reads from them. |
+| [`plan-answer.ts`](views/plan-answer.ts.md)               | Builds the answer to "show me this plan": where it stands, its waves, tasks and what each specification cost. |
+| [`plan-card.ts`](views/plan-card.ts.md)                   | Builds the short card that tells the supervisor a plan has landed on its target branch. |
+| [`session-widget.ts`](views/session-widget.ts.md)         | Lays out the factory panel above the Pi editor: tree of work, agents table, clicks, sorting and scrolling. |
+| [`task-detail.ts`](views/task-detail.ts.md)               | Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect. |
+| [`tree-input.ts`](views/tree-input.ts.md)                 | Gathers from the factory's state everything the work tree and agents table show, and what notifications judge. |
+| [`view-fixtures.ts`](views/view-fixtures.ts.md)           | Ready-made example data for the factory's tests, and the sample answers that guard its published answer format. |
+| [`view-rows.ts`](views/view-rows.ts.md)                   | Turns the factory's state into the work tree (now, plans, history) and agents table of the wave listing and Pi panel. |
+| [`wave-answers.ts`](views/wave-answers.ts.md)             | Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in. |
 
 ## Imports from
 
@@ -122,6 +123,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`scrolled`](views/session-widget.ts.md#interface-scrolled) | function | ×1 | ×1 | The state after the wheel moved `delta` lines over `total` lines. | `packages/agent-factory/src/views/session-widget.ts:536-540` |
 | [`servedSpecifications`](views/plan-answer.ts.md#interface-servedSpecifications) | function | ×1 | ×1 | The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none. | `packages/agent-factory/src/views/plan-answer.ts:67-70` |
 | [`specificationState`](views/plan-answer.ts.md#interface-specificationState) | function | ×1 | ×1 | A wave counts whole in every specification it serves, so their costs need not add up to the plan's total. | `packages/agent-factory/src/views/plan-answer.ts:73-76` |
+| [`splitSettled`](views/brainstorm-settled.ts.md#interface-splitSettled) | function | ×1 | ×1 | `held`: the key of the settled part the caller holds, empty for none. | `packages/agent-factory/src/views/brainstorm-settled.ts:20-40` |
 | [`taskDetail`](views/task-detail.ts.md#interface-taskDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:24-30` |
 | [`taskNoticeCard`](views/cards.ts.md#interface-taskNoticeCard) | function | ×1 | ×1 | A task's notice: its card, a blocked one's failure cut to its first error lines and the file that holds it whole. | `packages/agent-factory/src/views/cards.ts:196-201` |
 | [`taskState`](views/cards.ts.md#interface-taskState) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:95-97` |
@@ -584,6 +586,14 @@ export function specificationState(specification: PlanSpecification, waves: read
 ```
 
 A wave counts whole in every specification it serves, so their costs need not add up to the plan's total.
+
+**`splitSettled`** · `packages/agent-factory/src/views/brainstorm-settled.ts:20-40` · function · ×1 files · ×1 uses
+
+```ts
+export function splitSettled(answer: BrainstormAnswer, held: string): BrainstormSplitAnswer
+```
+
+`held`: the key of the settled part the caller holds, empty for none.
 
 **`taskDetail`** · `packages/agent-factory/src/views/task-detail.ts:24-30` · function · ×1 files · ×1 uses
 
