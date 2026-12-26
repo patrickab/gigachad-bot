@@ -57,12 +57,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:80-270` |
+| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:81-275` |
 | [`WorkbenchEditor`](#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:35-63` |
 
 <a id="interface-useWorkbenchEditor"></a>
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:80-270` · function · ×2 files · ×2 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:81-275` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor
@@ -77,6 +77,7 @@ One Neovim session over the files of a workbench: the shown file and every other
 - Saves go to the path Neovim names, over the base it names, one write at a time. The stored text, which may hold a merged change, becomes the synced one
 - A file this device renames (`onFileMove`) or any device does (a change event with `moved_to`) is renamed in Neovim, unsaved edits stay
 - A restart keeps the first file and the shown one, the other buffers are gone
+- `:q` starts a fresh session behind `onClose`: a workbench whose window closed stays mounted and shows again when its file is opened
 - Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and, when it differs from its synced text, becomes that text and is pushed into Neovim, the backend merges it into unsaved edits
 - Without a running session the change still becomes the synced text, which the rendered pane shows and a restart opens
 - A file closed or renamed while it was read is not pushed

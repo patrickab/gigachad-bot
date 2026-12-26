@@ -82,7 +82,7 @@ const NOTHING_UNSAVED: ReadonlyMap<string, string> = new Map()
  * - `:w` of any buffer calls `save(text, path, base)`, whose resolved text replaces that buffer if it differs. `base` is the stored text `text` was made from, to save over
  * - Yanks (`y`) and deletes (`x`, `d`, `c`) are copied to the browser clipboard
  * - Esc in normal mode gives focus back to the app (`leave`): the closest focusable element around the terminal, else the page
- * - `:q` with exit code 0 calls `onQuit`
+ * - `:q` with exit code 0 calls `onQuit`, whose `restart` starts a fresh session for an owner that stays mounted
  * - `send(command)` sends a `NeovimCommand`, true when the session took it, false without a session
  *   - `open_file` shows the buffer of another file, loading it from disk when it is not open yet. With `line` the cursor goes to that 1-based line and 0-based UTF-8 byte `column` (0 without one), also when the file is already shown. The buffer shown before
  *     stays loaded with its unsaved edits, nothing is saved. Sent while the session connects it waits for the socket
@@ -99,10 +99,11 @@ const NOTHING_UNSAVED: ReadonlyMap<string, string> = new Map()
  * - `saveUnsaved(path)` saves that buffer like `:w`. It rejects with the reason when the text was not stored, without a session there is nothing to save
  * - App events (`NeovimEvent`) go to their handler in `options.on`
  */
-export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string, base: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {}) {
+export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string, base: string) => Promise<string>, onQuit: (restart: () => void) => void, options: NeovimOptions = {}) {
   const [terminal, setTerminal] = useState<NeovimTerminal | null>(null)
   const [status, setStatus] = useState<NeovimStatus>({ state: "running" })
   const [generation, setGeneration] = useState(0)
+  const restart = useCallback(() => setGeneration((value) => value + 1), [])
   const [unsaved, setUnsaved] = useState(NOTHING_UNSAVED)
   const readDocument = useEffectEvent(() => document)
   const readOptions = useEffectEvent(() => options)
@@ -273,7 +274,7 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
         if (disposed) return
         setUnsaved(NOTHING_UNSAVED)
         settleWrites("Lost the connection to Neovim")
-        if (exitCode === 0) { quit(); return }
+        if (exitCode === 0) { quit(restart); return }
         setStatus({ state: "stopped", message: stoppedMessage(exitCode, event.code) })
       }
       xterm.onData((data) => send(encoder.encode(data)))
@@ -330,9 +331,8 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
       setUnsaved(NOTHING_UNSAVED)
       settleWrites("Neovim was closed")
     }
-  }, [documentKey, generation, settleWrites])
+  }, [documentKey, generation, restart, settleWrites])
 
-  const restart = useCallback(() => setGeneration((value) => value + 1), [])
   return { terminal, status, restart, send, unsaved, saveUnsaved }
 }
 

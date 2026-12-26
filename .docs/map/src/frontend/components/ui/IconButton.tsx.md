@@ -52,11 +52,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×31 | ×55 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
+| [`IconButton`](#interface-IconButton) | function | ×31 | ×54 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:20-31` · function · ×31 files · ×55 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:20-31` · function · ×31 files · ×54 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)

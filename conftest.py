@@ -10,6 +10,7 @@ from collections.abc import Iterator
 import gc
 import os
 from pathlib import Path
+import shutil
 import sys
 
 import psycopg
@@ -38,9 +39,14 @@ def pytest_collection() -> Iterator[None]:
 
 
 @pytest.fixture
-def scratch_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """One folder for all scratch folders of a test: `mktemp` lists every folder made before to number the next one."""
-    return tmp_path_factory.mktemp("scratch")
+def scratch_root(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    """One folder for all scratch folders of a test: `mktemp` lists every folder made before to number the next one.
+
+    Removed with the test: pytest's retention covers `tmp_path` alone.
+    """
+    root = tmp_path_factory.mktemp("scratch")
+    yield root
+    shutil.rmtree(root, ignore_errors=True)
 
 
 @pytest.fixture(autouse=True)

@@ -11,7 +11,7 @@
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
-import { Columns2, PictureInPicture2, X } from "lucide-react"
+import { Columns2, X } from "lucide-react"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ModelDropdown } from "@/features/settings/ModelDropdown"
@@ -49,7 +49,7 @@ import { useHostAccess } from "@/contexts/SettingsContext"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { workbenchKindOf } from "@/lib/domain/workbench"
 import { IconButton } from "@/components/ui/IconButton"
-import { closeView, floatView, navigateView, openViews, ownedViewId, PUT_AWAY, returnView } from "@/components/ui/snap-view/openViews"
+import { closeView, navigateView, openViews, ownedViewId, PUT_AWAY, returnView } from "@/components/ui/snap-view/openViews"
 import { useStore } from "@/hooks/useStore"
 import { workbenchView } from "@/features/workbench/snapWorkbenchView"
 import { canvasView, diagramView, documentView } from "@/features/editor/snapViews"
@@ -414,9 +414,9 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
           reasoning: <TopBarSlot name="reasoning">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
           model: <TopBarSlot name="model">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
           usage: <TopBarSlot name="usage">{(ref) => <div ref={ref} className="contents" />}</TopBarSlot>,
-          actions: <TopBarPill>
+          // Closing the document takes its controls along; opening its file again shows both
+          actions: ownView.dockedIn !== PUT_AWAY && <TopBarPill>
             <TopBarSlot name="sessions">{(ref) => <div ref={ref} className="flex items-center" />}</TopBarSlot>
-            {ownView.dockedIn === PUT_AWAY && <IconButton icon={PictureInPicture2} label="Show document" onClick={() => floatView(ownView.id)} />}
             <IconButton icon={Columns2} label="Open workbench" onClick={() => returnView(ownView.id)} />
           </TopBarPill>,
         }) : {

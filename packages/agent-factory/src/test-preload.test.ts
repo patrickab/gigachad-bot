@@ -1,6 +1,7 @@
 /**
  * What a test run leaves behind: nothing, however it ends. Each case starts a `bun test` of its own with the preload
  * (`test-preload.ts`) in a temp dir of its own; its watcher cleans up after that run while this one goes on.
+ * The folder is gone when a run that ends by itself exits: the watcher may be killed with the run's control group.
  */
 import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
@@ -27,6 +28,13 @@ test("leaks", async () => {
 });
 `;
 
+const QUIET_TEST = `import { test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+test("makes a folder", () => mkdtempSync(join(tmpdir(), "quiet-")));
+`;
+
 test.each([
   { ending: "ends by itself", isKilled: false },
   { ending: "is killed", isKilled: true },
@@ -49,5 +57,20 @@ test.each([
 
   await until(() => !existsSync(`/proc/${pid}`));
   await until(() => !existsSync(folder) && readdirSync(childTempDir).length === 0);
+  rmdirSync(childTempDir);
+});
+
+test("a run that ends by itself has removed its folder when it exits", async () => {
+  const caseDir = mkdtempSync(join(tmpdir(), "c-"));
+  const childTempDir = mkdtempSync("/tmp/t");
+  writeFileSync(join(caseDir, "quiet.test.ts"), QUIET_TEST);
+  const run = Bun.spawn(["bun", "test", "--preload", join(import.meta.dirname, "test-preload.ts"), "./quiet.test.ts"], {
+    cwd: caseDir,
+    env: { ...process.env, TMPDIR: childTempDir },
+    stdio: ["ignore", "ignore", "ignore"],
+  });
+
+  expect(await run.exited).toBe(0);
+  expect(readdirSync(childTempDir)).toEqual([]);
   rmdirSync(childTempDir);
 });

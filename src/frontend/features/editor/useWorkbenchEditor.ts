@@ -72,6 +72,7 @@ export interface WorkbenchEditor {
  * - Saves go to the path Neovim names, over the base it names, one write at a time. The stored text, which may hold a merged change, becomes the synced one
  * - A file this device renames (`onFileMove`) or any device does (a change event with `moved_to`) is renamed in Neovim, unsaved edits stay
  * - A restart keeps the first file and the shown one, the other buffers are gone
+ * - `:q` starts a fresh session behind `onClose`: a workbench whose window closed stays mounted and shows again when its file is opened
  * - Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and, when it differs from its synced text, becomes that text and is pushed into Neovim, the backend merges it into unsaved edits
  * - Without a running session the change still becomes the synced text, which the rendered pane shows and a restart opens
  * - A file closed or renamed while it was read is not pushed
@@ -138,7 +139,21 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
 
   const startText = synced.get(startPath)
   const opening = enabled && startText !== undefined ? { key: sessionKey, path: startPath, filename: baseName(startPath), content: startText } : null
-  const editor = useNeovimTerminal(opening, save, onClose, {
+  /** Start over in a session that `restartSession` opens. */
+  const startOver = (restartSession: () => void) => {
+    restartSession()
+    updateSynced((next) => {
+      for (const key of next.keys()) if (key !== startPath) next.delete(key)
+    })
+    shown.current = startPath
+    shownBefore.current = startPath
+    setRestarts((count) => count + 1)
+  }
+  const quit = (restartSession: () => void) => {
+    onClose()
+    startOver(restartSession)
+  }
+  const editor = useNeovimTerminal(opening, save, quit, {
     askKeymap: onSelection !== undefined,
     shownPath: () => shown.current,
     on: {
@@ -240,20 +255,10 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
   })
   useEffect(() => onFileMove(({ from, to }) => renameBuffer(from, to)), [])
 
-  const restart = () => {
-    editor.restart()
-    updateSynced((next) => {
-      for (const key of next.keys()) if (key !== startPath) next.delete(key)
-    })
-    shown.current = startPath
-    shownBefore.current = startPath
-    setRestarts((count) => count + 1)
-  }
-
   return {
     terminal: editor.terminal,
     status: editor.status,
-    restart,
+    restart: () => startOver(editor.restart),
     content: startText ?? null,
     loadError,
     shownText: synced.get(path) ?? null,

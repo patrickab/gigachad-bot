@@ -30,6 +30,10 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`memory-store/`](packages/memory-store.md)           | Package for what agents remember: file-based memory, repository map, memory about the user, exploration findings. |
 | [`merge-queue/`](packages/merge-queue.md)             | ? |
 
+## Imports from
+
+- [`scripts/`](scripts.md)
+
 ## Imported by
 
 - [`factory/`](factory.md)

@@ -50,7 +50,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── DECISIONS.md                                  Generated log of the decisions behind the agent factory, memory store and repository map, with their reasons.
 ├── PRODUCT.md                                    Product brief: who the app is for, what it should feel like, and the design principles its interface follows.
 ├── README.md                                     Public introduction: what GigaChad Bot can do, how to run it locally, and where the deeper documents are.
-├── bunfig.toml                                   Rules for bun installs of the workspace: one flat node_modules at the root, no install scripts, a 7-day release age.
+├── bunfig.toml                                   Rules for bun installs of the workspace, and the test preload of a bun test run started at the root.
 ├── compose.yaml                                  Defines the PostgreSQL 17 container that holds the app's database, for development and production alike.
 ├── conftest.py                                   What every test gets without asking, in `tests/` and in the `tests/` folder of a package under `src/lib`.
 ├── db/                                           Definition of the app's PostgreSQL database, which holds user content, settings and records about agent threads.
@@ -131,6 +131,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── preview_seed.py                           Fills a claimed app before its processes start, so that a UI check finds a repository, a document and an agent thread.
 │   └── suite_times.py                            Measures how long each test suite of a check run takes and prints a report of the slowest tests and files.
 ├── genai-host/                                   The local service that gives the Python backend language models, agent threads, agent tools and user memory.
+│   ├── bunfig.toml                               A temp folder of the run's own, removed with it.
 │   ├── extensions/                               Add-ons loaded into the app's agent threads that give them language models and what is remembered about the user.
 │   │   ├── gateway-provider.ts                   Pi extension that lets agent threads use models through genai-host's gateway without holding provider keys.
 │   │   └── user-memory.ts                        Pi extension that puts the user's long-term memory rules and topics into an agent thread's system prompt.
@@ -188,6 +189,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── packages/                                     Self-contained packages the app builds on: agent factory and control, model calls, merging, stored knowledge and more.
 │   ├── agent-catalogues/                         ?
 │   │   ├── README.md                             ?
+│   │   ├── bunfig.toml                           A temp folder of the run's own, removed with it.
 │   │   ├── package.json                          ?
 │   │   ├── src/                                  ?
 │   │   │   ├── index.ts                          The entry of agent-catalogues: finds and downloads what the store offers, for genai-host to install into…
@@ -493,6 +495,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   └── tsconfig.json                         TypeScript settings for type-checking the agent factory's source and scripts.
 │   ├── completion-bridge/                        Package that runs the app's chat completions through Pi or OMP, and its model list and provider quota through Pi.
 │   │   ├── README.md                             Guide to the completion-bridge package: its entries, routing, how the two adapters differ and how to add one.
+│   │   ├── bunfig.toml                           A temp folder of the run's own, removed with it.
 │   │   ├── package.json                          Package manifest of completion-bridge: its four public entries, dependencies and check scripts.
 │   │   ├── src/                                  Runs chat completions for genai-host behind one interface, whichever engine (Pi or OMP) answers the model call.
 │   │   │   ├── conformance/                      Shared test suite that every chat-completion adapter must pass, so that adapters stay interchangeable.
@@ -519,6 +522,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── .gitignore                            Keeps the installed dependencies of the harness-bridge package out of git.
 │   │   ├── AGENTS.md                             Rules for coding agents that change harness-bridge, the layer between the apps and the agent engine.
 │   │   ├── README.md                             Manual of harness-bridge: how apps run agents through it, configure roles, places and agents, and serve tools to them.
+│   │   ├── bunfig.toml                           A temp folder of the run's own, removed with it.
 │   │   ├── docs/                                 Background reading on harness-bridge's Pi engine: why it is built as it is and which Pi behaviour it depends on.
 │   │   │   └── pi-engine-audit.md                Audit of the Pi engine against Pi 1.11.0: why it runs Pi as child processes and which Pi behaviour it relies on.
 │   │   ├── package.json                          Package manifest of harness-bridge: its six public entries, check scripts and dependencies.
@@ -682,6 +686,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   └── tsconfig.json                         TypeScript settings for type-checking harness-bridge's source and tests.
 │   ├── machine-settings/                         Package that answers what differs per machine, such as its name and core limits, from one optional settings file.
 │   │   ├── README.md                             ?
+│   │   ├── bunfig.toml                           A temp folder of the run's own, removed with it.
 │   │   ├── package.json                          ?
 │   │   ├── src/                                  Source of the machine settings reader: the declared entries, the file's check and the command that prints them.
 │   │   │   ├── command.ts                        The command behind `scripts/machine-settings.sh`: prints this machine's effective settings.
@@ -709,6 +714,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── src/                          The native program of the explorer desktop app: its window, its settings and the guard over which pages it shows.
 │   │   │       │   └── main.rs                   The explorer desktop app itself: opens its one window, guards which pages it shows and keeps its settings.
 │   │   │       └── tauri.conf.json               Tauri configuration of the explorer desktop app: identity, page bundle, content security and packaging.
+│   │   ├── bunfig.toml                           A temp folder of the run's own, removed with it.
 │   │   ├── package.json                          Package manifest of memory-store: its two commands, seven library entries, scripts and dependencies.
 │   │   ├── ts/                                   Stores agents' memory as plain files; repository map, user memory, changelog and exploration findings build on it.
 │   │   │   ├── changelog/                        Changelog library: records what landed on a repository's default branch, as a log and as a markdown file.
@@ -874,6 +880,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   └── tsconfig.json                         Type-check settings for memory-store and the web page of its explorer app.
 │   └── merge-queue/                              ?
 │       ├── README.md                             ?
+│       ├── bunfig.toml                           A temp folder of the run's own, removed with it.
 │       ├── package.json                          Package manifest of merge-queue: its single public entry, check scripts and its dependency on memory-store.
 │       ├── src/                                  ?
 │       │   ├── batch.ts                          Batches of the merge queue (`queue.ts`): the merge whose turn it is tests itself and the merges waiting behind it as…
@@ -905,14 +912,15 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── run-pi-engine.sh                              Starts the Pi engine: the long-lived service that holds the running coding-agent process of every thread.
 ├── run-preview-gate.sh                           Starts the shared preview gate, through which a browser reaches the app previews of factory tasks and sessions.
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
-├── scripts/                                      Maintenance and helper commands: databases, machine settings and jobs, the built web UI, and the factory's copied types.
+├── scripts/                                      Maintenance and helper scripts: databases, machine settings and jobs, the web UI, copied types, test temp folders.
 │   ├── compact_stored_data.py                    Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <fresh dump>]`, once per database.
 │   ├── compress_ui.py                            Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
 │   ├── machine-job.sh                            Runs a project's long job in a reserved terminal session on this or another machine and follows its log.
 │   ├── machine-settings.sh                       Shell entry that prints this machine's settings, such as its name and core count, for scripts and services.
 │   ├── setup-postgres.sh                         Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker.
-│   └── sync-factory-answers.sh                   Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them.
+│   ├── sync-factory-answers.sh                   Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them.
+│   └── test-run-folder.ts                        Gives every bun test run a temp folder of its own and removes it, with the processes the run left behind.
 ├── skills/                                       Skills shipped with the app: instructions its agents load when a task calls for them.
 │   ├── gigachad-latex/                           ?
 │   │   └── SKILL.md                              ?
