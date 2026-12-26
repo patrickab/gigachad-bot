@@ -9,7 +9,7 @@ Consumes:
 - A running engine service, which the keeper process (`piService.ts`) starts or replaces, and the factory too when its machine settings (`agents.yaml`) configure an engine
 - The engine's client reopening a lost socket at the next call or event subscription, so the bridge keeps a connection once it connected
 - The place resolver, which combines role, project, agent and user settings into a thread's setup
-- The agent registry (`agents.ts`), which gets the bridge's engine to look up the models agents name
+- The agent registry (`agents.ts`), which gets the bridge's engine to look up the models agents name and, when the caller passes one, the layer kind that gives agents their connectors
 - The gigachad tool server and the factory grants, for a thread's tool access
 - GIGACHAD_PREVIEW_MODEL, set for task and review previews of the app, and GIGACHAD_OWN_THREADS_FILE, set for a workspace's live preview
 

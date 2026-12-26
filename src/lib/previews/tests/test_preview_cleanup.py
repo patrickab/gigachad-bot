@@ -10,7 +10,6 @@ import asyncio
 from collections.abc import Callable, Iterator
 import os
 from pathlib import Path
-import socket
 import time
 from typing import Any
 from uuid import uuid4
@@ -25,7 +24,7 @@ from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissin
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import preview_cleanup, preview_runtime, workspace_preview
 from tests.support.database import database_url_fixture  # noqa: F401
-from tests.support.processes import requires_proc, still_running
+from tests.support.processes import free_ports, requires_proc, still_running
 
 PREVIEW_SECTION = {
     "processes": [{"name": "web", "argv": ["sleep", "30"], "ready_url": "http://127.0.0.1:{port.web}/"}],
@@ -123,16 +122,9 @@ def _fake_factory(
     monkeypatch.setattr(factory_cli, "factory_call", factory_call)
 
 
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
-
-
 def _select(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workspace_id: str) -> workspace_preview.LiveState:
     """The state of a running live preview of the workspace, with a database."""
-    first_port = _free_port()
-    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first_port, first_port + 5))
+    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", free_ports(5))
     worktree = tmp_path / "worktree"
     worktree.mkdir()
     (worktree / "factory.yaml").write_text(yaml.safe_dump({"preview": PREVIEW_SECTION}))
@@ -178,8 +170,7 @@ def _make_overaged(directory: Path) -> None:
 
 @requires_proc
 def test_previews_of_removed_tasks_and_overaged_previews_end_and_the_others_run_on(server, state_root, tmp_path, monkeypatch):
-    first_port = _free_port()
-    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first_port, first_port + 20))
+    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", free_ports(20))
     removed_task, listed_task, overaged_task = str(uuid4()), str(uuid4()), str(uuid4())
     overaged_review, fresh_review = f"review-{uuid4()}", f"review-{uuid4()}"
     _fake_factory(monkeypatch, _answer, lambda: _task_answer(listed_task, overaged_task))
