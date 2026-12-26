@@ -66,6 +66,8 @@ Facts:
 - [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/review-browser.ts`](../task/review-browser.ts.md)
+- [`packages/agent-factory/src/wave/coder-delivery.ts`](../wave/coder-delivery.ts.md)
+- [`packages/agent-factory/src/wave/older-coders.ts`](../wave/older-coders.ts.md)
 - [`packages/agent-factory/src/wave/release-promotion.ts`](../wave/release-promotion.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](../wave/wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-queue.ts`](../wave/wave-queue.ts.md)
@@ -82,7 +84,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RunnerEnv`](#interface-RunnerEnv) | type | ×39 | ×106 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
+| [`RunnerEnv`](#interface-RunnerEnv) | type | ×40 | ×108 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
 | [`onPath`](#interface-onPath) | function | ×9 | ×10 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:22-24` |
 | [`stopProcesses`](#interface-stopProcesses) | function | ×4 | ×4 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:219-235` |
 | [`holdFactoryCpuWeight`](#interface-holdFactoryCpuWeight) | function | ×2 | ×2 | Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices. | `packages/agent-factory/src/base/spawn.ts:82-85` |
@@ -93,7 +95,7 @@ Facts:
 
 <a id="interface-RunnerEnv"></a>
 
-**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:19` · type · ×39 files · ×106 uses
+**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:19` · type · ×40 files · ×108 uses
 
 ```ts
 export type RunnerEnv

@@ -9,9 +9,11 @@
 ## Imports
 
 - [`packages/agent-factory/src/actions/factory-tool.ts`](../actions/factory-tool.ts.md)
+- [`packages/agent-factory/src/agents/message-client.ts`](../agents/message-client.ts.md)
+- [`packages/agent-factory/src/agents/message-host.ts`](../agents/message-host.ts.md)
+- [`packages/agent-factory/src/agents/messages.ts`](../agents/messages.ts.md)
 - [`packages/agent-factory/src/base/job.ts`](../base/job.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/notify/plan-messages.ts`](../notify/plan-messages.ts.md)
 - [`packages/agent-factory/src/notify/planner-report.ts`](../notify/planner-report.ts.md)
 - [`packages/agent-factory/src/plan/planner.ts`](planner.ts.md)
 
@@ -23,11 +25,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runPlannerJob`](#interface-runPlannerJob) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/planner-runner.ts:38-46` |
+| [`runPlannerJob`](#interface-runPlannerJob) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/planner-runner.ts:46-54` |
 
 <a id="interface-runPlannerJob"></a>
 
-**`runPlannerJob`** · `packages/agent-factory/src/plan/planner-runner.ts:38-46` · function · ×0 files · ×0 uses
+**`runPlannerJob`** · `packages/agent-factory/src/plan/planner-runner.ts:46-54` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runPlannerJob(repo: string): Promise<void>

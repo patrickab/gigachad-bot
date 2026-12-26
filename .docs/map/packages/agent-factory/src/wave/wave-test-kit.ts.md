@@ -62,14 +62,15 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/actions-test-kit.ts`](../actions/actions-test-kit.ts.md)
 - [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`declaration`](#interface-declaration) | function | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:265-281` |
 | [`commit`](#interface-commit) | function | ×1 | ×2 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:60-65` |
-| [`declaration`](#interface-declaration) | function | ×1 | ×2 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:265-281` |
 | [`BRANCH`](#interface-BRANCH) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:71` |
 | [`REVIEWER`](#interface-REVIEWER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:178` |
 | [`RUN`](#interface-RUN) | constant | ×0 | ×0 | Part of every fixed id and session id here: a concurrent test run (another worktree) never matches these runners. | `packages/agent-factory/src/wave/wave-test-kit.ts:68` |
@@ -112,20 +113,20 @@ Facts:
 | [`writeJsonl`](#interface-writeJsonl) | function | ×0 | ×0 | Writes `entries` as a JSONL session file at `path`, its directory made; answers `path`. | `packages/agent-factory/src/wave/wave-test-kit.ts:315-319` |
 | [`writeScoutSession`](#interface-writeScoutSession) | function | ×0 | ×0 | The session file of the scout of `caller` in `dir`, one model call of `usage`, and its launch's agent record. | `packages/agent-factory/src/wave/wave-test-kit.ts:329-334` |
 
+<a id="interface-declaration"></a>
+
+**`declaration`** · `packages/agent-factory/src/wave/wave-test-kit.ts:265-281` · function · ×2 files · ×3 uses
+
+```ts
+export function declaration(id: string, overrides: Partial<WaveDeclaration> = {}): WaveDeclaration
+```
+
 <a id="interface-commit"></a>
 
 **`commit`** · `packages/agent-factory/src/wave/wave-test-kit.ts:60-65` · function · ×1 files · ×2 uses
 
 ```ts
 export function commit(cwd: string, file: string, text: string, message: string): string
-```
-
-<a id="interface-declaration"></a>
-
-**`declaration`** · `packages/agent-factory/src/wave/wave-test-kit.ts:265-281` · function · ×1 files · ×2 uses
-
-```ts
-export function declaration(id: string, overrides: Partial<WaveDeclaration> = {}): WaveDeclaration
 ```
 
 <a id="interface-BRANCH"></a>

@@ -15,7 +15,9 @@ import { liveRunners, stopRunners } from "../task/launch.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
-import { listWaves, liveWaveRunners, pokeWave, pokeWaveRunner, stopWaveRunners } from "./wave-store.ts";
+import { appendWaveEvent, createWave, listWaves, liveWaveRunners, pokeWave, pokeWaveRunner, stopWaveRunners } from "./wave-store.ts";
+import { declaration } from "./wave-test-kit.ts";
+import { postAddress } from "../agents/messages.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 
 const agents = useInProcessAgents();
@@ -202,7 +204,10 @@ describe("a start from an older release", () => {
   test("a blocked task's retry fails naming the release whose runner cannot run; one that runs passes on the orchestrator's message as its own", async () => {
     const repo = await registeredRepo();
     makeCurrentRelease(COMMIT_A);
-    const record = await writeRestingTask(repo, "blocked", { id: ID_1 });
+    const wave = crypto.randomUUID();
+    await createWave(declaration(wave, { repo, plan: "plan", goal: "GOAL" }));
+    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ ...spec("a"), after: [], id: ID_1 }] });
+    const record = await writeRestingTask(repo, "blocked", { id: ID_1, wave });
     const root = makeCurrentRelease(COMMIT_B);
     const runner = readFileSync(join(root, TASK_RUNNER), "utf8");
     breakRunner(root, TASK_RUNNER, 'throw new Error("broken release");\n');
@@ -214,7 +219,11 @@ describe("a start from an older release", () => {
     writeFileSync(join(root, TASK_RUNNER), runner);
     agents.isolated();
     await callAction("tasks.retry", { id: record.id, message: "try the other way" }, { sender: "orchestrator" });
-    await until(async () => (await messagesTaken(record)).includes("From your orchestrator:\ntry the other way"));
+    await until(async () => (await messagesTaken(record)).length > 0);
+    const [taken] = await messagesTaken(record);
+    expect(taken).toStartWith("Message ");
+    expect(taken).toContain(postAddress({ role: "orchestrator", wave }));
+    expect(taken).toContain("try the other way");
     // The cleanup ends the tool server before the runners: one still at work would start another.
     await stopRunners(record);
   }, 60_000);

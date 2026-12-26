@@ -1,15 +1,16 @@
 /**
  * The steps of a task that read or change its wave: the one lookup of a task (an id or a unique prefix, or a wave and
  * the task's key or id in it), the task lock, and the checked steps start, retry, cancel, remove and message take.
- * - A message to a wave's pending task is queued in its wave's log (`queueMessage`); `startWaveTasks` delivers it
+ * - What somebody says to a coder goes into its message pool (`coder-delivery.ts`), for a wave's pending task too
+ *   (`queueMessage`): it gets it at its start. The orchestrator of the wave is told what others said
  * - Each step throws the task's `refusal` (`task-views.ts`) for its action before it acts
  * - `cancelTask` stops a live runner first: two Pi processes never share a session; a wave's pending task is dropped
  *   in its wave's log instead, and what waited for it waits for what it waited for (`cancelPendingWaveTask`)
  * - A done task of a merged wave has landed whatever its branch holds (`hasLandedWithWave`): removing it drops no work
  * - A task outside a wave never targets an open wave's central branch (invariant 13, `startLoneTask`)
- * - `messageTask` is the checked step; `launch.ts`' `messageTask` (imported as `deliverMessage`) only delivers
- * - A message of a sender opens with its sender line; a supervisor's message to a task of an orchestrated wave is also
- *   a `message` event of the wave, so its orchestrator is told it. The factory's own deliveries carry no sender
+ * - `messageTask` is the checked step. Without a speaker it hands over the factory's own word past the pool, through
+ *   `launch.ts`' `messageTask` (imported as `deliverMessage`)
+ * - The coder of a dropped or removed task has ended: what still waits for it goes back (`returnMessagesOfEnded`)
  */
 import type { StoredSettings, WaveStage, WaveView } from "../answers.ts";
 import { deleteTask, messageTask as deliverMessage, launchTask, requireRunnerStarted, sendCommand, stopRunners, type LaunchInput, type RunnerEnv } from "../task/launch.ts";
@@ -20,14 +21,17 @@ import { requireModels } from "../base/models.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, taskCoderTier } from "../base/settings.ts";
 import { readFactoryStates } from "../task/session-inbox.ts";
+import { postAddress } from "../agents/messages.ts";
 import { cancelScouts } from "../agents/scouts.ts";
 import { droppedWork, sendToRestingTask } from "../task/task-steps.ts";
 import { refusal } from "../task/task-views.ts";
 import type { TaskActionName, TaskView } from "../answers.ts";
 import { lockTask, taskByIdOrPrefix, taskLockPath, taskStart, type TaskRecord } from "../task/tasks.ts";
 import { byId, FactoryError, nonEmpty, short } from "../base/util.ts";
+import { returnMessagesOfEnded, sayToCoder, sayToTask, type Speaker } from "./coder-delivery.ts";
+import { coderSeat, waveCoderSeat } from "./coder-seat.ts";
 import { waveFinal, type FoldedTask, type NewWaveEvent } from "./wave-record.ts";
-import { appendWaveEvents, findWave, listWaves, pokeWave } from "./wave-store.ts";
+import { appendWaveEvents, findWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { afterWithout } from "./wave-tasks.ts";
 import { lookWave, taskView, taskWave, waveTaskViews } from "./wave-views.ts";
 
@@ -88,6 +92,7 @@ export async function cancelPendingWaveTask({ key, wave }: PendingWaveTask, env:
   });
   // Best effort, as `pokeWaveOf`: the drop is written already.
   await pokeWave(wave, env).catch(() => undefined);
+  await returnMessagesOfEnded(postAddress({ role: "coder", wave, key }));
   return { wave: (await lookWave(wave)).view, key, waited };
 }
 
@@ -201,60 +206,43 @@ export async function retryRestingTask(record: TaskRecord, env?: RunnerEnv, isWa
   await requireRunnerStarted(record, statesBefore);
 }
 
-/** Who sent a task a message: the orchestrator through its `factory` tool, the supervisor through any other call. */
+/** Who calls `tasks.message`: the orchestrator through its `factory` tool, the owner or a supervisor through any other call. */
 export type MessageSender = "supervisor" | "orchestrator";
 
-const SENDER_LINES: Record<MessageSender, string> = { supervisor: "From the supervisor:", orchestrator: "From your orchestrator:" };
+/** Who speaks in a call by `sender`: without a calling session (`origin`) that is no orchestrator's, the owner. */
+export function speakerOf(sender: MessageSender, origin: string | undefined): Speaker {
+  const isOwner = sender === "supervisor" && origin === undefined;
+  return isOwner ? "owner" : sender;
+}
 
-/**
- * `tasks.message`: the checks, then the text delivered (a resting task: through a new runner that takes the task lock;
- * a live runner: handed to it and seen delivered), then its wave poked. `sender` absent: the factory's own delivery.
- */
-export async function messageTask(record: TaskRecord, text: string, env: RunnerEnv | undefined, sender?: MessageSender): Promise<void> {
+/** `tasks.message`: the checks, then the text said to the coder, then its wave poked. `speaker` absent: the factory's own word. */
+export async function messageTask(record: TaskRecord, text: string, env: RunnerEnv | undefined, speaker?: Speaker): Promise<void> {
   await requireAction(record, await taskView(record), "tasks.message");
-  await deliverMessage(record, sender === undefined ? text : fromSender(text, sender), env);
-  if (sender === "supervisor") await tellOrchestrator(record, text);
+  if (speaker === undefined) await deliverMessage(record, text, env);
+  else await sayToTask(record, text, speaker, env);
   await pokeWaveOf(record, env);
 }
 
-const fromSender = (text: string, sender: MessageSender): string => `${SENDER_LINES[sender]}\n${text}`;
-
-/** What `tasks.message` answers for a wave's pending task: its message is queued until the task starts. */
+/** What `tasks.message` answers for a wave's pending task: its message waits until the task starts. */
 export interface QueuedMessage {
   wave: WaveView;
   key: string;
   queued: true;
 }
 
-/**
- * `tasks.message` to a wave's pending task: an `update` event holding the message with its sender line, which
- * `startWaveTasks` delivers once the task started; a supervisor's is also a wave `message` its orchestrator is told.
- */
-export async function queueMessage({ key, wave }: PendingWaveTask, text: string, env: RunnerEnv | undefined, sender: MessageSender): Promise<QueuedMessage> {
+/** `tasks.message` to a wave's pending task: said into its coder's pool, where it waits until the task starts. */
+export async function queueMessage({ key, wave }: PendingWaveTask, text: string, env: RunnerEnv | undefined, speaker: Speaker): Promise<QueuedMessage> {
   const shown = short(wave);
-  await appendWaveEvents(wave, (fold) => {
-    if (waveFinal(fold.stage)) throw new FactoryError("refused", `wave ${shown} is ${fold.stage}, its tasks take no messages`);
-    // Found pending by `findTaskOrPending`, and a fold never loses a task.
-    const task = fold.tasks.find((candidate) => candidate.key === key)!;
-    if (task.dropped) throw new FactoryError("refused", `task ${key} of wave ${shown} is cancelled`);
-    // A launch in flight still delivers it: `startWaveTasks` reads the queue after the task's `task` event.
-    if (task.started) throw new FactoryError("refused", `task ${key} of wave ${shown} has started meanwhile: send the message again`);
-    const queued: NewWaveEvent = { kind: "update", key, message: fromSender(text, sender) };
-    if (sender !== "supervisor" || fold.goal === undefined) return [queued];
-    return [queued, { kind: "message", text: `The supervisor sent task ${key} this message, queued until it starts:\n${text}` }];
-  });
+  const { fold } = await readWave(wave);
+  if (waveFinal(fold.stage)) throw new FactoryError("refused", `wave ${shown} is ${fold.stage}, its tasks take no messages`);
+  // Found pending by `findTaskOrPending`, and a fold never loses a task.
+  const task = fold.tasks.find((candidate) => candidate.key === key)!;
+  if (task.dropped) throw new FactoryError("refused", `task ${key} of wave ${shown} is cancelled`);
+  if (task.started) throw new FactoryError("refused", `task ${key} of wave ${shown} has started meanwhile: send the message again`);
+  // A task that starts from here on fetches the message itself.
+  await sayToCoder(waveCoderSeat(fold, key), text, speaker);
   await pokeWave(wave, env).catch(() => undefined);
   return { wave: (await lookWave(wave)).view, key, queued: true };
-}
-
-/** A supervisor's message to a task of an orchestrated wave, appended as a wave `message` its orchestrator is told. */
-async function tellOrchestrator(record: TaskRecord, text: string): Promise<void> {
-  if (record.wave === null) return;
-  await appendWaveEvents(record.wave, (fold) => {
-    const key = fold.tasks.find((task) => task.id === record.id)?.key;
-    if (fold.goal === undefined || key === undefined) return null;
-    return [{ kind: "message", text: `The supervisor sent task ${key} this message, delivered to it already:\n${text}` }];
-  });
 }
 
 /** `tasks.retry` but its message: the checked retry, then its wave poked. */
@@ -283,7 +271,10 @@ export async function removeTask(record: TaskRecord, force: boolean): Promise<{ 
       const wave = await taskWave(record);
       const waveStage = wave === null || wave === "removed" ? undefined : wave.stage;
       const dropped = await droppedWork(record, force, hasLandedWithWave(view, waveStage));
+      // Best effort: a wave that cannot be read keeps no task from its removal.
+      const seat = await coderSeat(record).catch(() => null);
       await deleteTask(record);
+      if (seat !== null) await returnMessagesOfEnded(seat.post);
       return { removed: record.id, dropped };
     },
   );

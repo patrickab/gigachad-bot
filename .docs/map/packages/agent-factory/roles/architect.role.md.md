@@ -17,6 +17,7 @@ Invariants:
 - It changes only links of its own plan's goals, moves no goal and never changes what a plan asks for
 
 Facts:
+- The prompt gives it no seat in a message pool: what touches another plan goes into the graph, a contract or the decisions of `architect_done`
 - Its factory tools are its row of `ROLES` (`src/agents/agent-roles.ts`), its answer format a TypeScript schema, never this file
 - Its `bash` is Pi's built-in one, which `src/agents/thread-agent.ts` puts behind the read-only guard; it is not a server tool
 - An engine thread's system prompt is the composed one, which holds this file's text; the shell rules come with it, not from the role file

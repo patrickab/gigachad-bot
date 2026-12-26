@@ -127,7 +127,6 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`row`](views/cards.ts.md#interface-row) | constant | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:44` |
 | [`sampleShapes`](views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:642-646` |
 | [`scrolled`](views/session-widget.ts.md#interface-scrolled) | function | ×1 | ×1 | The state after the wheel moved `delta` lines over `total` lines. | `packages/agent-factory/src/views/session-widget.ts:536-540` |
-| [`scrub`](views/agent-view.ts.md#interface-scrub) | function | ×1 | ×1 | A home directory as `~`, any other absolute path as `&lt;path>`, a uuid (task, wave, session) as its short id. With… | `packages/agent-factory/src/views/agent-view.ts:23-27` |
 | [`servedSpecifications`](views/plan-answer.ts.md#interface-servedSpecifications) | function | ×1 | ×1 | The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none. | `packages/agent-factory/src/views/plan-answer.ts:71-74` |
 | [`specificationState`](views/plan-answer.ts.md#interface-specificationState) | function | ×1 | ×1 | A wave counts whole in every specification it serves, so their costs need not add up to the plan's total. | `packages/agent-factory/src/views/plan-answer.ts:77-80` |
 | [`splitSettled`](views/brainstorm-settled.ts.md#interface-splitSettled) | function | ×1 | ×1 | `held`: the key of the settled part the caller holds, empty for none. | `packages/agent-factory/src/views/brainstorm-settled.ts:20-40` |
@@ -599,16 +598,6 @@ export function scrolled(state: WidgetState, delta: number, total: number): Widg
 ```
 
 The state after the wheel moved `delta` lines over `total` lines.
-
-**`scrub`** · `packages/agent-factory/src/views/agent-view.ts:23-27` · function · ×1 files · ×1 uses
-
-```ts
-export function scrub(text: string, keepPaths = false): string
-```
-
-A home directory as `~`, any other absolute path as `<path>`, a uuid (task, wave, session) as its short id. With
-`keepPaths` (the `repos.*` answers, whose repository paths are the handles an agent passes back, and the file a notice
-points to) only a path's home goes: a uuid inside it stays full.
 
 **`servedSpecifications`** · `packages/agent-factory/src/views/plan-answer.ts:71-74` · function · ×1 files · ×1 uses
 

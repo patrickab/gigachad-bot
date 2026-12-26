@@ -22,7 +22,7 @@ import { facts } from "../base/store.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { ORCHESTRATOR_NOTICE_TOKENS } from "../task/output-limits.ts";
 import { CONTRACT_DIR, waveContractName } from "../wave/contracts.ts";
-import { answerQuestion, orchestratorHome, relayChanges, type TurnDeps } from "../wave/orchestrator.ts";
+import { orchestratorHome, relayChanges, type TurnDeps } from "../wave/orchestrator.ts";
 import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
 import { factoryHome } from "../base/home.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
@@ -305,8 +305,8 @@ async function runCoder(repo: string, argvDir: string, stateDir: string) {
 }
 
 /**
- * The turns of one wave's orchestrator thread: an answer whose closing is refused and corrected, after a call that
- * crosses the output limit; a relay without a closing; a relay sent while a turn still runs on the thread.
+ * The turns of one wave's orchestrator thread: a relay whose closing is refused and corrected, after a call that
+ * crosses the output limit; one without a closing; a relay sent while a turn still runs on the thread.
  */
 async function runOrchestratorTurns() {
   process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
@@ -322,26 +322,27 @@ async function runOrchestratorTurns() {
     return { ...fold, plan: fold.plan as string };
   };
   const closing = (summary: string) => ({ done: "answered", closing: { summary, decisions: [{ decision: "CORRECTED-DECISION", reason: "R" }] } });
-  const question = fakePiPrompt(
+  const relay = async (prompt: string) => {
+    await appendWaveEvent(id, { kind: "message", text: prompt });
+    return relayChanges(await wave(), [], "a message", deps);
+  };
+  const corrected = fakePiPrompt(
     toolCall({ name: "bash", input: { command: `true ${SPEND_MARKER}` }, output: "" }),
     toolCall({ name: "bash", input: { command: "true" }, output: "" }),
     reply(JSON.stringify(closing("  "))),
     outsideReply(JSON.stringify(closing("S"))),
   );
-  await answerQuestion(await wave(), { id: "task-id", key: "a", question }, deps);
+  await relay(corrected);
   const decisions = await facts("plan-w", `${CONTRACT_DIR}/${waveContractName("plan/w1")}/decisions`);
   const { dir, sessionId } = orchestratorHome(id);
   const session = { dir, id: sessionId };
   const answerEntries = await agentSessionEntries(session);
-  const relay = async () => {
-    await appendWaveEvent(id, { kind: "message", text: fakePiPrompt(reply(JSON.stringify({ done: "nothing to change" }))) });
-    return relayChanges(await wave(), [], "a message", deps);
-  };
-  const isUnchangedRelayed = await relay();
+  const unchanged = fakePiPrompt(reply(JSON.stringify({ done: "nothing to change" })));
+  const isUnchangedRelayed = await relay(unchanged);
   const thread = (await sessionThread(session))!;
   const engine = await agentEngine(() => {});
   await engine.send(thread, { message: [{ type: "text", text: busyUntilAborted() }] });
-  const isRelayedPastLeftTurn = await relay();
+  const isRelayedPastLeftTurn = await relay(unchanged);
   const { events } = await readWave(id);
   return { decisions, answerEntries, isUnchangedRelayed, isRelayedPastLeftTurn, events, isSameThread: (await sessionThread(session)) === thread };
 }
@@ -491,7 +492,7 @@ const textsOf = (entries: Awaited<ReturnType<typeof agentSessionEntries>>, role:
   entries.filter((entry) => (entry.message as { role: string } | undefined)?.role === role).map((entry) => JSON.stringify((entry.message as { content: unknown }).content));
 
 test(
-  "a refused handoff goes back to the same thread with the refusal, and the corrected closing of an answer turn counts",
+  "a refused handoff goes back to the same thread with the refusal, and the corrected closing of a relay turn counts",
   async () => {
     const { decisions, answerEntries, isSameThread } = (await threadRuns()).orchestrator;
 

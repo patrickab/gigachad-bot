@@ -19,16 +19,13 @@ import { sessionLaunchPaths } from "../../../harness-bridge/src/pi/launch.ts";
 import { busyUntilAborted, FAKE_PI_SECOND_MODEL, fakePiNativeCommand, fakePiPrompt, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
-import { toolServerPaths } from "../agents/tool-server.ts";
 import { TIERS, type StoredSettings } from "../answers.ts";
-import { lockHeld } from "../base/lock.ts";
 import { sessionFolder } from "../base/session-move.ts";
 import { agentConfigPath } from "../base/settings.ts";
-import { stopProcesses } from "../base/spawn.ts";
 import { callAction, type TaskView } from "../core.ts";
 import { createTaskSession } from "../pi/task-session.ts";
 import { commitSettings, fakePiEngine, git, until } from "../base/base-test-kit.ts";
-import { caseDir, makeRepo, recordOf, runnerEnded, TASK_ENTRY, useCoreFixture } from "./core-test-kit.ts";
+import { caseDir, makeRepo, recordOf, runnerEnded, stopToolServer, TASK_ENTRY, useCoreFixture } from "./core-test-kit.ts";
 import { OUTPUT_LIMIT_REASON } from "./output-limits.ts";
 import { lastFactoryState } from "./session-inbox.ts";
 import { isResting } from "./state.ts";
@@ -57,13 +54,6 @@ function linkOutsideIn(repo: string, outside: string): void {
   symlinkSync(outside, join(repo, "linked"));
   git(repo, "add", "linked");
   git(repo, "commit", "--quiet", "-m", "a link out of the repository");
-}
-
-async function stopToolServer(): Promise<void> {
-  const { lock } = toolServerPaths();
-  if (!existsSync(lock)) return;
-  const pid = Number(readFileSync(lock, "utf8").split(" ")[0]);
-  await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
 }
 
 type RestedTask = { repo: string; record: TaskRecord; state: { state: string; reason: string } };

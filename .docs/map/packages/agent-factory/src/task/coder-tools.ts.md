@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/task/coder-tools.ts`
 
-The declarations of a coder's `factory_ask_supervisor` and `factory_note`: what Pi's registration…
+The declarations of the retired `factory_ask_supervisor` and `factory_note`, which only coder and documenter threads of…
 
 ## Directory
 
@@ -13,66 +13,54 @@ The declarations of a coder's `factory_ask_supervisor` and `factory_note`: what 
 ## Imported by
 
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
-- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AskTurnEnd`](#interface-AskTurnEnd) | interface | ×2 | ×2 | How a host's ask ends the turn, in the words of the tool's description, prompt snippet and answer. | `packages/agent-factory/src/task/coder-tools.ts:11-15` |
-| [`NOTE_TOOL`](#interface-NOTE_TOOL) | constant | ×2 | ×4 |  | `packages/agent-factory/src/task/coder-tools.ts:36-54` |
-| [`askRecordedAnswer`](#interface-askRecordedAnswer) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/coder-tools.ts:34` |
-| [`askSupervisorTool`](#interface-askSupervisorTool) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/coder-tools.ts:17-32` |
-| [`handedOverAnswer`](#interface-handedOverAnswer) | constant | ×2 | ×2 | The answer to a made handover; `receipt`: what `handOver` answered. | `packages/agent-factory/src/task/coder-tools.ts:61` |
-| [`notedAnswer`](#interface-notedAnswer) | constant | ×2 | ×2 | The answer to a recorded note; `point`: the listed point a `left` note keeps open. | `packages/agent-factory/src/task/coder-tools.ts:57-58` |
+| [`ASK_RECORDED_ANSWER`](#interface-ASK_RECORDED_ANSWER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/coder-tools.ts:26` |
+| [`CODER_ASK_SPEC`](#interface-CODER_ASK_SPEC) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/coder-tools.ts:9-24` |
+| [`NOTE_TOOL`](#interface-NOTE_TOOL) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/coder-tools.ts:28-46` |
+| [`handedOverAnswer`](#interface-handedOverAnswer) | constant | ×1 | ×1 | The answer to a handover for the wave's task `receiver`. | `packages/agent-factory/src/task/coder-tools.ts:53` |
+| [`notedAnswer`](#interface-notedAnswer) | constant | ×1 | ×1 | The answer to a recorded note; `point`: the listed point a `left` note keeps open. | `packages/agent-factory/src/task/coder-tools.ts:49-50` |
 
-<a id="interface-AskTurnEnd"></a>
+<a id="interface-ASK_RECORDED_ANSWER"></a>
 
-**`AskTurnEnd`** · `packages/agent-factory/src/task/coder-tools.ts:11-15` · interface · ×2 files · ×2 uses
+**`ASK_RECORDED_ANSWER`** · `packages/agent-factory/src/task/coder-tools.ts:26` · constant · ×1 files · ×1 uses
 
 ```ts
-export interface AskTurnEnd
+export const ASK_RECORDED_ANSWER
 ```
 
-How a host's ask ends the turn, in the words of the tool's description, prompt snippet and answer.
+<a id="interface-CODER_ASK_SPEC"></a>
+
+**`CODER_ASK_SPEC`** · `packages/agent-factory/src/task/coder-tools.ts:9-24` · constant · ×1 files · ×2 uses
+
+```ts
+export const CODER_ASK_SPEC
+```
 
 <a id="interface-NOTE_TOOL"></a>
 
-**`NOTE_TOOL`** · `packages/agent-factory/src/task/coder-tools.ts:36-54` · constant · ×2 files · ×4 uses
+**`NOTE_TOOL`** · `packages/agent-factory/src/task/coder-tools.ts:28-46` · constant · ×1 files · ×2 uses
 
 ```ts
 export const NOTE_TOOL
 ```
 
-<a id="interface-askRecordedAnswer"></a>
-
-**`askRecordedAnswer`** · `packages/agent-factory/src/task/coder-tools.ts:34` · constant · ×2 files · ×2 uses
-
-```ts
-export const askRecordedAnswer
-```
-
-<a id="interface-askSupervisorTool"></a>
-
-**`askSupervisorTool`** · `packages/agent-factory/src/task/coder-tools.ts:17-32` · constant · ×2 files · ×2 uses
-
-```ts
-export const askSupervisorTool
-```
-
 <a id="interface-handedOverAnswer"></a>
 
-**`handedOverAnswer`** · `packages/agent-factory/src/task/coder-tools.ts:61` · constant · ×2 files · ×2 uses
+**`handedOverAnswer`** · `packages/agent-factory/src/task/coder-tools.ts:53` · constant · ×1 files · ×1 uses
 
 ```ts
 export const handedOverAnswer
 ```
 
-The answer to a made handover; `receipt`: what `handOver` answered.
+The answer to a handover for the wave's task `receiver`.
 
 <a id="interface-notedAnswer"></a>
 
-**`notedAnswer`** · `packages/agent-factory/src/task/coder-tools.ts:57-58` · constant · ×2 files · ×2 uses
+**`notedAnswer`** · `packages/agent-factory/src/task/coder-tools.ts:49-50` · constant · ×1 files · ×1 uses
 
 ```ts
 export const notedAnswer

@@ -14,7 +14,7 @@ import { pendingNotices } from "../notify/notify.ts";
 import { lockFile, unlockFile } from "../base/lock.ts";
 import { waveLockPath, createWave, readWave } from "../wave/wave-store.ts";
 import { recordOrchestration, type OrchestrationDoneParams } from "../wave/orchestration-closing.ts";
-import { AGENT_TOOLS, type AgentToolResult } from "./agent-tools.ts";
+import { AGENT_TOOLS, isToolOfRole, type AgentToolResult } from "./agent-tools.ts";
 import { threadRecordPath, type ThreadRecord } from "../agents/tool-server.ts";
 
 useCoreFixture();
@@ -231,6 +231,11 @@ describe("report_finding", () => {
     expect(refused.isError).toBe(true);
     for (const name of names) expect(refused.text).toContain(name);
     expect(await report({ category: names[0], evidence: [] })).toMatchObject({ isError: true, text: expect.stringContaining("evidence") });
+  });
+
+  test("an orchestrator an older release granted ask_supervisor can still call it, no other role", () => {
+    expect(AGENT_TOOLS.map(({ name }) => name)).toContain("ask_supervisor");
+    expect(["orchestrator", "planner", "reviewer", "supervisor"].filter((role) => isToolOfRole(role, "ask_supervisor"))).toEqual(["orchestrator"]);
   });
 
   test("a thread an older release granted feedback can still call it", async () => {

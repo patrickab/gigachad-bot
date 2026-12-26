@@ -1,13 +1,14 @@
 /** The output counts of a task's agent over its session branch: spans, their resets and when a telling is due. */
 import { describe, expect, test } from "bun:test";
 import type { Settings } from "../answers.ts";
-import { dueOrchestratorNotice, dueTelling, isOutputStopped, ORCHESTRATOR_NOTICE_TOKENS, ORCHESTRATOR_NOTICE_TYPE, OUTPUT_REPORT_TYPE, OUTPUT_STOP_TYPE, type SessionEntry } from "./output-limits.ts";
+import { dueOrchestratorNotice, dueTelling, isOutputStopped, ORCHESTRATOR_NOTICE_TOKENS, ORCHESTRATOR_NOTICE_TYPE, OUTPUT_REPORT_TYPE, OUTPUT_STOP_TYPE, stepEntry, type SessionEntry } from "./output-limits.ts";
 
 const round = (n: number): SessionEntry => ({ type: "custom", customType: "factory-round", data: { round: n, trigger: "start" } }) as SessionEntry;
 const output = (tokens: number, ...tools: string[]): SessionEntry => ({
   type: "message",
   message: { role: "assistant", usage: { output: tokens }, content: [{ type: "text", text: "…" }, ...tools.map((name) => ({ type: "toolCall", id: name, name, arguments: {} }))] },
 });
+const messageCall = (action: "ask" | "send") => ({ name: "factory_message", arguments: { action, to: "partner", message: "m" } });
 const told = (customType: string): SessionEntry => ({ type: "custom_message", customType });
 const limits = (outputReportTokens: number, outputStopTokens: number): Settings => ({ branch: "main", maxRounds: 2, outputReportTokens, outputStopTokens });
 
@@ -20,6 +21,8 @@ describe("dueTelling", () => {
     ["an edit resets the report count", [round(1), output(90, "edit"), output(60)], null],
     ["a hashline_edit resets the report count", [round(1), output(90, "hashline_edit"), output(60)], null],
     ["a report resets the report count", [round(1), output(90, "factory_ask_supervisor"), output(60)], null],
+    ["an ask through factory_message resets the report count", [round(1), stepEntry([messageCall("ask")], 90), output(60)], null],
+    ["a plain send through factory_message resets nothing", [round(1), stepEntry([messageCall("send")], 90), output(60)], "report"],
     ["after a reset a new crossing is told again", [round(1), output(100), told(OUTPUT_REPORT_TYPE), output(1, "write"), output(100)], "report"],
     ["file changes do not reset the round count", [round(1), output(400, "write"), output(400, "write"), output(200, "edit")], "stop"],
     ["stop wins over report", [round(1), output(1000)], "stop"],

@@ -18,6 +18,7 @@ The agent tool table: every factory tool an engine thread may get, Pi-free, by n
 - [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/decision-ask.ts`](../base/decision-ask.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
@@ -34,9 +35,9 @@ The agent tool table: every factory tool an engine thread may get, Pi-free, by n
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/task/tool-outbox.ts`](../task/tool-outbox.ts.md)
 - [`packages/agent-factory/src/views/agent-view.ts`](../views/agent-view.ts.md)
+- [`packages/agent-factory/src/wave/coder-seat.ts`](../wave/coder-seat.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
-- [`packages/agent-factory/src/wave/wave-update.ts`](../wave/wave-update.ts.md)
 
 ## Imported by
 
@@ -49,18 +50,18 @@ The agent tool table: every factory tool an engine thread may get, Pi-free, by n
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentTool`](#interface-AgentTool) | interface | ×3 | ×5 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. `listingFor` and `inOrder` serve… | `packages/agent-factory/src/actions/agent-tools.ts:78-88` |
-| [`AGENT_TOOLS`](#interface-AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:586-602` |
-| [`AgentToolResult`](#interface-AgentToolResult) | type | ×2 | ×3 |  | `packages/agent-factory/src/actions/agent-tools.ts:70` |
-| [`SUPERVISOR_AGENT_TOOLS`](#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:604` |
-| [`isToolOfRole`](#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. Every agent… | `packages/agent-factory/src/actions/agent-tools.ts:610-615` |
-| [`AgentToolCall`](#interface-AgentToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:69` |
-| [`AgentToolListing`](#interface-AgentToolListing) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:72` |
-| [`NOTIFY_TOOL`](#interface-NOTIFY_TOOL) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:90` |
+| [`AgentTool`](#interface-AgentTool) | interface | ×3 | ×5 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. `listingFor` and `inOrder` serve… | `packages/agent-factory/src/actions/agent-tools.ts:83-93` |
+| [`AGENT_TOOLS`](#interface-AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:589-605` |
+| [`AgentToolResult`](#interface-AgentToolResult) | type | ×2 | ×3 |  | `packages/agent-factory/src/actions/agent-tools.ts:75` |
+| [`SUPERVISOR_AGENT_TOOLS`](#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:607` |
+| [`isToolOfRole`](#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`, or a thread of it may hold `tool` from an… | `packages/agent-factory/src/actions/agent-tools.ts:621-627` |
+| [`AgentToolCall`](#interface-AgentToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:74` |
+| [`AgentToolListing`](#interface-AgentToolListing) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:77` |
+| [`NOTIFY_TOOL`](#interface-NOTIFY_TOOL) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:95` |
 
 <a id="interface-AgentTool"></a>
 
-**`AgentTool`** · `packages/agent-factory/src/actions/agent-tools.ts:78-88` · interface · ×3 files · ×5 uses
+**`AgentTool`** · `packages/agent-factory/src/actions/agent-tools.ts:83-93` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface AgentTool
@@ -71,7 +72,7 @@ serve the tool server only (`harness-bridge/tools`); `session` is undefined when
 
 <a id="interface-AGENT_TOOLS"></a>
 
-**`AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:586-602` · constant · ×2 files · ×2 uses
+**`AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:589-605` · constant · ×2 files · ×2 uses
 
 ```ts
 export const AGENT_TOOLS: readonly AgentTool[]
@@ -79,7 +80,7 @@ export const AGENT_TOOLS: readonly AgentTool[]
 
 <a id="interface-AgentToolResult"></a>
 
-**`AgentToolResult`** · `packages/agent-factory/src/actions/agent-tools.ts:70` · type · ×2 files · ×3 uses
+**`AgentToolResult`** · `packages/agent-factory/src/actions/agent-tools.ts:75` · type · ×2 files · ×3 uses
 
 ```ts
 export type AgentToolResult
@@ -87,7 +88,7 @@ export type AgentToolResult
 
 <a id="interface-SUPERVISOR_AGENT_TOOLS"></a>
 
-**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:604` · constant · ×2 files · ×2 uses
+**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:607` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
@@ -95,18 +96,18 @@ export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
 
 <a id="interface-isToolOfRole"></a>
 
-**`isToolOfRole`** · `packages/agent-factory/src/actions/agent-tools.ts:610-615` · function · ×1 files · ×1 uses
+**`isToolOfRole`** · `packages/agent-factory/src/actions/agent-tools.ts:621-627` · function · ×1 files · ×1 uses
 
 ```ts
 export function isToolOfRole(role: string, tool: string): boolean
 ```
 
-Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. Every agent
-role has `feedback`: only a thread an older release granted it can call it.
+Whether `role`'s tool list (its factory tools and other tools) names `tool`, or a thread of it may hold `tool` from an
+older release; an unknown role names none.
 
 <a id="interface-AgentToolCall"></a>
 
-**`AgentToolCall`** · `packages/agent-factory/src/actions/agent-tools.ts:69` · type · ×0 files · ×0 uses
+**`AgentToolCall`** · `packages/agent-factory/src/actions/agent-tools.ts:74` · type · ×0 files · ×0 uses
 
 ```ts
 export type AgentToolCall
@@ -114,7 +115,7 @@ export type AgentToolCall
 
 <a id="interface-AgentToolListing"></a>
 
-**`AgentToolListing`** · `packages/agent-factory/src/actions/agent-tools.ts:72` · type · ×0 files · ×0 uses
+**`AgentToolListing`** · `packages/agent-factory/src/actions/agent-tools.ts:77` · type · ×0 files · ×0 uses
 
 ```ts
 export type AgentToolListing
@@ -122,7 +123,7 @@ export type AgentToolListing
 
 <a id="interface-NOTIFY_TOOL"></a>
 
-**`NOTIFY_TOOL`** · `packages/agent-factory/src/actions/agent-tools.ts:90` · constant · ×0 files · ×0 uses
+**`NOTIFY_TOOL`** · `packages/agent-factory/src/actions/agent-tools.ts:95` · constant · ×0 files · ×0 uses
 
 ```ts
 export const NOTIFY_TOOL

@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { caseTests, git, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, makeRepo, spec, taskEntry, taskId, taskOf, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
 import { getWave, stubTaskRunners } from "../actions/actions-test-kit.ts";
+import { pendingMessages } from "../agents/message-client.ts";
+import { messageData, postAddress } from "../agents/messages.ts";
 import { callAction } from "../core.ts";
 import { unlockFile } from "../base/lock.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
@@ -36,6 +38,28 @@ describe("waves", () => {
     expect((await listTasks()).map((record) => record.id)).toEqual([taskId(1), taskId(2)]);
     expect(startRunner).not.toHaveBeenCalled();
     startRunner.mockRestore();
+  });
+
+  test("a message queued on a pending task by an older release is in the pool once after the start, also when a first start failed", async () => {
+    const repo = makeRepo();
+    git(repo, "branch", "main-factory-w9");
+    const id = waveId(2, 8);
+    await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch: "main-factory-w9", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await appendWaveEvent(id, { kind: "tasks", tasks: [taskEntry("a")] });
+    await appendWaveEvent(id, { kind: "update", key: "a", message: "From the supervisor:\nmind the cache" });
+    await appendWaveEvent(id, { kind: "update", key: "a", message: "From your orchestrator:\nand the log" });
+    const startRunner = stubTaskRunners();
+    startRunner.mockImplementationOnce(async (runner) => {
+      await unlockFile(runner.lock);
+      throw new Error("no runner");
+    });
+    await expect(startWaveTasks(id)).rejects.toThrow("no runner");
+    expect(await startWaveTasks(id)).toEqual(["a"]);
+    startRunner.mockRestore();
+
+    const waiting = (await pendingMessages(postAddress({ role: "coder", wave: id, key: "a" }))).map(({ message }) => [message.text, messageData(message).author]);
+    expect(waiting).toEqual([["mind the cache", "supervisor"], ["and the log", undefined]]);
+    expect((await readWave(id)).fold.tasks[0].messages).toEqual([]);
   });
 
   test("the startable tasks launch together: every runner started before any launch ended", async () => {

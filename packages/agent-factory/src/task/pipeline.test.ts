@@ -44,6 +44,7 @@ function snapshotOf(settings: Partial<Settings> = {}, round = 1, runFirstRound =
     flaky: [],
     mergedCommit: null,
     commitMessage: null,
+    handledMessages: [],
     spent: { since: "", ms: {} },
   };
 }

@@ -152,9 +152,12 @@ export function startRun(deps: OpsDeps, current: Snapshot, trigger: Trigger, { c
   record(deps, "factory-state", { state: "running", round: current.round + 1, reason: opens });
 }
 
-/** The coder's question to the supervisor (`factory_ask_supervisor`): the task rests in `waiting_answer` until the next message. */
-export function askSupervisor(deps: OpsDeps, current: Snapshot, text: string, ask?: DecisionAsk): void {
-  record(deps, "factory-question", ask ? { text, ask } : { text });
+/**
+ * The coder's question to its partner: the task rests in `waiting_answer` until it is answered. `message`: its id in the
+ * coder's pool, absent for a task the factory has no record of, whose coder has no pool.
+ */
+export function askSupervisor(deps: OpsDeps, current: Snapshot, text: string, ask?: DecisionAsk, message?: string): void {
+  record(deps, "factory-question", { text, ...(ask && { ask }), ...(message !== undefined && { message }) });
   endState(deps, current, "waiting_answer", "question");
 }
 

@@ -4,7 +4,7 @@ Connects the agent factory to Pi, the coding agent it runs on: the tools, hooks 
 
 This directory lets a user's own Pi session work with the factory: as a supervisor who directs it, or as a session that works on one task. It registers in Pi what the factory defines elsewhere, mostly in `actions/`, and draws in the terminal. The factory's own agents run as threads of harness-bridge's engine and load only one module of it, `thread-shell.ts`.
 
-Pi enters through `index.ts`, which decides at every session start whether the session holds a task: `task-session.ts` then runs the coder's checks and merge, otherwise `supervisor-session.ts` brings notices, the waves widget and scouts (read-only exploring agents), and `workspace-session.ts` keeps a long-lived worktree in step with its target branch. A coder session's task state is rebuilt from the entries the factory wrote into its session file, so an interrupted task is recognised at the next session start. A reading role's thread loads `thread-shell.ts`, which refuses a writing shell command and hands commands the agent's values.
+Pi enters through `index.ts`, which decides at every session start whether the session holds a task. `task-session.ts` then runs the coder's checks and merge and holds the task's lock while it works or waits for an answer, so that no background runner works the task beside it; it gives the coder the messages of its pool and pauses the task on the coder's open question. Otherwise `supervisor-session.ts` brings notices, messages from other agents (`session-messages.ts` tells when the session really holds one), the waves widget and scouts (read-only exploring agents), and `workspace-session.ts` keeps a long-lived worktree in step with its target branch. Both kinds of session write to other agents through the tool of `pool-tool.ts`, whose calls go to the factory's tool server. A coder session's task state is rebuilt from the entries the factory wrote into its session file, so an interrupted task is recognised at the next session start. A reading role's thread loads `thread-shell.ts`, which refuses a writing shell command and hands commands the agent's values.
 
 ## Boundaries
 
@@ -34,8 +34,10 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 | [`defaults-command.ts`](pi/defaults-command.ts.md)           | The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from |
 | [`index.ts`](pi/index.ts.md)                                 | The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks |
 | [`map-tools.ts`](pi/map-tools.ts.md)                         | Offers a Pi session the tools that read and write the repository's map. |
+| [`pool-tool.ts`](pi/pool-tool.ts.md)                         | Registers `factory_message` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's tool… |
 | [`register-factory-tool.ts`](pi/register-factory-tool.ts.md) | Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results. |
 | [`scout-tool.ts`](pi/scout-tool.ts.md)                       | Offers a supervisor's Pi session the tool that sends a scout to answer a question about the code. |
+| [`session-messages.ts`](pi/session-messages.ts.md)           | Adds pool messages to the user's Pi session and tells when each one is safe there: once the stored session holds it. |
 | [`supervisor-session.ts`](pi/supervisor-session.ts.md)       | What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm |
 | [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)             | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |
 | [`task-session.ts`](pi/task-session.ts.md)                   | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |
@@ -54,6 +56,7 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 - [`packages/agent-factory/src/actions/`](actions.md)
 - [`packages/agent-factory/src/agents/`](agents.md)
 - [`packages/agent-factory/src/base/`](base.md)
+- [`packages/agent-factory/src/notify/`](notify.md)
 - [`packages/agent-factory/src/plan/`](plan.md)
 - [`packages/agent-factory/src/task/`](task.md)
 - [`packages/agent-factory/src/views/`](views.md)

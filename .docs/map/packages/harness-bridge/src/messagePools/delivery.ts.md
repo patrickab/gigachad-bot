@@ -21,12 +21,12 @@ Moves the stored messages of the message pools: to sessions, back to their sende
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createDelivery`](#interface-createDelivery) | function | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/delivery.ts:29-256` |
-| [`Delivery`](#interface-Delivery) | interface | ×0 | ×0 |  | `packages/harness-bridge/src/messagePools/delivery.ts:16-27` |
+| [`createDelivery`](#interface-createDelivery) | function | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/delivery.ts:36-285` |
+| [`Delivery`](#interface-Delivery) | interface | ×0 | ×0 |  | `packages/harness-bridge/src/messagePools/delivery.ts:16-34` |
 
 <a id="interface-createDelivery"></a>
 
-**`createDelivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:29-256` · function · ×1 files · ×1 uses
+**`createDelivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:36-285` · function · ×1 files · ×1 uses
 
 ```ts
 export function createDelivery(options: {
@@ -41,7 +41,7 @@ export function createDelivery(options: {
 
 <a id="interface-Delivery"></a>
 
-**`Delivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:16-27` · interface · ×0 files · ×0 uses
+**`Delivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:16-34` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Delivery extends SessionDelivery

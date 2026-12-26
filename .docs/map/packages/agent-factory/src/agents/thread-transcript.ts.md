@@ -77,11 +77,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`agentSessionEntries`](#interface-agentSessionEntries) | function | ×6 | ×9 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:289-308` |
-| [`SERVER_TOOL_PREFIX`](#interface-SERVER_TOOL_PREFIX) | constant | ×2 | ×4 | How a thread's harness names a tool of the factory's tool server; events carry the bare name, as on Pi. | `packages/agent-factory/src/agents/thread-transcript.ts:39` |
+| [`transcriptItems`](#interface-transcriptItems) | function | ×3 | ×3 | The thread's transcript items after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:44-52` |
+| [`SERVER_TOOL_PREFIX`](#interface-SERVER_TOOL_PREFIX) | constant | ×2 | ×5 | How a thread's harness names a tool of the factory's tool server; events carry the bare name, as on Pi. | `packages/agent-factory/src/agents/thread-transcript.ts:39` |
 | [`ThreadFollower`](#interface-ThreadFollower) | class | ×2 | ×5 | Follows a thread's runs, delivering their Pi events while they go on. | `packages/agent-factory/src/agents/thread-transcript.ts:473-617` |
 | [`askThread`](#interface-askThread) | function | ×2 | ×2 | The text the session's last thread answers `question` with, outside its conversation; null, logged, when it has no… | `packages/agent-factory/src/agents/thread-transcript.ts:316-329` |
-| [`bareToolName`](#interface-bareToolName) | constant | ×2 | ×2 |  | `packages/agent-factory/src/agents/thread-transcript.ts:99` |
-| [`transcriptItems`](#interface-transcriptItems) | function | ×2 | ×2 | The thread's transcript items after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:44-52` |
+| [`bareToolName`](#interface-bareToolName) | constant | ×2 | ×3 |  | `packages/agent-factory/src/agents/thread-transcript.ts:99` |
 | [`modelRequests`](#interface-modelRequests) | function | ×1 | ×1 | The model requests of the thread's conversation after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:178-186` |
 | [`recordAskedUsage`](#interface-recordAskedUsage) | function | ×1 | ×1 | Counts what asking the session's thread outside its turns cost. | `packages/agent-factory/src/agents/thread-transcript.ts:332-337` |
 | [`FollowOptions`](#interface-FollowOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/thread-transcript.ts:464-470` |
@@ -101,9 +101,19 @@ export async function agentSessionEntries(session: AgentSession): Promise<Entry[
 The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as
 message entries. A file entry keeps its place before a thread message of the same time.
 
+<a id="interface-transcriptItems"></a>
+
+**`transcriptItems`** · `packages/agent-factory/src/agents/thread-transcript.ts:44-52` · function · ×3 files · ×3 uses
+
+```ts
+export async function transcriptItems(engine: Engine, thread: SessionId, skip = 0): Promise<TranscriptItem[]>
+```
+
+The thread's transcript items after the first `skip`, oldest first, over all their pages.
+
 <a id="interface-SERVER_TOOL_PREFIX"></a>
 
-**`SERVER_TOOL_PREFIX`** · `packages/agent-factory/src/agents/thread-transcript.ts:39` · constant · ×2 files · ×4 uses
+**`SERVER_TOOL_PREFIX`** · `packages/agent-factory/src/agents/thread-transcript.ts:39` · constant · ×2 files · ×5 uses
 
 ```ts
 export const SERVER_TOOL_PREFIX
@@ -134,21 +144,11 @@ thread or gives no answer: the caller then asks in a turn.
 
 <a id="interface-bareToolName"></a>
 
-**`bareToolName`** · `packages/agent-factory/src/agents/thread-transcript.ts:99` · constant · ×2 files · ×2 uses
+**`bareToolName`** · `packages/agent-factory/src/agents/thread-transcript.ts:99` · constant · ×2 files · ×3 uses
 
 ```ts
 export const bareToolName
 ```
-
-<a id="interface-transcriptItems"></a>
-
-**`transcriptItems`** · `packages/agent-factory/src/agents/thread-transcript.ts:44-52` · function · ×2 files · ×2 uses
-
-```ts
-export async function transcriptItems(engine: Engine, thread: SessionId, skip = 0): Promise<TranscriptItem[]>
-```
-
-The thread's transcript items after the first `skip`, oldest first, over all their pages.
 
 <a id="interface-modelRequests"></a>
 

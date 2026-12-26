@@ -3,18 +3,32 @@
  * waves in its fixture, and a stub of the task runners, for tests of what an action records, answers or sends rather
  * than of the run itself.
  * - `callInProcess`: a stand-in for `factoryCall`, whose every call starts the factory CLI as a child process
+ * - `openTestPools`: the real message host with the real kinds, open in this process; `orchestratedWave` sets up the pool
+ *   of an orchestrator whose supervising session a test can change
  * - `stubTaskRunners` replaces `startRunner` (`base/lock.ts`) for the whole process: a file using it registers
  *   `afterEach(() => mock.restore())`, else the stub reaches the test files after it
  */
 import { spyOn, type Mock } from "bun:test";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { basename } from "node:path";
+import type { Engine } from "harness-bridge";
+import type { NewPoolMessage, PoolMessage } from "harness-bridge/message-pools";
 import type { factoryCall } from "./factory-call.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
+import { pointClientAt, postMessage } from "../agents/message-client.ts";
+import { openMessageHost } from "../agents/message-host.ts";
+import { poolName, postAddress } from "../agents/messages.ts";
+import { toolServerPaths } from "../agents/tool-server.ts";
 import type { TaskView, WaveView } from "../answers.ts";
 import * as lock from "../base/lock.ts";
 import { callAction } from "../core.ts";
 import { fakeRecord, makeRepo, recordOf, stateEntry, TAG, TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
+import { openBrainstorm } from "../plan/brainstorm.ts";
+import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
+import { appendPlanEvent } from "../plan/plan-state.ts";
 import type { TaskRecord } from "../task/tasks.ts";
+import { createWave } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 
 export type FactoryCall = typeof factoryCall;
 const asJson = <Value>(value: Value): Value => JSON.parse(JSON.stringify(value)) as Value;
@@ -47,6 +61,46 @@ export function stubTaskRunners(): Mock<typeof lock.startRunner> {
     else appendFileSync(session, `${JSON.stringify(stateEntry("blocked"))}\n`);
     await lock.unlockFile(runner.lock);
   });
+}
+
+/** Opens the message host of this case's factory home for this process's client; answers how to close it. */
+export async function openTestPools(arrived?: (message: PoolMessage) => void): Promise<() => Promise<void>> {
+  const { dir } = toolServerPaths();
+  mkdirSync(dir, { recursive: true });
+  // Posts never reach a session, so the pools never call their engine.
+  const host = await openMessageHost({ kinds: MESSAGE_KINDS, engine: {} as Engine, stateDir: dir, arrived });
+  pointClientAt(host);
+  return async () => {
+    pointClientAt(null);
+    await host.close();
+  };
+}
+
+/** A wave with an orchestrator, of a plan of its own in `repo` that `session` supervises. */
+export async function orchestratedWave(repo: string, session: string) {
+  mkdirSync(repo, { recursive: true });
+  const { plan } = (await openBrainstorm(repo)).logs;
+  const planName = `plan-${crypto.randomUUID()}`;
+  const store = `${basename(repo)}/${planName}`;
+  await appendPlanEvent(store, { kind: "declared", repo, planName, branch: planName, worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+  const { id } = await plan.add({ plan_name: planName, approved: "yes" }, "user");
+  const supervise = async (sessions: string[]) => void (await plan.edit(id, { factory_plans: [store], sessions }, "factory", (await plan.get(id))!.seq));
+  await supervise([session]);
+
+  const wave = crypto.randomUUID();
+  // Without an origin no session's look retries it for want of a runner.
+  await createWave(declaration(wave, { repo, plan: store, tag: `${planName}/w1`, goal: "a goal", origin: null }));
+  const pool = poolName({ kind: "orchestrator", wave });
+  const orchestrator = postAddress({ role: "orchestrator", wave });
+  const supervisor = postAddress({ role: "supervisor", pool });
+  return {
+    wave,
+    supervisor,
+    /** Makes the first of `sessions` the supervising one. */
+    supervise,
+    tellSupervisor: (text: string) => postMessage({ kind: "message", pool, from: orchestrator, to: supervisor, text }),
+    tellOrchestrator: (text: string, data?: NewPoolMessage["data"]) => postMessage({ kind: "message", pool, from: supervisor, to: orchestrator, text, ...(data === undefined ? {} : { data }) }),
+  };
 }
 
 /** Each command sent through a new runner: the task's id and the command. */

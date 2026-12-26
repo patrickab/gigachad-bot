@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { EngineError } from "../contract";
-import type { Address, MessageId, PoolMessage } from "./types";
+import type { Address, DistributiveOmit, MessageId, PoolMessage } from "./types";
 
 const STORE_FORMAT = 1;
 
@@ -29,15 +29,13 @@ const SCHEMA = `
   PRAGMA user_version = ${STORE_FORMAT};
 `;
 
-type DistributiveOmit<Union, Key extends PropertyKey> = Union extends unknown ? Omit<Union, Key> : never;
-
-/** `PoolMessage` without `id` and `at`, kept as a union over `kind`. */
-export type MessageDraft = DistributiveOmit<PoolMessage, "id" | "at">;
+/** `PoolMessage` without `at`, kept as a union over `kind`; without an `id` the store gives one. */
+export type MessageDraft = DistributiveOmit<PoolMessage, "id" | "at"> & { id?: MessageId };
 export type Question = Extract<PoolMessage, { kind: "question" }>;
 
-export class QuestionClosedError extends Error {
+export class QuestionClosedError extends EngineError {
   constructor(question: string) {
-    super(`question ${question} is not open`);
+    super("conflict", `question ${question} is not open`);
   }
 }
 
@@ -55,7 +53,7 @@ export class StoredMessageError extends EngineError {
 }
 
 export interface MessageStore {
-  /** Stores a new message at the end of its recipient's inbox. An `answer` closes its question in the same step; throws `QuestionClosedError` when that is not open. */
+  /** Stores a new message at the end of its recipient's inbox; its `id` must be new to the store. An `answer` closes its question in the same step; throws `QuestionClosedError` when that is not open. */
   append(draft: MessageDraft): PoolMessage;
   /** Any stored message, delivered or not. */
   find(id: string): PoolMessage | undefined;
@@ -132,7 +130,7 @@ function messageStore(database: Database): MessageStore {
   }
 
   function insert(draft: MessageDraft): PoolMessage {
-    const id = randomUUID() as string as MessageId;
+    const id = draft.id ?? (randomUUID() as string as MessageId);
     const message: PoolMessage = { ...draft, id, at: new Date().toISOString() };
     database.run("INSERT INTO messages (id, recipient, message, is_open_question) VALUES (?, ?, ?, ?)", [
       id,

@@ -53,12 +53,12 @@ The consumer starts the server with its tools and gets a grant per thread, whose
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Tool`](tools/types.ts.md#interface-Tool) | type | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:35-49` |
+| [`Tool`](tools/types.ts.md#interface-Tool) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:35-49` |
 | [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:94-109` |
 | [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:126-133` |
 | [`ToolResult`](tools/types.ts.md#interface-ToolResult) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/types.ts:67-73` |
 
-**`Tool`** · `packages/harness-bridge/src/tools/types.ts:35-49` · type · ×2 files · ×2 uses
+**`Tool`** · `packages/harness-bridge/src/tools/types.ts:35-49` · type · ×2 files · ×3 uses
 
 ```ts
 export type Tool

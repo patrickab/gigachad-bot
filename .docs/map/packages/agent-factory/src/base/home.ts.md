@@ -33,7 +33,8 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 - [`packages/agent-factory/src/central-worktree/sync.ts`](../central-worktree/sync.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/notify/notified.ts`](../notify/notified.ts.md)
-- [`packages/agent-factory/src/notify/plan-messages.ts`](../notify/plan-messages.ts.md)
+- [`packages/agent-factory/src/notify/older-plan-messages.ts`](../notify/older-plan-messages.ts.md)
+- [`packages/agent-factory/src/notify/supervisor-inbox.ts`](../notify/supervisor-inbox.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
@@ -70,7 +71,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×44 | ×51 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
+| [`factoryHome`](#interface-factoryHome) | function | ×45 | ×54 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
 | [`waveLockPath`](#interface-waveLockPath) | function | ×6 | ×12 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:35-37` |
 | [`releasesDir`](#interface-releasesDir) | function | ×5 | ×19 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:25-27` |
 | [`registeredRepos`](#interface-registeredRepos) | function | ×4 | ×7 | The registered repositories, sorted. | `packages/agent-factory/src/base/home.ts:59-64` |
@@ -80,7 +81,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×44 files · ×51 uses
+**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×45 files · ×54 uses
 
 ```ts
 export function factoryHome(): string

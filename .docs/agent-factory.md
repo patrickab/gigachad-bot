@@ -358,8 +358,10 @@ stateDiagram-v2
 3. **Pass**: the task merges by itself, a wave's task into the wave's central branch.
 4. **End**: `done` (merged, or `no_changes` when the diff is empty), else `blocked` with a reason.
 
-- **Questions**: the coder may ask (`factory_ask_supervisor`). The task waits in `waiting_answer` with its
-  `question`; the next `tasks.message` answers it and continues the same round.
+- **Questions**: the coder may ask its partner, the wave's orchestrator or else the supervisor (`factory_message`).
+  Without a `default` the task waits in `waiting_answer` with its `question`; the answer, or the next `tasks.message`,
+  continues the same round. What a message does in each state:
+  [A coder's messages](../packages/agent-factory/.docs/planning.md#a-coders-messages).
 - **Interrupted**: a task or wave that should be moving but has no live runner. `tasks.retry` / `waves.retry` resume
   it with a fresh round budget.
 - **A message to a resting task** opens new rounds. A wave's task can only be continued while its wave is `building`;
@@ -435,7 +437,8 @@ What a task's merge does with the queue:
   task review starts no preview.
 - **Minor findings of a plan** are fixed by minors tasks (`fixMinors`, default on): at a wave's merge its open minor
   points go into the plan's next wave, and the plan's last wave gets a closing minors task after its final review
-  approved (reviewed on its own, as no final review follows it), then merges after its gates. A second final review follows only for a task added since that no reviewer judged, e.g. a conflict's. Points still open at a plan's end stay on
+  approved (reviewed on its own, as no final review follows it), then merges after its gates. A minors task names each
+  point it does not fix in its closing message, one line `left <point id>: <why>`. A second final review follows only for a task added since that no reviewer judged, e.g. a conflict's. Points still open at a plan's end stay on
   its list.
 - **Verdict**: `blocker` and `major` findings reject; `minor` ones pass and are listed with the merged wave.
 - **After a rejection** the factory adds a fix task by itself, up to a cap; who rules then: [planning](../packages/agent-factory/.docs/planning.md#a-wave-from-start-to-merge).
@@ -444,7 +447,7 @@ What a task's merge does with the queue:
 
 The factory tells the Pi session that declared a task or wave (`origin`) whatever needs it. Notices sent together start
 one turn there at most, and only if one of them needs an answer or tells that a plan, or the last open wave of a tag
-group without a plan, has ended, or brings a plan message. No session has to poll.
+group without a plan, has ended, or brings a pool message. No session has to poll.
 
 | Event | Notice |
 |---|---|
@@ -454,11 +457,12 @@ group without a plan, has ended, or brings a plan message. No session has to pol
 | a wave waits for a cancelled or deleted upstream | which, and how to go on, once |
 | the start of a plan that is due is refused | why, once, on a wave of a plan its goals link to (none: no notice) |
 | a wave merged | the commit range and what the review left open |
-| a plan message, to the session that supervises the plan now | sender, text, how to answer ([Messages between plans](../packages/agent-factory/.docs/planning.md#messages-between-plans)) |
+| a pool message, to the session that supervises at delivery | sender, text, for a question how to reply ([Messages](../packages/agent-factory/.docs/planning.md#messages)) |
 | a planner run ended, to the session that started it | what it did and could not do ([The planner](../packages/agent-factory/.docs/planning.md#the-planner)) |
 
 - Delivered at most once per event, also across restarts (`<agent dir>/factory/notified.jsonl`): claimed before it is sent; a claim
-  whose delivery fails is given back and comes at a later look. Two cases lose notices:
+  whose delivery fails is given back and comes at a later look. A pool message is claimed in `message-claims.jsonl`
+  instead and waits in its pool until delivered. Two cases lose notices:
   - A process that dies during a look loses that look's notices
   - A session that ends after a retry of interrupted work, before its "retried once" was delivered, loses that notice: giving
     the claim back would retry the work a second time
@@ -478,7 +482,7 @@ group without a plan, has ended, or brings a plan message. No session has to pol
 - **Decisions**: a `decision` card names the notice it answers (`answers`); while that notice is in the transcript its
   row offers "Show what this answers", which reveals and scrolls to the notice's card, mounting or opening its turn.
 - **Orchestrator question**: its card (row next `waves.message`) has an "Answer the orchestrator" button that opens an
-  input sending `waves.message` to the wave. The answer is not remembered across reloads: a message the app sends is
+  input sending `waves.message` to the wave, which answers the question as the owner's ([Messages](../packages/agent-factory/.docs/planning.md#messages)). The answer is not remembered across reloads: a message the app sends is
   logged as no decision.
 
 ### How a supervisor hears of news
@@ -489,7 +493,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 
 | Trigger | When |
 |---|---|
-| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts; once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects, planner runs, messages); with the panel also the logs of its brainstorm |
+| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts and the marker of a pool message for it (`<factory home>/message-marks/`); once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects, planner runs); with the panel also the logs of its brainstorm |
 | a factory call of the session itself ends | 0.5 s later, only while it does not watch the shared folders |
 | `lookAgainAt` in a look's answer | at that time: a notice is held back until then (blocked tasks that may share a cause), and its falling due changes no file |
 | the safety net | every 60 s, and 10 s after a look or delivery failed (a second failure in a row waits for the 60 s) |
@@ -499,10 +503,10 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
   added to `hasOwnWork` in `notice-look.ts`, never derived from the tree, which a session without the panel does not build
 - **Work of its own**: tasks, waves (ended ones too), plans, scouts, gate proofs, landing hooks or an open brainstorm. The first look that finds
   some starts the watch of the shared folders, which then stays; a session without any is not woken by the work of others
-- **Plan messages** also reach a session nobody looks for (no supervisor binding, no process of its own): the factory's
-  tool server checks at its start, on every change in `<factory home>/messages/` and on a slow repeat that each session
-  with a message due has a binding or a delivery record, so that the engine session delivery looks for it. Sending only
-  sees that the tool server runs; one that cannot start leaves the message stored for a later start
+- **Pool messages** also reach a session nobody looks for (no supervisor binding, no process of its own): the factory's
+  tool server checks at its start, when a message arrives and every 60 s that each session with a message due has a
+  binding or a delivery record, so that the engine session delivery looks for it. It leaves an open session 5 s to take
+  the message itself; a closed Pi in a terminal gets it when it is opened again
 - Task news is the marker `<task id>.changed`; another session's task starts no look with it. The removal of a task's
   lock counts too: a runner of an older release, which writes no marker, is heard by it
 - Heard only at the 60 s look:

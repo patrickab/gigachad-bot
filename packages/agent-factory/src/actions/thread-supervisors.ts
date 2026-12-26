@@ -5,13 +5,24 @@
  *   notices become ONE wake: the agent gets their briefs whole, the transcript shows one line of at most
  *   `MAX_WAKE_LINE_CHARS`. A refused wake rejects for each of its notices, so the notifier reports the error once,
  *   gives their claims back and a later look wakes with them again
+ * - A pool message is a wake of its own with its `key`, by which the engine adds it once: any failure is repeated
  * - `startEngineSessionDelivery`: the delivery records, of sessions whose Pi process or landing runner delivers
  *   while it runs. A look claims only while that process is gone, no binding exists and the engine knows the session.
- *   Claims are given back only after a `conflict`, where the engine added nothing: after any other failure it may have.
+ *   Claims of notices are given back only after a `conflict`, where the engine added nothing: after any other failure it
+ *   may have.
  *   A record goes once nothing of the session is open or the engine lost the session
- * - `serveDueMessages`, part of it: a session nobody looks for gets a delivery record while a plan message is due to it
- *   (contract message-delivery). It delivers nothing itself. An open session is left `DUE_MESSAGE_GRACE_MS` to take the
- *   message through its own notifier: a terminal's Pi keeps no record, and the engine cannot always tell that it is open
+ * - `startMessageReactions`: what waiting pool messages set off (contract pool-inboxes); it delivers none itself
+ *   - For a supervisor: its open notifiers look at once, and a session nobody looks for gets a delivery record. An open
+ *     session is left `MESSAGE_GRACE_MS` to take the message itself: a terminal's Pi keeps no record, and the engine
+ *     cannot always tell that it is open. Nor does one get a record while a live process delivers any message to it: a
+ *     message queued behind a running tool call keeps the later ones waiting unclaimed (`isBeingDeliveredTo`)
+ *   - For an orchestrator: a waking message pokes its wave, whose runner fetches it; a plain one waits for its next turn.
+ *     A live runner of an older release fetches none: it is handed all of them (`wave/older-messages.ts`), then poked
+ *   - For a coder: its live runner is signalled, a task at rest that a message takes up gets a runner
+ *     (`wave/coder-delivery.ts`)
+ *   - Each look first posts what an older release stored by plan name (`notify/older-plan-messages.ts`)
+ *   - `arrived` is only a hint. The look at the start and every `MESSAGE_LOOK_INTERVAL_MS` finds the same messages in
+ *     the pools
  * - A look sends its notices synchronously one after another: they are collected and delivered once in a microtask,
  *   which asks for a turn only when the notifier starts one with any of them
  * - The notices of a look are claimed by `notices.pending`, so by one look, whoever else looks
@@ -21,34 +32,56 @@
 import { mkdirSync, watch } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { basename } from "node:path";
-import { EngineError, type Engine, type SessionId } from "harness-bridge";
+import { EngineError, type Engine, type InjectedContext, type SessionId } from "harness-bridge";
+import type { PoolMessage, PostAddress } from "harness-bridge/message-pools";
 import type { WakeContext } from "harness-bridge/tools";
+import { pendingMessages } from "../agents/message-client.ts";
+import { isWaking, parsePost } from "../agents/messages.ts";
 import { deliveryRecordsDir, dropDeliveryRecord, ensureDeliveryRecord, readDeliveryRecord, readSupervisorBinding, supervisorBindingsDir, TOOL_SERVER_NAME } from "../agents/tool-server.ts";
 import { primaryCheckout } from "../base/git.ts";
 import { procAlive } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
-import { readDelivered } from "../notify/notified.ts";
-import { duePlanMessages, messagesDir } from "../notify/plan-messages.ts";
+import { takeOverOlderPlanMessages } from "../notify/older-plan-messages.ts";
+import { isBeingDeliveredTo, markMessageFor, sessionOfPost, waitingPosts } from "../notify/supervisor-inbox.ts";
+import { deliverToCoderPost } from "../wave/coder-delivery.ts";
+import { handOverToOlderRunner } from "../wave/older-messages.ts";
+import { pokeWave } from "../wave/wave-store.ts";
 import { startNotifier, type Notifier, type NotifierOptions } from "./notifier.ts";
 
 const MAX_WAKE_LINE_CHARS = 500;
 const SESSION_FILE_SUFFIX = ".json";
-/** From a change of the stored messages, or the start, to the check who looks for them. */
-const DUE_MESSAGE_GRACE_MS = 5_000;
-/** Finds what changes no message: a plan that went to another session, a record dropped while its message was due. */
-const DUE_MESSAGE_REPEAT_MS = 60_000;
+/** From the last arrived message, or the start, to the look at who waits for one. */
+const MESSAGE_GRACE_MS = 5_000;
+/** Finds what no arrival tells: another supervisor, a record dropped while a message waited, an arrival that was lost. */
+const MESSAGE_LOOK_INTERVAL_MS = 60_000;
+
+/** `key`: given for a pool message only. A repeated wake with the key of an earlier one adds nothing to the session. */
+export type KeyedWake = WakeContext & Pick<InjectedContext, "key">;
 
 export interface ThreadSupervisorsOptions {
-  wake(session: string, context: WakeContext): Promise<void>;
+  wake(session: string, context: KeyedWake): Promise<void>;
   onError(error: unknown): void;
 }
 
 export interface EngineSessionDeliveryOptions {
   engine: Pick<Engine, "getSession" | "injectContext">;
   onError(error: unknown): void;
-  /** Only tests set it. */
-  dueMessageGraceMs?: number;
 }
+
+export interface MessageReactionsOptions {
+  onError(error: unknown): void;
+  /** Only tests set it. */
+  graceMs?: number;
+}
+
+export interface MessageReactions {
+  /** To be called for each stored message to a post; it returns at once and never throws. */
+  arrived(message: PoolMessage): void;
+  stop(): Promise<void>;
+}
+
+/** What the tool server's process adds to a wake it gives the engine itself. */
+export const wakeOrigin = { outcome: "info", source: { kind: "toolServer", server: TOOL_SERVER_NAME } } as const;
 
 /** The briefs for the transcript: one line of at most `MAX_WAKE_LINE_CHARS`. */
 function wakeLine(briefs: readonly string[]): string {
@@ -68,21 +101,29 @@ async function repositoryOf(workspace: string): Promise<string | undefined> {
 }
 
 /**
- * A notifier's `send` that hands the notices of one look to `deliver` together; `startsTurn` when one of them does.
- * Each of them gets the promise of that one delivery.
+ * A notifier's `send` that hands what one look answered to `wake`: each pool message by itself, one after another, so
+ * that none overtakes one that failed; then its notices together, starting a turn when one of them does. Each notice
+ * gets the promise of the wake it is in.
  */
-function collected(deliver: (briefs: readonly string[], startsTurn: boolean) => Promise<void>): NotifierOptions["send"] {
-  let look: { briefs: string[]; startsTurn: boolean; delivered: Promise<void> } | undefined;
-  const flush = () => {
-    const { briefs, startsTurn } = look!;
-    look = undefined;
-    return deliver(briefs, startsTurn);
+function collected(wake: (context: KeyedWake) => Promise<void>): NotifierOptions["send"] {
+  let look: { briefs: string[]; startsTurn: boolean; noticesTold: Promise<void> | undefined; messagesTold: Promise<void> } | undefined;
+  const beginLook = () => {
+    // The notifier sends synchronously, so what it sends before the next microtask is of one look.
+    queueMicrotask(() => (look = undefined));
+    return { briefs: [], startsTurn: false, noticesTold: undefined, messagesTold: Promise.resolve() };
   };
-  return (brief, _notice, startsTurn) => {
-    look ??= { briefs: [], startsTurn: false, delivered: Promise.resolve().then(flush) };
-    look.briefs.push(brief);
-    look.startsTurn ||= startsTurn;
-    return look.delivered;
+  return (brief, notice, startsTurn) => {
+    look ??= beginLook();
+    const current = look;
+    if (notice.claim !== undefined) {
+      const context = { key: notice.key, text: brief, summary: wakeLine([notice.card.title]), react: true };
+      current.messagesTold = current.messagesTold.then(() => wake(context));
+      return current.messagesTold;
+    }
+    current.briefs.push(brief);
+    current.startsTurn ||= startsTurn;
+    current.noticesTold ??= Promise.resolve().then(() => wake({ text: current.briefs.join("\n\n"), summary: wakeLine(current.briefs), react: current.startsTurn }));
+    return current.noticesTold;
   };
 }
 
@@ -145,47 +186,75 @@ export function startThreadSupervisors({ wake, onError }: ThreadSupervisorsOptio
   const optionsFor = async (session: string): Promise<NotifierOptions | null> => {
     const binding = await readSupervisorBinding(session);
     if (binding === null) return null;
-    const send = collected((briefs, startsTurn) => wake(session, { text: briefs.join("\n\n"), summary: wakeLine(briefs), react: startsTurn }));
+    const send = collected((context) => wake(session, context));
     return { origin: session, repo: await repositoryOf(binding.workspace), send, isTaskSession: () => false, onError, lastTurnAt: null };
   };
   return serveSessionFiles(supervisorBindingsDir(), optionsFor, onError);
 }
 
-/** Keeps a binding or a delivery record for every session with a due plan message; `stop` waits for a running check. */
-function serveDueMessages(graceMs: number, onError: (error: unknown) => void): { stop(): Promise<void> } {
-  let checking = Promise.resolve();
+/** Whether an undelivered message wakes an orchestrator. Its wave tells whether a returned one was a question: here it counts as one. */
+const isWakingOrchestrator = (message: PoolMessage): boolean => isWaking(message, () => true);
+
+/** `stop` waits for a running look. */
+export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: MessageReactionsOptions): MessageReactions {
+  let isStopped = false;
+  let looking = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const ensureLookedFor = async () => {
-    const due = await duePlanMessages(await readDelivered(), onError);
-    const sessions = new Set(due.map(({ session }) => session));
-    for (const session of sessions) await ensureDeliveryRecord(session);
+  const serve = async ({ address, post }: Awaited<ReturnType<typeof waitingPosts>>[number]) => {
+    if (post.role === "supervisor") {
+      const session = await sessionOfPost(post);
+      const isUnserved = session !== null && !(await isBeingDeliveredTo(session));
+      if (isUnserved) await ensureDeliveryRecord(session);
+    }
+    if (post.role === "orchestrator") {
+      const isHandedOver = await handOverToOlderRunner(post.wave);
+      const isWoken = isHandedOver || (await pendingMessages(address)).some(({ message }) => isWakingOrchestrator(message));
+      if (isWoken) await pokeWave(post.wave);
+    }
+    if (post.role === "coder") await deliverToCoderPost(address, post, onError);
   };
-  const check = () => {
-    checking = checking.then(ensureLookedFor).catch(onError);
+  const look = async () => {
+    await takeOverOlderPlanMessages(onError);
+    for (const waiting of await waitingPosts()) await serve(waiting).catch(onError);
   };
-  const schedule = () => {
+  const scheduleLook = () => {
+    if (isStopped) return;
     clearTimeout(timer);
-    timer = setTimeout(check, graceMs);
+    timer = setTimeout(() => (looking = looking.then(look).catch(onError)), graceMs);
   };
 
-  mkdirSync(messagesDir(), { recursive: true });
-  const watcher = watch(messagesDir(), schedule);
-  watcher.on("error", onError);
-  const repeat = setInterval(check, DUE_MESSAGE_REPEAT_MS);
-  schedule();
+  const react = async (message: PoolMessage) => {
+    const post = parsePost(message.to);
+    if (post?.role === "supervisor") {
+      const session = await sessionOfPost(post);
+      if (session !== null) await markMessageFor(session);
+    }
+    if (post?.role === "orchestrator") {
+      const isHandedOver = await handOverToOlderRunner(post.wave);
+      if (isHandedOver || isWakingOrchestrator(message)) await pokeWave(post.wave);
+    }
+    if (post?.role === "coder") await deliverToCoderPost(message.to as PostAddress, post, onError);
+  };
+
+  const repeat = setInterval(scheduleLook, MESSAGE_LOOK_INTERVAL_MS);
+  scheduleLook();
 
   return {
+    arrived(message) {
+      react(message).catch(onError);
+      scheduleLook();
+    },
     async stop() {
-      watcher.close();
+      isStopped = true;
       clearInterval(repeat);
       clearTimeout(timer);
-      await checking;
+      await looking;
     },
   };
 }
 
-export function startEngineSessionDelivery({ engine, onError, dueMessageGraceMs = DUE_MESSAGE_GRACE_MS }: EngineSessionDeliveryOptions): { stop(): Promise<void> } {
+export function startEngineSessionDelivery({ engine, onError }: EngineSessionDeliveryOptions): { stop(): Promise<void> } {
   /** Whether the notices are this process's to deliver, and the engine can take them now. */
   const canDeliver = async (session: string): Promise<boolean> => {
     const record = await readDeliveryRecord(session);
@@ -201,19 +270,13 @@ export function startEngineSessionDelivery({ engine, onError, dueMessageGraceMs 
     }
   };
 
-  /** Rejects only for a `conflict` (another program has the session open), so only then are the notices due again. */
-  const deliver = async (session: string, briefs: readonly string[], startsTurn: boolean): Promise<void> => {
-    const context = {
-      text: briefs.join("\n\n"),
-      summary: wakeLine(briefs),
-      outcome: "info",
-      source: { kind: "toolServer", server: TOOL_SERVER_NAME },
-      react: startsTurn,
-    } as const;
+  /** Rejects where a repeat tells nothing twice: with a `key`, or for a `conflict` (another program has the session open). */
+  const wake = async (session: string, context: KeyedWake): Promise<void> => {
     try {
-      await engine.injectContext(session as SessionId, context);
+      await engine.injectContext(session as SessionId, { ...context, ...wakeOrigin });
     } catch (error) {
-      if (error instanceof EngineError && error.code === "conflict") throw error;
+      const isRepeatable = context.key !== undefined || (error instanceof EngineError && error.code === "conflict");
+      if (isRepeatable) throw error;
       onError(error);
     }
   };
@@ -221,7 +284,7 @@ export function startEngineSessionDelivery({ engine, onError, dueMessageGraceMs 
   // No `repo`: the origin-less plan waves of a repository stay with the supervisors that are open in it.
   const optionsFor = async (session: string): Promise<NotifierOptions> => ({
     origin: session,
-    send: collected((briefs, startsTurn) => deliver(session, briefs, startsTurn)),
+    send: collected((context) => wake(session, context)),
     isTaskSession: () => false,
     canDeliver: () => canDeliver(session),
     onOpenWork: (hasOpenWork) => {
@@ -230,11 +293,5 @@ export function startEngineSessionDelivery({ engine, onError, dueMessageGraceMs 
     onError,
     lastTurnAt: null,
   });
-  const sessionFiles = serveSessionFiles(deliveryRecordsDir(), optionsFor, onError);
-  const dueMessages = serveDueMessages(dueMessageGraceMs, onError);
-  return {
-    async stop() {
-      await Promise.all([dueMessages.stop(), sessionFiles.stop()]);
-    },
-  };
+  return serveSessionFiles(deliveryRecordsDir(), optionsFor, onError);
 }

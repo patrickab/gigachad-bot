@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/notify/planner-report.ts`
 
-Tells the supervisor of each plan a planner run changed what changed there, why and how to object (contract…
+Tells each supervisor of the plans a planner run changed what changed there, why and how to object (contracts…
 
 ## Directory
 
@@ -8,9 +8,11 @@ Tells the supervisor of each plan a planner run changed what changed there, why 
 
 ## Imports
 
+- [`packages/agent-factory/src/agents/message-client.ts`](../agents/message-client.ts.md)
+- [`packages/agent-factory/src/agents/messages.ts`](../agents/messages.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/notify/plan-messages.ts`](plan-messages.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
+- [`packages/agent-factory/src/plan/plan-supervisors.ts`](../plan/plan-supervisors.ts.md)
 - [`packages/agent-factory/src/wave-graph/goal-links.ts`](../wave-graph/goal-links.ts.md)
 
 ## Imported by
@@ -21,14 +23,14 @@ Tells the supervisor of each plan a planner run changed what changed there, why 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`reportPlannerChanges`](#interface-reportPlannerChanges) | function | ×1 | ×1 | Tells the supervisor of each plan that run `run` changed what changed there and why; none changed: tells nobody. `log`:… | `packages/agent-factory/src/notify/planner-report.ts:140-148` |
+| [`reportPlannerChanges`](#interface-reportPlannerChanges) | function | ×1 | ×1 | Tells each supervisor of the plans run `run` changed what changed there and why; none changed: tells nobody. `log`: the… | `packages/agent-factory/src/notify/planner-report.ts:157-177` |
 
 <a id="interface-reportPlannerChanges"></a>
 
-**`reportPlannerChanges`** · `packages/agent-factory/src/notify/planner-report.ts:140-148` · function · ×1 files · ×1 uses
+**`reportPlannerChanges`** · `packages/agent-factory/src/notify/planner-report.ts:157-177` · function · ×1 files · ×1 uses
 
 ```ts
 export async function reportPlannerChanges(repo: string, run: string, log: (text: string) => void): Promise<void>
 ```
 
-Tells the supervisor of each plan that run `run` changed what changed there and why; none changed: tells nobody. `log`: the runner's log.
+Tells each supervisor of the plans run `run` changed what changed there and why; none changed: tells nobody. `log`: the runner's log.

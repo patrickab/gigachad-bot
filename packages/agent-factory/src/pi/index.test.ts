@@ -21,6 +21,9 @@ import type { Settings } from "../answers.ts";
 import type { Draft } from "../task/state.ts";
 import type { TaskAgents } from "../answers.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
+import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
+
+useInProcessPools();
 
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
@@ -77,6 +80,12 @@ interface Entry {
   data: any;
 }
 
+/** Ends each test's sessions, which gives their task's lock back. */
+const endings: (() => unknown)[] = [];
+afterEach(async () => {
+  for (const end of endings.splice(0)) await end();
+});
+
 /** One extension instance in `cwd`, with what Pi would hold: the session's entries, sent messages, notifications and statuses. */
 function session(cwd: string, branch: Entry[] = [], stored: Record<string, unknown>[] = []) {
   const handlers = new Map<string, (event: any, ctx: any) => unknown>();
@@ -120,10 +129,12 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
       getSessionId: () => "test-session",
       getSessionFile: () => join(scratch, `session-${counter}`, "test-session.jsonl"),
       getBranch: () => [...branch.map((entry) => ({ type: "custom", ...entry })), ...stored],
+      getEntries: () => [...branch.map((entry) => ({ type: "custom", ...entry })), ...stored],
     },
   };
   factory(pi as unknown as ExtensionAPI);
   const emit = (name: string, event: unknown = {}) => handlers.get(name)?.(event, ctx);
+  endings.push(() => emit("session_shutdown"));
   const states = () => entries.filter((entry) => entry.customType === "factory-state").map((entry) => `${entry.data.state}/${entry.data.reason}`);
   return {
     entries,
@@ -163,7 +174,7 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
 test("the answer to the commit message ask is the commit message, also when the new title cannot be written", async () => {
   // A task of a wave that is gone: its title reaches the task record, the wave's log refuses it. Null last: the later
   // tests of this file share the session id and read its record.
-  for (const wave of ["gone-wave", null]) {
+  for (const wave of ["33000000-0000-4000-8000-0000000000aa", null]) {
     const branch: Entry[] = [];
     const worktree = addTaskWorktree();
     const pi = session(worktree, branch);
@@ -177,6 +188,7 @@ test("the answer to the commit message ask is the commit message, also when the 
     expect(await pi.boundary()).toBe(false);
     expect(pi.of("factory-commit-message")).toEqual([{ title: "feat: add the task file", body: "- adds task.txt" }]);
     if (wave === null) expect((await readTask("43000000-0000-4000-8000-0000000000aa")).title).toBe("feat: add the task file");
+    await pi.emit("session_shutdown");
     gitIn(repo, "worktree", "remove", "--force", worktree);
     gitIn(repo, "branch", "-D", "task");
   }
@@ -258,7 +270,7 @@ describe("/factory start", () => {
     await resumed.emit("session_start");
 
     expect(resumed.states()).toEqual(["running/start", "blocked/interrupted"]);
-    expect(resumed.toolNames()).toEqual(expect.arrayContaining(["report_finding", "factory_ask_supervisor", "factory_note", "map_read", "map_write"]));
+    expect(resumed.toolNames()).toEqual(expect.arrayContaining(["report_finding", "factory_message", "map_read", "map_write"]));
     const refused = await resumed.tool("report_finding", { category: "style", impact: "medium", title: "t", problem: "p", evidence: [{ file: "README.md", line: 1 }] });
     for (const name of ["security", "data-loss", "performance", "friction"]) expect(refused.content[0].text).toContain(name);
     const warnings = resumed.notes.filter((note) => note.startsWith("warning:"));
@@ -286,11 +298,13 @@ describe("the factory tool's visibility", () => {
     const pi = session(repo);
     expect(pi.toolExposure("factory")).toBe("hidden");
     expect(pi.toolExposure("map_read")).toBe("hidden");
+    expect(pi.toolExposure("factory_message")).toBe("hidden");
     await pi.emit("input", { text: otherInput });
     expect(pi.toolExposure("factory")).toBe("hidden");
     await pi.emit("input", { text: factoryRequest });
     expect(pi.toolExposure("factory")).toBe("direct");
     expect(pi.toolExposure("map_read")).toBe("direct");
+    expect(pi.toolExposure("factory_message")).toBe("direct");
   });
 
   test("a session holding a task declares the tool from its session start; a start gives it and the supervisor's `map_read`", async () => {
@@ -349,15 +363,17 @@ describe("how a run ends", () => {
     const saved = process.env.PI_CODING_AGENT_DIR;
     process.env.PI_CODING_AGENT_DIR = agent;
     try {
-      const { createWave } = await import("../wave/wave-store.ts");
+      const { appendWaveEvent, createWave } = await import("../wave/wave-store.ts");
       const { writeTask } = await import("../task/tasks.ts");
       const { factoryHome } = await import("../base/home.ts");
       const wave = `33000000-${String(counter).padStart(4, "0")}-4000-8000-000000000001`;
       await createWave({ id: wave, repo, tag: "t/each", plan: null, title: "Each", request: "r", branch: "main", target: "main", base: gitIn(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+      const id = `43000000-${String(counter).padStart(4, "0")}-4000-8000-000000000001`;
+      await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "each", id, title: "feat: each", request: "r", after: [], review: false }] });
       const worktree = addTaskWorktree();
       const sessionDir = join(factoryHome(), "sessions", "--each--");
       mkdirSync(sessionDir, { recursive: true });
-      await writeTask({ id: `43000000-${String(counter).padStart(4, "0")}-4000-8000-000000000001`, repo, branch: "task", title: "Each", sessionId: "test-session", sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/each", plan: null, wave, origin: null, start: "" });
+      await writeTask({ id, repo, branch: "task", title: "Each", sessionId: "test-session", sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/each", plan: null, wave, origin: null, start: "" });
       const pi = session(worktree);
       (pi.sessionManager as { getSessionDir?: () => string }).getSessionDir = () => sessionDir;
       await pi.start();
@@ -662,33 +678,6 @@ test("an ordinary task still commits its untracked files, a gate's output too, a
   await pi.until("done/merged");
   expect(gitIn(repo, "ls-tree", "--name-only", "main").split("\n")).toEqual(expect.arrayContaining(["gate-output.txt", "task.txt"]));
   expect(gitIn(worktree, "status", "--porcelain")).toBe("");
-});
-
-describe("factory_note kind left", () => {
-  const settings: Settings = { branch: "main", maxRounds: 3 };
-
-  test("is recorded for a point the request lists and refused otherwise", async () => {
-    const worktree = addTaskWorktree();
-    const baseSha = gitIn(repo, "rev-parse", "HEAD");
-    const request = "Fix the findings:\n- [1a2b3c4d] src/a.ts:3: text";
-    const pi = session(worktree, [
-      { customType: "factory-task", data: { title: "T", request, settings, branch: "task", mainBranch: "main", baseSha } },
-      { customType: "factory-round", data: { round: 1, trigger: "start" } },
-    ]);
-    await pi.emit("session_start");
-    const cases = [
-      [{ kind: "left", point: "1a2b3c4d", text: "why" }, [{ kind: "left", text: "why", point: "1a2b3c4d" }]],
-      [{ kind: "left", point: "ffffffff", text: "why" }, []],
-      [{ kind: "left", text: "why" }, []],
-      [{ kind: "risk", point: "1a2b3c4d", text: "r" }, []],
-    ] as [Record<string, string>, object[]][];
-    for (const [params, entries] of cases) {
-      const before = pi.of("factory-note").length;
-      const result = await pi.tool("factory_note", params);
-      expect(Boolean(result.isError)).toBe(entries.length === 0);
-      expect(pi.of("factory-note").slice(before)).toEqual(entries);
-    }
-  });
 });
 
 describe("a factory session's brainstorm", () => {

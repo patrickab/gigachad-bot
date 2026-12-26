@@ -13,6 +13,9 @@ import { createPlanStore } from "../plan/plan-store.ts";
 import { caseTests, commitSettings, expectError, failure, git, noted, prompts, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, startPlanStore, caseDir, fakeRecord, makeRepo, recordById, reviewGate, runnerEnded, runnerHolding, spec, stateOf, TAG, taskId, taskOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { sentCommands, stubTaskRunners, getWave, registeredRepo, startWave } from "./actions-test-kit.ts";
+import { pendingMessages, postMessage } from "../agents/message-client.ts";
+import { poolName, postAddress } from "../agents/messages.ts";
+import { readRunFacts } from "../base/run-facts.ts";
 import { callAction } from "../core.ts";
 import type { TaskView } from "../answers.ts";
 import { loadSettings } from "../base/config.ts";
@@ -26,7 +29,6 @@ import { failingProof, proofsDir, proofView } from "../central-worktree/central.
 import { landHooksDir } from "../task/land-hook.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
-import { taskInboxPath } from "../task/launch.ts";
 import { listTasks, taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { DEFAULT_THINKING } from "../wave/wave-record.ts";
 import * as waveStore from "../wave/wave-store.ts";
@@ -256,24 +258,57 @@ describe("waves", () => {
     for (const text of ["GOAL-THREE", "GOAL-TWO"]) expect(lastBrief).toContain(text);
   }, 60_000);
 
-  test("a message to a building wave gets a relay turn before the wave reviews", async () => {
+  /** What two `waves.message` answer with own questions of the wave's orchestrator open, asked through the pools or not, or none; `stored`: the first one's message. */
+  const questionCases: [name: string, ask: (id: string) => Promise<unknown>, question: string | null, stored: object, nextQuestion?: string][] = [
+    ["answers the open question", (id) => postMessage({ kind: "question", ...fromOrchestrator(id), text: "WHICH", default: null }), "WHICH", { kind: "answer" }],
+    ["answers an open question without a pool message", (id) => waveStore.noteToSupervisor(id, "OLD-WHICH", null, "orchestrator"), "OLD-WHICH", { kind: "message" }],
+    [
+      "answers the newest open question, one without a pool message, beside an older one with a default",
+      async (id) => {
+        await postMessage({ kind: "question", ...fromOrchestrator(id), text: "DEFAULTED", default: "d" });
+        await waveStore.noteToSupervisor(id, "CLOSING-QUESTION", null, "orchestrator");
+      },
+      "CLOSING-QUESTION",
+      { kind: "message" },
+      "DEFAULTED",
+    ],
+    ["stores a message without an open question", async () => {}, null, { kind: "message" }],
+  ];
+  const fromOrchestrator = (wave: string) => {
+    const pool = poolName({ kind: "orchestrator", wave });
+    return { pool, from: postAddress({ role: "orchestrator", wave }), to: postAddress({ role: "supervisor", pool }) };
+  };
+  for (const [name, ask, question, stored, nextQuestion = null] of questionCases) {
+    test(`waves.message ${name}, and the wait for each answer is recorded once`, async () => {
+      const { id } = await writtenOrchestratedWave();
+      spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+      await ask(id);
+
+      const answer = await callAction("waves.message", { id, text: "USE-B" }, { origin: "session-0" });
+      const second = await callAction("waves.message", { id, text: "AND-C" });
+
+      expect([answer.wave.id, answer.question, second.question]).toEqual([id, question, nextQuestion]);
+      const messages = (await pendingMessages(postAddress({ role: "orchestrator", wave: id }))).map(({ message }) => message);
+      expect(messages).toMatchObject([{ ...stored, text: "USE-B", data: { author: "supervisor" } }, { kind: nextQuestion === null ? "message" : "answer", text: "AND-C", data: { author: "owner" } }]);
+      const { spans } = await readRunFacts({ wave: id });
+      expect(spans.filter((span) => span.kind === "answer_wait")).toHaveLength([question, nextQuestion].filter((answered) => answered !== null).length);
+    });
+  }
+
+  test("the owner's message to a building wave gets a relay turn before the wave reviews", async () => {
     const wave = await writtenOrchestratedWave();
     await callAction("waves.message", { id: wave.id, text: "RELAY-ME" });
+    // As the tool server does for a message that wakes.
+    await waveStore.pokeWave(wave.id);
     releaseOrchestrator();
     await until(() => orchestratorCalls().length === 1, 60_000);
     const prompt = orchestratorCalls()[0]?.prompt as string;
     expect(prompt).toContain("RELAY-ME");
     const launches = (await readWave(wave.id)).events.filter((event) => event.kind === "orchestrator_launch");
     expect(launches.at(-1)).toMatchObject({ turn: "relaying" });
-    const toldAfterMessage = async () => {
-      const { events } = await readWave(wave.id);
-      const sinceMessage = events.slice(events.findIndex((event) => event.kind === "message"));
-      return sinceMessage.findIndex((event) => event.kind === "told" && event.count === 1);
-    };
-    await until(async () => (await toldAfterMessage()) > 0, 60_000);
-    const { events } = await readWave(wave.id);
-    const sinceMessage = events.slice(events.findIndex((event) => event.kind === "message"));
-    const untilTold = sinceMessage.slice(0, await toldAfterMessage());
+    const toldIndex = async () => (await readWave(wave.id)).events.findIndex((event) => event.kind === "told" && event.messages?.length === 1);
+    await until(async () => (await toldIndex()) > 0, 60_000);
+    const untilTold = (await readWave(wave.id)).events.slice(0, await toldIndex());
     expect(untilTold.some((event) => event.kind === "stage" && event.stage === "reviewing")).toBe(false);
   }, 60_000);
 
@@ -688,19 +723,17 @@ describe("waiting on waves and the wave actions", () => {
 
     await callAction("tasks.retry", { id: cancelled.id });
     await callAction("tasks.retry", { id: blocked.id });
-    // The stand-in never reads its inbox: once it ended, the message goes through a new runner. It ends only when the line
-    // is there: a runner that is just exiting holds its lock but counts as gone, which refuses a new message as busy.
-    const sent = callAction("tasks.message", { id: running.id, text: "one more thing" });
-    await until(() => existsSync(taskInboxPath(running.id)));
+    await callAction("tasks.message", { id: running.id, text: "one more thing" });
     writeFileSync(taskRunnerEnd, "");
-    await sent;
     writeFileSync(waveRunnerEnd, "");
     await Promise.all([taskRunner.exited, waveRunner.exited]);
     expect(sentCommands(startRunner)).toEqual([
       [cancelled.id, "/factory retry"],
       [blocked.id, "/factory retry"],
-      [running.id, "From the supervisor:\none more thing"],
     ]);
+    const { key } = (await getWave()).tasks.find((task) => task.taskId === running.id)!;
+    const waiting = await pendingMessages(postAddress({ role: "coder", wave: WAVE(), key }));
+    expect(waiting.map(({ message }) => message.text)).toEqual(["one more thing"]);
   }, 30_000);
 
   test("a task of a wave past building is not continued (invariant 2): retry and a message refused, actions say so; its question is answered", async () => {

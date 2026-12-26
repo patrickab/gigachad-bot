@@ -31,7 +31,7 @@ The helpers any layer's tests share: it imports base/ alone, so a test that need
 | [`GIT_ENV`](#interface-GIT_ENV) | constant | ×3 | ×5 | The git identity and config every fixture runs git with. | `packages/agent-factory/src/base/base-test-kit.ts:61-68` |
 | [`removeHome`](#interface-removeHome) | function | ×3 | ×3 | Stops every process whose command line holds `home` (a unique temporary directory), then removes it. | `packages/agent-factory/src/base/base-test-kit.ts:81-106` |
 | [`restoreEnv`](#interface-restoreEnv) | function | ×3 | ×3 | Sets the environment back to `saved`: a variable set since is removed. | `packages/agent-factory/src/base/base-test-kit.ts:75-78` |
-| [`until`](#interface-until) | function | ×3 | ×3 |  | `packages/agent-factory/src/base/base-test-kit.ts:108-114` |
+| [`until`](#interface-until) | function | ×3 | ×4 |  | `packages/agent-factory/src/base/base-test-kit.ts:108-114` |
 | [`caseDigits`](#interface-caseDigits) | constant | ×2 | ×4 | `n` as the last group of an id: 12 digits. | `packages/agent-factory/src/base/base-test-kit.ts:44` |
 | [`caseSerial`](#interface-caseSerial) | constant | ×2 | ×7 | The running test's serial, 1 and up; 0 outside a `caseTests` body. | `packages/agent-factory/src/base/base-test-kit.ts:41` |
 | [`copyRepoTemplate`](#interface-copyRepoTemplate) | function | ×2 | ×2 | Makes `repo` as `build` does, which gets an empty repo with `main` unborn. The process's first call per `key` builds,… | `packages/agent-factory/src/base/base-test-kit.ts:169-183` |
@@ -87,7 +87,7 @@ Sets the environment back to `saved`: a variable set since is removed.
 
 <a id="interface-until"></a>
 
-**`until`** · `packages/agent-factory/src/base/base-test-kit.ts:108-114` · function · ×3 files · ×3 uses
+**`until`** · `packages/agent-factory/src/base/base-test-kit.ts:108-114` · function · ×3 files · ×4 uses
 
 ```ts
 export async function until(check: () => boolean | Promise<boolean>, timeoutMs = 30_000): Promise<void>

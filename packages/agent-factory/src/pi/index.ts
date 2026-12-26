@@ -6,7 +6,7 @@
  *   ends a run that starts while that workspace lands
  * - Each Pi event is registered once here and runs the current kind's handler; `/factory` goes by its verb
  * - What serves both kinds stays here: the card renderers and the `factory` tool with the scout tracker
- * - A supervisor session hides the `factory` tool and its own `map_read` until the user asks for the factory with
+ * - A supervisor session hides the `factory` tool, `factory_message` and its own `map_read` until the user asks for the factory with
  *   `/skill:factory` (or `/skill:brainstorm`, whose approved plans land in the factory); from then on they stay.
  *   gigachad sends such a call already expanded, as a text opening with `<skill name="factory" ...>`: it counts too
  * - Loading it marks the release it was loaded from as used by this process (`base/release-users.ts`), so no promotion
@@ -17,7 +17,9 @@ import { markReleaseUse } from "../base/release-users.ts";
 import { errorText } from "../base/util.ts";
 import { registerCardRenderers } from "./cards-tui.ts";
 import { registerSupervisorMapRead } from "./map-tools.ts";
+import { registerPoolTool } from "./pool-tool.ts";
 import { registerFactoryTool } from "./register-factory-tool.ts";
+import { withoutRepeat } from "./session-messages.ts";
 import { createSupervisorSession, SUPERVISOR_VERBS } from "./supervisor-session.ts";
 import { createTaskSession } from "./task-session.ts";
 import { isTaskSession } from "../actions/factory-call.ts";
@@ -76,7 +78,7 @@ export default function (pi: ExtensionAPI) {
   });
   pi.on("session_shutdown", async () => {
     await workspace.rest();
-    if (kind === "task") task.shutdown();
+    if (kind === "task") await task.shutdown();
     else await supervisor.shutdown();
   });
   pi.on("turn_end", async (event, ctx) => {
@@ -84,19 +86,25 @@ export default function (pi: ExtensionAPI) {
     await supervisor.turnEnd(ctx);
     return workspace.turnEnd(event, ctx);
   });
-  pi.on("tool_call", (event, ctx) => (kind === "task" ? task.toolCall(event, ctx) : undefined));
+  pi.on("tool_call", async (event, ctx) => (kind === "task" ? ((await task.refuseBeforePause()) ?? task.toolCall(event, ctx)) : undefined));
   pi.on("before_agent_start", (event, ctx) => (kind === "task" ? task.beforeAgentStart(event, ctx) : supervisor.beforeAgentStart(event, ctx)));
   pi.on("session_tree", (_event, ctx) => (kind === "task" ? task.sessionTree(ctx) : undefined));
   pi.on("input", (event, ctx) => {
     if (kind === "task") return task.input(event, ctx);
     // `/skill:factory` (or `/skill:brainstorm`, whose approved plans land in the factory) is the user asking for
-    // the factory: the tool and the supervisor's `map_read` join the model's set for the rest of the session.
+    // the factory: the tool, `factory_message` and the supervisor's `map_read` join the model's set for the rest of the session.
     if (factorySkillSeen || !FACTORY_SKILL_CALL.test(String(event.text ?? "").trim())) return;
     factorySkillSeen = true;
     registerFactoryTool(pi, task.scouts, cards);
     registerSupervisorMapRead(pi);
+    registerPoolTool(pi);
   });
   pi.on("agent_start", (_event, ctx) => (kind === "task" ? task.agentStart(ctx) : workspace.agentStart(ctx)));
   pi.on("agent_before_settle", (event, ctx) => (kind === "task" ? task.beforeSettle(event, ctx) : undefined));
-  pi.on("agent_settled", (event, ctx) => (kind === "task" ? task.settled(event, ctx) : workspace.rest()));
+  pi.on("agent_settled", (event, ctx) => {
+    if (kind === "task") return task.settled(event, ctx);
+    supervisor.settled(event);
+    return workspace.rest();
+  });
+  pi.on("message_end", withoutRepeat);
 }

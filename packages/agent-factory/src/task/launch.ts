@@ -3,7 +3,9 @@
  * - `launchTask`: the task's branch, its start command, the detached runner with it, the `TaskRecord`, the wait until it
  *   wrote its first state. A failing or aborted step undoes the earlier ones, through git only
  * - `sendCommand` and `messageTask` reach the session through a new runner that takes over the task lock, or through
- *   the inbox of a live one
+ *   the inbox of a live one. `messageTask` carries the factory's own words, and to runners of an older release every
+ *   message (`wave/older-coders.ts`); what agents, supervisors and the owner say waits in the coder's pool
+ *   (`wave/coder-delivery.ts`)
  * - A task's runner starts from `taskFactoryRoot`, whichever release this process runs; a start that fails names that
  *   root and with it the release's commit (`runnerStartFailure`, also for a wave's runner)
  * - A runner's log is appended to across runs: `startLoggedRunner` heads each start's output with a line of its own, so a
@@ -22,12 +24,12 @@ import { runCommand, type Exec } from "../base/run.ts";
 import { factoryHome, repoDirName } from "../base/home.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier, taskCoderTier } from "../base/settings.ts";
-import { taskFactoryRoot } from "../base/release-roots.ts";
+import { TASK_RUNNER_ENTRY, taskFactoryRoot } from "../base/release-roots.ts";
 import { isFinal, type StartPayload } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
 import { lockRunner, startRunner, unlockFile } from "../base/lock.ts";
 import { onPath, stopProcesses, type RunnerEnv } from "../base/spawn.ts";
-import { lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";
+import { isHeldByPi, lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { errorLine, errorText, FactoryError, isBusy, oneLine, outputTail, short } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -35,8 +37,6 @@ import { AGENT_VALUE } from "../base/agent-values.ts";
 /** A coder's thinking level unless its task names one: not Pi's own default, which a user may set high for their own sessions. */
 export const DEFAULT_CODER_THINKING: ThinkingLevel = "medium";
 
-/** The entry of a task's runner below its factory root. */
-const RUNNER_ENTRY = "src/task/runner.ts";
 const SLUG_MAX_CHARS = 40;
 const INBOX_POLL_MS = 100;
 /** How long a start, or a cancel or retry of an interrupted task, waits for its runner to write a state or end; a wave's start for its runner to look at it. */
@@ -313,7 +313,7 @@ export async function requireRunnerStarted(record: TaskRecord, statesBefore: num
 export async function sendCommand(record: TaskRecord, message: string, env: RunnerEnv = process.env): Promise<void> {
   await mkdir(record.sessionDir, { recursive: true });
   const root = await taskFactoryRoot(record.wave);
-  const entry = join(root, RUNNER_ENTRY);
+  const entry = join(root, TASK_RUNNER_ENTRY);
   await startLoggedRunner({
     lock: taskLockPath(record.id),
     argv: [entry, record.id, record.sessionDir, record.sessionId, taskInboxPath(record.id), record.role ?? "coder", message],
@@ -341,7 +341,7 @@ export const DONE_REFUSAL = "is done: give the work to its wave with waves.add, 
 export const refusesDone = (state: State | null | undefined, wave: string | null): boolean => state === "done" && wave !== null;
 
 /**
- * A message for the task's coder. A live runner holds the task: one line in its inbox, which it sends to Pi as a
+ * The text `text` for the task's coder, past its message pool. A live runner holds the task: one line in its inbox, which it sends to Pi as a
  * follow-up. A runner that closed its run before the line came ends without sending it, so this waits until the
  * line is sent or the runner is gone, and then delivers it itself. With no runner (at rest, interrupted, or ended with
  * lines unsent): takes the task lock and starts a runner with `env` and the first unsent inbox line as its prompt, else
@@ -380,11 +380,15 @@ export async function messageTask(record: TaskRecord, text: string, env?: Runner
     const locked = await lockTask(record.id).then(
       () => true,
       (error: unknown) => {
-        // Another sender's runner may be starting with the line: look again.
         if (end === 0 || !isBusy(error)) throw error;
         return false;
       },
     );
+    // A Pi reads no inbox. Any other holder may be another sender's runner starting with the line: look again.
+    if (!locked && (await isHeldByPi(record.id))) {
+      await withdrawInboxLine(inbox, line);
+      throw new FactoryError("busy", `task ${short(record.id)} is worked by a Pi that has it open: send it a message with tasks.message`);
+    }
     if (locked) {
       try {
         // The caller checked `refusal(view, "tasks.message")` before the lock; the state may have moved since.
@@ -416,10 +420,10 @@ async function waitsForAgent(record: TaskRecord): Promise<boolean> {
   return (await lookPiSlots()).waiting.some((owner) => owner.kind === "task" && owner.id === record.id);
 }
 
-/** The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id; as a list. */
+/** The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id, but no user's Pi; as a list. */
 export async function liveRunners(record: Pick<TaskRecord, "id" | "sessionId">): Promise<number[]> {
   const pid = await lockRunner(taskLockPath(record.id), record.sessionId);
-  return pid === null ? [] : [pid];
+  return pid === null || (await isHeldByPi(record.id)) ? [] : [pid];
 }
 
 /** Ends the task's runners (SIGTERM: the runner aborts its run and frees its pi-slot). */

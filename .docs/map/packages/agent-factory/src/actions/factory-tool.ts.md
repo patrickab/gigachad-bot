@@ -13,7 +13,7 @@ Consumes:
 Provides:
 - A schema in which parameters of the same name but different shapes are accepted as any of them; the dispatcher checks each call exactly
 - A short text for the model and a card for the user from every result
-- The text of `messages.list` and `graph.goal` is not scrubbed, so messages, specifications and contracts reach the agent verbatim; `repos.*` text keeps its paths
+- The text of `graph.goal` is not scrubbed, so specifications and contracts reach the agent verbatim; `repos.*` text keeps its paths
 
 Invariants:
 - An orchestrator's task and wave actions act only on its own wave: whatever wave it passes is replaced; actions without a wave parameter, such as the graph ones, are not bound here

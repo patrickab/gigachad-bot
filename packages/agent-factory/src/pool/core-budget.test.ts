@@ -561,7 +561,7 @@ describe("the bookings of a factory home", () => {
         setSystemTime(Date.now() + 61_000);
         writeFileSync(join(agentDir, "go"), "");
         const exitCode = await run;
-        return { exitCode, hints: hints.mock.calls.map(String).filter((hint) => hint.includes("factory_ask_supervisor")) };
+        return { exitCode, hints: hints.mock.calls.map(String).filter((hint) => hint.includes("factory_message")) };
       } finally {
         hints.mockRestore();
       }

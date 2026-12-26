@@ -73,15 +73,15 @@ Facts:
 - [`packages/agent-factory/src/stats/insights-task-times.ts`](../stats/insights-task-times.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/task/coder-inbox.ts`](../task/coder-inbox.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
 - [`packages/agent-factory/src/views/view-fixtures.ts`](../views/view-fixtures.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
-- [`packages/agent-factory/src/wave/wave-build.ts`](../wave/wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
-- [`packages/agent-factory/src/wave/wave-message.ts`](../wave/wave-message.ts.md)
+- [`packages/agent-factory/src/wave/wave-questions.ts`](../wave/wave-questions.ts.md)
 - [`packages/agent-factory/src/wave/wave-review.ts`](../wave/wave-review.ts.md)
 
 ## Interfaces

@@ -5,9 +5,13 @@
  *   stage (`step`: `build` for orchestrating and building, `review`, `merge`)
  * - Resumable from the log: a stopping runner records no stage change, the next one runs that step again from its start
  * - Never rests while a background job (an orchestrator turn, a task review) runs, and awaits them before it ends
+ * - A ruling that only the unreachable message pools hold back is noted to the supervisor once per block, whose notice
+ *   waits for that ruling; the stage's detail cannot say it, as a new stage event would start the block anew
  * - A started wave not yet final reports a move of its repository's target or of its own central branch through
  *   `targetMoved`, whose detached run syncs every branch below; a built wave's own branch is reported by itself too, for the
  *   waves that have it as a source. A failure is only logged, it never stops the wave's own step
+ * - Its first look at an ended orchestrated wave, also after a cancel, tells the message pools that its orchestrator takes
+ *   no more turns, so that undelivered messages go back at once; a hint, whose failure is only logged
  * - Ends without a word only when its own wave was removed; a record the plan stage of a final wave misses is noted to the
  *   supervisor once and the wave rests (`landPlanOrNote`), as looking again brings none back
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
@@ -16,11 +20,14 @@
  *   (`surroundingsText`), the landing of a plan's store (`landPlanStore`) and the plan's steps (points, closing minors task)
  */
 import { existsSync } from "node:fs";
+import { standingChanged } from "../agents/message-client.ts";
+import { postAddress } from "../agents/messages.ts";
 import { waveUpstreams } from "./wave-links.ts";
 import { noteLostUpstreams, pokeLinkedWaves, startQueuedWave } from "./wave-queue.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { errorText, FactoryError, isBusy } from "../base/util.ts";
 import { awaitsWaveRuling, waveRests, waveFinal, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { PoolsUnreachableError } from "./orchestrator.ts";
 import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePokePath, appendWaveEvents, readWave } from "./wave-store.ts";
 import { lockHolderPid, unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
@@ -89,6 +96,8 @@ interface Reported {
   tips: SyncedTips | null;
   /** It poked the waves linked to this one because this one is built. */
   isBuilt: boolean;
+  /** It told the message pools that the wave ended. */
+  isEnd: boolean;
 }
 
 // DECISION GATE: Which stage runs next (start, ruling, orchestrate, build, review, merge): factory, from the wave's stage and events
@@ -110,13 +119,16 @@ async function step(id: string, reported: Reported): Promise<Next> {
     for (const failure of failures) log(id, `poking a wave linked to it failed: ${failure}`);
     reported.isBuilt = failures.length === 0;
   }
+  if (waveFinal(fold.stage) && fold.goal !== undefined && !reported.isEnd) {
+    reported.isEnd = true;
+    await standingChanged(postAddress({ role: "orchestrator", wave: id })).catch((error: unknown) => log(id, `telling the message pools of the wave's end: ${errorText(error)}`));
+  }
   const isLandingWaiting = waveFinal(fold.stage) && (await landPlanOrNote(wave));
   if (fold.started && !waveFinal(fold.stage)) await reportMovedTarget(fold, reported);
   if (awaitsWaveRuling(fold.stage, fold.goal !== undefined, events)) {
     const findings = (fold.reviews.at(-1)?.findings ?? []).map(findingLine);
     const detail = fold.reason === "rejected" ? [fold.detail ?? "", ...findings].join("\n") : await suiteRulingDetail(fold);
-    await rule(fold, null, detail);
-    return "again";
+    return ruleOncePoolsAnswer(wave, detail);
   }
   if (waveRests(fold.stage)) {
     if (await retriedOnGreenTarget(fold)) return "again";
@@ -133,6 +145,23 @@ async function step(id: string, reported: Reported): Promise<Next> {
   // The review folder is released unless the wave goes on to merge, also when the runner is stopping.
   if (chosen?.to !== "merging") await releaseReviewSlot();
   return "again";
+}
+
+const RULING_WAITS_NOTE = "the orchestrator's ruling on this wave waits for the message pools, which cannot be reached";
+
+/** Has the orchestrator rule on the wave, or waits while only the message pools cannot be reached. */
+async function ruleOncePoolsAnswer({ fold, events }: WaveFile, detail: string): Promise<Next> {
+  try {
+    await rule(fold, null, detail);
+    return "again";
+  } catch (error) {
+    if (!(error instanceof PoolsUnreachableError)) throw error;
+    log(fold.id, error.message);
+    const sinceBlock = events.slice(events.findLastIndex((event) => event.kind === "stage"));
+    const isNoted = sinceBlock.some((event) => event.kind === "note" && event.text === RULING_WAITS_NOTE);
+    if (!isNoted) await noteToSupervisor(fold.id, RULING_WAITS_NOTE, null);
+    return "wait";
+  }
 }
 
 /** `landFinishedPlan`; a record it misses, e.g. the plan's in the brainstorm, is noted to the supervisor once and leaves nothing to wait for. */
@@ -253,7 +282,7 @@ export async function runWave(id: string): Promise<number> {
   };
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
-  const reported: Reported = { tips: null, isBuilt: false };
+  const reported: Reported = { tips: null, isBuilt: false, isEnd: false };
   try {
     for (;;) {
       await drive(id, reported);

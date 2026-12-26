@@ -1,0 +1,107 @@
+# `packages/agent-factory/src/wave/coder-delivery.ts`
+
+How what is said to a coder gets into its pool, and what a waiting message sets off (contract coder-build, "Delivery").
+
+## Directory
+
+- [`packages/agent-factory/src/wave/`](../wave.md)
+
+## Imports
+
+- [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
+- [`packages/agent-factory/src/agents/message-client.ts`](../agents/message-client.ts.md)
+- [`packages/agent-factory/src/agents/message-host.ts`](../agents/message-host.ts.md)
+- [`packages/agent-factory/src/agents/messages.ts`](../agents/messages.ts.md)
+- [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
+- [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/task/coder-messages.ts`](../task/coder-messages.ts.md)
+- [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
+- [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
+- [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
+- [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
+- [`packages/agent-factory/src/wave/coder-seat.ts`](coder-seat.ts.md)
+- [`packages/agent-factory/src/wave/older-coders.ts`](older-coders.ts.md)
+- [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
+- [`packages/agent-factory/src/wave/wave-views.ts`](wave-views.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/src/actions/thread-supervisors.ts`](../actions/thread-supervisors.ts.md)
+- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
+- [`packages/agent-factory/src/wave/wave-task-steps.ts`](wave-task-steps.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`Speaker`](#interface-Speaker) | type | ×1 | ×3 | Who says something to a coder through a factory action. | `packages/agent-factory/src/wave/coder-delivery.ts:38` |
+| [`deliverToCoderPost`](#interface-deliverToCoderPost) | function | ×1 | ×2 | Has the task of the coder at `address` take what waits there. A task without a record gets it at its start. A handover… | `packages/agent-factory/src/wave/coder-delivery.ts:99-113` |
+| [`returnMessagesOfEnded`](#interface-returnMessagesOfEnded) | function | ×1 | ×2 | Sends back at once what still waits for a coder that ended. Best effort: the tool server's look does it as well. | `packages/agent-factory/src/wave/coder-delivery.ts:175-182` |
+| [`sayToCoder`](#interface-sayToCoder) | function | ×1 | ×1 | Stores `text` in the coder's pool from its partner's address and tells an orchestrator that did not write it itself.… | `packages/agent-factory/src/wave/coder-delivery.ts:66-71` |
+| [`sayToStartedCoder`](#interface-sayToStartedCoder) | function | ×1 | ×1 | Says `text` to the coder of a started task, the answer to the question it waits with if any; its pool has it then. | `packages/agent-factory/src/wave/coder-delivery.ts:55-60` |
+| [`sayToTask`](#interface-sayToTask) | function | ×1 | ×1 | Says `text` to the coder of a started task, the answer to the question it waits with if any, and has the task take it.… | `packages/agent-factory/src/wave/coder-delivery.ts:47-52` |
+
+<a id="interface-Speaker"></a>
+
+**`Speaker`** · `packages/agent-factory/src/wave/coder-delivery.ts:38` · type · ×1 files · ×3 uses
+
+```ts
+export type Speaker
+```
+
+Who says something to a coder through a factory action.
+
+<a id="interface-deliverToCoderPost"></a>
+
+**`deliverToCoderPost`** · `packages/agent-factory/src/wave/coder-delivery.ts:99-113` · function · ×1 files · ×2 uses
+
+```ts
+export async function deliverToCoderPost(address: PostAddress, post: CoderPost, onHandoverError: (error: unknown) => void): Promise<void>
+```
+
+Has the task of the coder at `address` take what waits there. A task without a record gets it at its start. A handover
+to a runner of an older release goes on after the call, its failure told to `onHandoverError`.
+
+<a id="interface-returnMessagesOfEnded"></a>
+
+**`returnMessagesOfEnded`** · `packages/agent-factory/src/wave/coder-delivery.ts:175-182` · function · ×1 files · ×2 uses
+
+```ts
+export async function returnMessagesOfEnded(post: PostAddress): Promise<void>
+```
+
+Sends back at once what still waits for a coder that ended. Best effort: the tool server's look does it as well.
+
+<a id="interface-sayToCoder"></a>
+
+**`sayToCoder`** · `packages/agent-factory/src/wave/coder-delivery.ts:66-71` · function · ×1 files · ×1 uses
+
+```ts
+export async function sayToCoder(seat: CoderSeat, text: string, speaker: Speaker, question?: MessageId | null): Promise<void>
+```
+
+Stores `text` in the coder's pool from its partner's address and tells an orchestrator that did not write it itself.
+`question`: as `say` takes it.
+
+<a id="interface-sayToStartedCoder"></a>
+
+**`sayToStartedCoder`** · `packages/agent-factory/src/wave/coder-delivery.ts:55-60` · function · ×1 files · ×1 uses
+
+```ts
+export async function sayToStartedCoder(record: TaskRecord, text: string, speaker: Speaker): Promise<CoderSeat>
+```
+
+Says `text` to the coder of a started task, the answer to the question it waits with if any; its pool has it then.
+
+<a id="interface-sayToTask"></a>
+
+**`sayToTask`** · `packages/agent-factory/src/wave/coder-delivery.ts:47-52` · function · ×1 files · ×1 uses
+
+```ts
+export async function sayToTask(record: TaskRecord, text: string, speaker: Speaker, env: RunnerEnv | undefined): Promise<void>
+```
+
+Says `text` to the coder of a started task, the answer to the question it waits with if any, and has the task take it.
+Throws when the runner it needs does not start; the message stays in the pool then. A lock held without a runner for
+longer than `RUNNER_START_WAIT_MS` leaves the message to the tool server's look.

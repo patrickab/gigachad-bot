@@ -17,7 +17,6 @@ import { caseDigits, caseSerial, copyRepoTemplate, git, GIT_ENV, removeHome, res
 import { createHash } from "node:crypto";
 import { afterAll, afterEach, beforeEach } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HarnessId, ModelId } from "harness-bridge";
@@ -28,7 +27,7 @@ import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
 import type { AgentTable, FactoryTree, PlanState, State, TaskAgents, WaveView } from "../answers.ts";
 import { lastFactoryState } from "./session-inbox.ts";
-import { handLockFile, lockFile, lockHeld } from "../base/lock.ts";
+import { handLockFile, lockFile, lockHolderPid } from "../base/lock.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import { stopProcesses } from "../base/spawn.ts";
@@ -89,12 +88,18 @@ export function useCoreFixture(): void {
   afterAll(() => removeHome(scratch));
 }
 
-/** Stops the tool server of the test's home, which outlives the runners that started it. */
+/**
+ * Stops the tool server of the test's home, which outlives the runners that started it. The lock's holder is read at
+ * each look: a starter hands the lock to its server, and a runner still at work starts the next one. While this process
+ * holds it, the look waits: it must not signal itself.
+ */
 export async function stopToolServer(): Promise<void> {
   const { lock } = toolServerPaths();
-  // Read once: the server removes its lock as it ends, between two looks.
-  const pid = Number((await readFile(lock, "utf8").catch(() => "")).split(" ")[0]);
-  await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
+  await stopProcesses(async () => {
+    let holder: number | null = null;
+    await until(async () => (holder = await lockHolderPid(lock)) !== process.pid);
+    return holder === null ? [] : [holder];
+  }, "the tool server");
 }
 
 /** The state folder of the pi-slot or reading folder `slot`, beside its `slot.json`. */

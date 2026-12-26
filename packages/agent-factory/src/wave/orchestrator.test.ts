@@ -5,7 +5,7 @@
 import { beforeEach, expect } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
+import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
 import { caseTests, commitSettings, git, noted } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
@@ -72,6 +72,12 @@ async function orchestrate(id: string, repo: string, situation: Partial<Orchestr
   return runOrchestrator(planned, await surroundingsText(planned), deps, { before: null, tasks: [], running: [], ...situation });
 }
 
+/** A relay turn on the wave `id` as it is now. */
+async function relay(id: string, reason = "REASON") {
+  const { fold } = await readWave(id);
+  return relayChanges({ ...fold, plan: fold.plan as string }, [], reason, deps);
+}
+
 const briefOf = (id: string) => readFileSync(join(orchestratorHome(id).dir, "brief.md"), "utf8");
 
 const lastPrompt = () => noted<{ prompt: string }>("reviewed").at(-1)?.prompt as string;
@@ -122,15 +128,16 @@ const UNTOLD_TEXTS = ["RELAY-MESSAGE", "FACT-OTHER", "HANDOFF-TEXT"];
 /** relayChanges on a wave with an untold message, contract change of another wave and handoff of `api-task`, whose review still runs. */
 const relayUntold = async () => {
   const { id, repo } = await waveWithContractChanges();
+  await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
   await appendWaveEvent(id, { kind: "message", text: "RELAY-MESSAGE" });
   await reportedTask(id, repo, "api-task", "Done.\n## Handoff\nHANDOFF-TEXT", "reviewing");
   const { fold } = await readWave(id);
   const relayed = await relayChanges({ ...fold, plan: fold.plan as string }, [{ key: "api-task", title: "t", state: "reviewing" }], "REASON", deps);
-  return { id, fold, relayed };
+  return { id, relayed };
 };
 
 test("relayChanges: a message, another wave's contract change and a reviewing task's handoff reach the turn under its heading once, the wave's own change never", async () => {
-  const { id, fold, relayed } = await relayUntold();
+  const { id, relayed } = await relayUntold();
   expect(relayed).toBe(true);
   const prompt = lastPrompt();
   const headingAt = prompt.indexOf(SINCE_HEADING);
@@ -141,7 +148,7 @@ test("relayChanges: a message, another wave's contract change and a reviewing ta
   expect(await lastLaunchedTurn(id)).toBe("relaying");
   expect((await toldEvents(id)).at(-1)).toMatchObject({ count: 1, contracts: 1, handoffs: ["api-task"] });
   expect((await readWave(id)).events.findLast((event) => event.kind === "orchestrated")).toMatchObject({ summary: "orchestrated", goal: "GOAL" });
-  await answerQuestion({ ...fold, plan: fold.plan as string }, { id: "task-1", key: "a", question: "Which?" }, deps);
+  await relay(id);
   for (const text of [...UNTOLD_TEXTS, "FACT-OWN"]) expect(lastPrompt()).not.toContain(text);
 }, 30_000);
 
@@ -150,13 +157,11 @@ test("a turn opens with everything untold, oldest first, before its own text", a
   await reportedTask(id, repo, "api-task", "Done.\n## Handoff\nHANDOFF-TEXT", "reviewing");
   await appendWaveSync(id, { at: "2026-01-01T00:00:10.000Z", commit: "c", message: "SYNC-TEXT" });
   await appendWaveEvent(id, { kind: "message", text: "MESSAGE-TEXT" });
-  const { fold } = await readWave(id);
-  await answerQuestion({ ...fold, plan: fold.plan as string }, { id: "task-1", key: "a", question: "WHICH-TABLE" }, deps);
+  await relay(id, "WHY-WOKEN");
   const prompt = lastPrompt();
-  const positions = [SINCE_HEADING, "SYNC-TEXT", "HANDOFF-TEXT", "MESSAGE-TEXT", "WHICH-TABLE"].map((text) => prompt.indexOf(text));
+  const positions = [SINCE_HEADING, "SYNC-TEXT", "HANDOFF-TEXT", "MESSAGE-TEXT", "WHY-WOKEN"].map((text) => prompt.indexOf(text));
   expect(positions[0]).toBeGreaterThan(-1);
   expect(positions).toEqual(positions.toSorted((left, right) => left - right));
-  expect(await lastLaunchedTurn(id)).toEqual({ task: "a", question: "WHICH-TABLE" });
 }, 30_000);
 
 test("a handoff's limit runs from its first report, through every later round", async () => {
@@ -198,10 +203,10 @@ test("a done task is told with its coder's whole final message, or as (no handof
 
 test("relayChanges: a failed turn answers false and tells nothing: the next turn is given the message, the contract change and the handoff again", async () => {
   process.env.FAKE_PI_EXIT = "1";
-  const { id, fold, relayed } = await relayUntold();
+  const { id, relayed } = await relayUntold();
   delete process.env.FAKE_PI_EXIT;
   expect([relayed, await toldEvents(id)]).toEqual([false, []]);
-  await answerQuestion({ ...fold, plan: fold.plan as string }, { id: "task-1", key: "a", question: "Which?" }, deps);
+  await relay(id);
   for (const text of UNTOLD_TEXTS) expect(lastPrompt()).toContain(text);
 }, 30_000);
 
@@ -221,7 +226,7 @@ test("a sync with a message makes a relay due and reaches one turn's prompt exac
   expect(await relayChanges(planned, [{ key: "api-task", title: "t", state: "pending" }], "REASON", deps)).toBe(true);
   expect(lastPrompt()).toContain("SYNC-MESSAGE");
   expect(await isRelayDue()).toBe(false);
-  await answerQuestion(planned, { id: "task-1", key: "a", question: "Which?" }, deps);
+  await relay(id);
   expect(lastPrompt()).not.toContain("SYNC-MESSAGE");
 }, 30_000);
 
@@ -229,8 +234,7 @@ test("each wave of a plan has its own orchestrator session and brief, none in th
   const a = await orchestrateableWave("GOAL-A", [], "plan-shared");
   const b = await orchestrateableWave("GOAL-B", [], "plan-shared");
   await orchestrate(a.id, a.repo);
-  const { fold } = await readWave(a.id);
-  await answerQuestion({ ...fold, plan: "plan-shared" }, { id: "task-1", key: "a", question: "Which?" }, deps);
+  await relay(a.id);
   await orchestrate(b.id, b.repo);
   for (const id of [a.id, b.id]) {
     expect(await orchestratorThreads(id)).toHaveLength(1);
@@ -405,7 +409,7 @@ test("every kind of turn runs at its wave's level, medium without one, and on hu
   const planned = { ...fold, plan: fold.plan as string };
   const turns = [
     () => orchestrate(id, repo),
-    () => answerQuestion(planned, { id: "task-1", key: "a", question: "Which?" }, deps),
+    () => relay(id),
     () => ruleOn(planned, { id: "task-1", key: "a" }, "blocked", deps),
     () => ruleOn(planned, null, "rejected", deps),
   ];
@@ -438,7 +442,7 @@ test("a turn runs on the orchestrator role tier when the goal names a path of th
     await orchestrate(id, repo);
     const runsEveryKind = tier === "small";
     if (runsEveryKind) {
-      await answerQuestion(planned, { id: "task-1", key: "a", question: "Which?" }, deps);
+      await relay(id);
       await ruleOn(planned, null, "rejected", deps);
     }
     const model = defaults.models[tier];
@@ -463,12 +467,11 @@ test("a wave declared with way pi whose orchestrator ran on Pi continues in a th
   const entries = [{ type: "session", version: 3, id: sessionId, cwd: caseDir }, { type: "message", message: { role: "assistant", content: [] } }];
   writeFileSync(join(dir, `2026-01-01T00-00-00-000Z_${sessionId}.jsonl`), entries.map((entry) => `${JSON.stringify(entry)}\n`).join(""));
   writeFileSync(join(dir, "brief.md"), "EARLIER-BRIEF");
-  const { fold } = await readWave(id);
 
-  await answerQuestion({ ...fold, plan: fold.plan as string }, { id: "task-a", key: "a", question: "Which table?" }, deps);
+  await relay(id, "WHY-WOKEN");
 
   expect(lastPrompt()).toContain("EARLIER-BRIEF");
-  expect(lastPrompt()).toContain("Which table?");
+  expect(lastPrompt()).toContain("WHY-WOKEN");
 });
 
 /** A model the fake Pi harness offers. */

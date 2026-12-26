@@ -82,6 +82,7 @@ Facts:
 - [`packages/harness-bridge/src/library/storage.ts`](library/storage.ts.md)
 - [`packages/harness-bridge/src/messagePools/delivery.ts`](messagePools/delivery.ts.md)
 - [`packages/harness-bridge/src/messagePools/index.ts`](messagePools/index.ts.md)
+- [`packages/harness-bridge/src/messagePools/newMessage.ts`](messagePools/newMessage.ts.md)
 - [`packages/harness-bridge/src/messagePools/sessionDelivery.ts`](messagePools/sessionDelivery.ts.md)
 - [`packages/harness-bridge/src/messagePools/store.ts`](messagePools/store.ts.md)
 - [`packages/harness-bridge/src/messagePools/tool.ts`](messagePools/tool.ts.md)
@@ -110,8 +111,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EngineError`](#interface-EngineError) | class | ×20 | ×54 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `packages/harness-bridge/src/contract.ts:184-200` |
-| [`Json`](#interface-Json) | type | ×16 | ×37 |  | `packages/harness-bridge/src/contract.ts:22` |
+| [`EngineError`](#interface-EngineError) | class | ×21 | ×60 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `packages/harness-bridge/src/contract.ts:184-200` |
+| [`Json`](#interface-Json) | type | ×17 | ×40 |  | `packages/harness-bridge/src/contract.ts:22` |
 | [`SessionId`](#interface-SessionId) | type | ×13 | ×57 |  | `packages/harness-bridge/src/contract.ts:16` |
 | [`HarnessId`](#interface-HarnessId) | type | ×10 | ×19 |  | `packages/harness-bridge/src/contract.ts:14` |
 | [`ModelId`](#interface-ModelId) | type | ×9 | ×12 |  | `packages/harness-bridge/src/contract.ts:15` |
@@ -182,7 +183,7 @@ Facts:
 
 <a id="interface-EngineError"></a>
 
-**`EngineError`** · `packages/harness-bridge/src/contract.ts:184-200` · class · ×20 files · ×54 uses
+**`EngineError`** · `packages/harness-bridge/src/contract.ts:184-200` · class · ×21 files · ×60 uses
 
 ```ts
 export class EngineError extends Error
@@ -194,7 +195,7 @@ one may carry `conflict`, where the operation names a reason.
 
 <a id="interface-Json"></a>
 
-**`Json`** · `packages/harness-bridge/src/contract.ts:22` · type · ×16 files · ×37 uses
+**`Json`** · `packages/harness-bridge/src/contract.ts:22` · type · ×17 files · ×40 uses
 
 ```ts
 export type Json

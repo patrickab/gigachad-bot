@@ -34,7 +34,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`agents/`](src/agents.md)                        | Prepares, runs and records the factory's agents: their prompts, tools and scouts, and what each one cost. |
 | [`base/`](src/base.md)                            | Shared groundwork of the whole factory: running commands, git, locks, background processes, settings and stored facts. |
 | [`central-worktree/`](src/central-worktree.md)    | ? |
-| [`notify/`](src/notify.md)                        | Decides what news of background factory work each supervising session is told, and keeps messages sent to supervisors. |
+| [`notify/`](src/notify.md)                        | Decides what news of background factory work each supervising session is told, and claims the pool messages sent to it. |
 | [`pi/`](src/pi.md)                                | Connects the agent factory to Pi, the coding agent it runs on: the tools, hooks and terminal views of its sessions. |
 | [`plan/`](src/plan.md)                            | Carries a plan from its brainstorm through approval and building to landing on the repository's target branch. |
 | [`pool/`](src/pool.md)                            | Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps. |
@@ -80,25 +80,25 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`Brainstorm`](src/plan/brainstorm.ts.md#interface-Brainstorm) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:370-385` |
 | [`FactoryError`](src/base/util.ts.md#interface-FactoryError) | class | ×1 | ×1 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`PiEvent`](src/base/pi-events.ts.md#interface-PiEvent) | type | ×1 | ×1 | One object of an agent's event stream. | `packages/agent-factory/src/base/pi-events.ts:9` |
-| [`TaskRecord`](src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
-| [`WaveView`](src/answers.ts.md#interface-WaveView) | interface | ×1 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:427-482` |
+| [`TaskRecord`](src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/tasks.ts:24-57` |
+| [`WaveView`](src/answers.ts.md#interface-WaveView) | interface | ×1 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:429-484` |
 | [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:608-618` |
 | [`feedbackFinding`](src/plan/feedback.ts.md#interface-feedbackFinding) | function | ×1 | ×1 | The finding a piece of feedback is stored as. It has no evidence, so only `importFindings` takes it. | `packages/agent-factory/src/plan/feedback.ts:38-44` |
-| [`findBrainstorm`](src/plan/brainstorm.ts.md#interface-findBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:464-466` |
+| [`findBrainstorm`](src/plan/brainstorm.ts.md#interface-findBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:469-471` |
 | [`isBusy`](src/base/util.ts.md#interface-isBusy) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`listTasks`](src/task/tasks.ts.md#interface-listTasks) | function | ×1 | ×1 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:171-174` |
-| [`lockTask`](src/task/tasks.ts.md#interface-lockTask) | function | ×1 | ×1 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:219-221` |
+| [`listTasks`](src/task/tasks.ts.md#interface-listTasks) | function | ×1 | ×1 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:189-192` |
+| [`lockTask`](src/task/tasks.ts.md#interface-lockTask) | function | ×1 | ×1 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:238-240` |
 | [`memoryStoreRoot`](src/base/store.ts.md#interface-memoryStoreRoot) | function | ×1 | ×2 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
 | [`nonEmpty`](src/base/util.ts.md#interface-nonEmpty) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:179-181` |
 | [`planChat`](src/plan/report-finding.ts.md#interface-planChat) | function | ×1 | ×1 | The chat the plan of the store `plan` came from; undefined when the store is no plan or its records name none. | `packages/agent-factory/src/plan/report-finding.ts:149-155` |
 | [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:654-662` |
 | [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:642-646` |
-| [`taskLockPath`](src/task/tasks.ts.md#interface-taskLockPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:107-109` |
-| [`tasksWithIds`](src/task/tasks.ts.md#interface-tasksWithIds) | function | ×1 | ×1 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:177-179` |
+| [`taskLockPath`](src/task/tasks.ts.md#interface-taskLockPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:109-111` |
+| [`tasksWithIds`](src/task/tasks.ts.md#interface-tasksWithIds) | function | ×1 | ×1 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:195-197` |
 | [`unlockFile`](src/base/lock.ts.md#interface-unlockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`waveFinal`](src/wave/wave-record.ts.md#interface-waveFinal) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:72` |
-| [`writeTask`](src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:128-130` |
-| [`writeTaskStart`](src/task/tasks.ts.md#interface-writeTaskStart) | function | ×1 | ×1 | Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without… | `packages/agent-factory/src/task/tasks.ts:146-148` |
+| [`writeTask`](src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:135-137` |
+| [`writeTaskStart`](src/task/tasks.ts.md#interface-writeTaskStart) | function | ×1 | ×1 | Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without… | `packages/agent-factory/src/task/tasks.ts:164-166` |
 
 **`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:316-319` · function · ×2 files · ×2 uses
 
@@ -152,13 +152,13 @@ export type PiEvent
 
 One object of an agent's event stream.
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×1 files · ×2 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:24-57` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface TaskRecord
 ```
 
-**`WaveView`** · `packages/agent-factory/src/answers.ts:427-482` · interface · ×1 files · ×3 uses
+**`WaveView`** · `packages/agent-factory/src/answers.ts:429-484` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "isQueued" | "base" | "contracts">
@@ -182,7 +182,7 @@ export function feedbackFinding({ what, cost, suggestion }: Pick<FeedbackParams,
 
 The finding a piece of feedback is stored as. It has no evidence, so only `importFindings` takes it.
 
-**`findBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:464-466` · function · ×1 files · ×1 uses
+**`findBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:469-471` · function · ×1 files · ×1 uses
 
 ```ts
 export function findBrainstorm(repo: string): Brainstorm | null
@@ -192,7 +192,7 @@ The brainstorm of `repo`, or null when it has no brainstorm store.
 
 **`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×1 files · ×1 uses
 
-**`listTasks`** · `packages/agent-factory/src/task/tasks.ts:171-174` · function · ×1 files · ×1 uses
+**`listTasks`** · `packages/agent-factory/src/task/tasks.ts:189-192` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listTasks(repo?: string): Promise<TaskRecord[]>
@@ -200,7 +200,7 @@ export async function listTasks(repo?: string): Promise<TaskRecord[]>
 
 Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`, to choose them by origin, wave or repo `indexedTasks`.
 
-**`lockTask`** · `packages/agent-factory/src/task/tasks.ts:219-221` · function · ×1 files · ×1 uses
+**`lockTask`** · `packages/agent-factory/src/task/tasks.ts:238-240` · function · ×1 files · ×1 uses
 
 ```ts
 export async function lockTask(id: string): Promise<void>
@@ -249,13 +249,13 @@ export function sampleShapes(samples: AnswerSamples): AnswerShapes
 
 The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own.
 
-**`taskLockPath`** · `packages/agent-factory/src/task/tasks.ts:107-109` · function · ×1 files · ×1 uses
+**`taskLockPath`** · `packages/agent-factory/src/task/tasks.ts:109-111` · function · ×1 files · ×1 uses
 
 ```ts
 export function taskLockPath(id: string): string
 ```
 
-**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:177-179` · function · ×1 files · ×1 uses
+**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:195-197` · function · ×1 files · ×1 uses
 
 ```ts
 export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, TaskRecord>>
@@ -271,13 +271,13 @@ The records of the tasks `ids` by id, oldest first, reading no other; a missing 
 export const waveFinal
 ```
 
-**`writeTask`** · `packages/agent-factory/src/task/tasks.ts:128-130` · function · ×1 files · ×1 uses
+**`writeTask`** · `packages/agent-factory/src/task/tasks.ts:135-137` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeTask(record: TaskRecord): Promise<void>
 ```
 
-**`writeTaskStart`** · `packages/agent-factory/src/task/tasks.ts:146-148` · function · ×1 files · ×1 uses
+**`writeTaskStart`** · `packages/agent-factory/src/task/tasks.ts:164-166` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeTaskStart(id: string, command: string): Promise<void>

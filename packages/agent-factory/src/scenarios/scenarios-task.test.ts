@@ -2,8 +2,9 @@
 import { expect } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { callAction } from "../core.ts";
 import { COMMIT_MESSAGE_PROMPT } from "../task/commitmsg.ts";
-import { bash, events, scenario, write, writesNamed, type Script } from "./scenario-kit.ts";
+import { askSupervisor, bash, events, isPoolMessage, scenario, write, writesNamed, type Script } from "./scenario-kit.ts";
 
 scenario(
   "S1 a task: the coder writes, the target fast-forwards to one commit",
@@ -51,20 +52,26 @@ scenario(
 );
 
 scenario(
-  "S7 a coder's question: waiting_answer, one notice to the origin, the answer continues the same round",
-  ({ prompt }) => (prompt.includes("ANSWER-B") ? [write("b.txt", "b\n")] : [{ name: "factory_ask_supervisor", args: { question: "which file?" } }]),
+  "S7 a coder's question: waiting_answer, the message and one notice to the origin, the owner's answer continues the same round",
+  ({ prompt }) => (prompt.includes("ANSWER-B") ? [write("b.txt", "b\n")] : [askSupervisor("which file?")]),
   async (c) => {
     const task = await c.act("tasks.start", { title: "feat: add b", request: "add a file" });
     const waited = await c.wait({ ids: [task.id] });
     expect(waited.attention).toEqual([task.id]);
     const asking = await c.act("tasks.get", { id: task.id });
     expect([asking.state, asking.question]).toEqual(["waiting_answer", "which file?"]);
-    await c.until(() => c.notices.length > 0);
-    await c.act("tasks.message", { id: task.id, text: "ANSWER-B" });
+    // Both before the answer: a look after it no longer tells of the question.
+    await c.until(() => c.notices.some(isPoolMessage) && c.notices.some((notice) => !isPoolMessage(notice)));
+    // Without a calling session it is the owner who speaks.
+    await callAction("tasks.message", { id: task.id, text: "ANSWER-B" }, { cwd: c.repo });
     await c.wait({ ids: [task.id] });
     const done = await c.act("tasks.get", { id: task.id });
     expect([done.state, done.round]).toEqual(["done", 1]);
-    expect(events(c.notices)).toEqual([`task:${task.id}:waiting_answer`]);
+    const [messages, notices] = [c.notices.filter(isPoolMessage), c.notices.filter((notice) => !isPoolMessage(notice))];
+    expect(messages.map(({ text }) => text.includes("which file?"))).toEqual([true]);
+    expect(events(notices)).toEqual([`task:${task.id}:waiting_answer`]);
+    const answers = c.calls.filter(({ prompt }) => prompt.includes("ANSWER-B"));
+    expect(answers.map(({ prompt }) => prompt.startsWith("The owner wrote this message:"))).toEqual([true]);
   },
 );
 

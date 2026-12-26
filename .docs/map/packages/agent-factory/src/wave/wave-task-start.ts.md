@@ -2,7 +2,7 @@
 
 Launches the tasks of a wave that are ready to start, on the right base commit, and records each start.
 
-The wave's background runner calls it on its building steps. Which tasks may start is decided in wave-tasks.ts; this file prepares their branches, launches their coders together and hands over messages that were queued while a task was pending.
+The wave's background runner calls it on its building steps. Which tasks may start is decided in wave-tasks.ts; this file prepares their branches, launches their coders together and moves messages an older release queued on a pending task into its coder's message pool.
 
 Consumes:
 - The models, roles and round limit resolved when the wave was declared; later changes of these in the stored settings do not reach its tasks, but the output token limits are read from the stored settings at each launch
@@ -17,7 +17,7 @@ Invariants:
 - Only the wave's runner may call it, holding the runner's lock: that is what keeps a task from starting twice
 - Launches are prepared one after another, since a conflict task of an earlier release moves the wave's branch and must not race a worktree branching off it; only the launches run in parallel
 - The stack commit is made before the launch event is recorded: that event makes tasks.cancel and tasks.update refuse the task while a runner lives
-- Queued messages are marked delivered before they are sent: none is sent twice, but the rest are lost if a delivery throws
+- Queued messages of an older release are posted before the launch and again after the start event, then marked delivered: ids derived from their place in the queue store each once
 - While a conflict of the wave is open only its own task starts; a task a dead runner launched is still adopted
 
 Facts:
@@ -33,12 +33,16 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/agents/message-client.ts`](../agents/message-client.ts.md)
+- [`packages/agent-factory/src/agents/messages.ts`](../agents/messages.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/task-shape.ts`](../task/task-shape.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
+- [`packages/agent-factory/src/task/tool-outbox.ts`](../task/tool-outbox.ts.md)
+- [`packages/agent-factory/src/wave/coder-seat.ts`](coder-seat.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](contracts.ts.md)
 - [`packages/agent-factory/src/wave/wave-fixes.ts`](wave-fixes.ts.md)
 - [`packages/agent-factory/src/wave/wave-proof-gate.ts`](wave-proof-gate.ts.md)
@@ -55,11 +59,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startWaveTasks`](#interface-startWaveTasks) | function | ×1 | ×1 | The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through… | `packages/agent-factory/src/wave/wave-task-start.ts:37-114` |
+| [`startWaveTasks`](#interface-startWaveTasks) | function | ×1 | ×1 | The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through… | `packages/agent-factory/src/wave/wave-task-start.ts:41-122` |
 
 <a id="interface-startWaveTasks"></a>
 
-**`startWaveTasks`** · `packages/agent-factory/src/wave/wave-task-start.ts:37-114` · function · ×1 files · ×1 uses
+**`startWaveTasks`** · `packages/agent-factory/src/wave/wave-task-start.ts:41-122` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: AbortSignal): Promise<string[]>

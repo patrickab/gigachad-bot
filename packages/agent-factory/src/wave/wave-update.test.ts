@@ -4,7 +4,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
-import { handOver, launchSpec } from "./wave-update.ts";
+import { launchSpec } from "./wave-update.ts";
 import { expectError, RUN, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, caseDir, fakeRecord, makeRepo, messagesTaken, runnerHolding, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -274,45 +274,6 @@ describe("waves.update", () => {
     expect(wave.updates).toEqual([{ at: expect.any(String), key: null, fields: ["title", "request"] }]);
     expect(((await callAction("waves.update", { id, title: "feat: Wave two" })) as { changed: boolean }).changed).toBe(false);
     expect((await readWave(id)).declaration.request).toBe("review it");
-  });
-});
-
-describe("handOver", () => {
-  const pendingTasks = [
-    { name: "request of a pending task", task: spec("to"), field: "request", body: "do to" },
-    { name: "change of a pending structured task", task: structured("to"), field: "change", body: "CHANGE-to" },
-  ];
-  for (const [index, { name, task, field, body }] of pendingTasks.entries()) {
-    test(`a handover is appended to the ${name}; its tests stay`, async () => {
-      const { id, ids } = await writtenWave(5 + index, [spec("from"), task], ["from"]);
-      const storedTask = async () => (await readWave(id)).fold.tasks.find((each) => each.key === "to") as Record<string, unknown>;
-      const { tests } = await storedTask();
-      await handOver(id, ids.get("from") as string, "to", "keep the old name");
-      const after = await storedTask();
-      expect(after[field]).toStartWith(`${body}\n\n`);
-      expect(after[field]).toContain("keep the old name");
-      expect(await renderingOf(id, "to")).toContain("keep the old name");
-      expect(after.tests).toEqual(tests);
-    });
-  }
-
-  const requestOf = async (id: string, key: string) => {
-    const task = (await readWave(id)).fold.tasks.find((each) => each.key === key);
-    return task !== undefined && "request" in task ? task.request : undefined;
-  };
-
-  test("two handovers sent together to one pending task are both in its body", async () => {
-    const { id, ids } = await writtenWave(7, [spec("a"), spec("b"), spec("to")], ["a", "b"]);
-    await Promise.all(["a", "b"].map((from) => handOver(id, ids.get(from) as string, "to", `FROM-${from}`)));
-    const request = await requestOf(id, "to");
-    for (const part of ["do to", "FROM-a", "FROM-b"]) expect(request).toContain(part);
-  });
-
-  test("a later update replaces the text, its handovers included", async () => {
-    const { id, ids } = await writtenWave(8, [spec("a"), spec("to")], ["a"]);
-    await handOver(id, ids.get("a") as string, "to", "FROM-a");
-    await update({ wave: id, key: "to", request: "NEW" });
-    expect(await requestOf(id, "to")).toBe("NEW");
   });
 });
 

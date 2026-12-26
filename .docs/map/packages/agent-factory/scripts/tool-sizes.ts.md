@@ -6,7 +6,7 @@ Entry: Command that reports the size of the tool definitions per agent role
 It lists each role's tools as the factory's tool server offers them to agent threads, loads the supervisor's Pi extension into a stand-in for Pi, and measures each tool. No model is called and the report goes to the terminal only.
 
 Consumes:
-- The role table, the agent tool table and the actions' descriptions
+- The role table, the agent tool table, the listing of the message tool and the actions' descriptions
 - The factory's Pi extension, for the supervisor's tools
 
 Provides:
@@ -22,7 +22,7 @@ State:
 Facts:
 - Bun's transpiler cache is off: bun would write it into the temporary home after its removal and leave the directory behind
 - The brainstorm tool is left out, as it registers only with a brainstorm store or a marked session
-- A tool a role lists but the tool table does not serve is left out of its total and shown as not measured
+- A tool a role lists but neither the tool table nor the message host serves is left out of its total and shown as not measured
 - Sizes are characters, not tokens
 
 ## Directory
@@ -34,4 +34,5 @@ Facts:
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../src/actions/agent-tools.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](../src/actions/factory-tool.ts.md)
 - [`packages/agent-factory/src/agents/agent-roles.ts`](../src/agents/agent-roles.ts.md)
+- [`packages/agent-factory/src/agents/message-host.ts`](../src/agents/message-host.ts.md)
 - [`packages/agent-factory/src/pi/index.ts`](../src/pi/index.ts.md)

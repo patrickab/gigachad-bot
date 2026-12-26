@@ -27,6 +27,7 @@ Facts:
 - The list card shows finished waves and plans only as counts and leaves draft and parked plans out, so a long history does not fill an agent's context
 - The list card has plan rows only when the answer carries a brainstorm; of an answer without `waves` it names the parts instead of a wave count
 - `waves.start` with specifications is refused while a goal they link to in another repository has not merged; else the wave gets the same dependency commits as one the approval declares
+- A message from a calling session that answers no question starts no turn of the orchestrator; one without a session counts as the owner's and does
 
 ## Directory
 
@@ -65,11 +66,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:46-226` |
+| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:46-228` |
 
 <a id="interface-WAVES"></a>
 
-**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:46-226` · constant · ×1 files · ×1 uses
+**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:46-228` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WAVES

@@ -151,12 +151,14 @@ export interface StateData {
   round: number;
   reason: string;
 }
-/** What the coder asked the supervisor with `factory_ask_supervisor`. */
+/** What the coder asked its partner, the wave's orchestrator or its supervisor, with `factory_message`. */
 export interface QuestionData {
   /** The free text, or the structured ask rendered (`renderDecisionAsk`). */
   text: string;
   /** The structured ask; absent for a free-text one. */
   ask?: DecisionAsk;
+  /** Id of its pool message; absent: asked before the pools. */
+  message?: string;
 }
 /** `coder` and `user`: the text of a message; the others carry the `factory-*` entry's data unchanged. */
 export interface TimelineData {
@@ -253,7 +255,7 @@ export interface TaskView {
   reason: string | null;
   /** The timestamp of the last `factory-state` entry. */
   at: string | null;
-  /** The coder's open question (`factory_ask_supervisor`) while the state is `waiting_answer`, else null. */
+  /** The coder's open question (`factory_message`) while the state is `waiting_answer`, else null. */
   question: string | null;
   running: boolean;
   /** No runner lives and the state does not rest: `running` or `merging` (it crashed, the host rebooted), or none yet (its runner died before its first state). */
@@ -372,7 +374,7 @@ export interface WaveDeclaration {
   title: string;
   /** An extra instruction for the wave's reviewer beside its goal (absent: none). */
   request?: string;
-  /** The requirements and constraints, no steps: the wave starts `orchestrating`; its orchestrator alone decides the tasks and their order (a requirement needing another wave first goes to the supervisor with `ask_supervisor`). */
+  /** The requirements and constraints, no steps: the wave starts `orchestrating`; its orchestrator alone decides the tasks and their order (a requirement needing another wave first goes to the supervisor with `factory_message`). */
   goal?: string;
   /** Its orchestrator's thinking level, for every turn; absent: `DEFAULT_THINKING`. */
   thinking?: ThinkingLevel;
@@ -671,8 +673,8 @@ export interface SessionFigures {
   /** The most input tokens (input + cacheRead + cacheWrite) one of its requests sent: the largest context it reached. */
   peakContext: number;
   /**
-   * ms it waited on another party, never on the model, summed: a `scout` call until its result, an `ask_supervisor` call
-   * until the next user message, and a coder's or documenter's task time in `waiting_answer`.
+   * ms it waited on another party, never on the model, summed: a `scout` call until its result, a question with
+   * `factory_message` until the next user message, and a coder's or documenter's task time in `waiting_answer`.
    */
   waitingMs: number;
 }
