@@ -2,12 +2,12 @@
 
 The backend's client for genai-host, the companion service that runs model calls, agent threads and agent tools.
 
-The address of that service, its access token, a shared request path with uniform errors and typed answers are kept here. The user memory window, secret answers and the live browser view go through it directly; the agent engine's client builds on the same request functions. Chat completions, the model list, provider usage and the engine's event stream take only the address and token from here and open their own connections.
+The address of that service, its access token, a shared request path with uniform errors and typed answers are kept here. The user memory window, the findings views, secret answers and the live browser view go through it directly; the agent engine's client builds on the same request functions. Chat completions, the model list, provider usage and the engine's event stream take only the address and token from here and open their own connections.
 
 Consumes:
 - The bearer token file genai-host writes on start (`GENAI_HOST_TOKEN_FILE`, else in the state directory)
 - A separate gateway-only token file for sandboxed callers (`PI_GATEWAY_TOKEN_FILE`, else in the state directory)
-- genai-host's `/tools/secret-values`, `/tools/running-terminal`, `/memory/*` and `/browser/stream` routes
+- genai-host's `/tools/secret-values`, `/tools/running-terminal`, `/memory/*`, `/explorations/*` and `/browser/stream` routes
 - `GIGACHAD_GENAI_HOST_URL`, by default `http://127.0.0.1:8300`
 
 Provides:
@@ -16,6 +16,7 @@ Provides:
 - A marker for requests that never left, which therefore had no effect on genai-host
 - The base URL and token of the OpenAI-compatible completion gateway
 - Where a thread's running terminal processes can be attached to, None when none runs
+- The Findings panel's shapes and calls, which type the backend's API schema
 
 Invariants:
 - A secret value travels only in the request body and is never logged
@@ -27,6 +28,7 @@ State:
 Facts:
 - Connection failures and an unreadable or empty token file count as never sent; a read timeout may hide a request that took effect
 - Answer models ignore unknown fields, except the memory models, which pass them on to the browser
+- A command evidence's absent `input` or `output` is left out of the serialized JSON, not sent as null
 - Calls slower than 5 seconds are logged with their route
 - Tests replace the network by setting the module's transport variable
 

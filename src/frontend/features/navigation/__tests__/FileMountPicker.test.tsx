@@ -35,7 +35,8 @@ describe("FileMountPicker", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "git" }))
     await waitFor(() => expect(input).toHaveValue("/home/noob/git/"))
-    expect(screen.getByRole("button", { name: "gigachad-bot" })).toBeVisible()
+    // The dialog may still be fading in
+    await waitFor(() => expect(screen.getByRole("button", { name: "gigachad-bot" })).toBeVisible())
     expect(input).toHaveFocus()
 
     fireEvent.click(screen.getByRole("button", { name: "Open parent directory" }))

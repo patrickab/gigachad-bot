@@ -225,7 +225,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── git-tool.ts                   A scout's read-only `git` tool: runs `git <args>` without a shell, for the history the read tools cannot see.
 │   │   │   │   ├── map-tools.ts                  The map tools of every agent over the `repo-map` package: `map_read` and `map_write`.
 │   │   │   │   ├── namespaces.ts                 Collects all factory actions into one table and runs any of them by name after checking its parameters
-│   │   │   │   ├── notifier.ts                   Delivery of notifications into the Pi session that started a task or declared a wave, and into every supervisor session…
+│   │   │   │   ├── notifier.ts                   Watches for news of background factory work and delivers it as notices into the session that supervises it.
 │   │   │   │   ├── scout-tool.ts                 The `scout` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait.
 │   │   │   │   └── thread-supervisors.ts         Delivers factory notices to engine threads from outside their Pi process, as context added to the thread
 │   │   │   ├── agent-call.ts                     Command that runs one factory tool call for an agent thread, in a process of its own, and prints the result.
@@ -656,11 +656,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── index.ts                      Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
 │   │   │   ├── cli/                              The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
 │   │   │   │   └── main.ts                       The `memory-store` command, with which agents create, list, read and change their file-based memory.
-│   │   │   ├── exploration/                      Lets many agents record and judge problems they find in a repository, and renders the findings as a Markdown report.
+│   │   │   ├── exploration/                      Lets many agents record, check and explain problems they find in a repository, and renders them as a Markdown report.
 │   │   │   │   ├── cli.ts                        The `memory-store exploration` command: record problems found in a repository, judge, settle and report them.
-│   │   │   │   ├── index.ts                      Library through which many agents record, judge and resolve problems found in one repository, and get a report of them.
+│   │   │   │   ├── index.ts                      Library through which many agents record, check and resolve problems found in one repository, and get a report of them.
 │   │   │   │   ├── records.ts                    Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep.
-│   │   │   │   └── report.ts                     Renders the findings of a repository search as a Markdown report: confirmed ones in full, rejected ones in one line.
+│   │   │   │   └── report.ts                     Renders the findings of a repository search as a Markdown report and as a short overview to decide from.
 │   │   │   ├── index.ts                          Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks.
 │   │   │   ├── lock.ts                           File locks that let only one process at a time write to a memory store or log.
 │   │   │   ├── log/                              Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.
@@ -1859,6 +1859,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   └── manifest.webmanifest              Web app manifest that lets a phone install the phone UI to its home screen.
 │   │   ├── tsconfig.json                         TypeScript settings of the web frontend, including the import aliases for in-repo packages.
 │   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, setup file, time limit, compile cache and import aliases.
+│   │   ├── vitest.runner.ts                      Runs many test files in one worker, each as if it had the worker for itself: every file gets fresh modules of the app,…
 │   │   └── vitest.setup.ts                       Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps.
 │   └── lib/                                      The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
 │       ├── addresses.py                          The app's ports and loopback addresses for Python code, read from `deploy/addresses.json` of its own checkout.

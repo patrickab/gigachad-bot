@@ -56,7 +56,7 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 | [`git-tool.ts`](actions/git-tool.ts.md)                     | A scout's read-only `git` tool: runs `git &lt;args>` without a shell, for the history the read tools cannot see. |
 | [`map-tools.ts`](actions/map-tools.ts.md)                   | The map tools of every agent over the `repo-map` package: `map_read` and `map_write`. |
 | [`namespaces.ts`](actions/namespaces.ts.md)                 | Collects all factory actions into one table and runs any of them by name after checking its parameters |
-| [`notifier.ts`](actions/notifier.ts.md)                     | Delivery of notifications into the Pi session that started a task or declared a wave, and into every supervisor session… |
+| [`notifier.ts`](actions/notifier.ts.md)                     | Watches for news of background factory work and delivers it as notices into the session that supervises it. |
 | [`scout-tool.ts`](actions/scout-tool.ts.md)                 | The `scout` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait. |
 | [`thread-supervisors.ts`](actions/thread-supervisors.ts.md) | Delivers factory notices to engine threads from outside their Pi process, as context added to the thread |
 
