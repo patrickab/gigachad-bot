@@ -1563,6 +1563,34 @@ def test_an_open_workspace_is_asked_for_again_only_after_a_change(client, folder
 
 
 @pytest.mark.parametrize(
+    ("change", "calls"),
+    [
+        ("none", []),
+        ("record", ["workspaces.get"]),
+        ("target", ["workspaces.get"]),
+        ("earlier work", ["workspaces.get"]),  # on the branch before the open, as in one gone on with
+    ],
+)
+def test_the_first_message_after_an_open_asks_the_factory_only_after_a_change(
+    client, folders, factory, write_record, change, calls
+):
+    factory.view["base"] = git(folders[0], "rev-parse", "master")  # where a fresh workspace's branch and target stand
+    if change == "earlier work":
+        _commit_on(folders[0], "ws/work")
+    thread_id = _start(client, folders)
+    factory.calls.clear()
+    if change == "record":
+        factory.view["title"] = "changed"
+        write_record()
+    elif change == "target":
+        _commit_on(folders[0], "master")
+
+    assert _send(client, thread_id, "go").status_code == 204
+
+    assert factory.actions() == calls
+
+
+@pytest.mark.parametrize(
     "job",
     [
         pytest.param({"state": "landing"}, id="landing"),
