@@ -49,7 +49,9 @@ Facts:
 - [`src/frontend/features/notebook/notebookTextStore.ts`](../notebook/notebookTextStore.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
 - [`src/frontend/lib/domain/fileContent.ts`](../../lib/domain/fileContent.ts.md)
+- [`src/frontend/lib/domain/workbench.ts`](../../lib/domain/workbench.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
 
 ## Imported by
@@ -63,13 +65,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePreview`](#interface-FilePreview) | function | ×0 | ×0 | `path` to look at, never to edit: image and PDF as such, plots as figures, HTML as an isolated page, other text… | `src/frontend/features/editor/RootFileView.tsx:68-71` |
-| [`RootFileView`](#interface-RootFileView) | function | ×0 | ×0 | Show `path` (absolute, inside a file root): image and PDF as such, text in Neovim (setting on) or read-only. | `src/frontend/features/editor/RootFileView.tsx:52-58` |
-| [`RootFileViewProps`](#interface-RootFileViewProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/RootFileView.tsx:43-49` |
+| [`FilePreview`](#interface-FilePreview) | function | ×0 | ×0 | `path` to look at, never to edit: image and PDF as such, plots as figures, HTML as an isolated page, other text… | `src/frontend/features/editor/RootFileView.tsx:70-73` |
+| [`RootFileView`](#interface-RootFileView) | function | ×0 | ×0 | Show `path` (absolute, inside a file root): image and PDF as such, text in Neovim (setting on) or read-only. | `src/frontend/features/editor/RootFileView.tsx:54-60` |
+| [`RootFileViewProps`](#interface-RootFileViewProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/RootFileView.tsx:45-51` |
 
 <a id="interface-FilePreview"></a>
 
-**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:68-71` · function · ×0 files · ×0 uses
+**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:70-73` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FilePreview({ path, title }: { path: string; title: string })
@@ -79,7 +81,7 @@ export function FilePreview({ path, title }: { path: string; title: string })
 
 <a id="interface-RootFileView"></a>
 
-**`RootFileView`** · `src/frontend/features/editor/RootFileView.tsx:52-58` · function · ×0 files · ×0 uses
+**`RootFileView`** · `src/frontend/features/editor/RootFileView.tsx:54-60` · function · ×0 files · ×0 uses
 
 ```tsx
 export function RootFileView(props: RootFileViewProps)
@@ -89,7 +91,7 @@ Show `path` (absolute, inside a file root): image and PDF as such, text in Neovi
 
 <a id="interface-RootFileViewProps"></a>
 
-**`RootFileViewProps`** · `src/frontend/features/editor/RootFileView.tsx:43-49` · interface · ×0 files · ×0 uses
+**`RootFileViewProps`** · `src/frontend/features/editor/RootFileView.tsx:45-51` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface RootFileViewProps

@@ -69,7 +69,7 @@ vi.mock("@/features/pi/ThreadView", () => ({
 import { useWorkbenchChat, WorkbenchChat } from "../WorkbenchChat"
 import { FileChat } from "../FileChat"
 import { useDocumentChat } from "@/hooks/useDocumentChat"
-import { fileLead, projectLead } from "@/lib/workbenchLead"
+import { fileLead, projectLead, owedLeads } from "@/lib/workbenchLead"
 
 const MARKDOWN = "/work/markdown/notes.md"
 const MARKDOWN_CWD = "/work/markdown"
@@ -262,6 +262,35 @@ describe("Markdown workbench chat", () => {
     expect(await screen.findByText(/thread t2/)).toBeTruthy()
     expect(api.archiveThread).toHaveBeenCalledWith("t1", true)
     expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: MARKDOWN, new: true, model: SHOWN_MODEL })
+  })
+})
+
+describe("A chat that began elsewhere", () => {
+  const attached = () => {
+    const chat = openedChat({ id: "t9", cwd: MARKDOWN_CWD, moved: ["t9"] })
+    return { ...chat, thread: { ...chat.thread, cwd: "/home/me/repo" } }
+  }
+
+  it("is told the path as its own folder sees it, also by the thread's own tab", async () => {
+    userMessageThreads.add("t9")
+    api.openWorkbenchChat.mockResolvedValue(attached())
+    api.markWorkbenchChatInformed.mockResolvedValue({ active: "t9", sessionIds: ["t9"], moved: [] })
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t9" />)
+
+    await waitFor(() => expect(leadShown()).toBe(`File: ${MARKDOWN}`))
+    expect(owedLeads.get()).toMatchObject([{ threadId: "t9", lead: `File: ${MARKDOWN}` }])
+    act(() => owedLeads.get()[0]!.onSent())
+    await waitFor(() => expect(owedLeads.get()).toEqual([]))
+    expect(api.markWorkbenchChatInformed).toHaveBeenCalledExactlyOnceWith(MARKDOWN, "t9")
+  })
+
+  it("answers a question about a passage while its drawer is closed", async () => {
+    api.openWorkbenchChat.mockResolvedValue(attached())
+    const { result } = renderHook(() => useWorkbenchChat(MARKDOWN, markdownLead, {
+      chatSessionId: "t9", onChatSessionChange: () => {}, drawerOpen: false, onDrawerOpenChange: () => {}, modelProps: MODEL_PROPS,
+    }))
+    expect(await result.current.threadId()).toBe("t9")
+    expect(api.openWorkbenchChat).toHaveBeenCalledExactlyOnceWith({ path: MARKDOWN, threadId: "t9" })
   })
 })
 

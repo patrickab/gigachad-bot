@@ -95,6 +95,7 @@ Facts:
 - [`src/frontend/features/editor/FileViewer.tsx`](../features/editor/FileViewer.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../features/editor/NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/OCRPanel.tsx`](../features/editor/OCRPanel.tsx.md)
+- [`src/frontend/features/editor/RootFileView.tsx`](../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../features/editor/ShellTerminal.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`](../features/editor/architecture/ArchitectureDiagramSurface.tsx.md)
@@ -270,7 +271,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](#interface-cn) | function | ×130 | ×371 |  | `src/frontend/lib/utils.ts:8-10` |
-| [`errorMessage`](#interface-errorMessage) | function | ×59 | ×82 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
+| [`errorMessage`](#interface-errorMessage) | function | ×60 | ×83 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
 | [`describeError`](#interface-describeError) | function | ×42 | ×55 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×55 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
@@ -294,7 +295,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×59 files · ×82 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×60 files · ×83 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string

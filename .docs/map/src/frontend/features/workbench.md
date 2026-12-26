@@ -74,7 +74,7 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 | [`LazyFileChat`](workbench/LazyWorkbench.ts.md#interface-LazyFileChat) | constant | ×1 | ×2 |  | `src/frontend/features/workbench/LazyWorkbench.ts:16-19` |
 | [`LazyMarkdownWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyMarkdownWorkbench) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the workbench kinds and the file chat in the start… | `src/frontend/features/workbench/LazyWorkbench.ts:6-9` |
 | [`LazyNotebookWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyNotebookWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:11-14` |
-| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:111-174` |
+| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:112-179` |
 | [`WorkbenchComments`](workbench/Workbench.tsx.md#interface-WorkbenchComments) | interface | ×1 | ×1 | Where the comments on the workbench's files go: its chat. | `src/frontend/features/workbench/Workbench.tsx:60-65` |
 | [`WorkbenchPane`](workbench/Workbench.tsx.md#interface-WorkbenchPane) | interface | ×1 | ×1 | What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. | `src/frontend/features/workbench/Workbench.tsx:40-57` |
 | [`WorkbenchProps`](workbench/Workbench.tsx.md#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:75-97` |
@@ -115,10 +115,10 @@ Own module, like LazyAnnotatedPdfViewer: a static import would put the workbench
 export const LazyNotebookWorkbench
 ```
 
-**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:111-174` · function · ×1 files · ×1 uses
+**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:112-179` · function · ×1 files · ×1 uses
 
 ```tsx
-export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, ...chatProps }: WorkbenchProps)
+export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, originThread, ...chatProps }: WorkbenchProps)
 ```
 
 One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in the middle, the Pi chat in a drawer on the right.
@@ -130,6 +130,7 @@ One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neov
 - A pasted image is stored in `imgs/` next to the shown file and pasted as its reference, Ctrl+Shift+V fills an `example-image` placeholder on the cursor line with it
 - The top bar's status renders into its `workbenchStatus` slot, `center` into its `center` slot while Neovim is enabled
 - Its document can leave the tab for a window or panel (`snapWorkbenchView`), the chat then fills the tab
+- Until the item shows a chat of its own, its chat is the one the document was opened from (`originThread`), attached once the drawer opens or the document leaves the tab
 - One notice in the status says why the latest thing beside the editor did not work, the owner's and the editor's alike
 
 **`WorkbenchComments`** · `src/frontend/features/workbench/Workbench.tsx:60-65` · interface · ×1 files · ×1 uses

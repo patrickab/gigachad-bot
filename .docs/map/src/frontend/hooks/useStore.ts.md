@@ -31,17 +31,18 @@ Invariants:
 - [`src/frontend/features/chat/ContextUsage.tsx`](../features/chat/ContextUsage.tsx.md)
 - [`src/frontend/features/editor/DockedViews.tsx`](../features/editor/DockedViews.tsx.md)
 - [`src/frontend/features/factory-panel/useBrainstorm.ts`](../features/factory-panel/useBrainstorm.ts.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/workbench/snapWorkbenchView.tsx`](../features/workbench/snapWorkbenchView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useStore`](#interface-useStore) | function | ×11 | ×16 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
+| [`useStore`](#interface-useStore) | function | ×12 | ×17 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 
 <a id="interface-useStore"></a>
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×11 files · ×16 uses
+**`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×12 files · ×17 uses
 
 ```ts
 export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S

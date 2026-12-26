@@ -41,7 +41,8 @@ import {
   type PiFileScope,
 } from "@/lib/client"
 import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses, SKILL_CALL } from "@/lib/domain/threads"
-import { sendModeOf, withLead } from "@/lib/workbenchLead"
+import { useStore } from "@/hooks/useStore"
+import { owedLeads, sendModeOf, withLead } from "@/lib/workbenchLead"
 import { typedPrompt } from "@/features/threads/skillText"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
@@ -277,11 +278,11 @@ export interface ThreadViewProps {
  * One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests.
  *
  * - `insertion` goes into the composer once it is enabled (a quote, a canvas screenshot), `onInserted` follows
- * - `lead` leads the next prompt once (a PDF chat's `Text: <path>`, a moved file's new path), `onLeadSent` follows. Commands never carry it
+ * - `lead`, else one a document attached to the thread owes (`owedLeads`), leads the next prompt once (a PDF chat's `Text: <path>`, a moved file's new path), `onLeadSent` follows. Commands never carry it
  * - A refused or failed send keeps the draft and shows why with the composer's notices
  */
 export function ThreadView({
-  threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead, onLeadSent,
+  threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead: ownLead, onLeadSent,
   firstSubmit = null, onFirstSubmitted, outgoing = null, onShell, onSideQuestion, turnActions, search,
   contextBreakdown, aside,
 }: ThreadViewProps) {
@@ -333,6 +334,10 @@ export function ThreadView({
     harnessChoice: harnessChoice && fixedHarness(harnessChoice),
   }
 
+  // A document attached to this thread elsewhere may owe it a lead too
+  const owed = useStore(owedLeads, (leads) => leads.find((other) => other.threadId === threadId))
+  const lead = ownLead ?? owed?.lead
+  const leadSent = ownLead === undefined ? owed?.onSent : onLeadSent
   // The lead already sent: one the owner has not cleared yet never leads a second prompt
   const sentLead = useRef<string | null>(null)
   useEffect(() => {
@@ -405,7 +410,7 @@ export function ThreadView({
     await followUps.send(sentText, images, sendModeOf(mode, isRunning))
     if (ledText !== text) {
       sentLead.current = lead ?? null
-      onLeadSent?.()
+      leadSent?.()
     }
     return sent
   }

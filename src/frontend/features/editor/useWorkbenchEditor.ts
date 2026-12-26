@@ -56,6 +56,8 @@ export interface WorkbenchEditor {
   showPassage: (passage: { first: [number, number]; last: [number, number] } | null) => void
   /** Save the shown file's unsaved edits like `:w`, rejects with the reason when it could not. */
   saveUnsaved: () => Promise<void>
+  /** Save every file opened in the session, before something ends it. Rejects with the reason when one could not be saved. */
+  saveAll: () => Promise<void>
   /** Put Neovim's cursor on 1-based `line` and 0-based UTF-8 byte `column` of the file at `path`, switching to its buffer through `onPathChange` when Neovim shows another file. A refusal while the session is not open goes to `onNotice`. */
   reveal: (path: string, line: number, column?: number) => void
 }
@@ -259,6 +261,7 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     editUnsaved: useCallback((next, base) => sendCommand({ type: "edit_content", content: next, base, path }), [sendCommand, path]),
     showPassage: useCallback((passage) => { sendCommand({ type: "show_passage", path, ...passage }) }, [sendCommand, path]),
     saveUnsaved: useCallback(() => saveBuffer(path), [saveBuffer, path]),
+    saveAll: useCallback(async () => { await Promise.all([...new Set([...syncedRef.current.keys(), path])].map(saveBuffer)) }, [saveBuffer, path]),
     synced: syncedRef,
     refresh: pull,
     send,

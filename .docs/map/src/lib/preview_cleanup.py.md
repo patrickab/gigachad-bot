@@ -6,8 +6,7 @@ A preview runs a version of the app with its own processes, state directory and,
 
 Consumes:
 - The factory's `workspaces.list` and `tasks.list` (with `all: true`) answers, the only authority on which workspaces are open and which tasks exist
-- Preview state directories and the preview databases on the preview PostgreSQL server
-- Private helpers of `factory_preview`, among them the per-preview lock: changing them there affects this job
+- Preview state directories, databases and the per-preview lock of `lib.preview_runtime`, which also names and finds the databases
 
 Provides:
 - Idle live previews stopped and unused previews dropped at start and every 10 minutes, app slot upkeep every minute

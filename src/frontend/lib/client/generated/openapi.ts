@@ -1268,6 +1268,8 @@ export interface paths {
          * @description Open the chat of `path` and make its thread the file's active one (`ChatTarget`, `_chat`).
          *
          *     - Linked Pi session ids become their imported threads first (`_carried_over`), so no file loses its chats
+         *     - A named thread that began elsewhere (any chat the document is attached to) owes the file's path to its next message,
+         *       wherever that is typed
          *     - A new thread runs role `workbench-<kind>` in the chat's folder and is registered to the user before it is linked
          *     - The active thread is unlinked and replaced by a new one when the user does not own it or the engine lost it;
          *       a named one answers 404 instead

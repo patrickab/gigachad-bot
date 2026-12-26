@@ -1,6 +1,6 @@
 # presentation style guide
 
-A calm, minimalist Beamer theme on warm paper. Build every slide from a primitive in `primitives/` and copy its frame from `example.tex` (or the primitive file itself). Start a new deck from `skeleton.tex`. The slide rules every theme shares (chapters, one claim per slide, bullets, sources, notes) are in your system prompt, this guide adds what is particular to this theme.
+A calm, minimalist Beamer theme on warm paper. Build every slide from a primitive in `primitives/` and copy its frame from `example.tex` (or the primitive file itself). Start a new deck from `skeleton.tex`. How to write slides (titles, one message per slide, sources) is in the skill `gigachad-latex`, this guide only explains the theme.
 
 A deck coming from the `draft` theme turns each `\visual{...}` into the primitive that fits it. If none fits, say so and propose extending one, never force the content into the wrong primitive. `\question{}` is not defined here, so settle every one before switching.
 
@@ -24,10 +24,9 @@ A deck coming from the `draft` theme turns each `\visual{...}` into the primitiv
 
 ## Slide rules
 
-- Title is the claim: `\begin{frame}{Claim as a sentence}{Short context}`.
-- The subtitle is a visual anchor, not a sentence to read: two to five words naming what the slide shows (scope, unit, source), e.g. `Error in mm, lower is better`. Never a second claim, never an instruction. Drop it when it adds nothing.
+- Title and subtitle: `\begin{frame}{Topic}{Finding or scope}`, the subtitle is optional.
 - `\hl{}` at most one phrase per slide.
-- Cards: two to four, one heading each, two or three short points as `itemize` below it, never a paragraph.
+- Cards: one heading each, short points as `itemize` below it, never a paragraph.
 - One big number: `\hero{18\texttimes}{what it measures}` in a `[c]` frame. Two or three: `keyfigures`. `\keyfigure[0.49]{49\%}{label}` adds a bar against the full track, give the reference in one `\subtle` line.
 - One equation: `keyequation`, it earns a slide only when every term is named with `\term`. Two or three related ones: `equations` with one `\eq{name}{math}` row each. `\eqhl` marks the one term in focus.
 - Tables: `datatable{X r r}` with booktabs, an `X` column takes the free width. Rows are options sorted best first, columns are metrics, the subtitle says which direction is better. `\bestrow` tints the winner row, `\best{}` marks one value in accent. Ratings are `\harvey{0}` to `\harvey{4}` cells, a decision table ends in a `Pick it for` row.

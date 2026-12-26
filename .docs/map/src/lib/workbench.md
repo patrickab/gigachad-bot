@@ -42,7 +42,7 @@ Markdown, PDF and canvas each have one folder in which their chats run, while a 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionLinks`](workbench/links.py.md#interface-SessionLinks) | class | ×2 | ×5 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-164` |
+| [`SessionLinks`](workbench/links.py.md#interface-SessionLinks) | class | ×2 | ×5 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-167` |
 | [`kind_of`](workbench/__init__.py.md#interface-kind_of) | function | ×2 | ×2 | The workbench kind of *path* by its suffix, case-insensitive, None for a file the workbench does not edit. | `src/lib/workbench/__init__.py:31-33` |
 | [`ChatKind`](workbench/prompts.py.md#interface-ChatKind) | constant | ×1 | ×2 |  | `src/lib/workbench/prompts.py:9` |
 | [`KINDS`](workbench/__init__.py.md#interface-KINDS) | constant | ×1 | ×1 |  | `src/lib/workbench/__init__.py:24` |
@@ -51,10 +51,10 @@ Markdown, PDF and canvas each have one folder in which their chats run, while a 
 | [`document_folder`](workbench/__init__.py.md#interface-document_folder) | function | ×1 | ×3 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/workbench/__init__.py:46-48` |
 | [`kind_directory`](workbench/__init__.py.md#interface-kind_directory) | function | ×1 | ×3 | The folder of every *kind* document, where their chats run unless they have a project folder of their own. | `src/lib/workbench/__init__.py:41-43` |
 | [`new_folder`](workbench/__init__.py.md#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with… | `src/lib/workbench/__init__.py:52-61` |
-| [`owe_new_paths`](workbench/links.py.md#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, every file whose path changed owing each of its sessions the new path (`moved`). | `src/lib/workbench/links.py:195-202` |
+| [`owe_new_paths`](workbench/links.py.md#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, every file whose path changed owing each of its sessions the new path (`moved`). | `src/lib/workbench/links.py:198-205` |
 | [`suffix_of`](workbench/__init__.py.md#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/workbench/__init__.py:36-38` |
 
-**`SessionLinks`** · `src/lib/workbench/links.py:65-164` · class · ×2 files · ×5 uses
+**`SessionLinks`** · `src/lib/workbench/links.py:65-167` · class · ×2 files · ×5 uses
 
 ```python
 class SessionLinks
@@ -123,7 +123,7 @@ def new_folder(folder: Path) -> Iterator[Path]
 
 Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with everything inside, a folder that existed before never is.
 
-**`owe_new_paths`** · `src/lib/workbench/links.py:195-202` · function · ×1 files · ×1 uses
+**`owe_new_paths`** · `src/lib/workbench/links.py:198-205` · function · ×1 files · ×1 uses
 
 ```python
 def owe_new_paths(before: object, after: object) -> object

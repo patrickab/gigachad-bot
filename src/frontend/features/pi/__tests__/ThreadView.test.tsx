@@ -11,6 +11,7 @@ import {
 import { addComment } from "@/components/content/passages/commentStore"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import type { PiInsertion } from "../PiComposer"
+import { owedLeads } from "@/lib/workbenchLead"
 import { fixedHarness, threadModelControls, ThreadView } from "../ThreadView"
 
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -140,6 +141,18 @@ describe("ThreadView", () => {
     sendText("and the method?")
     await waitFor(() => expect(fake.send).toHaveBeenLastCalledWith("and the method?", [], "prompt"))
     expect(onLeadSent).toHaveBeenCalledOnce()
+  })
+
+  it("leads the next send with what a document attached to the thread owes", async () => {
+    const onSent = vi.fn(() => owedLeads.set([]))
+    owedLeads.set([{ threadId: "t2", lead: "File: other.md", onSent: () => {} }, { threadId: "t1", lead: "File: talk.tex", onSent }])
+    render(<ThreadView threadId="t1" cwd="/work/pdf" />)
+
+    sendText("shorten slide 3")
+    await waitFor(() => expect(fake.send).toHaveBeenCalledWith("File: talk.tex\n\nshorten slide 3", [], "prompt"))
+    expect(onSent).toHaveBeenCalledOnce()
+    sendText("and slide 4")
+    await waitFor(() => expect(fake.send).toHaveBeenLastCalledWith("and slide 4", [], "prompt"))
   })
 
   describe("a /command with an image", () => {

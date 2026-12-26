@@ -36,6 +36,7 @@ const editor = vi.hoisted(() => ({
   status: { state: "running" } as NeovimStatus,
   ops: {
     restart: vi.fn(),
+    saveUnsaved: vi.fn(async (_path: string) => {}),
     setContent: vi.fn<(text: string, path?: string) => boolean>(() => true),
     openFile: vi.fn<(path: string, line?: number, column?: number) => boolean>(() => true),
     renameFile: vi.fn<(from: string, to: string) => boolean>(() => true),
@@ -54,7 +55,7 @@ vi.mock("@/features/editor/NeovimEditor", () => ({
         default: return false
       }
     }
-    return { unsaved: new Map(), saveUnsaved: async () => {}, terminal: null, status: editor.status, restart: ops.restart, send }
+    return { unsaved: new Map(), saveUnsaved: ops.saveUnsaved, terminal: null, status: editor.status, restart: ops.restart, send }
   },
 }))
 
@@ -112,6 +113,18 @@ describe("useWorkbenchEditor", () => {
     act(() => feed.listener?.(moved(MAIN, "/home/me/thesis/thesis.tex")))
     expect(editor.ops.renameFile).toHaveBeenLastCalledWith(MAIN, "/home/me/thesis/thesis.tex")
     expect(synced().get("/home/me/thesis/thesis.tex")).toBe(textOf(MAIN))
+  })
+
+  it("saves every file opened in the session, and says when one could not be", async () => {
+    const { result, rerender, synced } = await openEditor()
+    rerender({ path: CHAPTER })
+    await waitFor(() => expect(synced().has(CHAPTER)).toBe(true))
+    await result.current.saveAll()
+    expect(editor.ops.saveUnsaved.mock.calls.map(([path]) => path).sort()).toEqual([CHAPTER, MAIN].sort())
+
+    editor.ops.saveUnsaved.mockImplementation(async (path) => { if (path === MAIN) throw new Error("disk full") })
+    await expect(result.current.saveAll()).rejects.toThrow("disk full")
+    editor.ops.saveUnsaved.mockImplementation(async () => {})
   })
 
   it("pushes an outside change of an open file into Neovim, unless it matches the synced text", async () => {

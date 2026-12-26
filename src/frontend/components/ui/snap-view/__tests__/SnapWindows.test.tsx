@@ -30,6 +30,7 @@ vi.stubGlobal("PointerEvent", class extends MouseEvent {})
 const canvas = { path: "note/ideas.canvas", projectSlug: null }
 const onOpenAsTab = vi.fn()
 const onDockInSidebar = vi.fn()
+const onDocked = vi.fn()
 
 beforeEach(() => {
   onOpenAsTab.mockReset()
@@ -37,7 +38,7 @@ beforeEach(() => {
   HTMLElement.prototype.setPointerCapture = () => {}
   openSnapView(canvasView, canvas)
   mounts.mockReset()
-  render(<><SnapContentLayer /><SnapWindows activeTabId="t1" onOpenAsTab={onOpenAsTab} onDockInSidebar={onDockInSidebar} /></>)
+  render(<><SnapContentLayer /><SnapWindows activeTabId="t1" onOpenAsTab={onOpenAsTab} onDockInSidebar={onDockInSidebar} onDocked={onDocked} /></>)
 })
 
 /** Drag the title bar from (400, 300) to `x`, `y`, of a window laid out at (300, 288), 560 wide; `release` false keeps holding it. */
@@ -67,6 +68,7 @@ it("docks in the tab in front at the right edge", () => {
   // The pointer is still far from the edge the window touches
   dragTitle(400 + window.innerWidth - 860 - 10, 300)
   expect(openViews.get()[0]).toMatchObject({ dockedIn: "t1" })
+  expect(onDocked).toHaveBeenLastCalledWith(expect.objectContaining(canvas))
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
 })
 

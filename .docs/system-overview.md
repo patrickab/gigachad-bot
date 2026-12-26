@@ -126,6 +126,7 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 - Draw, write, and place pages, images, PDFs, documents and diagrams on a canvas. Saved canvases synchronize live between devices.
 - A canvas opens as a floating window that stays while you switch chats and tabs. C4 diagrams, documents, PDFs, images, plots, rendered Markdown and plugins float the same way through the pop-out button where they show. Drop it on the top bar for its own tab, at the right edge for a tab in the side panel, or at the left edge to fill the sidebar, where it hides the projects until it floats or closes. Drag it out again to float it. Closing it only closes the window. A document's unsaved text is stored before it moves between tab and window; when that fails, it stays.
 - A Markdown or LaTeX workbench's document floats and snaps too, showing Neovim or the rendered file. Its chat then fills the tab, with the document's earlier sessions in the top bar. The split view is only in the full workbench
+- Any agent chat can write a document. Opened from there it gets a tab of its own; snapped in beside a chat it belongs to that chat: comments go there, and the chat joins the document's sessions. Just opening it attaches nothing
 - Capture a region for a chat. Captures show PDF pages but leave out the contents of other live windows.
 - Share a canvas by link: holders edit it with you until you revoke it.
 - Edit a project's architecture in the diagram or in its `.c4` sources. Invalid edits are refused with file and line.

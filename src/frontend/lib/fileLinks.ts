@@ -16,14 +16,16 @@ function decodeHref(href: string): string {
 /**
  * Absolute path a markdown link or inline code names, null for anything else (URLs, anchors, API paths).
  *
- * - Relative paths resolve against `base`, a trailing `:line[:col]` is dropped, `~/` stays for the file API to expand
+ * - Relative paths resolve against `base`, a trailing `:line[:col]` is dropped, `~/` becomes the home directory `base` lies in, else it stays for the file API to expand
  */
 export function resolveLocalFileHref(href: string, base: string): string | null {
   let path = decodeHref(href.split("#", 1)[0].split("?", 1)[0].trim())
   if (path.startsWith("file://")) path = path.slice("file://".length)
   else if (!path || SCHEME.test(path) || path.startsWith("//") || path.startsWith("/api/")) return null
   path = path.replace(LINE_SUFFIX, "")
-  if (path.startsWith("/") || path.startsWith("~/")) return path
+  if (path.startsWith("/")) return path
+  // Spelled out where `base` tells the home directory: a file open elsewhere is found by its full path
+  if (path.startsWith("~/")) return `${/^\/(?:home|Users)\/[^/]+(?=\/|$)/.exec(base)?.[0] ?? "~"}${path.slice(1)}`
   const segments = `${base.replace(/\/+$/, "")}/${path}`.split("/")
   const resolved: string[] = []
   for (const segment of segments) {
