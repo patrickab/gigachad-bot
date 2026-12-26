@@ -55,12 +55,12 @@ class Host:
         with self.pool.connection() as connection:
             connection.execute("DELETE FROM login_changes")
             for row in self.rows:
-                connection.execute("INSERT INTO login_changes VALUES (%s, %s, %s)", row)
+                connection.execute("INSERT INTO login_changes VALUES (%s, %s, %s, %s, %s)", row)
         try:
             return function(self.pool, *arguments)
         finally:
             with self.pool.connection() as connection:
-                self.rows = connection.execute("SELECT provider, digest, changed_at FROM login_changes").fetchall()
+                self.rows = connection.execute("SELECT * FROM login_changes").fetchall()
 
     def ask(self, other: Host) -> None:
         self.run(take_over, other.run(newer_than, self.run(holdings)))
@@ -68,6 +68,7 @@ class Host:
 
 @pytest.fixture
 def hosts(postgres_pool: ConnectionPool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Host, Host]:
+    monkeypatch.setattr(login_sync, "account_name", lambda _login: "me")
     return Host(postgres_pool, tmp_path / "one", monkeypatch), Host(postgres_pool, tmp_path / "two", monkeypatch)
 
 
@@ -96,7 +97,7 @@ def test_a_new_login_and_a_logout_reach_the_other_host(hosts) -> None:
     two.write()
     _meet(one, two)
 
-    again = _oauth("again", timedelta(minutes=30))  # newer, though it ends earlier
+    again = _oauth("again", timedelta(hours=9))
     two.write(anthropic=again, mistral=_key("m"))
     _meet(one, two)
     assert one.read()["anthropic"] == again
@@ -267,7 +268,7 @@ def test_a_login_made_after_all_were_gone_beats_the_one_of_a_host_that_was_off(h
     one.write(anthropic=_oauth("a"))
     two.write()
     _meet(one, two)
-    one.write(anthropic=_oauth("dead", timedelta(hours=9)))
+    one.write(anthropic=_oauth("dead", timedelta(hours=7)))
     _meet(one, two)
 
     # one is off from now on

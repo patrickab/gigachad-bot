@@ -93,8 +93,8 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`saveChat`](api/projects.ts.md#interface-saveChat) | function | ×3 | ×3 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.… | `src/frontend/lib/client/api/projects.ts:82-90` |
 | [`writeBinaryDocument`](api/documents.ts.md#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:78-81` |
 | [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×2 | ×3 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:3` |
-| [`HostChoice`](api/system.ts.md#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:70` |
-| [`MachineStatus`](api/system.ts.md#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:69` |
+| [`HostChoice`](api/system.ts.md#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:96` |
+| [`MachineStatus`](api/system.ts.md#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:95` |
 | [`OpenedWorkbenchChat`](api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×2 | ×9 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:55-62` |
 | [`PiFileScope`](api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/client/api/pi.ts:11` |
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | interface | ×2 | ×5 |  | `src/frontend/lib/client/api/threads.ts:17-22` |
@@ -103,7 +103,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`applyArchitectureOperations`](api/architecture.ts.md#interface-applyArchitectureOperations) | function | ×2 | ×3 | `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their… | `src/frontend/lib/client/api/architecture.ts:24-26` |
 | [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`cascadeDelete`](api/chat.ts.md#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:90-94` |
-| [`fetchHosts`](api/system.ts.md#interface-fetchHosts) | function | ×2 | ×2 | The hosts of the network, each asked now whether its gigachad answers. | `src/frontend/lib/client/api/system.ts:76-78` |
+| [`fetchHosts`](api/system.ts.md#interface-fetchHosts) | function | ×2 | ×2 | The hosts of the network, each asked now whether its gigachad answers. | `src/frontend/lib/client/api/system.ts:102-104` |
 | [`fetchLegacySessionItems`](api/threads.ts.md#interface-fetchLegacySessionItems) | function | ×2 | ×2 | The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). | `src/frontend/lib/client/api/threads.ts:129-133` |
 | [`fetchModels`](api/models.ts.md#interface-fetchModels) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:6-8` |
 | [`fetchPiCatalog`](api/models.ts.md#interface-fetchPiCatalog) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:25-27` |
@@ -118,7 +118,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fetchThreadHistory`](api/threads.ts.md#interface-fetchThreadHistory) | function | ×2 | ×2 | An imported thread's history before the import, read from its original file (contract imported-threads). | `src/frontend/lib/client/api/threads.ts:136-140` |
 | [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`findSynctexSource`](api/latex.ts.md#interface-findSynctexSource) | function | ×2 | ×2 | The source line and column SyncTeX finds for the spot `x`, `y` (PDF points from the top-left corner) on 1-based *page*… | `src/frontend/lib/client/api/latex.ts:19-22` |
-| [`hostKey`](api/system.ts.md#interface-hostKey) | constant | ×2 | ×5 | Tells hosts of one name apart. | `src/frontend/lib/client/api/system.ts:73` |
+| [`hostKey`](api/system.ts.md#interface-hostKey) | constant | ×2 | ×5 | Tells hosts of one name apart. | `src/frontend/lib/client/api/system.ts:99` |
 | [`listAllChats`](api/chat.ts.md#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:106-109` |
 | [`loadCanvasSnapshot`](api/canvases.ts.md#interface-loadCanvasSnapshot) | function | ×2 | ×2 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/client/api/canvases.ts:44-48` |
 | [`loadTexProject`](api/latex.ts.md#interface-loadTexProject) | function | ×2 | ×2 | The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, when no root was found, the candidates. | `src/frontend/lib/client/api/latex.ts:14-16` |
@@ -133,8 +133,10 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`writeArchitectureSource`](api/architecture.ts.md#interface-writeArchitectureSource) | function | ×2 | ×2 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/client/api/architecture.ts:33-36` |
 | [`ChatSearchHit`](api/chat.ts.md#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:103` |
 | [`ChatSearchMatch`](api/chat.ts.md#interface-ChatSearchMatch) | type | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/client/api/chat.ts:100` |
+| [`ClaudeAccounts`](api/system.ts.md#interface-ClaudeAccounts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
+| [`ClaudeAccounts`](api/system.ts.md#interface-ClaudeAccounts) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:13` |
 | [`LegacySessionItems`](api/threads.ts.md#interface-LegacySessionItems) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:105-109` |
-| [`Machine`](api/system.ts.md#interface-Machine) | type | ×1 | ×12 |  | `src/frontend/lib/client/api/system.ts:68` |
+| [`Machine`](api/system.ts.md#interface-Machine) | type | ×1 | ×12 |  | `src/frontend/lib/client/api/system.ts:94` |
 | [`NewThread`](api/threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`NewThread`](api/threads.ts.md#interface-NewThread) | type | ×1 | ×1 | A new thread; `role` names a role file, absent for a plain coding thread. | `src/frontend/lib/client/api/threads.ts:25` |
 | [`PluginEntry`](api/plugins.ts.md#interface-PluginEntry) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:6` |
@@ -148,7 +150,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`ThreadItemsRange`](api/threads.ts.md#interface-ThreadItemsRange) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`ThreadItemsRange`](api/threads.ts.md#interface-ThreadItemsRange) | interface | ×1 | ×2 | Which part of a transcript to read: the newest page, or the one before item `before`; it reaches back to item `since`,… | `src/frontend/lib/client/api/threads.ts:86-90` |
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
-| [`UserSettingsData`](api/system.ts.md#interface-UserSettingsData) | type | ×1 | ×21 |  | `src/frontend/lib/client/api/system.ts:34` |
+| [`UserSettingsData`](api/system.ts.md#interface-UserSettingsData) | type | ×1 | ×21 |  | `src/frontend/lib/client/api/system.ts:60` |
 | [`addDocument`](api/documents.ts.md#interface-addDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:33-35` |
 | [`addProjectCard`](api/projects.ts.md#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:42-45` |
 | [`addRootFilesToProject`](api/documents.ts.md#interface-addRootFilesToProject) | function | ×1 | ×1 | Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders… | `src/frontend/lib/client/api/documents.ts:17-19` |
@@ -163,7 +165,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`createArchitectureSource`](api/architecture.ts.md#interface-createArchitectureSource) | function | ×1 | ×1 | Adds a source file exactly as named, empty: for writing `.c4` by hand. | `src/frontend/lib/client/api/architecture.ts:39-42` |
 | [`createBranch`](api/chat.ts.md#interface-createBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:82-84` |
 | [`createChatStream`](api/chat.ts.md#interface-createChatStream) | function | ×1 | ×1 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
-| [`createOCRStream`](api/system.ts.md#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:46-51` |
+| [`createOCRStream`](api/system.ts.md#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:72-77` |
 | [`createProject`](api/projects.ts.md#interface-createProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:25-27` |
 | [`createPrompt`](api/models.ts.md#interface-createPrompt) | function | ×1 | ×1 | Store the new prompt `slug`, rejected with 409 when the slug is taken. | `src/frontend/lib/client/api/models.ts:51-53` |
 | [`createShare`](api/shareLinks.ts.md#interface-createShare) | function | ×1 | ×1 | Issue the target's link secret, replacing any previous link. The backend never shows it again. | `src/frontend/lib/client/api/shareLinks.ts:29-31` |
@@ -180,15 +182,17 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`deleteWorktreeBranch`](api/git.ts.md#interface-deleteWorktreeBranch) | function | ×1 | ×1 | Throws ApiError 409 when the branch is not fully merged and `force` is off. | `src/frontend/lib/client/api/git.ts:29-32` |
 | [`editTopics`](api/memory.ts.md#interface-editTopics) | function | ×1 | ×1 | Apply `edits` as the user; edits on one topic are all-or-nothing, each reports its result in order. | `src/frontend/lib/client/api/memory.ts:35-38` |
 | [`fetchBackendConfig`](api/system.ts.md#interface-fetchBackendConfig) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
-| [`fetchBackendConfig`](api/system.ts.md#interface-fetchBackendConfig) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:13-15` |
+| [`fetchBackendConfig`](api/system.ts.md#interface-fetchBackendConfig) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:39-41` |
 | [`fetchBranchMeta`](api/chat.ts.md#interface-fetchBranchMeta) | function | ×1 | ×1 | An unreadable chat's entry is `{}`: callers read every field optionally. | `src/frontend/lib/client/api/chat.ts:50-53` |
 | [`fetchBranchMeta`](api/chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:6` |
+| [`fetchClaudeAccounts`](api/system.ts.md#interface-fetchClaudeAccounts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
+| [`fetchClaudeAccounts`](api/system.ts.md#interface-fetchClaudeAccounts) | function | ×1 | ×1 | The Claude subscriptions Pi can use: the one it uses now and the others. Host-access logins only, like the calls below. | `src/frontend/lib/client/api/system.ts:16-18` |
 | [`fetchHarnesses`](api/threads.ts.md#interface-fetchHarnesses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`fetchHarnesses`](api/threads.ts.md#interface-fetchHarnesses) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:47-49` |
 | [`fetchHosts`](api/system.ts.md#interface-fetchHosts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`fetchKernelSpecs`](api/jupyter.ts.md#interface-fetchKernelSpecs) | function | ×1 | ×1 | The kernel environments for the notebook at absolute `path`, and the one it opens with. | `src/frontend/lib/client/api/jupyter.ts:6-8` |
-| [`fetchMachineStatuses`](api/system.ts.md#interface-fetchMachineStatuses) | function | ×1 | ×1 | Asks every machine now; takes seconds when one does not answer. | `src/frontend/lib/client/api/system.ts:91-93` |
-| [`fetchMachines`](api/system.ts.md#interface-fetchMachines) | function | ×1 | ×1 | The machines whose compute agents may use. | `src/frontend/lib/client/api/system.ts:81-83` |
+| [`fetchMachineStatuses`](api/system.ts.md#interface-fetchMachineStatuses) | function | ×1 | ×1 | Asks every machine now; takes seconds when one does not answer. | `src/frontend/lib/client/api/system.ts:117-119` |
+| [`fetchMachines`](api/system.ts.md#interface-fetchMachines) | function | ×1 | ×1 | The machines whose compute agents may use. | `src/frontend/lib/client/api/system.ts:107-109` |
 | [`fetchModels`](api/models.ts.md#interface-fetchModels) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:4` |
 | [`fetchPiCatalog`](api/models.ts.md#interface-fetchPiCatalog) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:4` |
 | [`fetchPiFiles`](api/pi.ts.md#interface-fetchPiFiles) | function | ×1 | ×1 | Up to 500 files of `scope`, unranked (the UI ranks them, K6), for `@` completion. | `src/frontend/lib/client/api/pi.ts:21-25` |
@@ -225,7 +229,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fetchThreads`](api/threads.ts.md#interface-fetchThreads) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:61-63` |
 | [`fetchToolOutput`](api/threads.ts.md#interface-fetchToolOutput) | function | ×1 | ×1 | The whole text of a tool output that the items carry shortened. | `src/frontend/lib/client/api/threads.ts:100-103` |
 | [`fetchUsageReport`](api/threads.ts.md#interface-fetchUsageReport) | function | ×1 | ×1 | The usage dashboard's report; `refresh` makes the backend read changed session files first instead of serving its last… | `src/frontend/lib/client/api/threads.ts:271-278` |
-| [`fetchUserSettings`](api/system.ts.md#interface-fetchUserSettings) | function | ×1 | ×1 | The signed-in user's settings; unset ones are absent. | `src/frontend/lib/client/api/system.ts:37-39` |
+| [`fetchUserSettings`](api/system.ts.md#interface-fetchUserSettings) | function | ×1 | ×1 | The signed-in user's settings; unset ones are absent. | `src/frontend/lib/client/api/system.ts:63-65` |
 | [`fetchWorkbenchChats`](api/workbench.ts.md#interface-fetchWorkbenchChats) | function | ×1 | ×1 | The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. | `src/frontend/lib/client/api/workbench.ts:88-91` |
 | [`fetchWorktrees`](api/git.ts.md#interface-fetchWorktrees) | function | ×1 | ×1 | The clone's worktrees, with counts for those the sidebar shows; `checkout` names the selected one. | `src/frontend/lib/client/api/git.ts:7-9` |
 | [`fetchWorktrees`](api/git.ts.md#interface-fetchWorktrees) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/api/index.ts:10` |
@@ -236,11 +240,12 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fileRootsEnabled`](api/fileroots.ts.md#interface-fileRootsEnabled) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:8` |
 | [`findSlideEnd`](api/latex.ts.md#interface-findSlideEnd) | function | ×1 | ×1 | The source line after the slide on 1-based *page* of the PDF the root at absolute *root* built, where Neovim's cursor… | `src/frontend/lib/client/api/latex.ts:30-32` |
 | [`findSynctexView`](api/latex.ts.md#interface-findSynctexView) | function | ×1 | ×1 | The PDF spot SyncTeX finds for 1-based *line* of the source *file* (absolute) in the PDF the root at absolute *root*… | `src/frontend/lib/client/api/latex.ts:25-27` |
+| [`finishClaudeSignIn`](api/system.ts.md#interface-finishClaudeSignIn) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:35-37` |
 | [`forkThread`](api/threads.ts.md#interface-forkThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`forkThread`](api/threads.ts.md#interface-forkThread) | function | ×1 | ×1 | A new thread holding the transcript up to the checkpoint, registered to the current user. | `src/frontend/lib/client/api/threads.ts:253-256` |
 | [`getFactoryPreview`](api/factory.ts.md#interface-getFactoryPreview) | function | ×1 | ×1 | The task's preview, null when none was started. | `src/frontend/lib/client/api/factory.ts:33-35` |
 | [`getFactoryTaskDiff`](api/factory.ts.md#interface-getFactoryTaskDiff) | function | ×1 | ×1 | The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it… | `src/frontend/lib/client/api/factory.ts:28-30` |
-| [`isBackendReachable`](api/system.ts.md#interface-isBackendReachable) | function | ×1 | ×1 | Whether the backend answers requests right now; never rejects. | `src/frontend/lib/client/api/system.ts:25-32` |
+| [`isBackendReachable`](api/system.ts.md#interface-isBackendReachable) | function | ×1 | ×1 | Whether the backend answers requests right now; never rejects. | `src/frontend/lib/client/api/system.ts:51-58` |
 | [`keepLocalFile`](api/uploads.ts.md#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:43-52` |
 | [`keepThreadPreview`](api/threadWorkspace.ts.md#interface-keepThreadPreview) | function | ×1 | ×1 | Count the running preview as used, so the backend does not stop it as idle; starts nothing. | `src/frontend/lib/client/api/threadWorkspace.ts:34-36` |
 | [`landThreadWorkspace`](api/threadWorkspace.ts.md#interface-landThreadWorkspace) | function | ×1 | ×1 | Land the thread's workspace on its target branch. | `src/frontend/lib/client/api/threadWorkspace.ts:19-21` |
@@ -289,6 +294,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`readThreadWorkspace`](api/threadWorkspace.ts.md#interface-readThreadWorkspace) | function | ×1 | ×1 | The thread's workspace and its preview's status; never starts a preview. | `src/frontend/lib/client/api/threadWorkspace.ts:9-11` |
 | [`readTopic`](api/memory.ts.md#interface-readTopic) | function | ×1 | ×1 | A topic with its facts. | `src/frontend/lib/client/api/memory.ts:30-32` |
 | [`releaseObjectUrl`](api/uploads.ts.md#interface-releaseObjectUrl) | function | ×1 | ×1 | Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`). | `src/frontend/lib/client/api/uploads.ts:35-40` |
+| [`removeClaudeAccount`](api/system.ts.md#interface-removeClaudeAccount) | function | ×1 | ×1 | Forget a subscription Pi does not use now. | `src/frontend/lib/client/api/system.ts:26-28` |
 | [`removeFileRoot`](api/fileroots.ts.md#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:55-58` |
 | [`removeThreadTurn`](api/threads.ts.md#interface-removeThreadTurn) | function | ×1 | ×1 | Remove `turn` and every later turn; answers them, oldest first. The engine emits no item removal, so after a non-dry… | `src/frontend/lib/client/api/threads.ts:215-220` |
 | [`removeWorktree`](api/git.ts.md#interface-removeWorktree) | function | ×1 | ×2 | Throws ApiError 409 when the worktree holds uncommitted changes and `force` is off. | `src/frontend/lib/client/api/git.ts:24-26` |
@@ -300,7 +306,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`revokeShare`](api/shareLinks.ts.md#interface-revokeShare) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:33-36` |
 | [`runThreadCommand`](api/threads.ts.md#interface-runThreadCommand) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:190-192` |
 | [`runThreadShell`](api/threads.ts.md#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next… | `src/frontend/lib/client/api/threads.ts:150-153` |
-| [`saveMachines`](api/system.ts.md#interface-saveMachines) | function | ×1 | ×1 | Replace the whole list. | `src/frontend/lib/client/api/system.ts:86-88` |
+| [`saveMachines`](api/system.ts.md#interface-saveMachines) | function | ×1 | ×1 | Replace the whole list. | `src/frontend/lib/client/api/system.ts:112-114` |
 | [`saveModelDefaults`](api/models.ts.md#interface-saveModelDefaults) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:29-31` |
 | [`saveModelProviders`](api/models.ts.md#interface-saveModelProviders) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:14-19` |
 | [`saveModelTabOrder`](api/models.ts.md#interface-saveModelTabOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:21-23` |
@@ -315,22 +321,24 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`sharedCanvasEndpoint`](api/shareLinks.ts.md#interface-sharedCanvasEndpoint) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:46-48` |
 | [`sharedContentUrl`](api/shareLinks.ts.md#interface-sharedContentUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:42-44` |
 | [`shutdownKernel`](api/jupyter.ts.md#interface-shutdownKernel) | function | ×1 | ×1 | Shut the kernel of the notebook at `path` down, whether or not one runs. | `src/frontend/lib/client/api/jupyter.ts:16-18` |
+| [`startClaudeSignIn`](api/system.ts.md#interface-startClaudeSignIn) | function | ×1 | ×1 | Start adding a subscription; returns the page that shows the code for `finishClaudeSignIn`. | `src/frontend/lib/client/api/system.ts:31-33` |
 | [`startFactoryPreview`](api/factory.ts.md#interface-startFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:37-39` |
 | [`startKernel`](api/jupyter.ts.md#interface-startKernel) | function | ×1 | ×2 | Start (or reuse, same name) the kernel of the notebook at `path`. Another name replaces the running one. | `src/frontend/lib/client/api/jupyter.ts:11-13` |
-| [`startRedeploy`](api/system.ts.md#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:64-66` |
+| [`startRedeploy`](api/system.ts.md#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:90-92` |
 | [`steerThreadMessage`](api/threads.ts.md#interface-steerThreadMessage) | function | ×1 | ×1 | Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`. | `src/frontend/lib/client/api/threads.ts:234-237` |
 | [`stopFactoryPreview`](api/factory.ts.md#interface-stopFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:41-43` |
 | [`stopThreadPreview`](api/threadWorkspace.ts.md#interface-stopThreadPreview) | function | ×1 | ×1 | Stop the preview until the user or the agent opens it again. | `src/frontend/lib/client/api/threadWorkspace.ts:39-41` |
 | [`storeWorkbenchImage`](api/workbench.ts.md#interface-storeWorkbenchImage) | function | ×1 | ×1 | Store a pasted PNG in the image folder next to the workbench file at absolute *path*, resolving to it, its placeholder… | `src/frontend/lib/client/api/workbench.ts:31-35` |
 | [`submitCanvasMutations`](api/canvases.ts.md#interface-submitCanvasMutations) | function | ×1 | ×1 | Resolves with the revision holding these mutations; the stream delivers their content. | `src/frontend/lib/client/api/canvases.ts:51-53` |
+| [`switchClaudeAccount`](api/system.ts.md#interface-switchClaudeAccount) | function | ×1 | ×1 | Have Pi use another subscription, on every host and in running threads too. | `src/frontend/lib/client/api/system.ts:21-23` |
 | [`takeBackThreadMessage`](api/threads.ts.md#interface-takeBackThreadMessage) | function | ×1 | ×2 | Take a waiting message off the queue and answer its content; 409 once the agent is taking it, 404 once it is gone. | `src/frontend/lib/client/api/threads.ts:228-231` |
 | [`threadImageUrl`](api/threads.ts.md#interface-threadImageUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`threadImageUrl`](api/threads.ts.md#interface-threadImageUrl) | function | ×1 | ×1 | URL of an image a transcript item refers to, usable as an `&lt;img>` src; the backend serves it as the ref's type. | `src/frontend/lib/client/api/threads.ts:37-40` |
 | [`threadThumbnailUrl`](api/threads.ts.md#interface-threadThumbnailUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`threadThumbnailUrl`](api/threads.ts.md#interface-threadThumbnailUrl) | function | ×1 | ×1 | URL of a small preview of the engine's image at `imageUrl` (`threadImageUrl`), sharp up to 200 CSS px at a phone's… | `src/frontend/lib/client/api/threads.ts:43-45` |
 | [`topicTree`](api/memory.ts.md#interface-topicTree) | function | ×1 | ×2 | The topics below `path` with all levels under them, the whole tree without it. | `src/frontend/lib/client/api/memory.ts:25-27` |
-| [`transcribeDictation`](api/system.ts.md#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:57-61` |
-| [`updateUserSettings`](api/system.ts.md#interface-updateUserSettings) | function | ×1 | ×2 | Change the named settings; `null` resets one to its default. Returns the stored settings. | `src/frontend/lib/client/api/system.ts:42-44` |
+| [`transcribeDictation`](api/system.ts.md#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:83-87` |
+| [`updateUserSettings`](api/system.ts.md#interface-updateUserSettings) | function | ×1 | ×2 | Change the named settings; `null` resets one to its default. Returns the stored settings. | `src/frontend/lib/client/api/system.ts:68-70` |
 | [`writeDocument`](api/documents.ts.md#interface-writeDocument) | function | ×1 | ×1 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:72-76` |
 | [`writeReference`](api/references.ts.md#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it. | `src/frontend/lib/client/api/references.ts:44-50` |
 
@@ -503,13 +511,13 @@ export async function writeBinaryDocument(slug: string, filename: string, blob: 
 
 Defined in [`src/frontend/lib/client/http/request.ts`](http/request.ts.md#interface-ApiError)
 
-**`HostChoice`** · `src/frontend/lib/client/api/system.ts:70` · type · ×2 files · ×3 uses
+**`HostChoice`** · `src/frontend/lib/client/api/system.ts:96` · type · ×2 files · ×3 uses
 
 ```ts
 export type HostChoice
 ```
 
-**`MachineStatus`** · `src/frontend/lib/client/api/system.ts:69` · type · ×2 files · ×4 uses
+**`MachineStatus`** · `src/frontend/lib/client/api/system.ts:95` · type · ×2 files · ×4 uses
 
 ```ts
 export type MachineStatus
@@ -569,7 +577,7 @@ Defined in [`src/frontend/lib/client/api/factory.ts`](api/factory.ts.md#interfac
 export async function cascadeDelete(filename: string): Promise<{ status: string; deleted: string[] }>
 ```
 
-**`fetchHosts`** · `src/frontend/lib/client/api/system.ts:76-78` · function · ×2 files · ×2 uses
+**`fetchHosts`** · `src/frontend/lib/client/api/system.ts:102-104` · function · ×2 files · ×2 uses
 
 ```ts
 export async function fetchHosts(signal?: AbortSignal): Promise<HostChoice[]>
@@ -673,7 +681,7 @@ export function findSynctexSource(root: string, page: number, x: number, y: numb
 
 The source line and column SyncTeX finds for the spot `x`, `y` (PDF points from the top-left corner) on 1-based *page* of the PDF the root at absolute *root* built. The double-clicked *word* picks its own line of a beamer frame, whose whole body SyncTeX puts on `\end{frame}`, then the clicked character's 0-based *offset* in it and the word's 0-based *occurrence* among equal words of its rendered line give the column. Rejects with ApiError 404 when there is none, 503 without `synctex`.
 
-**`hostKey`** · `src/frontend/lib/client/api/system.ts:73` · constant · ×2 files · ×5 uses
+**`hostKey`** · `src/frontend/lib/client/api/system.ts:99` · constant · ×2 files · ×5 uses
 
 ```ts
 export const hostKey
@@ -791,13 +799,23 @@ export type ChatSearchMatch
 
 One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text.
 
+**`ClaudeAccounts`** · `src/frontend/lib/client/api/index.ts:5` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-ClaudeAccounts)
+
+**`ClaudeAccounts`** · `src/frontend/lib/client/api/system.ts:13` · type · ×1 files · ×1 uses
+
+```ts
+export type ClaudeAccounts
+```
+
 **`LegacySessionItems`** · `src/frontend/lib/client/api/threads.ts:105-109` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LegacySessionItems
 ```
 
-**`Machine`** · `src/frontend/lib/client/api/system.ts:68` · type · ×1 files · ×12 uses
+**`Machine`** · `src/frontend/lib/client/api/system.ts:94` · type · ×1 files · ×12 uses
 
 ```ts
 export type Machine
@@ -885,7 +903,7 @@ Which part of a transcript to read: the newest page, or the one before item `bef
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-ThreadListFilter)
 
-**`UserSettingsData`** · `src/frontend/lib/client/api/system.ts:34` · type · ×1 files · ×21 uses
+**`UserSettingsData`** · `src/frontend/lib/client/api/system.ts:60` · type · ×1 files · ×21 uses
 
 ```ts
 export type UserSettingsData
@@ -991,7 +1009,7 @@ export function createChatStream(req: ChatRequest): SSEStreamResult
 
 Tools and tool options are sent only when at least one tool is offered.
 
-**`createOCRStream`** · `src/frontend/lib/client/api/system.ts:46-51` · function · ×1 files · ×1 uses
+**`createOCRStream`** · `src/frontend/lib/client/api/system.ts:72-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function createOCRStream(
@@ -1110,7 +1128,7 @@ Apply `edits` as the user; edits on one topic are all-or-nothing, each reports i
 
 Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-fetchBackendConfig)
 
-**`fetchBackendConfig`** · `src/frontend/lib/client/api/system.ts:13-15` · function · ×1 files · ×1 uses
+**`fetchBackendConfig`** · `src/frontend/lib/client/api/system.ts:39-41` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchBackendConfig(signal?: AbortSignal): Promise<BackendConfig>
@@ -1127,6 +1145,18 @@ An unreadable chat's entry is `{}`: callers read every field optionally.
 **`fetchBranchMeta`** · `src/frontend/lib/client/api/index.ts:6` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](api/chat.ts.md#interface-fetchBranchMeta)
+
+**`fetchClaudeAccounts`** · `src/frontend/lib/client/api/index.ts:5` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-fetchClaudeAccounts)
+
+**`fetchClaudeAccounts`** · `src/frontend/lib/client/api/system.ts:16-18` · function · ×1 files · ×1 uses
+
+```ts
+export async function fetchClaudeAccounts(signal?: AbortSignal): Promise<ClaudeAccounts>
+```
+
+The Claude subscriptions Pi can use: the one it uses now and the others. Host-access logins only, like the calls below.
 
 **`fetchHarnesses`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×1 files · ×1 uses
 
@@ -1150,7 +1180,7 @@ export function fetchKernelSpecs(path: string, signal?: AbortSignal): Promise<Ke
 
 The kernel environments for the notebook at absolute `path`, and the one it opens with.
 
-**`fetchMachineStatuses`** · `src/frontend/lib/client/api/system.ts:91-93` · function · ×1 files · ×1 uses
+**`fetchMachineStatuses`** · `src/frontend/lib/client/api/system.ts:117-119` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchMachineStatuses(signal?: AbortSignal): Promise<MachineStatus[]>
@@ -1158,7 +1188,7 @@ export async function fetchMachineStatuses(signal?: AbortSignal): Promise<Machin
 
 Asks every machine now; takes seconds when one does not answer.
 
-**`fetchMachines`** · `src/frontend/lib/client/api/system.ts:81-83` · function · ×1 files · ×1 uses
+**`fetchMachines`** · `src/frontend/lib/client/api/system.ts:107-109` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchMachines(signal?: AbortSignal): Promise<Machine[]>
@@ -1386,7 +1416,7 @@ export async function fetchUsageReport(
 
 The usage dashboard's report; `refresh` makes the backend read changed session files first instead of serving its last refresh.
 
-**`fetchUserSettings`** · `src/frontend/lib/client/api/system.ts:37-39` · function · ×1 files · ×1 uses
+**`fetchUserSettings`** · `src/frontend/lib/client/api/system.ts:63-65` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSettingsData>
@@ -1462,6 +1492,12 @@ export function findSynctexView(root: string, file: string, line: number): Promi
 
 The PDF spot SyncTeX finds for 1-based *line* of the source *file* (absolute) in the PDF the root at absolute *root* built. Rejects with ApiError 404 when there is none, 403 for a file outside the roots, 503 without `synctex`.
 
+**`finishClaudeSignIn`** · `src/frontend/lib/client/api/system.ts:35-37` · function · ×1 files · ×1 uses
+
+```ts
+export async function finishClaudeSignIn(code: string): Promise<void>
+```
+
 **`forkThread`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-forkThread)
@@ -1490,7 +1526,7 @@ export function getFactoryTaskDiff(id: string): Promise<BranchChanges>
 
 The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target.
 
-**`isBackendReachable`** · `src/frontend/lib/client/api/system.ts:25-32` · function · ×1 files · ×1 uses
+**`isBackendReachable`** · `src/frontend/lib/client/api/system.ts:51-58` · function · ×1 files · ×1 uses
 
 ```ts
 export async function isBackendReachable(): Promise<boolean>
@@ -1818,6 +1854,14 @@ export function releaseObjectUrl(file: File): void
 
 Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`).
 
+**`removeClaudeAccount`** · `src/frontend/lib/client/api/system.ts:26-28` · function · ×1 files · ×1 uses
+
+```ts
+export async function removeClaudeAccount(account: string): Promise<void>
+```
+
+Forget a subscription Pi does not use now.
+
 **`removeFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:55-58` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1893,7 +1937,7 @@ export function runThreadShell(threadId: ThreadId, command: string, context: boo
 
 Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next send.
 
-**`saveMachines`** · `src/frontend/lib/client/api/system.ts:86-88` · function · ×1 files · ×1 uses
+**`saveMachines`** · `src/frontend/lib/client/api/system.ts:112-114` · function · ×1 files · ×1 uses
 
 ```ts
 export async function saveMachines(machines: Machine[]): Promise<Machine[]>
@@ -1993,6 +2037,14 @@ export function shutdownKernel(path: string): Promise<void>
 
 Shut the kernel of the notebook at `path` down, whether or not one runs.
 
+**`startClaudeSignIn`** · `src/frontend/lib/client/api/system.ts:31-33` · function · ×1 files · ×1 uses
+
+```ts
+export async function startClaudeSignIn(): Promise<string>
+```
+
+Start adding a subscription; returns the page that shows the code for `finishClaudeSignIn`.
+
 **`startFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:37-39` · function · ×1 files · ×1 uses
 
 ```ts
@@ -2007,7 +2059,7 @@ export function startKernel(path: string, name: string): Promise<RunningKernel>
 
 Start (or reuse, same name) the kernel of the notebook at `path`. Another name replaces the running one.
 
-**`startRedeploy`** · `src/frontend/lib/client/api/system.ts:64-66` · function · ×1 files · ×1 uses
+**`startRedeploy`** · `src/frontend/lib/client/api/system.ts:90-92` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startRedeploy(): Promise<void>
@@ -2053,6 +2105,14 @@ export async function submitCanvasMutations(endpoint: CanvasEndpoint, mutations:
 
 Resolves with the revision holding these mutations; the stream delivers their content.
 
+**`switchClaudeAccount`** · `src/frontend/lib/client/api/system.ts:21-23` · function · ×1 files · ×1 uses
+
+```ts
+export async function switchClaudeAccount(account: string): Promise<void>
+```
+
+Have Pi use another subscription, on every host and in running threads too.
+
 **`takeBackThreadMessage`** · `src/frontend/lib/client/api/threads.ts:228-231` · function · ×1 files · ×2 uses
 
 ```ts
@@ -2093,7 +2153,7 @@ export async function topicTree(path?: string): Promise<TopicNode[]>
 
 The topics below `path` with all levels under them, the whole tree without it.
 
-**`transcribeDictation`** · `src/frontend/lib/client/api/system.ts:57-61` · function · ×1 files · ×2 uses
+**`transcribeDictation`** · `src/frontend/lib/client/api/system.ts:83-87` · function · ×1 files · ×2 uses
 
 ```ts
 export async function transcribeDictation(wav: Blob): Promise<string>
@@ -2101,7 +2161,7 @@ export async function transcribeDictation(wav: Blob): Promise<string>
 
 Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence.
 
-**`updateUserSettings`** · `src/frontend/lib/client/api/system.ts:42-44` · function · ×1 files · ×2 uses
+**`updateUserSettings`** · `src/frontend/lib/client/api/system.ts:68-70` · function · ×1 files · ×2 uses
 
 ```ts
 export async function updateUserSettings(changes: UserSettingsData): Promise<UserSettingsData>

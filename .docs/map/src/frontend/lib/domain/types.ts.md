@@ -111,7 +111,7 @@ Facts:
 | [`ModelProvider`](#interface-ModelProvider) | type | ×5 | ×12 |  | `src/frontend/lib/domain/types.ts:177` |
 | [`ModelDefaults`](#interface-ModelDefaults) | type | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:175` |
 | [`PiCatalog`](#interface-PiCatalog) | type | ×3 | ×4 |  | `src/frontend/lib/domain/types.ts:179` |
-| [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×4 |  | `src/frontend/lib/domain/types.ts:183` |
+| [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×5 |  | `src/frontend/lib/domain/types.ts:183` |
 | [`ToolName`](#interface-ToolName) | type | ×3 | ×7 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:39` |
 | [`PiView`](#interface-PiView) | type | ×2 | ×3 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:192-194` |
 | [`PromptMeta`](#interface-PromptMeta) | type | ×2 | ×5 |  | `src/frontend/lib/domain/types.ts:185` |
@@ -218,7 +218,7 @@ export type PiCatalog
 
 <a id="interface-ProviderUsageReport"></a>
 
-**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:183` · type · ×3 files · ×4 uses
+**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:183` · type · ×3 files · ×5 uses
 
 ```ts
 export type ProviderUsageReport

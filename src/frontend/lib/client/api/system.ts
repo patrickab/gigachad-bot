@@ -1,4 +1,4 @@
-// Backend config, user settings, provider usage, OCR stream, dictation and redeploy routes.
+// Backend config, user settings, provider usage, Claude accounts, OCR stream, dictation and redeploy routes.
 // - Typed by the backend's schema through `apiClient`; the OCR stream (SSE) stays on the core's untyped path
 import type { SSEStreamResult } from "../http/sse"
 import type { components } from "../generated/openapi"
@@ -8,6 +8,32 @@ import type { BackendConfig, ProviderUsageReport } from "@/lib/domain/types"
 /** Subscription usage per Pi login; `refresh` skips the server's 5 minute cache. */
 export async function fetchProviderUsage(refresh = false): Promise<{ reports: ProviderUsageReport[] }> {
   return dataOf(apiClient.GET("/api/provider-usage", { params: { query: { refresh } } }))
+}
+
+export type ClaudeAccounts = components["schemas"]["ClaudeAccounts"]
+
+/** The Claude subscriptions Pi can use: the one it uses now and the others. Host-access logins only, like the calls below. */
+export async function fetchClaudeAccounts(signal?: AbortSignal): Promise<ClaudeAccounts> {
+  return dataOf(apiClient.GET("/api/claude-accounts", { signal }))
+}
+
+/** Have Pi use another subscription, on every host and in running threads too. */
+export async function switchClaudeAccount(account: string): Promise<void> {
+  await dataOf(apiClient.POST("/api/claude-accounts/switch", { body: { account } }))
+}
+
+/** Forget a subscription Pi does not use now. */
+export async function removeClaudeAccount(account: string): Promise<void> {
+  await dataOf(apiClient.POST("/api/claude-accounts/remove", { body: { account } }))
+}
+
+/** Start adding a subscription; returns the page that shows the code for `finishClaudeSignIn`. */
+export async function startClaudeSignIn(): Promise<string> {
+  return (await dataOf(apiClient.POST("/api/claude-accounts/sign-in"))).url
+}
+
+export async function finishClaudeSignIn(code: string): Promise<void> {
+  await dataOf(apiClient.POST("/api/claude-accounts/sign-in/finish", { body: { code } }))
 }
 
 export async function fetchBackendConfig(signal?: AbortSignal): Promise<BackendConfig> {

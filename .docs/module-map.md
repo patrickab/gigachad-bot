@@ -100,7 +100,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0041_setting_changes.sql              When each synced setting last changed, for the exchange between the user's hosts (`lib/settings_sync.py`, the only…
 │       ├── 0042_usage_hosts.sql                  Usage of every host of the network: each host keeps a copy of the others' records (`lib/usage_sync.py`), so a request…
 │       ├── 0043_login_changes.sql                When each synced Pi login of this machine last changed (`lib/login_sync.py`): the newest wins on every host. digest: of…
-│       └── 0044_usage_daily_host.sql             Schema step that records on which host each daily usage sum was used.
+│       ├── 0044_usage_daily_host.sql             Schema step that records on which host each daily usage sum was used.
+│       └── 0045_login_choices.sql                When the owner last switched the Claude account Pi uses (`lib/login_sync.py`), NULL when never: the latest switch…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-catch-up.service             One-shot systemd service that deploys on this host what other hosts landed.
@@ -465,6 +466,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── pi/                               Adapter that serves chat completions, the model list and subscription quotas through Pi's model library and logins.
 │   │   │   │   ├── completions.ts                Runs one chat completion, streamed or whole, through Pi's model library.
 │   │   │   │   ├── index.ts                      Adapter that serves completions, the model list and provider quotas through Pi's own runtime and logins.
+│   │   │   │   ├── login.ts                      Signing in to a further Claude subscription without touching the login Pi uses.
 │   │   │   │   ├── models.ts                     Lists and looks up the models the app may use through Pi, limited to the allowed providers.
 │   │   │   │   ├── pi-usage-meters.d.ts          Hand-written types for the two quota helpers taken from the plain-JavaScript package pi-usage-meters.
 │   │   │   │   ├── request.ts                    Translates an OpenAI-style chat request into the messages, tools and options Pi's model library expects.
@@ -1490,6 +1492,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ArchiveSelector.tsx           Sidebar header popover that lists projects and directories and restores archived ones.
 │   │   │   │   ├── BranchContext.tsx             Shares the saved chats, how they branch from each other, and the actions that branch, merge, move and delete them.
 │   │   │   │   ├── ChatBranchPreview.tsx         Draws the branch tree of the open chat above its sidebar row, with merge and delete per branch.
+│   │   │   │   ├── ClaudeAccounts.tsx            The Claude subscriptions in the usage section: which one Pi uses, switching to another, adding and removing one.
 │   │   │   │   ├── FileMountPicker.tsx           Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link.
 │   │   │   │   ├── ProviderUsage.tsx             Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset.
 │   │   │   │   ├── Sidebar.tsx                   The app sidebar's always mounted frame: the panel, the file mount dialog and what must run while it is collapsed.
@@ -1860,6 +1863,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── changes.py                            Records what changed in each user's data, so that the user's other devices can catch up.
 │       ├── chat_cleanup.py                       Cleans up after deleted chats: their uploads, derived data and sandbox state.
 │       ├── chat_store.py                         Stores all chats and does everything to them: save, delete, move, branch, merge, list and search.
+│       ├── claude_accounts.py                    The owner's Claude subscriptions, of which Pi uses one at a time.
 │       ├── clock.py                              Gives the current UTC time as an ISO 8601 text.
 │       ├── completions.py                        Sends the backend's own model calls through the local model gateway, streaming or not.
 │       ├── data_store.py                         Defines the storage contract for the app's files: what a store must offer, its errors and its key rules.

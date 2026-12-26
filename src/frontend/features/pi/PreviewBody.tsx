@@ -2,7 +2,8 @@
 // phone's full-screen view.
 // - `ready` frames `url`; `starting`, `stopped` and `failed` say so; the last error (with its log tail) shows when the preview
 //   failed and stays visible, folded, after an automatic restart following a crash
-// - The frame's permissions are the factory task preview's (`features/factory/PreviewPane.tsx`)
+// - The frame's permissions are the factory task preview's (`features/factory/PreviewPane.tsx`); a tab opened from it leaves the
+//   sandbox, else the browser blocks pages with a Cross-Origin-Opener-Policy there (claude.ai's sign-in)
 "use client"
 
 import type { ReactNode } from "react"
@@ -10,7 +11,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import type { WorkspacePreview } from "@/lib/domain/threads"
 import type { PreviewStart } from "./useWorkspacePreview"
 
-const FRAME_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+const FRAME_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
 const START_BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted disabled:opacity-40"
 const ERROR_LOG_CLASS = "max-h-64 max-w-full overflow-auto whitespace-pre-wrap break-words text-left font-mono text-[11px] text-danger scrollbar-thin"
 

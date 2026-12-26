@@ -1,11 +1,16 @@
-// The sidebar's usage section with the app shell's poll: which quota window leads a row, and refreshing by hand.
+// The sidebar's usage section with the app shell's poll: which quota window leads a row, refreshing by hand,
+// and the Claude accounts below Anthropic's row.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { ProviderUsage, ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 
-const api = vi.hoisted(() => ({ fetchProviderUsage: vi.fn<(refresh?: boolean) => Promise<{ reports: ProviderUsageReport[] }>>() }))
+const api = vi.hoisted(() => ({ fetchProviderUsage: vi.fn<(refresh?: boolean) => Promise<{ reports: ProviderUsageReport[] }>>(),
+  fetchClaudeAccounts: vi.fn(), switchClaudeAccount: vi.fn(), removeClaudeAccount: vi.fn(), startClaudeSignIn: vi.fn(), finishClaudeSignIn: vi.fn(),
+}))
 vi.mock("@/lib/client/api", () => api)
+const login = vi.hoisted(() => ({ hostAccess: false }))
+vi.mock("@/contexts/SettingsContext", () => ({ useHostAccess: () => login.hostAccess }))
 const sidebarFrame = vi.hoisted(() => ({ collapsed: false, toggleCollapsed: () => {} }))
 vi.mock("@/features/navigation/SidebarContext", () => ({ useSidebar: () => sidebarFrame }))
 
@@ -28,6 +33,7 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
   api.fetchProviderUsage.mockReset().mockResolvedValue({ reports })
   sidebarFrame.collapsed = false
+  login.hostAccess = false
 })
 afterEach(() => {
   cleanup()
@@ -88,5 +94,92 @@ describe("ProviderUsage", () => {
     expect(api.fetchProviderUsage).toHaveBeenLastCalledWith(true)
     expect(await view.findByText("unavailable")).toBeVisible()
     await waitFor(() => expect(view.getByRole("button", { name: "Refresh usage" })).toBeEnabled())
+  })
+})
+
+describe("Claude accounts", () => {
+  let active: string | null
+  let others: string[]
+
+  beforeEach(() => {
+    login.hostAccess = true;
+    [active, others] = ["me@example.com", ["team@example.com"]]
+    api.fetchClaudeAccounts.mockReset().mockImplementation(async () => ({ active, others }))
+    api.switchClaudeAccount.mockReset().mockImplementation(async (account: string) => { [active, others] = [account, active ? [active] : []] })
+    api.removeClaudeAccount.mockReset().mockImplementation(async () => { others = [] })
+    api.startClaudeSignIn.mockReset().mockResolvedValueOnce("https://claude.ai/first").mockResolvedValue("https://claude.ai/second")
+    api.finishClaudeSignIn.mockReset()
+  })
+
+  async function openAccounts() {
+    const view = renderApp()
+    fireEvent.click(await view.findByText("Usage"))
+    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
+    return view
+  }
+
+  it("stay hidden without host access", async () => {
+    login.hostAccess = false
+    const view = await openAccounts()
+    expect(view.queryByRole("group", { name: "Claude accounts" })).not.toBeInTheDocument()
+    expect(api.fetchClaudeAccounts).not.toHaveBeenCalled()
+  })
+
+  it("switches on a click and reads the new account's usage past the cache", async () => {
+    const view = await openAccounts()
+    fireEvent.click(await view.findByRole("button", { name: "Use team@example.com" }))
+
+    expect(await view.findByRole("button", { name: "Use me@example.com" })).toBeVisible()
+    expect(api.switchClaudeAccount).toHaveBeenCalledWith("team@example.com")
+    expect(api.fetchProviderUsage).toHaveBeenLastCalledWith(true)
+  })
+
+  it("keeps the account and says why when a switch fails", async () => {
+    api.switchClaudeAccount.mockRejectedValue(new Error("add the account again"))
+    const view = await openAccounts()
+    fireEvent.click(await view.findByRole("button", { name: "Use team@example.com" }))
+
+    expect(await view.findByRole("alert")).toHaveTextContent("add the account again")
+    expect(view.getByText("me@example.com").closest("[aria-current]")).not.toBeNull()
+  })
+
+  it("can be switched while the usage of the active one is unavailable", async () => {
+    api.fetchProviderUsage.mockResolvedValue({ reports: [{ provider: "anthropic", account: null, no_limits: false, unavailable: true, windows: [] }] })
+    const view = await openAccounts()
+    expect(await view.findByRole("button", { name: "Use team@example.com" })).toBeEnabled()
+  })
+
+  it("can be reached while Pi has no Claude login", async () => {
+    api.fetchProviderUsage.mockResolvedValue({ reports: [] })
+    active = null
+    const view = await openAccounts()
+    expect(await view.findByText("team@example.com")).toBeTruthy()
+    expect(view.getByRole("button", { name: "Add account" })).toBeTruthy()
+  })
+
+  it("asks before it removes one", async () => {
+    const view = await openAccounts()
+    fireEvent.click(await view.findByRole("button", { name: "Remove team@example.com" }))
+    expect(api.removeClaudeAccount).not.toHaveBeenCalled()
+    fireEvent.click(view.getByRole("button", { name: "Yes" }))
+    await waitFor(() => expect(view.queryByText("team@example.com")).not.toBeInTheDocument())
+  })
+
+  it("adds one with the code of the page, a new page after a refused code", async () => {
+    const view = await openAccounts()
+    fireEvent.click(await view.findByRole("button", { name: "Add account" }))
+    expect(await view.findByRole("link")).toHaveAttribute("href", "https://claude.ai/first")
+
+    api.finishClaudeSignIn.mockRejectedValueOnce(new Error("not accepted"))
+    fireEvent.change(view.getByLabelText("Code"), { target: { value: " wrong " } })
+    fireEvent.click(view.getByRole("button", { name: "Add" }))
+    expect(await view.findByRole("alert")).toHaveTextContent("not accepted")
+    await waitFor(() => expect(view.getByRole("link")).toHaveAttribute("href", "https://claude.ai/second"))
+
+    others = ["new@example.com", "team@example.com"]
+    fireEvent.change(view.getByLabelText("Code"), { target: { value: "right" } })
+    fireEvent.click(view.getByRole("button", { name: "Add" }))
+    expect(await view.findByRole("button", { name: "Use new@example.com" })).toBeVisible()
+    expect(api.finishClaudeSignIn.mock.calls).toEqual([["wrong"], ["right"]])
   })
 })
