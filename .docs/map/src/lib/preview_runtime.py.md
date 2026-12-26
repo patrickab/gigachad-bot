@@ -92,13 +92,13 @@ Facts:
 | [`allocate_ports`](#interface-allocate_ports) | function | ×2 | ×3 | A free port of `PREVIEW_PORTS` per name: one no recorded preview holds and nothing listens on. | `src/lib/preview_runtime.py:560-572` |
 | [`current_boot_id`](#interface-current_boot_id) | function | ×2 | ×3 |  | `src/lib/preview_runtime.py:618-619` |
 | [`database_name`](#interface-database_name) | function | ×2 | ×2 | The database of the preview under state key *key*. | `src/lib/preview_runtime.py:350-352` |
-| [`ended_error`](#interface-ended_error) | function | ×2 | ×2 |  | `src/lib/preview_runtime.py:722-723` |
-| [`ended_process`](#interface-ended_process) | function | ×2 | ×5 | The first recorded process of *state* that no longer runs. | `src/lib/preview_runtime.py:717-719` |
+| [`ended_error`](#interface-ended_error) | function | ×2 | ×2 |  | `src/lib/preview_runtime.py:744-745` |
+| [`ended_process`](#interface-ended_process) | function | ×2 | ×5 | The first recorded process of *state* that no longer runs. | `src/lib/preview_runtime.py:739-741` |
 | [`fill_placeholders`](#interface-fill_placeholders) | function | ×2 | ×7 |  | `src/lib/preview_runtime.py:551-557` |
 | [`placeholder_values`](#interface-placeholder_values) | function | ×2 | ×6 |  | `src/lib/preview_runtime.py:372-377` |
 | [`preview_processes`](#interface-preview_processes) | function | ×2 | ×6 |  | `src/lib/preview_runtime.py:326-328` |
-| [`preview_status`](#interface-preview_status) | function | ×2 | ×4 | The preview as the browser sees it, its URL on the preview gate. | `src/lib/preview_runtime.py:726-731` |
-| [`read_log_tail`](#interface-read_log_tail) | function | ×2 | ×2 | The end of the log file *log* as a suffix for an error message, empty without output. | `src/lib/preview_runtime.py:705-714` |
+| [`preview_status`](#interface-preview_status) | function | ×2 | ×4 | The preview as the browser sees it, its URL on the preview gate. | `src/lib/preview_runtime.py:748-753` |
+| [`read_log_tail`](#interface-read_log_tail) | function | ×2 | ×2 | The end of the log file *log* as a suffix for an error message, empty without output. | `src/lib/preview_runtime.py:727-736` |
 | [`read_state_if_readable`](#interface-read_state_if_readable) | function | ×2 | ×2 | The task's state, None when it cannot be read: one bad file must not block every other preview's start. | `src/lib/preview_runtime.py:537-542` |
 | [`reap_children`](#interface-reap_children) | function | ×2 | ×10 | Collect the ended processes this worker started, so they do not stay behind as zombies. | `src/lib/preview_runtime.py:611-615` |
 | [`spawn_process`](#interface-spawn_process) | function | ×2 | ×2 | Start *argv* in *workspace* as the leader of a new session, its output going to *log*. | `src/lib/preview_runtime.py:597-608` |
@@ -110,8 +110,8 @@ Facts:
 | [`PreviewProcess`](#interface-PreviewProcess) | class | ×1 | ×3 | One process of a preview. Its `name` picks its port (`{port.&lt;name>}`), `ready_url` answers once it serves. | `src/lib/preview_runtime.py:125-136` |
 | [`STAND_IN_FOLDER`](#interface-STAND_IN_FOLDER) | constant | ×1 | ×2 |  | `src/lib/preview_runtime.py:76` |
 | [`database_keys`](#interface-database_keys) | function | ×1 | ×1 | The state keys starting with *key_prefix* that have a database on the previews' server, with or without a state. | `src/lib/preview_runtime.py:355-360` |
-| [`end_processes`](#interface-end_processes) | function | ×1 | ×3 | End the process groups of *state*: SIGTERM, then SIGKILL to what is left. | `src/lib/preview_runtime.py:678-684` |
-| [`loopback_status`](#interface-loopback_status) | function | ×1 | ×1 |  | `src/lib/preview_runtime.py:734-749` |
+| [`end_processes`](#interface-end_processes) | function | ×1 | ×3 | End the process groups of *state*: SIGTERM, then SIGKILL to what is left. | `src/lib/preview_runtime.py:700-706` |
+| [`loopback_status`](#interface-loopback_status) | function | ×1 | ×1 |  | `src/lib/preview_runtime.py:756-771` |
 | [`move_onto`](#interface-move_onto) | function | ×1 | ×1 |  | `src/lib/preview_runtime.py:319-323` |
 | [`own_groups`](#interface-own_groups) | function | ×1 | ×1 | The process groups of *state* that may be signalled. | `src/lib/preview_runtime.py:639-652` |
 | [`preview_gate_url`](#interface-preview_gate_url) | function | ×1 | ×1 | Base URL the browser reaches the preview gate at: `GIGACHAD_PREVIEW_URL`, else the machine's address of the gate. | `src/lib/preview_runtime.py:289-300` |
@@ -120,12 +120,12 @@ Facts:
 | [`process_stat`](#interface-process_stat) | function | ×1 | ×1 | State letter, process group and start time (clock ticks since boot) of *pid*, None when there is no such process. | `src/lib/preview_runtime.py:622-630` |
 | [`read_factory_document`](#interface-read_factory_document) | function | ×1 | ×1 | The parsed `factory.yaml` *file*, empty when there is none. | `src/lib/preview_runtime.py:489-499` |
 | [`read_state`](#interface-read_state) | function | ×1 | ×4 |  | `src/lib/preview_runtime.py:530-534` |
-| [`responds`](#interface-responds) | function | ×1 | ×1 |  | `src/lib/preview_runtime.py:695-702` |
+| [`responds`](#interface-responds) | function | ×1 | ×1 |  | `src/lib/preview_runtime.py:717-724` |
 | [`run_setup`](#interface-run_setup) | function | ×1 | ×1 | Run the setup *commands* in turn in *checkout*, output to *log*. `PreviewError` with the log tail on a failure. | `src/lib/preview_runtime.py:458-474` |
-| [`signal_groups`](#interface-signal_groups) | function | ×1 | ×1 |  | `src/lib/preview_runtime.py:661-664` |
-| [`tear_down`](#interface-tear_down) | function | ×1 | ×3 | End the processes of *state*, drop its database, then remove its directory and with it the state. | `src/lib/preview_runtime.py:687-692` |
+| [`signal_groups`](#interface-signal_groups) | function | ×1 | ×1 |  | `src/lib/preview_runtime.py:683-686` |
+| [`tear_down`](#interface-tear_down) | function | ×1 | ×3 | End the processes of *state*, drop its database, then remove its directory and with it the state. | `src/lib/preview_runtime.py:709-714` |
 | [`through_gate`](#interface-through_gate) | function | ×1 | ×3 | Move a preview's loopback URL onto the preview gate, keeping path and query. Any other URL stays as it is. | `src/lib/preview_runtime.py:314-316` |
-| [`wait_until_gone`](#interface-wait_until_gone) | function | ×1 | ×1 |  | `src/lib/preview_runtime.py:667-675` |
+| [`wait_until_gone`](#interface-wait_until_gone) | function | ×1 | ×1 |  | `src/lib/preview_runtime.py:689-697` |
 | [`AppName`](#interface-AppName) | constant | ×0 | ×0 |  | `src/lib/preview_runtime.py:184` |
 | [`AppVersion`](#interface-AppVersion) | class | ×0 | ×0 | How an app proves which commit it serves: *file* gets *content* with `{commit}` filled, *url* then answers it. | `src/lib/preview_runtime.py:161-166` |
 | [`Argv`](#interface-Argv) | constant | ×0 | ×0 |  | `src/lib/preview_runtime.py:113` |
@@ -368,7 +368,7 @@ The database of the preview under state key *key*.
 
 <a id="interface-ended_error"></a>
 
-**`ended_error`** · `src/lib/preview_runtime.py:722-723` · function · ×2 files · ×2 uses
+**`ended_error`** · `src/lib/preview_runtime.py:744-745` · function · ×2 files · ×2 uses
 
 ```python
 def ended_error(process: ProcessState) -> str
@@ -376,7 +376,7 @@ def ended_error(process: ProcessState) -> str
 
 <a id="interface-ended_process"></a>
 
-**`ended_process`** · `src/lib/preview_runtime.py:717-719` · function · ×2 files · ×5 uses
+**`ended_process`** · `src/lib/preview_runtime.py:739-741` · function · ×2 files · ×5 uses
 
 ```python
 def ended_process(state: PreviewState) -> ProcessState | None
@@ -410,7 +410,7 @@ def preview_processes(config: PreviewConfig, with_review_gate: bool) -> list[Pre
 
 <a id="interface-preview_status"></a>
 
-**`preview_status`** · `src/lib/preview_runtime.py:726-731` · function · ×2 files · ×4 uses
+**`preview_status`** · `src/lib/preview_runtime.py:748-753` · function · ×2 files · ×4 uses
 
 ```python
 def preview_status(state: PreviewState) -> Preview
@@ -420,7 +420,7 @@ The preview as the browser sees it, its URL on the preview gate.
 
 <a id="interface-read_log_tail"></a>
 
-**`read_log_tail`** · `src/lib/preview_runtime.py:705-714` · function · ×2 files · ×2 uses
+**`read_log_tail`** · `src/lib/preview_runtime.py:727-736` · function · ×2 files · ×2 uses
 
 ```python
 def read_log_tail(log: str) -> str
@@ -543,7 +543,7 @@ The state keys starting with *key_prefix* that have a database on the previews' 
 
 <a id="interface-end_processes"></a>
 
-**`end_processes`** · `src/lib/preview_runtime.py:678-684` · function · ×1 files · ×3 uses
+**`end_processes`** · `src/lib/preview_runtime.py:700-706` · function · ×1 files · ×3 uses
 
 ```python
 def end_processes(state: PreviewState) -> None
@@ -553,7 +553,7 @@ End the process groups of *state*: SIGTERM, then SIGKILL to what is left.
 
 <a id="interface-loopback_status"></a>
 
-**`loopback_status`** · `src/lib/preview_runtime.py:734-749` · function · ×1 files · ×1 uses
+**`loopback_status`** · `src/lib/preview_runtime.py:756-771` · function · ×1 files · ×1 uses
 
 ```python
 def loopback_status(state: PreviewState) -> Preview
@@ -645,7 +645,7 @@ def read_state(task_id: str) -> PreviewState | None
 
 <a id="interface-responds"></a>
 
-**`responds`** · `src/lib/preview_runtime.py:695-702` · function · ×1 files · ×1 uses
+**`responds`** · `src/lib/preview_runtime.py:717-724` · function · ×1 files · ×1 uses
 
 ```python
 def responds(url: str) -> bool
@@ -663,7 +663,7 @@ Run the setup *commands* in turn in *checkout*, output to *log*. `PreviewError` 
 
 <a id="interface-signal_groups"></a>
 
-**`signal_groups`** · `src/lib/preview_runtime.py:661-664` · function · ×1 files · ×1 uses
+**`signal_groups`** · `src/lib/preview_runtime.py:683-686` · function · ×1 files · ×1 uses
 
 ```python
 def signal_groups(groups: list[int], signal_number: signal.Signals) -> None
@@ -671,7 +671,7 @@ def signal_groups(groups: list[int], signal_number: signal.Signals) -> None
 
 <a id="interface-tear_down"></a>
 
-**`tear_down`** · `src/lib/preview_runtime.py:687-692` · function · ×1 files · ×3 uses
+**`tear_down`** · `src/lib/preview_runtime.py:709-714` · function · ×1 files · ×3 uses
 
 ```python
 def tear_down(state: PreviewState) -> None
@@ -691,7 +691,7 @@ Move a preview's loopback URL onto the preview gate, keeping path and query. Any
 
 <a id="interface-wait_until_gone"></a>
 
-**`wait_until_gone`** · `src/lib/preview_runtime.py:667-675` · function · ×1 files · ×1 uses
+**`wait_until_gone`** · `src/lib/preview_runtime.py:689-697` · function · ×1 files · ×1 uses
 
 ```python
 def wait_until_gone(groups: list[int], seconds: float) -> bool

@@ -80,9 +80,9 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:41-50` |
 | [`createBackendRequest`](tools/backend.ts.md#interface-createBackendRequest) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:54-65` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:103-259` |
-| [`endSessionTerminals`](tools/process.ts.md#interface-endSessionTerminals) | function | ×1 | ×1 | `ProcessTools.endSession` of the production `terminal` tool. | `genai-host/src/tools/process.ts:123-125` |
-| [`endTerminals`](tools/process.ts.md#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:128-130` |
-| [`runningTerminal`](tools/process.ts.md#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:140-147` |
+| [`endSessionTerminals`](tools/process.ts.md#interface-endSessionTerminals) | function | ×1 | ×1 | `ProcessTools.endSession` of the production `terminal` tool. | `genai-host/src/tools/process.ts:125-127` |
+| [`endTerminals`](tools/process.ts.md#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:130-132` |
+| [`runningTerminal`](tools/process.ts.md#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:142-149` |
 | [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:100-174` |
 | [`threadPath`](tools/backend.ts.md#interface-threadPath) | function | ×1 | ×2 | The path of a thread's `route`, e.g. `workspace/review`. | `genai-host/src/tools/backend.ts:77-79` |
 
@@ -175,7 +175,7 @@ export function createBackendRequest(token: string, baseUrl: string = BACKEND_UR
 export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs = DEFAULT_QUIET_MS } = {}): BrowserStream
 ```
 
-**`endSessionTerminals`** · `genai-host/src/tools/process.ts:123-125` · function · ×1 files · ×1 uses
+**`endSessionTerminals`** · `genai-host/src/tools/process.ts:125-127` · function · ×1 files · ×1 uses
 
 ```ts
 export async function endSessionTerminals(session: SessionId): Promise<void>
@@ -183,7 +183,7 @@ export async function endSessionTerminals(session: SessionId): Promise<void>
 
 `ProcessTools.endSession` of the production `terminal` tool.
 
-**`endTerminals`** · `genai-host/src/tools/process.ts:128-130` · function · ×1 files · ×1 uses
+**`endTerminals`** · `genai-host/src/tools/process.ts:130-132` · function · ×1 files · ×1 uses
 
 ```ts
 export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<void>
@@ -191,7 +191,7 @@ export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPa
 
 End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine.
 
-**`runningTerminal`** · `genai-host/src/tools/process.ts:140-147` · function · ×1 files · ×1 uses
+**`runningTerminal`** · `genai-host/src/tools/process.ts:142-149` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runningTerminal(session: SessionId, socketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<RunningTerminal | null>

@@ -1,0 +1,151 @@
+"""A committed copy of this working tree in which a test runs factory/gates.sh, shared by the tests/test_gates_*.py that need it.
+
+The import graph and the selected test files are the real ones. Only the TypeScript outside READ_TYPESCRIPT is emptied
+there: no test may expect an import in it.
+"""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+from tests.shell import REPOSITORY, environment_with, fake_command
+
+# The TypeScript whose imports a test here asks about. Parsing the rest would take most of this file's time.
+READ_TYPESCRIPT = ("genai-host/", "packages/machine-settings/")
+IMPORT_GRAPH_COMMAND = "packages/memory-store/ts/repo_map/cli.ts"
+EMPTY_MODULE = "export {};\n"
+
+PYTEST_SAMPLE = "tests/test_skipping.py"
+SKIPPING_PYTEST = """
+import pytest
+
+@pytest.fixture
+def tool() -> None: pytest.skip("no tool")
+
+def test_runs() -> None: pass
+def test_first(tool) -> None: pass
+@pytest.mark.parametrize("case", ["a - b"])
+def test_second(tool, case) -> None: pass
+@pytest.mark.skipif(True, reason="no network")
+def test_third() -> None: pass
+"""
+
+
+# An error between tests, which bun's --retry does not repeat, in the first run only.
+FLAKY_TEST = """
+import { test } from "bun:test";
+import { existsSync, writeFileSync } from "node:fs";
+const marker = `${import.meta.dir}/has-run`;
+if (!existsSync(marker)) {
+  writeFileSync(marker, "");
+  throw new Error("first run");
+}
+test("passes", () => {});
+"""
+
+
+def git(directory: Path, *arguments: str) -> str:
+    identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+    return subprocess.run(["git", *identity, *arguments], cwd=directory, text=True, capture_output=True, check=True).stdout
+
+
+@pytest.fixture(scope="module", name="repository_copy")
+def repository_copy_fixture(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    copy = tmp_path_factory.mktemp("gates") / "repository"
+    # No step reads the documentation, half of the repository's files.
+    listed_files = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".", ":!.docs"]
+    for name in git(REPOSITORY, *listed_files).split("\0"):
+        source = REPOSITORY / name
+        if name and source.is_file():
+            (copy / name).parent.mkdir(parents=True, exist_ok=True)
+            if source.suffix in {".ts", ".tsx"} and not name.startswith(READ_TYPESCRIPT):
+                (copy / name).write_text(EMPTY_MODULE)
+            else:
+                shutil.copy(source, copy / name)
+    (copy / PYTEST_SAMPLE).write_text(SKIPPING_PYTEST)
+    git(copy, "init", "-q", "-b", "master")
+    git(copy, "add", "-A")
+    git(copy, "commit", "-q", "-m", "base")
+    (copy / "node_modules").symlink_to(REPOSITORY / "node_modules")
+    (copy / ".venv").symlink_to(sys.prefix)
+    return copy
+
+
+def gates_result(repository: Path, *arguments: str, **variables: str) -> subprocess.CompletedProcess[str]:
+    """A finished run with an empty home and a Docker without images, so it starts no database.
+
+    The import graph's command is this repository's, as the copy's is emptied. It parses without workers: each costs more
+    CPU time to start than it saves here. The number of test workers is given: reading it from the machine file starts
+    another bun.
+    """
+    home = repository.parent / "home"
+    home.mkdir(exist_ok=True)
+    fake_command(home, "docker", "echo 'No such image' >&2; exit 1")
+    bun = f"""
+        [[ $1 != {IMPORT_GRAPH_COMMAND} ]] || set -- {REPOSITORY}/"$@"
+        REPO_MAP_PARSE_WORKERS=0 exec {shutil.which("bun")} "$@"
+    """
+    if not (home / "bun").exists():  # `recorded_runners` has one of its own
+        fake_command(home, "bun", bun)
+    environment = environment_with(home, **{"HOME": str(home), "FACTORY_SLOT_HELD": "1", "FACTORY_TEST_JOBS": "2", **variables})
+    command = ["bash", "factory/gates.sh", *arguments]
+    return subprocess.run(command, cwd=repository, env=environment, text=True, capture_output=True, check=False)
+
+
+def run_gates(repository: Path, *arguments: str, **variables: str) -> str:
+    """The output of a passing run."""
+    run = gates_result(repository, *arguments, **variables)
+    assert run.returncode == 0, run.stdout + run.stderr
+    return run.stdout
+
+
+def run_own_tests(repository: Path, changed_tests: list[str], **variables: str) -> subprocess.CompletedProcess[str]:
+    """A finished run as at the merge of a wave's task that changed *changed_tests*: it repeats what fails."""
+    changed_list = repository.parent / "changed"
+    changed_list.write_text("".join(f"{path}\n" for path in changed_tests))
+    return gates_result(repository, "--affected", FACTORY_OWN_TESTS="1", FACTORY_CHANGED=str(changed_list), **variables)
+
+
+def run_events(repository: Path) -> list[str]:
+    """What the fake commands of the last run recorded, in order."""
+    events = repository.parent / "home/events"
+    return events.read_text().splitlines() if events.exists() else []
+
+
+@pytest.fixture(name="sample_package")
+def sample_package_fixture(repository_copy: Path) -> Iterator[Path]:
+    """A package whose a.test.ts is flaky."""
+    package = repository_copy / "packages/sample"
+    package.mkdir()
+    (package / "package.json").write_text('{"scripts": {\n"test": "bun test"\n}}')
+    (package / "a.test.ts").write_text(FLAKY_TEST)
+    yield package
+    shutil.rmtree(package)
+
+
+@pytest.fixture(name="genai_host_samples")
+def genai_host_samples_fixture(repository_copy: Path) -> Iterator[Path]:
+    """A folder of genai-host whose a.test.ts is flaky."""
+    samples = repository_copy / "genai-host/samples"
+    samples.mkdir()
+    (samples / "a.test.ts").write_text(FLAKY_TEST)
+    yield samples
+    shutil.rmtree(samples)
+
+
+@contextmanager
+def sample_tests(repository: Path, samples: dict[str, str]) -> Iterator[None]:
+    """The test files *samples*, by path, and what the frontend's and the diagram service's runner need."""
+    links = [repository / "src/frontend/node_modules", repository / "src/c4/node_modules"]
+    links[0].symlink_to(REPOSITORY / "src/frontend/node_modules")
+    links[1].symlink_to(repository)  # the samples import no package
+    for path, source in samples.items():
+        (repository / path).write_text(source)
+    yield
+    for path in [*links, *(repository / sample for sample in samples)]:
+        path.unlink()

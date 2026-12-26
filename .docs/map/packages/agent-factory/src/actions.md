@@ -104,7 +104,7 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 | [`factoryCall`](actions/factory-call.ts.md#interface-factoryCall) | function | ×2 | ×7 | Runs one core action in the own CLI (`--call`); throws the core's `FactoryError`. | `packages/agent-factory/src/actions/factory-call.ts:85-89` |
 | [`isTaskSession`](actions/factory-call.ts.md#interface-isTaskSession) | function | ×2 | ×2 | Whether the tool runs in a factory task's session: Pi started by the runner, or a session branch holding a… | `packages/agent-factory/src/actions/factory-call.ts:92-96` |
 | [`primaryOf`](actions/action.ts.md#interface-primaryOf) | function | ×2 | ×2 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:180-187` |
-| [`startNotifier`](actions/notifier.ts.md#interface-startNotifier) | function | ×2 | ×2 |  | `packages/agent-factory/src/actions/notifier.ts:92-332` |
+| [`startNotifier`](actions/notifier.ts.md#interface-startNotifier) | function | ×2 | ×2 |  | `packages/agent-factory/src/actions/notifier.ts:96-336` |
 | [`toolFailureLine`](actions/factory-call.ts.md#interface-toolFailureLine) | constant | ×2 | ×2 | The agent's line for a failure of a factory tool call. | `packages/agent-factory/src/actions/factory-call.ts:38` |
 | [`ActionName`](actions/namespaces.ts.md#interface-ActionName) | type | ×1 | ×0 | The name of an action of a namespace in `NAMESPACES`. | `packages/agent-factory/src/actions/namespaces.ts:69` |
 | [`ActionResult`](actions/namespaces.ts.md#interface-ActionResult) | type | ×1 | ×0 | What the action `N` answers. | `packages/agent-factory/src/actions/namespaces.ts:74` |
@@ -117,7 +117,7 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 | [`MapTool`](actions/map-tools.ts.md#interface-MapTool) | type | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:81` |
 | [`MapToolContext`](actions/map-tools.ts.md#interface-MapToolContext) | type | ×1 | ×2 | `writes`: the only directories `map_write` may write (a scout's); `scoutDir`: where its writes are recorded. | `packages/agent-factory/src/actions/map-tools.ts:60` |
 | [`MapToolName`](actions/map-tools.ts.md#interface-MapToolName) | type | ×1 | ×3 |  | `packages/agent-factory/src/actions/map-tools.ts:51` |
-| [`Notifier`](actions/notifier.ts.md#interface-Notifier) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/notifier.ts:67-75` |
+| [`Notifier`](actions/notifier.ts.md#interface-Notifier) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/notifier.ts:71-79` |
 | [`SCOUT_TOOL_DESCRIPTION`](actions/scout-tool.ts.md#interface-SCOUT_TOOL_DESCRIPTION) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/scout-tool.ts:24-31` |
 | [`SCOUT_TOOL_NAME`](actions/scout-tool.ts.md#interface-SCOUT_TOOL_NAME) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/scout-tool.ts:20` |
 | [`SUPERVISOR_MAP_READ`](actions/map-tools.ts.md#interface-SUPERVISOR_MAP_READ) | constant | ×1 | ×1 | A supervisor session's read-only `map_read`: no plan, so nothing is logged. | `packages/agent-factory/src/actions/map-tools.ts:331` |
@@ -224,7 +224,7 @@ export async function primaryOf(repo: string, cwd: string | undefined): Promise<
 
 The primary checkout of the repository `repo` is in.
 
-**`startNotifier`** · `packages/agent-factory/src/actions/notifier.ts:92-332` · function · ×2 files · ×2 uses
+**`startNotifier`** · `packages/agent-factory/src/actions/notifier.ts:96-336` · function · ×2 files · ×2 uses
 
 ```ts
 export function startNotifier(options: NotifierOptions): Notifier
@@ -319,7 +319,7 @@ export type MapToolContext
 export type MapToolName
 ```
 
-**`Notifier`** · `packages/agent-factory/src/actions/notifier.ts:67-75` · interface · ×1 files · ×1 uses
+**`Notifier`** · `packages/agent-factory/src/actions/notifier.ts:71-79` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface Notifier

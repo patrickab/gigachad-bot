@@ -13,7 +13,7 @@ Consumes:
 Provides:
 - A chat in the file panel, which the owner can replace with its own, such as the PDF's agent chat
 - A one-shot question card for a selected passage; each question is a fresh call without earlier turns
-- A switch between the pages and the extracted text, or in its place the message that the text could not be extracted
+- A switch between the pages and the extracted text, or in its place the message that the text could not be extracted, with what to do about it when the backend says so
 
 Invariants:
 - Owners key the component by `path`: extraction state and chat are not reset when it changes
@@ -24,7 +24,7 @@ State:
 - Chat history and extracted text live as long as the component; nothing is stored here
 
 Facts:
-- Mounting it starts the extraction, whether or not the assistant is used: the attach call queues it on a cache miss, unless it failed within the last 10 minutes
+- Mounting it starts the extraction, whether or not the assistant is used: the attach call queues it on a cache miss, unless it failed within the last 10 minutes; one that lacked the extraction programs' environment is tried again with every attach
 - Every poll of a mounted or project PDF makes the backend read and hash the whole file, also while the page is hidden
 - A failed extraction, an extraction without text and a failed attach request each end the polling; only a remount asks again
 - Only a failed extraction is announced in the top bar; the other errors show in the built-in chat and the question card

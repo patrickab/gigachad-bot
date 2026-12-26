@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - The list of allowed feature-to-feature imports, each limited to files at a feature's or sub-feature's root
+- The factory panel (`features/factory/panel`) as a part of its own: `app`, `features/factory` and `features/pi` may import it, and it imports shared code, packages and of the features only `features/editor`
 - A data layer (`lib/client`) that app code reaches only through its entry and that stays free of React and browser globals, its tests excepted
 - Tauri reachable only from `lib/platform`, except in scripts written as text, which lint does not see: the inline theme script of `app/layout.tsx` reads Tauri's global; Jupyter libraries only from `features/notebook`
 - Panels loaded on demand cannot be imported statically; type imports, tests, the panels themselves and `features/factory/TaskView.tsx` may
@@ -16,6 +17,7 @@ Provides:
 Invariants:
 - Imports between the frontend's folders are forbidden unless a policy allows them
 - `packages/` never imports the app's modules, its tests excepted
+- The `factory-panel` element is listed before `feature`, so the panel's files are not matched as part of `features/factory`
 
 Facts:
 - A later block that sets the same rule for a file replaces its options instead of adding to them, so blocks repeat the Tauri restriction

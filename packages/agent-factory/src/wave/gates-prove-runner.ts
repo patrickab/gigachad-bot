@@ -9,13 +9,27 @@
  */
 import { runJob } from "../base/job.ts";
 import { errorText, short } from "../base/util.ts";
-import { proofKind, runProof, targetMoved } from "../central/central.ts";
+import { proofKind, runProof, targetMoved, type EndedProof } from "../central/central.ts";
 import { isBlockedByGates, waveFinal, type WaveFile } from "./wave-record.ts";
 import { listWaves, pokeWave } from "./wave-store.ts";
 
-async function proveAndWake(id: string): Promise<void> {
-  const proof = await runProof(id);
-  if (proof === null) return;
+const STOP_SIGNALS = ["SIGTERM", "SIGINT"] as const;
+
+/** Runs the proof `id` until a signal stops it, then wakes whom its end concerns; a signal that comes after the end stops nothing. */
+export async function proveAndWake(id: string): Promise<void> {
+  const stop = new AbortController();
+  const onSignal = () => stop.abort();
+  for (const signal of STOP_SIGNALS) process.on(signal, onSignal);
+  try {
+    const proof = await runProof(id, stop.signal);
+    if (proof !== null) await wakeConcerned(id, proof);
+  } finally {
+    // In a test the process goes on: it has to end on these signals again.
+    for (const signal of STOP_SIGNALS) process.off(signal, onSignal);
+  }
+}
+
+async function wakeConcerned(id: string, proof: EndedProof): Promise<void> {
   const isPassed = proof.state !== "failing";
   const waves = await listWaves({ repo: proof.repo, scope: "all" });
   await pokeConcernedWaves(id, isPassed, waves);

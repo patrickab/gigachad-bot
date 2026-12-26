@@ -2,6 +2,7 @@
  * Notifications delivered by the extension, against a temp factory home: task records with an origin and session files
  * holding their state, a fake `pi` that notes `sendMessage`. No runner, no model.
  * A look runs its action in this process; one test keeps the CLI child (`useCliChild`), the way of the real extension.
+ * A notifier a test starts itself follows a heard change after `DEBOUNCE_MS`; the extension's keep the production wait.
  */
 import { afterAll, afterEach, describe, expect, setSystemTime, spyOn } from "bun:test";
 import { once } from "node:events";
@@ -18,6 +19,7 @@ import type { AgentTable, FactoryTree } from "../answers.ts";
 import { agentTable, factoryTree, type TreeInput } from "../views/view-rows.ts";
 import { callAction } from "../core.ts";
 import { deliveryRecordPath, readDeliveryRecord, toolServerPaths } from "../agents/tool-server.ts";
+import { callInProcess, type FactoryCall } from "../actions/actions-test-kit.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -36,16 +38,14 @@ import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 const scratch = mkdtempSync(join(tmpdir(), "factory-notifier-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 const stops: (() => void)[] = [];
+/** Far below the production wait, so a test sees soon whether a change starts a look. */
+const DEBOUNCE_MS = 50;
 // These tests may run inside a factory task's own Pi (the runner sets it): each test sets it itself.
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
 
 useKeptCliSpecs();
 
-type FactoryCall = typeof cliCalls.factoryCall;
-const asJson = <Value>(value: Value): Value => JSON.parse(JSON.stringify(value)) as Value;
-/** `factoryCall` on this process's core, its params and result JSON as through the child. */
-const callInProcess = (async (action, params, options) => asJson(await callAction(action, asJson(params), options))) as FactoryCall;
 let useCliChild = () => {};
 afterEach(() => useCliChild());
 
@@ -133,7 +133,7 @@ function notifierOf(origin: string, lastTurnAt: string | null = null, onWaves?: 
   const sent: string[] = [];
   const peers: string[] = [];
   const send = (text: string, notice: { key: string }) => void (notice.key.startsWith("peer:") ? peers : sent).push(text);
-  const notifier = startNotifier({ origin, send, isTaskSession: () => false, onError: ignoreErrors, lastTurnAt, onWaves });
+  const notifier = startNotifier({ origin, send, isTaskSession: () => false, onError: ignoreErrors, lastTurnAt, onWaves, debounceMs: DEBOUNCE_MS });
   stops.push(() => notifier.stop());
   return { sent, peers, look: () => notifier.look(), stop: () => notifier.stop() };
 }
@@ -215,8 +215,8 @@ describe("scout reports to the session that started them", () => {
 });
 
 describe("what starts a look", () => {
-  /** Longer than a heard change waits for its look (`DEBOUNCE_MS`). */
-  const SETTLE_MS = 1_200;
+  /** After it no look follows a change: far above `DEBOUNCE_MS`, as a loaded machine hears changes late. */
+  const SETTLE_MS = 400;
 
   /** A notifier of sess-A at rest whose looks are counted; `duringLook` runs once, inside the next look, after its read. */
   async function countedNotifier() {
@@ -363,6 +363,7 @@ describe("what starts a look", () => {
       await Bun.sleep(SETTLE_MS);
       expect(looks.count).toBe(0);
       await factoryToolCall("sess-A");
+      await until(() => looks.count > 0);
       await Bun.sleep(SETTLE_MS);
       expect(looks.count).toBe(1);
       await notifier.stop();
@@ -722,14 +723,14 @@ describe("informing notices of states before the session's last turn", () => {
 
 describe("notices that were claimed and not delivered", () => {
   /** A notifier of sess-A whose `send` first runs `attempt`; `delivered` holds the texts of the notices it let through. */
-  function deliveryOf(attempt: (key: string) => void | Promise<void>, lastTurnAt: string | null = null) {
+  function deliveryOf(attempt: (key: string) => void | Promise<void>, { lastTurnAt = null, stopWaitMs }: { lastTurnAt?: string | null; stopWaitMs?: number } = {}) {
     const delivered: string[] = [];
     const errors: unknown[] = [];
     const send = async (text: string, notice: { key: string }) => {
       await attempt(notice.key);
       delivered.push(text);
     };
-    const notifier = startNotifier({ origin: "sess-A", send, isTaskSession: () => false, onError: (error) => errors.push(error), lastTurnAt });
+    const notifier = startNotifier({ origin: "sess-A", send, isTaskSession: () => false, onError: (error) => errors.push(error), lastTurnAt, debounceMs: DEBOUNCE_MS, stopWaitMs });
     stops.push(() => notifier.stop());
     return { delivered, errors, notifier };
   }
@@ -746,7 +747,7 @@ describe("notices that were claimed and not delivered", () => {
 
   test("stop() ends its wait for a look that is stuck", async () => {
     spyOn(cliCalls, "factoryCall").mockImplementation((() => new Promise(() => undefined)) as FactoryCall);
-    const { notifier, delivered } = deliveryOf(() => undefined);
+    const { notifier, delivered } = deliveryOf(() => undefined, { stopWaitMs: 50 });
     await notifier.stop();
     expect(delivered).toEqual([]);
   }, 15_000);
@@ -787,7 +788,7 @@ describe("notices that were claimed and not delivered", () => {
     await waveOf(3, "sess-A");
     // Held by this process, as by a live runner: the open wave is not interrupted.
     await lockFile(waveLockPath(ID(3)), "held by the test");
-    await deliveryOf(() => Promise.reject(new Error("refused")), "2999-01-01T00:00:00.000Z").notifier.look();
+    await deliveryOf(() => Promise.reject(new Error("refused")), { lastTurnAt: "2999-01-01T00:00:00.000Z" }).notifier.look();
     const next = notifierOf("sess-A");
     await next.look();
     expect(next.sent).toHaveLength(2);

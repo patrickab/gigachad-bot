@@ -1,33 +1,6 @@
 # `src/frontend/features/factory-panel/useSessionWaves.ts`
 
-Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm reference.
-
-A wave is a batch of tasks the agent factory runs together. The factory groups its work by the session that started it, and this hook asks for one session's share through the read all views share, for the top bar, the Factory panel and the phone's thread screen. Since a read takes time, the last answer is kept in the browser and shown until the first one arrives.
-
-Consumes:
-- The shared factory read of `waves.list` with the session as origin and only the parts shown, which parses, paces and reads only while the tab and page are visible
-- The factory answer parser, for stored answers
-
-Provides:
-- The asked parts of the factory's answer unchanged, whether any answer is held, and a manual refresh
-- `error` with the reason of the last failed read, while the last good list stays shown
-- No list and no request for a null session id
-
-Invariants:
-- A view that needs another part of the answer adds it to the asked parts first: a part not asked for is absent
-- A stored answer the parser rejects is never shown and is removed
-- An answer is stored once, however many hooks of the session show it
-- The browser cache stays bounded: the 3 most recently stored sessions, at most 500,000 characters each. An unbounded one filled `localStorage` until drafts could not be saved
-
-State:
-- `localStorage`: one answer per session under `gigachad:session-waves:`, and the order of sessions under `gigachad:session-waves-recent`
-
-Facts:
-- Reads go on while the Factory panel is closed: the top bar's agent count and cost come from them
-- Stored answers are recognised by object identity: a test stub must answer a new object per call, as a parsed response does
-- Old cache entries are dropped before the new one is written, so it finds room; a failed write costs only the early display
-- A session is a factory session exactly when its brainstorm reference is not null
-- An answer without waves, active agents, cost and brainstorm is not stored, and removes what was stored for that session
+What a factory session's top bar, panel and phone view show (a Pi session or an agent thread, by its id as the…
 
 ## Directory
 

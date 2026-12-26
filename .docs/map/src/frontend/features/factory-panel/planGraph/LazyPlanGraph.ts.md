@@ -1,17 +1,6 @@
 # `src/frontend/features/factory-panel/planGraph/LazyPlanGraph.ts`
 
-Loads the factory panel's plan graph only when it is first shown, and only in the browser.
-
-Drawing the graph needs large diagram libraries (React Flow and libavoid). Loading it separately keeps them out of the factory panel's own bundle.
-
-Consumes:
-- The plan graph component, through a dynamic import
-
-Provides:
-- The plan graph with the same props, not rendered on the server
-
-Invariants:
-- The factory panel must import the graph through this file: a static import would pull the diagram libraries into its bundle
+The plan graph's client-only entry point, loaded on first render.
 
 ## Directory
 

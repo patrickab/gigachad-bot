@@ -270,6 +270,10 @@ export async function isAncestor(exec: Exec, root: string, ancestor: string, com
   throw new Error(`git merge-base --is-ancestor ${ancestor} ${commit}: ${outputTail(result.output)}`);
 }
 
+async function isCommitPresent(exec: Exec, root: string, commit: string): Promise<boolean> {
+  return (await exec(["git", "cat-file", "-e", `${commit}^{commit}`], { cwd: root })).exitCode === 0;
+}
+
 type TaskBaseInput = Pick<TaskGit, "mainBranch" | "baseSha">;
 
 /**
@@ -277,13 +281,15 @@ type TaskBaseInput = Pick<TaskGit, "mainBranch" | "baseSha">;
  * target was merged into the branch. Null otherwise, also once rebased off it or pruned.
  */
 export async function stackInHistory(exec: Exec, root: string, task: TaskBaseInput, head = "HEAD"): Promise<string | null> {
-  if (!task.baseSha) return null;
-  // A stack commit a rebase left behind is unreachable and may be pruned.
-  const isCommit = (await exec(["git", "cat-file", "-e", `${task.baseSha}^{commit}`], { cwd: root })).exitCode === 0;
-  if (!isCommit) return null;
-  const isOnTarget = await isAncestor(exec, root, task.baseSha, `refs/heads/${task.mainBranch}`);
-  if (isOnTarget) return null;
-  return (await isAncestor(exec, root, task.baseSha, head)) ? task.baseSha : null;
+  const stack = task.baseSha;
+  if (!stack) return null;
+  const isOnTarget = await isAncestor(exec, root, stack, `refs/heads/${task.mainBranch}`).catch(async (error: unknown) => {
+    // A stack commit a rebase left behind is unreachable and may be pruned. Asked only here: a git process per call.
+    if (await isCommitPresent(exec, root, stack)) throw error;
+    return null;
+  });
+  if (isOnTarget !== false) return null;
+  return (await isAncestor(exec, root, stack, head)) ? stack : null;
 }
 
 /**

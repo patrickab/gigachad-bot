@@ -1,23 +1,6 @@
 # `src/frontend/features/factory-panel/waveAnalytics.ts`
 
-Defines the columns, cell texts and sorting of the table showing what each agent of a factory wave used and cost.
-
-A wave is a batch of tasks the agent factory runs together. The table lists its agents with their tokens by kind and by tool, and their cost; this file is its logic without any React.
-
-Consumes:
-- The rows and per-role sums of the factory's `waves.table` answer
-
-Provides:
-- Columns for identity, tokens by kind, one pair per tool any row called, and cost
-- Row sorting and the next sort state after a click on a column
-
-Invariants:
-- Figures are shown as the factory gave them: nothing is summed or derived here
-- In the token and cost columns null means unknown and shows the unknown mark, undefined means the agent never called the tool and shows an empty cell; a row without a tier shows an empty cell too
-
-Facts:
-- Tool columns depend on the rows, so a sort can name a column that is gone: the answer's order is kept then
-- Tiers sort by rank, not by name
+Wave analytics table model (no React): the columns of a `waves.table` answer, their cell texts and the row sort.
 
 ## Directory
 

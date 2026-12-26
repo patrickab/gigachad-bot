@@ -8,7 +8,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 
 ## Boundaries
 
-- The web frontend is not part of the root bun workspace, which joins only genai-host and packages/; it has its own npm install
+- The web frontend is not part of the root bun workspace, which joins genai-host, packages/ and src/c4; it has its own npm install
 - The root launchers (run.sh and run-*.sh) take shell helpers or service addresses from deploy/, in development too
 - Packages under packages/ are developed only here; genai-host imports the ones it uses from the workspace, not as published versions
 - Development, production and previews share the host's one Pi engine service, so a change to it reaches all of them
@@ -19,7 +19,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - Give the app's agents a new tool, or a kind of thread different tools and instructions: `genai-host/src/tools`, `roles`
 - Change which checks block an agent's change, or how a preview of the app starts: `factory`, `factory.yaml`
 - Add, remove or reorder a service of the app, or change its port, in development and production: `deploy`, `redeploy.sh`, `run-backend.sh`, `run-genai-host.sh`, `run-preview-gate.sh`, `run.sh`
-- Add a Python dependency or change lint and test settings: `pyproject.toml`
+- Add a Python dependency (in the manifest of the package that imports it) or change lint, test and package import settings: `pyproject.toml`, `src/heavy_jobs`, `src/lib`
 - Change the rules coding agents follow in this repository: `.agents`, `.factory`, `AGENTS.md`
 
 ## Tree
@@ -176,7 +176,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       ├── widget.ts                         The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it.
 │   │       └── workspace.ts                      The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in.
 │   └── tsconfig.json                             TypeScript settings for type-checking genai-host's source, tests and Pi extensions; nothing is compiled.
-├── package.json                                  Joins genai-host and everything under packages/ into one bun workspace with a shared lockfile.
+├── package.json                                  Joins genai-host, everything under packages/ and the diagram service src/c4 into one bun workspace with one lockfile.
 ├── packages/                                     Self-contained packages the app builds on: agent factory and control, model calls, merging, stored knowledge and more.
 │   ├── agent-factory/                            The agent factory: runs coding agents in the background, checks their work and merges it into a repository.
 │   │   ├── .gitignore                            Keeps installed packages and local run output of the agent factory package out of git.
@@ -856,7 +856,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── run-pi-engine.sh                              Starts the Pi engine: the long-lived service that holds the running coding-agent process of every thread.
 ├── run-preview-gate.sh                           Starts the shared preview gate, through which a browser reaches the app previews of factory tasks and sessions.
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
-├── scripts/                                      Maintenance and helper commands: the development database, machine settings and jobs, and the factory's copied types.
+├── scripts/                                      Maintenance and helper commands: databases, machine settings and jobs, the built web UI, and the factory's copied types.
 │   ├── compact_stored_data.py                    Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <fresh dump>]`, once per database.
 │   ├── compress_ui.py                            Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
@@ -1351,45 +1351,45 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── usePreviewEdits.ts            Edits made in a rendered Markdown preview, written straight to the file: for the workbench and for the document editor…
 │   │   │   │   └── useWorkbenchEditor.ts         Edits several files in one Neovim session, keeping its buffers in step with the disk, renames and the shown file.
 │   │   │   ├── factory-panel/                    The panel beside an agent session that shows and steers its agent factory work: plans, analytics and docs.
-│   │   │   │   ├── AgentLine.tsx                 One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click.
+│   │   │   │   ├── AgentLine.tsx                 One-line agent row: role, name, then tier, tokens in/out and cost; the whole row opens the agent window.
 │   │   │   │   ├── BrainstormCards.tsx           The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents…
-│   │   │   │   ├── BrainstormDocument.tsx        Full page for one brainstorm idea or plan, shown in the factory panel in place of the card list.
-│   │   │   │   ├── DecideInbox.tsx               Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan.
-│   │   │   │   ├── DecidedForYou.tsx             List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction.
+│   │   │   │   ├── BrainstormDocument.tsx        One idea's or plan's document in the Brainstorm panel (contract brainstorm-document): a written page in place of the…
+│   │   │   │   ├── DecideInbox.tsx               The Factory sidebar's Decide inbox: one collapsed row per item that waits on the owner (model ./decideInbox), expanding…
+│   │   │   │   ├── DecidedForYou.tsx             The factory sidebar's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api, `GET…
 │   │   │   │   ├── FactoryDocs.tsx               The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chosen role loads of the session repo's map…
-│   │   │   │   ├── FactoryRelease.tsx            Indicator in the factory panel that the running factory is behind its master branch, with a button to promote it.
+│   │   │   │   ├── FactoryRelease.tsx            The Factory sidebar's release indicator: whether the running factory is behind its repository's master, and promoting…
 │   │   │   │   ├── FactorySidebar.tsx            The factory panel of a factory session (a Pi session or an agent thread, `features/pi/useThreadFactory`), the first…
-│   │   │   │   ├── InsightBlockers.tsx           Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log
+│   │   │   │   ├── InsightBlockers.tsx           What blocks the factory, for the Analytics tab: failed calls, waiting share per role and the error log (contract…
 │   │   │   │   ├── InsightCharts.tsx             Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars…
-│   │   │   │   ├── InsightContext.tsx            Analytics views of what fills each agent role's context and what orchestrating the work costs
-│   │   │   │   ├── InsightRuntime.tsx            Analytics views of where the factory's running time went and how many agents worked in parallel
-│   │   │   │   ├── InsightSpecifications.tsx     Sortable Analytics table comparing each specification's size and inputs with what it cost and how long it took
+│   │   │   │   ├── InsightContext.tsx            The Analytics tab's context views (contract insights-metrics-ui): whether a role's context can be cache-optimised.
+│   │   │   │   ├── InsightRuntime.tsx            The Analytics tab's runtime views (contract insights-metrics-ui): where a scope's wall time went, and how parallel it…
+│   │   │   │   ├── InsightSpecifications.tsx     The Analytics tab's specifications table (contract insights-metrics-ui): each specification's inputs beside its outcome.
 │   │   │   │   ├── InsightSummary.tsx            The top of the Factory sidebar's Analytics tab: the answer's `summary` of the recent waves against those before.
-│   │   │   │   ├── InsightSwimlanes.tsx          Timeline of one wave's agents: one bar per agent on a shared time axis, grouped by role
+│   │   │   │   ├── InsightSwimlanes.tsx          Swimlanes of one wave's agents on a shared time axis, grouped by role, for the Analytics tab's "Where the time went".
 │   │   │   │   ├── PlanTree.tsx                  A plan card's tree (contract plan-tree-model): the plan row, its specification and minors branches, their tasks and…
-│   │   │   │   ├── WaveAnalytics.tsx             Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one
+│   │   │   │   ├── WaveAnalytics.tsx             The Factory sidebar's Analytics tab: the factory's `insights` answer for all waves or one.
 │   │   │   │   ├── agentWindow.ts                Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
-│   │   │   │   ├── brainstormDocument.ts         Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists
+│   │   │   │   ├── brainstormDocument.ts         The Brainstorm panel's documents (contract brainstorm-document): one idea's or plan's page, derived from the sections…
 │   │   │   │   ├── brainstormOverview.ts         The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the…
-│   │   │   │   ├── decideInbox.ts                Collects everything waiting for the owner's decision into one ordered inbox for the Factory sidebar
+│   │   │   │   ├── decideInbox.ts                The Factory sidebar's Decide inbox model: every item that needs the owner, each once. Pure, no React; DecideInbox.tsx…
 │   │   │   │   ├── factoryTab.ts                 The factory panel's tab id, shared by the panel (./FactorySidebar) and its launcher (`features/pi/useThreadFactory`).…
 │   │   │   │   ├── fastLaneCards.ts              The Plans tab's cards of fast-lane tasks: tasks started outside a plan's wave (`tasks.start`), from the parsed…
-│   │   │   │   ├── mapAgentView.ts               Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts
+│   │   │   │   ├── mapAgentView.ts               What an agent loads of a repository's map (`map.agentView`), read for the Factory sidebar's Docs tab…
 │   │   │   │   ├── planGraph/                    The graph of the agent factory's plans, waves and tasks: what it shows, how it connects, the selected card's details.
-│   │   │   │   │   ├── LazyPlanGraph.ts          Loads the factory panel's plan graph only when it is first shown, and only in the browser.
-│   │   │   │   │   ├── PlanGraph.tsx             The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card.
-│   │   │   │   │   ├── PlanGraphCard.tsx         Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures.
+│   │   │   │   │   ├── LazyPlanGraph.ts          The plan graph's client-only entry point, loaded on first render.
+│   │   │   │   │   ├── PlanGraph.tsx             The plan graph of the factory panel: the drawing surface with the details of the selected card in the shared details…
+│   │   │   │   │   ├── PlanGraphCard.tsx         A card of the plan graph as a React Flow node: the same content for plans, waves and tasks, closed as a box, open as…
 │   │   │   │   │   ├── PlanGraphDetails.tsx      What the details panel of the plan graph says about the selected card, and what the owner can do there: everything the…
-│   │   │   │   │   ├── PlanGraphSurface.tsx      The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on.
+│   │   │   │   │   ├── PlanGraphSurface.tsx      The plan graph on the shared diagram surface: plans from left to right, each opening in place into its waves and tasks,…
 │   │   │   │   │   ├── StateDot.tsx              The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look.
-│   │   │   │   │   ├── planGraphLayout.ts        Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents.
+│   │   │   │   │   ├── planGraphLayout.ts        Places the cards of the plan graph (plans, their waves, their tasks): dependencies run left to right, an open card…
 │   │   │   │   │   └── planGraphModel.ts         The plan graph's model: what of the factory's `work` graph (`WorkGraph` of the brainstorm answer) is drawn, and what…
 │   │   │   │   ├── planTree.ts                   A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model).
-│   │   │   │   ├── sortedByValue.ts              Sorts table rows by one value, ascending or descending, for the Factory sidebar's tables.
-│   │   │   │   ├── useBrainstorm.ts              Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
-│   │   │   │   ├── useFastLaneTasks.ts           Gives the Plans tab a repository's fast-lane factory tasks and the time they were read.
-│   │   │   │   ├── useSessionWaves.ts            Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm reference.
-│   │   │   │   └── waveAnalytics.ts              Defines the columns, cell texts and sorting of the table showing what each agent of a factory wave used and cost.
+│   │   │   │   ├── sortedByValue.ts              Stable sort of table rows by one sortable value; shared by the Factory sidebar's tables.
+│   │   │   │   ├── useBrainstorm.ts              The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.…
+│   │   │   │   ├── useFastLaneTasks.ts           The fast-lane cards of a repo for the Plans tab: the shared `tasks.list` with the time it was read, provides…
+│   │   │   │   ├── useSessionWaves.ts            What a factory session's top bar, panel and phone view show (a Pi session or an agent thread, by its id as the…
+│   │   │   │   └── waveAnalytics.ts              Wave analytics table model (no React): the columns of a `waves.table` answer, their cell texts and the row sort.
 │   │   │   ├── factory/                          Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks.
 │   │   │   │   ├── AgentPanel.tsx                Side panel of a factory task: what its coding agent did, and a box to send that agent a message
 │   │   │   │   ├── AgentWindow.tsx               Floating window that shows one factory agent: its overview, and on request its session transcripts

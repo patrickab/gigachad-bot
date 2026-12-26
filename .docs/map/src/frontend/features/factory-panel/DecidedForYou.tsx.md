@@ -1,29 +1,6 @@
 # `src/frontend/features/factory-panel/DecidedForYou.tsx`
 
-List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction.
-
-Factory agents settle some choices without asking. This list in the factory panel makes them visible with who decided and the rejected alternative, and sends the owner's correction to the backend, which stores it and passes it on to the task, wave or agent thread that decided.
-
-Consumes:
-- `GET /api/decisions/decided`: every recorded decision, whichever session took it, plus the factory's decisions of this session, newest first as the backend orders it
-- The overrule endpoint, which needs the entry's id and its decider
-- The caller's `isShown` flag and the app tab's activity, which gate the polling
-
-Provides:
-- A polling hook for the entries and the list that draws them; the panel owns the collapsible section around it
-
-Invariants:
-- Polled reads happen only while `isShown`, the app tab is in front and the page is visible, as each read starts a factory process; an overrule re-reads through `refresh`
-- A failed read keeps the last entries and reports its error beside them
-- A read overtaken by a newer one, also after the session changed, is ignored
-- An entry that already has an overrule offers no further one
-
-State:
-- Entries and read error live in the hook and stay while nothing is read; polled every 30 seconds while shown, and at once on becoming shown or on a session change
-
-Facts:
-- A stored correction is not necessarily delivered: the row shows sent, pending, or failed with the reason; pending means the deciding session is no thread of the app, and nothing sends it later
-- Without a session only recorded decisions are read
+The factory sidebar's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api, `GET…
 
 ## Directory
 
