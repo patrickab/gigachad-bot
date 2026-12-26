@@ -1,6 +1,8 @@
 /**
- * The orchestrator's own questions in its wave's log, the one home of whether one is open and of the message ids its
- * turns were given. A question is a `note` by the orchestrator without a task.
+ * The questions of an orchestrated wave: its orchestrator's own to the supervisor, and its coders' to the orchestrator.
+ *
+ * The orchestrator's own, in its wave's log: the one home of whether one is open and of the message ids its turns were
+ * given. A question is a `note` by the orchestrator without a task.
  * - With a `message` id it is open while no `answered` names the id, wherever in the log: the answer may come first
  * - Without one (the factory's own, or asked before pools) a later `message` or `answered` `null` closes it
  * - Only an open question without a `default` rests the wave; one with a default is still open
@@ -9,13 +11,22 @@
  * - The recording functions append under the log's lock, once per id. The text of an answer stays in the pool
  * - No answer is recorded while a runner of an older release drives the wave: it dies of an `answered` event
  *   (`older-messages.ts` closes the question there)
+ *
+ * A coder's (contract coder-build, "The orchestrator"): a pool message that a turn answers with `reply`. The pools alone
+ * know whether one is open; the task's session names the one its coder waits on.
+ * - `postOlderQuestions` is the switch for a question asked before the pools, which has no message: delete it with
+ *   `CoderQuestion.isInPools` once no task on any machine waits on a question without `questionMessage`
  */
-import type { PoolMessage } from "harness-bridge/message-pools";
-import { isWaking, parsePool } from "../agents/messages.ts";
-import type { DecisionAsk } from "../answers.ts";
+import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
+import { openQuestions, postMessage } from "../agents/message-client.ts";
+import { derivedMessageId, isWaking, parsePool, postAddress } from "../agents/messages.ts";
+import type { DecisionAsk, TaskView } from "../answers.ts";
 import { hasOlderWaveRunner } from "../base/release-roots.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import { givenTaskCount, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { sessionSummary } from "../task/task-views.ts";
+import { tasksWithIds } from "../task/tasks.ts";
+import { waveCoderSeat } from "./coder-seat.ts";
+import { givenTaskCount, passedOnNoteIndex, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, pokeWave, readWave } from "./wave-store.ts";
 
 /** `id`: of its pool message, null for one without. `default`: what the orchestrator takes unanswered, null: it waits. */
@@ -23,7 +34,7 @@ export type OrchestratorQuestion = { id: string | null; text: string; default: s
 
 type QuestionNote = Extract<WaveEvent, { kind: "note" }>;
 
-export const isOwnQuestion = (event: WaveEvent): event is QuestionNote => event.kind === "note" && event.by === "orchestrator" && event.taskId === null;
+const isOwnQuestion = (event: WaveEvent): event is QuestionNote => event.kind === "note" && event.by === "orchestrator" && event.taskId === null;
 
 const isAnswerTo = (event: WaveEvent, question: string | null): boolean => event.kind === "answered" && event.question === question;
 
@@ -60,7 +71,7 @@ export function hasRestingQuestion(events: readonly WaveEvent[]): boolean {
 }
 
 /** Whether an own question asked at or after `at` is open. */
-export function hasOpenQuestionSince(events: readonly WaveEvent[], at: string): boolean {
+function hasOpenQuestionSince(events: readonly WaveEvent[], at: string): boolean {
   return events.some((event, index) => event.at >= at && isOpenQuestionAt(events, index));
 }
 
@@ -128,6 +139,66 @@ export async function recordOrchestratorAnswer(wave: string, question: string | 
 /** The orchestrator's wait, from its question at `startedAt` until now, as a span of its run facts. */
 export async function recordAnswerWait(wave: string, startedAt: string): Promise<void> {
   await recordRunFact({ fact: "span", wave, kind: "answer_wait", agent: `orchestrator:${wave}`, startedAt, endedAt: new Date().toISOString() });
+}
+
+/** What the coder of a task at rest waits on. `askedAt`: when its task began to wait. */
+export interface CoderQuestion {
+  key: string;
+  taskId: string;
+  text: string;
+  ask?: DecisionAsk;
+  askedAt: string;
+  /** Of its pool message; derived for one asked before the pools (`isInPools` false). */
+  message: MessageId;
+  isInPools: boolean;
+}
+
+/** The questions the wave's coders wait on, their runners gone; `views`: its started tasks by key. */
+export async function awaitedCoderQuestions(views: ReadonlyMap<string, TaskView>): Promise<CoderQuestion[]> {
+  const waiting = [...views].filter(([, task]) => task.state === "waiting_answer" && !task.running);
+  const records = await tasksWithIds(waiting.map(([, task]) => task.id));
+  const questions = await Promise.all(
+    waiting.map(async ([key, { id }]) => {
+      const record = records.get(id);
+      if (record === undefined) return [];
+      const { snapshot } = await sessionSummary({ dir: record.sessionDir, id: record.sessionId });
+      const { state, question, ask, questionMessage, at: askedAt } = snapshot ?? {};
+      const isWaiting = state === "waiting_answer" && question !== undefined && typeof askedAt === "string";
+      if (!isWaiting) return [];
+      const message = (questionMessage as MessageId | undefined) ?? derivedMessageId("coder-question", id, askedAt);
+      return [{ key, taskId: id, text: question, ...(ask && { ask }), askedAt, message, isInPools: questionMessage !== undefined }];
+    }),
+  );
+  return questions.flat();
+}
+
+/** Posts those of `questions` asked before the pools to the orchestrator, until a turn was given them; `events`: the wave's log. */
+export async function postOlderQuestions(fold: WaveFold, questions: readonly CoderQuestion[], events: readonly WaveEvent[]): Promise<void> {
+  const told = toldMessageIds(events);
+  const unposted = questions.filter(({ message, isInPools }) => !isInPools && !told.has(message));
+  for (const { key, text, ask, message } of unposted) {
+    const { pool, post, partner } = waveCoderSeat(fold, key);
+    await postMessage({ kind: "question", id: message, pool, from: post, to: partner, text, default: null, ...(ask && { data: { ask } }) });
+  }
+}
+
+/**
+ * Those of `questions` a turn was given and left to nobody: still open, not noted to the supervisor, and no question
+ * the orchestrator asked since is open. `events`: the wave's log.
+ */
+export async function questionsLeftOpen(wave: string, questions: readonly CoderQuestion[], events: readonly WaveEvent[]): Promise<CoderQuestion[]> {
+  const told = toldMessageIds(events);
+  const unsettled = questions.filter(({ taskId, askedAt, message }) => told.has(message) && passedOnNoteIndex({ id: taskId, at: askedAt }, events) === -1);
+  if (unsettled.length === 0) return [];
+
+  const open = new Map((await openQuestions(postAddress({ role: "orchestrator", wave }))).map((question) => [question.id, question]));
+  return unsettled.filter(({ message, askedAt }) => {
+    const question = open.get(message);
+    if (question === undefined) return false;
+    // The coder's task rests some time after the question was stored, one asked before the pools was stored later.
+    const since = question.at < askedAt ? question.at : askedAt;
+    return !hasOpenQuestionSince(events, since);
+  });
 }
 
 /** Ids of the pool messages a settled turn was given. */

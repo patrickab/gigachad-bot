@@ -173,7 +173,7 @@ export type WaveEvent =
   /**
    * The wave's reviewer told the supervisor `text` (`notify_supervisor`), while reviewing the task `taskId` (null: none);
    * with `to`: the coder of `taskId` handed `text` over to the done or cancelled task `to` (`factory_note`); `by` the
-   * orchestrator: its own question, or one passing on the question of `taskId`'s coder when not null; `ask` its structured
+   * orchestrator: its own question, or the question of `taskId`'s coder it left open when not null (`questionsLeftOpen`); `ask` its structured
    * fields (`text` then holds them rendered), set only by the orchestrator; `by` retry: the factory retried the wave
    * blocked by gates on a green target tip; `by` stranded: the factory cancelled the task `taskId`, stacked on a cancelled one;
    * `by` upstream: an upstream of the wave was cancelled or deleted, the wave waits (`noteLostUpstreams`).
@@ -507,7 +507,7 @@ export function orchestratedGoal(file: Pick<WaveFile, "declaration" | "events">)
   return lastOrchestrated.goal;
 }
 
-/** What an orchestrator turn works on, recorded at its launch: orchestrating, a ruling, a relay, the wave's changelog entry, or a coder's question (`task`: its key). */
+/** What an orchestrator turn works on, recorded at its launch: orchestrating, a ruling, a relay, the wave's changelog entry; in logs of earlier releases also a coder's question (`task`: its key). */
 export type OrchestratorTurn = "orchestrating" | "ruling" | "relaying" | "changelog" | { task: string; question: string };
 
 /** The turn recorded by the wave's latest orchestrator launch at or before `at`; null: none, or one launched without a turn. */
@@ -533,8 +533,8 @@ export function untoldMessages(events: readonly WaveEvent[]): { at: string; text
 }
 
 /**
- * The index of the orchestrator's last note that passed on the question `task` asked at its state entry; -1 while none
- * did (an older note passed on an earlier question).
+ * The index of the last note that left the question `task` waits on since its state entry to the supervisor; -1 while
+ * none did (an older note is about an earlier question).
  */
 export function passedOnNoteIndex(task: { id: string; at: string | null }, events: readonly WaveEvent[]): number {
   const askedAt = task.at ?? "";

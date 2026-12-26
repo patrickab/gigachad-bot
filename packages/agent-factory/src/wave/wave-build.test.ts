@@ -3,15 +3,15 @@
  * the test process, and a test of the building alone skips the wave's review and landing (`skipReview`). The test of a
  * failing launch starts real task runners, whose coder is a thread on harness-bridge's fake native Pi.
  */
-import { afterEach, describe, expect, mock, spyOn } from "bun:test";
-import { appendFileSync, existsSync, writeFileSync } from "node:fs";
+import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn } from "bun:test";
+import { appendFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { NO_USAGE } from "../base/util.ts";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { pokeWave, wavePokePath, appendWaveEvent, appendWaveEvents, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
-import { callFactoryTool } from "../actions/factory-tool.ts";
-import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
+import { recordRunFact } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
 import { choice } from "./wave-process.ts";
 import * as waveReview from "./wave-review.ts";
@@ -27,9 +27,11 @@ import { TIERS, type State, type WaveView } from "../answers.ts";
 import { relayReason } from "./wave-build.ts";
 import { lookWave } from "./wave-views.ts";
 import { pendingNotices } from "../notify/notify.ts";
+import type { Engine } from "harness-bridge";
 import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
 import * as messageClient from "../agents/message-client.ts";
-import { poolName, postAddress } from "../agents/messages.ts";
+import { openMessageHost, type MessageHost } from "../agents/message-host.ts";
+import { poolName, postAddress, type PoolKind } from "../agents/messages.ts";
 import { FactoryError } from "../base/util.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
@@ -222,21 +224,6 @@ describe("the pool messages of a building wave's orchestrator", () => {
     expect(await launchedTurns()).toEqual(["relaying", "relaying"]);
     expect(turnPrompts().map((prompt) => prompt.includes("LATE-ANSWER"))).toEqual([false, true]);
   }, 40_000);
-
-  test("a coder's question waits while the orchestrator's own question asked after it is open, then its turn is given the answer", async () => {
-    await waveOfPlan();
-    const asked = { type: "custom", customType: "factory-question", timestamp: "2026-01-01T00:00:01.000Z", data: { text: "CODER-QUESTION" } };
-    appendFileSync(sessionPath("a"), `${JSON.stringify(asked)}\n`);
-    setState("a", "waiting_answer");
-    await askSupervisor("PASSED-ON");
-    await lookTwice();
-    expect(await launchedTurns()).toEqual([]);
-
-    await supervisorSays("THE-ANSWER");
-    await until(async () => (await waitingTexts()).length === 0, 20_000);
-    expect(await launchedTurns()).toEqual([{ task: "a", question: "CODER-QUESTION" }]);
-    expect(turnPrompts()[0]).toContain("THE-ANSWER");
-  }, 40_000);
 });
 
 describe("a coder's handoff", () => {
@@ -328,78 +315,126 @@ describe("a test a coder of an orchestrated wave repeats", () => {
   });
 });
 
-describe("a coder's question in an orchestrated wave", () => {
-  const notesOn = async (taskId: string) => (await readWave(WAVE())).events.filter((event) => event.kind === "note" && event.by === "orchestrator" && event.taskId === taskId);
-  const answerWaits = async () => (await readRunFacts({ wave: WAVE() })).spans.filter((span) => span.kind === "answer_wait");
-  const stateOfA = async () => (await getWave()).tasks.find((task) => task.key === "a")?.state;
-  const isToldOnce = async () => (await readWave(WAVE())).events.some((event) => event.kind === "told");
-  /** Two pokes, each taken by a look: the look after the question turn has run. */
-  const lookTwice = async () => {
-    for (let look = 0; look < 2; look++) {
-      await pokeWave(WAVE());
-      await until(() => !existsSync(wavePokePath(WAVE())), 20_000);
-    }
-  };
+/**
+ * Until each test's end the pools know a stand-in for the kind of the coders' pools (contract coder-pools), in which
+ * every address is a member.
+ */
+function useCoderPools(): void {
+  const coderKind: PoolKind = { name: "coder", seatsOf: async () => [], members: async () => [], standing: async () => ({ state: "member" }) };
+  // A case's folder is made after this hook.
+  const scratch = mkdtempSync(join(tmpdir(), "coder-pools-"));
+  let host: MessageHost | null = null;
+  beforeEach(async () => {
+    await host?.close();
+    const kinds = [...MESSAGE_KINDS.filter(({ name }) => name !== "coder"), coderKind];
+    host = await openMessageHost({ kinds, engine: {} as Engine, stateDir: mkdtempSync(join(scratch, "case-")) });
+    messageClient.pointClientAt(host);
+  });
+  afterAll(async () => {
+    await host?.close();
+    rmSync(scratch, { recursive: true, force: true });
+  });
+}
 
-  type Case = { name: string; env: Record<string, string>; duringTurn: (taskId: string) => Promise<unknown>; isSettled: (taskId: string) => Promise<boolean>; expected: { isWaiting: boolean; notes: number; spans: number } };
-  const cases: Case[] = [
-    {
-      name: "answered with tasks.message, then orchestration_done without reply text: answered, no note, one answer_wait span",
-      env: { FAKE_ORCHESTRATION: "PLAN-CHANGED" },
-      duringTurn: () => callFactoryTool({ action: "tasks.message", key: "a", text: "Use the users table." }, "orchestrator", { wave: WAVE() }),
-      isSettled: async () => (await answerWaits()).length > 0 && (await stateOfA()) !== "waiting_answer",
-      expected: { isWaiting: false, notes: 0, spans: 1 },
-    },
-    {
-      name: "reply text and no tasks.message: still waiting, no message, one note",
-      env: { FAKE_ORCHESTRATOR_REPLY: "Use the users table." },
-      duringTurn: async () => undefined,
-      isSettled: async (taskId) => (await notesOn(taskId)).length > 0,
-      expected: { isWaiting: true, notes: 1, spans: 0 },
-    },
-    {
-      name: "passed on: no second note",
-      env: { FAKE_ORCHESTRATOR_REPLY: "Passed on." },
-      duringTurn: (taskId) => noteToSupervisor(WAVE(), "PASSED-ON", taskId, "orchestrator"),
-      isSettled: isToldOnce,
-      expected: { isWaiting: true, notes: 1, spans: 0 },
-    },
-    {
-      name: "passed on, then answered with tasks.message: answered, no note beyond its own, one answer_wait span",
-      env: { FAKE_ORCHESTRATOR_REPLY: "Passed on, then answered." },
-      duringTurn: async (taskId) => {
-        await noteToSupervisor(WAVE(), "PASSED-ON", taskId, "orchestrator");
-        await callFactoryTool({ action: "tasks.message", key: "a", text: "Use the users table." }, "orchestrator", { wave: WAVE() });
-      },
-      isSettled: async () => (await answerWaits()).length > 0 && (await stateOfA()) !== "waiting_answer",
-      expected: { isWaiting: false, notes: 1, spans: 1 },
-    },
-  ];
-  for (const { name, env, duringTurn, isSettled, expected } of cases) {
-    test(name, async () => {
-      // a waits on its question; b's untold "(no handoff)" makes the question turn record a told event.
-      const repo = await waveRepo(undefined, "done", {}, "plan-store", "deliver b and c");
-      const a = taskRecord(repo, "a", 1);
-      git(repo, "branch", a.branch, BRANCH);
-      appendFileSync(sessionPath("a"), `${JSON.stringify({ type: "custom", customType: "factory-question", timestamp: "2026-01-01T00:00:00.000Z", data: { text: "Which table?" } })}\n`);
-      setState("a", "waiting_answer");
-      const gate = join(caseDir, "turn-gate");
-      Object.assign(process.env, { FAKE_REVIEW_GATE: gate, ...env });
+describe("a coder's messages to its orchestrator", () => {
+  useCoderPools();
 
-      expect(await pokeWave(WAVE())).toBe(true);
-      await until(() => noted<string>("reviewing").includes("wave"), 30_000);
-      await duringTurn(a.id);
-      writeFileSync(gate, "");
-      await until(async () => (await isToldOnce()) && (await isSettled(a.id)), 30_000);
-      await lookTwice();
-
-      const isWaiting = (await stateOfA()) === "waiting_answer";
-      const spans = await answerWaits();
-      expect({ isWaiting, notes: (await notesOn(a.id)).length, spans: spans.length }).toEqual(expected);
-      expect(spans.map((span) => span.agent)).toEqual(expected.spans === 0 ? [] : [`coder:${a.id}`]);
-      if (expected.isWaiting) expect(noted("prompt")).toEqual([]);
-    }, 60_000);
+  const coderToOrchestrator = (key: string) => ({ pool: poolName({ kind: "coder", wave: WAVE(), key }), from: postAddress({ role: "coder", wave: WAVE(), key }), to: ORCHESTRATOR() });
+  /** The coder of `key` rests on the question `text`, as its runner leaves it; without `message` it was asked before the pools. */
+  function restOnQuestion(key: string, text: string, message?: MessageId): void {
+    const asked = { type: "custom", customType: "factory-question", timestamp: "2026-01-01T00:00:00.000Z", data: { text, message } };
+    appendFileSync(sessionPath(key), `${JSON.stringify(asked)}\n`);
+    setState(key, "waiting_answer");
   }
+  async function askAsCoder(key: string, text: string): Promise<MessageId> {
+    const { id } = await messageClient.postMessage({ kind: "question", ...coderToOrchestrator(key), text, default: null });
+    restOnQuestion(key, text, id);
+    return id;
+  }
+  const orchestratedWave = () => waveRepo(undefined, "running", {}, "plan-store", "deliver b and c");
+  const notedTasks = async () => (await readWave(WAVE())).events.flatMap((event) => (event.kind === "note" && event.by === "orchestrator" && event.taskId !== null ? [event.taskId] : []));
+  const settledTurns = async () => (await readWave(WAVE())).events.filter((event) => event.kind === "told").length;
+  const turnsSettled = async (count: number) => {
+    await pokeWave(WAVE());
+    await until(async () => (await settledTurns()) === count, 20_000);
+    await lookTwice();
+  };
+  /** One turn, held while `act` runs. */
+  async function duringTurn(act: () => Promise<unknown>): Promise<void> {
+    const gate = join(caseDir, "turn-gate");
+    process.env.FAKE_REVIEW_GATE = gate;
+    await pokeWave(WAVE());
+    await until(() => noted("reviewing").length === 1, 20_000);
+    await act();
+    writeFileSync(gate, "");
+    await turnsSettled(1);
+  }
+
+  test("a question starts a turn, which reads how to reply; left unanswered it is noted to the supervisor once", async () => {
+    await orchestratedWave();
+    const question = await askAsCoder("a", "WHICH-TABLE");
+    await turnsSettled(1);
+    for (const text of ["WHICH-TABLE", question]) expect(turnPrompts()[0]).toContain(text);
+    await lookTwice();
+    expect([await launchedTurns(), await notedTasks()]).toEqual([["relaying"], [taskId(1)]]);
+  }, 40_000);
+
+  test("a question answered in its turn is not noted, though its task still waits", async () => {
+    await orchestratedWave();
+    const question = await askAsCoder("a", "WHICH-TABLE");
+    const { pool, from: coder } = coderToOrchestrator("a");
+    await duringTurn(() => messageClient.postMessage({ kind: "answer", question, pool, from: ORCHESTRATOR(), to: coder, text: "users" }));
+    expect(await notedTasks()).toEqual([]);
+  }, 40_000);
+
+  test("a question is not noted while the orchestrator's own is open; once that is answered and the next turn leaves it open, it is", async () => {
+    await orchestratedWave();
+    await askAsCoder("a", "WHICH-TABLE");
+    await duringTurn(() => askSupervisor("WHICH-TABLE-FOR-THE-CODER"));
+    expect([await launchedTurns(), await notedTasks()]).toEqual([["relaying"], []]);
+
+    await supervisorSays("THE-ANSWER");
+    await turnsSettled(2);
+    expect(turnPrompts()[1]).toContain("THE-ANSWER");
+    expect([await launchedTurns(), await notedTasks()]).toEqual([["relaying", "relaying"], [taskId(1)]]);
+  }, 40_000);
+
+  test("an open question from before the pools is posted once, from its coder", async () => {
+    await orchestratedWave();
+    restOnQuestion("a", "WHICH-TABLE");
+    await turnsSettled(1);
+    await lookTwice();
+    const questions = await messageClient.openQuestions(ORCHESTRATOR());
+    expect(questions).toMatchObject([{ ...coderToOrchestrator("a"), text: "WHICH-TABLE", default: null }]);
+    expect([await launchedTurns(), await notedTasks()]).toEqual([["relaying"], [taskId(1)]]);
+  }, 40_000);
+
+  test("a plain message wakes nobody while a coder works, and gets a turn before the wave's final review", async () => {
+    skipReview();
+    await orchestratedWave();
+    // Told already, so that no handoff wakes the orchestrator.
+    await appendWaveEvent(WAVE(), { kind: "told", count: 0, handoffs: ["a", "b"] });
+    await messageClient.postMessage({ kind: "message", ...coderToOrchestrator("b"), text: "LAST-WORD" });
+    await lookTwice();
+    expect(await launchedTurns()).toEqual([]);
+
+    for (const key of ["a", "b"]) setState(key, "done");
+    await pokeWave(WAVE());
+    await until(async () => (await getWave()).stage === "merged", 20_000);
+    expect(turnPrompts()[0]).toContain("LAST-WORD");
+    const steps = (await timeline()).flatMap((event) => (event.kind === "stage" ? [event.stage] : event.kind === "told" ? ["told"] : []));
+    expect(steps.slice(0, 4)).toEqual(["building", "told", "told", "reviewing"]);
+  }, 40_000);
+
+  test("a question of a conflict's coder gets its turn before the wave is planned", async () => {
+    await orchestratedWave();
+    const tip = git(join(caseDir, "repo"), "rev-parse", "main");
+    await appendWaveEvent(WAVE(), { kind: "conflict", phase: "sync", key: "a", head: tip, onto: tip, files: ["a.txt"], from: { kind: "source", id: "upstream" } });
+    await appendWaveEvent(WAVE(), { kind: "stage", stage: "orchestrating", reason: null });
+    await askAsCoder("a", "WHICH-SIDE");
+    await turnsSettled(1);
+    expect([await launchedTurns(), (await getWave()).stage]).toEqual([["relaying"], "orchestrating"]);
+  }, 40_000);
 });
 
 describe("an orchestrator turn running in the background", () => {
