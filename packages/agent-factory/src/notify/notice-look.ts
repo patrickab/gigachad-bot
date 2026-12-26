@@ -21,8 +21,8 @@
  *   Notices, retries and shared folders never depend on it; only the watch of the brainstorm does, whose edits the tree shows
  * - A plan with a wave this release cannot read counts as not landed: its failed landing is told, the look goes on
  * - A planner run is told to the session that started it, from the planner's own job records (`plannerRunsOf`)
- * - Messages to plans (`plan-messages.ts`) are looked for in every repository and told to the plan's supervisor only;
- *   a repository that cannot be read costs no session its other notices
+ * - Pool messages come first among the notices, each with the `claim` of its own (`supervisor-inbox.ts`) instead of
+ *   sendings. When they cannot be fetched the look goes on without them and says why (`messagesFailure`)
  */
 import { basename, join } from "node:path";
 import { callerKey } from "../agents/agent-runs.ts";
@@ -31,8 +31,8 @@ import { card } from "../base/card.ts";
 import { proofsDir, proofsOf } from "../central-worktree/central.ts";
 import { landHooksDir, landHooksOf } from "../task/land-hook.ts";
 import { claimSendings, readDelivered, type Claimed, type Sending } from "./notified.ts";
-import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, openWork, peerNotices, pendingNotices, reportsStuckTests, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
-import { duePlanMessages, messagesDir, type DuePlanMessage } from "./plan-messages.ts";
+import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, messageNotice, openWork, peerNotices, pendingNotices, reportsStuckTests, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
+import { claimMessages, messageMarksDir, type Deliverer } from "./supervisor-inbox.ts";
 import { architectsDir } from "../plan/architect.ts";
 import { brainstormSession, findBrainstorm } from "../plan/brainstorm.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
@@ -45,14 +45,17 @@ import { readCommands } from "../base/run-facts.ts";
 import { stuckTests, type StuckTest } from "../pool/test-streaks.ts";
 import type { TaskView } from "../answers.ts";
 import { tasksDir } from "../task/tasks.ts";
-import { short } from "../base/util.ts";
+import { errorText, short } from "../base/util.ts";
 import type { TreeInput } from "../views/view-rows.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { sessionWaveFolds, UnreadableWave, wavesDir } from "../wave/wave-store.ts";
 import { noticeInputs } from "../views/tree-input.ts";
 
-/** A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. */
-export type ClaimedNotice = Notice & { sendings: string[] };
+/**
+ * A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. `claim`: set for a pool
+ * message only, the claim `notices.delivered` or `notices.release` takes; its key is unique to the message.
+ */
+export type ClaimedNotice = Notice & { sendings: string[]; claim?: string };
 
 /** Interrupted work a look claimed a retry for; `notice` is sent once the retry is made. */
 type Retry = { action: "waves.retry" | "tasks.retry"; id: string; notice: ClaimedNotice };
@@ -64,12 +67,15 @@ export type LookRequest = {
   lastTurnAt: string | null;
   /** Whether the session draws the tree. */
   hasTree: boolean;
+  /** Who delivers what is answered; absent: it takes no pool messages. */
+  deliverer?: Deliverer;
   skip: { tasks: ReadonlySet<string>; waves: ReadonlySet<string>; peers: ReadonlySet<string>; scouts: ReadonlySet<string> };
 };
 
 /**
  * `notices.pending`'s answer.
- * - `notices`: claimed, in sending order; the last starts a turn when one of them needs an answer
+ * - `notices`: claimed, in sending order, pool messages first; the last starts a turn when one of them needs an answer
+ * - `messagesFailure`: why the session's pool messages could not be fetched; null: they were
  * - `tree`: null for a session that does not draw it
  * - `tasks`: the tasks read, `isFinal` as read; `settled`: the waves final and delivered (read now or skipped and still
  *   in the listing's scope; one that left it comes as its kept fold in the tree) and the peers' tasks final when read
@@ -82,6 +88,7 @@ export type LookRequest = {
 type NoticeLook = {
   retries: Retry[];
   notices: ClaimedNotice[];
+  messagesFailure: string | null;
   tree: TreeInput | null;
   tasks: { id: string; sessionPath: string | null; isFinal: boolean }[];
   settled: { waves: string[]; peers: string[] };
@@ -172,14 +179,19 @@ async function scoutsOf(origin: string, skip: ReadonlySet<string>, delivered: Re
   return { open, reported };
 }
 
-/** The due messages to the plans `origin` supervises. Those of an unreadable repository stay due, silently: the tool server logs why. */
-async function dueMessagesTo(origin: string, delivered: ReadonlyMap<string, Sending>): Promise<DuePlanMessage[]> {
-  const due = await duePlanMessages(delivered, () => {});
-  return due.filter(({ session }) => session === origin);
+/** The pool messages waiting for `origin`, claimed; or why they could not be fetched, which is no "none". */
+async function claimedMessages(origin: string, deliverer: Deliverer | undefined): Promise<Pick<NoticeLook, "notices" | "messagesFailure">> {
+  if (deliverer === undefined) return { notices: [], messagesFailure: null };
+  try {
+    const messages = await claimMessages(origin, deliverer);
+    return { notices: messages.map((message) => ({ ...messageNotice(message, origin), sendings: [], claim: message.claim })), messagesFailure: null };
+  } catch (error) {
+    return { notices: [], messagesFailure: errorText(error) };
+  }
 }
 
 /** The dirs a change of any session's work is written to. */
-const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir(), plannersDir(), messagesDir()];
+const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir(), plannersDir()];
 
 function hasBrainstorm(origin: string): boolean {
   const mark = brainstormSession(origin);
@@ -199,14 +211,14 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   const brainstorm = tree?.brainstorm ?? null;
   const ownScoutsDir = join(scoutsDir(), callerKey({ kind: "session", id: origin }));
   const watchFor = (hasOwnWork: boolean) => ({
-    dirs: [ownScoutsDir, ...(hasOwnWork ? sharedDirs() : [])],
+    dirs: [ownScoutsDir, messageMarksDir(), ...(hasOwnWork ? sharedDirs() : [])],
     brainstorm: brainstorm === null ? null : join(memoryStoreRoot(), brainstorm.store, "run"),
   });
   const taskFiles = tasks.map((task) => ({ id: task.id, sessionPath: task.sessionPath, isFinal: isTaskFinal(task) }));
   // Every look, not only the first: work interrupted while the session runs is retried too.
   const retries = await claimRetries(origin, tasks, waves);
   if (retries.length > 0) {
-    return { retries, notices: [], tree, tasks: taskFiles, settled: { waves: [], peers: [] }, scouts: { open: [], reported: [] }, watch: watchFor(true), lookAgainAt: null, hasOpenWork: true };
+    return { retries, notices: [], messagesFailure: null, tree, tasks: taskFiles, settled: { waves: [], peers: [] }, scouts: { open: [], reported: [] }, watch: watchFor(true), lookAgainAt: null, hasOpenWork: true };
   }
   const landedPlans = await landedPlansOf(waves);
   const delivered = await readDelivered();
@@ -219,8 +231,8 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   const architectPlans = tree?.plans ?? (await sessionPlanViews(origin));
   const open = openWork(tasks, waves);
   const landHooks = await landHooksOf(origin);
-  const looked = { scouts: scouts.open.map((scout) => scout.view), gates: await proofsOf(origin), plans: landHooks.ended, brainstorm: architectNoticePlans(architectPlans, origin), landedPlans, stuckTests: await dueStuckTests(tasks, waves), messages: await dueMessagesTo(origin, delivered), planner: await plannerRunsOf(origin) };
-  const ownWork = [tasks, waves, settled, architectPlans, scouts.open, scouts.reported, looked.gates, looked.plans, looked.messages, looked.planner];
+  const looked = { scouts: scouts.open.map((scout) => scout.view), gates: await proofsOf(origin), plans: landHooks.ended, brainstorm: architectNoticePlans(architectPlans, origin), landedPlans, stuckTests: await dueStuckTests(tasks, waves), planner: await plannerRunsOf(origin) };
+  const ownWork = [tasks, waves, settled, architectPlans, scouts.open, scouts.reported, looked.gates, looked.plans, looked.planner];
   const hasOwnWork = ownWork.some((items) => items.length > 0) || landHooks.isRunning || hasBrainstorm(origin) || (await hasEndedWave(origin));
   // First: a look's last message starts its turn, a peer note never does.
   const all = [...peerNotices(origin, open, waves, peers), ...pendingNotices(tasks, noticedWaves, looked, origin, namespaceNotices)];
@@ -234,8 +246,11 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   const keys = new Set(all.map((notice) => notice.key));
   // Claimed here or by a racing session: delivered either way.
   const newlyReported = scouts.open.filter((scout) => keys.has(scoutNoticeKey(scout.view.id))).map((scout) => scout.view.id);
+  // The last step that can fail: a look that fails leaves no message claimed.
+  const messages = await claimedMessages(origin, request.deliverer);
   const isOwn = (work: { origin: string | null }) => work.origin === origin;
   const hasOpenWork =
+    messages.messagesFailure !== null ||
     openWork(tasks.filter(isOwn), waves.filter((wave) => isOwn(wave.view))).length > 0 ||
     scouts.open.length > newlyReported.length ||
     looked.gates.some((proof) => proof.running) ||
@@ -246,7 +261,8 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
 
   return {
     retries: [],
-    notices: [...foldedClaims(origin, folded), ...complete],
+    notices: [...messages.notices, ...foldedClaims(origin, folded), ...complete],
+    messagesFailure: messages.messagesFailure,
     tree,
     tasks: taskFiles,
     settled: { waves: [...finalWaves, ...settled], peers: peers.tasks.filter(isTaskFinal).map((task) => task.id) },

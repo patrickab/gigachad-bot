@@ -15,7 +15,9 @@ import { lookWave } from "../wave/wave-views.ts";
 import { writeTask } from "../task/tasks.ts";
 import { pendingNotices, taskNotice } from "./notify.ts";
 import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
+import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 
+useInProcessPools();
 useCoreFixture();
 
 const tool = (params: Record<string, unknown>, origin: string) => callFactoryTool(params, "supervisor", { origin });
@@ -97,7 +99,7 @@ describe("decisions", () => {
     const asked = await questionNotice();
     expect(asked?.needsAnswer).toBe(true);
     const answer = await tool({ action: "waves.message", id, text: "ANSWER-1" }, origin);
-    expect((await readWave(id)).events.at(-1)).toMatchObject({ kind: "message", text: "ANSWER-1" });
+    expect((await readWave(id)).events.at(-1)).toMatchObject({ kind: "answered", question: null });
     expect(answer.result).toMatchObject({ question: "QUESTION-1" });
     expect(answer.card).toMatchObject({ kind: "decision", answers: asked?.key });
     expect((await questionNotice())?.needsAnswer).toBe(false);

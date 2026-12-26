@@ -26,6 +26,13 @@ What the factory is and how it works: `README.md`. How plans, goals, links and w
 - A step that changes a worktree is all or nothing: snapshot first, restore on any failure
 - Never merge text with git's `union` driver: it keeps both versions of changed lines
 
+### Message pools
+What they are for: `.docs/planning.md`, "Messages". What a pool guarantees: [`message-pools.md`](../harness-bridge/.docs/message-pools.md).
+- One holder: the tool server's process (`src/agents/message-host.ts`). Every other process uses the one client, `src/agents/message-client.ts`; a kind of pool's own functions call neither the client nor the pool tool, they would wait for themselves
+- One home of pool names and post addresses: `src/agents/messages.ts`. Nothing else assembles these strings
+- Messages are kept in the pools only: no second copy and no second inbox
+- A new kind of pool: its name and address forms in `src/agents/messages.ts`, a `PoolKind` added to `MESSAGE_KINDS` (`src/plan/message-kinds.ts`); the host stays as it is. Its members are computed at each call, never stored
+
 ### Calls from a sandbox
 - An app's preview runs with scratch state yet calls the real factory. It sets `FACTORY_SANDBOX_ENV` to the
   comma-separated names of the variables that are its own (e.g. `MEMORY_STORE_ROOT`), maybe none
@@ -153,7 +160,7 @@ a model or the network.
   | `src/workspace/` | The workspaces of outside agents: their records, when they sync and what their agents are told, land and review steps, the full run after a landing and its fix task, and the runners of the land, review and sync jobs |
   | `src/stats/` | What a run records for the retro: the plan report, cold resumes, tool failures |
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |
-  | `src/notify/` | Notices, their exactly-once delivery record, decisions, the store of plan messages |
+  | `src/notify/` | Notices, their exactly-once delivery record, decisions, the supervisors' waiting pool messages, the takeover of an older release's messages |
   | `src/actions/` | The action registry (`ACTIONS`, `callAction`), one module per namespace, the `factory` tool, the threads' tool table, the notifier |
   | `src/pi/` | The Pi extension a user's own Pi loads: task pipeline hooks, tools, TUI. And the threads' shell guard |
   | `src/` | The outside contract and entry points only: `core.ts`, `cli.ts`, `answers.ts`, `answer-samples.ts`, `detail-text.ts`, `release.ts` |

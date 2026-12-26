@@ -23,7 +23,6 @@ import { GRAPH } from "./actions-graph.ts";
 import { helpNamespace } from "./actions-help.ts";
 import { INSIGHTS } from "./actions-insights.ts";
 import { MAP } from "./actions-map.ts";
-import { MESSAGES } from "./actions-messages.ts";
 import { noticesNamespace } from "./actions-notices.ts";
 import { PLANNER } from "./actions-planner.ts";
 import { PLANS } from "./actions-plans.ts";
@@ -52,7 +51,6 @@ export const NAMESPACES = [
   helpNamespace((): Readonly<Record<string, ActionSpec>> => ACTIONS),
   INSIGHTS,
   MAP,
-  MESSAGES,
   noticesNamespace(namespaceNotices),
   PLANNER,
   PLANS,

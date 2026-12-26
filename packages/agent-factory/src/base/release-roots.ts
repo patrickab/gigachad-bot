@@ -3,13 +3,14 @@
  * path and the commits a release lags behind.
  * - A factory root is the absolute folder of the factory's package in one release (contract release-starts): a new
  *   runner starts from `currentFactoryRoot`, a runner of a wave's task from the live wave runner's (`taskFactoryRoot`),
- *   read from that process's command line
+ *   read from that process's command line. The same root tells whether that runner knows the message pools
+ *   (`hasOlderWaveRunner`)
  * - The release links lie in `releasesDir` (`home.ts`); `src/release.ts` writes them
  * - A path belongs to a release by its `releases/<commit>` part, whichever factory home holds it: the scenarios run a
  *   release's code under a home of their own
  * - Imports `lock.ts`, so `lock.ts` and `machine-sampler.ts` never import this module
  */
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { readFile, readlink, realpath } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { git, releasedPathspec } from "./git.ts";
@@ -70,6 +71,15 @@ export async function taskFactoryRoot(wave: string | null): Promise<string> {
 
 /** The entry of a wave's runner below its factory root. */
 export const WAVE_RUNNER_ENTRY = "src/wave/wave-runner.ts";
+
+/** The client of the message pools below a factory root: a release without it fetches no pool message. */
+const MESSAGE_CLIENT_MODULE = "src/agents/message-client.ts";
+
+/** Whether the wave's live runner is of a release without the message pools; false without a live one. Goes with `wave/older-messages.ts`. */
+export async function hasOlderWaveRunner(wave: string): Promise<boolean> {
+  const root = await liveWaveRoot(wave);
+  return root !== null && !existsSync(join(root, MESSAGE_CLIENT_MODULE));
+}
 
 /** The factory root the wave's live runner was started from, by its command line; null without one. */
 async function liveWaveRoot(wave: string): Promise<string | null> {

@@ -1,7 +1,7 @@
 /**
  * A session that holds no task (`pi/index.ts` chooses it): the notifier, the waves widget above the editor, the
- * brainstorm tools of a factory session, the `scout` tool, the read-only `map_read` and the supervisor's commands (`/factory` models, show,
- * waves; `/factory-defaults`). All of its state is this session's: none is shared with the task's kind.
+ * brainstorm tools of a factory session, the `scout` tool, the read-only `map_read`, `factory_message` and the supervisor's commands
+ * (`/factory` models, show, waves; `/factory-defaults`). All of its state is this session's: none is shared with the task's kind.
  * - `end` when the session gets a task: its notifier stops and the widget goes, a task's own session delivers nothing
  * - An engine session (RPC mode) records that this process delivers its notices while work it started is open
  *   (`recordDelivery`): once the process is gone the tool server delivers them. A terminal session is served by its own
@@ -10,9 +10,10 @@
  * - The spinner redraws the widget every `SPINNER_FRAME_MS`: a frame only draws, its rows are built once a second per look
  * - A notice reaches the model as its brief only (a hidden message); the whole notice is a custom entry, which Pi
  *   shows and never sends to the model: a report costs no context
+ * - A pool message counts as delivered once the stored session holds it (`session-messages.ts`)
  * - Each distinct error of the notifier is shown to the user once per session start: a failing look repeats every minute
  */
-import type { BeforeAgentStartEvent, BeforeAgentStartEventResult, ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { AgentSettledEvent, BeforeAgentStartEvent, BeforeAgentStartEventResult, ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, type TuiMouseEvent } from "@earendil-works/pi-tui";
 import { primaryOf } from "../actions/action.ts";
 import { dropDeliveryRecord, readDeliveryRecord, recordDelivery } from "../agents/tool-server.ts";
@@ -25,9 +26,11 @@ import { registerBrainstormTools } from "./brainstorm-session.ts";
 import { recordToolFailures } from "./tool-failures.ts";
 import { defaultsCommand } from "./defaults-command.ts";
 import { registerSupervisorMapRead } from "./map-tools.ts";
+import { registerPoolTool } from "./pool-tool.ts";
 import { startNotifier, type Notifier } from "../actions/notifier.ts";
 import type { ScoutTracker } from "../actions/scout-tool.ts";
 import { registerScoutTool } from "./scout-tool.ts";
+import { createSessionMessages, type SessionMessages } from "./session-messages.ts";
 import { NOTICE_TYPE } from "./cards-tui.ts";
 import { detailTarget, showDetail, type DetailTarget } from "./task-detail-tui.ts";
 
@@ -86,6 +89,7 @@ export interface SupervisorSession {
   command(verb: string, rest: string, ctx: ExtensionContext): Promise<void>;
   sessionStart(ctx: ExtensionContext): Promise<void>;
   turnEnd(ctx: ExtensionContext): Promise<void>;
+  settled(event: AgentSettledEvent): void;
   beforeAgentStart(event: BeforeAgentStartEvent, ctx: ExtensionContext): Promise<BeforeAgentStartEventResult | undefined>;
   /** The session got a task: no more notices, no widget. */
   end(): void;
@@ -97,9 +101,10 @@ export interface SupervisorSession {
 export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker): SupervisorSession {
   // A coder has no scout: it reads its files and the map, and asks.
   registerScoutTool(pi, scouts);
-  // A later task session's map tools replace this one by name. The supervisor's `map_read` waits hidden until the user
-  // asks for the factory, like the `factory` tool.
+  // A later task session's map tools replace this one by name. The supervisor's `map_read` and `factory_message` wait
+  // hidden until the user asks for the factory, like the `factory` tool.
   registerSupervisorMapRead(pi, "hidden");
+  registerPoolTool(pi, "hidden");
   recordToolFailures(pi, async () => ({ role: "supervisor", plan: null }));
   pi.registerCommand("factory-defaults", {
     description: "The repository's model tiers and the tier of each role, and where each comes from",
@@ -117,6 +122,8 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
     spin: undefined,
   };
   let notifier: Notifier | undefined;
+  /** The pool messages on their way into the session the notifier serves. */
+  let messages: SessionMessages | undefined;
   /** The engine session whose delivery record this process keeps; undefined outside the engine. */
   let engineSession: string | undefined;
   let built: { input: TreeInput; now: string; rows: Pick<WidgetView, "tree" | "agents"> } | undefined;
@@ -200,9 +207,18 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
 
   const reportError = (error: unknown) => console.error(`factory notices: ${errorText(error)}`);
 
-  const stopNotices = () => {
-    void notifier?.stop();
+  /** Resolves when the notifier has given back what it could not deliver. */
+  const stopNotifier = async (): Promise<void> => {
+    const stopped = notifier?.stop();
     notifier = undefined;
+    // After the stop began: its notifier reports no failure of these any more.
+    messages?.end();
+    messages = undefined;
+    await stopped;
+  };
+
+  const stopNotices = () => {
+    void stopNotifier();
     hideWidget();
     widget.ctx = undefined;
   };
@@ -247,11 +263,14 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
       widget.state = initialWidgetState();
       const isWidgetShown = ctx.mode === "tui";
       if (isWidgetShown) widget.ctx = ctx;
+      const sessionMessages = createSessionMessages(pi, ctx);
+      messages = sessionMessages;
       notifier = startNotifier({
         origin: session,
         repo,
         lastTurnAt: lastAssistantTimestamp(ctx.sessionManager.getBranch()),
         send: (text, notice, startsTurn) => {
+          if (notice.claim !== undefined) return sessionMessages.add(text, notice, startsTurn);
           // The whole notice is a transcript entry, never sent to the model; the hidden message carries the brief.
           pi.appendEntry(NOTICE_TYPE, { key: notice.key, card: notice.card, text: notice.text, brief: text });
           pi.sendMessage({ customType: NOTICE_TYPE, content: text, display: false, details: { key: notice.key, card: notice.card } }, { triggerTurn: startsTurn });
@@ -281,6 +300,10 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
       await registerBrainstormTools(pi, ctx.sessionManager.getSessionId());
     },
 
+    settled(event) {
+      messages?.settled(event);
+    },
+
     async beforeAgentStart(event, ctx) {
       if (event.messageType !== "user") return;
       const message = await brainstormDiffMessage(ctx.sessionManager.getSessionId(), ctx.sessionManager.getBranch());
@@ -288,8 +311,7 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
     },
 
     async shutdown() {
-      const stopped = notifier?.stop();
-      notifier = undefined;
+      const stopped = stopNotifier();
       clearInterval(widget.spin);
       widget.ctx = undefined;
       await stopped;

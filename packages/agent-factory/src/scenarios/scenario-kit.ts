@@ -12,7 +12,7 @@
  *   a busy machine one cold start of a runner and its `pi` passes 30 s
  * - The model: a request that ends on a tool result asks `Setup.afterTool`, else is answered "done" (the turn ends); any
  *   other asks the script, with the role (`reviewer` when `submit_verdict` or `read_diff` is offered, `orchestrator` when
- *   `ask_supervisor` is, else `coder`), the text of the last message and the request. A script that returns nothing ends the turn
+ *   `contract_write` is, else `coder`), the text of the last message and the request. A script that returns nothing ends the turn
  * - A script names tools as Pi does. A thread is offered the factory's tools as `mcp__factory__<name>`,
  *   and has no `submit_verdict`: its reviewer's call of it is answered as the JSON text the thread hands off
  */
@@ -121,7 +121,7 @@ const isReviewerOffered = (offered: Set<string>): boolean => offered.has(VERDICT
 
 function roleOffered(offered: Set<string>): Role {
   if (isReviewerOffered(offered)) return "reviewer";
-  return offered.has(`${SERVER_TOOL_PREFIX}ask_supervisor`) ? "orchestrator" : "coder";
+  return offered.has(`${SERVER_TOOL_PREFIX}contract_write`) ? "orchestrator" : "coder";
 }
 
 /** `reply` in the terms of the request: tools under the names it offers, a verdict it offers no tool for as text. */

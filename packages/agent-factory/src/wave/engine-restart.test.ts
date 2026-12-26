@@ -236,7 +236,8 @@ test(
       let restoreService = keepServiceAway(pi);
       const wave = await startWave(repo, undefined, { goal: "GOAL", plan: "engine" });
       await blocked(wave.id);
-      await callAction("waves.message", { id: wave.id, text: orchestratorScript(wave.id, closingReleased) });
+      // Through the log: the tool server that holds the message pools does not start without the service.
+      await appendWaveEvent(wave.id, { kind: "message", text: orchestratorScript(wave.id, closingReleased) });
       restoreService();
       await callAction("waves.retry", { id: wave.id });
       // Both writes are done; the turn is held in its closing.

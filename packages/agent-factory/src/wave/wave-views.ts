@@ -11,7 +11,8 @@ import { lastActivity, readScouts, refusal, scoutLastFacts, sessionSummary, task
 import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
-import { awaitsOrchestratorAnswer, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { awaitsOrchestratorAnswer } from "./wave-questions.ts";
+import { waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { isWaveId, upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
 import { readyForReview, stackOf, startsTasks, stuckKeys, unreachableKeys, waveTaskState, type TaskStates } from "./wave-tasks.ts";

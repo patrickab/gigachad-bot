@@ -128,9 +128,9 @@ async function causeOf(name: string, params: Record<string, unknown>, options: C
   }
 }
 
-/** `repos.*` answers paths the agent passes back; `messages.list` another sender's words; `graph.goal` specification and contract. */
+/** `repos.*` answers paths the agent passes back; `graph.goal` specification and contract. */
 function keptByAnswer(name: string): Keeps {
-  if (name === "messages.list" || name === "graph.goal") return "everything";
+  if (name === "graph.goal") return "everything";
   return name.startsWith("repos.") ? "paths" : "files";
 }
 

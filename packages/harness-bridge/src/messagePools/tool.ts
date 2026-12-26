@@ -4,7 +4,7 @@
 // - Writes only through `post`, reads the store and the owner; every refusal says what to do instead
 // - The tool's description and texts are all an agent knows about pools
 // Consumes: `PoolOwner` (types.ts), the store (store.ts) and `agentText` (agentText.ts). The pools serve it as
-// `MessagePools.tool`.
+// `MessagePools.tool`; `poolToolListing` is its listing alone, for a program that offers it without a tool server.
 import type { Json, SessionId } from "../contract";
 import type { Tool, ToolResult } from "../tools/types";
 import { agentText } from "./agentText";
@@ -57,11 +57,14 @@ const DESCRIPTION = [
   "read: the whole text of a message to you by its id.",
 ].join(" ");
 
+/** Name, description and input schema of the pool tool, for a program that offers it without a tool server. */
+export function poolToolListing(name: string): Pick<Tool, "name" | "description" | "inputSchema"> {
+  return { name, description: DESCRIPTION, inputSchema: INPUT_SCHEMA };
+}
+
 export function createPoolTool(options: PoolToolOptions): Tool {
   return {
-    name: options.name,
-    description: DESCRIPTION,
-    inputSchema: INPUT_SCHEMA,
+    ...poolToolListing(options.name),
     call: async (input, context) => {
       try {
         return { text: await runAction(options, context.session, input) };

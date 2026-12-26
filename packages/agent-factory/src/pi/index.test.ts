@@ -286,11 +286,13 @@ describe("the factory tool's visibility", () => {
     const pi = session(repo);
     expect(pi.toolExposure("factory")).toBe("hidden");
     expect(pi.toolExposure("map_read")).toBe("hidden");
+    expect(pi.toolExposure("factory_message")).toBe("hidden");
     await pi.emit("input", { text: otherInput });
     expect(pi.toolExposure("factory")).toBe("hidden");
     await pi.emit("input", { text: factoryRequest });
     expect(pi.toolExposure("factory")).toBe("direct");
     expect(pi.toolExposure("map_read")).toBe("direct");
+    expect(pi.toolExposure("factory_message")).toBe("direct");
   });
 
   test("a session holding a task declares the tool from its session start; a start gives it and the supervisor's `map_read`", async () => {

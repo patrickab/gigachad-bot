@@ -43,7 +43,7 @@ One tool with five actions. None of them waits: an answer arrives later as a mes
 
 ## Delivery
 
-- A message is stored before the tool answers, at the end of its recipient's one **inbox**
+- A message is stored before the tool or `pools.post` answers, at the end of its recipient's one **inbox**
 - **To a session it is pushed**: an idle one starts a turn with it, a running one gets it between its steps, which can take as long as a tool call
   - A session with a bound grant is reached through `engine.injectContext` with a `key`. A failed attempt (engine down, session open in a terminal Pi) is repeated every 30 s
   - Any other session, e.g. a terminal Pi, reads its event stream and confirms: [README, "Terminal client"](../README.md#terminal-client-a-pi-not-started-by-harness-bridge)
@@ -52,7 +52,7 @@ One tool with five actions. None of them waits: an answer arrives later as a mes
 
 ## Guarantees
 
-- A message whose id the tool answered survives a crash, a restart and a power loss: it lies in the store
+- A message whose id the tool or `pools.post` answered survives a crash, a restart and a power loss: it lies in the store
 - One inbox per address across all pools, delivered in the order stored; an address that cannot be reached holds back no other one
 - A crash of any process neither loses a message nor gives it twice. For outside sessions this needs a client that keeps its obligations
 - Not covered: a power loss right after a delivery. Pi does not force its session file to disk, so a message recorded as delivered can then be missing from the conversation
@@ -61,7 +61,7 @@ One tool with five actions. None of them waits: an answer arrives later as a mes
 
 ## Using pools in a program
 
-A host needs a connected engine, a [tool server](../README.md#tool-server-kit-harness-bridgetools), a file for the messages, and a `PoolOwner`.
+A host needs a connected engine, a file for the messages, a `PoolOwner`, and a [tool server](../README.md#tool-server-kit-harness-bridgetools) to reach sessions by their own id.
 
 ```ts
 import { openMessagePools } from "harness-bridge/message-pools";
@@ -78,7 +78,9 @@ const server = await createToolServer({
 
 - The types and what each promises: [`src/messagePools/types.ts`](../src/messagePools/types.ts). A complete small owner: [`test/consumer/messagePools.consumer.ts`](../test/consumer/messagePools.consumer.ts)
 - The tool is an ordinary tool: a session has it once its grant names it. Call `pools.tool` once, before the server is made: the texts agents read name the tool
-- Delivery to sessions starts with the server, with what an earlier run left undelivered. Pools belong to one server
+- Delivery to sessions starts with the server, with what an earlier run left undelivered. Pools belong to one server at most
+- Without a server everything works except reaching sessions addressed by their own id: enough when every address is a post
+- What `pools.tool` answers may be served by several servers of the process at once and called directly. `poolToolListing(name)` is its name, description and input schema alone, for a program that offers the tool without a server
 - One open `MessagePools` per `statePath`, across processes: a second one rejects until the first closed or its process died
 - Close pools and server in either order. `close` waits for no engine or owner call under way: what such a call did is not recorded, and it is repeated at the next opening
 
@@ -95,7 +97,7 @@ const server = await createToolServer({
 - One that rejects is called again within 30 s, also after a restart, and may come twice: make it idempotent by `message.id`
 - When it failed for a question, the answer can come first and the question afterwards. Remember answered questions and start no pause for one of them. A question that comes back as `returned` gets no answer: end its pause then too
 - What an earlier run left without a reaction is called as soon as the store is open, possibly before `openMessagePools` has returned. An owner that needs the pools in `onStored` rejects until it has them
-- It may call `pools.pending`, but no tool of the pool
+- It may call `pools.pending`, but neither a tool of the pool nor `pools.post`: it would wait for itself
 
 ### Serving a post
 
@@ -107,6 +109,17 @@ The owner fetches the messages of a post when it starts a turn for whoever holds
 
 - After a crash between 2 and 3 `pending` answers them again; the stored ids tell that they were handled
 - An open question to a post stays open for its successor: whoever holds the post may answer it, also once it was confirmed
+- `pools.pendingPosts()` names every post that has undelivered messages
+- `pools.textOf(message)` is what an agent should read of a message, how to reply included
+
+### Writing from the program itself
+
+- `pools.post(message)` stores a `message`, `question` or `answer` with the guarantees of the tool, and resolves after the first `onStored` call
+- Give it an `id` (a UUID) to repeat it safely: an id the store holds stores nothing and answers the stored message, also for an `answer` that closed its question itself, and also when the original went back
+- An `answer` to a question that is not open rejects with `conflict`. That `from` and `to` fit the question is up to the program
+- Membership is not checked. What the recipient can no longer get arrives at `from` as `returned`; it is dropped and logged when `from` is no member of the pool either
+- `pools.openQuestions(address)`: questions to it that have no answer and did not go back, delivered or not
+- `unavailable` (closed pools, a store that cannot be written) says in its text whether the message is stored
 
 ## Example: the intercom
 

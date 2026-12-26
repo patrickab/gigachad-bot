@@ -137,17 +137,23 @@ function reachedFrom(starts: readonly string[], nextOf: ReadonlyMap<string, stri
   return reached;
 }
 
+export type LinkChains = { upstreamIds: Set<string>; downstreamIds: Set<string> };
+
+/** The goals `goalIds` wait for and those waiting for them, as `chainsAlong` reaches them. */
+export function linkChains(specifications: readonly Item[], goalIds: readonly string[]): LinkChains {
+  return chainsAlong(new Map(specifications.map((specification) => [specification.id, goalLinksOf(specification, specifications).map((link) => link.id)])), goalIds);
+}
+
 /**
- * The goals `goalIds` wait for and those waiting for them, each through the whole chain of links in its one direction:
- * a dependent of an upstream is in neither.
+ * What `starts` wait for and what waits for them, each through the whole chain of `upstreamsOf` in its one direction: a
+ * dependent of an upstream is in neither.
  */
-export function linkChains(specifications: readonly Item[], goalIds: readonly string[]): { upstreamIds: Set<string>; downstreamIds: Set<string> } {
-  const upstreamsOf = new Map(specifications.map((specification) => [specification.id, goalLinksOf(specification, specifications).map((link) => link.id)]));
+export function chainsAlong(upstreamsOf: ReadonlyMap<string, string[]>, starts: readonly string[]): LinkChains {
   const dependentsOf = new Map<string, string[]>();
   for (const [dependent, upstreams] of upstreamsOf) {
     for (const upstream of upstreams) dependentsOf.set(upstream, [...(dependentsOf.get(upstream) ?? []), dependent]);
   }
-  return { upstreamIds: reachedFrom(goalIds, upstreamsOf), downstreamIds: reachedFrom(goalIds, dependentsOf) };
+  return { upstreamIds: reachedFrom(starts, upstreamsOf), downstreamIds: reachedFrom(starts, dependentsOf) };
 }
 
 /** The nodes from `start` to `end` along `nextOf`, both included; null when `end` is not reachable. */

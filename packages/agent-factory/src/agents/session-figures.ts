@@ -92,8 +92,17 @@ export function sessionFigures(entries: readonly Entry[]): SessionFigures {
 }
 
 /**
- * The ms the agent waited on another party, never on the model: a `scout` call until its result, an `ask_supervisor`
- * call until the next user message. A coder's `factory_ask_supervisor` is left out: its task's `waiting_answer` time
+ * Whether a call asks a question answered in a later turn: an `ask` of the message tool, or `ask_supervisor` in the
+ * sessions that have it.
+ */
+function asksQuestion(call: Entry): boolean {
+  if (call.name === "ask_supervisor") return true;
+  return call.name === "factory_message" && isRecord(call.arguments) && call.arguments.action === "ask";
+}
+
+/**
+ * The ms the agent waited on another party, never on the model: a `scout` call until its result, a question
+ * (`asksQuestion`) until the next user message. A coder's `factory_ask_supervisor` is left out: its task's `waiting_answer` time
  * counts it, added by the table's assembly.
  */
 function waitingOnOthersMs(entries: readonly Entry[]): number {
@@ -105,7 +114,7 @@ function waitingOnOthersMs(entries: readonly Entry[]): number {
     const assistant = messageOf(entry, "assistant");
     for (const call of assistant === null ? [] : toolCalls(assistant)) {
       if (call.name === "scout") scoutCallsAt.set(String(call.id), entryAt);
-      if (call.name === "ask_supervisor") questionAt ??= entryAt;
+      if (asksQuestion(call)) questionAt ??= entryAt;
     }
     const resultCallId = String(messageOf(entry, "toolResult")?.toolCallId);
     const scoutCallAt = scoutCallsAt.get(resultCallId);

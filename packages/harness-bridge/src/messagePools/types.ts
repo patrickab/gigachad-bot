@@ -57,6 +57,12 @@ export type PoolMessage = {
   | { kind: "returned"; original: MessageId; inCharge: Address | null }
 );
 
+/** `Omit` that keeps a union a union. */
+export type DistributiveOmit<Union, Key extends PropertyKey> = Union extends unknown ? Omit<Union, Key> : never;
+
+/** A message the owner's program writes itself. `id`: a UUID of its own, with which it can repeat the call safely. */
+export type NewPoolMessage = DistributiveOmit<Exclude<PoolMessage, { kind: "returned" }>, "id" | "at"> & { id?: MessageId };
+
 /**
  * Implemented by the consumer. Computed at each call; harness-bridge stores none of it.
  * - `seatsOf`, `members` and `standing` agree with each other; `standing` answers `member` for every address in
@@ -80,14 +86,15 @@ export interface PoolOwner {
    * - A rejection is logged and does not fail the sender; the call is repeated until it resolves, also after a restart.
    *   So it may come twice for one id: it must be idempotent by `message.id`
    * - A pause is allowed only for `question` with `default: null`; the `answer` naming it ends the pause
-   * - It calls no tool of the pool
+   * - It calls neither a tool of the pool nor `post`: it would wait for itself
    */
   onStored?(message: PoolMessage): Promise<void>;
 }
 
 /**
- * The open pools of one message store. They belong to one tool server, which delivers to sessions.
- * - Stored before the tool answers: a message whose id was answered survives a crash and a restart
+ * The open pools of one message store. They belong to one tool server at most, which delivers to sessions; without one
+ * everything works except reaching sessions addressed by their own id.
+ * - Stored before the tool or `post` answers: a message whose id was answered survives a crash and a restart
  * - One inbox per address across its pools. A message reaches its address only after every earlier one there was
  *   delivered, returned or confirmed
  * - A plain session is woken with its message. A message to a post is never pushed: only `pending` and `confirm` move
@@ -100,8 +107,28 @@ export interface PoolOwner {
  *   30 days at least
  */
 export interface MessagePools {
-  /** The one tool through which agents use their pools. `name` is the tool's name; hints to agents use it. */
+  /**
+   * The one tool through which agents use their pools. `name` is the tool's name; hints to agents use it. Called once;
+   * several tool servers of the process may serve what it answers.
+   */
   tool(options: { name: string }): Tool;
+  /**
+   * Stores a message the program itself writes and resolves once its first `onStored` call ended.
+   * - An `id` the store already holds stores nothing and answers the stored message, whatever else the call says
+   * - An `answer` closes its question in the same step; `conflict` when that is not open
+   * - Membership is not checked: what a recipient that ended or is unknown cannot get goes back to `from`
+   * - `unavailable` says in its text whether the message is stored
+   */
+  post(message: NewPoolMessage): Promise<PoolMessage>;
+  /** Questions to `address` that have no answer and did not go back, oldest first, delivered or not. */
+  openQuestions(address: Address): Promise<Extract<PoolMessage, { kind: "question" }>[]>;
+  /** Every post that has undelivered messages now. */
+  pendingPosts(): Promise<PostAddress[]>;
+  /**
+   * What an agent reads of `message`, the same text the pools deliver to sessions, how to reply included; `summary`:
+   * one line for people. `invalid_input` before `tool` was called, as the text names the tool.
+   */
+  textOf(message: PoolMessage): Promise<{ text: string; summary: string }>;
   /** Undelivered messages of a post, oldest first. */
   pending(post: PostAddress): Promise<PoolMessage[]>;
   /** Records messages of `post` as delivered. Idempotent; an id that is none of this post's rejects and records nothing. */

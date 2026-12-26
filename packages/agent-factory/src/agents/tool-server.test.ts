@@ -22,7 +22,10 @@ import { stopProcesses } from "../base/spawn.ts";
 import { fakePiEngine, until, type FakePiEngine } from "../base/base-test-kit.ts";
 import { TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
-import { bindGrant, deliveryRecordPath, issueGrant, recordDelivery, revokeSession, supervisorBindingPath, threadRecordPath, toolServerFor, toolServerPaths, type DeliveryRecord, type SupervisorBinding, type ThreadRecord } from "./tool-server.ts";
+import { openQuestions, pendingMessages, pendingPosts, pointClientAt, postMessage, type PoolQuestion } from "./message-client.ts";
+import { openMessageHost } from "./message-host.ts";
+import type { PoolKindName } from "./messages.ts";
+import { bindGrant, deliveryRecordPath, issueGrant, recordDelivery, revokeGrant, revokeSession, supervisorBindingPath, threadRecordPath, toolServerFor, toolServerPaths, type DeliveryRecord, type SupervisorBinding, type ThreadRecord } from "./tool-server.ts";
 
 const ENGINE_START_TIMEOUT_MS = 60_000;
 const WAKE_TIMEOUT_MS = 60_000;
@@ -61,9 +64,10 @@ async function stopToolServer(): Promise<void> {
 const serverPid = async () => (await readFile(toolServerPaths().lock, "utf8")).split(" ")[0]!;
 const serverCommandLine = async () => (await readFile(`/proc/${await serverPid()}/cmdline`, "utf8")).split("\0");
 
-/** A second release of the factory: a copy of this package. */
+/** A second release of the factory: a copy of this package, made once. */
 async function otherRelease(): Promise<string> {
   const release = join(root, "other-release");
+  if (existsSync(release)) return release;
   await cp(ownFactoryRoot, release, { recursive: true });
   await symlink(join(ownFactoryRoot, "..", "..", "node_modules"), join(release, "node_modules"));
   return release;
@@ -300,6 +304,76 @@ console.log(JSON.stringify({ text: "done", isError: false }));`,
     await writeFile(finish, "");
     expect(await running).toEqual({ text: "done", isError: false });
     await rm(currentLink());
+  },
+  RELEASE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a message with Unicode line separators reaches the tool server and comes back whole",
+  async () => {
+    const text = "one\u2028two\u2029three\nfour";
+    const recipient = "post:nobody/separators";
+    const stored = await postMessage({ kind: "question", pool: "unserved/separators", from: "post:nobody/sender", to: recipient, text, default: null });
+    expect(stored.text).toBe(text);
+    expect(await openQuestions(recipient)).toEqual([stored as PoolQuestion]);
+  },
+  RELEASE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a message posted while the tool server retires for its successor is stored once and is pending at the successor",
+  async () => {
+    await stopToolServer();
+    await makeCurrent(await otherRelease());
+    const entry = await boundEntry("scout", ["factory_message"], "session-without-pool");
+    const supervisorGrant = await issueGrant({ role: "supervisor", tools: ["factory_message"] });
+    const outdatedPid = await serverPid();
+    // No kind serves the pool: its messages are neither delivered nor sent back.
+    const recipient = "post:nobody/retiring";
+    const post = (text: string) => postMessage({ kind: "message", pool: "unserved/retiring", from: "post:nobody/sender", to: recipient, text });
+    const texts = ["before"];
+    await post("before");
+
+    await rm(currentLink());
+    await makeCurrent(ownFactoryRoot);
+    let isRetired = false;
+    const retired = revokeSession("session-nobody").finally(() => (isRetired = true));
+    const posted: Promise<unknown>[] = [];
+    const toolCalls: ReturnType<typeof callMcpTool>[] = [];
+    const postMeanwhile = async () => {
+      const text = `message ${texts.length}`;
+      texts.push(text);
+      posted.push(post(text));
+      toolCalls.push(callMcpTool(entry, "factory_message", { action: "list" }));
+      await Bun.sleep(20);
+    };
+    // The issued grant holds the retiring server up until it is revoked.
+    while (texts.length < 10) await postMeanwhile();
+    await revokeGrant(supervisorGrant.grant);
+    while (!isRetired) await postMeanwhile();
+    await Promise.all([retired, ...posted]);
+
+    expect(await serverPid()).not.toBe(outdatedPid);
+    expect(await pendingPosts()).toContain(recipient);
+    for (const { text } of await Promise.all(toolCalls)) expect(text).toContain("You are in no pool");
+
+    await stopToolServer();
+    const kind = {
+      name: "unserved" as PoolKindName,
+      seatsOf: async () => [],
+      members: async () => [],
+      standing: async () => ({ state: "member" as const }),
+    };
+    const host = await openMessageHost({ kinds: [kind], engine, stateDir: toolServerPaths().dir });
+    pointClientAt(host);
+    try {
+      const pending = await pendingMessages(recipient);
+      expect(pending.map(({ message }) => message.text).sort()).toEqual(texts.sort());
+    } finally {
+      pointClientAt(null);
+      await host.close();
+      await rm(currentLink());
+    }
   },
   RELEASE_TEST_TIMEOUT_MS,
 );

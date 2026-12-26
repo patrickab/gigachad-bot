@@ -84,20 +84,20 @@ const EXPLAINER_TOOLS = { actions: [], factoryTools: ["git", "map_read"], otherT
 // Its task and wave actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
   actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "waves.table", "insights", "graph.get", "graph.goal", "graph.apply"] as const,
-  factoryTools: ["factory", "scout", "report_finding", "contract_write", "map_read", "ask_supervisor", "app", "browser", "orchestration_done"],
+  factoryTools: ["factory", "scout", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
   otherTools: [...READING_AND_BASH_TOOLS, ...PRUNING_TOOLS],
 } satisfies RoleTools;
 // The diff is in its prompt: it only reads, and has no shell
 const COMMITTER_TOOLS = { actions: [], factoryTools: [], otherTools: ["read", "grep", "find", "ls"] } satisfies RoleTools;
-// Of the messages it only sends: nobody can answer an architect, so it has nothing to list
+// No factory_message: an architect has no seat in a message pool
 const ARCHITECT_TOOLS = {
-  actions: ["messages.send", "graph.get", "graph.goal", "graph.apply"] as const,
+  actions: ["graph.get", "graph.goal", "graph.apply"] as const,
   factoryTools: ["factory", "map_read", "contract_write", "report_finding", "architect_done"],
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 const PLANNER_TOOLS = {
-  actions: ["graph.get", "graph.goal", "graph.apply", "messages.send"] as const,
-  factoryTools: ["factory", "map_read", "planner_done"],
+  actions: ["graph.get", "graph.goal", "graph.apply"] as const,
+  factoryTools: ["factory", "map_read", "factory_message", "planner_done"],
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 const REVIEWER_TOOLS = {
@@ -303,10 +303,8 @@ export const SUPERVISOR_TOOLS = {
     "workspaces.changelog",
     "workspaces.rename",
     "workspaces.release",
-    "messages.send",
-    "messages.list",
   ] as const,
-  factoryTools: ["factory", "scout", "brainstorm"],
+  factoryTools: ["factory", "scout", "brainstorm", "factory_message"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 
