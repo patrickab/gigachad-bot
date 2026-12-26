@@ -343,7 +343,7 @@ for (const grant of grants) await grant.bind(session.id);
 | `provenance` | every value of `definition`, harness, model, thinking, worktree and every hidden item, with its place |
 | `layers` | the layers read (`PlaceSource`), in precedence order |
 | `version` | the `ConfigVersion`; compare with `===` only |
-| `issues` | what a person must know about the agent (`AgentIssue`); set only when `options.agent` was given |
+| `agentName`, `issues` | the agent's name and what a person must know about it (`AgentIssue`); set only when `options.agent` was given |
 
 **`PlaceSource`** (where a layer came from)
 - `{ place: "global", path }`
@@ -362,7 +362,7 @@ for (const grant of grants) await grant.bind(session.id);
 **Options** (`ResolveOptions`)
 - `globalFile`: the global place file; default `~/.config/agents/place.md`; `null`: no global layer
 - `project`: look for a project file; default `true`
-- `agent`: `{ ref, registry }`, merged above the project and below the thread; `runRole` ignores it
+- `agent`: `{ ref, registry }`, merged above the project and below the thread; `runRole` takes none
 
 **Provenance** (`ProvenanceEntry`: `field`, `item?`, `from`, `hiddenBy?`)
 - Nearest-wins values (`harness`, `model`, `thinking`, `worktree`, `systemPrompt`, `extras.<key>`): one entry per value set, no `item`, `from` the winning layer
@@ -877,7 +877,7 @@ Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each w
 | `delete` | `sessionDeletion.ts` | `deleteSession` |
 | `btw` | `btw.ts` (asked in Pi by `src/pi/piExtension.ts`) | `btw`, `handoff` (see "Ask on the side", "Hand off") |
 | `structuredOutput` | `structuredOutput.ts` (reading the result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
-| `toolLimit` | `toolLimit.ts` (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit`: tools outside it are neither declared nor callable |
+| `toolLimit` | `toolLimit.ts` (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit` (tools outside it are neither declared nor callable) or a server listing `McpServer.tools`; an older service rejects both `outdated` |
 | `resourceUsage` | `resourceUsage.ts` (measured in `src/pi/piProcess.ts`) | `resourceUsage`: each Pi process runs in a systemd scope of its own (in the slice `PiExtras.slice` names, else the service's), which ends with the service's unit only where that unit ends its whole group (`KillMode`); figures are null where the service cannot start one |
 
 Gated by no capability and built: `setAgent` (`setAgent.ts`), `moveSession` (`moveSession.ts`: an idle session's next turns run in another folder, with `{ readOnly: true }` without being able to change it, see "Read-only sessions"; rewrites the header line of its file), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).

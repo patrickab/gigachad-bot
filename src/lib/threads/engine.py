@@ -165,8 +165,8 @@ class ThreadSummary(ContractModel):
     cwd: str
     harness: HarnessId
     model: ModelRef
+    # Both from the thread's record (`lib.threads.user_threads`); role None: `coding` or no record; agent None: the role alone
     role: str | None = None
-    # From the thread's record (`lib.threads.user_threads`); None: the role alone
     agent: ThreadAgent | None = None
     created_at: str
     updated_at: str

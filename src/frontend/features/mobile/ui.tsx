@@ -97,10 +97,14 @@ function OpenSheet({ title, onClose, children, footer }: { title: string; onClos
 }
 
 /** One action or choice of a sheet. */
-export function SheetRow({ icon: Icon, label, detail, selected, danger = false, disabled, onClick, trailing }: {
+export function SheetRow({ icon: Icon, label, detail, isProse = false, issues = [], selected, danger = false, disabled, onClick, trailing }: {
   icon?: LucideIcon
   label: string
   detail?: string
+  /** The detail is text to read, not a path: it wraps instead of being cut to one line. */
+  isProse?: boolean
+  /** What does not work with this choice, each shown whole. */
+  issues?: readonly string[]
   /** For a choice: whether it is the current one. */
   selected?: boolean
   danger?: boolean
@@ -114,7 +118,8 @@ export function SheetRow({ icon: Icon, label, detail, selected, danger = false, 
       {Icon && <Icon className={cn("h-5 w-5 shrink-0", !danger && "text-ink-subtle")} aria-hidden="true" />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm">{label}</span>
-        {detail && <span className="block truncate text-xs text-ink-faint">{detail}</span>}
+        {detail && <span className={cn("block text-xs text-ink-faint", isProse ? "line-clamp-3" : "truncate")}>{detail}</span>}
+        {issues.map((issue) => <span key={issue} className="block text-xs text-warning">{issue}</span>)}
       </span>
       {trailing}
     </button>
@@ -125,6 +130,8 @@ export interface Choice {
   value: string
   label: string
   detail?: string
+  isProse?: boolean
+  issues?: readonly string[]
   disabled?: boolean
 }
 
@@ -148,7 +155,7 @@ export function ChoiceSheet({ label, choices, value, isOpen, onChange, onClose }
       {choices.length >= SEARCHABLE_COUNT && (
         <div className="sticky top-0 z-10 bg-surface px-2 pb-2"><input type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} className={FIELD} /></div>
       )}
-      {matching.map((choice) => <SheetRow key={choice.value} label={choice.label} detail={choice.detail} disabled={choice.disabled} selected={choice.value === value} onClick={() => { onChange(choice.value); close() }} />)}
+      {matching.map((choice) => <SheetRow key={choice.value} label={choice.label} detail={choice.detail} isProse={choice.isProse} issues={choice.issues} disabled={choice.disabled} selected={choice.value === value} onClick={() => { onChange(choice.value); close() }} />)}
       {matching.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-faint">No matches</p>}
     </BottomSheet>
   )

@@ -6,8 +6,8 @@
   role, deviations and agent as record, a fork or side question a copy of its parent's
 - The agent's version is fixed before the thread exists: `start_in_resolved_place` stores and starts with the one the
   resolution answers
-- Summaries of new threads name their agent; those read or listed get it through `with_agents`, which a caller that shows
-  them applies: the engine knows no records
+- Summaries of new threads name their record's role and agent; those read or listed get them through `with_records`,
+  which a caller that shows them applies: the engine knows no records
 - Only the start in a workspace undoes something: a thread that does not start there releases the workspace opened for it.
   Every other step that fails leaves what the steps before it made
 - Side questions are owned but in no list or search (`ThreadOwners.listed`). Deleting a thread deletes them first, so a
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
     from psycopg_pool import ConnectionPool
 
-    from lib.threads.thread_configs import AgentRef, ThreadConfigs
+    from lib.threads.thread_configs import AgentRef, ThreadConfigs, ThreadIdentity
     from lib.threads.thread_imports import ImportedThread, ThreadImports
     from lib.threads.thread_owners import ThreadOwners
     from lib.threads.thread_secrets import ThreadSecrets
@@ -51,9 +51,17 @@ async def start(
 
 
 async def _recorded(configs: ThreadConfigs, summary: engine.ThreadSummary, config: ThreadConfig) -> engine.ThreadSummary:
-    """Store the new, registered thread's record; its summary with the record's agent."""
+    """Store the new, registered thread's record; its summary with the record's role and agent."""
     await asyncio.to_thread(configs.create, summary.thread_id, config)
-    return summary.model_copy(update={"agent": config.agent})
+    return _with_record(summary, config)
+
+
+def _with_record(summary: engine.ThreadSummary, record: ThreadIdentity | None) -> engine.ThreadSummary:
+    """The summary with the record's agent and its role, the latter only when it is another one than `coding`."""
+    has_other_role = record is not None and record.role != engine.CODING_ROLE
+    role = record.role if has_other_role else None
+    agent = None if record is None else record.agent
+    return summary.model_copy(update={"role": role, "agent": agent})
 
 
 async def start_in_resolved_place(
@@ -218,10 +226,10 @@ async def side_questions(owners: ThreadOwners, secrets: ThreadSecrets, thread_id
     return await _summaries(side_question_ids, {}, secrets)
 
 
-async def with_agents(configs: ThreadConfigs, summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]:
-    """The summaries with the agent of each thread's record, read in one query."""
-    agents = await asyncio.to_thread(configs.agents_of, [summary.thread_id for summary in summaries])
-    return [summary.model_copy(update={"agent": agents.get(summary.thread_id)}) for summary in summaries]
+async def with_records(configs: ThreadConfigs, summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]:
+    """The summaries with the role and agent of each thread's record, read in one query."""
+    records = await asyncio.to_thread(configs.identities_of, [summary.thread_id for summary in summaries])
+    return [_with_record(summary, records.get(summary.thread_id)) for summary in summaries]
 
 
 async def _listed_thread_ids(owners: ThreadOwners, imports: ThreadImports) -> list[str]:

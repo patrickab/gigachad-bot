@@ -25,8 +25,10 @@ vi.mock("../PiWorkspacePicker", async (importOriginal) => {
   return { ...actual, PiWorkspacePicker: vi.fn(actual.PiWorkspacePicker) }
 })
 
+const login = vi.hoisted(() => ({ hasHostAccess: false }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
+  useHostAccess: () => login.hasHostAccess,
   useSettings: () => ({ ocrModel: "" }),
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
@@ -177,6 +179,116 @@ describe("PiTab", () => {
     sendText("hello")
 
     await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual(posted))
+  })
+
+  describe("with agents", () => {
+    const WRITER = { id: "own:writer", version: null, name: "Writer", description: "Writes prose", source: "own", origin: null, issues: [] }
+    const REVIEWER = {
+      id: "library:reviewer", version: "v1", name: "Reviewer", description: "Reads changes", source: "library", origin: "acme/agents",
+      issues: [{ kind: "sign_in", login: "connector:notion", text: "Notion is not signed in" }],
+    }
+    const LAST_MODEL = "openrouter/acme/model-x"
+    const AGENT_DEFAULTS: ThreadDefaults = { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: "high", modelPlace: "agent" }
+
+    /** Answer the agent list, and the defaults per agent through `defaultsOf`. */
+    function answerAgents(defaultsOf: (agent: string | null) => Response | Promise<Response> = () => Response.json(THREAD_DEFAULTS)) {
+      const threadBackend = vi.mocked(fetch).getMockImplementation()!
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const { pathname, searchParams } = new URL(String(input))
+        if (pathname.endsWith("/pi/agents")) return Response.json([WRITER, REVIEWER])
+        if (pathname.endsWith("/threads/defaults")) return defaultsOf(searchParams.get("agent"))
+        if (pathname.endsWith("/settings")) return Response.json({ last_model: LAST_MODEL })
+        return threadBackend(input, init)
+      })
+    }
+    async function pickAgent(name: string) {
+      fireEvent.click(await screen.findByRole("button", { name: /^Agent: / }))
+      fireEvent.click(await screen.findByRole("option", { name: new RegExp(`^${name}`) }))
+    }
+    beforeEach(() => { login.hasHostAccess = true })
+    afterEach(() => { login.hasHostAccess = false })
+
+    it.each([
+      { picked: null, posted: { cwd: "/w/repo" } },
+      { picked: "Reviewer", posted: { cwd: "/w/repo", agent: REVIEWER.id } },
+    ])("starts with the picked agent ($picked), without the field when none was picked", async ({ picked, posted }) => {
+      setUserSetting("last_model", "")
+      answerAgents()
+      render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} />)
+      if (picked) await pickAgent(picked)
+      else expect(await screen.findByRole("button", { name: "Agent: Coding" })).toBeInTheDocument()
+      sendText("hello")
+      await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([posted]))
+    })
+
+    it("shows and starts on the model the agent sets, not on the last used one", async () => {
+      setUserSetting("last_model", LAST_MODEL)
+      answerAgents((agent) => Response.json(agent === WRITER.id ? AGENT_DEFAULTS : THREAD_DEFAULTS))
+      render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
+      expect(await screen.findByRole("button", { name: /^Model: .*model-x/ })).toBeInTheDocument()
+      await pickAgent("Writer")
+      expect(await screen.findByRole("button", { name: "Reasoning: high" })).toBeInTheDocument()
+      sendText("hello")
+      await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", agent: WRITER.id }]))
+    })
+
+    it("waits for the agent's defaults instead of sending the last used model over them", async () => {
+      setUserSetting("last_model", LAST_MODEL)
+      let answerDefaults = () => {}
+      const areAgentDefaultsAnswered = new Promise<void>((resolve) => { answerDefaults = resolve })
+      answerAgents(async (agent) => {
+        if (agent === null) return Response.json(THREAD_DEFAULTS)
+        await areAgentDefaultsAnswered
+        return Response.json(AGENT_DEFAULTS)
+      })
+      render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
+      expect(await screen.findByRole("button", { name: /^Model: .*model-x/ })).toBeInTheDocument()
+      await pickAgent("Writer")
+      sendText("hello")
+      await waitFor(() => expect(composerEditor()).toHaveAttribute("aria-disabled", "true"))
+      expect(bodiesOf("POST", "/threads")).toEqual([])
+      answerDefaults()
+      await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", agent: WRITER.id }]))
+    })
+
+    it("names why a vanished agent starts no thread and keeps the draft", async () => {
+      setUserSetting("last_model", LAST_MODEL)
+      answerAgents((agent) => agent ? Response.json({ detail: "Unknown agent own:writer" }, { status: 404 }) : Response.json(THREAD_DEFAULTS))
+      render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
+      expect(await screen.findByRole("button", { name: /^Model: .*model-x/ })).toBeInTheDocument()
+      await pickAgent("Writer")
+      sendText("hello")
+      expect(await screen.findByText("Unknown agent own:writer")).toHaveClass("text-danger")
+      await waitFor(() => expect(draftText(composerEditor())).toBe("hello"))
+      expect(bodiesOf("POST", "/threads")).toEqual([])
+    })
+
+    it("takes the picked agent along to another folder", async () => {
+      setUserSetting("last_model", "")
+      answerAgents()
+      const onFolder = vi.fn()
+      render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} onFolder={onFolder} />)
+      await pickAgent("Writer")
+      pickFolder("/w/other")
+      const [folder, draft] = onFolder.mock.lastCall!
+      cleanup()
+
+      render(<PiTab view={{ repo: folder, threadId: null }} onViewChange={vi.fn()} {...TAB_PROPS} carried={draft} />)
+      expect(await screen.findByRole("button", { name: "Agent: Writer" })).toBeInTheDocument()
+      sendText("hello")
+      await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/other", agent: WRITER.id }]))
+    })
+
+    it("names a thread's deleted agent and shows the reason when opened", async () => {
+      const agent = { id: WRITER.id, version: null, name: "Writer" }
+      backend.threads.set("t-agent", { summary: threadSummary("t-agent", { agent }), items: [] })
+      answerRoutes((path) => path === "/threads/t-agent/configuration" ? Response.json({ detail: "The agent was deleted" }, { status: 404 }) : null)
+      render(<PiTab view={{ repo: "/w/repo", threadId: "t-agent" }} onViewChange={vi.fn()} {...TAB_PROPS} />)
+      socket()
+      fireEvent.click(await screen.findByRole("button", { name: "Agent: Writer" }))
+      expect(await screen.findByText("The agent was deleted")).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Agent: Writer" })).toBeInTheDocument()
+    })
   })
 
   it("starts on the catalog model and thinking level picked in the empty tab's top bar", async () => {

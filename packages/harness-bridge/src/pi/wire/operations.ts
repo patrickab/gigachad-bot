@@ -142,10 +142,15 @@ export const SET_AGENT_METHODS = {
   setAgent: serviceMethod<SetAgentInput, void>("sessions.setAgent"),
 };
 
-/** `createSession` and `setAgent` of a definition with a `toolLimit`; inputs and outputs as without one. */
+/**
+ * `createSession` and `setAgent` of a definition that limits tools; inputs and outputs as without a limit. The
+ * `WithServerTools` pair is for one with an MCP server listing `tools`, with or without a `toolLimit`.
+ */
 export const TOOL_LIMIT_METHODS = {
   createSession: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createWithToolLimit"),
   setAgent: serviceMethod<SetAgentInput, void>("sessions.setAgentWithToolLimit"),
+  createSessionWithServerTools: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createWithServerTools"),
+  setAgentWithServerTools: serviceMethod<SetAgentInput, void>("sessions.setAgentWithServerTools"),
 };
 
 export type MoveSessionInput = { id: SessionId; workspace: string };

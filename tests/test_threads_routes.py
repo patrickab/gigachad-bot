@@ -24,7 +24,7 @@ from lib.host_files.file_roots_repository import PostgresFileRootRepository
 from lib.model_access import genai_host
 from lib.storage.changes import UserScope
 from lib.threads import engine, thread_sends, thread_shell, thread_tool_status
-from lib.threads.thread_configs import AgentRef, ThreadAgent, ThreadConfigs
+from lib.threads.thread_configs import AgentRef, Deviations, ThreadAgent, ThreadConfig, ThreadConfigs
 from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_ui_parts import ThreadUiParts
@@ -433,6 +433,20 @@ def test_a_start_with_an_agent_fixes_its_version_and_every_summary_names_it(fake
     assert (started["agent"], forked["agent"]) == (agent, agent)
     assert client.get("/api/threads/created").json()["agent"] == agent
     assert agent_by_listed_id == {"created": agent, "forked": agent, "mine": None}
+
+
+def test_a_summary_names_the_role_of_its_record_only_when_it_is_not_coding(fake, pool, alice):
+    for thread_id, role in (("chat", "workbench-latex"), ("coder", engine.CODING_ROLE)):
+        ThreadOwners(pool, alice).register(thread_id)
+        ThreadConfigs(pool).create(thread_id, ThreadConfig(role=role, deviations=Deviations()))
+    client = _client(alice)
+
+    listed = {summary["threadId"]: summary["role"] for summary in client.get("/api/threads").json()}
+    single = {thread_id: client.get(f"/api/threads/{thread_id}").json()["role"] for thread_id in listed}
+
+    expected = {"chat": "workbench-latex", "coder": None, "mine": None}
+    assert listed == expected
+    assert single == expected
 
 
 @pytest.mark.parametrize(

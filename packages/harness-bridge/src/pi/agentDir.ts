@@ -3,9 +3,10 @@
 //   agent dir of its own; it lies in the engine's `stateDir` (`launch.ts` chooses where), never in the user's
 // - Contents: links to the user's `auth.json`, `models.json`, `models-store.json` (links, so a login Pi refreshes
 //   stays the user's); a link to the user's `bin` when it exists (Pi downloads `fd` and `rg` there, so they are not
-//   fetched again at every start); `mcp.json` with exactly the definition's servers; a link per `agentDirEntries` entry that
+//   fetched again at every start); `mcp.json` with exactly the definition's servers (a server with `tools` hides all its
+//   other tools); a link per `agentDirEntries` entry that
 //   exists in the user's agent dir (an entry under another listed one is reached through that link); each
-//   `agentDirFiles` file as a regular file (a server with `tools` hides all its other tools); `settings.json` holding the listed `settingsKeys` the user's settings have,
+//   `agentDirFiles` file as a regular file; `settings.json` holding the listed `settingsKeys` the user's settings have,
 //   absent without `settingsKeys`; a user `settings.json` that is no JSON object fails the build
 // - The directory is removed first, so nothing of an earlier build survives. Removing deletes links, never their
 //   targets; a session's own writes into its agent dir (outside linked entries) are lost at the next start

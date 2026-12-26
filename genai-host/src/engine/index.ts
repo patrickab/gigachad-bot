@@ -76,7 +76,7 @@ import { connectPi } from "harness-bridge/pi";
 import type { RunningToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
-import { createThreadAgents, requestedAgent, type ThreadAgent } from "./agents.ts";
+import { createThreadAgents, requestedAgent } from "./agents.ts";
 import { createFactoryGrants, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
 import { createOwnThreadsGuard } from "./ownThreads.ts";
 import { PiThreadsEngine } from "./piThreads.ts";
@@ -394,14 +394,9 @@ export function createEngineBridge({
     }
     const { workspace, role, deviations } = body;
     const { place, agentRef } = await requestedPlace({ workspace, role, deviations, agent: body.agent });
-    const { harness, model, thinking, worktree, serverTools, provenance, layers, version, issues = [] } = place;
-    const agent = agentRef ? await namedAgent(agentRef, place) : null;
+    const { harness, model, thinking, worktree, serverTools, provenance, layers, version, agentName, issues = [] } = place;
+    const agent = agentRef ? { ...agentRef, name: agentName! } : null;
     return Response.json({ harness, model, thinking: thinking ?? null, worktree, serverTools, provenance, layers, version, agent, issues });
-  }
-
-  async function namedAgent(ref: AgentRef, { harness }: ResolvedPlace): Promise<ThreadAgent> {
-    const { agent } = await agents.resolve(ref, harness);
-    return { ...ref, name: agent.name };
   }
 
   /** `GET /engine/agents`: the agents a thread can be. */

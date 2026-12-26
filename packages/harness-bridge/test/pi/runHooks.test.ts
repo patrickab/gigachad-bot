@@ -36,7 +36,13 @@ import { connectService, stopService, type ServiceClient } from "../../src/pi/cl
 import { PiEngine } from "../../src/pi/engine";
 import { STEP_CLIENT_GRACE_MS } from "../../src/pi/service/stepHooks";
 import { ADVANCE_CLOCK_METHOD } from "./advancedClockModule";
-import { RUN_USAGE_METHODS, STEP_HOOK_METHODS, type NextAskInput, type RunUsageReport } from "../../src/pi/wire/operations";
+import {
+  RUN_USAGE_METHODS,
+  STEP_HOOK_METHODS,
+  TOOL_LIMIT_METHODS,
+  type NextAskInput,
+  type RunUsageReport,
+} from "../../src/pi/wire/operations";
 import { servicePaths } from "../../src/pi/wire/paths";
 import type { ServiceMethod } from "../../src/pi/wire/protocol";
 import {
@@ -418,13 +424,13 @@ async function engineRefusingEvents(directories: Directories, failure: Error): P
   return engine;
 }
 
-/** An engine on a service from before step hooks: it lacks their methods, as the client reports it. */
-async function engineWithoutStepHookMethods(directories: Directories): Promise<Engine> {
+/** An engine on an older service: it lacks `missingMethods`, as the client reports it. */
+async function engineWithoutMethods(directories: Directories, missingMethods: readonly string[]): Promise<Engine> {
   const client = await connectService({ ...directories, piCommand: fakePiNativeCommand() });
-  const stepHookMethods = new Set<string>(Object.values(STEP_HOOK_METHODS));
+  const missing = new Set<string>(missingMethods);
   const older = Object.assign(Object.create(client) as ServiceClient, {
     call: async <Input, Output>(method: ServiceMethod<Input, Output>, input: NoInfer<Input>): Promise<Output> => {
-      if (stepHookMethods.has(method)) throw new EngineError("outdated", `no method ${method}`);
+      if (missing.has(method)) throw new EngineError("outdated", `no method ${method}`);
       return client.call(method, input);
     },
   });
@@ -436,7 +442,7 @@ async function engineWithoutStepHookMethods(directories: Directories): Promise<E
 test(
   "on a service from before step hooks a session takes its other hooks, and one with afterStep is not created",
   async () => {
-    const engine = await engineWithoutStepHookMethods(await newDirectories());
+    const engine = await engineWithoutMethods(await newDirectories(), Object.values(STEP_HOOK_METHODS));
     const beforeTool = { decide: () => ({ allow: true as const }) };
     const session = await newSession(engine, { beforeTool });
 
@@ -444,6 +450,23 @@ test(
     const creation = newSession(engine, { afterStep: () => ({ action: "continue" }) });
 
     await expect(creation).rejects.toMatchObject({ code: "outdated" });
+    expect((await engine.list()).items.map((summary) => summary.id)).toEqual([session]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "on a service from before per-server tool lists no session gets a setup that lists a server's tools",
+  async () => {
+    const newMethods = [TOOL_LIMIT_METHODS.createSessionWithServerTools, TOOL_LIMIT_METHODS.setAgentWithServerTools];
+    const engine = await engineWithoutMethods(await newDirectories(), newMethods);
+    const listingAgent = { ...AGENT, mcpServers: [{ name: "notes", tools: ["read"], command: "true", args: [] }] };
+    const session = await newSession(engine);
+
+    const creation = engine.createSession({ agent: listingAgent, harness: PI_BARE, model: MODEL, workspace });
+    await expect(creation).rejects.toMatchObject({ code: "outdated" });
+    const replacement = engine.setAgent(session, listingAgent);
+    await expect(replacement).rejects.toMatchObject({ code: "outdated" });
     expect((await engine.list()).items.map((summary) => summary.id)).toEqual([session]);
   },
   TURN_TIMEOUT_MS,

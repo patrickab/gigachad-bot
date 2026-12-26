@@ -3,7 +3,8 @@
 // - A session is hooked when `createSession` gets `hasStepHook`: `sessions.ts` stores `<stateDir>/step-hooks/<id>.json`
 //   under the writer lock, for the session's life
 // - Such a session is created through a method of this group (`toolLimit` included), so an older, still busy service
-//   rejects `outdated` instead of creating it without the hook
+//   rejects `outdated` instead of creating it without the hook. One whose MCP servers list `tools` goes through
+//   `toolLimit.ts`'s newer method instead
 // - A step is the ask Pi's engine extension makes at each `turn_end` anyway (the steer opening, `../piExtension.ts`),
 //   which carries the step's tool calls. `TurnControl` offers every opening here; the one of a hooked session that
 //   another model request would follow (it made calls, or a message is due) waits here instead of being answered

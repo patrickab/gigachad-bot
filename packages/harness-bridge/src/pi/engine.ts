@@ -79,6 +79,7 @@ import {
   TURN_CONTROL_METHODS,
   type CreateSessionInput,
   type ListOptions,
+  type SetAgentInput,
   type WireMessage,
 } from "./wire/operations";
 import type { ServiceMethod } from "./wire/protocol";
@@ -259,7 +260,7 @@ export class PiEngine implements Engine {
   }
 
   setAgent(id: SessionId, agent: AgentDefinition): Promise<void> {
-    const method = agent.toolLimit === undefined ? SET_AGENT_METHODS.setAgent : TOOL_LIMIT_METHODS.setAgent;
+    const method = setAgentMethod(agent);
     return this.connection.call(method, { id, agent });
   }
 
@@ -275,8 +276,18 @@ export class PiEngine implements Engine {
 
 /** A method of its own for what an older service would ignore, so it rejects `outdated` instead. */
 function createSessionMethod(agent: AgentDefinition, hasStepHook: boolean): ServiceMethod<CreateSessionInput, SessionSummary> {
+  if (hasServerToolList(agent)) return TOOL_LIMIT_METHODS.createSessionWithServerTools;
   if (hasStepHook) return STEP_HOOK_METHODS.createSession;
   return agent.toolLimit === undefined ? SESSION_METHODS.createSession : TOOL_LIMIT_METHODS.createSession;
+}
+
+function setAgentMethod(agent: AgentDefinition): ServiceMethod<SetAgentInput, void> {
+  if (hasServerToolList(agent)) return TOOL_LIMIT_METHODS.setAgentWithServerTools;
+  return agent.toolLimit === undefined ? SET_AGENT_METHODS.setAgent : TOOL_LIMIT_METHODS.setAgent;
+}
+
+function hasServerToolList(agent: AgentDefinition): boolean {
+  return agent.mcpServers.some((server) => server.tools !== undefined);
 }
 
 const HANDOFF_REQUEST =

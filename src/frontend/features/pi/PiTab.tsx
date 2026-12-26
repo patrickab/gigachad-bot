@@ -16,6 +16,8 @@
 // - The launcher holds no model default of its own: it shows the backend's default for its repo (`GET /api/threads/defaults`) and
 //   creates a thread without a model unless one was picked (the chat's or most recently used model counts as picked), so the thread
 //   follows later default changes (contract thread-config)
+// - The most recently used model never goes over one set by the project or the picked agent: a message sent before the defaults
+//   were read waits for them, and does not start a thread when they cannot be read
 "use client"
 
 import { GitBranch } from "lucide-react"
@@ -28,14 +30,15 @@ import { useLoaded } from "@/hooks/useLoaded"
 import { createThread, fetchThreadBranches, fetchThreadDefaults, type LiveThreadState, type Harness, type ModelRef, type ThreadSummary } from "@/lib/client"
 import { piSessionFolder, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
-import { choiceOnServedHarness, firstNamedModel, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
+import { choiceOnServedHarness, firstNamedModel, isModelSetByPlace, modelRefFor, PI_HARNESS, selectableHarnesses, type AgentChoice, type ThreadDefaults } from "@/lib/domain/threads"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { useThreadShell } from "@/features/threads/useThreadShell"
 import type { Attachment, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { piDraftKey } from "./composerInput"
-import { HostPicker } from "./HostPicker"
+import { AgentPicker, ThreadAgentLabel } from "./AgentPicker"
+import { COMPOSER_PICKER_PANEL_CLASS, COMPOSER_PICKER_TRIGGER_CLASS, HostPicker } from "./HostPicker"
 import { PiWorkspacePicker } from "./PiWorkspacePicker"
 import { LegacySessionTab } from "./LegacySessionTab"
 import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
@@ -69,6 +72,8 @@ export interface CarriedDraft {
   thinking?: string
   /** The model picked in the launcher of another folder; goes before `model`. */
   launchModel?: ModelRef | null
+  /** The agent picked in the launcher of another folder. */
+  agent?: AgentChoice | null
 }
 
 /** The harness an empty chat's first message starts its session on, picked in the chat's bar. */
@@ -189,7 +194,7 @@ function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBre
 }
 
 /**
- * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its workspace's controls
+ * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, its agent, the repo, its state and its workspace's controls
  * left in the composer's row, cost and cache share right; factory, findings, /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
  */
 export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, openThread, insertion, onInserted, ...fileChat }: {
@@ -223,7 +228,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         files={{ repo }}
         layout="tab"
         renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
-        composerLeading={(header) => <span className="flex min-w-0 items-center"><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}</span>}
+        composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}</span>}
         composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.header.cost} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}
@@ -255,7 +260,9 @@ function BranchSelector({ branches, selected, onSelect }: { branches: string[]; 
   return (
     <CommandPicker
       triggerLabel={`Branch: ${selected ?? "none"}`}
-      triggerContent={<><GitBranch aria-hidden className="h-3.5 w-3.5 shrink-0" /><span className="max-w-40 truncate">{selected ?? "Branch"}</span></>}
+      triggerContent={<><GitBranch aria-hidden className="h-3.5 w-3.5 shrink-0" /><span className="max-w-40 truncate text-[13px]">{selected ?? "Branch"}</span></>}
+      triggerClassName={COMPOSER_PICKER_TRIGGER_CLASS}
+      placement="below"
       label="Start from branch"
       groups={[{ key: "branches", items: branches }]}
       itemKey={(branch) => branch}
@@ -264,7 +271,7 @@ function BranchSelector({ branches, selected, onSelect }: { branches: string[]; 
       searchPlaceholder="Search branches"
       searchText={(branch) => branch}
       onPick={(branch) => { onSelect(branch); return true }}
-      panelClassName="w-80 max-w-[90vw]"
+      panelClassName={COMPOSER_PICKER_PANEL_CLASS}
     />
   )
 }
@@ -273,9 +280,9 @@ function BranchSelector({ branches, selected, onSelect }: { branches: string[]; 
  * A Pi tab without a thread: the chat's empty state (greeting over the lifted composer) and the harness, model and thinking level to
  * start on, from the engine's harness catalog, and where its thread gets a workspace of its own the branch it starts from. Its draft is kept per repo, a failed start shows with the composer's notices.
  *
- * The composer's row picks the host, the folder and the branch; another host opens its own gigachad (`HostPicker`).
+ * The composer's row picks the agent, the folder, the branch and the host; another host opens its own gigachad (`HostPicker`).
  *
- * The selector shows the pick, else the harness kept in `launch_model`, else the model brought from the chat, else the backend's default for `repo` when the project's place sets the model,
+ * The selector shows the pick, else the harness kept in `launch_model`, else the model brought from the chat, else the backend's default for `repo` and the agent when the project or the agent sets the model,
  * else the most recently used model, else the backend's default; only a pick or the chat's model is sent.
  */
 function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTaken, onFolder, onOpenThread, onStarted }: {
@@ -294,7 +301,10 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
   // Taken once: the owner drops it, so a launcher opened in this tab later does not get it again
   const [carried] = useState(offered)
   useEffect(() => { if (offered) onCarriedTaken?.() }, [offered, onCarriedTaken])
-  const { value: threadDefaults } = useLoaded(repo, fetchThreadDefaults)
+  const [agent, setAgent] = useState<AgentChoice | null>(carried?.agent ?? null)
+  const agentId = agent?.id
+  const loadDefaults = useCallback((cwd: string) => fetchThreadDefaults(cwd, agentId), [agentId])
+  const { value: threadDefaults } = useLoaded(repo, loadDefaults)
   const { value: branches } = useLoaded(repo, fetchThreadBranches)
   const [pickedBranch, setPickedBranch] = useState<string | null>(null)
   const folder = piSessionFolder({ cwd: repo }, usePiRepositories())
@@ -302,33 +312,41 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [insertion, setInsertion] = useState<PiInsertion | null>(() => carried && { id: Date.now(), text: "", attachments: carried.attachments })
-  // Without a pick a new thread starts on the user's most recently used model, where Pi offers it, unless the project's place sets one
+  // Without a pick a new thread starts on the user's most recently used model, where Pi offers it, unless the project or the agent sets one
   const [lastModel] = useUserSetting("last_model")
   const markActivity = useMarkTabActivity()
-  const isProjectModel = threadDefaults?.modelPlace === "project" || threadDefaults?.modelPlace === "thread"
-  const chatModel = launchHarness.modelRef
-    ?? (carried?.model ? chatModelRef(harnesses, carried) : isProjectModel ? null : chatModelRef(harnesses, { model: lastModel }))
+  const pickedModel = picked ?? launchHarness.modelRef ?? (carried?.model ? chatModelRef(harnesses, carried) : null)
+  const lastUsedModel = carried?.model ? null : chatModelRef(harnesses, { model: lastModel })
+  /** The model to send, given the defaults: none where they set one of their own. */
+  const ownModelFor = (defaults: ThreadDefaults) => pickedModel ?? (isModelSetByPlace(defaults) ? null : lastUsedModel)
+  // Until the defaults are read the last used model shows, but not for an agent, which may set its own
+  const modelBeforeDefaults = pickedModel ?? (agent ? null : lastUsedModel)
   const defaultModel = threadDefaults ? { harness: threadDefaults.harness, model: threadDefaults.model, thinking: threadDefaults.thinking } : null
-  const shownModel = picked ?? chatModel ?? defaultModel
+  const shownModel = (threadDefaults ? ownModelFor(threadDefaults) : modelBeforeDefaults) ?? defaultModel
   const { controls, harnessChoice } = threadModelControls(harnesses, shownModel, setPicked)
   const dock = useComposerDock(true)
   const { mountColumn } = dock
 
   const switchFolder = (next: string | null) => {
     if (inputRef.current?.isUploading()) return setError(UPLOAD_RUNNING)
-    onFolder(next, { ...carried, attachments: inputRef.current?.attachments() ?? [], launchModel: picked })
+    onFolder(next, { ...carried, attachments: inputRef.current?.attachments() ?? [], launchModel: picked, agent })
   }
 
   const start = async (submit: PiSubmit): Promise<boolean> => {
-    const model = picked ?? chatModel
+    // Only the last used model depends on what the defaults set
+    const needsDefaults = !threadDefaults && !pickedModel && lastUsedModel !== null
     markActivity()
     setError(null)
     setStarting(true)
     try {
-      // Sent before the branches were read: wait for them, so the thread starts on the branch the composer would show
-      const offered = branches === undefined ? await fetchThreadBranches(repo).catch(() => null) : branches
+      // Sent before the branches or defaults were read: wait for them, so the thread starts as the composer would show it
+      const [offered, defaults] = await Promise.all([
+        branches === undefined ? fetchThreadBranches(repo).catch(() => null) : branches,
+        needsDefaults ? loadDefaults(repo) : threadDefaults,
+      ])
+      const model = defaults ? ownModelFor(defaults) : pickedModel
       const branch = pickedBranch ?? offered?.current
-      const thread = await createThread({ cwd: repo, ...(model && { model }), ...(branch && { branch }) })
+      const thread = await createThread({ cwd: repo, ...(agent && { agent: agent.id }), ...(model && { model }), ...(branch && { branch }) })
       onStarted(thread.threadId, submit)
       return true
     } catch (reason) {
@@ -357,9 +375,10 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
           insertion={insertion}
           onInserted={() => setInsertion(null)}
           leading={<span className="flex min-w-0 items-center">
-            <HostPicker repo={folder} draftKey={piDraftKey(newThreadSessionKey(repo))} />
+            <AgentPicker agent={agent} onChange={setAgent} />
             <PiWorkspacePicker folder={folder} onChange={switchFolder} onOpenThread={onOpenThread} />
             {branches && branches.branches.length > 0 && <BranchSelector branches={branches.branches} selected={pickedBranch ?? branches.current} onSelect={setPickedBranch} />}
+            <HostPicker repo={folder} draftKey={piDraftKey(newThreadSessionKey(repo))} />
           </span>}
           onSubmit={start}
           onAbort={async () => []}

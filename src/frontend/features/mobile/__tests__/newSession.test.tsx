@@ -1,6 +1,7 @@
 // The phone's new-session screen: what was typed survives switching the kind and a reload, a link's text joins it once; an
-// agent starts on the user's own model and the shown branch, a refused first message reuses its thread, and a chat's
-// first message reaches the chat's screen with its files. A task whose title the factory would refuse is never sent.
+// agent starts on the user's own model and the shown branch, a refused first message reuses its thread, a picked agent goes
+// along and its own model wins over the user's last one, and a chat's first message reaches the chat's
+// screen with its files. A task whose title the factory would refuse is never sent.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { Harness } from "@/lib/domain/threads"
@@ -39,11 +40,16 @@ import { NewSession } from "../new/NewSession"
 
 const CATALOG = { ollama: [], providers: [{ label: "OpenAI", provider_id: "openai", models: ["gpt"], source: null }], unavailable: [], defaults: {}, tab_order: [] }
 const LAST_MODEL = "openai/gpt"
+const AGENTS = [{
+  id: "own:reviewer", version: null, name: "Reviewer", description: "Reads a change", source: "own", origin: null,
+  issues: [{ kind: "sign_in", login: "connector:notion", text: "Notion is not signed in" }],
+}]
 
 async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const path = new URL(input instanceof Request ? input.url : String(input), "http://localhost").pathname
   const body = path === "/api/models" ? CATALOG : path === "/api/settings" ? { last_model: LAST_MODEL }
     : path === "/api/projects" ? { projects: [{ slug: "physics", name: "Physics", archived: false }] }
+    : path === "/api/pi/agents" ? AGENTS
     : path === "/api/factory/call" ? { repos: ["/w/repo"] } : []
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
 }
@@ -67,6 +73,11 @@ async function open(address?: string) {
   const view = render(<NewSession kind="agent" repo="/w/repo" text={text} />)
   await screen.findByRole("button", { name: "Project: repo" })
   return view
+}
+
+async function pickReviewer() {
+  press("Agent: Coding")
+  fireEvent.click(await screen.findByRole("button", { name: /Reviewer.*Reads a change.*Notion is not signed in/ }))
 }
 
 const HERE = { name: "desk", address: "desk.ts.net", is_current: true, origin: null }
@@ -124,6 +135,36 @@ describe("NewSession", () => {
     expect(backend.createThread).toHaveBeenCalledTimes(1)
     expect(backend.createThread).toHaveBeenCalledWith({ cwd: "/w/repo", branch: "main", model: expect.objectContaining({ harness: "pi-bare", model: "openai/gpt" }) })
     expect(backend.sendToThread).toHaveBeenLastCalledWith("t1", "build it", [], "prompt")
+  })
+
+  it("starts with the picked agent, whose own model the last used one does not override, also when sent before it was read", async () => {
+    const agentDefaults = Promise.withResolvers<unknown>()
+    const folderDefaults = { harness: "pi-bare", model: "anthropic/opus", thinking: null, modelPlace: "user" }
+    backend.fetchThreadDefaults.mockImplementation((_cwd: string, agent: string | null) => agent ? agentDefaults.promise : Promise.resolve(folderDefaults))
+    await open("/m/new")
+    await screen.findByRole("button", { name: "Branch: main" })
+    await pickReviewer()
+    type("review it")
+    press("Send")
+    await act(async () => {})
+    expect(backend.createThread).not.toHaveBeenCalled()
+    agentDefaults.resolve({ ...folderDefaults, modelPlace: "agent" })
+    await waitFor(() => expect(backend.createThread).toHaveBeenCalledWith({ cwd: "/w/repo", branch: "main", agent: "own:reviewer" }))
+    expect(backend.fetchThreadDefaults).toHaveBeenLastCalledWith("/w/repo", "own:reviewer")
+  })
+
+  it("starts a new thread when another agent is picked after a refused message", async () => {
+    backend.sendToThread.mockRejectedValueOnce(new Error("engine is away"))
+    backend.createThread.mockResolvedValueOnce({ threadId: "t1" }).mockResolvedValueOnce({ threadId: "t2" })
+    await open("/m/new")
+    await screen.findByRole("button", { name: "Branch: main" })
+    type("build it")
+    press("Send")
+    await screen.findByText(/engine is away/)
+    await pickReviewer()
+    press("Send")
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/m/thread?id=t2"))
+    expect(backend.createThread).toHaveBeenLastCalledWith(expect.objectContaining({ agent: "own:reviewer" }))
   })
 
   it("sends no model where the project sets one, and no branch where none is offered", async () => {

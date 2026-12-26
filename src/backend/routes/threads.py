@@ -407,7 +407,7 @@ async def get_threads(
     summaries = await user_threads.list_threads(owners, imports, secrets, thread_id)
     await asyncio.to_thread(_mount_thread_repositories, summaries, roots, projects)
     matching = [summary for summary in summaries if _matches_filter(summary, archived, cwd)]
-    return await user_threads.with_agents(configs, matching)
+    return await user_threads.with_records(configs, matching)
 
 
 def _agent_ref(agent_id: str | None, role: str) -> AgentRef | None:
@@ -541,7 +541,7 @@ async def get_thread(thread_id: OwnedThread, imports: Imports, configs: Configs)
         # Unlike in lists, an open secret request does not make it `waiting`: an open view follows the engine's status, and no
         # event would end that `waiting`
         summary = await asyncio.to_thread(thread_imports.with_imported, await engine.get_thread(thread_id), imported)
-        (summary,) = await user_threads.with_agents(configs, [summary])
+        (summary,) = await user_threads.with_records(configs, [summary])
         return summary
     summary = await asyncio.to_thread(thread_imports.read_only_summary, imported)
     if summary is None:
@@ -868,7 +868,7 @@ async def get_side_questions(
     thread_id: OwnedThread, owners: Owners, configs: Configs, secrets: Secrets
 ) -> list[engine.ThreadSummary]:
     """The thread's side questions, oldest first."""
-    return await user_threads.with_agents(configs, await user_threads.side_questions(owners, secrets, thread_id))
+    return await user_threads.with_records(configs, await user_threads.side_questions(owners, secrets, thread_id))
 
 
 @http_router.post("/{thread_id}/rewind", status_code=204, dependencies=[changes_thread])

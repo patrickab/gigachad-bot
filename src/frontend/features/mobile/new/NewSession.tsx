@@ -1,19 +1,21 @@
 // The phone's new-session screen (`/m/new`): begin an agent session, a chat or a factory task from one composer.
 // - The folder picked last on this device is offered first; the sheet lists the folders by their newest session
-// - An agent starts on the user's most recently used model unless the project sets one, as on the desktop: a model is sent
-//   only when it is the user's own (`shownModel` may be the backend's default)
+// - `Coding` stands for no agent, so it is offered also while the host's agents are unread, none or failed; the pick holds
+//   over a change of the project, not for the next new session
+// - An agent starts on the user's most recently used model unless the project or the agent sets one, as on the desktop: a
+//   model is sent only when it is the user's own (`shownModel` may be the backend's default)
 // - A thread created for a message that could not be sent is kept, so sending again uses it instead of leaving empty ones
 // - Each kind replaces this screen by what it started, so Back leads to where the user came from; left before, it starts
 //   in the background and the kind stays put until then
 // - Picking another host of the network opens this screen there with the text and the project's name (`lib/hostHandoff`);
-//   images stay behind. A project that host lacks is left for the user to pick
+//   images stay behind, and so does the agent, which belongs to a host. A project that host lacks is left for the user to pick
 // - A task's title is the request's first line, cut by `chatTitleOf`. The factory refuses one that is no commit subject, so
 //   the title really sent is checked before anything leaves the phone
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { COMMIT_TITLE_RE } from "agent-factory/answers"
-import { ChevronDown, Folder, GitBranch, Monitor, Shapes } from "lucide-react"
+import { Bot, ChevronDown, Folder, GitBranch, Monitor, Shapes } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { withImages } from "@/features/factory/requestImages"
 import { startTask } from "@/features/factory/useFactoryTasks"
@@ -23,9 +25,9 @@ import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { useSessionRows } from "@/features/threads/threadSessions"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useResourceOnMount } from "@/hooks/useResource"
-import { createThread, fetchThreadBranches, fetchThreadDefaults, harnessesResource, hostKey, hostsResource, modelsResource, projectsResource, sendToThread, uploadFactoryImage, type ModelRef } from "@/lib/client"
-import type { Harness, ThreadDefaults } from "@/lib/domain/threads"
-import { modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
+import { agentsResource, createThread, fetchThreadBranches, fetchThreadDefaults, harnessesResource, hostKey, hostsResource, modelsResource, projectsResource, sendToThread, uploadFactoryImage, type ModelRef } from "@/lib/client"
+import type { AgentChoice, Harness, ThreadDefaults } from "@/lib/domain/threads"
+import { CODING_AGENT_NAME, isModelSetByPlace, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { handoffUrl, readHostHandoff, takeHostHandoff } from "@/lib/hostHandoff"
 import { baseName, shortPath } from "@/lib/paths"
 import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
@@ -156,22 +158,38 @@ function lastUsedIn(harnesses: readonly Harness[], lastModel: string): ModelRef 
   return last ? modelRefFor(pi, pi.models[models.indexOf(last)], null) : null
 }
 
+const CODING_AGENT = ""
+
+function agentChoicesOf(agents: readonly AgentChoice[]): Choice[] {
+  const listed = agents.map(({ id, name, description, issues }) => ({
+    value: id, label: name, detail: description, isProse: true, issues: issues.map((issue) => issue.text),
+  }))
+  return [{ value: CODING_AGENT, label: CODING_AGENT_NAME }, ...listed]
+}
+
 function NewAgent({ repo, handedRepo }: RepoProps) {
   const showStarted = useReplaceScreen()
+  const { value: agents, error: agentsError } = useResourceOnMount(agentsResource)
+  const [agent, setAgent] = useState(CODING_AGENT)
   const folders = useFolders()
   const [pickedFolder, setPickedFolder] = useState(() => repo ?? (handedRepo ? null : readStorage(FOLDER_KEY)))
   const folder = pickedFolder ?? (handedRepo ? checkoutNamed(handedRepo, folders) : folders[0] ?? null)
   const choices = folder && !folders.includes(folder) ? [folder, ...folders] : folders
 
   const { harnesses, isSettled: isCatalogRead } = useHarnessCatalog()
-  const { value: defaults } = useLoaded(folder, fetchThreadDefaults)
+  const fetchDefaults = useCallback((cwd: string) => fetchThreadDefaults(cwd, agent || null), [agent])
+  const { value: defaults } = useLoaded(folder, fetchDefaults)
   const { value: branches } = useLoaded(folder, fetchThreadBranches)
   const [pickedBranch, setPickedBranch] = useState<string | null>(null)
   const [pickedModel, setPickedModel] = useState<ModelRef | null>(null)
   const [lastModel] = useUserSetting("last_model")
-  /** The model to send, given the folder's defaults and the catalog: none where the project sets its own. */
-  const ownModelFor = (read: ThreadDefaults | null | undefined, catalog: readonly Harness[]) =>
-    pickedModel ?? (read?.modelPlace === "project" || read?.modelPlace === "thread" ? null : lastModel ? lastUsedIn(catalog, lastModel) : null)
+  /** The model to send, given the folder's defaults and the catalog: none where the project or the agent sets its own. */
+  const ownModelFor = (read: ThreadDefaults | null | undefined, catalog: readonly Harness[]) => {
+    if (pickedModel) return pickedModel
+    // A picked agent often sets a model: until that is read, the last one is not shown for it
+    const isSetElsewhere = read ? isModelSetByPlace(read) : agent !== CODING_AGENT
+    return isSetElsewhere || !lastModel ? null : lastUsedIn(catalog, lastModel)
+  }
   const ownModel = ownModelFor(defaults, harnesses)
   const shownModel = ownModel ?? (defaults ? { harness: defaults.harness, model: defaults.model, thinking: defaults.thinking } : null)
   /** Created, but its first message was refused. */
@@ -184,16 +202,16 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
     // Sent before the branches, defaults or models were read: read them, so the thread starts as this screen would show it
     const [offered, folderDefaults, catalog] = await Promise.all([
       branches === undefined ? fetchThreadBranches(folder).catch(() => null) : branches,
-      // Unread they would hide that the project sets its own model, so then nothing starts
-      pickedModel ? null : defaults ?? fetchThreadDefaults(folder),
+      // Unread they would hide that the project or the agent sets its own model, so then nothing starts
+      pickedModel ? null : defaults ?? fetchDefaults(folder),
       // Unread it would hide the user's last model
       pickedModel || (isCatalogRead && harnesses.length > 0) ? harnesses : harnessesResource.load(),
     ])
     const model = ownModelFor(folderDefaults, catalog)
     const branch = pickedBranch ?? offered?.current
-    const setup = JSON.stringify([folder, branch, model])
+    const setup = JSON.stringify([agent, folder, branch, model])
     if (created.current?.setup !== setup) {
-      const thread = await createThread({ cwd: folder, ...(model && { model }), ...(branch && { branch }) })
+      const thread = await createThread({ cwd: folder, ...(agent && { agent }), ...(model && { model }), ...(branch && { branch }) })
       created.current = { setup, threadId: thread.threadId }
     }
     const { threadId } = created.current
@@ -204,13 +222,15 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
 
   return <>
     <div className="flex shrink-0 gap-2 overflow-x-auto px-3 [scrollbar-width:none]">
-      <HostPill kind="agent" project={folder} />
+      <ChoicePill label="Agent" icon={Bot} value={agent} choices={agentChoicesOf(agents ?? [])} onChange={setAgent} />
       <ChoicePill label="Project" icon={Folder} value={folder} choices={choices.map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))}
         onChange={(path) => { setPickedFolder(path); setPickedBranch(null) }} />
       {branches && branches.branches.length > 0 && (
         <ChoicePill label="Branch" icon={GitBranch} value={pickedBranch ?? branches.current} choices={branches.branches.map((branch) => ({ value: branch, label: branch }))} onChange={setPickedBranch} />
       )}
+      <HostPill kind="agent" project={folder} />
     </div>
+    <ErrorText className="px-4">{agentsError}</ErrorText>
     <MobileComposer isRunning={false} minRows={2} accept="image/*" draftKey={DRAFT_KEY} onSend={start}
       controls={<ThreadModelPicker current={shownModel} onChange={setPickedModel} />} />
   </>
@@ -237,7 +257,7 @@ function NewChat({ handedProject }: { handedProject: string | null }) {
     showStarted(chatHref(await beginChat({ text: message, files }, model, chatProject || null)))
   }
   return <>
-    <div className="flex shrink-0 gap-2 px-3"><HostPill kind="chat" project={project || null} /><ChoicePill label="Project" icon={Shapes} value={project} choices={choices} onChange={setPickedProject} /></div>
+    <div className="flex shrink-0 gap-2 px-3"><ChoicePill label="Project" icon={Shapes} value={project} choices={choices} onChange={setPickedProject} /><HostPill kind="chat" project={project || null} /></div>
     <ErrorText className="px-4">{catalog.error}</ErrorText>
     <MobileComposer isRunning={false} minRows={2} accept="*/*" draftKey={DRAFT_KEY} onSend={start}
       controls={<ChatModelPicker catalog={catalog.value} current={model} onChange={setPickedModel} />} />
@@ -264,7 +284,7 @@ function NewTask({ repo, handedRepo }: RepoProps) {
     showStarted(FACTORY_HREF)
   }
   return <>
-    <div className="flex shrink-0 gap-2 px-3"><HostPill kind="task" project={shown} /><ChoicePill label="Repository" icon={Folder} value={shown} choices={(repos ?? []).map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))} onChange={setPicked} /></div>
+    <div className="flex shrink-0 gap-2 px-3"><ChoicePill label="Repository" icon={Folder} value={shown} choices={(repos ?? []).map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))} onChange={setPicked} /><HostPill kind="task" project={shown} /></div>
     <ErrorText className="px-4">{error}</ErrorText>
     <MobileComposer isRunning={false} minRows={2} accept="image/*" draftKey={DRAFT_KEY} onSend={start} />
   </>

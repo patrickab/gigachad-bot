@@ -86,14 +86,19 @@ class ThreadAgent(AgentRef):
     name: str
 
 
-class ThreadConfig(BaseModel):
-    """A thread's role (file `roles/<role>.role.md`), its deviations and its agent, None for the role alone."""
+class ThreadIdentity(BaseModel):
+    """What a thread's summary shows of its record: its role and its agent, None for the role alone."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     role: RoleName
-    deviations: Deviations
     agent: ThreadAgent | None = None
+
+
+class ThreadConfig(ThreadIdentity):
+    """A thread's role (file `roles/<role>.role.md`), its agent and its deviations."""
+
+    deviations: Deviations
 
 
 class ThreadConfigs:
@@ -112,14 +117,13 @@ class ThreadConfigs:
         role, deviations, agent = row
         return ThreadConfig(role=role, deviations=Deviations.model_validate(deviations), agent=agent)
 
-    def agents_of(self, thread_ids: Iterable[str]) -> dict[str, ThreadAgent]:
-        """The agent of each of the threads that has one."""
+    def identities_of(self, thread_ids: Iterable[str]) -> dict[str, ThreadIdentity]:
+        """The role and agent of each of the threads that has a record."""
         with self._pool.connection() as connection:
             rows = connection.execute(
-                "SELECT thread_id, agent FROM thread_configs WHERE thread_id = ANY(%s) AND agent IS NOT NULL",
-                (list(thread_ids),),
+                "SELECT thread_id, role, agent FROM thread_configs WHERE thread_id = ANY(%s)", (list(thread_ids),)
             ).fetchall()
-        return {thread_id: ThreadAgent.model_validate(agent) for thread_id, agent in rows}
+        return {thread_id: ThreadIdentity(role=role, agent=agent) for thread_id, role, agent in rows}
 
     def create(self, thread_id: str, config: ThreadConfig) -> bool:
         """Store the thread's record unless it has one, never overwriting; whether it was stored.

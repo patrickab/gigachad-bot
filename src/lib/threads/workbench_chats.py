@@ -135,7 +135,7 @@ class DocumentChats:
                     await asyncio.to_thread(self._links.discard, key, wanted)
             else:
                 thread = await _in_existing_folder(thread, chat.cwd)
-                (thread,) = await user_threads.with_agents(self.configs, [thread])
+                (thread,) = await user_threads.with_records(self.configs, [thread])
             is_attached = thread.thread_id == thread_id
             link = await asyncio.to_thread(self._links.activate, key, thread.thread_id, owes_path=is_attached)
         templates = str(latex_templates.TEMPLATE_SETS) if chat.kind == "latex" else None
@@ -149,7 +149,7 @@ class DocumentChats:
         link = await self._carried_over_link(_link_key(path))
         owned = set(await asyncio.to_thread(self.owners.owned))
         linked = await engine.list_threads(thread_id for thread_id in link.sessions if thread_id in owned)
-        threads = await user_threads.with_agents(self.configs, [thread for thread in linked if not thread.archived])
+        threads = await user_threads.with_records(self.configs, [thread for thread in linked if not thread.archived])
         return ChatList(link=_linked_session(link), threads=threads)
 
     def inform(self, path: str, thread_id: str) -> LinkedSession:

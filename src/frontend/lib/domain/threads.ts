@@ -96,6 +96,32 @@ export type ThreadDefaults = Schemas["NewThreadDefaults"]
 /** The branches a new thread can start from, `current` preselected. */
 export type ThreadBranches = Schemas["WorkspaceTargets"]
 
+/** Why an agent does not work as described; `text` is ready to show. It never blocks a start. */
+export type AgentIssue = Schemas["MissingLayerIssue"] | Schemas["SignInIssue"] | Schemas["UnappliedFieldIssue"]
+
+/** An agent a new thread can start with (contract thread-agents); `source` may hold values this client does not know. */
+export type AgentChoice = Schemas["AgentChoice"]
+
+/** The agent of a thread; `name` as it was at the thread's start. */
+export type ThreadAgent = WithPresent<Schemas["ThreadAgent"], "version">
+
+/** A thread's record and what it resolves to now; `agent` is the record's, `issues` are today's. */
+export type ThreadConfiguration = Omit<WithPresent<Schemas["ThreadConfiguration"], "issues">, "agent"> & { agent: ThreadAgent | null }
+
+/** The name clients show where no agent was chosen. */
+export const CODING_AGENT_NAME = "Coding"
+
+/** The agent a thread's header names: its agent's stored name, else `Coding`; null where neither is true (a role or an imported thread). */
+export function threadAgentName(summary: ThreadSummary): string | null {
+  if (summary.agent) return summary.agent.name
+  return summary.role || summary.imported ? null : CODING_AGENT_NAME
+}
+
+/** Whether the model is set by a place the user's most recently used model does not override: project, agent or thread. */
+export function isModelSetByPlace({ modelPlace }: ThreadDefaults): boolean {
+  return modelPlace === "project" || modelPlace === "agent" || modelPlace === "thread"
+}
+
 /** `waiting`: a dialog or secret request is open. */
 export type ThreadStatus = "idle" | "running" | "failed" | "waiting"
 
@@ -207,7 +233,7 @@ export type UiPart = Omit<Schemas["UiPartView"], "content"> & { content: Json }
  * thread's work under it. `isSupervisor`: it started a factory wave.
  * `imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
  */
-export type ThreadSummary = Omit<WithPresent<Schemas["ThreadSummary"], "role" | "parentThreadId" | "imported">, "model" | "isSupervisor"> & { model: ModelRef; isSupervisor?: boolean }
+export type ThreadSummary = Omit<WithPresent<Schemas["ThreadSummary"], "role" | "parentThreadId" | "imported">, "model" | "isSupervisor" | "agent"> & { model: ModelRef; isSupervisor?: boolean; agent?: ThreadAgent | null }
 
 /** The original session file (absolute `path`); `continuable` false: the engine refused it, so no engine action works on the thread. */
 export type ImportedFrom = Schemas["ImportedFrom"]

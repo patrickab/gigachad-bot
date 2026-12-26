@@ -7287,13 +7287,13 @@ export interface components {
         };
         /**
          * ThreadConfig
-         * @description A thread's role (file `roles/<role>.role.md`), its deviations and its agent, None for the role alone.
+         * @description A thread's role (file `roles/<role>.role.md`), its agent and its deviations.
          */
         ThreadConfig: {
             /** Role */
             role: string;
-            deviations: components["schemas"]["Deviations"];
             agent?: components["schemas"]["ThreadAgent"] | null;
+            deviations: components["schemas"]["Deviations"];
         };
         /**
          * ThreadConfiguration

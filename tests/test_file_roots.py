@@ -806,7 +806,7 @@ def test_listing_threads_mounts_each_thread_repository_once_with_its_project(tmp
         get_thread_owners: SimpleNamespace(listed=lambda: list(folders)),
         get_thread_imports: SimpleNamespace(by_threads=lambda thread_ids: {}, of_originals=lambda session_ids: []),
         get_thread_secrets: SimpleNamespace(threads_with_open_requests=lambda thread_ids: set()),
-        get_thread_configs: SimpleNamespace(agents_of=lambda thread_ids: {}),
+        get_thread_configs: SimpleNamespace(identities_of=lambda thread_ids: {}),
         get_file_roots: roots,
         get_project_store: projects,
     })

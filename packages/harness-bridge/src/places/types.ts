@@ -91,6 +91,8 @@ export type ResolvedPlace = {
   /** The layers read, in precedence order. */
   layers: PlaceSource[];
   version: ConfigVersion;
+  /** The agent's name; set when one was given. */
+  agentName?: string;
   /** What a person must know about the agent; set when one was given. */
   issues?: AgentIssue[];
 };

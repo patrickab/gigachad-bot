@@ -1,23 +1,27 @@
 // One agent thread on the phone (`/m/thread`): its chat, the changes of its worktree and the factory work it supervises as
-// views of one screen. The title switches to another recent session, the menu holds the session's actions and its files.
+// views of one screen. The title switches to another recent session, the menu names its agent and holds the session's
+// actions and its files.
 // - The chat stays mounted under the other views, so its place and draft survive looking at the changes
 // - Changes and Factory show only for a session that has them
 // - Widgets, files and the app preview it shows open above it (`shown.tsx`)
 // - Seeing the thread clears its unread mark
+// - The agent's name is the summary's, so it stays when the agent was deleted; the configuration read then says why
 "use client"
 
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
-import { Folder, MoreHorizontal, Plus } from "lucide-react"
+import { Bot, Folder, MoreHorizontal, Plus } from "lucide-react"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { useThreadSelector } from "@/features/threads/useThread"
+import { useLoaded } from "@/hooks/useLoaded"
 import { useNowMs } from "@/hooks/useNowMs"
-import { markThreadRead, type LiveThreadState } from "@/lib/client"
-import { isTurnInProgress } from "@/lib/domain/threads"
+import { fetchThreadConfiguration, markThreadRead, type LiveThreadState } from "@/lib/client"
+import { isTurnInProgress, threadAgentName } from "@/lib/domain/threads"
 import { abbreviatePath, baseName, shortPath } from "@/lib/paths"
-import { cn } from "@/lib/utils"
+import { cn, describeError } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
 import { folderHref, newSessionHref, SESSIONS_HREF, threadHref } from "../routes"
 import { SessionActions } from "../sessions/SessionActions"
@@ -37,6 +41,8 @@ const RECENT_COUNT = 12
 const selectTitle = (state: LiveThreadState) => state.summary?.title ?? null
 const selectCwd = (state: LiveThreadState) => state.summary?.cwd ?? null
 const selectUpdatedAt = (state: LiveThreadState) => state.summary?.updatedAt ?? null
+const selectAgentName = (state: LiveThreadState) => state.summary && threadAgentName(state.summary)
+const selectHasOwnAgent = (state: LiveThreadState) => !!state.summary?.agent
 const selectIsRunning = (state: LiveThreadState) => isTurnInProgress(state.thread.transcript.status)
 
 export function ThreadScreen({ threadId }: { threadId: string }) {
@@ -87,11 +93,31 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
         <RecentSessions currentId={threadId} onPick={(id) => { closeSheet(); if (id !== threadId) replaceScreen(router, threadHref(id)) }} />
       </BottomSheet>
       <BottomSheet title="Session" isOpen={sheet === "menu"} onClose={closeSheet}>
+        <SessionAgent threadId={threadId} />
         {folder && <SheetRow icon={Folder} label="Browse files" detail={shortPath(folder)} onClick={() => { closeSheet(); router.push(folderHref(folder)) }} />}
         {cwd && <SheetRow icon={Plus} label="New session here" onClick={() => { closeSheet(); router.push(newSessionHref({ kind: "agent", repo: workspace?.repo ?? cwd })) }} />}
         {row && <SessionActions row={row} onDone={closeSheet} onGone={() => replaceScreen(router, SESSIONS_HREF)} />}
       </BottomSheet>
     </MobileScreen>
+  )
+}
+
+/** The agent the session runs with and what does not work with it now, read whenever the sheet opens. */
+function SessionAgent({ threadId }: { threadId: string }) {
+  const name = useThreadSelector(threadId, selectAgentName)
+  const hasOwnAgent = useThreadSelector(threadId, selectHasOwnAgent)
+  const { value: configuration, error } = useLoaded(name === null ? null : threadId, fetchThreadConfiguration)
+  if (name === null) return null
+  return (
+    <div className="flex min-h-12 items-center gap-3 px-3 py-2">
+      <Bot className="h-5 w-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm text-ink"><span className="sr-only">Agent: </span>{name}</p>
+        {configuration?.issues.map((issue) => <p key={issue.text} className="text-xs text-warning">{issue.text}</p>)}
+        {/* Without an agent a failed read says nothing about one: an older thread has no record to read */}
+        <ErrorText>{hasOwnAgent && error ? describeError(error) : null}</ErrorText>
+      </div>
+    </div>
   )
 }
 

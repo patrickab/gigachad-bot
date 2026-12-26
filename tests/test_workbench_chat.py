@@ -28,7 +28,7 @@ from lib.host_files import latex_templates
 from lib.model_access import pi_session_files
 from lib.storage.storage_namespace import WORKBENCH_CHATS
 from lib.threads import engine, user_threads
-from lib.threads.thread_configs import Deviations, ThreadAgent, ThreadConfig
+from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadIdentity
 from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadNotOwned
 from tests.support.file_roots import mounted_roots
@@ -191,9 +191,8 @@ class FakeConfigs:
         self.records[thread_id] = config
         return True
 
-    def agents_of(self, thread_ids) -> dict[str, ThreadAgent]:
-        records = {thread_id: self.records[thread_id] for thread_id in thread_ids if thread_id in self.records}
-        return {thread_id: record.agent for thread_id, record in records.items() if record.agent is not None}
+    def identities_of(self, thread_ids) -> dict[str, ThreadIdentity]:
+        return {thread_id: self.records[thread_id] for thread_id in thread_ids if thread_id in self.records}
 
 
 class FakeImports:

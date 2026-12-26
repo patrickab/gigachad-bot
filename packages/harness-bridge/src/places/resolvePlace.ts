@@ -41,7 +41,7 @@ const WORKSPACE_PREFIX = "workspace:";
 /** A layer with the bytes the config version hashes for it. */
 type ReadLayer = { layer: PlaceLayer; versionInput: string };
 type ProjectPlace = { file: CommittedFile; read: ReadLayer };
-type AgentPlace = { read: ReadLayer; issues: AgentIssue[] };
+type AgentPlace = { read: ReadLayer; name: string; issues: AgentIssue[] };
 
 export async function resolvePlace(
   cwd: string,
@@ -63,7 +63,9 @@ export async function resolvePlace(
     ...resolved,
     layers: layers.map((layer) => layer.source),
     version: configVersion(readLayers),
-    ...(agent === null ? {} : { issues: [...agent.issues, ...unappliedMcpTools(agent.read.layer, resolved)] }),
+    ...(agent === null
+      ? {}
+      : { agentName: agent.name, issues: [...agent.issues, ...unappliedMcpTools(agent.read.layer, resolved)] }),
   };
 }
 
@@ -117,7 +119,8 @@ async function readAgentPlace(
   const source: PlaceSource = { place: "agent", id: ref.id, version: ref.version };
   const layer = flattenAgentLayers(layers.map((deviations) => deviationsLayer(deviations, source)), source);
   const contextFileTexts = await readAgentContextFiles(layer, ref.id);
-  return { read: { layer, versionInput: canonicalJson({ ref, agent, layers, contextFileTexts }) }, issues };
+  const read = { layer, versionInput: canonicalJson({ ref, agent, layers, contextFileTexts }) };
+  return { read, name: agent.name, issues };
 }
 
 /** The agent's layers as one: all hides come before all items, so they reach only the places below the agent. */
