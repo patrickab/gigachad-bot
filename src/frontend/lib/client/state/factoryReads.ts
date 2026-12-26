@@ -5,6 +5,7 @@
 // - Mounted readers observe the notices even while hidden, so a reader that shows again knows whether it missed one
 // - An answer equal as JSON keeps the held object and renders nothing: what follows the clock needs its own timer
 // - Each read observes the notices by itself: the stream paces per observer, so a slow read never holds back another
+// - The brainstorm arrives in parts: its reader loads what the shown answer lacks, and `loadPart` what a view asks for
 // - A `waves.list` read with other `parts` is another read: an answer never stands in for one with other parts
 // - Read a resource again only through its read's `refresh`: a `load` or `invalidate` beside it escapes the pacing and the failure
 import { callFactory } from "../api"
@@ -36,7 +37,7 @@ export interface FactoryRead<T> {
   resource: Resource<T>
   /** When the last good answer arrived, equal to the held one or not, in ms since the epoch; 0 before the first. */
   readAtMs: () => number
-  /** What the last read failed with, null after a good one. */
+  /** What the last read, or the load of what its answer lacked, failed with; null after a good read. */
   failure: () => unknown
   /** Observe the notices for a mounted reader, visible or not. Returns the unobserve. */
   watch: () => () => void
@@ -46,6 +47,8 @@ export interface FactoryRead<T> {
   refresh: () => Promise<void>
   /** `refresh` while a visible reader shows the read, else nothing: its notice is read once one shows. */
   refreshIfShown: () => void
+  /** Load the part `id` the answer left out, in a brainstorm an ended plan: `resource` then holds it. Rejects with the load's failure. */
+  loadPart: (id: string) => Promise<void>
 }
 
 /** Every read asked for so far, by action and then by params. */
@@ -71,15 +74,31 @@ async function readListAnswer<A extends FactoryReadAction>(action: A, params: Re
 }
 
 /** How an action's answer is read and when two are the same. */
-interface AnswerReader<T> { read: () => Promise<T>; same: (current: T, next: T) => boolean }
-const answerReaders: { [A in FactoryReadAction]?: (params: Readonly<Record<string, unknown>>) => AnswerReader<FactoryReadAnswers[A]> } = {
-  // It answers the held object while nothing changed: comparing megabytes as text is what this spares
-  "brainstorm.get": (params) => ({ read: createBrainstormReader(params), same: Object.is }),
+interface AnswerReader<T> {
+  read: () => Promise<T>
+  same: (current: T, next: T) => boolean
+  /** Loads what the answer just shown lacks; absent for answers that are whole. */
+  loadMissing?: () => Promise<void>
+  loadPart?: (id: string) => Promise<void>
 }
-const answerReader = <A extends FactoryReadAction>(action: A, params: Readonly<Record<string, unknown>>): AnswerReader<FactoryReadAnswers[A]> =>
-  answerReaders[action]?.(params) ?? { read: () => readListAnswer(action, params), same: KEEP_EQUAL.same }
+/** Creates the reader of one read; `show` puts an answer that gained loaded parts in place of the shown one. */
+type CreateAnswerReader<T> = (params: Readonly<Record<string, unknown>>, show: (answer: T) => void) => AnswerReader<T>
 
-function createFactoryRead<T>({ read, same }: AnswerReader<T>): FactoryRead<T> {
+const answerReaders: { [A in FactoryReadAction]?: CreateAnswerReader<FactoryReadAnswers[A]> } = {
+  "brainstorm.get": (params, show) => {
+    const { read, loadMissing, loadPlan } = createBrainstormReader(params, show)
+    // It answers the held object while nothing changed: comparing megabytes as text is what this spares
+    return { read, same: Object.is, loadMissing, loadPart: loadPlan }
+  },
+}
+function createAnswerReader<A extends FactoryReadAction>(
+  action: A, params: Readonly<Record<string, unknown>>, show: (answer: FactoryReadAnswers[A]) => void,
+): AnswerReader<FactoryReadAnswers[A]> {
+  return answerReaders[action]?.(params, show) ?? { read: () => readListAnswer(action, params), same: KEEP_EQUAL.same }
+}
+
+function createFactoryRead<A extends FactoryReadAction>(action: A, params: Readonly<Record<string, unknown>>): FactoryRead<FactoryReadAnswers[A]> {
+  const { read, same, loadMissing, loadPart } = createAnswerReader(action, params, (answer) => resource.set(answer))
   let readAtMs = 0
   // Stamped before the value is stored, so listeners of a new answer already rank it
   const resource = createResource(async () => {
@@ -99,17 +118,25 @@ function createFactoryRead<T>({ read, same }: AnswerReader<T>): FactoryRead<T> {
   /** The rest each visible reader wants. */
   const visibleReaders = new Set<{ restMs: number }>()
 
-  const settle = (cause: unknown) => {
-    reading = null
+  /** Note how a read or the load of its missing parts ended; null: well. */
+  const recordOutcome = (cause: unknown) => {
     if (cause !== null) isOutdated = true
     if (cause === failure) return
     failure = cause
     notifyListeners()
   }
+  const settle = (cause: unknown) => {
+    reading = null
+    recordOutcome(cause)
+  }
   const begin = (): Promise<void> => {
     queued = null
     isOutdated = false
-    reading = resource.load().then(() => settle(null), settle)
+    reading = resource.load().then(() => {
+      settle(null)
+      // Not awaited: the answer shows without its missing parts
+      loadMissing?.().catch(recordOutcome)
+    }, settle)
     return reading
   }
   const refresh = (): Promise<void> => {
@@ -149,7 +176,10 @@ function createFactoryRead<T>({ read, same }: AnswerReader<T>): FactoryRead<T> {
 
   const refreshIfShown = () => { if (visibleReaders.size > 0) void refresh() }
 
-  return { resource, readAtMs: () => readAtMs, failure: () => failure, watch, show, refresh, refreshIfShown }
+  return {
+    resource, readAtMs: () => readAtMs, failure: () => failure, watch, show, refresh, refreshIfShown,
+    loadPart: loadPart ?? (() => Promise.resolve()),
+  }
 }
 
 /** One key for equal content, whatever the order of the params; an undefined param counts as absent. */
@@ -164,7 +194,7 @@ export function factoryRead<A extends FactoryReadAction>({ action, params }: Fac
   const key = paramsKey(params)
   const known = reads[action].get(key)
   if (known) return known
-  const created = createFactoryRead(answerReader(action, params))
+  const created = createFactoryRead(action, params)
   reads[action].set(key, created)
   return created
 }

@@ -70,8 +70,8 @@ async def factory_call(action: str, params: dict[str, Any], origin: str | None =
     return answer.get("result")
 
 
-# The lists every open page reads again on each factory change. They change nothing, so one answer serves equal calls.
-SHARED_READS = frozenset({"waves.list", "tasks.list", "brainstorm.get"})
+# What every open page reads again on each factory change. They change nothing, so one answer serves equal calls.
+SHARED_READS = frozenset({"waves.list", "tasks.list", "brainstorm.get", "brainstorm.details"})
 _running_reads: dict[str, asyncio.Task[Any]] = {}
 _waiting_reads: dict[str, asyncio.Task[Any]] = {}
 
