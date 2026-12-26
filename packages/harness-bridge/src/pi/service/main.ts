@@ -1,4 +1,4 @@
-// Entry of the detached Pi service process: `bun main.ts '<ServiceLaunch as JSON>'`, started by `client.ts`.
+// Entry of the Pi service process, detached unless it is its client's own (`ownService`): `bun main.ts '<ServiceLaunch as JSON>'`, started by `client.ts`.
 // Registers the session methods with their operation groups (the built-in ones, then the launch's extra groups), then
 // the launch's extra service modules, and exits once the service stops (exit code 0 also when another service still
 // owns the state dir, by which `client.ts` knows to start one again). SIGTERM and SIGINT stop it in order.
@@ -16,8 +16,8 @@ const { sessionMethods } = await import("./sessionMethods");
 const { loadExtraModules } = await import("../extraModules");
 
 const extras = await loadExtraModules(launch.extraModules ?? []);
-const { agentDir, stateDir, piCommand, processDirectory } = launch;
-const settings = { agentDir, stateDir, piCommand, processDirectory };
+const { agentDir, sessionsDir, stateDir, piCommand, processDirectory } = launch;
+const settings = { agentDir, sessionsDir, stateDir, piCommand, processDirectory };
 const service = await runService(
   settings,
   [sessionMethods(extras.groups), ...extras.modules],

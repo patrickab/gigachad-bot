@@ -371,11 +371,12 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 | Database | Empty | Empty, or a fresh copy of the development database (`database: copy`) |
 | Ends | On stop or task removal | When the user closes it, when idle for 15 minutes with no agent's browser on it, when two others of the repository are newer, or with its workspace |
 
-- Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/previews/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes, ends and at last removes unused ones.
+- Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/previews/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes, ends and at last removes unused ones. `factory/preview_seed.py`, run as an `on_claim` step, fills it with a mounted repository, a document and a thread, and needs `GIGACHAD_ENGINE_DIR` for the thread's session file.
 - All four are defined by the `preview` section of `factory.yaml` and run on `lib/previews/preview_runtime.py`: ports 8100-8199, processes, throwaway databases, the state root and one file lock are shared there. It knows no kind of preview, and no kind imports another's module for them.
 - A preview runs agent code as the host user. The gate lets only host logins through and gives previews an origin of their own, apart from the real API.
 - Preview processes get a minimal environment, never the backend's. A preview starts no background work of the real factory and leaves follow-ups of other instances' threads alone.
 - A preview's genai-host shares the machine's Pi engine. A live preview sees the owner's real threads and may change only those it created (`GIGACHAD_OWN_THREADS_FILE`), everything else answers 409. A new route that changes a thread must use the `changes_thread` dependency. The other kinds rely on their empty database, in which nobody owns a real thread.
+- With `GIGACHAD_ENGINE_DIR` set to an absolute folder, genai-host runs a Pi engine of its own there instead (`sessions/`, `state/`), with the owner's Pi logins and its own gateway. The service ends with genai-host's process group, so whatever ends genai-host must signal the group; the sessions stay in the folder.
 
 ## Neovim and shell
 

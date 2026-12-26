@@ -795,13 +795,15 @@ const engine = await connectPi({
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `agentDir` | `piAgentDir()` | Pi's agent dir; the session files below `<agentDir>/sessions` are the engine's sessions |
-| `stateDir` | `<agentDir>/harness-bridge` | The service's own state: event log, session setups, catalogue index, running turns, `service.log`. Never inside `<agentDir>/sessions` |
+| `agentDir` | `piAgentDir()` | Pi's agent dir: its logins, models and settings |
+| `sessionsDir` | `<agentDir>/sessions` | The session files below it are the engine's sessions, and new ones are created there. Another one needs a `stateDir` of its own: a service serves one sessions dir. Session files put there before the service starts are listed like its own |
+| `stateDir` | `<agentDir>/harness-bridge` | The service's own state: event log, session setups, catalogue index, running turns, `service.log`. Never inside the sessions dir |
 | `piCommand` | `["pi"]` | The argv that runs Pi, without Pi's own arguments |
 | `runningServiceOnly` | none: start and replace | `{ waitMs }`: this client never starts or replaces the service, neither now nor at a reconnect. While none runs, connecting, calls and event subscriptions wait up to `waitMs` for one another process starts |
 | `replaceOutdatedSources` | `false` | Replaces an idle service started from other sources than this process, as long as this process's sources are still those on disk (see "Replacement" below). Set it in one client per state dir only: clients of different checkouts would replace each other's service in turns. Connect with it right at the process's start, when its own sources are recorded. Without effect beside `runningServiceOnly` |
+| `ownService` | none: the service outlives this process | `{ environment }`: a service this client starts is its own: it runs in this process's group, so whoever ends the group ends it too, and gets `environment` on top of this process's. gigachad-bot's genai-host uses it with `GIGACHAD_ENGINE_DIR` |
 
-- Rejects `invalid_input` for an agent dir that is no directory, a state dir inside `<agentDir>/sessions`, an empty `piCommand`, or a running service of that state dir that serves another agent dir
+- Rejects `invalid_input` for an agent dir that is no directory, a state dir inside the sessions dir, an empty `piCommand`, or a running service of that state dir that serves another agent dir or sessions dir
 - Rejects `unavailable` when the service cannot be reached or started, or with `runningServiceOnly` when none came up within `waitMs`
 
 **The service**
@@ -811,7 +813,7 @@ const engine = await connectPi({
 - Exactly one serves a state dir, however many start at once: it holds a lock the kernel frees when its process dies (an abstract unix socket, so Linux only, and seen only within one network namespace), from its start until its shutdown is complete. The others exit at once
 - A client that needs a service while the previous one shuts down starts one again until it serves, for up to 15 s. A shutdown that hangs therefore blocks the state dir until its process is ended
 - Who starts it: it lives in the cgroup of the process that started it, and a systemd unit with `KillMode=control-group` ends it with that process. A consumer that restarts this way connects with `runningServiceOnly` and leaves the start to a long-lived process. In gigachad-bot that is the keeper `genai-host/src/engine/piService.ts`; genai-host itself only uses a running service
-- It outlives the client: `close()` closes this connection only; the service, its Pi processes and their turns keep running
+- It outlives the client, unless it is the client's own (`ownService`) and their process group ends: `close()` closes this connection only; the service, its Pi processes and their turns keep running
 - It keeps the environment and `piCommand` of the client that started it: a later client's `piCommand` does not change a running service
 - Two consumers on one state dir see the same sessions and events
 - Replacement: a client that meets an older service (a lower protocol version, or a method missing that the client serves) asks it to stop and starts its own. A service with a running turn refuses and stays in use until it is idle (see "Limits"). A client with `runningServiceOnly` uses the older service as it is; the methods that service lacks reject `outdated`
@@ -833,9 +835,9 @@ const engine = await connectPi({
 
 ### Sessions are Pi's session files
 
-- Every `*.jsonl` below `<agentDir>/sessions` whose first line is a Pi session header is a session, also one a terminal Pi wrote. It is listed and continued in place, without import
+- Every `*.jsonl` below the sessions dir (default `<agentDir>/sessions`) whose first line is a Pi session header is a session, also one a terminal Pi wrote. It is listed and continued in place, without import
 - `SessionId` is the header's `id`, `harnessSessionId` the same; `workspace` is the header's `cwd`
-- `createSession` writes a new file where Pi would: a folder per workspace below `<agentDir>/sessions`
+- `createSession` writes a new file where Pi would: a folder per workspace below the sessions dir
 - A file is only appended to, as Pi does, and never moved; only `moveSession` rewrites its header line. Only `deleteSession` removes one
 - A session the engine ran continues in the terminal with `pi --session <file>` or Pi's resume picker (see "Limits" for a session open in both)
 - What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`), a steer mark per steer Pi read (`harness-bridge.steer`), an end record per turn whose message Pi handled without a run, e.g. an extension command (`harness-bridge.turn-handled`; the turn reads completed), each injected context as a custom message (`harness-bridge.injected-context`), and a rewind record per `rewind` / `removeTurn` (`harness-bridge.rewind`)

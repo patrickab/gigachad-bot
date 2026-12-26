@@ -23,6 +23,7 @@
  * - `app` claims a warm app of the repository for the agent's folder (`pool/app-claims.ts`)
  * - `browser` drives only the app the folder claimed, else the running preview of a review (`task/review-browser.ts`
  *   holds its limits); refused without either
+ * - `app` and `browser` calls also take turns per folder (`inFolderTurn`), since `inOrder` waits only 60 s for a claim
  * - The turn-ending tools (`submit_verdict`, `orchestration_done`, `architect_done`) are never in the table: on a
  *   thread they are the role's typed handoff, whose effects are `wave/orchestration-closing.ts`,
  *   `plan/architecture-result.ts` and `task/reviewer.ts`
@@ -41,7 +42,7 @@ import { readThreadRecord } from "../agents/tool-server.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { git } from "../base/git.ts";
-import { appLines, appSlotsOf, releaseApps, serveApp, visitedApp } from "../pool/app-claims.ts";
+import { appLines, appSlotsOf, inFolderTurn, releaseApps, serveApp, visitedApp } from "../pool/app-claims.ts";
 import { rebuild, type Snapshot } from "../task/state.ts";
 import { readTask, type TaskRecord } from "../task/tasks.ts";
 import { appendOutbox, decideAsk, decideNote } from "../task/tool-outbox.ts";
@@ -51,7 +52,7 @@ import { brainstormOf, brainstormSession, openBrainstorm } from "../plan/brainst
 import { BRAINSTORM_TOOL, supervisorBrainstormTool, threadSupervisorDigest } from "./brainstorm-session.ts";
 import { DECISION_ASK_PARAMS, decisionAsk, renderDecisionAsk } from "../base/decision-ask.ts";
 import { errorText, FactoryError, isRecord } from "../base/util.ts";
-import { runCommand } from "../base/run.ts";
+import { CommandRunner, runCommand } from "../base/run.ts";
 import { BROWSER_COMMANDS, runReviewBrowser } from "../task/review-browser.ts";
 import { readDiffText } from "../task/reviewer.ts";
 import { factoryToolError } from "../views/agent-view.ts";
@@ -230,13 +231,20 @@ const BROWSER_TOOL: AgentTool = {
     "- an argument starting with `-` (e.g. a value `-5`) is refused: record such a check as not_checked, do not retry",
     "- open: without an argument the app's start page; else a URL of its origin or a path resolved against its URL; no other origin",
     "- snapshot is compact (add -i for interactive elements only); screenshot (optionally --full) answers the JPEG's path: look at it with read",
+    "- drag <source> <target>: a real pointer drag between refs or selectors",
+    "- viewport <width> <height>: whole CSS pixels, e.g. 390 844 for a phone; holds until the next claim or preview",
+    "- keyboard <text>: types into the focused element without a selector, e.g. an editor, or a terminal after `focus` on its \"Terminal input\"; a terminal's text (Neovim, shell) is not in the snapshot, read it from a screenshot",
   ].join("\n"),
   promptSnippet: "Drive the app you claimed or the running preview under review",
   parameters: BROWSER_PARAMS,
-  async execute(params: Static<typeof BROWSER_PARAMS>, { cwd }) {
-    const claim = await visitedApp(runCommand, await claimFolder(cwd));
-    const claimValues: Partial<Record<AgentValueName, string>> | null = claim && { [AGENT_VALUE.reviewPreviewUrl]: claim.url, [AGENT_VALUE.reviewBrowserSession]: claim.session, [AGENT_VALUE.reviewScreenshots]: claim.screenshots };
-    return runReviewBrowser(params, claimValues ? (name) => claimValues[name] : agentValue, runCommand, cwd);
+  inOrder: true,
+  async execute(params: Static<typeof BROWSER_PARAMS>, { cwd, signal }) {
+    const folder = await claimFolder(cwd);
+    return inFolderTurn(folder, signal, async () => {
+      const claim = await visitedApp(runCommand, folder);
+      const claimValues: Partial<Record<AgentValueName, string>> | null = claim && { [AGENT_VALUE.reviewPreviewUrl]: claim.url, [AGENT_VALUE.reviewBrowserSession]: claim.session, [AGENT_VALUE.reviewScreenshots]: claim.screenshots };
+      return runReviewBrowser(params, claimValues ? (name) => claimValues[name] : agentValue, runCommand, cwd);
+    });
   },
 };
 
@@ -268,6 +276,13 @@ const ownAppLines = once(() => {
   }
 });
 
+/** `serveApp` in the folder's turn; an abort ends the pool's command, which would otherwise hold the turn for minutes. */
+function serveAppInTurn(folder: string, action: "claim" | "refresh", app: string, signal: AbortSignal): ReturnType<typeof serveApp> {
+  const commands = new CommandRunner();
+  signal.addEventListener("abort", () => commands.cancel(), { once: true });
+  return inFolderTurn(folder, signal, () => serveApp(commands.run, folder, action, app));
+}
+
 const APP_TOOL: AgentTool = {
   name: "app",
   label: "App",
@@ -277,15 +292,19 @@ const APP_TOOL: AgentTool = {
   },
   promptSnippet: "Run an app of this repository with your current files",
   parameters: APP_PARAMS,
-  async execute({ action, app }: Static<typeof APP_PARAMS>, { cwd }) {
+  inOrder: true,
+  async execute({ action, app }: Static<typeof APP_PARAMS>, { cwd, signal }) {
     const folder = await claimFolder(cwd);
-    if (action === "release") return { text: (await releaseApps(runCommand, folder)) ? "released" : "you hold no app", isError: false };
+    if (action === "release") {
+      const isReleased = await inFolderTurn(folder, signal, () => releaseApps(runCommand, folder));
+      return { text: isReleased ? "released" : "you hold no app", isError: false };
+    }
     const lines = appLines(appSlotsOf(folder));
     if (action === "list") return { text: lines.join("\n") || "This repository declares no apps", isError: false };
     const names = Object.keys(appSlotsOf(folder)?.apps ?? {});
     const name = app ?? (names.length === 1 ? names[0] : undefined);
     if (name === undefined || !names.includes(name)) throw new FactoryError("refused", `name one of the apps:\n${lines.join("\n") || "none declared"}`);
-    const served = await serveApp(runCommand, folder, action, name);
+    const served = await serveAppInTurn(folder, action, name, signal);
     return { text: `${name} serves your current files at ${served.url} (${served.seconds} s)`, isError: false };
   },
 };

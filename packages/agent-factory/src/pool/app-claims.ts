@@ -9,13 +9,18 @@
  * - The holder is the folder with an id of its own per claim: a released holder never gets an app again, so the pool ends a
  *   claim that outlives its agent, and the folder's next agent inherits nothing
  * - A claim leaves a file under `<factory home>/app-claims/`: `release` starts no process for a folder without one, and
- *   the `browser` tool finds the app's URL there
+ *   the `browser` tool finds the app's URL there. `releaseApps` takes the file away first, and browser session and
+ *   screenshots are the claim's own: a release that still runs touches nothing of a newer claim
+ * - An agent's `app` and `browser` calls run one after another per folder (`inFolderTurn`), however long a claim takes: the
+ *   tool server's own order (`inOrder`) waits only 60 s for an earlier call. Freeing the folder takes no turn, so it ends
+ *   a claim that still runs
  * - Agents see an app's name and description only
  */
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, readFile, rm } from "node:fs/promises";
+import { mkdir, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { pool } from "memory-store/slot-pool";
 import { type AppSlots, parseFactoryYaml } from "../base/config.ts";
 import { git } from "../base/git.ts";
 import type { Exec } from "../base/run.ts";
@@ -28,6 +33,9 @@ const CLAIM_TIMEOUT_MS = 8 * 60_000;
 const RELEASE_TIMEOUT_MS = 60_000;
 /** A claim is confirmed again after this long: well below the pool's 30 min expiry, and not on every browser command. */
 const VISIT_EVERY_MS = 5 * 60_000;
+/** Longer than the longest single call, a claim. */
+const TURN_WAIT_MS = 10 * 60_000;
+const TURN_POLL_MS = 100;
 
 /** The app a folder has: `holder` names it to the pool, `session` its browser's, `screenshots` where that puts them. */
 export interface AppClaim {
@@ -44,7 +52,8 @@ export interface AppClaim {
 type Served = { url: string; restarted: string[]; seconds: number };
 
 const claimKey = (folder: string): string => createHash("sha1").update(folder).digest("hex").slice(0, 12);
-const claimFile = (folder: string): string => join(factoryHome(), "app-claims", `${claimKey(folder)}.json`);
+const claimsDir = (): string => join(factoryHome(), "app-claims");
+const claimFile = (folder: string): string => join(claimsDir(), `${claimKey(folder)}.json`);
 
 /** The apps `folder`'s `factory.yaml` declares; undefined without any. Throws on a file that does not parse. */
 export function appSlotsOf(folder: string): AppSlots | undefined {
@@ -72,6 +81,35 @@ async function readClaim(folder: string): Promise<AppClaim | null> {
 
 const writeClaim = (claim: AppClaim): Promise<void> => writeAtomic(claimFile(claim.folder), JSON.stringify(claim));
 
+/** Takes the claim off `folder`: from then on the folder has none and can get a new one. */
+async function takeClaim(folder: string): Promise<AppClaim | null> {
+  const takenFile = `${claimFile(folder)}.${randomUUID()}`;
+  const isTaken = await ifMissing(rename(claimFile(folder), takenFile).then(() => true), false);
+  if (!isTaken) return null;
+  const claim = JSON.parse(await readFile(takenFile, "utf8")) as AppClaim;
+  await rm(takenFile);
+  return claim;
+}
+
+function newClaim(folder: string, app: string, command: string[]): AppClaim {
+  const id = randomUUID();
+  const session = `app-${claimKey(folder)}-${id.slice(0, 8)}`;
+  return { app, url: "", folder, holder: `${folder}#${id}`, command, session, screenshots: join(claimsDir(), `${session}-screenshots`), checkedAt: Date.now() };
+}
+
+/** Runs `call` once the earlier app and browser calls of `folder` ended, first come, first served; refused when they take too long or `signal` aborts the wait. */
+export async function inFolderTurn<Result>(folder: string, signal: AbortSignal, call: () => Promise<Result>): Promise<Result> {
+  const turns = pool<string>({ dir: join(claimsDir(), `${claimKey(folder)}-turns`), size: 1, pollMs: TURN_POLL_MS });
+  const deadline = Date.now() + TURN_WAIT_MS;
+  const turn = await turns.take(folder, { choose: () => turns.holdFree(), stop: () => signal.aborted || Date.now() > deadline });
+  if (turn === null) throw new FactoryError("busy", "an earlier app or browser call, such as a claim, is still running: call again once it ended");
+  try {
+    return await call();
+  } finally {
+    await turns.release(turn);
+  }
+}
+
 /** Keeps what the pool answered, unless the folder was freed meanwhile. */
 async function updateClaim(claim: AppClaim): Promise<void> {
   if ((await readClaim(claim.folder))?.holder !== claim.holder) throw new FactoryError("refused", "the app was released meanwhile");
@@ -84,12 +122,9 @@ export async function serveApp(exec: Exec, folder: string, action: "claim" | "re
   if (command === undefined) throw new FactoryError("refused", "this repository's factory.yaml declares no apps");
   const earlier = await readClaim(folder);
   if (earlier !== null && earlier.app !== app) throw new FactoryError("refused", `you hold the app ${earlier.app}: release it first`);
-  const key = claimKey(folder);
-  const screenshots = join(factoryHome(), "app-claims", `${key}-screenshots`);
-  await mkdir(screenshots, { recursive: true });
+  const claim: AppClaim = earlier === null ? newClaim(folder, app, command) : { ...earlier, command, checkedAt: Date.now() };
+  await mkdir(claim.screenshots, { recursive: true });
   // Before the pool is asked: a claim whose caller dies meanwhile is still released with the folder.
-  const holder = earlier?.holder ?? `${folder}#${randomUUID()}`;
-  const claim: AppClaim = { app, url: earlier?.url ?? "", folder, holder, command, session: `app-${key}`, screenshots, checkedAt: Date.now() };
   await writeClaim(claim);
   const served = (await runPool(exec, claim, action, app, CLAIM_TIMEOUT_MS)) as Served;
   await updateClaim({ ...claim, url: served.url, checkedAt: Date.now() });
@@ -109,13 +144,12 @@ export async function visitedApp(exec: Exec, folder: string): Promise<AppClaim |
 
 /** Frees what `folder` has, a claim still running included, and closes its browser; false when it has nothing. After a failure the folder has nothing either: the pool takes the app back by itself. */
 export async function releaseApps(exec: Exec, folder: string): Promise<boolean> {
-  const claim = await readClaim(folder);
+  const claim = await takeClaim(folder);
   if (claim === null) return false;
   await closeBrowser(exec, claim.session).catch(() => undefined);
   try {
     await runPool(exec, claim, "release", undefined, RELEASE_TIMEOUT_MS);
   } finally {
-    await rm(claimFile(folder), { force: true });
     await rm(claim.screenshots, { recursive: true, force: true });
   }
   return true;

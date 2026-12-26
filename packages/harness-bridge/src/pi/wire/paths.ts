@@ -1,5 +1,6 @@
 // Where a Pi service keeps its state inside its `stateDir`, and where its unix socket lies.
 // - Default `stateDir`: `<agentDir>/harness-bridge`, beside Pi's own `sessions/`, never inside it
+// - Default sessions dir: Pi's own `<agentDir>/sessions`
 // - Socket: `<stateDir>/service.sock` while that path fits a unix socket address; a longer one is replaced by
 //   `/tmp/harness-bridge-pi-<hash of the resolved stateDir>.sock`, so every process derives the same path from the same
 //   `stateDir` (a fixed directory rather than `os.tmpdir()`, since consumers may differ in `TMPDIR`)
@@ -28,6 +29,11 @@ export type ServicePaths = {
 /** The state dir a Pi service uses for `agentDir` when the consumer names none. */
 export function defaultStateDir(agentDir: string): string {
   return join(resolve(agentDir), "harness-bridge");
+}
+
+/** The directory of the session files a Pi service serves for `agentDir` when the consumer names none: Pi's own. */
+export function defaultSessionsDir(agentDir: string): string {
+  return join(resolve(agentDir), "sessions");
 }
 
 export function servicePaths(stateDir: string): ServicePaths {

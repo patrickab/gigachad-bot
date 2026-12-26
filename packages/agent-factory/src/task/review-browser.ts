@@ -1,12 +1,18 @@
 /**
  * The reviewer's browser on the running preview: the values a review with a ready preview gets, the one
  * agent-browser command a `browser` tool call runs. `pool/app-claims.ts` closes the browser.
- * - A call reaches only the preview: every run carries the review's `--session` and the preview host as
- *   `--allowed-domains`; `open` takes only a URL of the preview's origin or a path resolved against it
+ * - A call reaches only the preview: every run carries the review's `--session` and Chrome's own network restriction to
+ *   the preview host (`onlyHostArgs`); `open` takes only a URL of the preview's origin or a path resolved against it
+ * - Not agent-browser's `--allowed-domains`: its page JavaScript drops the fragment of a worker's URL (Turbopack's worker
+ *   settings) and `WebSocket.OPEN` (Neovim never starts), and misses a service worker's WebSocket and a shared worker's
+ *   redirects
+ * - No WebGL2: headless Chrome draws xterm's WebGL2 canvas black, without it the app takes xterm's DOM renderer. WebGL 1
+ *   stays for 3D plots
  * - Only the commands of `BROWSER_COMMAND_OPTIONS`, each with its own options; any other `-` argument is refused,
  *   since agent-browser reads global flags (`--session`, `--cdp`, `--state`) anywhere on the line
- * - Screenshots go to the review's screenshot directory under a name picked here, never into the worktree; JPEG at
- *   agent-browser's default viewport width of 1280 px, which no allowed command changes
+ * - `viewport` and `keyboard` are the tool's short names for agent-browser's `set viewport` and `keyboard type`
+ * - Screenshots go to the review's screenshot directory under a name picked here, never into the worktree; JPEG as wide
+ *   as the viewport: agent-browser's default of 1280 px until `viewport` changes it, which holds for the browser's life
  * - Pages are asked to hold their animations (`prefers-reduced-motion`): Chrome draws on the CPU here, and a page
  *   that animates nonstop costs several cores for the whole review
  * - Every run goes through `browserScope`: whichever command comes first starts the browser, which stays in its scope
@@ -23,7 +29,16 @@ import { FactoryError } from "../base/util.ts";
 import { AGENT_VALUE, type AgentValueName } from "../base/agent-values.ts";
 
 /** On every call, not only the first: agent-browser starts Chrome on whichever command comes first. */
-const CHROME_ARGS = "--force-prefers-reduced-motion";
+const CHROME_ARGS = [
+  "--force-prefers-reduced-motion",
+  "--disable-webgl2",
+  // WebRTC would send UDP past the proxy of `onlyHostArgs`.
+  "--webrtc-ip-handling-policy=disable_non_proxied_udp",
+].join("\n");
+/** Nothing listens there: what Chrome sends to this proxy goes nowhere. */
+const DEAD_PROXY = "http://127.0.0.1:1";
+/** Empty values override the user's config: a browser that agent-browser only attaches to has no network restriction. */
+const NO_ATTACHED_BROWSER_ENV = { AGENT_BROWSER_CDP: "", AGENT_BROWSER_PROVIDER: "" };
 const COMMAND_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_CHARS = 20_000;
 
@@ -45,6 +60,9 @@ export const BROWSER_COMMAND_OPTIONS = {
   select: ["--by"],
   scroll: [],
   scrollintoview: [],
+  drag: [],
+  viewport: [],
+  keyboard: [],
   snapshot: ["-i", "--interactive", "-d", "--depth", "-s", "--selector"],
   console: ["--clear"],
   errors: ["--clear"],
@@ -90,6 +108,15 @@ function previewUrlOf(target: string | undefined, previewUrl: URL): string {
   return resolved.href;
 }
 
+/** Has a locally started Chrome send everything but requests to `hostname` to a dead proxy, workers and IP addresses included. */
+function onlyHostArgs(hostname: string): string[] {
+  // Without `<-loopback>` Chrome reaches every loopback address past the proxy.
+  const proxyBypass = `<-loopback>;${hostname}`;
+  return ["--engine", "chrome", "--no-auto-connect", "--proxy", DEAD_PROXY, "--proxy-bypass", proxyBypass];
+}
+
+const isPixelCount = (text: string) => /^[1-9]\d*$/.test(text);
+
 /** The next free screenshot path of the review's screenshot directory. */
 function nextScreenshotPath(directory: string): string {
   const taken = readdirSync(directory).length;
@@ -111,28 +138,36 @@ export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, ex
     throw refused(`${command} takes no option "${option}"${allowed.length ? `; its options: ${allowed.join(", ")}` : ""}; a value starting with "-" is refused too`);
   }
 
-  let commandArgs = args;
+  let agentBrowserCommand: string[] = [command, ...args];
   let screenshotPath: string | undefined;
   if (command === "open") {
     if (args.length > 1) throw refused("open takes at most one URL or path");
-    commandArgs = [previewUrlOf(args[0], previewUrl)];
+    agentBrowserCommand = [command, previewUrlOf(args[0], previewUrl)];
   } else if (command === "snapshot") {
-    commandArgs = ["-c", ...args];
+    agentBrowserCommand = [command, "-c", ...args];
+  } else if (command === "drag") {
+    if (args.length !== 2) throw refused("drag takes a source and a target");
+  } else if (command === "viewport") {
+    if (args.length !== 2 || !args.every(isPixelCount)) throw refused("viewport takes a width and a height in whole CSS pixels");
+    agentBrowserCommand = ["set", "viewport", ...args];
+  } else if (command === "keyboard") {
+    if (args.length !== 1) throw refused("keyboard takes the text to type as one argument");
+    agentBrowserCommand = ["keyboard", "type", ...args];
   } else if (command === "screenshot") {
     if (args.some((arg) => arg !== "--full")) throw refused("screenshot takes only --full; the tool picks the path");
     screenshotPath = nextScreenshotPath(requiredReviewValue(value, AGENT_VALUE.reviewScreenshots));
-    commandArgs = [...args, screenshotPath];
+    agentBrowserCommand = [command, ...args, screenshotPath];
   }
 
   const run = (...browserCommand: string[]) => exec(browserScope([
     AGENT_BROWSER,
     "--session", session,
-    "--allowed-domains", previewUrl.hostname,
+    ...onlyHostArgs(previewUrl.hostname),
     "--args", CHROME_ARGS,
     "--screenshot-format", "jpeg",
     ...browserCommand,
-  ]), { cwd, timeoutMs: COMMAND_TIMEOUT_MS });
-  const result = await run("--max-output", String(MAX_OUTPUT_CHARS), command, ...commandArgs);
+  ]), { cwd, env: NO_ATTACHED_BROWSER_ENV, timeoutMs: COMMAND_TIMEOUT_MS });
+  const result = await run("--max-output", String(MAX_OUTPUT_CHARS), ...agentBrowserCommand);
   const isError = result.exitCode !== 0;
   const output = result.output.trim().slice(-MAX_OUTPUT_CHARS);
   const text = screenshotPath !== undefined && !isError ? `Screenshot: ${screenshotPath}` : output;

@@ -39,11 +39,10 @@ import type { OAuthCredential } from "@earendil-works/pi-ai";
 import { openCatalogues } from "agent-catalogues";
 import { connectorKinds, ownAgentSource, SignInRefused, type SessionId } from "harness-bridge";
 import { claudeAccountLogin, piConnectorLogins, providerLogins } from "harness-bridge/pi";
-import addresses from "../../deploy/addresses.json";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { library } from "./engine/agents.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
-import { CALL_PATH, createEngineBridge, EVENTS_PATH, warnWhenSlow, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
+import { CALL_PATH, createEngineBridge, EVENTS_PATH, listenAddress, warnWhenSlow, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { backendThreadRecords, configVersionStore } from "./engine/threadSetup.ts";
 import { renewLogin } from "completion-bridge/pi";
 import { completionBridge } from "./gateway/completionBridge.ts";
@@ -90,7 +89,6 @@ function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket
 
 const RUNNING_TERMINAL_PATH = "/tools/running-terminal";
 const RENEW_LOGIN_PATH = "/logins/renew";
-const DEFAULT_ADDRESS = addresses.development.genaiHost;
 /** The file the Pi engine's config versions have always been kept in, apart from the retired engine's. */
 const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
 /** How often the event-loop watch ticks, and the lag past a tick that it logs. */
@@ -239,8 +237,7 @@ if (import.meta.main) {
     process.exit(0);
   }
   const server = startServer({
-    hostname: process.env.GENAI_HOST_BIND_HOST ?? DEFAULT_ADDRESS.host,
-    port: Number(process.env.GENAI_HOST_PORT || DEFAULT_ADDRESS.port),
+    ...listenAddress(),
     tokens,
     health,
     engine,
