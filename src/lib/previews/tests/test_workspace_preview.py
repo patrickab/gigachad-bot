@@ -32,18 +32,12 @@ from lib.previews import preview_runtime, workspace_preview
 from lib.previews.preview_runtime import PreviewError
 from lib.previews.workspace_preview import WorkspacePreview, forget, select, status
 from tests.support.database import database_url_fixture  # noqa: F401
-from tests.support.processes import file_server, requires_proc, still_running
+from tests.support.processes import file_server, free_ports, requires_proc, still_running
 
 pytestmark = requires_proc
 
 SERVER = f"exec {shlex.join(file_server('{port.web}'))}"
 GATE = {"name": "gate", "argv": file_server("{port.gate}"), "ready_url": "http://127.0.0.1:{port.gate}/"}
-
-
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
 
 
 @pytest.fixture(scope="module")
@@ -56,8 +50,7 @@ def previews(tmp_path, monkeypatch, default_settings) -> Path:
     """The scratch state root. Previews take ports from twelve free ones, and none outlives the test."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setattr(workspace_preview, "machine_settings", lambda: default_settings)
-    first = _free_port()
-    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first, first + 12))
+    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", free_ports(12))
     root = tmp_path / "state" / "gigachad-bot" / "factory-previews"
     yield root
     _stop_all(root)

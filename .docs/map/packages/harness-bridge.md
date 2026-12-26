@@ -31,7 +31,7 @@ For a thread, the package merges global, role, project and per-thread settings i
 | [`.gitignore`](harness-bridge/.gitignore.md)       | Keeps the installed dependencies of the harness-bridge package out of git. |
 | [`AGENTS.md`](harness-bridge/AGENTS.md.md)         | Rules for coding agents that change harness-bridge, the layer between the apps and the agent engine. |
 | [`README.md`](harness-bridge/README.md.md)         | Manual of harness-bridge: how apps run agents through it, configure roles and places, and serve tools to agents. |
-| [`package.json`](harness-bridge/package.json.md)   | Package manifest of harness-bridge: its five public entries, check scripts and dependencies. |
+| [`package.json`](harness-bridge/package.json.md)   | Package manifest of harness-bridge: its six public entries, check scripts and dependencies. |
 | [`tsconfig.json`](harness-bridge/tsconfig.json.md) | TypeScript settings for type-checking harness-bridge's source and tests. |
 
 ## Imported by

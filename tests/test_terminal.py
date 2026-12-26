@@ -62,6 +62,7 @@ def test_shell_runs_typed_commands_in_home_and_reports_its_exit_code(shell_home)
         while (message := socket.receive())["type"] == "websocket.send" and message.get("bytes") is not None:
             pass
         assert message.get("text") == '{"type":"exit","code":7}'
+        _read_to_close(socket)
 
 
 def _read_until(socket, marker: bytes) -> bytes:
@@ -69,6 +70,12 @@ def _read_until(socket, marker: bytes) -> bytes:
     while marker not in output:
         output += socket.receive_bytes()
     return output
+
+
+def _read_to_close(socket) -> None:
+    """Until the route ended: leaving earlier makes the test client cancel it within its clean-up, which can fail the test."""
+    while socket.receive()["type"] != "websocket.close":
+        pass
 
 
 def test_escape_leaves_at_the_prompt_and_reaches_a_running_program(shell_home):
@@ -94,6 +101,7 @@ def test_escape_leaves_at_the_prompt_and_reaches_a_running_program(shell_home):
         socket.send_bytes(b"\r\x04exit\r")  # Ctrl+D ends `cat` only on an empty line
         while '"exit"' not in (socket.receive().get("text") or ""):
             pass
+        _read_to_close(socket)
 
 
 TMUX_SESSION = "gc-0123456789ab"
@@ -157,6 +165,8 @@ def test_a_threads_running_processes_are_attached_on_the_tools_own_tmux_server(s
         _read_until(socket, b"agent-nap")
         assert _tmux(process_socket, "list-clients", "-F", "#{session_name}/#{window_name}") == f"{TMUX_SESSION}/agent-nap\n"
         assert _tmux(process_socket, "list-sessions", "-F", "#{session_name}") == f"{TMUX_SESSION}\n"
+        _tmux(process_socket, "detach-client", "-s", TMUX_SESSION)
+        _read_to_close(socket)
 
 
 @pytest.mark.parametrize(
@@ -270,6 +280,7 @@ def test_only_a_page_that_reports_its_progress_holds_the_program_back(shell_home
         socket.send_bytes(b"exit\r")
         while '"exit"' not in (socket.receive().get("text") or ""):
             pass
+        _read_to_close(socket)
 
 
 async def test_input_left_by_an_ended_program_does_not_spin_the_loop(tmp_path):
