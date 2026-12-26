@@ -13,7 +13,7 @@ Consumes:
 
 Provides:
 - Tool calls restricted to what a thread's token was granted
-- A listing per role and thread for a tool with `listingFor`, and one thread's calls of tools marked `inOrder` in the order the model wrote them
+- A listing per role for a tool with `listingFor`, and one thread's calls of tools marked `inOrder` in the order the model wrote them
 - Supervisor bindings, written when a supervisor grant is bound
 - Delivery of notices to bound supervisor threads and to engine sessions without a process
 - A retirement that keeps urls, bound tokens, issued grants and running calls

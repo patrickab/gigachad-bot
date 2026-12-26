@@ -260,7 +260,7 @@ export const TASKS = namespace({
         "- Give at most one of ids, tag and wave, and `workspaces` alone or beside it; ids may also name gate proofs",
         "- A workspace rests when it is neither landing nor reviewing; its view (`lastLand`, `review`) is in `workspaces`. A land or review interrupted by a restart starts again first",
         "- A task rests with no runner in waiting_answer, blocked, done or cancelled, or interrupted; it needs attention resting and not done (a cancelled task of a watched wave left the wave and needs none)",
-        "- A wave rests merged or cancelled; it needs attention blocked, interrupted, building with tasks that can never start while none of its tasks runs, or queued after a cancelled wave",
+        "- A wave rests merged or cancelled; it needs attention blocked, interrupted, or building with tasks that can never start while none of its tasks runs. One queued behind a cancelled wave waits and needs none",
         "  - A queued wave that can still start keeps the wait going; its tasks resting while it builds, reviews or merges is not the end",
         "- Answers {tasks, waves, proofs, workspaces, attention: ids needing attention, timedOut}; proofs and workspaces only when watched",
         "- Refused (invalid) without one of ids, tag, wave and workspaces, or with more than one of ids, tag and wave; not_found for an unknown id, wave or workspace",

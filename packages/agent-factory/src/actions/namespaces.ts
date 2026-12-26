@@ -19,10 +19,13 @@ import { DECISIONS } from "./actions-decisions.ts";
 import { EXPLAINERS } from "./actions-explainers.ts";
 import { GATES } from "./actions-gates.ts";
 import { GRANTS } from "./actions-grants.ts";
+import { GRAPH } from "./actions-graph.ts";
 import { helpNamespace } from "./actions-help.ts";
 import { INSIGHTS } from "./actions-insights.ts";
 import { MAP } from "./actions-map.ts";
+import { MESSAGES } from "./actions-messages.ts";
 import { noticesNamespace } from "./actions-notices.ts";
+import { PLANNER } from "./actions-planner.ts";
 import { PLANS } from "./actions-plans.ts";
 import { RELEASE } from "./actions-release.ts";
 import { SCOUTS } from "./actions-scouts.ts";
@@ -45,10 +48,13 @@ export const NAMESPACES = [
   EXPLAINERS,
   GATES,
   GRANTS,
+  GRAPH,
   helpNamespace((): Readonly<Record<string, ActionSpec>> => ACTIONS),
   INSIGHTS,
   MAP,
+  MESSAGES,
   noticesNamespace(namespaceNotices),
+  PLANNER,
   PLANS,
   RELEASE,
   SCOUTS,

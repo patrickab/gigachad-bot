@@ -52,7 +52,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
-- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
+- [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](pi-slots.ts.md)
 - [`packages/agent-factory/src/pool/reading-folders.ts`](reading-folders.ts.md)

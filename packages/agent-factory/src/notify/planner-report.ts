@@ -1,0 +1,148 @@
+/**
+ * Tells the supervisor of each plan a planner run changed what changed there, why and how to object (contract
+ * planner-run), as one plan message per plan. Reads the changes from the specification log alone, where each write of
+ * `plan/graph-apply.ts` for a planner has the author `planner` and ends its reason with its run; there is no second
+ * record of them.
+ * - A change is the net difference the run's own writes made: what it changed back, and what others wrote, is none
+ * - Writes with consecutive seqs are compared as one, so that the writes of a batch are judged on their end state
+ * - A moved goal is told to both plans; a plan that cannot be told goes to `log` and keeps no other from its message
+ * Sends through `plan-messages.ts`; reads links by the rules of `wave-graph/goal-links.ts`.
+ */
+import type { Action, Item } from "memory-store";
+import { errorText, FactoryError } from "../base/util.ts";
+import { requireBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
+import { goalLinksOf } from "../wave-graph/goal-links.ts";
+import { newestLivePlanId, sendPlanMessage } from "./plan-messages.ts";
+
+/** A value before the run's first write that changed it and after its last one. */
+type Change<Value> = { before: Value; after: Value };
+/** A link's reason; null: none was given; undefined: there is no link. */
+type LinkReason = string | null | undefined;
+type GoalChange = {
+  title: string;
+  plan: Change<string>;
+  /** By the id of the goal linked to. */
+  links: Map<string, Change<LinkReason>>;
+  reasons: Set<string>;
+};
+type Goals = Map<string, Item>;
+
+const isChanged = <Value>({ before, after }: Change<Value>): boolean => before !== after;
+
+/** Changes `goals` by one line of the specification log. */
+function applyAction(goals: Goals, { op, id, data, seq, at, by }: Action): void {
+  const present = goals.get(id!);
+  if (op === "add") goals.set(id!, { ...data, id: id!, seq, at, by });
+  if (op === "edit" && present) goals.set(id!, { ...present, ...data, seq, at, by });
+  if (op === "remove" || op === "purge") goals.delete(id!);
+}
+
+const linkReasons = (goal: Item, goals: Goals): Map<string, LinkReason> =>
+  new Map(goalLinksOf(goal, [...goals.values()]).map((link) => [link.id, link.reason]));
+
+/** The writes of one run, in runs of consecutive seqs. */
+function writeGroups(actions: readonly Action[], isOfRun: (action: Action) => boolean): Action[][] {
+  const groups: Action[][] = [];
+  let previousSeq: number | null = null;
+  for (const action of actions.filter(isOfRun)) {
+    if (previousSeq === action.seq - 1) groups.at(-1)!.push(action);
+    else groups.push([action]);
+    previousSeq = action.seq;
+  }
+  return groups;
+}
+
+/** Adds what the writes of one group changed, from the goals `before` them to the goals `after` them. */
+function addGroupChanges(changes: Map<string, GoalChange>, group: readonly Action[], before: Goals, after: Goals, runMark: string): void {
+  for (const { id, reason } of group) {
+    const [earlier, later] = [before.get(id!), after.get(id!)];
+    if (earlier === undefined || later === undefined) continue;
+    const plan = { before: String(earlier.plan_name), after: String(later.plan_name) };
+    const change = changes.get(id!) ?? { title: "", plan: { before: plan.before, after: plan.before }, links: new Map(), reasons: new Set() };
+    changes.set(id!, change);
+    change.title = String(later.title);
+    change.reasons.add(reason!.slice(0, -runMark.length));
+    if (isChanged(plan)) change.plan.after = plan.after;
+
+    const [earlierLinks, laterLinks] = [linkReasons(earlier, before), linkReasons(later, after)];
+    for (const to of new Set([...earlierLinks.keys(), ...laterLinks.keys()])) {
+      const link = { before: earlierLinks.get(to), after: laterLinks.get(to) };
+      if (!isChanged(link)) continue;
+      // Not `??`: undefined is a value here, the link's absence before the run.
+      const first = change.links.get(to) ?? link;
+      change.links.set(to, { before: first.before, after: link.after });
+    }
+  }
+}
+
+/** What run `run` changed, by goal id. */
+function runChanges(actions: readonly Action[], run: string): Map<string, GoalChange> {
+  const runMark = ` (run ${run})`;
+  const isOfRun = ({ by, reason }: Action): boolean => by === "planner" && (reason?.endsWith(runMark) ?? false);
+  const goals: Goals = new Map();
+  const changes = new Map<string, GoalChange>();
+  let applied = 0;
+  const applyUpTo = (seq: number): void => {
+    for (; applied < actions.length && actions[applied]!.seq <= seq; applied++) applyAction(goals, actions[applied]!);
+  };
+
+  for (const group of writeGroups(actions, isOfRun)) {
+    applyUpTo(group[0]!.seq - 1);
+    const before = new Map(goals);
+    applyUpTo(group.at(-1)!.seq);
+    addGroupChanges(changes, group, before, goals, runMark);
+  }
+  return changes;
+}
+
+function linkText(to: string, { before, after }: Change<LinkReason>): string {
+  if (before === undefined) return `now needs ${to}`;
+  return after === undefined ? `no longer needs ${to}` : `needs ${to} for a new reason`;
+}
+
+/** The line that tells a goal's net change; null when it has none. */
+function changeLine(id: string, { title, plan, links, reasons }: GoalChange): string | null {
+  const moveTexts = isChanged(plan) ? [`moved from plan ${plan.before} to plan ${plan.after}`] : [];
+  const linkTexts = [...links].filter(([, link]) => isChanged(link)).map(([to, link]) => linkText(to, link));
+  const texts = [...moveTexts, ...linkTexts];
+  if (texts.length === 0) return null;
+  return `- ${id} "${title}": ${texts.join(", ")}. Reason: ${[...reasons].join("; ")}`;
+}
+
+/** The lines of the changed goals by the name of each plan they were or are in. */
+function linesByPlan(changes: ReadonlyMap<string, GoalChange>): Map<string, string[]> {
+  const plans = new Map<string, string[]>();
+  for (const [id, change] of changes) {
+    const line = changeLine(id, change);
+    if (line === null) continue;
+    for (const planName of new Set([change.plan.before, change.plan.after])) {
+      plans.set(planName, [...(plans.get(planName) ?? []), line]);
+    }
+  }
+  return plans;
+}
+
+async function tellPlan(brainstorm: Brainstorm, planName: string, lines: readonly string[], run: string): Promise<void> {
+  const records = await brainstorm.logs.plan.state();
+  const namesakeIds = records.filter((record) => record.plan_name === planName).map((record) => record.id);
+  const plan = await newestLivePlanId(brainstorm, namesakeIds);
+  if (plan === null) throw new FactoryError("not_found", `no live plan ${planName}`);
+
+  const text = [
+    `The planner changed the graph of your plan ${planName}:`,
+    ...lines,
+    "To object: change it back with `graph.apply`, or write to `planner` (`messages.send`), who reads it at its next run.",
+  ].join("\n");
+  await sendPlanMessage({ repo: brainstorm.repo, from: { kind: "planner", run }, to: { kind: "plan", plan }, text });
+}
+
+/** Tells the supervisor of each plan that run `run` changed what changed there and why; none changed: tells nobody. `log`: the runner's log. */
+export async function reportPlannerChanges(repo: string, run: string, log: (text: string) => void): Promise<void> {
+  const brainstorm = requireBrainstorm(repo);
+  const changes = runChanges(await brainstorm.logs.specification.since(0), run);
+  for (const [planName, lines] of linesByPlan(changes)) {
+    await tellPlan(brainstorm, planName, lines, run).catch((error: unknown) =>
+      log(`planner run ${run}: the supervisor of plan ${planName} was not told: ${errorText(error)}`),
+    );
+  }
+}

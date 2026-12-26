@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lookBrainstorm, openBrainstorm } from "./brainstorm.ts";
 import { recordGraph } from "./brainstorm-graph.ts";
-import { planLinksOf } from "./plan-links.ts";
 import { FactoryError } from "../base/util.ts";
+import { goalLinksOf } from "../wave-graph/goal-links.ts";
 
 const newRepo = (): string => mkdtempSync(join(tmpdir(), "brainstorm-repo-"));
 const openQuestion = { title: "p", text: "" };
@@ -50,26 +50,24 @@ test("a question's stored state of an older store is ignored", async () => {
   expect(recordGraph((await lookBrainstorm(brainstorm)).logs).nodes.map((node) => node.status)).toEqual(["open"]);
 });
 
-test("a refused after writes nothing, on add and on edit; an accepted one is stored whole", async () => {
-  const { logs } = await openBrainstorm(newRepo());
-  const first = await logs.plan.add({ plan_name: "first", approved: "no" }, "user");
-  const second = await logs.plan.add({ plan_name: "second", approved: "no", after: ["plan-1: its store"] }, "user");
-  expect(second.after).toEqual(["plan-1: its store"]);
-
-  const before = readFileSync(logs.plan.file, "utf8");
-  await expect(logs.plan.add({ plan_name: "third", approved: "no", after: ["plan-9"] }, "user")).rejects.toMatchObject({ code: "refused" });
-  await expect(logs.plan.edit(first.id, { after: ["plan-2"] }, "user", first.seq)).rejects.toMatchObject({ code: "refused" });
-  expect(readFileSync(logs.plan.file, "utf8")).toBe(before);
+test("no role writes links of a plan", async () => {
+  const brainstorm = await openBrainstorm(newRepo());
+  const { logs } = brainstorm;
+  await logs.plan.add({ plan_name: "first", approved: "no" }, "user");
+  const second = await logs.plan.add({ plan_name: "second", approved: "no" }, "user");
+  for (const role of ["user", "supervisor"] as const) {
+    const call = { record: "plan", op: "edit", id: second.id, based_on_seq: second.seq, data: { after: ["plan-1"] } };
+    expect((await brainstorm.role(role).tool("brainstorm").execute("call", call)).isError).toBe(true);
+  }
+  expect(await logs.plan.get(second.id)).toEqual(second);
 });
 
-test("a started plan's links and approval are history: after and approved no are refused, its other fields still edit", async () => {
+test("a started plan's approval is history: approved no is refused, its other fields still edit", async () => {
   const { logs } = await openBrainstorm(newRepo());
   await logs.plan.add({ plan_name: "first", approved: "yes" }, "user");
   const approved = await logs.plan.add({ plan_name: "second", approved: "yes" }, "user");
   const started = await logs.plan.edit(approved.id, { factory_plans: ["repo/second"] }, "factory", approved.seq);
-  for (const changes of [{ after: ["plan-1"] }, { after: [] }, { approved: "no" as const }]) {
-    await expect(logs.plan.edit(started.id, changes, "user", started.seq)).rejects.toMatchObject({ code: "refused" });
-  }
+  await expect(logs.plan.edit(started.id, { approved: "no" }, "user", started.seq)).rejects.toMatchObject({ code: "refused" });
   expect(await logs.plan.get(started.id)).toEqual(started);
   expect((await logs.plan.edit(started.id, { priority: 2 }, "user", started.seq)).priority).toBe(2);
 });
@@ -122,14 +120,14 @@ test("two edits at once that would close a loop together leave no loop", async (
   const repo = newRepo();
   const { logs } = await openBrainstorm(repo, "session-a");
   const other = await openBrainstorm(repo, "session-b");
-  const first = await logs.plan.add({ plan_name: "first", approved: "no" }, "user");
-  const second = await logs.plan.add({ plan_name: "second", approved: "no" }, "user");
+  const first = await logs.specification.add({ plan_name: "p", title: "feat: a" }, "user");
+  const second = await logs.specification.add({ plan_name: "p", title: "feat: b" }, "user");
   const writes = await Promise.allSettled([
-    logs.plan.edit(first.id, { after: [second.id] }, "user", first.seq),
-    other.logs.plan.edit(second.id, { after: [first.id] }, "user", second.seq),
+    logs.specification.edit(first.id, { after: [second.id] }, "user", first.seq),
+    other.logs.specification.edit(second.id, { after: [first.id] }, "user", second.seq),
   ]);
   expect(writes.map((write) => write.status).toSorted()).toEqual(["fulfilled", "rejected"]);
-  expect((await logs.plan.state()).flatMap(planLinksOf)).toHaveLength(1);
+  expect((await logs.specification.state()).flatMap((item) => item.after)).toHaveLength(1);
 });
 
 test("a plan record stored without after still reads and edits", async () => {
@@ -137,8 +135,77 @@ test("a plan record stored without after still reads and edits", async () => {
   const stored = { seq: 1, at: "", by: "user", op: "add", id: "plan-1", data: { plan_name: "old", approved: "no", architect: "no", factory_plans: [], priority: 0, from: [], sessions: [] } };
   writeFileSync(logs.plan.file, `${JSON.stringify(stored)}\n`);
   const [old] = await logs.plan.state();
-  expect(planLinksOf(old!)).toEqual([]);
+  expect(old!.after).toBeUndefined();
   expect((await logs.plan.edit("plan-1", { approved: "yes" }, "user", 1)).approved).toBe("yes");
+});
+
+/** Goals `base` and `free` of the plan p, `middle` of q on `base`, `last` of r on `middle`: r waits for q, q for p. */
+async function chainedGoals() {
+  const { logs } = await openBrainstorm(newRepo());
+  const plan = await logs.plan.add({ plan_name: "r", approved: "no" }, "user");
+  const goal = (plan_name: string, after: string[]) => logs.specification.add({ plan_name, title: "feat: s", after }, "user");
+  const base = await goal("p", []);
+  const middle = await goal("q", [`${base.id}: its store`]);
+  const last = await goal("r", [middle.id]);
+  const free = await goal("p", []);
+  return { logs, plan, base, middle, last, free };
+}
+
+type ChainedGoals = Awaited<ReturnType<typeof chainedGoals>>;
+const REFUSED_LINK_WRITES: { name: string; write: (goals: ChainedGoals) => Promise<unknown> }[] = [
+  { name: "a link that closes a loop of goals", write: ({ logs, base, last }) => logs.specification.edit(base.id, { after: [last.id] }, "user", base.seq) },
+  { name: "a link that closes a loop of plans", write: ({ logs, middle, free }) => logs.specification.edit(free.id, { after: [middle.id] }, "user", free.seq) },
+  { name: "a new goal that closes a loop of plans", write: ({ logs, last }) => logs.specification.add({ plan_name: "p", title: "feat: s", after: [last.id] }, "user") },
+  { name: "a plan name that closes a loop of plans", write: ({ logs, last }) => logs.specification.edit(last.id, { plan_name: "p" }, "user", last.seq) },
+  { name: "a plan's rename that closes a loop of plans", write: ({ logs, plan }) => logs.plan.edit(plan.id, { plan_name: "p" }, "user", plan.seq) },
+  {
+    name: "a batch that ends in a loop of goals",
+    write: ({ logs, base, last }) => logs.specification.appendWith(() => [{ op: "edit", id: base.id, data: { priority: 1 } }, { op: "edit", id: base.id, data: { after: [last.id] } }], "user"),
+  },
+];
+
+for (const { name, write } of REFUSED_LINK_WRITES) test(`${name} is refused and nothing is stored`, async () => {
+  const goals = await chainedGoals();
+  const stored = () => [goals.logs.plan, goals.logs.specification].map((log) => readFileSync(log.file, "utf8"));
+  const before = stored();
+  await expect(write(goals)).rejects.toMatchObject({ code: "refused" });
+  expect(stored()).toEqual(before);
+});
+
+test("a batch of link changes is stored when it is valid at its end, whatever holds between two of them", async () => {
+  const { logs, base, middle } = await chainedGoals();
+  await logs.specification.appendWith(
+    () => [
+      { op: "edit", id: base.id, data: { after: [middle.id] } },
+      { op: "edit", id: middle.id, data: { after: [] } },
+      { op: "edit", id: middle.id, data: { priority: 1 } },
+    ],
+    "user",
+  );
+  expect((await logs.specification.state()).slice(0, 2).map((goal) => goal.after)).toEqual([[middle.id], []]);
+});
+
+test("a goal whose link names a deleted goal still takes an edit of another field", async () => {
+  const { logs, base, middle } = await chainedGoals();
+  await logs.specification.purge(base.id, "user");
+  expect((await logs.specification.edit(middle.id, { priority: 2 }, "user", middle.seq)).priority).toBe(2);
+});
+
+test("a specification stored without after keeps the links its from names until after is first written", async () => {
+  const { logs } = await openBrainstorm(newRepo());
+  const values = { plan_name: "p", title: "feat: s", repo: "", today: [], requirements: [], constraints: [], estimate: "", priority: 0, sessions: [] };
+  const stored = [[], ["specification-1"]].map((from, index) => ({ seq: index + 1, at: "", by: "user", op: "add", id: `specification-${index + 1}`, data: { ...values, from } }));
+  writeFileSync(logs.specification.file, stored.map((action) => `${JSON.stringify(action)}\n`).join(""));
+  const linkedIds = async () => {
+    const goals = await logs.specification.state();
+    return goalLinksOf(goals[1]!, goals).map((link) => link.id);
+  };
+
+  expect(await linkedIds()).toEqual(["specification-1"]);
+  const edited = await logs.specification.edit("specification-2", { priority: 1 }, "user", 2);
+  expect(await linkedIds()).toEqual(["specification-1"]);
+  await logs.specification.edit("specification-2", { after: [] }, "user", edited.seq);
+  expect(await linkedIds()).toEqual([]);
 });
 
 test("from names live items of any brainstorm log; unknown ids are refused and write nothing", async () => {

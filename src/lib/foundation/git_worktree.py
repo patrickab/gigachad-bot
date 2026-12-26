@@ -10,13 +10,19 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 import os
 from pathlib import Path
 import re
 import shlex
 import shutil
+import subprocess
+from typing import TYPE_CHECKING
 
-from lib.foundation.git import DEFAULT_TIMEOUT_SECONDS, GitError, git_ok, git_text
+from lib.foundation.git import DEFAULT_TIMEOUT_SECONDS, GitError, git_ok, git_text, run_git
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 CLONES_HOME = Path.home() / "git"
 WORKTREES_HOME = CLONES_HOME / "worktrees"
@@ -164,6 +170,56 @@ def status(worktree: Path, base: str | None) -> WorktreeStatus:
     if base:
         behind, ahead = map(int, _git(worktree, "rev-list", "--left-right", "--count", f"{base}...HEAD").split())
     return WorktreeStatus(changed_files=changed_files, ahead=ahead, behind=behind)
+
+
+def branches_with_unmerged_work(repository: Path, branches: Iterable[tuple[str, str]]) -> set[str]:
+    """The local ones of *branches* (each with its target) whose work the target lacks: commits, or uncommitted files of
+    the worktree that has the branch checked out.
+
+    Judged by what a merge would change, so work that landed as one squashed commit counts as merged. A branch that is
+    gone holds nothing; one whose target is gone counts as unmerged.
+    """
+    refs = _git(repository, "for-each-ref", "--format=%(refname:lstrip=2) %(objectname)", "refs/heads")
+    tips = dict(line.rsplit(" ", 1) for line in refs.splitlines())
+    folders = {worktree.branch: Path(worktree.path) for worktree in list_worktrees(repository) if worktree.branch}
+    unmerged = set()
+    for branch, target in branches:
+        if branch not in tips:
+            continue
+        if target not in tips or _holds_more(repository, tips[target], tips[branch]) or (
+            branch in folders and _has_uncommitted_files(folders[branch])
+        ):
+            unmerged.add(branch)
+    return unmerged
+
+
+def _has_uncommitted_files(worktree: Path) -> bool:
+    """Also when git cannot tell, e.g. for a folder freed meanwhile: work is rather shown once too often than missed."""
+    try:
+        return _git(worktree, "status", "--porcelain", "--untracked-files=normal") != ""
+    except (GitError, UnicodeDecodeError):
+        return True
+
+
+def _holds_more(repository: Path, target: str, tip: str) -> bool:
+    """`_would_change`, true when git cannot tell; such a failure is not remembered, the next call asks again."""
+    try:
+        return _would_change(repository, target, tip)
+    except (GitError, OSError, subprocess.SubprocessError):
+        return True
+
+
+@lru_cache(maxsize=1024)
+def _would_change(repository: Path, target: str, tip: str) -> bool:
+    """Whether merging commit *tip* changes commit *target* or conflicts with it. Raises when git fails."""
+    if git_ok(repository, "merge-base", "--is-ancestor", tip, target):
+        return False
+    # A conflict's file names are printed as they are, not always UTF-8
+    merge = run_git(repository, "merge-tree", "--write-tree", target, tip, check=False, errors="replace")
+    if merge.returncode == 1:  # a conflict; any other failure exits higher
+        return True
+    merge.check_returncode()
+    return merge.stdout.strip() != _git(repository, "rev-parse", f"{target}^{{tree}}").strip()
 
 
 def worktree_name(name: str) -> str:

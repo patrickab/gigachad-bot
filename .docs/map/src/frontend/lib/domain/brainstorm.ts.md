@@ -14,13 +14,13 @@ Provides:
 
 Invariants:
 - Only types are imported from the factory package, so the bundle carries nothing of the release
-- `from` (parent item ids) links records; only a plan's `after` orders plans
+- `from` (parent item ids) links records; only links between specifications order plans
 - Every record name must be listed here: one the factory adds fails the type check until it is named
 
 Facts:
 - All record fields are optional on an item because older items lack newer fields: readers must default them
 - `work` is absent from an older factory's answer: readers need a fallback
-- A plan's `after` lines are for writing; links, reasons and fulfilment are read from `work`
+- A plan's `after` is a leftover of older factories; a specification's `after` is not typed here: links, reasons and fulfilment are read from `work`
 - Narrowing an answer is a plain cast without a check; the factory answer parser is what verifies a value
 - An absent cache token count means unknown (older factory), not zero
 - Points and feedback are reported back by a plan's stores: they are shown, never edited
@@ -151,12 +151,12 @@ export interface BrainstormFields extends Record<BrainstormRecordName, object>
 ```
 
 The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids) links
-records, only a plan's `after` orders plans. Extends the record names so a record the factory adds fails the type check until it is named here.
+records, only links between specifications order plans. Extends the record names so a record the factory adds fails the type check until it is named here.
 
 - decision: answers the questions its `from` names
-- plan: `factory_plans` non-empty once the plan started; `after` one line per plan it waits for (contract plan-links);
-  write it, but read links from `Brainstorm.work`
-- specification: `repo` empty = the brainstorm's repo
+- plan: `factory_plans` non-empty once the plan started; its `after` is a leftover of older factories
+- specification: `repo` empty = the brainstorm's repo; the factory's `after` lines name the specifications it waits
+  for, read them as links from `Brainstorm.work`
 
 <a id="interface-BrainstormGraphTokens"></a>
 

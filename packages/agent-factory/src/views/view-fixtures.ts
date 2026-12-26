@@ -9,7 +9,7 @@ import type { Item } from "memory-store";
 import type { TaskView } from "../answers.ts";
 import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormLook, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
-import type { ProofView } from "../central/central.ts";
+import type { ProofView } from "../central-worktree/central.ts";
 import type { PlanStanding } from "../plan/plan-standing.ts";
 import { brainstormGraph, type GraphAgentInput, type GraphTaskInput } from "../plan/brainstorm-graph.ts";
 import { workGraph } from "../plan/work-graph.ts";
@@ -140,6 +140,7 @@ export function waveFold(over: Partial<EndedFold> = {}): EndedFold {
     branch: "master-factory-w1",
     target: "master",
     base: "0ab12cd",
+    isBuilt: true,
     origin: SESSION,
     createdAt: "2025-01-02T10:00:00.000Z",
     overrides: {},
@@ -302,7 +303,8 @@ const WAITING_REASON = "it draws the waves";
 
 /**
  * A brainstorm whose idea leads by a question and its decision to the approved plan of `PLAN` and its one
- * specification, and to a second approved plan that waits for it.
+ * specification, and to a second approved plan whose specification links to that one. Its record keeps the link line of
+ * an earlier release, as a plan's answered `after` lines stay part of the shape.
  */
 function brainstormLook(): BrainstormLook {
   const { repo, ...specification } = SPECIFICATION;
@@ -312,8 +314,8 @@ function brainstormLook(): BrainstormLook {
     decision: brainstormLog({ id: "decision-1", title: "The wave merges once", text: "One review and one merge per wave.", from: ["question-1"] }),
     plan: brainstormLog({ id: "plan-1", plan_name: PLAN_NAME, approved: "yes", architect: "no", factory_plans: [PLAN], from: ["decision-1"], after: [], parked: "no" }, { id: "plan-2", plan_name: WAITING_PLAN_NAME, approved: "yes", architect: "no", factory_plans: [], after: [`plan-1: ${WAITING_REASON}`], from: ["decision-1"] }),
     specification: brainstormLog(
-      { ...specification, plan_name: PLAN_NAME, repo: "", estimate: "two days" },
-      { ...specification, id: "specification-2", title: "feat(waves): draw the waves", plan_name: WAITING_PLAN_NAME, repo: "", estimate: "one day" },
+      { ...specification, plan_name: PLAN_NAME, repo: "", estimate: "two days", after: [] },
+      { ...specification, id: "specification-2", title: "feat(waves): draw the waves", plan_name: WAITING_PLAN_NAME, repo: "", estimate: "one day", after: [`${SPECIFICATION.id}: ${WAITING_REASON}`] },
     ),
     point: brainstormLog(),
     feedback: brainstormLog(),
@@ -342,10 +344,10 @@ function brainstormSample(look: BrainstormLook): BrainstormAnswer {
   const graph = brainstormGraph({ logs: look.logs, plans: [{ planName: PLAN_NAME, status: "building" }, { planName: WAITING_PLAN_NAME, status: "planned" }], waves, tasks: [], agents: [...waveAgents, ...planAgents] });
   const standings = new Map<string, PlanStanding>([
     ["plan-1", { ...RUNNING_STANDING, isStarted: true }],
-    ["plan-2", { state: "waiting", why: `it waits for plan-1 (${PLAN_NAME})`, after: [{ id: "plan-1", reason: WAITING_REASON, fulfilled: false }], isStarted: false }],
+    ["plan-2", { state: "waiting", why: `it waits for wave ${building.view.tag} of plan ${PLAN_NAME}`, after: [{ id: "plan-1", reason: WAITING_REASON, fulfilled: false }], isStarted: false }],
   ]);
   const workTasks = building.view.tasks.map((row) => ({ ...row, failure: null }));
-  const work = workGraph({ logs: look.logs, standings, waves: [{ ...building.view, isStarted: true, isProofRunning: false, tasks: workTasks }], otherWaves: new Map() });
+  const work = workGraph({ logs: look.logs, standings, waves: [{ ...building.view, isStarted: true, isBuilt: false, isProofRunning: false, tasks: workTasks }], upstreams: new Map() });
   return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph, work };
 }
 

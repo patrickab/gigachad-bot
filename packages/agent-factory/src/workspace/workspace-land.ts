@@ -5,7 +5,7 @@
  *   freed or the landing failed (`workspace-turns.ts`). The question to the thread below is no turn
  * - The repository's `gates` run on the uncommitted worktree first, so what they repair lands with the change; what they
  *   cannot repair refuses nothing. The empty and marker checks run before them and again on the tree they leave
- * - The merge is `landCentral` under the rules of a chat's central branch (`central/central.ts`), then `followLanding`: the
+ * - The merge is `landCentral` under the rules of a chat's central branch (`central-worktree/central.ts`), then `followLanding`: the
  *   push and `hooks.after_land`, their end a notice to the session of the record's `thread`; without one nobody is told
  * - The runner leaves that thread a delivery record (`recordDelivery`) unless a living process holds one, so the tool
  *   server delivers the notice once the recording process is gone
@@ -25,7 +25,7 @@
  *   a resumed job whose target holds that commit finishes the landing and merges nothing
  * - The record stays `landing` until push and hook started, so a runner that dies before is resumed and finishes them;
  *   an error after the target holds the intent's commit is no refusal: the record stays `landing` for that resume
- * - Consumes: `landCentral` (commit, queue, merge) and `followLanding` (publishing) of `central/`, the change's gates
+ * - Consumes: `landCentral` (commit, queue, merge) and `followLanding` (publishing) of `central-worktree/`, the change's gates
  *   of `task/gates.ts`, the commit message of `task/commitmsg.ts` and `task/commit-writer.ts`
  * - Provides: the land job (`landJob`) behind `workspaces.land`, its outcome in the record's `lastLand`; the read of a
  *   workspace for a caller (`readWorkspace`), here because it resumes this job and the review's
@@ -46,7 +46,7 @@ import { factoryHome } from "../base/home.ts";
 import { resolveSettings } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
-import { followLanding, isPublished, landCentral } from "../central/central.ts";
+import { followLanding, isPublished, landCentral } from "../central-worktree/central.ts";
 import { writeCommitMessage } from "../task/commit-writer.ts";
 import { agreedCommitMessage, changelogText, COMMIT_MESSAGE_FORMAT, commitMessageFallback, parseCommitMessage, type CommitMessage } from "../task/commitmsg.ts";
 import { runGates } from "../task/gates.ts";

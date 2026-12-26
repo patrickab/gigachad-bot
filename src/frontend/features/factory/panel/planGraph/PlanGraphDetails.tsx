@@ -1,41 +1,33 @@
 // What the details panel of the plan graph says about the selected card, and what the owner can do there: everything the card
 // leaves out in full, his open decisions, the links in both directions, and for a plan the changes the factory allows now.
 // - The panel itself (box, close button, Escape, focus) is the shared DiagramDetails, mounted by ./PlanGraph, which keys the
-//   details by node id and holds each plan's `PlanChangeState`: its lock, refusal and new link outlive the details
-// - `node.actions` alone decides what is offered, the factory alone judges a change: a refusal is shown as given
-// - The shown links are always those of `work`, never a local copy, so a refused change has nothing to undo
-// - A change of links sends the whole stored list (contract plan-links), built from `node.after`
-// - `work` leaves a link to a deleted plan out, so it has no row to remove; sending the shown links again drops it. A stuck plan
-//   offers that whatever holds it, since only `why` names the cause and it is text for the owner
+//   details by node id and holds each plan's `PlanChangeState`: its lock and refusal outlive the details
+// - The node's `offeredActions` alone decide what is offered, the factory alone judges a change: a refusal is shown as given
+// - Links are only shown: they belong to the goals of a plan, and a plan's own follow from them (contract wave-links)
+// - A linked wave of another plan is named with that plan
 // - A plan waiting for approval gets no decision row: `PlanActions` answers it, and the row could only open the plan too
-// - Escape closes the plan picker (by itself), then the new link, then reaches the panel; in an answer field it drops the text first
+// - Escape in an answer field drops the text first, then reaches the panel
 // - A node is named by `nodeLook`, as on its card; one stuck only behind others links to the blocked nodes that hold it up
 // - A figure nobody knows reads "unknown", never 0 and never left out
-// Works with ./planGraphModel (facts, links, candidates, words of a state), ../AgentLine and components/ui/CommandPicker.
+// Works with ./planGraphModel (facts, links, words of a state) and ../AgentLine.
 "use client"
 
-import { useId, useState, type FormEvent, type KeyboardEvent, type ReactElement, type ReactNode, type Ref } from "react"
-import { Archive, ArchiveRestore, Check, Circle, Plus, X } from "lucide-react"
-import { CommandPicker, type PickerGroup } from "@/components/ui/CommandPicker"
+import { useState, type KeyboardEvent, type ReactElement, type ReactNode, type Ref } from "react"
+import { Archive, ArchiveRestore, Check, Circle } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { IconButton } from "@/components/ui/IconButton"
-import { usePillPopover, type PillPopoverState } from "@/components/ui/PillPopover"
 import { formatCost, formatDuration } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
-import type { WorkGraph, WorkKind, WorkLink, WorkNode } from "agent-factory/answers"
+import type { WorkGraph, WorkKind, WorkNode } from "agent-factory/answers"
 import { AgentLine } from "../AgentLine"
 import { useAgentWindow } from "../agentWindow"
 import type { DecisionItem } from "../decideInbox"
 import {
-  blockersOf, builtLabel, capitalized, linkCandidates, linkLines, nodeLook, relationsOf, roleLabels, shortTitle,
+  blockersOf, builtLabel, capitalized, nodeLook, offeredActions, relationsOf, roleLabels, shortTitle,
   type GraphRelation, type NodeFacts, type NodeIssue, type StateLook, type StateTone, type WorkAgent,
 } from "./planGraphModel"
 import { StateDot } from "./StateDot"
 
-export interface PlanChanges { approved?: "yes" | "no"; after?: string[]; parked?: "yes" | "no" }
-
-/** A plan picked to be linked, not sent yet. */
-export interface NewLinkDraft { id: string; reason: string }
+export interface PlanChanges { approved?: "yes" | "no"; parked?: "yes" | "no" }
 
 /** Where the changes of one plan stand. */
 export interface PlanChangeState {
@@ -43,7 +35,6 @@ export interface PlanChangeState {
   isChanging: boolean
   /** The factory's refusal of the last change, until the next one starts. */
   refusal: string | null
-  newLink: NewLinkDraft | null
 }
 
 export const KIND_LABELS: Record<WorkKind, string> = { plan: "Plan", wave: "Wave", task: "Task" }
@@ -54,9 +45,8 @@ const PART_LABELS: Record<WorkKind, string> = { plan: "specifications", wave: "t
 const FIRST_ROW_COUNT = 5
 
 const FOCUS_CLASS = "focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink-muted"
-const BUTTON_CLASS = cn("h-7 shrink-0 rounded-md px-2 text-xs text-ink-muted ring-1 ring-inset ring-ink-muted/40 transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:px-3", FOCUS_CLASS)
-/** In the panel's header a finger-sized outline would fill the whole row, so there the words stand alone. */
-const HEADER_BUTTON_CLASS = cn(BUTTON_CLASS, "pointer-coarse:text-ink pointer-coarse:ring-0")
+/** A finger-sized outline would fill the whole header, so there the words stand alone. */
+const HEADER_BUTTON_CLASS = cn("h-7 shrink-0 rounded-md px-2 text-xs text-ink-muted ring-1 ring-inset ring-ink-muted/40 transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:px-3 pointer-coarse:text-ink pointer-coarse:ring-0", FOCUS_CLASS)
 /** Gives the buttons of rows made for a denser list the size of a press target. */
 const ROW_TARGETS_CLASS = "[&_button]:min-h-7 pointer-coarse:[&_button]:min-h-11"
 /** The same for the fields that answer a decision, whose text stays centred in its one line. */
@@ -71,11 +61,11 @@ interface PlanActionsProps {
   openDetails: (() => void) | null
 }
 
-/** What can be done with the selected node as a whole; its links are changed where they are listed. */
+/** What can be done with the selected node. */
 export function PlanActions({ node, isChanging, onChange, openDetails }: PlanActionsProps): ReactElement {
   return (
     <>
-      {node.actions.map((action) => <PlanAction key={action} action={action} isDisabled={isChanging} onChange={onChange} />)}
+      {offeredActions(node).map((action) => <PlanAction key={action} action={action} isDisabled={isChanging} onChange={onChange} />)}
       {openDetails && (
         <button type="button" aria-label={`Open ${KIND_LABELS[node.kind].toLowerCase()}`} onClick={openDetails} className={HEADER_BUTTON_CLASS}>Open</button>
       )}
@@ -83,7 +73,7 @@ export function PlanActions({ node, isChanging, onChange, openDetails }: PlanAct
   )
 }
 
-/** One entry of the plan's `actions`; `edit_links` has its controls at the links, an action of a newer factory is only named. */
+/** One entry of the plan's `actions`; an action of a newer factory is only named. */
 function PlanAction({ action, isDisabled, onChange }: { action: string; isDisabled: boolean; onChange: (changes: PlanChanges) => void }) {
   switch (action) {
     case "approve":
@@ -100,8 +90,6 @@ function PlanAction({ action, isDisabled, onChange }: { action: string; isDisabl
         </button>
       )
     }
-    case "edit_links":
-      return null
     default:
       return <span className="text-xs text-ink-subtle">{action}</span>
   }
@@ -115,20 +103,17 @@ interface PlanGraphDetailsProps {
   nowMs: number
   onSelect: (id: string) => void
   renderDecisions: (items: readonly DecisionItem[]) => ReactNode
-  changeState: PlanChangeState
-  /** Runs one change of the plan at a time: true once the factory accepted it. */
-  change: (changes: PlanChanges) => Promise<boolean>
-  onNewLinkChange: (newLink: NewLinkDraft | null) => void
+  /** The factory's refusal of the plan's last change. */
+  refusal: string | null
   /** Focusable, to keep the focus in the panel when a pressed control gets disabled. */
   ref?: Ref<HTMLDivElement>
 }
 
 /** The selected node's details, most pressing first. */
 export function PlanGraphDetails({
-  work, node, factsById, nowMs, onSelect, renderDecisions, changeState, change, onNewLinkChange, ref,
+  work, node, factsById, nowMs, onSelect, renderDecisions, refusal, ref,
 }: PlanGraphDetailsProps): ReactElement {
   const facts = factsById.get(node.id)
-  const { refusal } = changeState
   const decisions = (facts?.decisions ?? []).filter(({ kind }) => kind !== "planApproval")
   const blockers = blockersOf(work, node, factsById)
   const issuesBelow = (facts?.issues ?? []).filter((issue) => issue.node.id !== node.id)
@@ -159,7 +144,7 @@ export function PlanGraphDetails({
       )}
       <Progress node={node} factsById={factsById} onSelect={onSelect} />
       <Figures node={node} facts={facts} nowMs={nowMs} />
-      <Links work={work} node={node} factsById={factsById} onSelect={onSelect} changeState={changeState} change={change} onNewLinkChange={onNewLinkChange} />
+      <Links work={work} node={node} factsById={factsById} onSelect={onSelect} />
       <Agents agents={facts?.agents ?? []} />
     </div>
   )
@@ -345,81 +330,29 @@ function Agents({ agents }: { agents: readonly WorkAgent[] }) {
   ))
 }
 
-/** What the node waits for and what needs it, each a link to its card; the plan's own links are changed here. */
-function Links({ work, node, factsById, onSelect, changeState: { isChanging, newLink }, change, onNewLinkChange }: Pick<PlanGraphDetailsProps,
-  "work" | "node" | "factsById" | "onSelect" | "changeState" | "change" | "onNewLinkChange">) {
-  const picker = usePillPopover()
+/** What the node waits for and what needs it, each a link to its card. */
+function Links({ work, node, factsById, onSelect }: Pick<PlanGraphDetailsProps, "work" | "node" | "factsById" | "onSelect">) {
   const { waitsFor, neededBy } = relationsOf(work, node.id)
-  const canEditLinks = node.actions.includes("edit_links")
-  const mayHoldDeletedLinks = canEditLinks && node.state === "stuck"
-  const changeLinks = (links: Pick<WorkLink, "id" | "reason">[]) => change({ after: linkLines(links) })
-
-  const closeNewLink = () => {
-    onNewLinkChange(null)
-    picker.triggerRef.current?.focus()
-  }
-  const addLink = async (link: NewLinkDraft) => {
-    if (await changeLinks([...node.after, link])) closeNewLink()
-  }
-  const removeLink = async (id: string) => {
-    if (await changeLinks(node.after.filter((link) => link.id !== id))) picker.triggerRef.current?.focus()
-  }
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || picker.open || newLink === null) return
-    event.preventDefault()
-    event.stopPropagation()
-    closeNewLink()
-  }
-
-  return (
-    <div onKeyDown={handleKeyDown} className="flex min-w-0 flex-col gap-4 empty:hidden">
-      {(waitsFor.length > 0 || canEditLinks) && (
-        <Section title="Waits for">
-          {waitsFor.length > 0 && (
-            <Relations label="Waits for" relations={waitsFor} factsById={factsById} onSelect={onSelect}
-              onRemove={canEditLinks ? (id) => void removeLink(id) : null} isDisabled={isChanging} />
-          )}
-          {mayHoldDeletedLinks && (
-            <button type="button" disabled={isChanging} onClick={() => void changeLinks(node.after)} className={cn(BUTTON_CLASS, "my-1 block")}>
-              Drop links to deleted plans
-            </button>
-          )}
-          {canEditLinks && (
-            <LinkAdder candidates={linkCandidates(work, node.id)} picker={picker} newLink={newLink} onChange={onNewLinkChange}
-              onAdd={(link) => void addLink(link)} onCancel={closeNewLink} isDisabled={isChanging} />
-          )}
-        </Section>
-      )}
-      {neededBy.length > 0 && (
-        <Section title="Needed by"><Relations label="Needed by" relations={neededBy} factsById={factsById} onSelect={onSelect} /></Section>
-      )}
-    </div>
-  )
+  const directions = [{ title: "Waits for", relations: waitsFor }, { title: "Needed by", relations: neededBy }]
+  return directions.filter(({ relations }) => relations.length > 0).map(({ title, relations }) => (
+    <Section key={title} title={title}>
+      <Relations label={title} relations={relations} factsById={factsById} onSelect={onSelect} />
+    </Section>
+  ))
 }
 
 /** One direction of the node's links, the open ones first. */
-function Relations({ label, relations, factsById, onSelect, onRemove = null, isDisabled = false }: {
+function Relations({ label, relations, factsById, onSelect }: {
   label: string
   relations: GraphRelation[]
   factsById: ReadonlyMap<string, NodeFacts>
   onSelect: (id: string) => void
-  /** null: the links cannot be changed here. */
-  onRemove?: ((id: string) => void) | null
-  isDisabled?: boolean
 }) {
   const openFirst = relations.toSorted((a, b) => Number(a.fulfilled) - Number(b.fulfilled))
   return (
-    <ShortList label={label} items={openFirst} keyOf={({ node }) => node.id} renderItem={({ node, reason, fulfilled }) => (
-      <div className="flex min-w-0 items-start gap-1">
-        <div className="min-w-0 flex-1">
-          <NodeLink node={node} mark={<FulfilmentMark isFulfilled={fulfilled} />} onSelect={onSelect}
-            note={joinedNote(fulfilled ? null : nodeLook(node, factsById).label, reason)} />
-        </div>
-        {onRemove && (
-          <IconButton icon={X} label={`Remove link to ${node.title}`} disabled={isDisabled} onClick={() => onRemove(node.id)}
-            className="ml-2 pointer-coarse:h-11 pointer-coarse:w-11" />
-        )}
-      </div>
+    <ShortList label={label} items={openFirst} keyOf={({ node }) => node.id} renderItem={({ node, otherPlan, reason, fulfilled }) => (
+      <NodeLink node={node} mark={<FulfilmentMark isFulfilled={fulfilled} />} onSelect={onSelect}
+        note={joinedNote(otherPlan && `Plan ${otherPlan.title}`, fulfilled ? null : nodeLook(node, factsById).label, reason)} />
     )} />
   )
 }
@@ -430,97 +363,5 @@ function FulfilmentMark({ isFulfilled }: { isFulfilled: boolean }) {
     <span role="img" aria-label={isFulfilled ? "Fulfilled" : "Not fulfilled"}>
       <Icon aria-hidden className={isFulfilled ? "h-3 w-3 text-diff-added" : "h-2 w-2 text-ink-faint"} />
     </span>
-  )
-}
-
-/** The plans not finished first: a link to a finished one holds nothing back, and most plans are finished. */
-function candidateGroups(candidates: WorkNode[]): PickerGroup<WorkNode>[] {
-  const isFinished = (plan: WorkNode) => plan.state === "done"
-  return [
-    { key: "unfinished", label: "Not finished", items: candidates.filter((plan) => !isFinished(plan)) },
-    { key: "finished", label: "Finished", items: candidates.filter(isFinished) },
-  ]
-}
-
-/** Picks one of the possible plans, then takes an optional reason for the link to it. */
-function LinkAdder({ candidates, picker, newLink, onChange, onAdd, onCancel, isDisabled }: {
-  candidates: WorkNode[]
-  picker: PillPopoverState
-  newLink: NewLinkDraft | null
-  onChange: (newLink: NewLinkDraft) => void
-  onAdd: (newLink: NewLinkDraft) => void
-  onCancel: () => void
-  isDisabled: boolean
-}) {
-  const [placement, setPlacement] = useState<"above" | "below">("above")
-  /** False for a link left open earlier: coming back to its plan must not move the focus and the view to it. */
-  const [isPickedNow, setIsPickedNow] = useState(false)
-  /** Opens the list on the trigger's roomier side: the trigger scrolls with the panel to any height of the window. */
-  const show = () => {
-    const triggerTop = picker.triggerRef.current?.getBoundingClientRect().top ?? 0
-    setPlacement(triggerTop > window.innerHeight / 2 ? "above" : "below")
-    picker.show()
-  }
-  const pick = (plan: WorkNode) => {
-    setIsPickedNow(true)
-    onChange({ id: plan.id, reason: "" })
-    return true
-  }
-  // A re-read can take the picked plan out of the possible ones
-  const pickedPlan = candidates.find((plan) => plan.id === newLink?.id)
-  return (
-    <div className="flex min-w-0 flex-col items-start gap-1.5">
-      <CommandPicker<WorkNode>
-        popover={{ ...picker, show }}
-        placement={placement}
-        triggerLabel="Add link"
-        triggerContent={<><Plus aria-hidden className="h-3 w-3 shrink-0" />Add link</>}
-        triggerClassName={cn("-mx-2 gap-2 rounded-md px-2 pointer-coarse:h-11", FOCUS_CLASS)}
-        label="Plans"
-        groups={candidateGroups(candidates)}
-        itemKey={(plan) => plan.id}
-        searchPlaceholder="Search plans"
-        searchText={(plan) => plan.title}
-        renderItem={(plan) => <span className="min-w-0 flex-1 break-words">{plan.title}</span>}
-        emptyText="No plan to link"
-        onPick={pick}
-        // From the trigger to the window's edge at most: the panel lies at the window's right
-        panelClassName="right-2 max-h-[40vh] w-auto max-w-96"
-      />
-      {newLink && pickedPlan && (
-        <NewLink key={pickedPlan.id} plan={pickedPlan} reason={newLink.reason} isPickedNow={isPickedNow} isDisabled={isDisabled}
-          onReasonChange={(reason) => onChange({ ...newLink, reason })} onAdd={() => onAdd(newLink)} onCancel={onCancel} />
-      )}
-    </div>
-  )
-}
-
-function NewLink({ plan, reason, isPickedNow, isDisabled, onReasonChange, onAdd, onCancel }: {
-  plan: WorkNode
-  reason: string
-  /** Brings the form into view and the focus into it. */
-  isPickedNow: boolean
-  isDisabled: boolean
-  onReasonChange: (reason: string) => void
-  onAdd: () => void
-  onCancel: () => void
-}) {
-  const titleId = useId()
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    onAdd()
-  }
-  return (
-    <form ref={isPickedNow ? revealOnMount : undefined} aria-label="New link" aria-describedby={titleId} onSubmit={submit}
-      className="flex w-full min-w-0 flex-col gap-1.5">
-      <p id={titleId} className="break-words text-ink">{plan.title}</p>
-      <input autoFocus={isPickedNow} aria-label="Reason" placeholder="Reason" value={reason} readOnly={isDisabled}
-        onChange={(event) => onReasonChange(event.target.value)}
-        className="h-7 w-full min-w-0 rounded-md bg-surface-elevated px-2 text-ink outline-none ring-1 ring-inset ring-ink-muted/40 placeholder:text-ink-faint focus:ring-ink-muted/70 pointer-coarse:h-11" />
-      <div className="flex gap-1.5">
-        <button type="submit" disabled={isDisabled} className={BUTTON_CLASS}>Add</button>
-        <button type="button" disabled={isDisabled} onClick={onCancel} className={BUTTON_CLASS}>Cancel</button>
-      </div>
-    </form>
   )
 }

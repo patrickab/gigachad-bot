@@ -120,7 +120,7 @@ export function InactiveAttachments({ count, children }: { count: number; childr
       </button>
       {open && (
         <div className="absolute bottom-full left-0 pb-2">
-          <div className="flex w-max max-w-xs flex-col items-start gap-1.5 rounded-xl border border-divider bg-paper p-2 shadow-[var(--shadow-xl)]">
+          <div className="flex w-max max-w-xs flex-col items-start gap-1.5 rounded-xl border border-divider bg-surface p-2 shadow-[var(--shadow-xl)]">
             {children}
           </div>
         </div>

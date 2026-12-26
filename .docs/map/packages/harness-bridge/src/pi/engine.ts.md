@@ -31,6 +31,7 @@ Facts:
 - The server tool list is checked before `toolLimit` and `afterStep`, since services that know those methods still ignore the list
 - A session with `afterStep` is created through a method of the step hook group, so an older, still busy service rejects `outdated` instead of creating it without the hook
 - A listing's `skip` is sent as the offset cursor the service pages by, so a running service from before the option serves it; the refusal of a bad `skip` happens here
+- An injection with a `key` calls a service method of its own, so an older service rejects `outdated` instead of ignoring the key
 
 ## Directory
 
@@ -51,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:93-275` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:93-277` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:93-275` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:93-277` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

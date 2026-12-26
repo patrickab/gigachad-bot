@@ -114,7 +114,7 @@ export function CopyRow({ label, text, copyLabel }: { label: string; text: strin
   return (
     <div className="flex items-center gap-2 text-xs">
       <span className="w-14 shrink-0 text-ink-muted">{label}</span>
-      <code className="min-w-0 flex-1 break-all rounded-md bg-surface px-2.5 py-1.5 font-mono text-[11px] text-ink">{text}</code>
+      <code className="min-w-0 flex-1 break-all rounded-md bg-surface-elevated px-2.5 py-1.5 font-mono text-[11px] text-ink">{text}</code>
       <IconButton icon={isCopied ? Check : Copy} label={copyLabel} onClick={copy} />
     </div>
   )

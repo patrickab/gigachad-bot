@@ -10,6 +10,7 @@
  *   view (`taskSpan`), an agent's last fact from the looks' `lastFacts`, merged tasks' commit titles from one git call per repository
  * - What it takes from a final wave at rest (`WaveInput`) is computed once and kept in `<factory home>/cache/brainstorm-waves/<wave id>.json`
  *   under its `InputKey`. Only a cache: what can change without the wave's log (specifications' records, commits) stays out
+ * - A wave's upstreams (`waveUpstreams`) are looked up only while it is not final, over the waves read here
  * - Whether a wave's gate proof runs is read (`proofGate`), never started; a final wave's is not asked
  */
 import { readFile } from "node:fs/promises";
@@ -29,12 +30,13 @@ import { isFinal, SNAPSHOT_VERSION } from "../task/state.ts";
 import { taskLastFacts, taskLook, taskSpan } from "../task/task-views.ts";
 import type { TaskView } from "../answers.ts";
 import { listTasks } from "../task/tasks.ts";
+import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import { proofGate } from "../wave/wave-proof-gate.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { listReadableWaves, wavePath } from "../wave/wave-store.ts";
 import { startsTasks } from "../wave/wave-tasks.ts";
 import { lookWave, taskWave, type WaveLook } from "../wave/wave-views.ts";
-import { workGraph, type OtherWave, type WorkTaskInput, type WorkWaveInput } from "../plan/work-graph.ts";
+import { workGraph, type WorkTaskInput, type WorkWaveInput } from "../plan/work-graph.ts";
 import { taskAgents } from "./tree-input.ts";
 
 /** The plan stores of each brainstorm plan name (`planNamesByStore`); a name without a store has none. */
@@ -51,7 +53,7 @@ type WaveInput = { wave: Pick<GraphWaveInput, "id" | "tag" | "title" | "stage" |
 /** `log`: the stamp of the wave's log. `removedTasks`: its started tasks without a record, whose removal no log tells. */
 type InputKey = { version: string; log: string | null; removedTasks: string[] };
 
-const WAVE_INPUT_VERSION = 2;
+const WAVE_INPUT_VERSION = 3;
 
 type CommitTitles = Map<string, { hash: string; title: string }>;
 
@@ -76,7 +78,7 @@ function withCommit({ graph, merged }: TaskInput, commits: CommitTitles): GraphT
   return commit === undefined ? graph : { ...graph, commit };
 }
 
-async function waveInputOf({ view, agents, taskLooks, lastFacts, began, ended }: WaveLook): Promise<WaveInput> {
+async function waveInputOf({ view, agents, taskLooks, lastFacts, began, ended }: WaveLook, isBuilt: boolean): Promise<WaveInput> {
   const { id, tag, title, plan, specifications, stage, reason, detail, after, interrupted, stuck, counts, waitingForSlot } = view;
   const isProofRunning = startsTasks(stage) && (await proofGate(view)).state === "running";
   const workTasks = view.tasks.map((task): WorkTaskInput => ({
@@ -92,7 +94,7 @@ async function waveInputOf({ view, agents, taskLooks, lastFacts, began, ended }:
     }),
     // A run of the wave hangs under its task, else under the wave.
     agents: agents.map((run) => ({ run, lastFact: lastFacts.get(run.id) ?? null, parentId: run.task ?? id })),
-    work: { id, tag, title, plan, specifications, stage, reason, detail, after, interrupted, stuck, counts, waitingForSlot, isStarted: began !== null, isProofRunning, tasks: workTasks },
+    work: { id, tag, title, plan, specifications, stage, reason, detail, after, interrupted, stuck, counts, waitingForSlot, isStarted: began !== null, isBuilt, isProofRunning, tasks: workTasks },
   };
 }
 
@@ -105,7 +107,7 @@ function isAtRest({ view, taskLooks, agents }: WaveLook): boolean {
 
 /** The wave's input, a final wave's from the cache while its key holds. `recordedTasks`: the ids of all tasks with a record, read before. */
 async function waveInput({ fold }: WaveFile, openWaves: readonly WaveFile[], recordedTasks: ReadonlySet<string>): Promise<WaveInput> {
-  if (!waveFinal(fold.stage)) return waveInputOf(await lookWave(fold.id, openWaves));
+  if (!waveFinal(fold.stage)) return waveInputOf(await lookWave(fold.id, openWaves), fold.isBuilt);
   const cachePath = join(factoryHome(), "cache", "brainstorm-waves", `${fold.id}.json`);
   const removedTasks = fold.tasks.filter((task) => task.started && !recordedTasks.has(task.id)).map((task) => task.id);
   // Before the look: an entry appended or a task removed during it makes the kept key stale.
@@ -114,10 +116,16 @@ async function waveInput({ fold }: WaveFile, openWaves: readonly WaveFile[], rec
   const kept = (await readFile(cachePath, "utf8").then(JSON.parse).catch(() => null)) as { key: InputKey; input: WaveInput } | null;
   if (kept !== null && Bun.deepEquals(kept.key, key)) return kept.input;
   const look = await lookWave(fold.id, openWaves);
-  const input = await waveInputOf(look);
+  const input = await waveInputOf(look, fold.isBuilt);
   // Only a cache: on a failure the next answer looks at the wave again.
   if (isAtRest(look)) await writeAtomic(cachePath, JSON.stringify({ key, input })).catch(() => undefined);
   return input;
+}
+
+/** The upstreams of each of `files` that is not final, by wave id; `known`: every wave read already. */
+async function openWaveUpstreams(files: readonly WaveFile[], known: readonly WaveFile[]): Promise<Map<string, WaveUpstream[]>> {
+  const openFiles = files.filter(({ fold }) => !waveFinal(fold.stage));
+  return new Map(await Promise.all(openFiles.map(async ({ fold }) => [fold.id, await waveUpstreams(fold, known)] as const)));
 }
 
 export async function brainstormAnswer(look: BrainstormLook): Promise<BrainstormAnswer> {
@@ -161,7 +169,10 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
   }
   const graph = brainstormGraph({ logs: look.logs, plans, waves, tasks, agents });
   const standings = await planStandings(brainstorm, look, wavesOfStore);
-  const otherWaves = new Map<string, OtherWave>(openWaves.map(({ fold }) => [fold.id, fold]));
-  const work = workGraph({ logs: look.logs, standings, waves: waveInputs.map((input) => input.work), otherWaves });
+  const planWaves = waveFiles.map(({ file }) => file);
+  const planWaveIds = new Set(planWaves.map(({ fold }) => fold.id));
+  const knownWaves = [...planWaves, ...openWaves.filter(({ fold }) => !planWaveIds.has(fold.id))];
+  const upstreams = await openWaveUpstreams(planWaves, knownWaves);
+  const work = workGraph({ logs: look.logs, standings, waves: waveInputs.map((input) => input.work), upstreams });
   return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph, work };
 }

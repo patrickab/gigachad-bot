@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - The dependency set uv.lock is resolved from
 - Lint, import order, type check and test settings for all Python code
+- pytest keeps no `tmp_path` of passed tests, and temp folders of failed ones only of the latest run
 - The one list of the packages of src/lib: each package's purpose, interface and internal modules, the packages it may import and whether it uses `config`
 - Import borders import-linter checks: backend may import lib, never the reverse; no import cycles; only a package's interface is imported from outside it
 - The `gigachad-install` command

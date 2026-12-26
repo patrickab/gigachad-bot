@@ -14,7 +14,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 
 /** State files may hold tokens. */
 const OWNER_ONLY_FILE_MODE = 0o600;
@@ -44,7 +44,8 @@ export async function readIfPresent(path: string, as?: "bytes"): Promise<string 
 /** Write `content` to `path` whole (directory created, temporary file, then rename), with `mode` when given. */
 export async function writeAtomically(path: string, content: string | Uint8Array, mode?: number): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
-  const temporaryPath = `${path}.${process.pid}.${randomUUID()}.tmp`;
+  // Without the target's name, which may already be as long as a file name can be.
+  const temporaryPath = join(dirname(path), `.${process.pid}.${randomUUID()}.tmp`);
   await writeFile(temporaryPath, content, mode === undefined ? {} : { mode });
   await rename(temporaryPath, path);
 }

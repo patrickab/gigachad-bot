@@ -26,11 +26,13 @@ Invariants:
 Facts:
 - The client's view is the folded state minus the fields named one by one in lookWave: a new field of that state reaches clients unless it is added there
 - A started task whose record was removed or is invalid counts as cancelled and its usage as unknown, not zero
-- A queued wave that can still start does not rest, unless it counts as interrupted because no runner is left to poke it: the runner of a wave it waits for pokes it once that wave's tasks are merged into its branch
+- A queued wave does not rest, also behind a cancelled upstream, unless it counts as interrupted because nothing holds it back and no runner is left to poke it
 - The reviewer is one agent over all its sessions: its usage is summed, its context is that of the session launched last
-- Wave listings pass in the waves they already read, else each look reads the open ones again; a final wave that the looked-at wave names in `after` is read by its id when the list lacks it
+- Wave listings pass in the waves they already read, else each look reads the open ones again; the looks that share one list also share the goals and plans read for the links
 - Task records are read by the ids the wave names, never all
 - A task listing hands in the waves its caller read already; any other wave is read once however many of its tasks are listed
+- While a conflict's task holds other pending tasks back, the shown detail says so in place of the recorded one
+- `after`, `stackedOn` and the detail of a waiting wave are computed from its upstreams on each look; a final wave only names them for `after`, without judging their states, which runs git
 
 ## Directory
 
@@ -49,7 +51,10 @@ Facts:
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
+- [`packages/agent-factory/src/wave-graph/upstreams.ts`](../wave-graph/upstreams.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](orchestrator-session.ts.md)
+- [`packages/agent-factory/src/wave/wave-fixes.ts`](wave-fixes.ts.md)
+- [`packages/agent-factory/src/wave/wave-links.ts`](wave-links.ts.md)
 - [`packages/agent-factory/src/wave/wave-queue.ts`](wave-queue.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
@@ -62,6 +67,7 @@ Facts:
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
+- [`packages/agent-factory/src/plan/plan-standing.ts`](../plan/plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
@@ -76,7 +82,6 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-declare.ts`](wave-declare.ts.md)
 - [`packages/agent-factory/src/wave/wave-kept.ts`](wave-kept.ts.md)
 - [`packages/agent-factory/src/wave/wave-message.ts`](wave-message.ts.md)
-- [`packages/agent-factory/src/wave/wave-queue.ts`](wave-queue.ts.md)
 - [`packages/agent-factory/src/wave/wave-remove.ts`](wave-remove.ts.md)
 - [`packages/agent-factory/src/wave/wave-retry.ts`](wave-retry.ts.md)
 - [`packages/agent-factory/src/wave/wave-review.ts`](wave-review.ts.md)
@@ -91,26 +96,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lookWave`](#interface-lookWave) | function | ×18 | ×28 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:165-226` |
-| [`waveTaskViews`](#interface-waveTaskViews) | function | ×11 | ×14 | The looks of the wave's started tasks by key (`taskLook`), with their views and wall time by state as maps of their… | `packages/agent-factory/src/wave/wave-views.ts:66-89` |
-| [`WaveLook`](#interface-WaveLook) | type | ×8 | ×18 | A wave's view and the log it was folded from (a notice keys on it), its agents, when it left the queue and when it… | `packages/agent-factory/src/wave/wave-views.ts:128` |
-| [`taskView`](#interface-taskView) | function | ×8 | ×18 |  | `packages/agent-factory/src/wave/wave-views.ts:42-44` |
-| [`taskWave`](#interface-taskWave) | function | ×3 | ×5 | What the task's view reads of its wave (`TaskWave`): null outside one, `removed` when its wave is gone. `known`: the… | `packages/agent-factory/src/wave/wave-views.ts:30-40` |
-| [`byStarted`](#interface-byStarted) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/wave-views.ts:156-158` |
-| [`scoutAgentRow`](#interface-scoutAgentRow) | function | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-views.ts:326-332` |
-| [`waveNeedsAttention`](#interface-waveNeedsAttention) | function | ×2 | ×2 | It waits for the supervisor (invariant 8): resting `blocked` or interrupted, or stuck (building, whether or not its… | `packages/agent-factory/src/wave/wave-views.ts:117-119` |
-| [`wavesAfter`](#interface-wavesAfter) | function | ×2 | ×2 | The waves among `files` not final that name the wave `id` in `after`, started or not: a merge or a passed review pokes… | `packages/agent-factory/src/wave/wave-views.ts:95-97` |
-| [`RunPlace`](#interface-RunPlace) | type | ×1 | ×2 | Where a run belongs (contract wave-metrics-specification-39/runs). | `packages/agent-factory/src/wave/wave-views.ts:149` |
-| [`agentRow`](#interface-agentRow) | function | ×1 | ×1 | The one row builder of every agent, its run (`AgentRun`, contract `metrics`) included: `handle` (`&lt;type>:&lt;id>`, the… | `packages/agent-factory/src/wave/wave-views.ts:139-143` |
-| [`coderRow`](#interface-coderRow) | function | ×1 | ×1 | A started task's agent (coder or documenter), named by its key: its own usage and its time in state `running`. | `packages/agent-factory/src/wave/wave-views.ts:320-324` |
-| [`listedTasks`](#interface-listedTasks) | function | ×1 | ×2 | The listed views of `records`, each wave read once however many of its tasks are listed; one of `readWaves`, which the… | `packages/agent-factory/src/wave/wave-views.ts:47-56` |
-| [`removalBlockers`](#interface-removalBlockers) | function | ×1 | ×1 | The waves after `fold` that keep it from being removed: those not started, and every one while it is not merged. | `packages/agent-factory/src/wave/wave-views.ts:100-102` |
-| [`sessionPart`](#interface-sessionPart) | constant | ×1 | ×1 | What a row takes from a session file it has: its own calls, a session without a call has zero usage. | `packages/agent-factory/src/wave/wave-views.ts:146` |
-| [`waveLookRests`](#interface-waveLookRests) | function | ×1 | ×1 | No runner lives and nothing moves the wave on by itself: its stage is a resting one, it is interrupted, or it is stuck… | `packages/agent-factory/src/wave/wave-views.ts:109-111` |
+| [`lookWave`](#interface-lookWave) | function | ×18 | ×28 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:168-232` |
+| [`waveTaskViews`](#interface-waveTaskViews) | function | ×12 | ×17 | The looks of the wave's started tasks by key (`taskLook`), with their views and wall time by state as maps of their… | `packages/agent-factory/src/wave/wave-views.ts:69-92` |
+| [`WaveLook`](#interface-WaveLook) | type | ×8 | ×18 | A wave's view and the log it was folded from (a notice keys on it), its agents, when it left the queue and when it… | `packages/agent-factory/src/wave/wave-views.ts:123` |
+| [`taskView`](#interface-taskView) | function | ×8 | ×18 |  | `packages/agent-factory/src/wave/wave-views.ts:45-47` |
+| [`taskWave`](#interface-taskWave) | function | ×3 | ×5 | What the task's view reads of its wave (`TaskWave`): null outside one, `removed` when its wave is gone. `known`: the… | `packages/agent-factory/src/wave/wave-views.ts:33-43` |
+| [`byStarted`](#interface-byStarted) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/wave-views.ts:151-153` |
+| [`scoutAgentRow`](#interface-scoutAgentRow) | function | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-views.ts:332-338` |
+| [`waveNeedsAttention`](#interface-waveNeedsAttention) | function | ×2 | ×2 | It waits for the supervisor (invariant 8): resting `blocked` or interrupted, or stuck (whether or not its runner has… | `packages/agent-factory/src/wave/wave-views.ts:112-114` |
+| [`RunPlace`](#interface-RunPlace) | type | ×1 | ×2 | Where a run belongs (contract wave-metrics-specification-39/runs). | `packages/agent-factory/src/wave/wave-views.ts:144` |
+| [`agentRow`](#interface-agentRow) | function | ×1 | ×1 | The one row builder of every agent, its run (`AgentRun`, contract `metrics`) included: `handle` (`&lt;type>:&lt;id>`, the… | `packages/agent-factory/src/wave/wave-views.ts:134-138` |
+| [`coderRow`](#interface-coderRow) | function | ×1 | ×1 | A started task's agent (coder or documenter), named by its key: its own usage and its time in state `running`. | `packages/agent-factory/src/wave/wave-views.ts:326-330` |
+| [`listedTasks`](#interface-listedTasks) | function | ×1 | ×2 | The listed views of `records`, each wave read once however many of its tasks are listed; one of `readWaves`, which the… | `packages/agent-factory/src/wave/wave-views.ts:50-59` |
+| [`sessionPart`](#interface-sessionPart) | constant | ×1 | ×1 | What a row takes from a session file it has: its own calls, a session without a call has zero usage. | `packages/agent-factory/src/wave/wave-views.ts:141` |
+| [`waveLookRests`](#interface-waveLookRests) | function | ×1 | ×1 | No runner lives and nothing moves the wave on by itself: its stage is a resting one, it is interrupted, or it is stuck… | `packages/agent-factory/src/wave/wave-views.ts:104-106` |
 
 <a id="interface-lookWave"></a>
 
-**`lookWave`** · `packages/agent-factory/src/wave/wave-views.ts:165-226` · function · ×18 files · ×28 uses
+**`lookWave`** · `packages/agent-factory/src/wave/wave-views.ts:168-232` · function · ×18 files · ×28 uses
 
 ```ts
 export async function lookWave(id: string, known?: readonly WaveFile[]): Promise<WaveLook>
@@ -118,11 +121,11 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
 
 The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and
 runs. `known`: waves read already, every open one among them (else the open ones are read). Final ones are not needed:
-they neither wait for this wave nor block its removal, and `afterLook` reads each wave it misses there.
+they neither wait for this wave nor block its removal, and `waveUpstreams` reads each wave it misses there.
 
 <a id="interface-waveTaskViews"></a>
 
-**`waveTaskViews`** · `packages/agent-factory/src/wave/wave-views.ts:66-89` · function · ×11 files · ×14 uses
+**`waveTaskViews`** · `packages/agent-factory/src/wave/wave-views.ts:69-92` · function · ×12 files · ×17 uses
 
 ```ts
 export async function waveTaskViews(
@@ -136,7 +139,7 @@ own. A started task whose record is gone (removed) or invalid counts as `cancell
 
 <a id="interface-WaveLook"></a>
 
-**`WaveLook`** · `packages/agent-factory/src/wave/wave-views.ts:128` · type · ×8 files · ×18 uses
+**`WaveLook`** · `packages/agent-factory/src/wave/wave-views.ts:123` · type · ×8 files · ×18 uses
 
 ```ts
 export type WaveLook
@@ -150,7 +153,7 @@ handle (`waveLastFacts`); an agent without one is absent.
 
 <a id="interface-taskView"></a>
 
-**`taskView`** · `packages/agent-factory/src/wave/wave-views.ts:42-44` · function · ×8 files · ×18 uses
+**`taskView`** · `packages/agent-factory/src/wave/wave-views.ts:45-47` · function · ×8 files · ×18 uses
 
 ```ts
 export async function taskView(record: TaskRecord): Promise<TaskView>
@@ -158,7 +161,7 @@ export async function taskView(record: TaskRecord): Promise<TaskView>
 
 <a id="interface-taskWave"></a>
 
-**`taskWave`** · `packages/agent-factory/src/wave/wave-views.ts:30-40` · function · ×3 files · ×5 uses
+**`taskWave`** · `packages/agent-factory/src/wave/wave-views.ts:33-43` · function · ×3 files · ×5 uses
 
 ```ts
 export async function taskWave(record: TaskRecord, known?: WaveFold): Promise<TaskWave>
@@ -169,7 +172,7 @@ fold the caller read already (`waveTaskViews`).
 
 <a id="interface-byStarted"></a>
 
-**`byStarted`** · `packages/agent-factory/src/wave/wave-views.ts:156-158` · function · ×2 files · ×2 uses
+**`byStarted`** · `packages/agent-factory/src/wave/wave-views.ts:151-153` · function · ×2 files · ×2 uses
 
 ```ts
 export function byStarted<Row extends AgentRow>(rows: Row[]): Row[]
@@ -177,7 +180,7 @@ export function byStarted<Row extends AgentRow>(rows: Row[]): Row[]
 
 <a id="interface-scoutAgentRow"></a>
 
-**`scoutAgentRow`** · `packages/agent-factory/src/wave/wave-views.ts:326-332` · function · ×2 files · ×3 uses
+**`scoutAgentRow`** · `packages/agent-factory/src/wave/wave-views.ts:332-338` · function · ×2 files · ×3 uses
 
 ```ts
 export function scoutAgentRow({ view, usage, context, firstTurn, sessionIds }: ScoutRead, place: RunPlace, tag: string | null): AgentRow
@@ -185,29 +188,18 @@ export function scoutAgentRow({ view, usage, context, firstTurn, sessionIds }: S
 
 <a id="interface-waveNeedsAttention"></a>
 
-**`waveNeedsAttention`** · `packages/agent-factory/src/wave/wave-views.ts:117-119` · function · ×2 files · ×2 uses
+**`waveNeedsAttention`** · `packages/agent-factory/src/wave/wave-views.ts:112-114` · function · ×2 files · ×2 uses
 
 ```ts
 export function waveNeedsAttention(look: { view: WaveView }): boolean
 ```
 
-It waits for the supervisor (invariant 8): resting `blocked` or interrupted, or stuck
-(building, whether or not its runner has rested yet, or queued after a cancelled wave).
-
-<a id="interface-wavesAfter"></a>
-
-**`wavesAfter`** · `packages/agent-factory/src/wave/wave-views.ts:95-97` · function · ×2 files · ×2 uses
-
-```ts
-export function wavesAfter(id: string, files: readonly WaveFile[]): WaveFold[]
-```
-
-The waves among `files` not final that name the wave `id` in `after`, started or not: a merge or a passed review
-pokes them, a cancel makes those not started never start, and the wave is not removed under them.
+It waits for the supervisor (invariant 8): resting `blocked` or interrupted, or stuck (whether or not its runner has
+rested yet).
 
 <a id="interface-RunPlace"></a>
 
-**`RunPlace`** · `packages/agent-factory/src/wave/wave-views.ts:149` · type · ×1 files · ×2 uses
+**`RunPlace`** · `packages/agent-factory/src/wave/wave-views.ts:144` · type · ×1 files · ×2 uses
 
 ```ts
 export type RunPlace
@@ -217,7 +209,7 @@ Where a run belongs (contract wave-metrics-specification-39/runs).
 
 <a id="interface-agentRow"></a>
 
-**`agentRow`** · `packages/agent-factory/src/wave/wave-views.ts:139-143` · function · ×1 files · ×1 uses
+**`agentRow`** · `packages/agent-factory/src/wave/wave-views.ts:134-138` · function · ×1 files · ×1 uses
 
 ```ts
 export function agentRow(handle: string, caller: CallerPart, sessions: SessionPart): AgentRow
@@ -228,7 +220,7 @@ handle of its agent records) names it and its type; `cacheHit` from its usage.
 
 <a id="interface-coderRow"></a>
 
-**`coderRow`** · `packages/agent-factory/src/wave/wave-views.ts:320-324` · function · ×1 files · ×1 uses
+**`coderRow`** · `packages/agent-factory/src/wave/wave-views.ts:326-330` · function · ×1 files · ×1 uses
 
 ```ts
 export function coderRow(key: string, { view, ownUsage, firstTurnUsage, spent }: TaskLook, place: RunPlace, tag: string | null): AgentRow
@@ -238,7 +230,7 @@ A started task's agent (coder or documenter), named by its key: its own usage an
 
 <a id="interface-listedTasks"></a>
 
-**`listedTasks`** · `packages/agent-factory/src/wave/wave-views.ts:47-56` · function · ×1 files · ×2 uses
+**`listedTasks`** · `packages/agent-factory/src/wave/wave-views.ts:50-59` · function · ×1 files · ×2 uses
 
 ```ts
 export async function listedTasks(records: readonly TaskRecord[], readWaves: readonly WaveFile[] = []): Promise<ListedTask[]>
@@ -246,19 +238,9 @@ export async function listedTasks(records: readonly TaskRecord[], readWaves: rea
 
 The listed views of `records`, each wave read once however many of its tasks are listed; one of `readWaves`, which the caller read already, not again.
 
-<a id="interface-removalBlockers"></a>
-
-**`removalBlockers`** · `packages/agent-factory/src/wave/wave-views.ts:100-102` · function · ×1 files · ×1 uses
-
-```ts
-export function removalBlockers(fold: WaveFold, files: readonly WaveFile[]): WaveFold[]
-```
-
-The waves after `fold` that keep it from being removed: those not started, and every one while it is not merged.
-
 <a id="interface-sessionPart"></a>
 
-**`sessionPart`** · `packages/agent-factory/src/wave/wave-views.ts:146` · constant · ×1 files · ×1 uses
+**`sessionPart`** · `packages/agent-factory/src/wave/wave-views.ts:141` · constant · ×1 files · ×1 uses
 
 ```ts
 export const sessionPart
@@ -268,12 +250,12 @@ What a row takes from a session file it has: its own calls, a session without a 
 
 <a id="interface-waveLookRests"></a>
 
-**`waveLookRests`** · `packages/agent-factory/src/wave/wave-views.ts:109-111` · function · ×1 files · ×1 uses
+**`waveLookRests`** · `packages/agent-factory/src/wave/wave-views.ts:104-106` · function · ×1 files · ×1 uses
 
 ```ts
 export function waveLookRests({ view }: { view: WaveView }): boolean
 ```
 
 No runner lives and nothing moves the wave on by itself: its stage is a resting one, it is interrupted, or it is
-stuck (`stuckKeys`: tasks that can never start and nothing else running, where its runner rests too; or queued after
-a cancelled wave). A queued wave that can still start does not rest: a merge of the waves it waits for starts it.
+stuck (`stuckKeys`: tasks that can never start and nothing else running, where its runner rests too). A queued wave does
+not rest: it starts once its upstreams let it, also behind a cancelled one, whose goal can get a new wave.

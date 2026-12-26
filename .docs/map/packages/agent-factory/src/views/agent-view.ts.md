@@ -36,6 +36,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/action.ts`](../actions/action.ts.md)
+- [`packages/agent-factory/src/actions/actions-messages.ts`](../actions/actions-messages.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
@@ -47,8 +48,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`factoryToolError`](#interface-factoryToolError) | function | ×3 | ×4 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:68-71` |
+| [`scrub`](#interface-scrub) | function | ×3 | ×7 | A home directory as `~`, any other absolute path as `&lt;path>`, a uuid (task, wave, session) as its short id. With… | `packages/agent-factory/src/views/agent-view.ts:23-27` |
 | [`agentError`](#interface-agentError) | function | ×2 | ×2 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:63-65` |
-| [`scrub`](#interface-scrub) | function | ×2 | ×6 | A home directory as `~`, any other absolute path as `&lt;path>`, a uuid (task, wave, session) as its short id. With… | `packages/agent-factory/src/views/agent-view.ts:23-27` |
 | [`scrubAround`](#interface-scrubAround) | function | ×1 | ×1 | `scrub`, keeping the path of each of `files` (a path, maybe with words around it) as `keepPaths` does. | `packages/agent-factory/src/views/agent-view.ts:30-37` |
 
 <a id="interface-factoryToolError"></a>
@@ -61,6 +62,18 @@ export function factoryToolError(error: unknown): string
 
 A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`.
 
+<a id="interface-scrub"></a>
+
+**`scrub`** · `packages/agent-factory/src/views/agent-view.ts:23-27` · function · ×3 files · ×7 uses
+
+```ts
+export function scrub(text: string, keepPaths = false): string
+```
+
+A home directory as `~`, any other absolute path as `<path>`, a uuid (task, wave, session) as its short id. With
+`keepPaths` (the `repos.*` answers, whose repository paths are the handles an agent passes back, and the file a notice
+points to) only a path's home goes: a uuid inside it stays full.
+
 <a id="interface-agentError"></a>
 
 **`agentError`** · `packages/agent-factory/src/views/agent-view.ts:63-65` · function · ×2 files · ×2 uses
@@ -70,18 +83,6 @@ export function agentError(error: { code: string; message: string; detail?: { fo
 ```
 
 An error as one line: `code: message · next: the way out`.
-
-<a id="interface-scrub"></a>
-
-**`scrub`** · `packages/agent-factory/src/views/agent-view.ts:23-27` · function · ×2 files · ×6 uses
-
-```ts
-export function scrub(text: string, keepPaths = false): string
-```
-
-A home directory as `~`, any other absolute path as `<path>`, a uuid (task, wave, session) as its short id. With
-`keepPaths` (the `repos.*` answers, whose repository paths are the handles an agent passes back, and the file a notice
-points to) only a path's home goes: a uuid inside it stays full.
 
 <a id="interface-scrubAround"></a>
 

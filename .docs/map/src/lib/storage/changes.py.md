@@ -31,6 +31,7 @@ Facts:
 
 ## Imported by
 
+- [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
 - [`scripts/compact_stored_data.py`](../../../scripts/compact_stored_data.py.md)
 - [`src/backend/routes/canvases.py`](../../backend/routes/canvases.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
@@ -50,7 +51,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserScope`](#interface-UserScope) | class | ×13 | ×35 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
+| [`UserScope`](#interface-UserScope) | class | ×14 | ×39 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
 | [`like_prefix`](#interface-like_prefix) | function | ×2 | ×9 | LIKE pattern for descendants of *key* with wildcards escaped. Empty key matches everything. | `src/lib/storage/changes.py:22-25` |
 | [`EVENT_KEYS`](#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:19` |
 | [`head_cursor`](#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/storage/changes.py:89-92` |
@@ -58,7 +59,7 @@ Facts:
 
 <a id="interface-UserScope"></a>
 
-**`UserScope`** · `src/lib/storage/changes.py:29-63` · class · ×13 files · ×35 uses
+**`UserScope`** · `src/lib/storage/changes.py:29-63` · class · ×14 files · ×39 uses
 
 ```python
 class UserScope

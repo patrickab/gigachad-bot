@@ -82,7 +82,7 @@ _KERNEL_CULL_INTERVAL_SECONDS = 60
 # the kernel still imports its native modules crashes it (SIGSEGV in their init). ipykernel handles SIGINT itself once it runs.
 # The token arrives on stdin: not in argv or the environment (every kernel inherits that, and `/proc/<pid>/environ` stays readable).
 _BOOTSTRAP = """
-import os, signal, sys, threading, time
+import os, signal, sys, tempfile, threading, time
 parent, grace = int(sys.argv[1]), float(sys.argv[2])
 server = os.getpid()
 token = sys.stdin.readline().strip()
@@ -93,6 +93,7 @@ def stop_with_parent():
     time.sleep(grace)
     os._exit(1)
 threading.Thread(target=stop_with_parent, daemon=True).start()
+tempfile.tempdir = os.environ["JUPYTER_RUNTIME_DIR"]  # jupyter_core never removes the config folder it makes there
 if sys.platform == "linux":
     import ctypes
     from jupyter_client.provisioning import local_provisioner

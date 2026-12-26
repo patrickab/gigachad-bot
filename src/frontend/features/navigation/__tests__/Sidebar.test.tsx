@@ -86,7 +86,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => {
     ApiError, currentConnectionPool, leaveConnectionPool,
     browseDirectories: vi.fn(async () => ({ path: "/home/me", parent: null, directories: [] })),
     addFileRoot: vi.fn(), createArchitectureSource: vi.fn(), createWorktree: vi.fn(), fetchProviderUsage: vi.fn(async () => ({ reports: [] })),
-    removeFileRoot: vi.fn(),
+    readUnmergedThreads: vi.fn(async () => []), removeFileRoot: vi.fn(),
   }
 })
 vi.mock("@/lib/client/api/documents", async (importOriginal) => ({
@@ -912,6 +912,32 @@ describe("Project navigation", () => {
     } finally {
       resetPi()
       login.hostAccess = false
+    }
+  })
+
+  it("asks before it deletes a session with unmerged work, and brings it back on Cancel", async () => {
+    pi.repositories = piRepositories("tool")
+    pi.threads = [piThread("open", "/git/tool")]
+    const readUnmerged = vi.mocked((await import("@/lib/client/api")).readUnmergedThreads)
+    readUnmerged.mockImplementation(async () => ["open"])
+    api.deleteThread.mockClear()
+    try {
+      const view = render(<Sidebar />)
+      const section = within(view.getByLabelText("Projects"))
+      fireEvent.click(await section.findByRole("button", { name: "tool" }))
+      fireEvent.click(within(section.getByRole("group", { name: "tool contents" })).getByRole("button", { name: "Sessions" }))
+
+      fireEvent.click(section.getByRole("button", { name: "Delete open" }))
+      fireEvent.click(await view.findByRole("button", { name: "Cancel" }))
+      expect(await section.findByRole("button", { name: "open" })).toBeVisible()
+      expect(api.deleteThread).not.toHaveBeenCalled()
+
+      fireEvent.click(section.getByRole("button", { name: "Delete open" }))
+      fireEvent.click(await view.findByRole("button", { name: "Delete" }))
+      await waitFor(() => expect(api.deleteThread).toHaveBeenCalledWith("open"))
+    } finally {
+      readUnmerged.mockImplementation(async () => [])
+      resetPi()
     }
   })
 

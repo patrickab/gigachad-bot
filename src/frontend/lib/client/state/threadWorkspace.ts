@@ -8,8 +8,8 @@
 // - An unchanged answer notifies nobody, so the poll schedules its next read itself
 // - Timers only, no DOM: the React binding (`features/threads/threadWorkspace.ts`) watches while the thread is in view
 import type { ThreadWorkspaceState } from "@/lib/domain/threads"
-import { readThreadWorkspace } from "../api"
-import { HUNG_REQUEST_MS, resourceFamily } from "./resource"
+import { readThreadWorkspace, readUnmergedThreads } from "../api"
+import { createResource, HUNG_REQUEST_MS, resourceFamily } from "./resource"
 
 const FAST_POLL_MS = 2_000
 const SLOW_POLL_MS = 10_000
@@ -19,6 +19,21 @@ export const threadWorkspaceResource = resourceFamily<ThreadWorkspaceState>(
   (threadId, signal) => readThreadWorkspace(threadId, signal),
   { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) },
 )
+
+/** The ids of the threads whose workspace holds work not merged yet, also once its worktree was released. */
+export const unmergedThreadsResource = createResource<string[]>(
+  (signal) => readUnmergedThreads(signal),
+  { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) },
+)
+
+/** How long an archive waits for a fresh answer before it goes by the last one. */
+const UNMERGED_CHECK_MS = 3_000
+
+/** Whether the thread's workspace holds work not merged yet, read anew; a failed or slow read answers from the last one, false without one. */
+export async function holdsUnmergedWork(threadId: string): Promise<boolean> {
+  const threadIds = await unmergedThreadsResource.load(AbortSignal.timeout(UNMERGED_CHECK_MS)).catch(() => unmergedThreadsResource.get())
+  return threadIds?.includes(threadId) ?? false
+}
 
 /** The wait before the next read of `state` (undefined: not read yet), null when nothing can change without the user acting. */
 function pollDelayMs(state: ThreadWorkspaceState | undefined): number | null {

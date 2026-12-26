@@ -60,6 +60,7 @@ Facts:
 | [`ReleaseChecks`](#interface-ReleaseChecks) | interface | ×0 | ×0 | What a release passes before it becomes current. | `packages/agent-factory/src/release.ts:133-138` |
 | [`SCENARIOS_DIR`](#interface-SCENARIOS_DIR) | constant | ×0 | ×0 | The end-to-end scenario tests, relative to the repository. | `packages/agent-factory/src/release.ts:181` |
 | [`promote`](#interface-promote) | function | ×0 | ×0 | Promote (contract `factory-release`): builds the release of `commit` of `repo` and, when it moves forward and passes… | `packages/agent-factory/src/release.ts:189-220` |
+| [`releasePaths`](#interface-releasePaths) | function | ×0 | ×0 | The paths a release of a factory in `packageDir` archives: the whole tree at the root; in a monorepo the bun workspace… | `packages/agent-factory/src/release.ts:56-62` |
 | [`rollback`](#interface-rollback) | function | ×0 | ×0 | Rollback: swaps `current` and `previous`. One-time scripts of the release it leaves stay applied; it names them. | `packages/agent-factory/src/release.ts:223-245` |
 | [`status`](#interface-status) | function | ×0 | ×0 | Status: the current and previous release and the commits of `repo`'s `HEAD` that wait for a promotion. | `packages/agent-factory/src/release.ts:248-260` |
 
@@ -93,6 +94,17 @@ export async function promote(repo: string, commit: string, checks: ReleaseCheck
 
 Promote (contract `factory-release`): builds the release of `commit` of `repo` and, when it moves forward and
 passes `checks`, makes it current. Answers what it did, one line each.
+
+<a id="interface-releasePaths"></a>
+
+**`releasePaths`** · `packages/agent-factory/src/release.ts:56-62` · function · ×0 files · ×0 uses
+
+```ts
+export async function releasePaths(repo: string, commit: string, packageDir: string): Promise<string[]>
+```
+
+The paths a release of a factory in `packageDir` archives: the whole tree at the root; in a monorepo the bun
+workspace (root manifest, lockfile, bunfig and every workspace member), which `bun install` needs whole.
 
 <a id="interface-rollback"></a>
 

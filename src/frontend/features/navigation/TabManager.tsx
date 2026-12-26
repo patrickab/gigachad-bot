@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { isEditableTarget } from "@/lib/utils"
 import { PICKER_PANEL_RADIUS_PX } from "@/components/ui/CommandPicker"
+import { returnClosedView } from "@/components/ui/snap-view/openViews"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
 import { piThreadOf, ChromeTabContext, TabActivityContext, TabContext, TabPeekContext, chatProjectOf, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { useDisplayName } from "@/contexts/ProjectContext"
@@ -209,6 +210,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
         // The tab may hold the item hidden behind its chat ("Close file"): show it again, with the tab's own item (its chat session, editor session key)
         const held = open.workspaceItem
         if (held && open.itemHidden) updateTab(open.id, () => ({ itemHidden: false, projectSlug: held.projectSlug }))
+        returnClosedView(open.id)
         setActiveTab(open.id)
         return
       }
@@ -221,6 +223,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
       const project = texProjectTab(tabs, item, activeTab)
       if (project) {
         updateTab(project.id, (tab) => texBufferShown(tab, item.path))
+        returnClosedView(project.id)
         setActiveTab(project.id)
         return
       }

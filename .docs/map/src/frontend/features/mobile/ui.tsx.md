@@ -59,7 +59,7 @@ Facts:
 | [`SectionHeading`](#interface-SectionHeading) | function | ×9 | ×36 |  | `src/frontend/features/mobile/ui.tsx:214-221` |
 | [`ICON_BUTTON`](#interface-ICON_BUTTON) | constant | ×8 | ×12 |  | `src/frontend/features/mobile/ui.tsx:20` |
 | [`Segments`](#interface-Segments) | function | ×7 | ×7 | Views or filters side by side; scrolls sideways when they do not fit. | `src/frontend/features/mobile/ui.tsx:228-249` |
-| [`SheetRow`](#interface-SheetRow) | function | ×7 | ×19 | One action or choice of a sheet. The issues lie beside the button, as a button must not hold their controls; its press… | `src/frontend/features/mobile/ui.tsx:116-146` |
+| [`SheetRow`](#interface-SheetRow) | function | ×7 | ×21 | One action or choice of a sheet. The issues lie beside the button, as a button must not hold their controls; its press… | `src/frontend/features/mobile/ui.tsx:116-146` |
 | [`LinkRow`](#interface-LinkRow) | function | ×4 | ×12 | A list row leading to another screen. | `src/frontend/features/mobile/ui.tsx:195-212` |
 | [`PRIMARY_BUTTON`](#interface-PRIMARY_BUTTON) | constant | ×4 | ×6 |  | `src/frontend/features/mobile/ui.tsx:18` |
 | [`QUIET_BUTTON`](#interface-QUIET_BUTTON) | constant | ×4 | ×4 |  | `src/frontend/features/mobile/ui.tsx:19` |
@@ -129,7 +129,7 @@ Views or filters side by side; scrolls sideways when they do not fit.
 
 <a id="interface-SheetRow"></a>
 
-**`SheetRow`** · `src/frontend/features/mobile/ui.tsx:116-146` · function · ×7 files · ×19 uses
+**`SheetRow`** · `src/frontend/features/mobile/ui.tsx:116-146` · function · ×7 files · ×21 uses
 
 ```tsx
 export function SheetRow({ icon: Icon, label, detail, isProse = false, issues = [], selected, danger = false, disabled, onClick, trailing }: {

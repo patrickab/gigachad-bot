@@ -52,8 +52,8 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
-- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
+- [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
+- [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/after-merge.ts`](after-merge.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](land-hook.ts.md)

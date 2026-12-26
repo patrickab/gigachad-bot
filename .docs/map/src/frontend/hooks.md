@@ -128,6 +128,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 - [`src/frontend/features/store/`](features/store.md)
 - [`src/frontend/features/threads/`](features/threads.md)
 - [`src/frontend/features/workbench/`](features/workbench.md)
+- [`src/frontend/features/zettelkasten/`](features/zettelkasten.md)
 - [`src/frontend/lib/settings/`](lib/settings.md)
 
 ## Interfaces
@@ -139,16 +140,16 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×26 | ×30 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×19 | ×30 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×18 | ×21 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
+| [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×16 | ×18 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×15 | ×15 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
-| [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×15 | ×17 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×15 | ×20 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
-| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×11 | ×11 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
+| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×13 | ×13 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×9 | ×10 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×11 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
+| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×7 | ×9 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:25-42` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×7 | ×8 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
-| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×6 | ×8 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:25-42` |
 | [`OutgoingText`](hooks/useOutgoing.ts.md#interface-OutgoingText) | interface | ×5 | ×6 | A message a document sends in its chat's thread, once that is read (`ThreadView`). | `src/frontend/hooks/useOutgoing.ts:7-13` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×5 | ×5 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:17-35` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
@@ -156,15 +157,16 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×5 | ×5 | Two-finger pinch-zoom + pan, the one touch behaviour shared by every canvas. Pointer events, not TouchEvents: some… | `src/frontend/hooks/useTwoFingerGesture.ts:22-93` |
 | [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×4 | ×5 |  | `src/frontend/hooks/useRootFileDocument.ts:13` |
 | [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×4 | ×4 | Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing. `hits` is null until… | `src/frontend/hooks/useDebouncedSearch.ts:10-24` |
+| [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×4 | ×4 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useModeLabel`](hooks/useModeLabel.ts.md#interface-useModeLabel) | function | ×4 | ×4 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a document press outside `ref` while `active`; no Escape handling. | `src/frontend/hooks/useOutsidePress.ts:7-15` |
 | [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×4 | ×4 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
 | [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×3 | ×3 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:22` |
 | [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:43-45` |
-| [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×3 | ×3 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:87-171` |
 | [`useEscapeWithin`](hooks/useEscapeLayer.ts.md#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:72-74` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
+| [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×3 | ×3 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×4 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:28-61` |
@@ -187,7 +189,6 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useDebouncedCall`](hooks/useDebouncedSave.ts.md#interface-useDebouncedCall) | function | ×1 | ×1 | Run the latest scheduled action once `delayMs` passed without another `schedule`, for sources that change outside React… | `src/frontend/hooks/useDebouncedSave.ts:12-37` |
 | [`useDebouncedSave`](hooks/useDebouncedSave.ts.md#interface-useDebouncedSave) | function | ×1 | ×1 | Autosave `value` once it has been quiet for `delayMs`, and once more on unmount. | `src/frontend/hooks/useDebouncedSave.ts:45-62` |
 | [`useIsBackendDown`](hooks/useConnectionState.ts.md#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down, not just one stream. | `src/frontend/hooks/useConnectionState.ts:21-46` |
-| [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×1 | ×1 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`useRefusedOutgoing`](hooks/useOutgoing.ts.md#interface-useRefusedOutgoing) | function | ×1 | ×2 | Gives `outgoing` back when the chat it waits for `hasFailed` to open. | `src/frontend/hooks/useOutgoing.ts:22-24` |
 | [`useSmoothText`](hooks/useSmoothText.ts.md#interface-useSmoothText) | function | ×1 | ×1 | `text` growing steadily while it streams in, instead of jumping with every update; whole as soon as it has caught up. | `src/frontend/hooks/useSmoothText.ts:18-32` |
 | [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-257` |
@@ -240,6 +241,14 @@ export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Prom
 
 Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function `fallback` builds the message from the call's arguments.
 
+**`useResource`** · `src/frontend/hooks/useResource.ts:46-48` · function · ×16 files · ×18 uses
+
+```ts
+export function useResource<T>(label: string | null, resource: Resource<T>, enabled = true): T | undefined
+```
+
+`resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
+
 **`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×15 files · ×15 uses
 
 ```ts
@@ -247,14 +256,6 @@ export function useNowMs(intervalMs = 60_000, active = true): number
 ```
 
 Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch).
-
-**`useResource`** · `src/frontend/hooks/useResource.ts:46-48` · function · ×15 files · ×17 uses
-
-```ts
-export function useResource<T>(label: string | null, resource: Resource<T>, enabled = true): T | undefined
-```
-
-`resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
 
 **`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×15 files · ×20 uses
 
@@ -272,7 +273,7 @@ export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
 
 Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect.
 
-**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×11 files · ×11 uses
+**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×13 files · ×13 uses
 
 ```ts
 export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void
@@ -314,15 +315,7 @@ Run `load` each time `active` turns true (or `load` changes while active) and ha
 - Pass a stable `load` (a module function or a `useCallback` over its inputs); `onValue` and `onError` may be inline
 - Without `onError` a failure is ignored
 
-**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×7 files · ×8 uses
-
-```ts
-export function useRequiredContext<T>(context: Context<T | null>, message: string): T
-```
-
-Value of `context`, throwing `message` when used outside its provider.
-
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-42` · function · ×6 files · ×8 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-42` · function · ×7 files · ×9 uses
 
 ```ts
 export function useFactoryRead<A extends FactoryReadAction>(
@@ -336,6 +329,14 @@ tab in front, `isShown`.
 
 - A failed read keeps the last `answer` and sets `error`, the next good one clears it
 - `refresh` settles once a read begun after the call ended, and never rejects
+
+**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×7 files · ×8 uses
+
+```ts
+export function useRequiredContext<T>(context: Context<T | null>, message: string): T
+```
+
+Value of `context`, throwing `message` when used outside its provider.
 
 **`OutgoingText`** · `src/frontend/hooks/useOutgoing.ts:7-13` · interface · ×5 files · ×6 uses
 
@@ -406,6 +407,14 @@ export function useDebouncedSearch<T>(query: string, search: (query: string, sig
 Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing.
 `hits` is null until the answer for this exact query is in, a superseded request is aborted. `search` must be stable.
 
+**`useDebouncedValue`** · `src/frontend/hooks/useDebouncedValue.ts:6-13` · function · ×4 files · ×4 uses
+
+```ts
+export function useDebouncedValue<T>(value: T, delayMs: number): T
+```
+
+`value` once it has stayed unchanged for `delayMs`.
+
 **`useModeLabel`** · `src/frontend/hooks/useModeLabel.ts:6-9` · function · ×4 files · ×4 uses
 
 ```ts
@@ -450,14 +459,6 @@ export function isRefusedOverStored(error: unknown): boolean
 
 Whether a write failed because the store holds text it cannot merge with the written one.
 
-**`useDebouncedValue`** · `src/frontend/hooks/useDebouncedValue.ts:6-13` · function · ×3 files · ×3 uses
-
-```ts
-export function useDebouncedValue<T>(value: T, delayMs: number): T
-```
-
-`value` once it has stayed unchanged for `delayMs`.
-
 **`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:87-171` · function · ×3 files · ×3 uses
 
 ```ts
@@ -493,6 +494,14 @@ Only the latest of a series of requests may act: `run(request, onResult, onFailu
 
 - `onResult` gets the answer, `onFailure` the failure of the latest request, neither runs for an overtaken one
 - `run` resolves whether `onResult` ran. Without `onFailure` it rejects with the request's failure, overtaken or not
+
+**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×3 files · ×3 uses
+
+```ts
+export function usePageVisible(): boolean
+```
+
+Whether the page is visible: not in a background browser tab or a minimized window.
 
 **`useStoredJson`** · `src/frontend/hooks/useStoredJson.ts:24-31` · function · ×3 files · ×4 uses
 
@@ -713,14 +722,6 @@ Whether the backend itself is down, not just one stream.
 
 The aggregate state is the worst of all streams, so a single failing one only triggers the check: the backend counts
 as down when it also leaves a request unanswered. Nothing is polled while every stream is up.
-
-**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×1 files · ×1 uses
-
-```ts
-export function usePageVisible(): boolean
-```
-
-Whether the page is visible: not in a background browser tab or a minimized window.
 
 **`useRefusedOutgoing`** · `src/frontend/hooks/useOutgoing.ts:22-24` · function · ×1 files · ×2 uses
 

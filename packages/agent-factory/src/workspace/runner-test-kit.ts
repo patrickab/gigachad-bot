@@ -1,6 +1,6 @@
 /**
  * Runs the detached runners a test starts inside the test process: booting one costs up to a second of CPU, far more than its work.
- * - The land and review of a workspace, a wave, a plan's architect, a gate proof and the sync of a moved target do their real work; the test process holds their locks
+ * - The land and review of a workspace, a wave, a plan's architect, a repository's planner, a gate proof and the sync of a moved target do their real work; the test process holds their locks
  * - A task's runner is a stand-in: it notes the prompt and records the states a coder would rest in; no pi-slot, no work
  * - Every other process (git, a gate's command) stays real; `isolated` gives a
  *   test the real runners too, which one of a process's stop, death or handover needs
@@ -53,6 +53,8 @@ const RUNNER_MAINS: Record<string, RunnerMain> = {
   // Loaded by the tests that approve a plan with an architect only.
   "architect-runner.ts": (start, [store, origin]) =>
     jobMain(async (id) => (await import("../plan/architect-runner.ts")).runArchitectJob(id, origin || null))(start, [store]),
+  // Loaded by the tests that start a planner only.
+  "planner-runner.ts": jobMain(async (repo) => (await import("../plan/planner-runner.ts")).runPlannerJob(repo)),
 };
 
 export interface InProcessRunners {

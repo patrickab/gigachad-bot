@@ -67,6 +67,19 @@ A merged wave's notice is one line without a turn; a plan wave's milestone-endin
 
 `plans.report`'s card has a row `map` when the plan's map-use log has lines: the overviews delivered and how many were current, the directories cited in decisions, the confirms, replacements and refused writes, and per wave its orchestrator's reads before its first task. A scout's card lists in `written` the directories whose overview it wrote, until its report arrives.
 
+A plan message is a notice to the session that supervises the addressed plan ([Messages between plans](.docs/planning.md#messages-between-plans)):
+
+- It starts a turn, but needs no answer as `tasks.wait` judges it: the factory tracks no question
+- It shows the sender; the text whole, or a long one's start and `messages.list` for the rest; how to answer (`messages.send`), or that no answer is possible; and that an agreement counts only once it is in the graph, a specification or a contract
+- One notice per message, never folded with others; its card is of an existing kind
+- What a planner run changed reaches each changed plan's supervisor as such a message, sent by `the planner`
+
+The planner's notice goes to the session that started the run, once per ended run; its card is of kind `plan`:
+
+- Title: the planner of the repository is done, failed or was interrupted
+- Text: the summary, the proposals and the goal conflicts, with the line that conflicts are the owner's to decide; after a failure the error; after an interruption that the changed plans may not have been told. Its details line names `planner.get`
+- A run that failed, was interrupted or found goal conflicts is `attention` and needs an answer; any other is `quiet`
+
 The architect's notice goes to the session that caused its turn: a turn that ended `done` is quiet, one row per specification with the contracts it provides and consumes; a turn that `failed` or was `interrupted` is an attention notice with the error and a `next` row naming a write of the plan record or a specification to retry.
 
 ## The card
@@ -99,7 +112,7 @@ type CardSpecification = {
   cost?: number;                 // dollars, unrounded (the card's cost is cents); absent while unknown
   repo?: string;                 // the repository's directory name
   tasks?: CardTask[];            // of the merged waves serving it
-  landed?: CardCommit[];         // the one commit of each serving wave that landed several
+  landed?: CardCommit[];         // the merge commit of each serving wave that landed several
 };
 type CardSection = { title: string; items: string[] };
 ```
@@ -168,7 +181,7 @@ session and one disk state both show the same tree and agents.
   - Its rows: its architect and plan scouts (working while a turn runs, attention when the latest turn failed or was interrupted, else done), then its waves serving specifications oldest first, then its other waves
   - A wave without a plan stands as a wave row of its own
 - `History`: closed rows, newest first by end: ended plans (every wave final, no plan agent active), ended waves without a plan, tasks outside a wave that are done or cancelled (by when they started)
-- A wave row: name the repository's basename, prefix and description from its title, facts (`after …`, `stacked on …`, slot wait, rejections), status the stage, count of tasks. An ended wave outside the listing is a row from its fold, without children
+- A wave row: name the repository's basename, prefix and description from its title, facts (`after …`: a queued wave's upstream waves, also of other plans; `stacked on …`, slot wait, rejections), status the stage, count of tasks. An ended wave outside the listing is a row from its fold, without children
 - A wave's rows: orchestrator, `reviewer`, then unfinished tasks; scouts under their tasks; finished tasks under one closed `Finished` row (`<y> tasks`, count of tasks) per wave
 - Map numbers: the plan's pages delivered, current and cited, confirms, replacements and refused writes, summed over its stores from `run/map-report.json`; shown only when a store has the file
 - The brainstorm: in a factory session (marked by `brainstorm.open`) the first row of `Plans` is `brainstorm`, closed; a click opens it: records nested by their `from`: plans with their specifications, each specification's ideas, each idea's questions and decisions; then ideas in no specification, then loose questions and decisions. An item with several parents shows under each place. Row ids are paths (`plans/brainstorm/plan-1/specification-2/idea-3/question-4`), so each place toggles on its own. A question's status is open or answered; an idea shows its open count. Other sessions show none

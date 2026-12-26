@@ -44,16 +44,10 @@ import { memoryStoreRoot } from "../base/store.ts";
 import { RUNNER_START_WAIT_MS, runnerStartFailure, startLoggedRunner } from "../task/launch.ts";
 import { listTasks, tagInGroup, type TaskRecord } from "../task/tasks.ts";
 import { byId, errorText, FactoryError, ifMissing, isBusy, oneLine, readJsonl, short, writeAtomic } from "../base/util.ts";
+import { isWaveId } from "../wave-graph/upstreams.ts";
 import { applyWaveEvent, initialFold, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 
 export { waveLockPath, wavesDir };
-
-/** Wave ids have the shape of task ids (`crypto.randomUUID`): never a path separator. */
-const WAVE_ID = /^[0-9a-f-]{36}$/;
-
-export function isWaveId(id: string): boolean {
-  return WAVE_ID.test(id);
-}
 
 /** A new wave's home: `<store>/run/waves/<tag>/<id 8>` when its plan's store exists, else `<factory home>/homes/<tag>/<id 8>`. */
 export function waveHome(wave: { id: string; tag: string; plan: string | null }): string {
@@ -187,7 +181,7 @@ type WaveState = { declaration: WaveDeclaration; fold: WaveFold } | null;
 
 const WAVE_FOLD: Fold<WaveState> = {
   // A new version whenever `applyWaveEvent` or `WaveFold` changes: memory-store then replays each wave once.
-  version: "7",
+  version: "11",
   initial: null,
   // Steps in place: memory-store hands each fold a state of its own, parsed from its file or replayed from `initial`.
   step(state, action) {

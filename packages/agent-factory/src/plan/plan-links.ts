@@ -1,56 +1,71 @@
 /**
- * The links between plans: how a plan record's `after` names the plans it waits for, and which written `after` is refused
- * (contract plan-links). One line per link: `<plan record id>` or `<plan record id>: <reason>`.
- * Pure, and imports nothing of `brainstorm.ts` or `plan-store.ts`: `brainstorm.ts` checks each written `after` here.
+ * Turns the links between plans, which a plan record's `after` held before links named goals, into links of the plans'
+ * goals (contract wave-upstreams, Links of plans). Nothing else writes that field; which goals a line links is decided by
+ * `wave-graph/links-of-plans.ts`.
+ * - Turned before any start (`turnPlanLinks`, `plan-approval.ts`), so that plans queued by plan links keep their order.
+ *   Repeating it changes nothing: a goal that has a link already gets it no second time
+ * - A line that cannot be turned stays in the record, also past the plan's start, until the plan has a first wave to tell
+ *   the supervisor on (`tellDroppedPlanLinks`): an architect may put that wave off to another process
+ * - The goals' links and the emptied `after` are two writes, in this order: a cut between them is made up by the next run
+ * - The caller of `turnPlanLinks` holds the lock of the plan records
  */
 import type { Item } from "memory-store";
-import { FactoryError } from "../base/util.ts";
+import { card } from "../base/card.ts";
+import { linkOf } from "../wave-graph/goal-links.ts";
+import { goalsOf, linkGoalsByLines, planLinkLines } from "../wave-graph/links-of-plans.ts";
+import { noteToSupervisor } from "../wave/wave-store.ts";
+import { isStartedPlan, type Brainstorm } from "./brainstorm.ts";
+import { hasEverLanded } from "./plan-standing.ts";
 
-/** One plan another waits for; `reason` null when none was given. */
-export type PlanLink = { id: string; reason: string | null };
-
-const LINK_LINE = /^([^\s:]+)(?::(.*))?$/s;
-
-function parsePlanLink(line: string): PlanLink {
-  const match = LINK_LINE.exec(line.trim());
-  if (match === null) throw new FactoryError("refused", `the link ${JSON.stringify(line)} is malformed: write "<plan record id>" or "<plan record id>: <reason>"`);
-  return { id: match[1]!, reason: match[2]?.trim() || null };
+/** The lines of `plan` whose plan has not landed; a link to a landed plan is fulfilled. */
+async function openLines(brainstorm: Brainstorm, plan: Item, plans: readonly Item[]): Promise<string[]> {
+  const specifications = await brainstorm.logs.specification.state();
+  const open: string[] = [];
+  for (const line of planLinkLines(plan)) {
+    const upstream = plans.find((candidate) => candidate.id === linkOf(line).id);
+    const isFulfilled = upstream !== undefined && (await hasEverLanded(brainstorm, upstream, goalsOf(upstream, specifications)));
+    if (!isFulfilled) open.push(line);
+  }
+  return open;
 }
 
-/** The links of a stored plan record, in stored order; none for a record without `after`. */
-export function planLinksOf(item: Item): PlanLink[] {
-  return ((item.after as string[] | undefined) ?? []).map(parsePlanLink);
+/** Turns the plan links of every plan that has not started into links of its goals; what cannot be turned stays. */
+export async function turnPlanLinks(brainstorm: Brainstorm): Promise<void> {
+  const { plan: planLog, specification: specificationLog } = brainstorm.logs;
+  const plans = await planLog.state();
+  for (const plan of plans.filter((candidate) => !isStartedPlan(candidate) && planLinkLines(candidate).length > 0)) {
+    const lines = await openLines(brainstorm, plan, plans);
+    let leftLines: string[] = [];
+    await specificationLog.appendWith(({ items }) => {
+      const { specifications, left } = linkGoalsByLines(plan, lines, plans, items);
+      leftLines = left.map(({ line }) => line);
+      const changed = specifications.filter((item, index) => item !== items[index]);
+      return changed.map((goal) => ({ op: "edit", id: goal.id, data: { after: goal.after as string[] }, reason: `the links of ${plan.id} became links of its goals` }));
+    }, "factory");
+    if (leftLines.length === planLinkLines(plan).length) continue;
+    await planLog.edit(plan.id, { after: leftLines }, "factory", plan.seq, "its links became links of its goals");
+  }
 }
 
-/** The path of links from the plan `planId` back to itself, both ends included; null when its links close no loop. */
-function linkLoop(planId: string, linkedIdsOf: ReadonlyMap<string, string[]>): string[] | null {
-  const visited = new Set<string>();
-  const pathBack = (id: string): string[] | null => {
-    for (const linkedId of linkedIdsOf.get(id) ?? []) {
-      if (linkedId === planId) return [id, planId];
-      if (visited.has(linkedId)) continue;
-      visited.add(linkedId);
-      const path = pathBack(linkedId);
-      if (path !== null) return [id, ...path];
-    }
-    return null;
-  };
-  return pathBack(planId);
+/**
+ * Tells the supervisor on `waveId`, the first wave of the started plan `planId`, which plan links were dropped, and empties
+ * them. A link to a landed plan is fulfilled: it goes without a word.
+ */
+export async function tellDroppedPlanLinks(brainstorm: Brainstorm, planId: string, waveId: string): Promise<void> {
+  const plans = await brainstorm.logs.plan.state();
+  const plan = plans.find((candidate) => candidate.id === planId);
+  if (plan === undefined || planLinkLines(plan).length === 0) return;
+  const lines = await openLines(brainstorm, plan, plans);
+  if (lines.length > 0) await noteDroppedLinks(plan, lines, plans, await brainstorm.logs.specification.state(), waveId);
+  await brainstorm.logs.plan.edit(plan.id, { after: [] }, "factory", plan.seq, "its plan links are fulfilled or the supervisor was told they are dropped");
 }
 
-/** Refuses the lines `after` written to the plan `planId`, over the brainstorm's live `plans` as they are before the write. */
-export function requirePlanLinks(planId: string, after: readonly string[], plans: readonly Item[]): void {
-  const refused = (message: string) => new FactoryError("refused", message);
-  const linkedIds = after.map((line) => parsePlanLink(line).id);
-  if (linkedIds.includes(planId)) throw refused(`${planId} cannot wait for itself`);
-  const repeatedId = linkedIds.find((id, index) => linkedIds.indexOf(id) !== index);
-  if (repeatedId !== undefined) throw refused(`the links name ${repeatedId} twice`);
-  const planNames = new Map(plans.map((plan) => [plan.id, String(plan.plan_name)]));
-  const unknownId = linkedIds.find((id) => !planNames.has(id));
-  if (unknownId !== undefined) throw refused(`the link to ${unknownId} names no live plan of this brainstorm`);
-  const linkedIdsOf = new Map(plans.map((plan) => [plan.id, planLinksOf(plan).map((link) => link.id)]));
-  const loop = linkLoop(planId, linkedIdsOf.set(planId, linkedIds));
-  if (loop === null) return;
-  const namedLoop = loop.map((id) => `${id} (${planNames.get(id)})`).join(" -> ");
-  throw refused(`the links would make plans wait for each other in a loop: ${namedLoop}`);
+async function noteDroppedLinks(plan: Item, lines: readonly string[], plans: readonly Item[], specifications: readonly Item[], waveId: string): Promise<void> {
+  const { left } = linkGoalsByLines(plan, lines, plans, specifications);
+  const whyOf = (line: string) => left.find((candidate) => candidate.line === line)?.why ?? "a plan had no specification when this one started";
+  const rows = lines.map((line) => ({ label: line, text: whyOf(line) }));
+  const title = `the plan ${plan.plan_name} started without ${rows.length === 1 ? "a link" : "links"} to other plans`;
+  const advice = "Links now name specifications: add them to a specification's after where the order still matters.";
+  const text = `${title}. ${rows.map((row) => `${row.label}: ${row.text}`).join(". ")}. ${advice}`;
+  await noteToSupervisor(waveId, text, null, "plan_failed", card("plan", "attention", title, { rows, text: advice }));
 }

@@ -24,11 +24,11 @@ Client of the factory's `workspaces.*` actions (contract factory-workspaces): on
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`WorkspaceConflict`](#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch. | `src/lib/factory_client/factory_workspaces.py:55-59` |
 | [`FactoryBusy`](#interface-FactoryBusy) | class | ×2 | ×3 | No free slot, or a session's turn still holds the workspace: not yet. | `src/lib/factory_client/factory_workspaces.py:51-52` |
 | [`LANDABLE_STATES`](#interface-LANDABLE_STATES) | constant | ×2 | ×2 |  | `src/lib/factory_client/factory_workspaces.py:39` |
 | [`RecordedConflict`](#interface-RecordedConflict) | class | ×2 | ×4 | A conflict as the factory records it. | `src/lib/factory_client/factory_workspaces.py:62-68` |
 | [`UnknownToFactory`](#interface-UnknownToFactory) | class | ×2 | ×5 | The factory knows no such repository, target branch or workspace: it answers `not_found` for all three. | `src/lib/factory_client/factory_workspaces.py:47-48` |
-| [`WorkspaceConflict`](#interface-WorkspaceConflict) | class | ×2 | ×6 | The files that conflict with the workspace's target branch. | `src/lib/factory_client/factory_workspaces.py:55-59` |
 | [`WorkspaceTargets`](#interface-WorkspaceTargets) | class | ×2 | ×2 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/factory_client/factory_workspaces.py:136-140` |
 | [`ENDED_STATES`](#interface-ENDED_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:34` |
 | [`SYNCABLE_STATES`](#interface-SYNCABLE_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:38` |
@@ -55,6 +55,16 @@ Client of the factory's `workspaces.*` actions (contract factory-workspaces): on
 | [`start_review`](#interface-start_review) | function | ×0 | ×0 | Have the factory's reviewer judge the workspace, told the agent's *brief*. | `src/lib/factory_client/factory_workspaces.py:180-182` |
 | [`store_changelog`](#interface-store_changelog) | function | ×0 | ×0 | Store the coming landing's changelog entry, or the engine thread the factory asks for the wording still missing. | `src/lib/factory_client/factory_workspaces.py:185-189` |
 | [`sync_workspace`](#interface-sync_workspace) | function | ×0 | ×0 | Merge the target into the worktree; the conflict that left. | `src/lib/factory_client/factory_workspaces.py:171-177` |
+
+<a id="interface-WorkspaceConflict"></a>
+
+**`WorkspaceConflict`** · `src/lib/factory_client/factory_workspaces.py:55-59` · class · ×3 files · ×7 uses
+
+```python
+class WorkspaceConflict(BaseModel)
+```
+
+The files that conflict with the workspace's target branch.
 
 <a id="interface-FactoryBusy"></a>
 
@@ -93,16 +103,6 @@ class UnknownToFactory(FactoryCallError)
 ```
 
 The factory knows no such repository, target branch or workspace: it answers `not_found` for all three.
-
-<a id="interface-WorkspaceConflict"></a>
-
-**`WorkspaceConflict`** · `src/lib/factory_client/factory_workspaces.py:55-59` · class · ×2 files · ×6 uses
-
-```python
-class WorkspaceConflict(BaseModel)
-```
-
-The files that conflict with the workspace's target branch.
 
 <a id="interface-WorkspaceTargets"></a>
 

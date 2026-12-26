@@ -3,8 +3,8 @@
 // - Everything is read from `features/threads`' live state on every render, never copied: after the phone sleeps or
 //   changes network the data layer resumes the thread and the view redraws from it, nothing lost or repeated
 // - Re-render scope: this component selects only chrome (status, model, connection); `TranscriptList` alone follows deltas
-// - Beside the model picker stands where a session with a workspace is (contract reading-session): in its worktree, or only
-//   reading the main checkout, by the live summary's `isReadOnly`; nothing for a session without a workspace
+// - Beside the model picker stands "Read-only" while a session with a workspace only reads the main checkout (contract
+//   reading-session), by the live summary's `isReadOnly`; else nothing
 // - Sends while idle start a turn; while a turn is in progress, also one waiting for an answer, the user steers or queues a
 //   follow-up, both held by the engine and changeable until the agent reads them (`PendingMessages`); Stop interrupts and
 //   puts their texts back into the draft
@@ -85,15 +85,15 @@ function ThreadNotices({ threadId }: { threadId: string }) {
   )
 }
 
-/** Where a session with a workspace is: in its worktree, or reading the main checkout. */
+/** Marks a session with a workspace that only reads the main checkout. */
 function ThreadPlace({ threadId }: { threadId: string }) {
   const { state } = useThreadWorkspaceState(threadId)
   const isReadOnly = useThreadSelector(threadId, selectIsReadOnly)
-  if (!state?.workspace || isReadOnly === null) return null
+  if (!state?.workspace || !isReadOnly) return null
   return (
     <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-ink-muted">
       <GitBranch aria-hidden className="h-3.5 w-3.5" />
-      {isReadOnly ? "Read-only" : "Worktree"}
+      Read-only
     </span>
   )
 }

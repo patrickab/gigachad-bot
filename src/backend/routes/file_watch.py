@@ -2,13 +2,17 @@
 
 Text frames carry JSON, the watch lives as long as the socket:
 
-- client -> server: `{"type": "watch", "files": [<absolute path>...], "folders": [<absolute path>...]}` replaces the whole
+- client -> server: `{"type": "watch", "files": [<absolute path>...], "folders": [<absolute path>...],
+  "checkouts": [<absolute path>...]}` replaces the whole
   watch set of this socket. A folder reports the files below it that changed, not LaTeX build output, `.git` or `node_modules`.
   A path new in the set is reported once it is watched, changed or not, a folder by its own path. So is one that stays when
   the folders around it changed in a way that another watch takes it over.
+  A checkout is a folder of a git repository, reported when its git state changes (`lib.host_files.checkout_watch`) and once
+  when it is watched; one outside a repository never is.
   Frames that are not a watch message are ignored
 - server -> client: `{"type": "changed", "path"}` for a created, modified, moved-in or deleted watched file (a deleted file
-  is reported too, the client reads it again and handles the 404) and `{"type": "refused", "path", "message"}` for a path the
+  is reported too, the client reads it again and handles the 404),
+  `{"type": "checkout_changed", "path"}` for a checkout and `{"type": "refused", "path", "message"}` for a path the
   file roots refuse to read or that has no folder to watch in, the rest of the set is watched anyway
 """
 
@@ -18,13 +22,14 @@ import asyncio
 import contextlib
 import logging
 from pathlib import Path
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ValidationError
 
 from backend.routes.deps import get_file_roots
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
+from lib.host_files.checkout_watch import CheckoutWatcher
 from lib.host_files.file_roots import FileRoots
 from lib.host_files.file_watch import FileWatcher
 
@@ -37,6 +42,7 @@ class WatchMessage(BaseModel):
     type: Literal["watch"]
     files: list[str] = []
     folders: list[str] = []
+    checkouts: list[str] = []
 
 
 def _refusal(roots: FileRoots, path: Path, *, folder: bool) -> str | None:
@@ -50,20 +56,29 @@ def _refusal(roots: FileRoots, path: Path, *, folder: bool) -> str | None:
     return None
 
 
-def _admit(roots: FileRoots, message: WatchMessage) -> tuple[list[Path], list[Path], list[dict[str, str]]]:
-    """The files and folders of *message* that may be watched, and a `refused` frame per path that may not."""
-    verdicts = [
-        (path, folder, _refusal(roots, Path(path), folder=folder))
-        for folder, paths in ((False, message.files), (True, message.folders))
-        for path in paths
-    ]
-    refusals = [{"type": "refused", "path": path, "message": reason} for path, _folder, reason in verdicts if reason]
-    files = [Path(path) for path, folder, reason in verdicts if not folder and not reason]
-    folders = [Path(path) for path, folder, reason in verdicts if folder and not reason]
-    return files, folders, refusals
+class _Admitted(NamedTuple):
+    """The paths of a watch message that may be watched, and a `refused` frame per path that may not."""
+
+    files: list[Path]
+    folders: list[Path]
+    checkouts: list[Path]
+    refusals: list[dict[str, str]]
 
 
-async def _serve(websocket: WebSocket, roots: FileRoots, watcher: FileWatcher) -> None:
+def _admit(roots: FileRoots, message: WatchMessage) -> _Admitted:
+    refusals: list[dict[str, str]] = []
+
+    def admitted(paths: list[str], *, folder: bool) -> list[Path]:
+        reasons = {path: _refusal(roots, Path(path), folder=folder) for path in paths}
+        refusals.extend({"type": "refused", "path": path, "message": reason} for path, reason in reasons.items() if reason)
+        return [Path(path) for path, reason in reasons.items() if not reason]
+
+    files = admitted(message.files, folder=False)
+    folders = admitted(message.folders, folder=True)
+    return _Admitted(files, folders, admitted(message.checkouts, folder=True), refusals)
+
+
+async def _serve(websocket: WebSocket, roots: FileRoots, watcher: FileWatcher, checkout_watcher: CheckoutWatcher) -> None:
     while True:
         try:
             message = WatchMessage.model_validate(await websocket.receive_json())
@@ -71,10 +86,11 @@ async def _serve(websocket: WebSocket, roots: FileRoots, watcher: FileWatcher) -
             log.warning("Ignoring a frame that is not a watch message")
             continue
         # The roots may list git worktrees, which runs git: off the event loop.
-        files, folders, refusals = await asyncio.to_thread(_admit, roots, message)
-        for refusal in refusals:
+        admitted = await asyncio.to_thread(_admit, roots, message)
+        for refusal in admitted.refusals:
             await websocket.send_json(refusal)
-        watcher.replace(files, folders)
+        watcher.replace(admitted.files, admitted.folders)
+        checkout_watcher.replace(admitted.checkouts)
 
 
 @router.websocket("/watch")
@@ -88,9 +104,13 @@ async def watch_files(websocket: WebSocket, roots: FileRoots = Depends(get_file_
     async def report(path: str) -> None:
         await websocket.send_json({"type": "changed", "path": path})
 
+    async def report_checkout(path: str) -> None:
+        await websocket.send_json({"type": "checkout_changed", "path": path})
+
     watcher = FileWatcher(report)
+    checkout_watcher = CheckoutWatcher(report_checkout)
     try:
         with contextlib.suppress(WebSocketDisconnect):
-            await _serve(websocket, roots, watcher)
+            await _serve(websocket, roots, watcher, checkout_watcher)
     finally:
-        await watcher.close()
+        await asyncio.gather(watcher.close(), checkout_watcher.close())

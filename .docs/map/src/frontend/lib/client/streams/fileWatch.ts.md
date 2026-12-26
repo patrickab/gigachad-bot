@@ -41,13 +41,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`watchFiles`](#interface-watchFiles) | function | ×1 | ×1 | Follow the disk changes of absolute files and folders until the returned function is called. | `src/frontend/lib/client/streams/fileWatch.ts:126-140` |
-| [`WatchTargets`](#interface-WatchTargets) | interface | ×0 | ×0 | What one registration watches: absolute files and folders, a folder covers every file below it. | `src/frontend/lib/client/streams/fileWatch.ts:10-13` |
-| [`fileWatchConnection`](#interface-fileWatchConnection) | constant | ×0 | ×0 | The file watch socket's connection state. | `src/frontend/lib/client/streams/fileWatch.ts:98` |
+| [`watchCheckouts`](#interface-watchCheckouts) | function | ×2 | ×2 | Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its… | `src/frontend/lib/client/streams/fileWatch.ts:170-183` |
+| [`watchFiles`](#interface-watchFiles) | function | ×1 | ×1 | Follow the disk changes of absolute files and folders until the returned function is called. | `src/frontend/lib/client/streams/fileWatch.ts:148-162` |
+| [`WatchTargets`](#interface-WatchTargets) | interface | ×0 | ×0 | What one registration watches: absolute files and folders, a folder covers every file below it. | `src/frontend/lib/client/streams/fileWatch.ts:11-14` |
+| [`fileWatchConnection`](#interface-fileWatchConnection) | constant | ×0 | ×0 | The file watch socket's connection state. | `src/frontend/lib/client/streams/fileWatch.ts:115` |
+
+<a id="interface-watchCheckouts"></a>
+
+**`watchCheckouts`** · `src/frontend/lib/client/streams/fileWatch.ts:170-183` · function · ×2 files · ×2 uses
+
+```ts
+export function watchCheckouts(checkouts: readonly string[], onChange: (path: string) => void): () => void
+```
+
+Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its changed files, commit or branches.
+
+- Also called once per checkout when its watch runs and after a reconnect, since nobody saw the changes before
+- A folder outside a git repository is never reported
 
 <a id="interface-watchFiles"></a>
 
-**`watchFiles`** · `src/frontend/lib/client/streams/fileWatch.ts:126-140` · function · ×1 files · ×1 uses
+**`watchFiles`** · `src/frontend/lib/client/streams/fileWatch.ts:148-162` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchFiles({ files, folders }: WatchTargets): () => void
@@ -62,7 +76,7 @@ Follow the disk changes of absolute files and folders until the returned functio
 
 <a id="interface-WatchTargets"></a>
 
-**`WatchTargets`** · `src/frontend/lib/client/streams/fileWatch.ts:10-13` · interface · ×0 files · ×0 uses
+**`WatchTargets`** · `src/frontend/lib/client/streams/fileWatch.ts:11-14` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface WatchTargets
@@ -72,7 +86,7 @@ What one registration watches: absolute files and folders, a folder covers every
 
 <a id="interface-fileWatchConnection"></a>
 
-**`fileWatchConnection`** · `src/frontend/lib/client/streams/fileWatch.ts:98` · constant · ×0 files · ×0 uses
+**`fileWatchConnection`** · `src/frontend/lib/client/streams/fileWatch.ts:115` · constant · ×0 files · ×0 uses
 
 ```ts
 export const fileWatchConnection: ConnectionStateSource

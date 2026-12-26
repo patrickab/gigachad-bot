@@ -51,7 +51,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-plans.ts`](../actions/actions-plans.ts.md)
-- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
+- [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 

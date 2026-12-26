@@ -2,11 +2,12 @@
 
 Prompt and built-in tools of the orchestrator, the agent that splits a wave's goal into tasks for coders.
 
-A wave is a planned set of tasks built on one branch. Its orchestrator writes the contracts the tasks build against, cuts and orders the tasks, answers the coders' questions and rules on blocked or rejected work. The prompt teaches how to cut so that coders work in parallel, and when to ask the supervisor instead of deciding.
+A wave is a planned set of tasks built on one branch. Its orchestrator writes the contracts the tasks build against, cuts and orders the tasks, answers the coders' questions and rules on blocked or rejected work. The prompt teaches how to cut so that coders work in parallel, when to ask the supervisor, and when to link its own goal to another wave's.
 
 Consumes:
 - Model and thinking level from the factory at each run
-- A brief with the goal, the plan's state, the contracts, the map of the named directories and the plan's scouts
+- A brief with the goal, its contracts, the index of the waves around its own, the map of the named directories and the plan's scouts
+- The goal-link rules (`roles/goal-links.md`), which the file refers to by their heading and does not repeat
 - Handoffs of finished coders, which the factory collects and shows at the start of the next turn
 
 Provides:
@@ -14,6 +15,7 @@ Provides:
 
 Invariants:
 - The prompt forbids the orchestrator to write files or commit; it works through contracts and tasks
+- It changes only links of the goals its own wave serves and moves no goal
 
 Facts:
 - Its factory tools are its row of `ROLES` (`src/agents/agent-roles.ts`), its answer format a TypeScript schema, never this file: the closing is `ORCHESTRATION_DONE_PARAMS` in `src/wave/orchestration-closing.ts`; other turn kinds have schemas in `src/wave/orchestrator.ts`

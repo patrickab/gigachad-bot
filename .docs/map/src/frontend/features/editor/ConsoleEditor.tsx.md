@@ -33,23 +33,25 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/AssistedConsoleEditor.tsx`](AssistedConsoleEditor.tsx.md)
+- [`src/frontend/features/zettelkasten/NoteEditor.tsx`](../zettelkasten/NoteEditor.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConsoleEditor`](#interface-ConsoleEditor) | function | ×1 | ×3 | Code editor made of a transparent textarea over a Shiki-highlighted backdrop with line numbers. | `src/frontend/features/editor/ConsoleEditor.tsx:40-134` |
+| [`ConsoleEditor`](#interface-ConsoleEditor) | function | ×2 | ×4 | Code editor made of a transparent textarea over a Shiki-highlighted backdrop with line numbers. | `src/frontend/features/editor/ConsoleEditor.tsx:42-138` |
 | [`InlineEditRequest`](#interface-InlineEditRequest) | interface | ×1 | ×2 | A Ctrl/Cmd+I selection: its text and offsets, and how far the editor was scrolled. | `src/frontend/features/editor/ConsoleEditor.tsx:19-24` |
 
 <a id="interface-ConsoleEditor"></a>
 
-**`ConsoleEditor`** · `src/frontend/features/editor/ConsoleEditor.tsx:40-134` · function · ×1 files · ×3 uses
+**`ConsoleEditor`** · `src/frontend/features/editor/ConsoleEditor.tsx:42-138` · function · ×2 files · ×4 uses
 
 ```tsx
 export function ConsoleEditor({
   value,
   onChange,
   language,
+  label,
   placeholder = "Waiting for output...",
   readOnly = false,
   startLineNumber = 1,

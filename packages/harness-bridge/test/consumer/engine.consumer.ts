@@ -185,7 +185,8 @@ function describeInjectResult(result: InjectResult): string {
     case "started":
       return `${result.into} ${result.turn}`;
     case "idle":
-      return "idle";
+    case "held":
+      return result.into;
     default:
       return assertNever(result);
   }

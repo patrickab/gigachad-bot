@@ -149,6 +149,12 @@ export function returnView(id: string) {
   update(openViews.get().filter((view) => view.id !== id))
 }
 
+/** Give the view tab `owner` renders itself back to it when its window was closed; one still in a window or panel stays there. */
+export function returnClosedView(owner: string) {
+  const view = openViews.get().find((open) => open.owner === owner && open.dockedIn === PUT_AWAY)
+  if (view) returnView(view.id)
+}
+
 /** Show the views docked in tab `tabId` as windows, for one that goes without the user closing it; its own view goes with it. */
 export function floatViewsOfTab(tabId: string) {
   const views = openViews.get()

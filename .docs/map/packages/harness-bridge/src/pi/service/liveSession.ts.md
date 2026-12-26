@@ -88,8 +88,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveSession`](#interface-LiveSession) | class | ×14 | ×56 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:183-697` |
-| [`TurnPrompt`](#interface-TurnPrompt) | type | ×3 | ×13 | What a user message gives Pi: its text and its images. | `packages/harness-bridge/src/pi/service/liveSession.ts:123` |
+| [`LiveSession`](#interface-LiveSession) | class | ×14 | ×57 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:183-697` |
+| [`TurnPrompt`](#interface-TurnPrompt) | type | ×3 | ×14 | What a user message gives Pi: its text and its images. | `packages/harness-bridge/src/pi/service/liveSession.ts:123` |
 | [`PromptDisposition`](#interface-PromptDisposition) | type | ×1 | ×2 | What Pi did with a prompt (`data.disposition` of its response): `handled` started no run. | `packages/harness-bridge/src/pi/service/liveSession.ts:120` |
 | [`TurnListener`](#interface-TurnListener) | type | ×1 | ×2 | What the owner of a running turn hears of it. | `packages/harness-bridge/src/pi/service/liveSession.ts:132-139` |
 | [`isEntryAppend`](#interface-isEntryAppend) | function | ×1 | ×1 | Whether the event tells of an entry Pi appended to the session file: every way it does so outside a prompt. | `packages/harness-bridge/src/pi/service/liveSession.ts:177-181` |
@@ -100,7 +100,7 @@ Facts:
 
 <a id="interface-LiveSession"></a>
 
-**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:183-697` · class · ×14 files · ×56 uses
+**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:183-697` · class · ×14 files · ×57 uses
 
 ```ts
 export class LiveSession
@@ -108,7 +108,7 @@ export class LiveSession
 
 <a id="interface-TurnPrompt"></a>
 
-**`TurnPrompt`** · `packages/harness-bridge/src/pi/service/liveSession.ts:123` · type · ×3 files · ×13 uses
+**`TurnPrompt`** · `packages/harness-bridge/src/pi/service/liveSession.ts:123` · type · ×3 files · ×14 uses
 
 ```ts
 export type TurnPrompt

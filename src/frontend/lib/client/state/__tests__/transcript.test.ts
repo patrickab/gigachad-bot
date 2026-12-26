@@ -502,6 +502,25 @@ describe("ended background processes", () => {
       source: { kind: "toolServer", server: "gigachad" },
     }])
   })
+
+  const MERGED = "The commits a1..b2 of your source branch were merged into your branch; they change files your work touches or imports."
+  const CHANGED = "Changed files that matter to your work:\n- a.ts\n- b.ts\n\nCommits on them:\n- fix: c\n\nDiff:\n- d"
+  const CONFLICT = "`master` moved, and this worktree conflicts with it in `a.ts`. Resolve this first."
+  const MERGED_TITLE = "New changes were merged into this work: 2 related files"
+  const CONFLICT_TITLE = "New changes conflict with this work, the agent resolves them"
+
+  it.each([
+    ["a merge", `${MERGED}\n\n${CHANGED}`, MERGED_TITLE],
+    ["a diff that speaks of conflicts", `${MERGED}\n\n${CHANGED}\n${CONFLICT}\nConflicts: these files`, MERGED_TITLE],
+    ["the worktree's conflict", `${CONFLICT}\n\n${MERGED}\n\n${CHANGED}`, CONFLICT_TITLE],
+    ["a task's conflict", `${MERGED}\n\nConflicts: these files hold conflict markers.\n- a.ts`, CONFLICT_TITLE],
+  ])("shows the factory's branch sync message as one row that names %s", (_, content, summary) => {
+    const state = loadThreadState(THREAD, [{
+      ...base, id: "s", type: "native", harness: "pi", kind: "custom/factory-sync", data: { content, display: true },
+    }], "idle")
+
+    expect(state.transcript.items).toMatchObject([{ kind: "contextInjected", itemId: "s", text: content, summary }])
+  })
 })
 
 describe("extension dialogs", () => {

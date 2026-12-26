@@ -12,7 +12,7 @@ Consumes:
 - The backend's internal `claude-accounts` route, which stores the login of a further Claude subscription
 - The library of installed items and Pi's connector logins, from which the connectors' layer and login kinds are made
 - The catalogues of the agent-catalogues package and the owner's agent files, which the store's routes list beside the library
-- GENAI_HOST_BIND_HOST and GENAI_HOST_PORT, by default 127.0.0.1:8300
+- The listen address the engine bridge works out from GENAI_HOST_BIND_HOST and GENAI_HOST_PORT, by default 127.0.0.1:8300
 
 Provides:
 - The model gateway and usage, agent engine routes and events, memory routes, the Findings panel's routes, tool secrets and the browser stream
@@ -28,6 +28,7 @@ Invariants:
 - Factory grants and thread config versions lie beside the tool server's token state; development and production keep them apart because production's unit sets a GIGACHAD_TOOLS_STATE_DIR of its own
 - The connectors' layer kind and login kind come from one `connectorKinds` call, so they share what was learned about servers that need no login
 - The store's routes, the connector logins and the agents a thread can choose use the one library instance of `engine/agents.ts`
+- The tool server is handed to the engine bridge with nothing awaited after the tool host started: stored messages between sessions can start turns at once, and those need the bridge's thread setup
 
 State:
 - factory-grants.json and thread-config-versions.pi.json in the tool state directory
@@ -35,7 +36,7 @@ State:
 Facts:
 - A backend refusal to store a Claude login fails the sign-in with the backend's text, cut out of `BackendError`'s message by removing its `backend POST <path>: ` prefix; other failures show the flow's general text
 - The websocket handler sets no backpressure limit and forwards Bun's drain callback to engine sockets only: a browser stream socket never gets it
-- It exits with an error at start when pi cannot be run or the tool server cannot open
+- It exits with an error at start when pi cannot be run or the tool server cannot open, also when the stored messages between sessions cannot be opened
 - The Pi version is fixed at start: after a Pi update health reports the old one until a restart
 - It hands the machine's real browsers and terminals to the tool host and tells it of each deleted session; the tool host decides when they end
 - Slow engine calls are missing from the request log here, because the engine bridge logs them itself by method
@@ -49,7 +50,6 @@ Facts:
 
 ## Imports
 
-- [`deploy/addresses.json`](../../deploy/addresses.json.md)
 - [`genai-host/src/auth.ts`](auth.ts.md)
 - [`genai-host/src/engine/agents.ts`](engine/agents.ts.md)
 - [`genai-host/src/engine/factoryGrants.ts`](engine/factoryGrants.ts.md)
@@ -67,21 +67,23 @@ Facts:
 - [`genai-host/src/tools/childEnv.ts`](tools/childEnv.ts.md)
 - [`genai-host/src/tools/host.ts`](tools/host.ts.md)
 - [`genai-host/src/tools/process.ts`](tools/process.ts.md)
+- [`genai-host/src/tools/zettelkasten.ts`](tools/zettelkasten.ts.md)
+- [`genai-host/src/zettelkasten/routes.ts`](zettelkasten/routes.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:68` |
-| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:70-83` |
+| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:69` |
+| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:71-84` |
 | [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:117-122` |
-| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:147-206` |
+| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:147-207` |
 | [`storeClaudeAccount`](#interface-storeClaudeAccount) | function | ×0 | ×0 | Has the backend keep the login of a further Claude subscription; its refusal becomes the sign-in's. | `genai-host/src/server.ts:136-144` |
 | [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:104-114` |
 
 <a id="interface-Health"></a>
 
-**`Health`** · `genai-host/src/server.ts:68` · type · ×0 files · ×0 uses
+**`Health`** · `genai-host/src/server.ts:69` · type · ×0 files · ×0 uses
 
 ```ts
 export type Health
@@ -91,7 +93,7 @@ What `GET /health` answers: redeploy.sh compares `piVersion` with the installed 
 
 <a id="interface-ServerOptions"></a>
 
-**`ServerOptions`** · `genai-host/src/server.ts:70-83` · type · ×0 files · ×0 uses
+**`ServerOptions`** · `genai-host/src/server.ts:71-84` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServerOptions
@@ -109,7 +111,7 @@ The version `piBin --version` reports (its last word).
 
 <a id="interface-startServer"></a>
 
-**`startServer`** · `genai-host/src/server.ts:147-206` · function · ×0 files · ×0 uses
+**`startServer`** · `genai-host/src/server.ts:147-207` · function · ×0 files · ×0 uses
 
 ```ts
 export function startServer({

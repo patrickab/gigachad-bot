@@ -21,7 +21,7 @@ Invariants:
 
 State:
 - The selected card, in component state
-- Per plan: whether a change runs, the last refusal and the new link typed so far, in component state
+- Per plan: whether a change runs and the last refusal, in component state
 
 Facts:
 - Closing the panel while it has the focus focuses the card shown last, not the one pressed first: a focused card is brought into view, so the first one would move the camera off the card just read
@@ -52,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanGraph`](#interface-PlanGraph) | function | ×0 | ×0 | The plans of `shownPlanIds` with their waves and tasks. | `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:39-75` |
+| [`PlanGraph`](#interface-PlanGraph) | function | ×0 | ×0 | The plans of `shownPlanIds` with their waves and tasks. | `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:39-74` |
 
 <a id="interface-PlanGraph"></a>
 
-**`PlanGraph`** · `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:39-75` · function · ×0 files · ×0 uses
+**`PlanGraph`** · `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:39-74` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PlanGraph({

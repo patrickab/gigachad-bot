@@ -29,6 +29,7 @@ The workbench's document holds unsaved Neovim text, which ends with its componen
 
 - The kind has no `render`. The tab renders `OwnSnapContent` with a `SnapSlot` for the time no frame shows it, and opens it with `floatOwnView`
 - Closing its window only puts it away (`PUT_AWAY`); `returnView` gives it back to the tab. It ends with the tab
+- While put away the tab shows only its chat, without the document's controls. Opening the file again gives it back (`returnClosedView`)
 - `TabManager` keeps such a tab mounted and opens other things beside it (`busyTabs`)
 
 | File | Owns |

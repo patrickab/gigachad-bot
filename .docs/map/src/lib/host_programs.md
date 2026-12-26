@@ -39,8 +39,8 @@ The app's terminal, editor, notebooks and plugins are real processes on the user
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PluginNotFound`](host_programs/plugins.py.md#interface-PluginNotFound) | class | ×3 | ×4 | No such plugin, or it has no page. | `src/lib/host_programs/plugins.py:56-57` |
-| [`KernelRef`](host_programs/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/host_programs/jupyter.py:149-151` |
-| [`KernelSpecList`](host_programs/jupyter.py.md#interface-KernelSpecList) | class | ×2 | ×4 |  | `src/lib/host_programs/jupyter.py:144-146` |
+| [`KernelRef`](host_programs/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/host_programs/jupyter.py:150-152` |
+| [`KernelSpecList`](host_programs/jupyter.py.md#interface-KernelSpecList) | class | ×2 | ×4 |  | `src/lib/host_programs/jupyter.py:145-147` |
 | [`Plugin`](host_programs/plugins.py.md#interface-Plugin) | class | ×2 | ×4 |  | `src/lib/host_programs/plugins.py:65-72` |
 | [`PluginFailed`](host_programs/plugins.py.md#interface-PluginFailed) | class | ×2 | ×3 | The plugin's own failure: its server does not start or ended, its page does not compile, its action raised. | `src/lib/host_programs/plugins.py:60-61` |
 | [`is_neovim_installed`](host_programs/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load. | `src/lib/host_programs/neovim_session.py:91-94` |
@@ -59,13 +59,13 @@ class PluginNotFound(LookupError)
 
 No such plugin, or it has no page.
 
-**`KernelRef`** · `src/lib/host_programs/jupyter.py:149-151` · class · ×2 files · ×4 uses
+**`KernelRef`** · `src/lib/host_programs/jupyter.py:150-152` · class · ×2 files · ×4 uses
 
 ```python
 class KernelRef(BaseModel)
 ```
 
-**`KernelSpecList`** · `src/lib/host_programs/jupyter.py:144-146` · class · ×2 files · ×4 uses
+**`KernelSpecList`** · `src/lib/host_programs/jupyter.py:145-147` · class · ×2 files · ×4 uses
 
 ```python
 class KernelSpecList(BaseModel)

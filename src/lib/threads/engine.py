@@ -909,9 +909,19 @@ async def inject(thread_id: ThreadId, text: str, summary: str, outcome: Injectio
 
     A running turn gets it between its steps, an idle thread starts one with it.
     """
-    source: dict[str, JsonValue] = {"kind": "consumer", "name": "gigachad"}
-    context: dict[str, JsonValue] = {"text": text, "summary": summary, "outcome": outcome, "source": source, "react": True}
+    context = _injected_context(text, summary, outcome, is_to_react=True)
     return (await _call_as(_InjectResult, "injectContext", thread_id, context, timeout=HARNESS_TIMEOUT_SECONDS)).turn
+
+
+async def add_context(thread_id: ThreadId, text: str, summary: str, outcome: InjectionOutcome = "info") -> None:
+    """`inject` without a turn of its own: an idle thread's agent reads *text* with the next message."""
+    context = _injected_context(text, summary, outcome, is_to_react=False)
+    await _call("injectContext", thread_id, context, timeout=HARNESS_TIMEOUT_SECONDS)
+
+
+def _injected_context(text: str, summary: str, outcome: InjectionOutcome, *, is_to_react: bool) -> dict[str, JsonValue]:
+    source: dict[str, JsonValue] = {"kind": "consumer", "name": "gigachad"}
+    return {"text": text, "summary": summary, "outcome": outcome, "source": source, "react": is_to_react}
 
 
 async def latest_turn(thread_id: ThreadId) -> str:

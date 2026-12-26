@@ -9,7 +9,7 @@
  *   the tool server's `PUT /tools/secret-values/*` (`tools/host.ts`, contract gigachad-tool-server); `GET /tools/running-terminal?session=`
  *   `{terminal}`, where the backend attaches the user to a thread's processes (`tools/process.ts`); `GET /health`
  *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
- *   user-memory-wiring); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
+ *   user-memory-wiring); the zettelkasten's `/zettelkasten/*` (`zettelkasten/routes.ts`); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
  *   `startServer` got browser sessions; `POST /logins/renew`, where the backend has a login of Pi renewed ahead of time;
  *   the sign-in and sign-out of every login kind, `/logins` and below (`logins.ts`, contract sign-in), among them `claude`,
  *   whose login the backend's `POST /api/internal/tools/claude-accounts` stores (contract claude-account), and
@@ -20,7 +20,7 @@
  * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
  *
  * The tool server (`tools/host.ts`) runs on its own port for genai-host's lifetime, over the engine bridge's connection, and
- * owns the life of the sessions' browsers and terminals: it is told here of each deleted session;
+ * owns the life of the sessions' browsers, terminals and messages to each other: it is told here of each deleted session;
  * the bridge issues threads' tool grants on it and, before a thread's turn, reads the thread's record from the backend
  * to refresh its place (adopting a thread without record by its bound grant's role). agent-factory's grants genai-host bound
  * and each thread's last applied config version are kept beside its token state, in the tool state dir of this
@@ -39,11 +39,10 @@ import type { OAuthCredential } from "@earendil-works/pi-ai";
 import { openCatalogues } from "agent-catalogues";
 import { connectorKinds, ownAgentSource, SignInRefused, type SessionId } from "harness-bridge";
 import { claudeAccountLogin, piConnectorLogins, providerLogins } from "harness-bridge/pi";
-import addresses from "../../deploy/addresses.json";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { library } from "./engine/agents.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
-import { CALL_PATH, createEngineBridge, EVENTS_PATH, warnWhenSlow, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
+import { CALL_PATH, createEngineBridge, EVENTS_PATH, listenAddress, warnWhenSlow, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { backendThreadRecords, configVersionStore } from "./engine/threadSetup.ts";
 import { renewLogin } from "completion-bridge/pi";
 import { completionBridge } from "./gateway/completionBridge.ts";
@@ -52,6 +51,7 @@ import { handleExplorations } from "./explorations.ts";
 import { createLibraryRoutes, type LibraryRoutes } from "./library.ts";
 import { createLogins, type Logins } from "./logins.ts";
 import { handleMemory } from "./memory/routes.ts";
+import { handleZettelkasten } from "./zettelkasten/routes.ts";
 import {
   BROWSER_STREAM_PATH,
   createBrowserStream,
@@ -63,6 +63,7 @@ import { browserSessions } from "./tools/browserSessions.ts";
 import { BackendError, createBackendRequest, type BackendRequest } from "./tools/backend.ts";
 import { endSessionTerminals, endTerminals, runningTerminal } from "./tools/process.ts";
 import { startToolHost, TOOL_SERVER_STATE_PATH, type ToolHost } from "./tools/host.ts";
+import { reportLostNotes } from "./tools/zettelkasten.ts";
 
 /** What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. */
 export type Health = { ok: true; piVersion: string };
@@ -90,7 +91,6 @@ function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket
 
 const RUNNING_TERMINAL_PATH = "/tools/running-terminal";
 const RENEW_LOGIN_PATH = "/logins/renew";
-const DEFAULT_ADDRESS = addresses.development.genaiHost;
 /** The file the Pi engine's config versions have always been kept in, apart from the retired engine's. */
 const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
 /** How often the event-loop watch ticks, and the lag past a tick that it logs. */
@@ -176,6 +176,7 @@ export function startServer({
         (await handleGateway(request, url)) ??
         (await engine.handle(request, url)) ??
         (await handleMemory(request, url)) ??
+        (await handleZettelkasten(request, url)) ??
         (await handleExplorations(request, url)) ??
         (await logins?.handle(request, url)) ??
         (await libraryRoutes?.handle(request, url)) ??
@@ -231,6 +232,7 @@ if (import.meta.main) {
   const requestBackend = createBackendRequest(tokens.full);
   engine.serveTools(tools.server, { records: backendThreadRecords(requestBackend) });
   engine.onSessionDeleted(tools.sessionDeleted);
+  reportLostNotes().catch((error) => console.error("genai-host: reporting lost zettelkasten notes failed:", error));
   /** Stop the tool server, the engine connection and what the completion bridge started, then exit. */
   async function shutdown(): Promise<never> {
     await tools.close();
@@ -239,8 +241,7 @@ if (import.meta.main) {
     process.exit(0);
   }
   const server = startServer({
-    hostname: process.env.GENAI_HOST_BIND_HOST ?? DEFAULT_ADDRESS.host,
-    port: Number(process.env.GENAI_HOST_PORT || DEFAULT_ADDRESS.port),
+    ...listenAddress(),
     tokens,
     health,
     engine,

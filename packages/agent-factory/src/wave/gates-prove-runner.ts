@@ -1,5 +1,5 @@
 /**
- * `bun gates-prove-runner.ts <proof id>`: the detached runner of one gate proof (`central/proof.ts`), which then wakes
+ * `bun gates-prove-runner.ts <proof id>`: the detached runner of one gate proof (`central-worktree/proof.ts`), which then wakes
  * whom its end concerns.
  * - Its end, failing too, pokes the waves waiting for it and the ended wave of a plan on its branch: a landing waits
  *   for it (`landPlan`), however long ago the plan's waves ended
@@ -9,7 +9,7 @@
  */
 import { runJob } from "../base/job.ts";
 import { errorText, short } from "../base/util.ts";
-import { proofKind, runProof, targetMoved, type EndedProof } from "../central/central.ts";
+import { proofKind, runProof, targetMoved, type EndedProof } from "../central-worktree/central.ts";
 import { isBlockedByGates, waveFinal, type WaveFile } from "./wave-record.ts";
 import { listWaves, pokeWave } from "./wave-store.ts";
 

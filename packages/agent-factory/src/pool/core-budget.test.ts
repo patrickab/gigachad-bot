@@ -16,7 +16,7 @@ import { until } from "../base/base-test-kit.ts";
 import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, overtakingLimitMs, runBooked, runBookedAttached } from "./core-budget.ts";
 
 /** Without the folder of the fake `systemd-run` that `test-preload.ts` puts first. */
-const REAL_PATH = (process.env.PATH ?? "").replace(`${join(process.env.FACTORY_TEST_RUN ?? "", "bin")}:`, "");
+const REAL_PATH = (process.env.PATH ?? "").replace(`${join(process.env.TEST_RUN_FOLDER ?? "", "bin")}:`, "");
 const hasUserManager = Bun.which("systemd-run", { PATH: REAL_PATH }) !== null && (await isUserManagerReachable(userRuntimeDirectory({})));
 
 describe("who may start", () => {
@@ -629,7 +629,7 @@ describe("the bookings of a factory home", () => {
 
   describe("factory slot in an environment as bare as that of factory/gates.sh", () => {
     async function slotFromBareEnvironment(script: string, additions: Record<string, string> = {}) {
-      const passedOn = ["HOME", "TMPDIR", "PI_CODING_AGENT_DIR", "GIGACHAD_MACHINE_FILE", "FACTORY_TEST_RUN", "FACTORY_MACHINE_SAMPLER"];
+      const passedOn = ["HOME", "TMPDIR", "PI_CODING_AGENT_DIR", "GIGACHAD_MACHINE_FILE", "TEST_RUN_FOLDER", "FACTORY_MACHINE_SAMPLER"];
       const env = { ...Object.fromEntries(passedOn.map((name) => [name, process.env[name]])), PATH: REAL_PATH, ...additions };
       const cli = join(import.meta.dir, "..", "cli.ts");
       const run = Bun.spawn(["bun", cli, "slot", "--", "sh", "-c", script], { cwd: agentDir, env, stdout: "pipe", stderr: "pipe" });

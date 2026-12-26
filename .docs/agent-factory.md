@@ -2,6 +2,7 @@
 
 How coding work runs in the background here: a request becomes a commit that passed checks and review, without anyone
 watching. Read the first three sections for the picture, the rest when you change something.
+How plans, goals, links and waves work together, from approval to landing: [planning](../packages/agent-factory/.docs/planning.md). This runbook does not repeat it.
 Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map: `.docs/module-map.md`.
 
 ## At a glance
@@ -9,10 +10,10 @@ Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map:
 - **A task** is one request carried out by a coder agent in its own git worktree: code, check, merge. One task
   is one commit.
 - **A wave** is a set of tasks declared together. They build on one central branch, are reviewed once as a whole (a task declared with `review: true` also on its own, before it merges), and merge
-  into the target branch as a whole.
+  into the target branch as a whole, as one merge commit that keeps their commits.
 - **A central branch** collects work and lands on its target as a whole: a plan, a wave and a session's workspace each have
   one. Its checkout is a **central worktree** (a wave has none), a coder's own copy a **task worktree**. Terms and how
-  the three differ: the header of `packages/agent-factory/src/central/central.ts`.
+  the three differ: the header of `packages/agent-factory/src/central-worktree/central.ts`.
 - **Nothing merges unchecked**: quick checks after every coder turn, a task's own tests at its merge, and before a wave lands one review of its whole change, then the whole suite on what was approved.
 - **gigachad is a thin client.** The factory is a package of its own and runs with or without gigachad. gigachad adds
   the board, the settings dialog, previews and a revert on removal.
@@ -24,9 +25,9 @@ flowchart LR
   S[Supervisor<br/>a Pi session or you] -- declares --> F[agent-factory<br/>core]
   F -- starts --> C[Coders<br/>one task worktree each]
   C -- commit --> W[Central branch<br/>of the wave]
-  W -- gates, then review --> R[Reviewer]
-  R -- approved --> T[Target branch]
-  R -- findings --> S
+  W -- whole change --> R[Reviewer]
+  R -- approved, then the full suite --> T[Target branch]
+  R -- findings become a fix task --> C
   F -- notices --> S
   M[(memory-store<br/>plan, contract, map)] -. read by .-> S
   M -. read by .-> C
@@ -82,61 +83,16 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 
 ## How a wave runs
 
-```mermaid
-sequenceDiagram
-  participant S as Supervisor
-  participant F as Factory (wave runner)
-  participant C as Coders
-  participant R as Reviewer
-  S->>F: waves.start (tasks, order, reviewer instructions)
-  F->>C: start each task when its predecessors are done
-  loop per task, per round
-    C->>C: coder turn, then gates (lint, types)
-  end
-  C->>F: task merges into the wave's central branch (its own tests)
-  F->>F: all tasks done: rebase on target
-  F->>R: whole diff, each task's request and last message
-  alt approved
-    R->>F: verdict
-    F->>F: merge_gates (full suite, once)
-    F->>S: merged (notice)
-  else rejected
-    R->>S: findings (notice)
-    S->>F: waves.add (fix tasks)
-    Note over F: builds again, reviews again by itself
-  end
-```
+From its start, or its wait for other waves, through syncs, conflicts, review and fix tasks to its merge: [planning, "A wave from start to merge"](../packages/agent-factory/.docs/planning.md#a-wave-from-start-to-merge).
 
-- **Declared once**: `waves.start {repo, tag, title, request, tasks: [{key, title, request, after?, model?, review?}]}`. The
-  wave's central branch is named from the supervisor's branch and the tag.
-- **Gate proof**: a wave without `after` lets its tasks start only once `merge_gates` passed on its target's tip. A tip that a wave's
-  merge or a plan's latest landing produced needs no proof, one a plan only found on its target does; `waves.retry` after a failed or interrupted proof still proves a plan's landing.
-- **The reviewer only judges.** Findings go to the supervisor, who decides and adds fix tasks. The factory never
-  creates fix tasks and never talks back to a finished coder.
-- **A wave never waits silently.** Whatever needs the supervisor rests in a state the factory reports
-  ("Notices" below).
-- **Stages**: `queued`, `orchestrating`, `building`, `reviewing`, `merging`, `merged`, `blocked` (reasons `conflict`,
-  `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`. The frontend takes them from the
+- **Stages** of a wave: the frontend takes them from the
   factory's answer types (`agent-factory/answers`, a committed copy in `src/frontend/lib/factory-answers/`, beside `actions.json`, the `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against, and `action-names.ts`, the `FactoryActionName` union of those actions; `scripts/sync-factory-answers.sh` writes them from `packages/agent-factory` of the same checkout, and the `openapi` check fails while one is stale).
 - **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
   pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
 
 ### Plans and their order
 
-A plan is a brainstorm record whose specifications each become a wave on the plan's central branch. It can wait for other plans of the same brainstorm;
-the states and rules are in `packages/agent-factory/README.md`, "Plans that wait for plans".
-
-- **Link**: names a plan to wait for, with an optional reason for the reader; it is fulfilled once that plan has landed.
-- **Approval** means "start when its turn comes": the owner can approve a whole chain at once, and each plan starts by
-  itself when the plans it links to have landed, with no chat open.
-- **Behind a cancelled or failed plan** nothing starts; the waiting plans read `stuck` and the owner is told once.
-- **History**: links and approval can change until the plan starts, never after.
-- **Missed starts** (a crash, a restart at the wrong moment) are caught up by the backend's sweep ("Parts", Backend).
-- **Interrupted landings** are finished by the same sweep: one that died after the target moved is recorded, pushed,
-  `after_land` started, reported; one that died before (waiting for its proof or the checkout) lands. A landing that failed
-  is not repeated.
-- **An architect cut off by a dead process** is started again by the same sweep; after three turns in a row cut off the plan
-  reads `stuck`.
+Links between goals, approval, landing, who changes the graph, and what is caught up after a crash: [planning](../packages/agent-factory/.docs/planning.md). The regular catching up is a sweep of the backend ("Parts", Backend).
 
 ## Checks (the CI)
 
@@ -148,7 +104,7 @@ fails and its summary goes back to the coder.
 |---|---|---|
 | `gates` | after every coder turn; on a session's central worktree, uncommitted, before it lands, where its verdict blocks nothing | `gates.sh --changed --reuse --fix lint types`: repairs the changed files, then checks them |
 | `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's central branch | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) nothing but the test files it changed |
-| `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved); a task outside a wave at its merge; in the background [after a session landed](#workspace-threads) | `gates.sh --reuse`, then `gates.sh --changed --reuse desktop` |
+| `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved; not for a wave that changes no file of a target tip known green); a task outside a wave at its merge; in the background [after a session landed](#workspace-threads) | `gates.sh --reuse`, then `gates.sh --changed --reuse desktop` |
 
 ```mermaid
 flowchart LR
@@ -156,10 +112,11 @@ flowchart LR
   G -- fail --> T
   G -- pass --> Q[merge into the wave's central branch<br/>its own tests]
   Q -- fail --> T
-  Q --> A{all tasks done?}
-  A -- yes --> MG[merge_gates<br/>on the rebased wave]
+  Q --> A{all tasks done,<br/>upstreams merged?}
+  A -- yes --> RV[review<br/>with the target merged in]
+  RV -- approved --> MG[merge_gates]
   MG -- fail --> X[wave blocked: gates]
-  MG -- pass --> RV[review]
+  MG -- pass --> L[merge commit on the target]
 ```
 
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
@@ -290,8 +247,8 @@ Deeper behavior from here on.
   - a `tasks.start` without `tag` gets the requesting login as its tag (the core would fall back to the host's system
     user), each character the core refuses in a tag replaced by `-`
   - reverting a done task's `merged` commit on `tasks.remove` (`lib/factory_client/factory_revert.py`: a dry run first refuses
-    when the task's target is not checked out; when the commit is not on it (a task of a wave, whose code reached the
-    target only in the wave's one commit); when a revert, merge or rebase is open; and when the revert conflicts with
+    when the task's target is not checked out; when the commit is not on it (a task of a wave that has not merged, or that
+    an earlier release landed squashed) or is a merge commit; when a revert, merge or rebase is open; and when the revert conflicts with
     later commits or uncommitted changes. A task that merged more than once has only its last commit reverted. Then, once the core removed the task, `git revert` in the repo's
     checkout; last, because the revert reloads the dev server)
   - a task's code read by gigachad (`lib/factory_client/factory_task_code.py`, `GET /api/factory/tasks/{id}/diff`): the landed commit of
@@ -300,10 +257,10 @@ Deeper behavior from here on.
   - previews of a task (ports 8100-8199, behind `preview_gate.py`, stopped after a successful `tasks.remove`): the
     processes run in an export of the task's code in the preview's state directory, exported at each start (the
     `preview.setup` commands run there before the processes); never in the task worktree
-    - a preview runs the task's genai-host, backend and frontend; genai-host on its own ports and token files, without the OMP
-      gateway, connected to the one shared Pi engine service (`connectPi` defaults, `~/.pi/agent/harness-bridge`), which
-      a preview never restarts or stops
-    - its model calls are pinned to the mini tier of `factory.yaml` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin), in live previews of worktrees too: a thread made before the pin moves to it with its next message; only messages sent while a turn from before the pin still runs stay on the old model
+    - a preview runs the task's genai-host, backend, frontend and C4 service; genai-host on its own ports and token files,
+      without the OMP gateway, with a Pi engine of its own (`GIGACHAD_ENGINE_DIR`, `.docs/architecture.md`). Only a live
+      preview connects to the machine's shared one, which it never restarts or stops
+    - its model calls are pinned to the cheap tier of `factory.yaml` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin), in live previews of worktrees too: a thread made before the pin moves to it with its next message; only messages sent while a turn from before the pin still runs stay on the old model
   - the factory's review preview (`review_preview` in `factory.yaml`, `factory/preview.sh start|stop`, contract
     review-preview): the wave's final review, when the wave's diff touches `user_visible` paths, runs the preview of the wave's central branch's
     reviewed commit under the state key `review-<wave id>` (the value of `FACTORY_TASK_ID`; never a task's UI preview), plus a preview gate of its own on a port of the same range; `start` and `stop` run in a pi-slot borrowed for as long as the preview runs, not in the reviewer's folder
@@ -322,7 +279,8 @@ Deeper behavior from here on.
       lets through only what the factory's catalogue marks `mutates: false`; approving a plan or changing links writes the
       copy and starts nothing. Everything else is refused, `grants.*` too: a supervisor thread does not start there
     - An approved plan nothing holds back reads as stuck there: the throwaway repository has no `factory.yaml`
-    - Limit: an agent of a preview thread runs on the shared engine, so its own shell still finds the real `factory`
+    - Limit: an agent of a preview thread on the shared engine (no `GIGACHAD_ENGINE_DIR`) has a shell that still finds the
+      real `factory`
   - sample findings in a preview (`factory/preview_findings.ts`): `factory/preview.sh findings <preview url>` writes made-up
     findings of `gigachad-bot` into the preview's own memory store, replacing earlier samples; `start` does it for the review
     preview, a failure is only reported
@@ -414,14 +372,10 @@ stateDiagram-v2
 
 ## Branches
 
-- The target is the branch of the supervisor's session; it is not chosen by the user.
+- The target of a task, or of a wave without a plan, is the branch of the supervisor's session; it is not chosen by the user.
 - A task worktree is rebased onto its target when a run opens and again at merge.
-- A wave's central branch is rebased onto the target before its review and at its merge, unless it has merge commits of
-  its own: then a moved target is merged in, so a conflict solved there does not come back. The merged wave lands on the
-  target as one commit (a ref keeps its task commits).
+- What a wave's and a plan's central branch takes in, how both land and [where a plan lands](../packages/agent-factory/.docs/planning.md#start): [planning, "Keeping branches up to date"](../packages/agent-factory/.docs/planning.md#keeping-branches-up-to-date).
 - A landed plan is deployed by calling `redeploy.sh landed <kind> <repo dir> <branch> <commit>` of the production checkout; the hook that calls it lives in agent-factory.
-- Starting a plan whose name still has an old central worktree with uncommitted changes is refused and names that worktree.
-- Nothing reaches a live wave's central branch except through that wave's tasks and the sync with its target: `tasks.start` refuses it as a target.
 
 ## Merge queue
 
@@ -434,12 +388,12 @@ Where each step of a landing lives (modules under `packages/agent-factory/src`):
 | Step | Owner |
 |---|---|
 | Preparing the branch: committing, bringing the target in, saving a dead task's work | `task/prepare-branch.ts` |
-| The landing commit: squash, module map, changelog | `task/landing-commit.ts` |
+| The landing commit: a squashed commit (task, chat) or a merge commit (wave, plan), module map, changelog | `task/landing-commit.ts` |
 | Handing the landing to the queue (`mergeTask`, the only caller of the package's `merge`) | `task/merge.ts` |
 | Order per target, retries, batches, when checks run, the move under the merge lock | `packages/merge-queue` |
 | `hooks.after_merge` in the main checkout, and which changed files need them | `task/after-merge.ts` |
-| Landing a plan, wave or workspace (`landCentral`) | `central/land.ts` |
-| Publishing: push, telling the target's dependents, `hooks.after_land` (`publishLanding`; a lone task's from `task/ops.ts`) | `central/land.ts`, the push and hook job in `task/land-hook.ts` |
+| Landing a plan, wave or workspace (`landCentral`) | `central-worktree/land.ts` |
+| Publishing: push, telling the target's dependents, `hooks.after_land` (`publishLanding`; a lone task's from `task/ops.ts`) | `central-worktree/land.ts`, the push and hook job in `task/land-hook.ts` |
 
 What a task's merge does with the queue:
 
@@ -460,16 +414,17 @@ What a task's merge does with the queue:
 - **Per task, only when declared with `review: true`** (the orchestrator's or supervisor's choice for work others build
   on): it runs in a reviewer run of its own (own reading folder, own session), at the same time as the other ones; only the cap on reading folders queues them. Every
   review is a fresh thread, a later round's too: it gets the earlier verdicts as text.
-- **Per wave (final review)**: on the whole diff since the target, in a reading folder of its own at the rebased commit; the
+- **Per wave (final review)**: on the wave's own change (not what the target and upstream waves brought in, but how it
+  resolved them), in a reading folder of its own at the commit with the target merged in; the
   wave holds no pi-slot meanwhile and takes one again for the `merge_gates` after the approval, which run only while its
-  branch is still at the reviewed commit (else the wave is rebased and reviewed again). It judges the tasks without a review of their own in full, and how all fit together. Only a wave
+  branch is still at the reviewed commit (else the review stage runs again). It judges the tasks without a review of their own in full, and how all fit together. Only a wave
   whose one task had its own review and whose UI check is not due skips it; its prompt carries the earlier verdicts as text, it shares no session with the
   task reviews. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and, per done task, its
   title, request and the coder's last message. No time limit.
 - **Folders**, each kind with a cap per machine:
-  - pi-slots, with packages: coders, workspaces, a wave's rebase, suite and merge, borrows; `agentSlots` of the machine file
+  - pi-slots, with packages: coders, workspaces, a wave's review preparation, suite and merge, borrows; `agentSlots` of the machine file
     `~/.config/gigachad-bot/machine.yaml` (`packages/machine-settings/README.md`)
-  - reading folders, bare: reviewer, orchestrator, architect, scout, committer; `FACTORY_READING_FOLDERS`, else by
+  - reading folders, bare: reviewer, orchestrator, architect, planner, scout, committer; `FACTORY_READING_FOLDERS`, else by
     memory: 4, from 24 GiB 20, from 48 GiB 60
   - `factory insights` reports per role how long it waited for a folder, and whether the cap on reading folders was reached
 - **One reviewer agent per wave** in the views: all review sessions of the wave sum up in its row.
@@ -481,22 +436,24 @@ What a task's merge does with the queue:
   approved (reviewed on its own, as no final review follows it), then merges after its gates. A second final review follows only for a task added since that no reviewer judged, e.g. a conflict's. Points still open at a plan's end stay on
   its list.
 - **Verdict**: `blocker` and `major` findings reject; `minor` ones pass and are listed with the merged wave.
-- **After a rejection** the wave rests `blocked` with reason `rejected` until the supervisor acts: `waves.add` (builds, then reviews again)
-  or `waves.cancel`.
+- **After a rejection** the factory adds a fix task by itself, up to a cap; who rules then: [planning](../packages/agent-factory/.docs/planning.md#a-wave-from-start-to-merge).
 
 ## Notices
 
 The factory tells the Pi session that declared a task or wave (`origin`) whatever needs it. Notices sent together start
 one turn there at most, and only if one of them needs an answer or tells that a plan, or the last open wave of a tag
-group without a plan, has ended. No session has to poll.
+group without a plan, has ended, or brings a plan message. No session has to poll.
 
 | Event | Notice |
 |---|---|
 | a task asks, is blocked or interrupted | the task's block with its question or failure |
-| a wave is rejected | the findings |
+| a wave is rejected, its fix tasks are used up and its orchestrator, if it has one, no longer rules | the findings |
 | a wave is blocked, interrupted, or has tasks that can never start | why |
-| a plan waits behind a cancelled or stuck plan, or the start of a plan that is due is refused | why, once |
+| a wave waits for a cancelled or deleted upstream | which, and how to go on, once |
+| the start of a plan that is due is refused | why, once, on a wave of a plan its goals link to (none: no notice) |
 | a wave merged | the commit range and what the review left open |
+| a plan message, to the session that supervises the plan now | sender, text, how to answer ([Messages between plans](../packages/agent-factory/.docs/planning.md#messages-between-plans)) |
+| a planner run ended, to the session that started it | what it did and could not do ([The planner](../packages/agent-factory/.docs/planning.md#the-planner)) |
 
 - Delivered at most once per event, also across restarts (`<agent dir>/factory/notified.jsonl`): claimed before it is sent; a claim
   whose delivery fails is given back and comes at a later look. Two cases lose notices:
@@ -530,7 +487,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 
 | Trigger | When |
 |---|---|
-| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts; once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects); with the panel also the logs of its brainstorm |
+| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts; once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects, planner runs, messages); with the panel also the logs of its brainstorm |
 | a factory call of the session itself ends | 0.5 s later, only while it does not watch the shared folders |
 | `lookAgainAt` in a look's answer | at that time: a notice is held back until then (blocked tasks that may share a cause), and its falling due changes no file |
 | the safety net | every 60 s, and 10 s after a look or delivery failed (a second failure in a row waits for the 60 s) |
@@ -540,6 +497,10 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
   added to `hasOwnWork` in `notice-look.ts`, never derived from the tree, which a session without the panel does not build
 - **Work of its own**: tasks, waves (ended ones too), plans, scouts, gate proofs, landing hooks or an open brainstorm. The first look that finds
   some starts the watch of the shared folders, which then stays; a session without any is not woken by the work of others
+- **Plan messages** also reach a session nobody looks for (no supervisor binding, no process of its own): the factory's
+  tool server checks at its start, on every change in `<factory home>/messages/` and on a slow repeat that each session
+  with a message due has a binding or a delivery record, so that the engine session delivery looks for it. Sending only
+  sees that the tool server runs; one that cannot start leaves the message stored for a later start
 - Task news is the marker `<task id>.changed`; another session's task starts no look with it. The removal of a task's
   lock counts too: a runner of an older release, which writes no marker, is heard by it
 - Heard only at the 60 s look:
@@ -567,9 +528,9 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 | `review_<status>` | the reviewer gave no usable verdict | retry |
 | `pipeline_error: …` | an unexpected error | read it, retry |
 | wave `infra` "task … lost the engine" (task `engine: …`) | the engine service, or a thread coder's Pi process, ended during its turn or took no message | see that the engine runs, `waves.retry`: each such coder goes on in its thread |
-| wave `conflict` | the factory's own tries did not settle it (additions-only merge, then two conflict tasks), or the wave's change touches a file its target protects, which no task may resolve | rebase it, or merge the target in, by hand in a worktree of your own, run the gates, remove the worktree, `waves.retry` |
+| wave `conflict` | the factory's own tries did not settle it (two conflict tasks of its review and merge; those of syncs do not count), a conflicting file is protected, which no task may resolve, or its conflict task was cancelled (`waves.retry` then tries again with a new one) | merge what the block names (the target or an upstream wave's branch) in by hand in a worktree of your own, never rebase, run the gates, remove the worktree, `waves.retry` |
 | "The factory is not installed (… Export named … not found …)" | the backend cannot run the `factory` command (not on `PATH`/`AGENT_FACTORY_CLI`, or not executable) | install or link the factory release, then retry |
-| wave `dirty` | a gate or the rebase left changed or untracked files in the review worktree | `waves.add` a task that fixes the cause, `waves.retry` |
+| wave `dirty` | a gate or bringing the target in left changed or untracked files in the review worktree | `waves.add` a task that fixes the cause, `waves.retry` |
 
 ## Settings and models
 
@@ -578,11 +539,11 @@ Per repo in the `settings` section of its `factory.yaml`, committed on the defau
 `factory.yaml` there), `settings.set` always refuses. `preview` (boolean) is kept there for gigachad only.
 A task keeps the settings it started with; a wave resolves its settings once at `waves.start`.
 
-- **Tiers and roles**: `models` names a `provider/model` per tier (`mini`, `small`, `big`, `huge`); `roles` names the tier of
+- **Tiers and roles**: `models` names a `provider/model` per tier (`cheap`, `mini`, `small`, `big`, `huge`; `cheap` runs no agent, only gigachad's small one-shot chores); `roles` names the tier of
   each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `orchestrator`, `scout`,
   `architect` one each. Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its
   `model` names (one of `roles.coder`, default its last); the reviewer, orchestrator, scouts and architect on their
-  role's tier. The orchestrator's default tier is `big`; a wave whose goal names no file or directory of the map runs
+  role's tier (the planner on the architect's). The orchestrator's default tier is `big`; a wave whose goal names no file or directory of the map runs
   its orchestrator turns on `huge`, whatever the repository set. A stored `roles.advisor` of an older settings file is read by the factory as `roles.orchestrator`.
 - **The settings dialog** shows the repository's settings read-only with their source, a value the repository does not set
   marked `(default)`. It edits only the factory models list, which all repositories share: Save stores a changed one.
@@ -632,7 +593,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
     an idea or plan, and deleting an idea, which stays with its session
   - A Tree/Graph switch (per device, Graph first) shows the plans in scope as this list or as a graph (`planGraph/`) that opens
     plans into waves and tasks; an answer without `work` (older release) has only the list
-  - A selected card's details panel answers its open decisions, approves or links a plan and leads to its related cards and
+    - A wave's link to a wave of another plan is drawn between the two, and ends at the plan's card where that plan is closed
+  - A selected card's details panel answers its open decisions, approves or parks a plan and leads to its related cards and
     its agents' windows; a figure the factory does not know reads "unknown"
   - In Graph the Decide section starts closed, with its count; ideas and fast-lane tasks are only in Tree
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
@@ -675,7 +637,7 @@ thread-workspaces).
   - Forks and side questions share their origin's workspace; only the thread it was opened for releases it
   - The binding of thread to workspace lives in the backend's database, never in the factory
 - **Keeping up with the target**: the factory keeps every workspace up to the branch it lands on, whichever branch that is
-  (`syncDependents` in `packages/agent-factory/src/central/sync.ts`). A merge, never a rebase: commits the agent knows keep their ids
+  (`syncDependents` in `packages/agent-factory/src/central-worktree/sync.ts`). A merge, never a rebase: commits the agent knows keep their ids
   - A repository branch's commit is merged only once its gates passed; a plan's central branch hands on its tip as it is in a
     run started at the plan's target. Only a conflict with a commit that may be merged is told to an agent
   - Started by a wave's, plan's or task's landing and by a passed proof (`targetMoved`), which a session's landing gets

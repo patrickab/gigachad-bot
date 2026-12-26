@@ -18,6 +18,7 @@ const pi = vi.hoisted(() => {
     pin: vi.fn<(threadId: string, pinned: boolean) => Promise<void>>(),
     items: vi.fn<(threadId: string, signal?: AbortSignal) => Promise<TranscriptItem[]>>(async () => []),
     listFailure: null as Error | null,
+    unmerged: [] as string[],
     focus: vi.fn(),
   }
 })
@@ -39,6 +40,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
     return pi.threads
   },
   fetchPiRepositories: async () => pi.repositories,
+  readUnmergedThreads: async () => pi.unmerged,
   searchThreads: (query: string) => pi.search(query),
   archiveThread: async (threadId: string, archived: boolean) => {
     await pi.archive(threadId, archived)
@@ -116,6 +118,7 @@ afterEach(() => {
   pi.repositories = []
   pi.search.mockReset()
   pi.archive.mockReset()
+  pi.unmerged = []
   pi.remove.mockReset()
   pi.pin.mockReset()
   pi.focus.mockReset()
@@ -256,6 +259,26 @@ describe("PiSessionPicker", () => {
     expect(screen.getByRole("option", { name: /second/ })).toBeInTheDocument()
   })
 
+  it("asks before it archives a thread with unmerged work, over the open picker", async () => {
+    pi.threads = [thread("first", HOUR), thread("second", 2 * HOUR)]
+    pi.unmerged = ["first"]
+    pi.archive.mockResolvedValue()
+    await renderPicker()
+
+    await archiveHighlighted()
+    const cancel = await screen.findByRole("button", { name: "Cancel" })
+    fireEvent.mouseDown(cancel)
+    await act(async () => { fireEvent.click(cancel) })
+    expect(pi.archive).not.toHaveBeenCalled()
+    expect(screen.getByRole("option", { name: /first/ })).toHaveAttribute("aria-selected", "true")
+    expect(searchBox()).toHaveFocus()
+
+    await archiveHighlighted()
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Archive" })) })
+    await waitFor(() => expect(pi.archive).toHaveBeenCalledWith("first", true))
+    await waitFor(() => expect(screen.queryByRole("option", { name: /first/ })).not.toBeInTheDocument())
+  })
+
   it("deletes the highlighted thread on a second Delete and disarms on any other key", async () => {
     pi.threads = [thread("first", HOUR), thread("second", 2 * HOUR)]
     pi.remove.mockResolvedValue()
@@ -269,6 +292,36 @@ describe("PiSessionPicker", () => {
     await act(async () => { fireEvent.keyDown(searchBox(), { key: "Delete" }) })
     expect(pi.remove).toHaveBeenCalledWith("second")
     expect(pi.archive).not.toHaveBeenCalled()
+  })
+
+  it("asks before it deletes a thread with unmerged work", async () => {
+    pi.threads = [thread("first", HOUR), thread("second", 2 * HOUR)]
+    pi.unmerged = ["first"]
+    pi.remove.mockResolvedValue()
+    await renderPicker()
+    const deleteHighlighted = async () => {
+      fireEvent.keyDown(searchBox(), { key: "Delete" })
+      await act(async () => { fireEvent.keyDown(searchBox(), { key: "Delete" }) })
+    }
+
+    await deleteHighlighted()
+    expect(await screen.findByText(/“first” has unmerged changes.*cannot be restored/)).toBeInTheDocument()
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Cancel" })) })
+    expect(pi.remove).not.toHaveBeenCalled()
+
+    await deleteHighlighted()
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Delete" })) })
+    await waitFor(() => expect(pi.remove).toHaveBeenCalledWith("first"))
+  })
+
+  it("deletes a thread once although Delete is pressed again while its check runs", async () => {
+    pi.threads = [thread("first", HOUR), thread("second", 2 * HOUR)]
+    pi.remove.mockResolvedValue()
+    await renderPicker()
+    for (let press = 0; press < 4; press++) fireEvent.keyDown(searchBox(), { key: "Delete" })
+    await act(async () => {})
+    await waitFor(() => expect(pi.remove).toHaveBeenCalledWith("first"))
+    expect(pi.remove).toHaveBeenCalledTimes(1)
   })
 
   it("lists archived threads under the Archive stop only, and Enter restores and opens one", async () => {

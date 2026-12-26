@@ -6,6 +6,9 @@
  *   and environment per test, every wave runner stopped after each, the scratch dir removed after the file
  * - Session files written by hand (`writeJsonl`, `sessionCall`, `endedScout`) hold Pi's on-disk entry shapes, so a
  *   test can sum their usage on its own
+ * - `addGoal` and `goalWave` write a goal and a wave serving it by hand, for waves linked across plans; they need a home
+ *   and no fixture of this file
+ * - `beforePlanRecordsLock` puts a change of the brainstorm between a caller's first look and the lock it decides under
  */
 import { randomBytes } from "node:crypto";
 import { afterAll, afterEach, expect, spyOn } from "bun:test";
@@ -15,7 +18,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realp
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { callAction } from "../core.ts";
-import { stopRunners } from "../task/launch.ts";
+import { STACK_SUBJECT, stopRunners } from "../task/launch.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { caseDigits, caseSerial, caseTests, copyRepoTemplate, git, GIT_ENV, removeHome, restoreEnv } from "../base/base-test-kit.ts";
 import { TASK_ENTRY } from "../task/core-test-kit.ts";
@@ -30,6 +33,7 @@ import type { AgentRole } from "../agents/agent-roles.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { orchestratorHome } from "./orchestrator.ts";
 import { waveCommitsRef } from "./wave-review.ts";
+import * as brainstormModule from "../plan/brainstorm.ts";
 import { recordScoutState, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 
 export let caseDir: string;
@@ -131,14 +135,16 @@ export async function waveRepo(config = 'gates:\n  - ["true"]\n', state = "done"
 }
 
 /**
- * Asserts the wave `WAVE()` landed on `main` as one commit on `below` (main's log under it, newest first): the
- * wave's title, the tree of its ref, `subjects` (oldest first) its task commits under the ref.
+ * Asserts the wave `WAVE()` landed on `main` as one first-parent entry on `below` (main's first-parent log under it,
+ * newest first): the wave's title, the tree and commit of its ref, `subjects` (oldest first) its task commits under the ref, a stack
+ * commit of an earlier release aside.
  */
 export function expectLandedAsOne(repo: string, below: string, subjects = ["feat: add b", "feat: add c"]): void {
   const ref = waveCommitsRef({ id: WAVE(), tag: TAG });
-  expect(git(repo, "log", "--format=%s", "main")).toBe(`feat: Wave one\n${below}`);
+  expect(git(repo, "log", "--first-parent", "--format=%s", "main")).toBe(`feat: Wave one\n${below}`);
+  expect(git(repo, "rev-parse", "main^2")).toBe(git(repo, "rev-parse", ref));
   expect(git(repo, "rev-parse", "main^{tree}")).toBe(git(repo, "rev-parse", `${ref}^{tree}`));
-  expect(git(repo, "log", "--reverse", "--no-merges", "--format=%s", `main^..${ref}`)).toBe(subjects.join("\n"));
+  expect(git(repo, "log", "--reverse", "--no-merges", "--invert-grep", `--grep=^${STACK_SUBJECT}`, "--format=%s", `main^..${ref}`)).toBe(subjects.join("\n"));
 }
 
 /** A folder with the task's branch checked out, for a test that works on the branch by hand; remove it after. */
@@ -158,9 +164,13 @@ export async function eachWave(keys: string[], state = "reviewing", plan: string
 
 /** A commit on the wave's central branch, checked out nowhere: `fast-import` makes it in one process, without a worktree. */
 export function waveCommit(repo: string, file: string, text: string, message: string): void {
+  commitOnBranch(repo, BRANCH, file, text, message);
+}
+
+function commitOnBranch(repo: string, name: string, file: string, text: string, message: string): void {
   const data = (content: string) => `data ${Buffer.byteLength(content)}\n${content}\n`;
   const author = `${GIT_ENV.GIT_COMMITTER_NAME} <${GIT_ENV.GIT_COMMITTER_EMAIL}> now`;
-  const branch = `refs/heads/${BRANCH}`;
+  const branch = `refs/heads/${name}`;
   const stream = `commit ${branch}\ncommitter ${author}\n${data(`${message}\n`)}from ${branch}^0\nM 100644 inline ${file}\n${data(text)}`;
   execFileSync("git", ["fast-import", "--quiet", "--date-format=now"], { cwd: repo, input: stream, stdio: ["pipe", "ignore", "pipe"] });
 }
@@ -204,8 +214,52 @@ export async function holding<T>(act: () => Promise<T>): Promise<T> {
   }
 }
 
+/** A goal of the plan `planName` in the brainstorm of `brainstormRepo` that links to the goals `after`; `repo` builds it, by default that repository. */
+export async function addGoal(brainstormRepo: string, planName: string, after: string[] = [], repo = ""): Promise<string> {
+  const { logs } = await brainstormModule.openBrainstorm(brainstormRepo);
+  return (await logs.specification.add({ plan_name: planName, title: "feat: a goal", after, repo }, "user")).id;
+}
+
+/** Writes the plan name or the links of the goal `goalId`, as the user does. */
+export async function editGoal(brainstormRepo: string, goalId: string, changes: { plan_name?: string; after?: string[] }): Promise<void> {
+  const { specification } = (await brainstormModule.openBrainstorm(brainstormRepo)).logs;
+  await specification.edit(goalId, changes, "user", (await specification.get(goalId))!.seq, "the test changes the goal");
+}
+
+/** Runs `change` each time a caller asks for the plan-records lock, before it gets it, until `restore`. */
+export function beforePlanRecordsLock(change: () => Promise<void>): { restore: () => void } {
+  const takeLock = brainstormModule.withPlanRecordsLock;
+  const asked = spyOn(brainstormModule, "withPlanRecordsLock").mockImplementation(async (repo, run, signal) => {
+    await change();
+    return takeLock(repo, run, signal);
+  });
+  return { restore: () => asked.mockRestore() };
+}
+
+/** A wave `<planName>/<name>` of the plan store `<repo>/<planName>`, serving `goals`; its branch off `target` holds one commit, of `<planName>-<name>.txt`. */
+export async function goalWave(repo: string, planName: string, name: string, goals: string[], { target = planName, isQueued }: { target?: string; isQueued?: true } = {}): Promise<string> {
+  const id = crypto.randomUUID();
+  const branch = `${target}-${name}`;
+  const base = git(repo, "rev-parse", target);
+  git(repo, "branch", branch, target);
+  if (isQueued === undefined) commitOnBranch(repo, branch, `${planName}-${name}.txt`, "work\n", `feat: ${name}`);
+  await createWave(declaration(id, { repo, plan: `${basename(repo)}/${planName}`, tag: `${planName}/${name}`, branch, target, base, specifications: goals, createdAt: new Date().toISOString(), ...(isQueued ? { isQueued } : {}) }));
+  return id;
+}
+
+/** The wave is built and rests without a runner, as a rejected one does. */
+export async function setBuilt(id: string): Promise<void> {
+  await appendWaveEvent(id, { kind: "stage", stage: "blocked", reason: "rejected", built: true });
+}
+
 export function uuid(n: number): string {
   return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+}
+
+/** Appends an event of a newer release to the wave's log, which this one cannot read. */
+export function makeUnreadable(waveId: string): void {
+  const lastAction = JSON.parse(readFileSync(wavePath(waveId), "utf8").trimEnd().split("\n").at(-1)!);
+  appendFileSync(wavePath(waveId), `${JSON.stringify({ ...lastAction, seq: lastAction.seq + 1, data: { kind: "from_a_newer_release" } })}\n`);
 }
 
 export function declaration(id: string, overrides: Partial<WaveDeclaration> = {}): WaveDeclaration {

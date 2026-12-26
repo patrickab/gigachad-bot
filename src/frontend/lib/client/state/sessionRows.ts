@@ -45,6 +45,12 @@ export interface SessionNode {
 /** The review or merge of a session's work that runs, or is due, without its agent. */
 export type WorkspaceJob = "Reviewing" | "Merging" | "Merge scheduled"
 
+/** What the factory does for a session that started waves: whether it builds one, and whether it reviews or merges one. */
+export interface FactoryWork {
+  building: boolean
+  merging: boolean
+}
+
 /** What a row's dot shows. */
 export interface SessionStatus {
   running: boolean
@@ -55,6 +61,8 @@ export interface SessionStatus {
   cachedUntil?: number
   /** Known only to lists that watch their sessions' workspaces (`useWorkspaceJobs`). */
   workspaceJob?: WorkspaceJob
+  /** Absent while no wave of the session is at work; known only to lists that read the waves (`useSupervisedWork`). */
+  factoryWork?: FactoryWork
 }
 
 export const IDLE_SESSION_STATUS: SessionStatus = { running: false, waiting: false, failed: false, unread: false }

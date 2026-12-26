@@ -57,8 +57,8 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
-- [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
-- [`packages/agent-factory/src/central/fork.ts`](../central/fork.ts.md)
+- [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
+- [`packages/agent-factory/src/central-worktree/fork.ts`](../central-worktree/fork.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/reading-folders.ts`](reading-folders.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)

@@ -2,7 +2,7 @@
 
 Manual of harness-bridge: how apps run agents through it, configure roles, places and agents, and serve tools to them.
 
-The reference for anyone calling the package or changing its external API. It covers the adapter principle, role files, places (agent config layered from global, role, project, agent and thread), agents (who a thread is, as opposed to how a role runs it), the library of installed agents, skills and connectors, login kinds, changing a running session's setup, asking an agent something outside its conversation, the Pi engine with its read-only sessions and limits, the tool server and the conformance suite (the tests every engine must pass).
+The reference for anyone calling the package or changing its external API. It covers the adapter principle, role files, places (agent config layered from global, role, project, agent and thread), agents (who a thread is, as opposed to how a role runs it), the library of installed agents, skills and connectors, login kinds, changing a running session's setup, asking an agent something outside its conversation, the Pi engine with its read-only sessions and limits, the tool server, message pools (agents that message each other) and the conformance suite (the tests every engine must pass).
 
 Consumes:
 - The behaviour of the package's entries, which it describes by hand
@@ -34,6 +34,10 @@ Provides:
 - What the Pi engine's step hook does: how long a held step waits, what ends it and how `stop` ends a turn
 - What `toolLimit`, model requests and resource usage do on the Pi engine, and when resource figures are null
 - How a consumer renews a thread's definition without storing tokens itself: the tool server answers the grant last bound to a session, after a restart only when it was given a `statePath`
+- What `injectContext` with a `key` guarantees and what its caller does after a rejection: repeat the call with the same key
+- What the owner of message pools has to provide, how it serves a post (fetch, store, confirm), and the traps of its reaction to stored messages
+- What message pools guarantee across crashes, and that a power loss can lose a message already recorded as delivered from Pi's conversation
+- How a session the engine does not run reads pool messages from the event stream and confirms them
 
 Facts:
 - Its claim that only the `tools` entry, and `connectorKinds` and `connectorAt` when they first ask a server, load the MCP SDK holds for programs importing `harness-bridge` or `harness-bridge/pi`, not for `harness-bridge/conformance`, which loads it too; the Pi service process loads the SDK's JSON Schema validator

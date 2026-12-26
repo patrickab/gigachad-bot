@@ -1,33 +1,32 @@
 # `genai-host/src/tools/intercom.ts`
 
-The agent tool by which agent sessions message each other: list, send, ask, reply, read.
+Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages.
 
-It lets sessions of any harness talk, including a Pi running in a terminal. The recipient is woken with one line holding the message, or a pointer to read it when it is too long or has several lines. A question does not block its asker: the reply wakes the asker later as a message of its own.
+All sessions share one message pool, a group whose members may write to each other. harness-bridge provides the tool, stores the messages and delivers them; this file tells it who is in the pool, how a session is shown and whether it still exists. The tool host opens it at its start and hands it to the tool server.
 
 Consumes:
-- The engine's session list and the wake line to a session, which holds at most 500 characters
-- The workspace lookup of a session, which tells that a session the engine once listed was deleted
+- The engine's session list and single lookups, through the connection the host gives
+- harness-bridge's message pools, which own the tool, the store, delivery and returns
 
 Provides:
-- Messages, questions and replies between sessions; each call returns once its message is delivered
-- The wake line of an ask, and reading it while it is open, name the message id to reply with
-- A list of running sessions and those of the last 24 hours, at most 30, and a query over all sessions
+- The pool with every session as member under its own id, nobody above anybody, so a question needs a default
+- A listing with the viewer first, then running sessions, then those of the last 24 hours; the rest is found by query only
+- The lookup of one engine session that answers undefined for an unknown one, which the tool host uses too
 
 Invariants:
-- A message can be read only by the session it was sent to
-- A reply with a message id answers that ask or is refused; it does not fall back to another open ask
-- An ask is closed before its reply is delivered and opened again when the delivery fails, so it is answered once and a failed reply can be repeated
-- Shortening a wake line cuts the sender part, not the read and reply hints at its end
+- Only the engine's `not_found` reads as a session that is gone; any other failure rejects, or messages would go back to their senders
+- A session the engine knows is taken off the record of callers, or its deletion would go unnoticed
+- An archived session is not listed but still counts as a member, so it gets its messages and answers
+- A state file that cannot be read rejects the opening; it is not replaced by an empty one
 
 State:
-- The last 256 messages with their open asks, the sessions that called the tool and those the engine ever listed, in memory only: a restart drops them
+- intercom-messages.sqlite: the messages, written by harness-bridge
+- intercom-callers.json: the last call of each session the engine did not know when it called; forgotten 30 days after that call
 
 Facts:
-- An ask has no timeout: it stays open until its reply is delivered or it is evicted as one of the oldest messages
-- A terminal session the engine does not know can be reached only after it called this tool once
-- A recipient is matched by exact id, then title, then id prefix; the asker in a reply only by id prefix, not by title
-- In a reply the message id decides over a named asker, which is then ignored
-- A reply without a message id or asker goes to the one ask that waits, even when it was meant for an ask that has ended
+- The viewer leads the listing because the tool shows at most 30 members and would otherwise cut it off
+- A caller is recorded when the tool asks for its seats, which it does at each call
+- The engine's list is read for every message text, so simultaneous reads share one
 
 ## Directory
 
@@ -35,22 +34,44 @@ Facts:
 
 ## Imports
 
-- [`genai-host/src/tools/deps.ts`](deps.ts.md)
+- [`genai-host/src/json.ts`](../json.ts.md)
 
 ## Imported by
 
-- [`genai-host/src/tools/index.ts`](index.ts.md)
+- [`genai-host/src/tools/host.ts`](host.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`intercomTools`](#interface-intercomTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/intercom.ts:66-82` |
+| [`INTERCOM_TOOL_NAME`](#interface-INTERCOM_TOOL_NAME) | constant | ×1 | ×1 |  | `genai-host/src/tools/intercom.ts:20` |
+| [`knownSession`](#interface-knownSession) | function | ×1 | ×2 | The engine's summary of `session`, undefined when it does not know the session. | `genai-host/src/tools/intercom.ts:56-63` |
+| [`openIntercom`](#interface-openIntercom) | function | ×1 | ×1 | Opens the pool of all sessions, with its messages and callers kept in `stateDirectory`. | `genai-host/src/tools/intercom.ts:48-53` |
 
-<a id="interface-intercomTools"></a>
+<a id="interface-INTERCOM_TOOL_NAME"></a>
 
-**`intercomTools`** · `genai-host/src/tools/intercom.ts:66-82` · constant · ×1 files · ×1 uses
+**`INTERCOM_TOOL_NAME`** · `genai-host/src/tools/intercom.ts:20` · constant · ×1 files · ×1 uses
 
 ```ts
-export const intercomTools: ToolFactory
+export const INTERCOM_TOOL_NAME
 ```
+
+<a id="interface-knownSession"></a>
+
+**`knownSession`** · `genai-host/src/tools/intercom.ts:56-63` · function · ×1 files · ×2 uses
+
+```ts
+export async function knownSession(engine: Engine, session: SessionId): Promise<SessionSummary | undefined>
+```
+
+The engine's summary of `session`, undefined when it does not know the session.
+
+<a id="interface-openIntercom"></a>
+
+**`openIntercom`** · `genai-host/src/tools/intercom.ts:48-53` · function · ×1 files · ×1 uses
+
+```ts
+export async function openIntercom(engine: Engine, stateDirectory: string): Promise<MessagePools>
+```
+
+Opens the pool of all sessions, with its messages and callers kept in `stateDirectory`.

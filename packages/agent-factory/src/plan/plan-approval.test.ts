@@ -3,8 +3,9 @@
  * cross-repository dependency's merged commit is the dependent wave's fixed dependency, its plan's central branch is pushed to
  * its upstream, again after a refused push, and both are named in the dependent's goal; a later wave of that store gets the
  * store's dependencies.
- * Its start: behind the plans it waits for, once whatever calls race, and completed after it was cut off.
- * What a started plan refuses: its deletion while it is built, and moving a specification that has a wave.
+ * Its start: a wave for every goal at once, once whatever calls race, and completed after it was cut off.
+ * What a started plan refuses: its deletion while it is built, moving a specification that has a wave, and edits of one
+ * whose wave takes no new goal, except of its links until the plan landed.
  * Uses the wave fixture (`wave-test-kit.ts`) for a home with a faked `pi`.
  */
 import { afterEach, beforeEach, expect, mock, spyOn } from "bun:test";
@@ -13,13 +14,14 @@ import { basename, join } from "node:path";
 import { memoryStoreRoot } from "../base/store.ts";
 import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { loadDefaults } from "../base/settings.ts";
-import { proofsOfCommit } from "../central/proof.ts";
+import { proofsOfCommit } from "../central-worktree/proof.ts";
 import { callAction } from "../core.ts";
 import { git } from "../base/base-test-kit.ts";
 import { declareWave } from "../wave/wave-declare.ts";
 import * as waveStore from "../wave/wave-store.ts";
+import { waveUpstreams } from "../wave/wave-links.ts";
 import { appendWaveEvent, createWave, listWaves, waveLogPath } from "../wave/wave-store.ts";
-import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { beforePlanRecordsLock, caseDir, commit, declaration, editGoal, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { openBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { performUserCall, startApprovedPlan } from "./plan-approval.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
@@ -58,34 +60,40 @@ async function plannedRepo(name: string): Promise<{ repo: string; brainstorm: Br
   return { repo, brainstorm: await openBrainstorm(repo) };
 }
 
-/** An approved plan `planName` of one specification; answers its record id. */
+/** An approved plan `planName` of one specification linked to the goals `after`; answers its record id. */
 async function approvedPlan({ logs }: Brainstorm, planName: string, after: string[] = []): Promise<string> {
-  await logs.specification.add({ plan_name: planName, title: "feat: a", today: [], requirements: ["REQ a"], constraints: [] }, "user");
-  return (await logs.plan.add({ plan_name: planName, approved: "yes", after }, "user")).id;
+  await logs.specification.add({ plan_name: planName, title: "feat: a", today: [], requirements: ["REQ a"], constraints: [], after }, "user");
+  return (await logs.plan.add({ plan_name: planName, approved: "yes" }, "user")).id;
 }
 
 const waveTags = async (repo: string) => (await listWaves({ repo })).map((wave) => wave.declaration.tag);
 
-test("an approved plan behind an unlanded one gets no store and no wave and says what it waits for; it starts once that one landed", async () => {
-  const { repo, brainstorm } = await plannedRepo("behind");
-  const firstId = await approvedPlan(brainstorm, "first");
-  const secondId = await approvedPlan(brainstorm, "second", [firstId]);
-  await startApprovedPlan(repo, "first", {});
+test("approval declares every goal's wave at once, those with links queued, but one whose upstream lies unmerged in another repository", async () => {
+  const { repo, brainstorm } = await plannedRepo("at-once");
+  const other = (await plannedRepo("at-once-other")).repo;
+  const { specification, plan } = brainstorm.logs;
+  const goal = async (planName: string, after: string[], goalRepo = "") =>
+    (await specification.add({ plan_name: planName, title: "feat: a", requirements: ["REQ"], after, repo: goalRepo }, "user")).id;
+  const elsewhere = await goal("later", []);
+  const free = await goal("p", []);
+  const behindFree = await goal("p", [free]);
+  const behindPlanWithoutWave = await goal("p", [elsewhere]);
+  const inOther = await goal("p", [], other);
+  const behindOther = await goal("p", [`${inOther}: its API`]);
+  await plan.add({ plan_name: "p", approved: "yes" }, "user");
 
-  const held = await startApprovedPlan(repo, "second", {});
-  expect(held).toEqual({ declared: [], updated: [], waiting: [], waitsFor: expect.stringContaining(firstId) });
-  expect((await brainstorm.logs.plan.get(secondId))!.factory_plans).toEqual([]);
-  expect(existsSync(join(memoryStoreRoot(), basename(repo), "second"))).toBe(false);
-  expect(await waveTags(repo)).toEqual(["first/specification-1"]);
+  const start = await startApprovedPlan(repo, "p", {});
 
-  await appendPlanEvent(`${basename(repo)}/first`, { kind: "landed", target: "main", commit: git(repo, "rev-parse", "main") });
-  expect(await startApprovedPlan(repo, "second", {})).toEqual({ declared: ["second/specification-2"], updated: [], waiting: [], waitsFor: null });
+  expect(start).toEqual({ declared: [free, behindFree, behindPlanWithoutWave, inOther].map((id) => `p/${id}`), updated: [], waiting: [behindOther], waitsFor: null });
+  const stages = (await listWaves({})).map(({ fold }) => [fold.specifications![0], fold.stage, fold.after]);
+  expect(Object.fromEntries(stages.map(([id, stage]) => [id, stage]))).toEqual({ [free]: "orchestrating", [behindFree]: "queued", [behindPlanWithoutWave]: "queued", [inOther]: "orchestrating" });
+  expect(stages.flatMap(([, , after]) => after)).toEqual([]);
 }, 30_000);
 
 test("a wave started on the commit another plan landed starts no gate proof", async () => {
   const { repo, brainstorm } = await plannedRepo("landed-tip");
-  const firstId = await approvedPlan(brainstorm, "first");
-  await approvedPlan(brainstorm, "second", [firstId]);
+  await approvedPlan(brainstorm, "first");
+  await approvedPlan(brainstorm, "second");
   await startApprovedPlan(repo, "first", {});
   const [firstWave] = await listWaves({ repo });
   commit(repo, "factory.yaml", 'merge_gates: [["true"]]\n', "feat: first");
@@ -98,6 +106,83 @@ test("a wave started on the commit another plan landed starts no gate proof", as
   const secondWave = (await listWaves({ repo })).at(-1)!;
   expect([secondWave.declaration.tag, secondWave.declaration.base]).toEqual(["second/specification-2", landed]);
   expect(await proofsOfCommit(repo, landed)).toHaveLength(0);
+}, 30_000);
+
+test("waves.start by hand is refused behind an unmerged goal of another repository, and takes its commit once merged", async () => {
+  const { repo, brainstorm } = await plannedRepo("by-hand");
+  const other = (await plannedRepo("by-hand-other")).repo;
+  const { specification, plan } = brainstorm.logs;
+  const goal = async (after: string[], goalRepo = "") =>
+    (await specification.add({ plan_name: "p", title: "feat: a", requirements: ["REQ"], after, repo: goalRepo }, "user")).id;
+  const elsewhere = await goal([], other);
+  const behind = await goal([elsewhere]);
+  await plan.add({ plan_name: "p", approved: "yes" }, "user");
+  await startApprovedPlan(repo, "p", {});
+  const params = { repo, tag: "by-hand", title: "feat: a", plan: `${basename(repo)}/p`, goal: "Build it.", specifications: [behind] };
+  const start = () => callAction("waves.start", params, { cwd: repo });
+
+  await expect(start()).rejects.toMatchObject({ code: "refused" });
+
+  const [upstreamWave] = await listWaves({ repo: other });
+  const merged = git(other, "rev-parse", "p");
+  await appendWaveEvent(upstreamWave!.declaration.id, { kind: "merge", from: "f".repeat(40), to: merged });
+  await appendWaveEvent(upstreamWave!.declaration.id, { kind: "stage", stage: "merged", reason: null });
+  await start();
+  const [byHand] = await listWaves({ repo });
+  expect(byHand!.declaration.dependencies).toEqual([{ repo: other, commit: merged }]);
+}, 30_000);
+
+test("a goal behind another repository only through a goal of its own waits like it and gets the same dependency", async () => {
+  const { repo, brainstorm } = await plannedRepo("chain");
+  const other = (await plannedRepo("chain-other")).repo;
+  const { specification, plan } = brainstorm.logs;
+  const goal = async (planName: string, after: string[], goalRepo = "") =>
+    (await specification.add({ plan_name: planName, title: "feat: a", requirements: ["REQ"], after, repo: goalRepo }, "user")).id;
+  const elsewhere = await goal("p", [], other);
+  const middle = await goal("p", [elsewhere]);
+  const last = await goal("p", [middle]);
+  const lastOfOtherPlan = await goal("q", [middle]);
+  for (const planName of ["p", "q"]) await plan.add({ plan_name: planName, approved: "yes" }, "user");
+
+  expect(await startApprovedPlan(repo, "p", {})).toMatchObject({ declared: [`p/${elsewhere}`], waiting: [middle, last] });
+  expect(await startApprovedPlan(repo, "q", {})).toMatchObject({ declared: [], waiting: [lastOfOtherPlan] });
+
+  const [upstreamWave] = await listWaves({ repo: other });
+  const merged = git(other, "rev-parse", "p");
+  await appendWaveEvent(upstreamWave!.declaration.id, { kind: "merge", from: "f".repeat(40), to: merged });
+  await appendWaveEvent(upstreamWave!.declaration.id, { kind: "stage", stage: "merged", reason: null });
+  // Before its upstream `middle` has a wave, then after: the dependency comes from the merge, then from that wave.
+  expect((await startApprovedPlan(repo, "q", {})).declared).toEqual([`q/${lastOfOtherPlan}`]);
+  expect((await startApprovedPlan(repo, "p", {})).declared).toEqual([`p/${middle}`, `p/${last}`]);
+  const later = await goal("r", [middle]);
+  await plan.add({ plan_name: "r", approved: "yes" }, "user");
+  expect((await startApprovedPlan(repo, "r", {})).declared).toEqual([`r/${later}`]);
+
+  const dependencies = (await listWaves({ repo })).map(({ declaration }) => declaration.dependencies);
+  expect(dependencies).toEqual(Array(4).fill([{ repo: other, commit: merged }]));
+}, 30_000);
+
+test("a goal that left the plan after the start was claimed gets no wave in it, the plan's other goals get theirs", async () => {
+  const { repo, brainstorm } = await plannedRepo("left");
+  const { specification, plan } = brainstorm.logs;
+  const goal = async (title: string) => (await specification.add({ plan_name: "p", title, requirements: ["REQ"], after: [] }, "user")).id;
+  const [first, moved, last] = [await goal("feat: a"), await goal("feat: b"), await goal("feat: c")];
+  await plan.add({ plan_name: "p", approved: "yes" }, "user");
+  // The branch of the goal's wave is there: its declaration is all but recorded.
+  const isDeclaring = () => git(repo, "branch", "--list", `p-p-${moved}`) !== "";
+  let isMoved = false;
+  const asked = beforePlanRecordsLock(async () => {
+    if (isMoved || !isDeclaring()) return;
+    isMoved = true;
+    await editGoal(repo, moved, { plan_name: "q" });
+  });
+
+  const start = await startApprovedPlan(repo, "p", {}).finally(asked.restore);
+
+  expect(isMoved).toBe(true);
+  expect(start.declared).toEqual([`p/${first}`, `p/${last}`]);
+  expect((await waveTags(repo)).toSorted()).toEqual([`p/${first}`, `p/${last}`]);
+  expect(isDeclaring()).toBe(false);
 }, 30_000);
 
 test("two starts at once make one set of waves", async () => {
@@ -129,19 +214,21 @@ test("a specification moved off its cancelled wave lets the ones building on it 
   const [serving, own] = await listWaves({ repo });
   await appendWaveEvent(own.declaration.id, { kind: "stage", stage: "cancelled", reason: null });
   await callAction("waves.update", { id: serving.declaration.id, specifications: [...serving.fold.specifications!, moved] });
-  const from = serving.fold.specifications!.concat(moved);
-  await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: c", today: [], requirements: ["REQ c"], constraints: [], from }, "user");
+  const after = serving.fold.specifications!.concat(moved);
+  await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: c", today: [], requirements: ["REQ c"], constraints: [], after }, "user");
 
   expect((await startApprovedPlan(repo, "p", {})).declared).toEqual(["p/specification-3"]);
-  expect((await listWaves({ repo })).at(-1)!.fold.after).toEqual([serving.declaration.id]);
+  const upstreams = await waveUpstreams((await listWaves({ repo })).at(-1)!.fold);
+  expect(upstreams.map(({ wave }) => wave?.id)).toEqual([serving.declaration.id, serving.declaration.id]);
 }, 30_000);
 
 const USER_CONTEXT = { origin: "user-session" };
 
-test("renaming an approved plan that waits moves its specifications with it; a started plan keeps its name", async () => {
+test("renaming a plan that has not started moves its specifications with it; a started plan keeps its name", async () => {
   const { repo, brainstorm } = await plannedRepo("renamed");
   const firstId = await approvedPlan(brainstorm, "first");
-  const secondId = await approvedPlan(brainstorm, "second", [firstId]);
+  const { id: secondId } = await brainstorm.logs.plan.add({ plan_name: "second", approved: "no" }, "user");
+  await brainstorm.logs.specification.add({ plan_name: "second", title: "feat: a", today: [], requirements: ["REQ a"], constraints: [] }, "user");
   await brainstorm.logs.specification.add({ plan_name: "second", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
   await startApprovedPlan(repo, "first", {});
   const rename = async (id: string, planName: string) => {
@@ -150,7 +237,7 @@ test("renaming an approved plan that waits moves its specifications with it; a s
   };
   const specificationNames = async () => (await brainstorm.logs.specification.state()).map((specification) => specification.plan_name);
 
-  expect(await rename(secondId, "later")).toMatchObject({ item: { plan_name: "later" }, started: null });
+  expect(await rename(secondId, "later")).toMatchObject({ item: { plan_name: "later" }, started: { declared: [] } });
   expect(await specificationNames()).toEqual(["first", "later", "later"]);
 
   const namesake = await brainstorm.logs.plan.add({ plan_name: "first", approved: "no" }, "user");
@@ -173,13 +260,13 @@ test("another session parks a plan, and changes nothing else of it", async () =>
   expect(await edit({ parked: "yes" })).toMatchObject({ item: { parked: "yes", sessions: ["other-session"] } });
 });
 
-test("a running or stuck plan is not deleted; a landed, a cancelled and a never started one is", async () => {
+test("a running, stuck or waiting plan is not deleted; a landed, a cancelled and a never started one is", async () => {
   const { repo, brainstorm } = await plannedRepo("deleted");
   const purge = (id: string) => performUserCall(brainstorm, "plan", { op: "purge", id }, USER_CONTEXT);
   const planIds = async () => (await brainstorm.logs.plan.state()).map((plan) => plan.id);
   const landing = await approvedPlan(brainstorm, "landing");
   const cancelled = await approvedPlan(brainstorm, "cancelled");
-  const unstarted = await approvedPlan(brainstorm, "unstarted", [landing]);
+  const unstarted = await approvedPlan(brainstorm, "unstarted");
   for (const planName of ["landing", "cancelled"]) await startApprovedPlan(repo, planName, {});
   const store = `${basename(repo)}/landing`;
 
@@ -197,6 +284,16 @@ test("a running or stuck plan is not deleted; a landed, a cancelled and a never 
   expect(await planIds()).toEqual([]);
 }, 30_000);
 
+test("a started plan that waits for another's wave is not deleted", async () => {
+  const { repo, brainstorm } = await plannedRepo("waits");
+  await approvedPlan(brainstorm, "first");
+  const waiting = await approvedPlan(brainstorm, "second", ["specification-1"]);
+  for (const planName of ["first", "second"]) await startApprovedPlan(repo, planName, {});
+
+  await expect(performUserCall(brainstorm, "plan", { op: "purge", id: waiting }, USER_CONTEXT)).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("waiting") });
+  expect(await brainstorm.logs.plan.get(waiting)).toBeDefined();
+}, 30_000);
+
 test("a specification with a wave keeps its plan name and takes other edits; one without a wave moves", async () => {
   const { repo, brainstorm } = await plannedRepo("kept");
   await approvedPlan(brainstorm, "p");
@@ -210,6 +307,32 @@ test("a specification with a wave keeps its plan name and takes other edits; one
 
   const waveless = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
   expect((await edit(waveless.id, waveless.seq, { plan_name: "other" })).item!.plan_name).toBe("other");
+}, 30_000);
+
+test("links of a goal whose wave is reviewing or merged can be edited until its plan landed, its other fields cannot", async () => {
+  const { repo, brainstorm } = await plannedRepo("linked");
+  await approvedPlan(brainstorm, "p");
+  await startApprovedPlan(repo, "p", {});
+  const { id: upstream } = await brainstorm.logs.specification.add({ plan_name: "other", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
+  const [wave] = await listWaves({ repo });
+  const goal = async () => (await brainstorm.logs.specification.get("specification-1"))!;
+  const edit = async (data: Record<string, unknown>) => {
+    const { id, seq } = await goal();
+    return performUserCall(brainstorm, "specification", { op: "edit", id, based_on_seq: seq, data }, USER_CONTEXT);
+  };
+
+  for (const stage of ["reviewing", "merged"] as const) {
+    await appendWaveEvent(wave.declaration.id, { kind: "stage", stage, reason: null });
+    expect((await edit({ after: [upstream] })).item!.after).toEqual([upstream]);
+    expect((await edit({ after: [] })).item!.after).toEqual([]);
+    await expect(edit({ title: "feat: retitled" })).rejects.toMatchObject({ code: "refused" });
+    await expect(edit({ after: [upstream], title: "feat: retitled" })).rejects.toMatchObject({ code: "refused" });
+  }
+
+  await appendPlanEvent(`${basename(repo)}/p`, { kind: "landed", target: "main", commit: git(repo, "rev-parse", "main") });
+  const landed = await goal();
+  for (const data of [{ after: [upstream] }, { title: "feat: retitled" }]) await expect(edit(data)).rejects.toMatchObject({ code: "refused" });
+  expect(await goal()).toEqual(landed);
 }, 30_000);
 
 /** What a start of the plan `p` left when it was cut off after its record was marked as started. */
@@ -291,7 +414,7 @@ async function mergedCrossRepoDependency(planName: string, config: string) {
   for (const repo of [dependencyRepo, dependentRepo]) await callAction("repos.add", {}, { cwd: repo });
   const brainstorm = await openBrainstorm(dependencyRepo);
   const dependency = await brainstorm.logs.specification.add({ plan_name: planName, title: "feat: a", today: [], requirements: ["REQ a"], constraints: [] }, "user");
-  await brainstorm.logs.specification.add({ plan_name: planName, title: "feat: b", today: [], requirements: ["REQ b"], constraints: [], from: [dependency.id], repo: dependentRepo }, "user");
+  await brainstorm.logs.specification.add({ plan_name: planName, title: "feat: b", today: [], requirements: ["REQ b"], constraints: [], after: [dependency.id], repo: dependentRepo }, "user");
   await brainstorm.logs.plan.add({ plan_name: planName, approved: "yes" }, "user");
   await startApprovedPlan(dependencyRepo, planName, {});
   const plan = (await readPlanState(`${basename(dependencyRepo)}/${planName}`))!;

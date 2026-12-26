@@ -4,14 +4,14 @@
  *   description and schema from `factory --tool-spec` and imports no core module
  * - Description and schema are functions of the actions offered: the caller's role declares them (`agentActions`),
  *   the supervisor's without the repair actions (`offeredActions`); those stay callable, reached by `help` and the CLI
- * - The orchestrator acts on its own wave only: its wave is set whatever it passed, a task named by its key or id in it, and a decision
+ * - The orchestrator's task and wave actions act on its own wave only: its wave is set whatever it passed, a task named by its key or id in it, and a decision
  *   it settles is recorded under the wave's declaring session, as if that session took it; a message it sends a task
  *   is from the orchestrator, every other caller's from the supervisor
  * - `actionView` never throws: the agent must not retry what already happened
  * - A decision's cause is read before the action runs; a log that fails never fails the answer
  */
 import { PARAM_DESCRIPTIONS, type AnyAction, type JsonSchema } from "./action.ts";
-import { present } from "../views/cards.ts";
+import { present, type Keeps } from "../views/cards.ts";
 import type { FactoryCard } from "../base/card.ts";
 import { ROLES, roleTools, SUPERVISOR_TOOLS, type AgentRole, type ToolRole } from "../agents/agent-roles.ts";
 import { appendDecision, type Cause } from "../notify/decisions.ts";
@@ -128,6 +128,12 @@ async function causeOf(name: string, params: Record<string, unknown>, options: C
   }
 }
 
+/** `repos.*` answers paths the agent passes back; `messages.list` another sender's words; `graph.goal` specification and contract. */
+function keptByAnswer(name: string): Keeps {
+  if (name === "messages.list" || name === "graph.goal") return "everything";
+  return name.startsWith("repos.") ? "paths" : "files";
+}
+
 /**
  * The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the
  * card is a decision, answering the notice key the cause names. A view that fails is a receipt, never a failure.
@@ -146,5 +152,5 @@ export function actionView(name: string, params: unknown, result: unknown, cause
     const [first, ...more] = [built].flat();
     const { answers: _answers, ...rest } = first;
     return [{ ...rest, kind: "decision", ...(cause.answers === undefined ? {} : { answers: cause.answers }) }, ...more];
-  }, failed, name.startsWith("repos."), sent);
+  }, failed, keptByAnswer(name), sent);
 }

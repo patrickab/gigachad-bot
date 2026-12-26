@@ -42,6 +42,7 @@ The routes call it to read, write and delete this content, which lies mostly in 
 
 ## Imported by
 
+- [`factory/`](../../factory.md)
 - [`scripts/`](../../scripts.md)
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
@@ -52,12 +53,12 @@ The routes call it to read, write and delete this content, which lies mostly in 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](content/project_store.py.md#interface-ProjectStore) | class | ×8 | ×32 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
+| [`ProjectStore`](content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
 | [`ArchitectureStore`](content/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/content/architecture_workspace.py:164-258` |
+| [`ChatStore`](content/chat_store.py.md#interface-ChatStore) | class | ×4 | ×17 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/content/chat_store.py:93-611` |
 | [`References`](content/references.py.md#interface-References) | class | ×4 | ×7 | One user's references, and the release of derived data nothing uses any more. | `src/lib/content/references.py:299-510` |
 | [`ArchitectureError`](content/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/content/architecture_workspace.py:50-51` |
 | [`CanvasMutationStore`](content/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/content/canvas_store.py:274-361` |
-| [`ChatStore`](content/chat_store.py.md#interface-ChatStore) | class | ×3 | ×16 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/content/chat_store.py:93-611` |
 | [`Relocate`](content/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/content/document_service.py:46` |
 | [`sync_pdf`](content/attachments.py.md#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/content/attachments.py:79-85` |
 | [`ArchitectureNotFound`](content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:54-55` |
@@ -65,7 +66,9 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`CanvasBatch`](content/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/content/canvas_store.py:86-96` |
 | [`DocumentNameConflict`](content/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:57-58` |
 | [`DocumentNotFound`](content/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:53-54` |
+| [`DocumentScope`](content/document_service.py.md#interface-DocumentScope) | class | ×2 | ×7 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/content/document_service.py:75-135` |
 | [`InvalidCanvasSnapshot`](content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×2 | ×2 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/content/canvas_store.py:57-58` |
+| [`PostgresProjectRenamer`](content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×2 | ×3 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/content/project_rename.py:255-340` |
 | [`Released`](content/references.py.md#interface-Released) | class | ×2 | ×3 | What a delete let go of, cleaned up by `References.release` once the delete committed. | `src/lib/content/references.py:185-205` |
 | [`ShareLinks`](content/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/content/share_links.py:96-131` |
 | [`UnsupportedPath`](content/workbench.py.md#interface-UnsupportedPath) | class | ×2 | ×5 | The workbench does not work on what the path names, the message says why. | `src/lib/content/workbench.py:31-32` |
@@ -80,7 +83,6 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`CanvasNotFound`](content/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The authenticated user does not own the requested canvas snapshot. | `src/lib/content/canvas_store.py:53-54` |
 | [`Change`](content/architecture_service.py.md#interface-Change) | class | ×1 | ×5 | Operations over the workspace sources, or over ``edit(sources)`` (hand edits, deletions). | `src/lib/content/architecture_service.py:27-40` |
 | [`ChatUploads`](content/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/content/attachments.py:131-253` |
-| [`DocumentScope`](content/document_service.py.md#interface-DocumentScope) | class | ×1 | ×6 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/content/document_service.py:75-135` |
 | [`Entity`](content/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/content/canvas_store.py:37` |
 | [`InvalidCanvasMutation`](content/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/content/canvas_store.py:61-62` |
 | [`InvalidDocumentName`](content/document_service.py.md#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/content/document_service.py:65-66` |
@@ -90,7 +92,6 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`MutationKind`](content/canvas_store.py.md#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/content/canvas_store.py:38` |
 | [`ParentDiverged`](content/chat_store.py.md#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/content/chat_store.py:39-40` |
 | [`PostgresKeyRelocator`](content/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/content/project_rename.py:343-402` |
-| [`PostgresProjectRenamer`](content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/content/project_rename.py:255-340` |
 | [`ProjectExists`](content/project_store.py.md#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/content/project_store.py:30-31` |
 | [`ProjectNotFound`](content/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/content/document_service.py:61-62` |
 | [`RunRecord`](content/sandbox_store.py.md#interface-RunRecord) | class | ×1 | ×3 |  | `src/lib/content/sandbox_store.py:41-47` |
@@ -127,7 +128,7 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`sync_library_pdf`](content/attachment_materialize.py.md#interface-sync_library_pdf) | function | ×1 | ×1 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/content/attachment_materialize.py:58-63` |
 | [`with_packed_points`](content/canvas_store.py.md#interface-with_packed_points) | function | ×1 | ×1 | A copy of the canonical *document* for the wire whose strokes hold `packedPoints` in place of `points`. | `src/lib/content/canvas_store.py:382-393` |
 
-**`ProjectStore`** · `src/lib/content/project_store.py:103-482` · class · ×8 files · ×32 uses
+**`ProjectStore`** · `src/lib/content/project_store.py:103-482` · class · ×9 files · ×33 uses
 
 ```python
 class ProjectStore
@@ -142,6 +143,14 @@ class ArchitectureStore
 ```
 
 Reads and commits the workspace rooted at one location of *files*.
+
+**`ChatStore`** · `src/lib/content/chat_store.py:93-611` · class · ×4 files · ×17 uses
+
+```python
+class ChatStore
+```
+
+Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
 **`References`** · `src/lib/content/references.py:299-510` · class · ×4 files · ×7 uses
 
@@ -166,14 +175,6 @@ class CanvasMutationStore
 ```
 
 Serialize one user's canvas mutations and materialize them atomically.
-
-**`ChatStore`** · `src/lib/content/chat_store.py:93-611` · class · ×3 files · ×16 uses
-
-```python
-class ChatStore
-```
-
-Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
 **`Relocate`** · `src/lib/content/document_service.py:46` · constant · ×3 files · ×5 uses
 
@@ -227,6 +228,16 @@ class DocumentNotFound(Exception)
 
 The document is unknown, outside the scope it was named in, or not stored.
 
+**`DocumentScope`** · `src/lib/content/document_service.py:75-135` · class · ×2 files · ×7 uses
+
+```python
+class DocumentScope
+```
+
+The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced.
+
+Notes are referenced by their location alone, a project additionally lists its files in its catalog entry.
+
 **`InvalidCanvasSnapshot`** · `src/lib/content/canvas_store.py:57-58` · class · ×2 files · ×2 uses
 
 ```python
@@ -234,6 +245,16 @@ class InvalidCanvasSnapshot(CanvasError)
 ```
 
 A stored canvas cannot be safely materialized as a mutation target.
+
+**`PostgresProjectRenamer`** · `src/lib/content/project_rename.py:255-340` · class · ×2 files · ×3 uses
+
+```python
+class PostgresProjectRenamer
+```
+
+Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
+
+Workbench folders under `config.WORKBENCH` that may move with the project do so first and move back when the transaction fails.
 
 **`Released`** · `src/lib/content/references.py:185-205` · class · ×2 files · ×3 uses
 
@@ -352,16 +373,6 @@ class ChatUploads
 
 The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey.
 
-**`DocumentScope`** · `src/lib/content/document_service.py:75-135` · class · ×1 files · ×6 uses
-
-```python
-class DocumentScope
-```
-
-The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced.
-
-Notes are referenced by their location alone, a project additionally lists its files in its catalog entry.
-
 **`Entity`** · `src/lib/content/canvas_store.py:37` · constant · ×1 files · ×1 uses
 
 ```python
@@ -425,16 +436,6 @@ class PostgresKeyRelocator
 ```
 
 Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction.
-
-**`PostgresProjectRenamer`** · `src/lib/content/project_rename.py:255-340` · class · ×1 files · ×2 uses
-
-```python
-class PostgresProjectRenamer
-```
-
-Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
-
-Workbench folders under `config.WORKBENCH` that may move with the project do so first and move back when the transaction fails.
 
 **`ProjectExists`** · `src/lib/content/project_store.py:30-31` · class · ×1 files · ×1 uses
 

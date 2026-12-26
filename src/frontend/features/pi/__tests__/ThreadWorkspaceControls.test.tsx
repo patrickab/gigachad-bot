@@ -17,7 +17,7 @@ import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, thre
 
 const OPEN: ThreadWorkspace = {
   id: "w1", title: "Session", repo: "/w/repo", branch: "ws/session", target: "master", path: "/w/worktrees/repo/1",
-  state: "open", behind: 0, conflict: null, last_land: null, review: null, follow_up: null, has_uncommitted_changes: false,
+  state: "open", behind: 0, conflict: null, last_land: null, review: null, follow_up: null, has_uncommitted_changes: false, has_unmerged_work: false,
 }
 
 const REVIEWED: ThreadWorkspace = { ...OPEN, review: { state: "done", verdict: "approve", findings: ["Missing test", "Typo in header"], has_brief: false } }
@@ -135,6 +135,7 @@ describe("ThreadWorkspaceControls", () => {
   it.each<{ name: string; workspace: ThreadWorkspace; label: string; color: string | null }>([
     { name: "committed", workspace: { ...OPEN, has_uncommitted_changes: false }, label: "open", color: null },
     { name: "uncommitted", workspace: { ...OPEN, has_uncommitted_changes: true }, label: "open, uncommitted changes", color: "text-warning" },
+    { name: "committed but unmerged", workspace: { ...OPEN, has_unmerged_work: true }, label: "open, not merged", color: "text-warning" },
     { name: "uncommitted with a conflict", workspace: { ...OPEN, state: "conflict", has_uncommitted_changes: true }, label: "conflict, uncommitted changes", color: "text-danger" },
   ])("tells uncommitted changes by color and in words, a conflict's red first: $name", async ({ workspace, label, color }) => {
     await renderControls(workspace)
@@ -144,6 +145,20 @@ describe("ThreadWorkspaceControls", () => {
     openDetails()
     const details = await screen.findByRole("dialog", { name: "Workspace" })
     expect(details.textContent?.includes("Uncommitted changes in the worktree")).toBe(workspace.has_uncommitted_changes)
+  })
+
+  it.each<{ name: string; workspace: Partial<ThreadWorkspace>; look: string[] }>([
+    { name: "reviewing", workspace: { state: "reviewing" }, look: ["text-warning", "animate-pulse"] },
+    { name: "merging", workspace: { state: "landing" }, look: ["text-warning", "animate-pulse"] },
+    { name: "merging with uncommitted changes", workspace: { state: "landing", has_uncommitted_changes: true }, look: ["text-warning", "animate-pulse"] },
+    { name: "merge scheduled", workspace: { follow_up: { kind: "merge", attempt: 0, waits_for: [] } }, look: ["text-warning", "animate-pulse"] },
+    { name: "uncommitted only", workspace: { has_uncommitted_changes: true }, look: ["text-warning"] },
+    { name: "conflict", workspace: { state: "conflict", has_uncommitted_changes: true }, look: ["text-danger"] },
+    { name: "merged, its full run going", workspace: { ...LANDED, full_run: { state: "running", failing: null, fix_task: null } }, look: [] },
+  ])("pulses yellow only while a review or merge runs or is due: $name", async ({ workspace, look }) => {
+    await renderControls({ ...OPEN, ...workspace })
+    const icon = screen.getByRole("button", { name: /^Workspace / }).querySelector("svg")!
+    expect(["text-warning", "text-danger", "animate-pulse"].filter((name) => icon.classList.contains(name))).toEqual(look)
   })
 
   it.each<{ name: string; workspace: ThreadWorkspace; readingNote: string }>([
@@ -156,19 +171,15 @@ describe("ThreadWorkspaceControls", () => {
     { name: "landed", workspace: LANDED, readingNote: "The next message is answered from the main checkout" },
   ])("shows the session's place by its live summary: $name", async ({ workspace, readingNote }) => {
     const threadId = `t${threadCount + 1}`
-    backend.threads.set(threadId, { summary: threadSummary(threadId), items: [] })
+    backend.threads.set(threadId, { summary: threadSummary(threadId, { isReadOnly: true }), items: [] })
     await renderControls(workspace)
     socket()
-    expect(await screen.findByText("Worktree")).toBeInTheDocument()
-
-    moveThread(threadId, true)
     expect(await screen.findByText("Read-only")).toBeInTheDocument()
-    expect(screen.queryByText("Worktree")).not.toBeInTheDocument()
     openDetails()
     expect(await screen.findByRole("dialog", { name: "Workspace" })).toHaveTextContent(readingNote)
 
     moveThread(threadId, false)
-    expect(await screen.findByText("Worktree")).toBeInTheDocument()
+    await vi.waitFor(() => expect(screen.queryByText("Read-only")).not.toBeInTheDocument())
   })
 
   it.each<{ kind: "merge" | "fix"; attempt: number | null }>([

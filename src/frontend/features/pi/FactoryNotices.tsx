@@ -1,5 +1,5 @@
-// The renderers of the factory's custom messages: a `factory-notice` with a card shows as a factory event (./factoryView),
-// others as text; a `factory-sync` (what was merged into the agent's worktree) shows as one line that opens its text.
+// The renderer of the factory's notices: a `factory-notice` with a card shows as a factory event (./factoryView), others as text.
+// Its `factory-sync` messages never get here: the transcript turns them into injected context (`lib/client/state/transcript.ts`).
 // Registers itself on import with ./renderers.
 "use client"
 
@@ -27,11 +27,6 @@ registerMessageRenderer("factory-notice", (message, next) => {
   return <FoldedText title={title} text={rest.join("\n")} />
 })
 
-registerMessageRenderer("factory-sync", (message, next) => {
-  const text = textOf(message.content).trim()
-  return text ? <FoldedText title={syncTitle(text)} text={text} /> : next()
-})
-
 /** A text meant for the agent: its title as one line, the text only when opened. */
 function FoldedText({ title, text }: { title: string; text: string }) {
   return (
@@ -39,14 +34,4 @@ function FoldedText({ title, text }: { title: string; text: string }) {
       <pre className="whitespace-pre-wrap break-words pl-5 font-sans text-xs text-ink-muted">{text}</pre>
     </Disclosure>
   )
-}
-
-/** One line for the user on a sync's text, whose wording agent-factory owns (`syncMessage`, `conflictText`). */
-function syncTitle(text: string): string {
-  // Only at the places the factory writes them: the diff below may hold the same words
-  const isConflict = /^`[^`]+` moved, and this worktree conflicts with it/.test(text) || /^[^\n]*\n\nConflicts: /.test(text)
-  if (isConflict) return "New changes conflict with this work, the agent resolves them"
-  const files = /^Changed files that matter to your work:\n((?:- .*(?:\n|$))+)/m.exec(text)?.[1].trim().split("\n").length
-  if (files === undefined) return "New changes were merged into this work"
-  return `New changes were merged into this work: ${files} related ${files === 1 ? "file" : "files"}`
 }

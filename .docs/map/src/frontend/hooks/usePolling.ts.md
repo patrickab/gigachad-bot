@@ -30,9 +30,12 @@ Facts:
 - [`src/frontend/features/factory/useTaskTimeline.ts`](../features/factory/useTaskTimeline.ts.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../features/navigation/ProviderUsage.tsx.md)
 - [`src/frontend/features/navigation/SidebarBody.tsx`](../features/navigation/SidebarBody.tsx.md)
+- [`src/frontend/features/navigation/useCodeMounts.ts`](../features/navigation/useCodeMounts.ts.md)
+- [`src/frontend/features/navigation/useGitStatus.ts`](../features/navigation/useGitStatus.ts.md)
 - [`src/frontend/features/pi/useThreadFindings.tsx`](../features/pi/useThreadFindings.tsx.md)
 - [`src/frontend/features/settings/MachinesWindow.tsx`](../features/settings/MachinesWindow.tsx.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../features/threads/threadWorkspace.ts.md)
+- [`src/frontend/features/zettelkasten/useZettelkasten.ts`](../features/zettelkasten/useZettelkasten.ts.md)
 - [`src/frontend/hooks/useDocumentChat.ts`](useDocumentChat.ts.md)
 - [`src/frontend/hooks/useFactoryRead.ts`](useFactoryRead.ts.md)
 - [`src/frontend/hooks/useOpenAsks.ts`](useOpenAsks.ts.md)
@@ -41,12 +44,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePolling`](#interface-usePolling) | function | ×13 | ×13 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
-| [`usePageVisible`](#interface-usePageVisible) | function | ×3 | ×3 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
+| [`usePolling`](#interface-usePolling) | function | ×15 | ×15 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
+| [`usePageVisible`](#interface-usePageVisible) | function | ×5 | ×5 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 
 <a id="interface-usePolling"></a>
 
-**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×13 files · ×13 uses
+**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×15 files · ×15 uses
 
 ```ts
 export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void
@@ -60,7 +63,7 @@ Run `load` at once and then every `intervalMs` while polling, never twice at the
 
 <a id="interface-usePageVisible"></a>
 
-**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×3 files · ×3 uses
+**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×5 files · ×5 uses
 
 ```ts
 export function usePageVisible(): boolean

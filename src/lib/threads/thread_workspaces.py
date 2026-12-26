@@ -57,9 +57,11 @@
   deleted since is replaced by the repository's default branch, which the user is told. A fork of a landed thread gets one
   of its own. The binding changes last, so a failure in between leaves the ended one and the next try starts over
   - The agent must learn that its old worktree is gone, for its history is full of paths into it: `continuation_untold`
-    is set with the new binding and cleared once a message saying so was sent, so a refused send does not lose the note
+    is set with the new binding and cleared once a note saying so reached it, so a refused send does not lose the note
   - After a release the fresh one works on the released one's branch, which holds all its work. One the factory no longer
     knows refuses: nothing tells what its branch held
+- That it reads the main checkout is told once per workspace and state of its merge (`told_reading`), not with every message:
+  the engine keeps it from writing there anyway. A fork and a rewound thread are told anew, for they may lack the note
 - `park` releases a workspace nobody uses, so that its slot serves other work; `lib.threads.workspace_follow_ups` decides when
 - A bound workspace the factory no longer knows counts as released, described by what the row kept from its opening
 - A factory refusal escapes as `lib.factory_client.factory_cli.FactoryCallError`, except on open in no registered repository, which
@@ -69,6 +71,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import defaultdict
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -98,6 +101,7 @@ from lib.factory_client.factory_workspaces import (
     WorkspaceTargets,
 )
 from lib.foundation.git import GitError, git_text
+from lib.foundation.git_worktree import branches_with_unmerged_work
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import workspace_preview
 from lib.threads import engine, thread_owners, workspace_follow_up_store
@@ -239,11 +243,13 @@ class ThreadWorkspace(WorkspaceBase):
     """A thread's factory workspace: its branch, its folder (None once released) and its state.
 
     - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
+    - `has_unmerged_work`: its target lacks commits of its branch or uncommitted files. Filled by `as_shown` for the UI only
     """
 
     conflict: WorkspaceConflict | None
     follow_up: FollowUp | None
     has_uncommitted_changes: bool = False
+    has_unmerged_work: bool = False
 
     @property
     def is_ended(self) -> bool:
@@ -387,6 +393,8 @@ async def workspace_of(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace 
         workspace = await factory_workspaces.get_workspace(binding.workspace_id)
     except UnknownToFactory:
         return await _reconciled(pool, thread_id, binding.as_released())
+    if workspace.branch != binding.branch:  # renamed through the factory, e.g. by the agent; `unmerged_threads` reads the row
+        await asyncio.to_thread(_store_branch, pool, binding.workspace_id, workspace.branch)
     return await _reconciled(pool, thread_id, _thread_workspace(workspace))
 
 
@@ -637,63 +645,86 @@ async def is_continuation_untold(pool: ConnectionPool, thread_id: str, workspace
     return await asyncio.to_thread(_is_continuation_untold, pool, thread_id, workspace.id)
 
 
-async def mark_continuation_told(pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace) -> None:
-    """Record that a message with `continuation_message` of *workspace* reached the thread's agent."""
-    await asyncio.to_thread(_mark_continuation_told, pool, thread_id, workspace.id)
+async def mark_folder_told(pool: ConnectionPool, thread_id: str, place: TurnPlace) -> None:
+    """Record that the thread's agent got the `folder_note` of *place*."""
+    if place.is_reading:
+        await asyncio.to_thread(_store_told_reading, pool, thread_id, _reading_state(place))
+    else:
+        await asyncio.to_thread(_mark_continuation_told, pool, thread_id, place.workspace.id)
+        await forget_told_reading(pool, thread_id)
 
 
-async def folder_note(pool: ConnectionPool, thread_id: str, place: TurnPlace | None) -> str | None:
-    """What the agent must be told of the folder its turn runs in: that it reads, or that its worktree is new or back.
+async def forget_told_reading(pool: ConnectionPool, thread_id: str) -> None:
+    """Have the agent told again that it reads: its conversation may no longer hold the note."""
+    await asyncio.to_thread(_store_told_reading, pool, thread_id, None)
 
-    Once a text with it reached the agent in its worktree, `mark_continuation_told`.
+
+@dataclass(frozen=True)
+class FolderNote:
+    """What the agent is told of the folder its turn runs in, and the line the user sees for it."""
+
+    text: str
+    summary: str
+
+
+async def folder_note(pool: ConnectionPool, thread_id: str, place: TurnPlace | None) -> FolderNote | None:
+    """What the agent was not told yet of the folder its turn runs in: that it reads, or that its worktree is new or back.
+
+    Once it reached the agent, `mark_folder_told`.
     """
     if place is None:
         return None
+    workspace = place.workspace
     if place.is_reading:
-        return reading_message(place)
-    if await is_continuation_untold(pool, thread_id, place.workspace):
-        return continuation_message(place.workspace)
-    return returned_message(place.workspace) if place.is_moved_back else None
+        if await asyncio.to_thread(_told_reading, pool, thread_id) == _reading_state(place):
+            return None
+        return FolderNote(reading_message(place), "Reads the main checkout")
+    if await is_continuation_untold(pool, thread_id, workspace):
+        return FolderNote(continuation_message(workspace), f"New worktree on {workspace.branch}")
+    # Also when an earlier move back was not told: the last the agent heard is that it reads.
+    if place.is_moved_back or await asyncio.to_thread(_told_reading, pool, thread_id) is not None:
+        return FolderNote(returned_message(workspace), f"Back in the worktree on {workspace.branch}")
+    return None
+
+
+def _reading_state(place: TurnPlace) -> str:
+    return f"{place.workspace.id}:{'merging' if place.is_merging else place.workspace.state}"
 
 
 def continuation_message(workspace: ThreadWorkspace) -> str:
-    """The note that tells the agent it works in a fresh worktree now, put before the user's message.
+    """The note that tells the agent it works in a fresh worktree now.
 
     It holds after a landing and after a release: the branch has the earlier work in both cases.
     """
     return (
-        "This session's old worktree is gone. "
-        f"You now work in `{workspace.path}` on branch `{workspace.branch}`, which lands on `{workspace.target}` and holds the "
-        "session's earlier work: what landed, and what was open as its last commit. Files git ignores and processes were not kept. "
-        "Never read or write under the old worktree's path: another session may use it. Read files again before you edit them."
+        f"Your old worktree is gone, never use its path: another session may work there. You now work in `{workspace.path}` on "
+        f"branch `{workspace.branch}`, which lands on `{workspace.target}` and holds this session's committed work. Ignored files and "
+        "processes were not kept. Read files again before you edit them."
     )
 
 
 def returned_message(workspace: ThreadWorkspace) -> str:
     """The note that tells an agent that was reading that it can change its worktree again."""
     return (
-        f"You are back in this session's worktree `{workspace.path}` on branch `{workspace.branch}`, which lands on "
-        f"`{workspace.target}`, and can change files there again. Read files again before you edit them."
+        f"You are back in your worktree `{workspace.path}` on branch `{workspace.branch}`, which lands on `{workspace.target}`, "
+        "and can change files. Read files again before you edit them."
     )
 
 
 def reading_message(place: TurnPlace) -> str:
-    """The note that tells the agent what it reads and how it gets to change something, put before the user's message."""
+    """The note that tells the agent what it reads and how it gets to change something."""
     workspace = place.workspace
     if place.is_merging:
-        work = "The merge of this session's work still runs, without you: the checkout does not hold that work yet."
+        work = "This session's work is still merging, without you: the checkout lacks it so far."
     elif workspace.state == "landed":
         work = f"This session's work landed on `{workspace.target}`."
     else:
         work = f"This session's work is not merged: it is on branch `{workspace.branch}`."
-    return (
-        f"You are in the repository's main checkout `{workspace.repo}`, which you can read but not change. {work} "
-        "Answer the message from what you read. When it asks for a change, call `request_worktree` with the task."
-    )
+    return f"You now read the main checkout `{workspace.repo}` and cannot change it. {work} For a change call `request_worktree`."
 
 
 def conflict_message(conflict: WorkspaceConflict) -> str:
-    """The note that tells the agent to resolve the conflict, put before the user's message."""
+    """The note that tells the agent to resolve the conflict."""
     files = ", ".join(f"`{file}`" for file in conflict.files)
     return (
         f"This worktree conflicts with `{conflict.target}` in {files}. "
@@ -925,9 +956,22 @@ def _works_in_folder(thread: engine.ThreadSummary) -> bool:
 
 
 async def as_shown(pool: ConnectionPool, workspace: ThreadWorkspace) -> ThreadWorkspace:
-    """*workspace* for the UI, with what only its folder and the engine know: uncommitted changes and the sessions at work."""
+    """*workspace* for the UI, with what only its folder and the engine know: uncommitted and unmerged work, the sessions at work."""
+    if workspace.is_ended:
+        return workspace.model_copy(update={"has_unmerged_work": await asyncio.to_thread(_has_unmerged_work, workspace)})
     has_changes = await asyncio.to_thread(_has_uncommitted_changes, workspace)
-    return await _with_working_sessions(pool, workspace.model_copy(update={"has_uncommitted_changes": has_changes}))
+    # Uncommitted files are unmerged by themselves: git is asked only once.
+    is_unmerged = has_changes or await asyncio.to_thread(_has_unmerged_work, workspace)
+    update = {"has_uncommitted_changes": has_changes, "has_unmerged_work": is_unmerged}
+    return await _with_working_sessions(pool, workspace.model_copy(update=update))
+
+
+def _has_unmerged_work(workspace: ThreadWorkspace) -> bool:
+    try:
+        return bool(branches_with_unmerged_work(Path(workspace.repo), [(workspace.branch, workspace.target)]))
+    except (GitError, OSError, UnicodeDecodeError) as exc:  # e.g. the repository was moved
+        log.warning("The unmerged work of workspace %s is not shown: %s", workspace.id, exc)
+        return False
 
 
 def _has_uncommitted_changes(workspace: ThreadWorkspace) -> bool:
@@ -939,6 +983,32 @@ def _has_uncommitted_changes(workspace: ThreadWorkspace) -> bool:
     except GitError as exc:  # e.g. the folder was freed meanwhile
         log.warning("The uncommitted changes of workspace %s are not shown: %s", workspace.id, exc)
         return False
+
+
+def unmerged_threads(pool: ConnectionPool) -> set[str]:
+    """The threads whose own workspace holds work its target lacks; asks git, not the factory.
+
+    - An ended workspace counts by its branch: a landing keeps the branch when it holds edits made meanwhile
+    - In a repository git cannot read, every workspace that did not land counts: work is rather shown than missed
+    """
+    with pool.connection() as connection:
+        rows = connection.execute(
+            "SELECT repo, thread_id, branch, target, ended_state IS NOT DISTINCT FROM 'landed'"
+            " FROM thread_workspaces WHERE is_opener"
+        ).fetchall()
+    by_repo: defaultdict[str, list[tuple[str, str, str, bool]]] = defaultdict(list)
+    for repo, *work in rows:
+        by_repo[repo].append(tuple(work))
+    unmerged = set()
+    for repo, works in by_repo.items():
+        try:
+            branches = branches_with_unmerged_work(Path(repo), [(branch, target) for _, branch, target, _ in works])
+        except (GitError, OSError, UnicodeDecodeError) as exc:  # e.g. the repository was moved, a name is not UTF-8
+            log.warning("The unmerged work in %s is not known: %s", repo, exc)
+            unmerged |= {thread_id for thread_id, _, _, is_landed in works if not is_landed}
+            continue
+        unmerged |= {thread_id for thread_id, branch, _, _ in works if branch in branches}
+    return unmerged
 
 
 async def _with_working_sessions(pool: ConnectionPool, workspace: ThreadWorkspace) -> ThreadWorkspace:
@@ -1187,6 +1257,17 @@ def _mark_continuation_told(pool: ConnectionPool, thread_id: str, workspace_id: 
             "UPDATE thread_workspaces SET continuation_untold = false WHERE thread_id = %s AND workspace_id = %s",
             (thread_id, workspace_id),
         )
+
+
+def _told_reading(pool: ConnectionPool, thread_id: str) -> str | None:
+    with pool.connection() as connection:
+        row = connection.execute("SELECT told_reading FROM thread_workspaces WHERE thread_id = %s", (thread_id,)).fetchone()
+    return None if row is None else row[0]
+
+
+def _store_told_reading(pool: ConnectionPool, thread_id: str, state: str | None) -> None:
+    with pool.connection() as connection:
+        connection.execute("UPDATE thread_workspaces SET told_reading = %s WHERE thread_id = %s", (state, thread_id))
 
 
 def _copy_binding(pool: ConnectionPool, thread_id: str, parent_thread_id: str) -> None:

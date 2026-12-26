@@ -63,7 +63,7 @@ Facts:
 | [`BranchChanges`](#interface-BranchChanges) | type | ×4 | ×5 | A branch's changes against where it branched off its target (a factory task's, a thread workspace's). | `src/frontend/lib/domain/files.ts:52` |
 | [`DiffStatus`](#interface-DiffStatus) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:49` |
 | [`RootFile`](#interface-RootFile) | type | ×4 | ×7 |  | `src/frontend/lib/domain/files.ts:8` |
-| [`mountOf`](#interface-mountOf) | constant | ×3 | ×7 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
+| [`mountOf`](#interface-mountOf) | constant | ×3 | ×8 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
 | [`DirectoryListing`](#interface-DirectoryListing) | type | ×2 | ×2 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:42` |
 | [`WorktreeList`](#interface-WorktreeList) | type | ×2 | ×2 | A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees. | `src/frontend/lib/domain/files.ts:47` |
 | [`isFolderNode`](#interface-isFolderNode) | constant | ×2 | ×7 | Whether a tree node can hold others; a folder that was not listed yet has no `children`. | `src/frontend/lib/domain/files.ts:23` |
@@ -116,7 +116,7 @@ export type RootFile
 
 <a id="interface-mountOf"></a>
 
-**`mountOf`** · `src/frontend/lib/domain/files.ts:14` · constant · ×3 files · ×7 uses
+**`mountOf`** · `src/frontend/lib/domain/files.ts:14` · constant · ×3 files · ×8 uses
 
 ```ts
 export const mountOf

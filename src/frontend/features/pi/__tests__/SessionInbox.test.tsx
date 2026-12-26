@@ -7,12 +7,21 @@ import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib
 import { SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
-const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
+const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => api.threads,
+  callFactory: async (action: string, params: object) => {
+    api.factory(action, params)
+    return { version: 1, waveRows: api.waves }
+  },
   fetchPiRepositories: async () => [],
   readThreadWorkspace: async (threadId: string): Promise<ThreadWorkspaceState> => ({ workspace: api.workspaces[threadId] ?? null, preview: null }),
+  readUnmergedThreads: async (signal?: AbortSignal) => {
+    if (api.unmergedHangs) return new Promise<string[]>((_, reject) => { signal?.addEventListener("abort", () => reject(signal.reason)) })
+    if (api.unmergedFailure) throw api.unmergedFailure
+    return api.unmerged
+  },
   renameThread: (threadId: string, title: string) => api.rename(threadId, title),
   archiveThread: (threadId: string, archived: boolean) => api.archive(threadId, archived),
 }))
@@ -46,6 +55,11 @@ afterEach(() => {
   resetResources()
   api.threads = []
   api.workspaces = {}
+  api.waves = []
+  api.unmerged = []
+  api.unmergedFailure = null
+  api.unmergedHangs = false
+  api.factory.mockReset()
   api.archive.mockReset()
   api.rename.mockReset()
 })
@@ -63,6 +77,13 @@ it("keeps a pinned session past the hour, grouped as pinned, until it needs the 
     { ...thread("kept question", 3000 * MINUTE), pinned: true, status: "waiting" }]
   await renderInbox(["kept question", "kept", "newer"])
   expect(within(screen.getByRole("region", { name: "Pinned" })).getByRole("button", { name: /^Archive / })).toHaveAccessibleName("Archive kept")
+})
+
+it("keeps a session with unmerged work past the hour as recent, marked, unless it is archived", async () => {
+  api.threads = [thread("parked", 3000 * MINUTE), thread("merged", 3000 * MINUTE), thread("shelved", 3000 * MINUTE, true)]
+  api.unmerged = ["parked", "shelved"]
+  await renderInbox(["parked"])
+  expect(within(screen.getByRole("region", { name: "Recent" })).getByRole("img", { name: "Unmerged changes" })).toBeTruthy()
 })
 
 it("keeps an unread session past the hour until it is read", async () => {
@@ -140,7 +161,7 @@ it("marks the dot of a session that started a wave", async () => {
 
 const workspace = (state: ThreadWorkspace["state"], followUp: ThreadWorkspace["follow_up"] = null): ThreadWorkspace => ({
   id: "w", title: "Work", repo: "/git/proj", branch: "ws/work", target: "master", path: "/git/worktrees/proj/1",
-  state, behind: 0, conflict: null, last_land: null, review: null, follow_up: followUp, has_uncommitted_changes: false,
+  state, behind: 0, conflict: null, last_land: null, review: null, follow_up: followUp, has_uncommitted_changes: false, has_unmerged_work: false,
 })
 
 it("keeps a running session past the hour, and lists an older one whose merge began in its tab", async () => {
@@ -164,4 +185,91 @@ it("groups sessions by what they need, a review or merge of their work with the 
   expect(group("Needs you").getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Failed", "Waiting"])
   expect(group("Running").getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Running", "Reviewing", "Merging", "Merge scheduled"])
   expect(group("Recent").getAllByRole("button", { name: /^Archive / })).toHaveLength(1)
+})
+
+const wave = (origin: string | null, stage: string, running = true) => ({
+  id: `${origin}-${stage}`, tag: "plan/wave", repo: "/git/proj", title: "wave", stage, reason: null, running, interrupted: false, attention: false,
+  counts: { done: 0, total: 1 }, origin, tasks: [],
+})
+const supervisor = (threadId: string, ageMs = 300 * MINUTE): ThreadSummary => ({ ...thread(threadId, ageMs), isSupervisor: true, harnessSessionId: `pi-${threadId}` })
+const markOf = (title: string) => within(screen.getByRole("button", { name: `Archive ${title}` }).closest("li")!).queryByRole("img", { name: /^Supervisor/ })?.getAttribute("aria-label")
+
+it("shows an idle supervisor by the work of its waves, found by either id, and one without work as before", async () => {
+  api.threads = ["builds", "reviews", "merges", "both", "rests"].map((id) => supervisor(id))
+  api.waves = [wave("pi-builds", "building"), wave("reviews", "reviewing"), wave("pi-merges", "merging"), wave("pi-both", "merging"), wave("pi-both", "orchestrating"),
+    wave("pi-rests", "queued"), wave("pi-rests", "building", false), wave("pi-rests", "merged"), wave(null, "building")]
+  await renderInbox(["builds", "reviews", "merges", "both"])
+  expect(within(screen.getByRole("region", { name: "Running" })).getAllByRole("button", { name: /^Archive / })).toHaveLength(4)
+  expect(["builds", "reviews", "merges", "both"].map(markOf)).toEqual(
+    ["Supervisor, Running waves", "Supervisor, Merging waves", "Supervisor, Merging waves", "Supervisor, Running and merging"])
+  expect(api.factory.mock.calls).toEqual([["waves.list", { parts: ["waveRows"] }]])
+})
+
+it("keeps a supervisor that waits or failed under Needs you while its waves run", async () => {
+  api.threads = [{ ...supervisor("asking"), status: "waiting" }, { ...supervisor("broken"), status: "failed" }]
+  api.waves = [wave("pi-asking", "building"), wave("pi-broken", "merging")]
+  await renderInbox(["asking", "broken"])
+  await waitFor(() => expect(api.factory).toHaveBeenCalled())
+  await act(async () => {})
+  expect(screen.queryByRole("region", { name: "Running" })).toBeNull()
+  expect(["asking", "broken"].map(markOf)).toEqual(["Supervisor, Waiting", "Supervisor, Failed"])
+})
+
+it("asks the factory for nothing while no listed session started a wave", async () => {
+  api.threads = [thread("plain", MINUTE), { ...supervisor("shelved"), archived: true }]
+  await renderInbox(["plain"])
+  expect(api.factory).not.toHaveBeenCalled()
+})
+
+it("asks before it archives a session with unmerged work, and archives it only once confirmed", async () => {
+  api.threads = [thread("parked", 3000 * MINUTE)]
+  api.unmerged = ["parked"]
+  api.archive.mockImplementation(async () => { api.threads = [thread("parked", 3000 * MINUTE, true)] })
+  await renderInbox(["parked"])
+  await archiveCard("parked")
+  await screen.findByText(/has unmerged changes/)
+  expect(cards()).toEqual(["parked"])
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Cancel" })) })
+  expect(api.archive).not.toHaveBeenCalled()
+  expect(cards()).toEqual(["parked"])
+
+  await archiveCard("parked")
+  await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Archive" })) })
+  await waitFor(() => expect(api.archive).toHaveBeenCalledWith("parked", true))
+  await waitFor(() => expect(cards()).toEqual([]))
+})
+
+it("asks about work that became unmerged after the list was read, and brings the row back on Cancel", async () => {
+  api.threads = [thread("fresh", MINUTE)]
+  await renderInbox(["fresh"])
+  api.unmerged = ["fresh"]
+  await archiveCard("fresh")
+  await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Cancel" })) })
+  await waitFor(() => expect(cards()).toEqual(["fresh"]))
+  expect(api.archive).not.toHaveBeenCalled()
+})
+
+it("archives without a question when the check for unmerged work fails", async () => {
+  api.threads = [thread("plain", MINUTE)]
+  await renderInbox(["plain"])
+  api.unmergedFailure = new Error("Engine unavailable")
+  await archiveCard("plain")
+  await waitFor(() => expect(api.archive).toHaveBeenCalledWith("plain", true))
+  expect(screen.queryByText(/has unmerged changes/)).toBeNull()
+})
+
+it.each(["fails", "hangs"])("goes by the last known answer when the check for unmerged work %s", async (problem) => {
+  api.threads = [thread("parked", 3000 * MINUTE)]
+  api.unmerged = ["parked"]
+  await renderInbox(["parked"])
+  if (problem === "fails") api.unmergedFailure = new Error("Engine unavailable")
+  else {
+    api.unmergedHangs = true
+    const limit = new AbortController()
+    vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(limit.signal)
+    setTimeout(() => limit.abort(new Error("Too slow")), 20)
+  }
+  await archiveCard("parked")
+  await screen.findByText(/has unmerged changes/)
+  expect(api.archive).not.toHaveBeenCalled()
 })

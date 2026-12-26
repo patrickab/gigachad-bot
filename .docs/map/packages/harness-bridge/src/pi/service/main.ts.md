@@ -1,9 +1,9 @@
 # `packages/harness-bridge/src/pi/service/main.ts`
 
 Starts the background service that runs Pi sessions, as a process of its own.
-Entry: Pi service process, launched detached by the engine's client
+Entry: Pi service process, launched by the engine's client
 
-The engine's client launches this process detached, so sessions keep running when the application that started them goes away. It loads the session features, serves until told to stop, then exits.
+The engine's client launches this process detached, so sessions keep running when the application that started them goes away, or in the application's process group when the service is to end with it. It loads the session features, serves until told to stop, then exits.
 
 Consumes:
 - One command line argument: the launch settings as JSON

@@ -237,7 +237,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   const syncedMessage = async (ctx: ExtensionContext): Promise<CustomMessageEntryDraft | undefined> => {
     const current = session.snapshot;
     if (current?.state !== "running") return;
-    const content = await boundarySync(session.runner.run, ctx.cwd, current.task, await sessionRecord(ctx), syncRecords);
+    const content = await boundarySync(session.runner.run, ctx.cwd, current.task, await sessionRecord(ctx), syncRecords, current.conflictRounds > 0);
     return content === null ? undefined : syncDraft(content);
   };
 

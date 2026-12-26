@@ -30,16 +30,17 @@ Facts:
 - [`src/frontend/features/pi/factoryView.tsx`](../../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/findings/Finding.tsx`](../../features/pi/findings/Finding.tsx.md)
 - [`src/frontend/features/pi/findings/FindingSections.tsx`](../../features/pi/findings/FindingSections.tsx.md)
+- [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](../../features/zettelkasten/Zettelkasten.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Disclosure`](#interface-Disclosure) | function | ×7 | ×24 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:52-91` |
+| [`Disclosure`](#interface-Disclosure) | function | ×8 | ×26 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:52-91` |
 
 <a id="interface-Disclosure"></a>
 
-**`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:52-91` · function · ×7 files · ×24 uses
+**`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:52-91` · function · ×8 files · ×26 uses
 
 ```tsx
 export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, onOpenChange, summaryClassName, between, children, onSelect, className, contentClassName }: DisclosureProps)

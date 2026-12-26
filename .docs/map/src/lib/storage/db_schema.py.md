@@ -8,6 +8,7 @@ Apply checksum-protected PostgreSQL schema steps.
 
 ## Imported by
 
+- [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
 - [`scripts/compact_stored_data.py`](../../../scripts/compact_stored_data.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/lib/content/references.py`](../content/references.py.md)
@@ -19,7 +20,7 @@ Apply checksum-protected PostgreSQL schema steps.
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`database_url`](#interface-database_url) | function | ×5 | ×6 | Return an explicit URL or the required runtime configuration value. | `src/lib/storage/db_schema.py:40-47` |
-| [`upgrade`](#interface-upgrade) | function | ×1 | ×1 | Apply each unapplied step in a single transaction. | `src/lib/storage/db_schema.py:85-104` |
+| [`upgrade`](#interface-upgrade) | function | ×2 | ×2 | Apply each unapplied step in a single transaction. | `src/lib/storage/db_schema.py:85-104` |
 | [`APPLIED_TABLE`](#interface-APPLIED_TABLE) | constant | ×0 | ×0 |  | `src/lib/storage/db_schema.py:21` |
 | [`LOCK_KEY`](#interface-LOCK_KEY) | constant | ×0 | ×0 |  | `src/lib/storage/db_schema.py:20` |
 | [`SCHEMA_DIRECTORY`](#interface-SCHEMA_DIRECTORY) | constant | ×0 | ×0 |  | `src/lib/storage/db_schema.py:19` |
@@ -40,7 +41,7 @@ Return an explicit URL or the required runtime configuration value.
 
 <a id="interface-upgrade"></a>
 
-**`upgrade`** · `src/lib/storage/db_schema.py:85-104` · function · ×1 files · ×1 uses
+**`upgrade`** · `src/lib/storage/db_schema.py:85-104` · function · ×2 files · ×2 uses
 
 ```python
 def upgrade(url: str) -> list[str]

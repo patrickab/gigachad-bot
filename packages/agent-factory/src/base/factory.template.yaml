@@ -22,7 +22,7 @@ hooks:
 # commands first. It cannot use more than it booked and gets that number as FACTORY_TEST_JOBS, its parallelism; hooks book none.
 # Run tests by hand with `factory slot [--use check|suite|probe|measurement] -- <cmd>` (default probe),
 # from a reading role's folder with `factory borrow -- <cmd>`.
-# Coders, workspaces and a wave's rebase, suite and merge run in pi-slot folders, prepared by after_create: at most `agentSlots`
+# Coders, workspaces and a wave's review, suite and merge run in pi-slot folders, prepared by after_create: at most `agentSlots`
 # of the machine file across all repositories. Roles that only read (reviewer, orchestrator,
 # architect, scout) get bare folders without after_create: at most FACTORY_READING_FOLDERS (default by
 # memory: 4 below 24 GB, 20 below 48 GB, else 60).
@@ -101,7 +101,7 @@ changelog: true
 # branch counts once it is merged there. waves.start / tasks.start overrides go over them; settings.get shows them.
 # settings:
 #   maxRounds: 2                 # coder rounds of a wave's task, 1..20
-#   models: { big: anthropic/claude-sonnet-4-5 }   # tier (mini, small, big, huge) -> provider/model
+#   models: { big: anthropic/claude-sonnet-4-5 }   # tier (cheap, mini, small, big, huge) -> provider/model
 #   roles: { coder: [small, big], reviewer: big, orchestrator: big, scout: small, architect: big, explainer: big }
 #   outputReportTokens: 25000    # a task's agent is told once to report after this many output tokens; 0: off
 #   outputStopTokens: 100000     # a round ends blocked after this many output tokens; 0: off

@@ -16,6 +16,7 @@ Which release of the factory runs: the release links, the factory roots runners 
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/actions-planner.ts`](../actions/actions-planner.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
@@ -35,24 +36,25 @@ Which release of the factory runs: the release links, the factory roots runners 
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 - [`packages/agent-factory/src/wave/release-promotion.ts`](../wave/release-promotion.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
+- [`packages/agent-factory/src/wave/wave-sync.ts`](../wave/wave-sync.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`currentFactoryRoot`](#interface-currentFactoryRoot) | function | ×9 | ×13 | The factory root of the current release, also when its folder is gone (the start then fails naming it); without a… | `packages/agent-factory/src/base/release-roots.ts:58-63` |
-| [`ownFactoryRoot`](#interface-ownFactoryRoot) | constant | ×7 | ×11 | The factory root of the running code. | `packages/agent-factory/src/base/release-roots.ts:55` |
+| [`currentFactoryRoot`](#interface-currentFactoryRoot) | function | ×10 | ×14 | The factory root of the current release, also when its folder is gone (the start then fails naming it); without a… | `packages/agent-factory/src/base/release-roots.ts:58-63` |
+| [`ownFactoryRoot`](#interface-ownFactoryRoot) | constant | ×8 | ×12 | The factory root of the running code. | `packages/agent-factory/src/base/release-roots.ts:55` |
 | [`releaseOfPath`](#interface-releaseOfPath) | function | ×3 | ×3 | The commit of the release that holds `path`, null for a path outside every release. | `packages/agent-factory/src/base/release-roots.ts:27-29` |
+| [`taskFactoryRoot`](#interface-taskFactoryRoot) | function | ×3 | ×4 | The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's. | `packages/agent-factory/src/base/release-roots.ts:66-69` |
 | [`commitsBehindRelease`](#interface-commitsBehindRelease) | function | ×2 | ×2 | The commits of `head` that the release `current` lacks and that touch what the factory in `packageDir` runs on, newest… | `packages/agent-factory/src/base/release-roots.ts:43-52` |
 | [`linkedCommit`](#interface-linkedCommit) | function | ×2 | ×6 | The commit the link `name` (`current`, `previous`) points at, null without one. | `packages/agent-factory/src/base/release-roots.ts:35-37` |
-| [`taskFactoryRoot`](#interface-taskFactoryRoot) | function | ×2 | ×3 | The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's. | `packages/agent-factory/src/base/release-roots.ts:66-69` |
 | [`RELEASE_NAME`](#interface-RELEASE_NAME) | constant | ×1 | ×1 | The folder name of a release: its full commit. | `packages/agent-factory/src/base/release-roots.ts:23` |
 | [`WAVE_RUNNER_ENTRY`](#interface-WAVE_RUNNER_ENTRY) | constant | ×1 | ×1 | The entry of a wave's runner below its factory root. | `packages/agent-factory/src/base/release-roots.ts:72` |
 | [`linkTarget`](#interface-linkTarget) | constant | ×1 | ×3 | What the link `name` (`current`, `previous`) points at, relative to the releases folder: `&lt;commit>` or… | `packages/agent-factory/src/base/release-roots.ts:32` |
 
 <a id="interface-currentFactoryRoot"></a>
 
-**`currentFactoryRoot`** · `packages/agent-factory/src/base/release-roots.ts:58-63` · function · ×9 files · ×13 uses
+**`currentFactoryRoot`** · `packages/agent-factory/src/base/release-roots.ts:58-63` · function · ×10 files · ×14 uses
 
 ```ts
 export async function currentFactoryRoot(): Promise<string>
@@ -62,7 +64,7 @@ The factory root of the current release, also when its folder is gone (the start
 
 <a id="interface-ownFactoryRoot"></a>
 
-**`ownFactoryRoot`** · `packages/agent-factory/src/base/release-roots.ts:55` · constant · ×7 files · ×11 uses
+**`ownFactoryRoot`** · `packages/agent-factory/src/base/release-roots.ts:55` · constant · ×8 files · ×12 uses
 
 ```ts
 export const ownFactoryRoot: string
@@ -79,6 +81,16 @@ export function releaseOfPath(path: string): string | null
 ```
 
 The commit of the release that holds `path`, null for a path outside every release.
+
+<a id="interface-taskFactoryRoot"></a>
+
+**`taskFactoryRoot`** · `packages/agent-factory/src/base/release-roots.ts:66-69` · function · ×3 files · ×4 uses
+
+```ts
+export async function taskFactoryRoot(wave: string | null): Promise<string>
+```
+
+The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's.
 
 <a id="interface-commitsBehindRelease"></a>
 
@@ -100,16 +112,6 @@ export async function linkedCommit(name: string): Promise<string | null>
 ```
 
 The commit the link `name` (`current`, `previous`) points at, null without one.
-
-<a id="interface-taskFactoryRoot"></a>
-
-**`taskFactoryRoot`** · `packages/agent-factory/src/base/release-roots.ts:66-69` · function · ×2 files · ×3 uses
-
-```ts
-export async function taskFactoryRoot(wave: string | null): Promise<string>
-```
-
-The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's.
 
 <a id="interface-RELEASE_NAME"></a>
 

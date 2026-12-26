@@ -64,7 +64,7 @@ change log + SSE                    |-- /v1 completion gateway
 - Where fresh values come from:
   - Lists with change rows: `watchDocumentLists`, mounted once in `AppShell`. The phone has no `AppShell`: its lists subscribe themselves
   - Plugins, project lists with folder entries or architecture sources, and architectures: `revalidateOnActivation`, when a tab comes to the front
-  - Mount trees and worktrees: `revalidateMounts`, while the sidebar is open
+  - Mount trees, worktrees and git marks: `watchCheckouts` over `WS /api/files/watch`, while the sidebar is open. `lib/host_files/checkout_watch.py` reports a checkout when git's answer for it changes. It follows no ignored file, no folder outside a repository and no checkout above its folder limit: `revalidateMounts` reads those when a tab comes to the front or the sidebar opens
   - Threads: `WS /api/threads/ws`. A thread's workspace is polled
   - Open disk files: `WS /api/files/watch`
   - The factory: `WS /api/factory/changes`
@@ -146,11 +146,12 @@ A new setting goes into exactly one registry:
 | Decision asks | PostgreSQL, host-wide: no user column |
 | Diff notes, drafts, device settings | The browser |
 
-Three folders in the home directory are shared by several programs. Each can be moved; paths in this document name the defaults.
+Four folders in the home directory hold state, and all but the zettelkasten are shared by several programs. Each can be moved; paths in this document name the defaults.
 
 | Folder | Moved by | Default | Resolved by |
 | --- | --- | --- | --- |
 | Pi's agent folder, the factory's home `factory/` in it | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | `pi_agent_dir()` (`src/config.py`), `piAgentDir()` (harness-bridge), `pi_agent_dir` (`deploy/lib.sh`) |
+| Zettelkasten | `ZK_ROOT` (default set in `deploy/lib.sh`) | `~/zettelkasten` | genai-host (`src/zettelkasten/store.ts`), threads editing notes |
 | Memory store | `MEMORY_STORE_ROOT` | `~/.pi/memory_store` | `memory_store_root()` (`src/config.py`), memory-store itself |
 | State folder `gigachad-bot/` | `XDG_STATE_HOME` | `~/.local/state` | `state_dir()` (`src/config.py`), `stateDir` (`genai-host/src/auth.ts`), `state_dir` (`deploy/lib.sh`) |
 
@@ -284,11 +285,16 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 
 ### Tool server
 
-- genai-host serves one MCP server, `gigachad` (`genai-host/src/tools/`): terminal, web, browser, intercom, secrets, memory, widgets, file previews, project plugins, review and merge, worktree request. Each thread gets a grant for the tools its role lists, the plugin tools only when its project has a plugin. Deleting the thread revokes it.
+- genai-host serves one MCP server, `gigachad` (`genai-host/src/tools/`): terminal, web, browser, intercom, secrets, memory, zettelkasten, widgets, file previews, project plugins, review and merge, worktree request. Each thread gets a grant for the tools its role lists, the plugin tools only when its project has a plugin. Deleting the thread revokes it.
 - Supervisor threads also get agent-factory's tools, through a grant issued by the `factory` CLI. Other threads have them from agent-factory's Pi extension, hidden until `/skill:factory` or `/skill:brainstorm`.
 - **Secrets**: a tool asks, the user answers in the browser with a `bw://` or `op://` reference or a value. A value is never stored, logged or shown to the agent, which gets a handle. The owner's allow list (`GIGACHAD_SECRETS_FILE`) is refused when others can read it.
 - **Browser**: every thread has its own agent-browser session. The Browser panel watches it over genai-host, which starts no browser, and can take control; while it does, the agent's actions are refused.
+- **Intercom**: all sessions share one message pool of harness-bridge (`harness-bridge/message-pools`), which stores a message before the tool answers and delivers it until the recipient's conversation holds it, also after a restart. `tools/intercom.ts` only says who is in the pool.
+  - Messages lie in genai-host's tool state directory. One genai-host holds them open; one that cannot open them does not start.
+  - A message to a deleted session goes back to its sender. An engine that does not answer never counts as a deleted session.
+  - Terminal sessions the engine does not know are remembered for 30 days after their last call.
 - **Memory**: memory-store's `user_memory` plugin owns format and rules. Only genai-host and its Pi extension use it, the memory window included (`/api/pi/memory/*` relays). No Python code touches memory.
+- **Zettelkasten**: only threads started in the composer (role `coding`) get its tools, not document chats, supervisors or terminal Pi. `zettelkasten_search` answers file paths as `$ZK_ROOT/...`, which agents read and edit with their own file tools. Pi's file tools expand no variables, so the Pi extension `genai-host/extensions/zettelkasten.ts` does it for them; it also marks a note they changed as unread, which a change through bash or another program does not. `zettelkasten_write` writes a new note: it returns at once and asks the thread's own model through `Engine.btw`: the whole context on cached input, no tools, nothing added to the conversation. genai-host stores the answer, so a restart meanwhile loses it; the next start clears its status line and tells the user and the agent. The `cheap` tier (`genai-host/src/gateway/cheapModel.ts`) then picks folder and tags; its failure leaves the note unsorted and untagged. The app reads and changes the files through genai-host, `/api/pi/zettelkasten/*`.
 - **Widgets**: `show_widget` shows the user an HTML page in the thread. The pages are untrusted: served and framed in a sandbox with an opaque origin. Fetch, sockets and form posts are blocked, but scripts, styles and images load from any https address, so a page can still send data out in a URL. Each version is a UI-only part of the thread.
   - Script errors of an open widget are stored as pending context (at most three per version) and reach the agent before the next message.
 - **Shown files**: `show_preview` publishes a file inside the thread's working directory. Symlinks out of it are refused. HTML gets the same sandbox as a widget.
@@ -335,10 +341,11 @@ A session with a workspace is either in its worktree or **reading**: in the repo
 | Landed | Into a reading turn: no workspace is opened |
 | Released (parked) | Into a fresh workspace on its branch |
 | Open, no merge under way, also one that still waits for idle sessions | Into the worktree; a reading session is moved back first |
-| A worktree request is pending, no merge under way | Into the worktree the request asks for, led by the request's task; the request is then done |
+| A worktree request is pending, no merge under way | Into the worktree the request asks for, after the request's task; the request is then done |
 
 - Harness commands and `!` commands also read the main checkout while the merge runs and after the landing. After a release both are refused (409): the work is on the branch, not in the checkout.
 - `place_for_turn` (`lib/threads/thread_workspaces.py`) decides this and holds the thread there until the turn started.
+- **What the agent is told of its place** (reads the main checkout, new worktree, back in it, conflict, task it asked a worktree for) is injected context before the message (`engine.add_context`), one thin row in the chat. That it reads is told once per merge state (`thread_workspaces.told_reading`), not with every message.
 - **One place for the fact**: the engine's session file holds the read-only mark beside `cwd`, both written at once, so a crash leaves neither without the other. The backend stores no copy and reads it from the summary (`is_read_only`, `isReadOnly` in JSON). Forks and side questions of a reading session read too.
 - **Every move into the main checkout is read-only** (`engine.move_thread(..., read_only=True)`), also after a release and for the report after a merge. A session found there writable is moved again.
 - **Enforced by a mount, not by the prompt**: the engine starts the session's Pi process through `bwrap` with the checkout, its `.git` included, mounted read-only. Tools, shell, extensions and subagents all get the system's read-only error; every other path stays as it is. `!` commands run with the same mount.
@@ -371,11 +378,12 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 | Database | Empty | Empty, or a fresh copy of the development database (`database: copy`) |
 | Ends | On stop or task removal | When the user closes it, when idle for 15 minutes with no agent's browser on it, when two others of the repository are newer, or with its workspace |
 
-- Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/previews/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes, ends and at last removes unused ones.
+- Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/previews/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes, ends and at last removes unused ones. `factory/preview_seed.py`, run as an `on_claim` step, fills it with a mounted repository, a document and a thread, and needs `GIGACHAD_ENGINE_DIR` for the thread's session file.
 - All four are defined by the `preview` section of `factory.yaml` and run on `lib/previews/preview_runtime.py`: ports 8100-8199, processes, throwaway databases, the state root and one file lock are shared there. It knows no kind of preview, and no kind imports another's module for them.
 - A preview runs agent code as the host user. The gate lets only host logins through and gives previews an origin of their own, apart from the real API.
 - Preview processes get a minimal environment, never the backend's. A preview starts no background work of the real factory and leaves follow-ups of other instances' threads alone.
-- A preview's genai-host shares the machine's Pi engine. A live preview sees the owner's real threads and may change only those it created (`GIGACHAD_OWN_THREADS_FILE`), everything else answers 409. A new route that changes a thread must use the `changes_thread` dependency. The other kinds rely on their empty database, in which nobody owns a real thread.
+- A live preview's genai-host shares the machine's Pi engine: it sees the owner's real threads and may change only those it created (`GIGACHAD_OWN_THREADS_FILE`), everything else answers 409. A new route that changes a thread must use the `changes_thread` dependency.
+- The other kinds set `GIGACHAD_ENGINE_DIR` to a folder in their data directory: genai-host runs a Pi engine of its own there (`sessions/`, `state/`), with the owner's Pi logins and its own gateway. The service ends with genai-host's process group, so whatever ends genai-host must signal the group; the sessions stay in the folder.
 
 ## Neovim and shell
 

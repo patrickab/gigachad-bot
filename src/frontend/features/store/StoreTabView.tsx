@@ -78,7 +78,7 @@ export function StoreTabView({ tab, autoFocus }: { tab: StoreTab; autoFocus: boo
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <div className="flex w-88 shrink-0 flex-col border-r border-divider/50">
+        <div className="flex w-88 shrink-0 flex-col">
           {filterNote && <p className={LIST_NOTE_CLASS}>{filterNote}</p>}
           {catalogue?.notice && <p role="status" className={LIST_NOTE_CLASS}>{catalogue.notice}</p>}
           {catalogue?.error && <div className="flex shrink-0 items-start gap-2 py-2 pl-4 pr-2">
@@ -94,7 +94,7 @@ export function StoreTabView({ tab, autoFocus }: { tab: StoreTab; autoFocus: boo
             </button>}
           </div>
         </div>
-        <div key={selected?.id} className="min-w-0 flex-1 overflow-y-auto">
+        <div key={selected?.id} className="mb-2 mr-2 mt-2 min-w-0 flex-1 overflow-y-auto rounded-lg bg-surface">
           {selected && <Detail entry={selected} onChanged={onChanged} />}
         </div>
       </div>

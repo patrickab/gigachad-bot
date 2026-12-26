@@ -11,7 +11,7 @@ import type { RunFacts } from "../base/run-facts.ts";
 import type { InsightWave } from "./insights.ts";
 import type { ToolFailure } from "../agents/tool-failures.ts";
 
-const AGENT_TYPES: ReadonlySet<string> = new Set<string>([...MODEL_ROLES, ...TASK_ROLES]);
+const AGENT_TYPES: ReadonlySet<string> = new Set<string>([...MODEL_ROLES, ...TASK_ROLES, "planner"]);
 const INCIDENT_KINDS: ReadonlySet<ProviderEventKind> = new Set<ProviderEventKind>(["stop_reason", "slow_response"]);
 const UNKNOWN_PROVIDER = "unknown";
 

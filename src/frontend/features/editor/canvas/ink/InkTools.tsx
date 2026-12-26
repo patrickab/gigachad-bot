@@ -56,7 +56,7 @@ function ColorPicker({ color, onChange, presets = PRESET_COLORS }: {
         <span className="block h-2.5 w-2.5 rounded-full border border-divider" style={{ backgroundColor: inkColor(color) }} />
       </button>
       {open && (
-        <div className="absolute top-full left-0 mt-1 z-10 rounded-lg border border-divider bg-paper shadow-[var(--shadow-lg)] p-2 min-w-[100px]">
+        <div className="absolute top-full left-0 mt-1 z-10 rounded-lg border border-divider bg-surface shadow-[var(--shadow-lg)] p-2 min-w-[100px]">
           <div className="grid grid-cols-4 gap-1 mb-1.5">{presets.map((c) => swatch(c.value))}</div>
           {recent.length > 0 && (
             <>

@@ -4,23 +4,26 @@
  * Its landing is `plan-landing.ts`, the approval of its specifications `plan-approval.ts`.
  * - `syncPlanCentral` is the one home of bringing the plan's target into its central branch: `waves.start`, `waves.retry`
  *   and `plans.finish` run it before they prove or retry anything on the central branch
+ * - A conflict with the target stops the start or retry of a wave only while no fix wave works on one (`conflictStop`):
+ *   the plan's waves go on meanwhile, the fix wave itself among them
  * - The approval claims a store in the plan record before `createPlanStore` makes it (`requireStartable` in
  *   `plan-startable.ts` first refuses a foreign store or branch): what lies there without a plan log is then the rest of
  *   a creation that was cut off, and is replaced
  */
 import { basename, join } from "node:path";
 import type { Item } from "memory-store";
-import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
-import { appendPlanEvent, readLandingIntent, readPlanState, type LandingIntent } from "./plan-state.ts";
+import { requireBrainstorm, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
+import { appendPlanEvent, lastLandingCovers, readLandingIntent, readPlanState, type LandingIntent } from "./plan-state.ts";
 import { checkedOutBranch, isAncestor, primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { create } from "../base/store.ts";
 import { FactoryError } from "../base/util.ts";
 import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.ts";
-import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch, type CentralSync } from "../central/central.ts";
+import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch } from "../central-worktree/central.ts";
 import { requireTarget } from "../task/launch.ts";
-import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
+import { linkedOrder } from "../wave-graph/goal-links.ts";
+import { waveFinal, type WaveConflict, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves, planNameOf, waveMerges } from "../wave/wave-store.ts";
 import type { WavePlanSteps } from "../wave/wave-declare.ts";
 import type { RetryPlanSteps } from "../wave/wave-retry.ts";
@@ -62,19 +65,19 @@ export async function planSpecificationOf(brainstorm: Brainstorm, item: Item): P
   return { id, title, repo: await specificationRepo(brainstorm, item), today, requirements, constraints, from };
 }
 
-/** The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan record. */
-export async function planSpecifications(plan: string): Promise<PlanSpecification[]> {
+async function requirePlanState(plan: string): Promise<PlanState> {
   const state = await readPlanState(plan);
   if (state === null) throw new FactoryError("not_found", `${plan} is no plan store; give the plan store <repo dir>/<plan name>`);
-  const specifications = await allPlanSpecifications(state);
-  return specifications.filter((specification) => specification.repo === state.repo);
+  return state;
 }
 
-/** Every specification of the plan `state` belongs to, in every repository, in brainstorm order. */
-async function allPlanSpecifications(state: PlanState): Promise<PlanSpecification[]> {
+/** The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan record. */
+export async function planSpecifications(plan: string): Promise<PlanSpecification[]> {
+  const state = await requirePlanState(plan);
   const { brainstorm, record } = await planRecordOf(state);
   const items = (await brainstorm.logs.specification.state()).filter((item) => item.plan_name === record.plan_name);
-  return Promise.all(items.map((item) => planSpecificationOf(brainstorm, item)));
+  const specifications = await Promise.all(items.map((item) => planSpecificationOf(brainstorm, item)));
+  return specifications.filter((specification) => specification.repo === state.repo);
 }
 
 /** One store of a plan and the ids of the plan's specifications in its repository. */
@@ -88,29 +91,14 @@ export type PlanStoreShare = { store: string; specifications: string[] };
  */
 export async function planStoresInLandingOrder(state: PlanState): Promise<PlanStoreShare[]> {
   const planName = planNameOf(state.plan);
+  const { brainstorm, record } = await planRecordOf(state);
   const shares = new Map<string, string[]>();
-  for (const specification of buildsOnOrder(await allPlanSpecifications(state))) {
-    const store = `${basename(specification.repo)}/${planName}`;
-    shares.set(store, [...(shares.get(store) ?? []), specification.id]);
+  for (const item of linkedOrder(String(record.plan_name), await brainstorm.logs.specification.state())) {
+    const store = `${basename(await specificationRepo(brainstorm, item))}/${planName}`;
+    shares.set(store, [...(shares.get(store) ?? []), item.id]);
   }
   if (!shares.has(state.plan)) shares.set(state.plan, []);
   return [...shares].map(([store, specifications]) => ({ store, specifications }));
-}
-
-/** `specifications` in topological order of their builds-on links within them: built-on first, ties in the given order. */
-function buildsOnOrder(specifications: PlanSpecification[]): PlanSpecification[] {
-  const ids = new Set(specifications.map((specification) => specification.id));
-  const placed = new Set<string>();
-  const isReady = (specification: PlanSpecification) => !placed.has(specification.id) && specification.from.every((id) => !ids.has(id) || placed.has(id));
-  const ordered: PlanSpecification[] = [];
-  while (ordered.length < specifications.length) {
-    const next = specifications.find(isReady);
-    // The approval refuses a cycle; one written since then leaves no order to land in.
-    if (next === undefined) throw new FactoryError("invalid", `the specifications ${specifications.filter((specification) => !placed.has(specification.id)).map((specification) => specification.id).join(", ")} build on each other in a cycle`);
-    ordered.push(next);
-    placed.add(next.id);
-  }
-  return ordered;
 }
 
 /**
@@ -132,17 +120,17 @@ export async function requireSpecifications(action: string, plan: string, ids: r
 }
 
 /**
- * The plan store `<basename(repo)>/<planName>` with its central branch `planName` off the branch checked out in `repo`, its
- * worktree and plan log. Replaces what a creation that was cut off left, `refused` when work
+ * The plan store `<basename(repo)>/<planName>` with its central branch `planName` off `target`, by default the
+ * branch checked out in `repo`, its worktree and plan log. Replaces what a creation that was cut off left, `refused` when work
  * lies in it; the caller holds the claim on the store.
  */
-export async function createPlanStore(repo: string, planName: string, brainstormRepo: string, origin: string | undefined): Promise<PlanState> {
+export async function createPlanStore(repo: string, planName: string, brainstormRepo: string, origin: string | undefined, givenTarget?: string): Promise<PlanState> {
   if (planName === "map") throw new FactoryError("invalid", "the plan name map is the repository's map; choose another name");
   if (planName === "brainstorm") throw new FactoryError("invalid", "the plan name brainstorm is the repository's brainstorm store; choose another name");
   const plan = `${basename(repo)}/${planName}`;
   const branch = planName;
   if ((await readPlanState(plan)) !== null) throw new FactoryError("refused", `the store ${plan} exists already; choose another name`);
-  const target = await checkedOutBranch(runCommand, repo);
+  const target = givenTarget ?? (await checkedOutBranch(runCommand, repo));
   await requireTarget(repo, target);
   const central = { kind: "plan", id: plan, repo, branch, target, rules: RULES.plan } as const;
   await removeLeftover({ ...central, worktree: null });
@@ -154,18 +142,18 @@ export async function createPlanStore(repo: string, planName: string, brainstorm
   });
 }
 
-/** The plan's central branch as the shared code of `central/` takes it. */
-export const planCentral = ({ plan, repo, branch, target, worktree }: PlanState): CentralBranch => ({ kind: "plan", id: plan, repo, branch, target, worktree, rules: RULES.plan });
+/** The plan's central branch as the shared code of `central-worktree/` takes it. */
+export const planCentral = ({ plan, repo, branch, target, worktree }: PlanState): CentralBranch => ({ kind: "plan", id: plan, repo, branch, target, worktree, rules: RULES.plan, sources: [], startedOn: null });
 
 /**
  * Brings `plan.target`'s tip into the central branch (`syncCentral`), proven or not: what works on that tip proves it.
  * The central worktree's uncommitted changes that do not apply on the synced tip fail it; the worktree was reset.
  */
-export async function syncPlanCentral(plan: PlanState): Promise<Pick<CentralSync, "tip" | "conflicts">> {
+export async function syncPlanCentral(plan: PlanState): Promise<{ tip: string; conflicts: string[] }> {
   const central = planCentral(plan);
   const { tip, conflicts, refusedMove } = await syncCentral(central);
   if (refusedMove !== undefined) throw syncMoveError(central, refusedMove.output);
-  return { tip, conflicts };
+  return { tip, conflicts: conflicts.flatMap(({ files }) => files) };
 }
 
 /** Why a sync's conflict stops its caller, and the merge that resolves it. */
@@ -206,24 +194,59 @@ export async function isPlanLanding(repo: string, commit: string): Promise<boole
   return false;
 }
 
-/** The plan steps of declaring and updating a wave, handed to `declareWave` and `updateWave`. */
-export const WAVE_PLAN_STEPS: WavePlanSteps = {
+/** The plan steps of declaring and updating a wave, handed to `declareWave` and `updateWave`; `requireSpecifications` is their look at its goals. */
+export const wavePlanSteps = (requireSpecifications: WavePlanSteps["requireSpecifications"]): WavePlanSteps => ({
   requireSpecifications,
+  withGoalsKept: async (action, plan, ids, write) => {
+    const { brainstormRepo } = await requirePlanState(plan);
+    return withPlanRecordsLock(brainstormRepo, async () => {
+      await requireSpecifications(action, plan, ids);
+      return write();
+    });
+  },
   readPlan: readPlanState,
   // The tip a wave's proof runs on holds what landed on the plan's target meanwhile.
   syncCentralBranch: async (plan) => {
     const { conflicts } = await syncPlanCentral(plan);
-    if (conflicts.length > 0) throw new FactoryError("refused", `waves.start: ${syncConflictText(plan, conflicts)}, then start the wave again`);
+    const stop = await conflictStop(plan, conflicts);
+    if (stop !== null) throw new FactoryError("refused", `waves.start: ${stop}, then start the wave again`);
   },
   isPlanLanding,
-};
+});
+
+/** `wavePlanSteps` for a caller that only needs the goals to belong to the plan. */
+export const WAVE_PLAN_STEPS = wavePlanSteps(requireSpecifications);
 
 /** The tip of a wave's target a `waves.retry` works from: a plan's central branch synced first, `conflict` when that sync conflicts. */
 async function waveRetryBase(declaration: WaveDeclaration): Promise<{ commit: string; conflict: string | null }> {
   const plan = declaration.plan === null ? null : await readPlanState(declaration.plan);
   if (plan === null) return { commit: await tipOf(declaration.repo, declaration.target), conflict: null };
   const { tip, conflicts } = await syncPlanCentral(plan);
-  return { commit: tip, conflict: conflicts.length === 0 ? null : syncConflictText(plan, conflicts) };
+  return { commit: tip, conflict: await conflictStop(plan, conflicts) };
+}
+
+/** Why a sync's conflicts keep a wave from working on the plan's tip; null without one, or while a fix wave resolves one. */
+async function conflictStop(plan: PlanState, conflicts: readonly string[]): Promise<string | null> {
+  if (conflicts.length === 0 || (await wavesOfPlan(plan)).some(isConflictWaveOpen)) return null;
+  return syncConflictText(plan, conflicts);
+}
+
+/**
+ * The conflict of the plan's central branch with its target that the wave was declared to resolve; null for any other wave.
+ * One a wave met itself is of a later task, or of a wave with a goal, whose tasks come after its declaration.
+ */
+export function planConflictOf({ goal, tasks, conflicts }: WaveFold): WaveConflict | null {
+  if (goal !== undefined) return null;
+  return conflicts.find(({ key, from }) => key === tasks[0]?.key && from?.kind === "target") ?? null;
+}
+
+export function isConflictWaveOpen({ fold }: WaveFile): boolean {
+  return planConflictOf(fold) !== null && !waveFinal(fold.stage);
+}
+
+/** Whether every wave of the plan's own work among `waves` was cancelled; a fix wave for a conflict with the target is none of it. */
+export function isPlanWorkCancelled(waves: readonly WaveFile[]): boolean {
+  return waves.every(({ fold }) => fold.stage === "cancelled" || planConflictOf(fold) !== null);
 }
 
 /** The plan steps of retrying a wave, handed to `retryWave` and `retryOnGreenTarget`. */
@@ -241,14 +264,9 @@ export function lastEndedWave(waves: WaveFile[]): WaveFile | undefined {
   return waves.toSorted((first, second) => endedAt(first).localeCompare(endedAt(second))).at(-1);
 }
 
-/**
- * The `waves` of `plan` its last landing does not cover: those declared after it read the plan's waves. A landing waits
- * for all of the plan's waves to be final, so it covers each wave declared until then.
- */
-export function newlyCoveredWaves({ landed }: PlanState, waves: readonly WaveFile[]): WaveFile[] {
-  if (landed === null) return [...waves];
-  const coveredUntil = landed.wavesReadAt ?? landed.at;
-  return waves.filter((wave) => wave.declaration.createdAt > coveredUntil);
+/** The `waves` of `plan` its last landing does not cover (`lastLandingCovers`). */
+export function newlyCoveredWaves(plan: PlanState, waves: readonly WaveFile[]): WaveFile[] {
+  return waves.filter((wave) => !lastLandingCovers(plan, wave.declaration.createdAt));
 }
 
 /** Whether `plan` landed and its landing covers all of `waves`, all of its store (a later one reopens it); false for a store without a plan. */

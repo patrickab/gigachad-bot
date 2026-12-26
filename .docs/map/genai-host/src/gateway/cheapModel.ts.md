@@ -1,0 +1,44 @@
+# `genai-host/src/gateway/cheapModel.ts`
+
+The `cheap` tier: small one-shot chores that need no agent, e.g. choosing a folder for a note.
+
+## Directory
+
+- [`genai-host/src/gateway/`](../gateway.md)
+
+## Imports
+
+- [`genai-host/src/gateway/completionBridge.ts`](completionBridge.ts.md)
+- [`genai-host/src/gateway/previewModel.ts`](previewModel.ts.md)
+- [`genai-host/src/json.ts`](../json.ts.md)
+
+## Imported by
+
+- [`genai-host/src/tools/host.ts`](../tools/host.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`askCheapModel`](#interface-askCheapModel) | function | ×1 | ×1 | The cheap model's answer to `request`; rejects when there is none. | `genai-host/src/gateway/cheapModel.ts:30-36` |
+| [`cheapModel`](#interface-cheapModel) | function | ×0 | ×0 | The model of the `cheap` tier in the repository at `root`. | `genai-host/src/gateway/cheapModel.ts:21-27` |
+
+<a id="interface-askCheapModel"></a>
+
+**`askCheapModel`** · `genai-host/src/gateway/cheapModel.ts:30-36` · function · ×1 files · ×1 uses
+
+```ts
+export async function askCheapModel(request: string): Promise<string>
+```
+
+The cheap model's answer to `request`; rejects when there is none.
+
+<a id="interface-cheapModel"></a>
+
+**`cheapModel`** · `genai-host/src/gateway/cheapModel.ts:21-27` · function · ×0 files · ×0 uses
+
+```ts
+export async function cheapModel(root = REPOSITORY): Promise<string>
+```
+
+The model of the `cheap` tier in the repository at `root`.

@@ -1,0 +1,65 @@
+# `src/frontend/features/zettelkasten/noteLinks.ts`
+
+`[[name]]` and `[[name|text]]` links between notes: as Markdown links the renderer draws, and which notes they connect.
+
+## Directory
+
+- [`src/frontend/features/zettelkasten/`](../zettelkasten.md)
+
+## Imports
+
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+
+## Imported by
+
+- [`src/frontend/features/zettelkasten/NoteGraph.tsx`](NoteGraph.tsx.md)
+- [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](Zettelkasten.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`linkPairs`](#interface-linkPairs) | function | ×1 | ×1 | Every two of `notes` with a link between them, once, whichever way it points. | `src/frontend/features/zettelkasten/noteLinks.ts:31-35` |
+| [`linkedNote`](#interface-linkedNote) | function | ×1 | ×1 | The note a link's `href` names, null for any other link. | `src/frontend/features/zettelkasten/noteLinks.ts:23-25` |
+| [`linkingTo`](#interface-linkingTo) | constant | ×1 | ×1 | The notes among `notes` that link to `name`. | `src/frontend/features/zettelkasten/noteLinks.ts:28` |
+| [`withNoteLinks`](#interface-withNoteLinks) | function | ×1 | ×1 | `body` with its note links as Markdown links, named by `titleOf` where they bring no text. | `src/frontend/features/zettelkasten/noteLinks.ts:14-20` |
+
+<a id="interface-linkPairs"></a>
+
+**`linkPairs`** · `src/frontend/features/zettelkasten/noteLinks.ts:31-35` · function · ×1 files · ×1 uses
+
+```ts
+export function linkPairs(notes: readonly ZettelkastenEntry[]): [string, string][]
+```
+
+Every two of `notes` with a link between them, once, whichever way it points.
+
+<a id="interface-linkedNote"></a>
+
+**`linkedNote`** · `src/frontend/features/zettelkasten/noteLinks.ts:23-25` · function · ×1 files · ×1 uses
+
+```ts
+export function linkedNote(href: string | null | undefined): string | null
+```
+
+The note a link's `href` names, null for any other link.
+
+<a id="interface-linkingTo"></a>
+
+**`linkingTo`** · `src/frontend/features/zettelkasten/noteLinks.ts:28` · constant · ×1 files · ×1 uses
+
+```ts
+export const linkingTo
+```
+
+The notes among `notes` that link to `name`.
+
+<a id="interface-withNoteLinks"></a>
+
+**`withNoteLinks`** · `src/frontend/features/zettelkasten/noteLinks.ts:14-20` · function · ×1 files · ×1 uses
+
+```ts
+export function withNoteLinks(body: string, titleOf: (name: string) => string | undefined): string
+```
+
+`body` with its note links as Markdown links, named by `titleOf` where they bring no text.

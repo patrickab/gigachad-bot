@@ -38,8 +38,8 @@ export function log(id: string, text: string): void {
   console.error(`${new Date().toISOString()} wave ${id.slice(0, 8)}: ${text}`);
 }
 
-/** A stage change: where to, why, and the events that go before its `stage` event. */
-export type StageChoice = { to: WaveStage; reason: WaveReason | null; detail: string | null; events: NewWaveEvent[] };
+/** A stage change: where to, why, and the events that go before its `stage` event. `built`: that event says the wave is built. */
+export type StageChoice = { to: WaveStage; reason: WaveReason | null; detail: string | null; events: NewWaveEvent[]; built?: true };
 
 /** Chooses a stage change from the wave's fold read under its log lock. */
 export type Chooser = (now: WaveFold) => StageChoice;
@@ -71,8 +71,8 @@ export async function moveStage(fold: WaveFold, from: WaveStage, choose: Chooser
     if (now.stage !== from) return null;
     const made = choose(now);
     chosen = { ...made, detail: made.detail === null ? null : pathFree(fold, made.detail) };
-    const { to, reason, detail, events } = chosen;
-    return [...events, { kind: "stage", stage: to, reason, ...(detail === null ? {} : { detail }) }];
+    const { to, reason, detail, events, built } = chosen;
+    return [...events, { kind: "stage", stage: to, reason, ...(detail === null ? {} : { detail }), ...(built === undefined ? {} : { built }) }];
   });
   const recorded = written === null ? null : (chosen as StageChoice | null);
   if (recorded === null) log(id, `left ${from} meanwhile: the stage change is not recorded`);

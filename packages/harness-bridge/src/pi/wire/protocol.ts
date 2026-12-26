@@ -49,6 +49,8 @@ export type ServiceInfo = {
   protocolVersion: number;
   pid: number;
   agentDir: string;
+  /** The directory of its session files; a service from before this field has none and serves `<agentDir>/sessions`. */
+  sessionsDir?: string;
   /** Every method the service answers, core methods included. */
   methods: string[];
   /** Of the sources the service was started from (`sourceFingerprint.ts`); a service from before this field has none. */

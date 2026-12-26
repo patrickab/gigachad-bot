@@ -158,3 +158,19 @@ restart_on_failure service
     )
 
     assert runs.read_text().split() == ["run", "run", "pause", "run"]
+
+
+def test_the_zettelkasten_folder_of_the_environment_file_wins_over_the_default(tmp_path: Path):
+    env_file = tmp_path / "env"
+    env_file.write_text("ZK_ROOT=/mnt/notes\n")
+    script = f"""
+unset ZK_ROOT
+export HOME=/home/someone GIGACHAD_ENV_FILE={env_file}
+source {REPOSITORY / "deploy/lib.sh"}
+(export_zk_root; echo "$ZK_ROOT")
+source {REPOSITORY / "deploy/load-env.sh"}
+export_zk_root
+echo "$ZK_ROOT"
+"""
+    done = subprocess.run(["bash", "-c", script], text=True, capture_output=True, timeout=30, check=True)
+    assert done.stdout.split() == ["/home/someone/zettelkasten", "/mnt/notes"]

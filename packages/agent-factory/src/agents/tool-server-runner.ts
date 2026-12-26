@@ -26,7 +26,8 @@
  *   addresses its binding's `engineSession` instead, the engine's id of a moved thread
  * - Once both servers listen it starts the notice delivery to bound supervisor threads (`startThreadSupervisors`),
  *   waking through the supervisor server, and to engine sessions whose own Pi process is gone
- *   (`startEngineSessionDelivery`), through the engine; delivery errors go to the log; both stop before the servers close
+ *   (`startEngineSessionDelivery`), through the engine, also to closed ones that only have a plan message due; delivery
+ *   errors go to the log; both stop before the servers close
  */
 import { existsSync } from "node:fs";
 import { readFile, rm } from "node:fs/promises";

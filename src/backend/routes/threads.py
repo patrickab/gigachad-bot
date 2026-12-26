@@ -466,6 +466,13 @@ async def get_branches(cwd: str) -> WorkspaceTargets | None:
     return await factory_result(thread_workspaces.workspace_targets(Path(cwd))) if resolution.worktree else None
 
 
+@http_router.get("/unmerged")
+def get_unmerged(owners: Owners, pool: Pool) -> list[str]:
+    """The listed threads whose workspace holds work not merged into its target, also after its worktree was released."""
+    unmerged = thread_workspaces.unmerged_threads(pool)
+    return [thread_id for thread_id in owners.listed() if thread_id in unmerged]
+
+
 @http_router.get("/skills")
 async def get_skills() -> list[engine.SkillSummary]:
     """The user's skill library: a message opening with `$<name>` hands that skill to the agent."""
@@ -872,9 +879,10 @@ async def get_side_questions(
 
 
 @http_router.post("/{thread_id}/rewind", status_code=204, dependencies=[changes_thread])
-async def post_rewind(thread_id: OwnedThread, body: RewindBody, announce: AnnounceChanged) -> None:
+async def post_rewind(thread_id: OwnedThread, body: RewindBody, pool: Pool, announce: AnnounceChanged) -> None:
     """Return the thread to the checkpoint; its status and update time change."""
     await engine.rewind(thread_id, body.checkpoint_id, body.restore_files)
+    await thread_workspaces.forget_told_reading(pool, thread_id)
     announce(thread_id)
 
 

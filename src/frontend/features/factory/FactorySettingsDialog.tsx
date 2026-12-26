@@ -23,7 +23,7 @@ import { FACTORY_TIERS } from "@/lib/domain/factory"
 import { Field } from "@/components/ui/Field"
 import { PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
 
-const TIER_MODEL_LABELS: Record<FactoryTier, string> = { mini: "Mini model", small: "Small model", big: "Big model", huge: "Huge model" }
+const TIER_MODEL_LABELS: Record<FactoryTier, string> = { cheap: "Cheap model", mini: "Mini model", small: "Small model", big: "Big model", huge: "Huge model" }
 
 const ROLE_LABELS: Record<keyof FactoryRoles, string> = {
   coder: "Coder tiers, default last", reviewer: "Reviewer", orchestrator: "Orchestrator", scout: "Scout", architect: "Architect", explainer: "Explainer",
@@ -71,7 +71,8 @@ interface SettingRow {
 
 function settingRows({ stored, resolved }: FactoryRepoSettings): SettingRow[] {
   return [
-    ...FACTORY_TIERS.map((tier) => ({ label: TIER_MODEL_LABELS[tier], value: resolved.models[tier], isDefault: stored.models?.[tier] === undefined })),
+    // A factory release older than a tier does not name its model
+    ...FACTORY_TIERS.filter((tier) => resolved.models[tier] !== undefined).map((tier) => ({ label: TIER_MODEL_LABELS[tier], value: resolved.models[tier], isDefault: stored.models?.[tier] === undefined })),
     ...ROLES.map((role) => ({ label: ROLE_LABELS[role], value: [resolved.roles[role]].flat().join(", "), isDefault: stored.roles?.[role] === undefined })),
     { label: "Preview", value: resolved.preview ? "on" : "off", isDefault: stored.preview === undefined },
     { label: "Max rounds", value: String(resolved.maxRounds), isDefault: stored.maxRounds === undefined },

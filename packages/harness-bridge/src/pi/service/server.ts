@@ -23,7 +23,7 @@ import { createConnection, createServer, type Server, type Socket } from "node:n
 
 import { EngineError, type Cursor, type LiveEvent, type SessionId } from "harness-bridge";
 
-import { servicePaths, type ServicePaths } from "../wire/paths";
+import { defaultSessionsDir, servicePaths, type ServicePaths } from "../wire/paths";
 import {
   CORE_METHODS,
   decodeFrameOrNull,
@@ -164,6 +164,7 @@ class PiService {
         protocolVersion: this.protocolVersion,
         pid: process.pid,
         agentDir: settings.agentDir,
+        sessionsDir: settings.sessionsDir ?? defaultSessionsDir(settings.agentDir),
         methods: [...this.methods.keys()],
         sourceFingerprint: this.sourceFingerprint,
       };

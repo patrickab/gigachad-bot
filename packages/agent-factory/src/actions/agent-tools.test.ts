@@ -52,6 +52,12 @@ async function heldWave(): Promise<{ id: string; release: () => Promise<void> }>
 }
 
 describe("role tools", () => {
+  test("map_read reads the map of the planner's folder, though no plan store is the planner's", async () => {
+    const repo = makeRepo();
+    const answer = await call({ FACTORY_PLANNER_RUN: "run-1", FACTORY_PLANNER_REPO: repo }, "map_read", {}, repo);
+    expect(answer).toMatchObject({ isError: false, text: expect.stringContaining(basename(repo)) });
+  });
+
   test("feedback in the fit pass (no task) is stored as a friction finding of its wave, also when the categories lack friction", async () => {
     const repo = makeRepo(true, "fit-feedback-repo");
     const { plan } = await approvedPlanStore(repo);

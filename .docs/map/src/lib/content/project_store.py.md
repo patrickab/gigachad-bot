@@ -18,6 +18,7 @@ Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab manage
 
 ## Imported by
 
+- [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
 - [`src/backend/routes/architecture.py`](../../backend/routes/architecture.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/backend/routes/documents.py`](../../backend/routes/documents.py.md)
@@ -35,7 +36,7 @@ Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab manage
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](#interface-ProjectStore) | class | ×10 | ×49 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
+| [`ProjectStore`](#interface-ProjectStore) | class | ×11 | ×50 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
 | [`may_move_project_folders`](#interface-may_move_project_folders) | function | ×2 | ×2 | Whether a rename by *user_id* of project *slug* may take the host's folders of that name along. | `src/lib/content/project_store.py:94-100` |
 | [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/content/project_store.py:30-31` |
 | [`project_states`](#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its… | `src/lib/content/project_store.py:83-91` |
@@ -44,7 +45,7 @@ Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab manage
 
 <a id="interface-ProjectStore"></a>
 
-**`ProjectStore`** · `src/lib/content/project_store.py:103-482` · class · ×10 files · ×49 uses
+**`ProjectStore`** · `src/lib/content/project_store.py:103-482` · class · ×11 files · ×50 uses
 
 ```python
 class ProjectStore

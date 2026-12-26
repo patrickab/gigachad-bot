@@ -4,7 +4,7 @@ Package through which apps configure, run and follow coding agents without depen
 
 gigachad-bot runs its agent threads through it, and the agent factory runs each of its agents as such a thread. Its interface says what an operation means, and an adapter per agent program (a harness, today Pi) decides how it is done, so callers do not depend on the program behind it.
 
-For a thread, the package merges global, role, project, agent and per-thread settings into one agent setup; an agent here is who the thread is (name, prompt and optional settings), read from files or another source. The Pi adapter then runs the session in a background service that starts the installed `pi` program as a child process and outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit. During the session the agent can call the app's own tools through the package's tool server. A reusable agent description (a role) runs as such a session and hands back its result.
+For a thread, the package merges global, role, project, agent and per-thread settings into one agent setup; an agent here is who the thread is (name, prompt and optional settings), read from files or another source. The Pi adapter then runs the session in a background service that starts the installed `pi` program as a child process and outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit. During the session the agent can call the app's own tools through the package's tool server, and message other agents where the app opened message pools. A reusable agent description (a role) runs as such a session and hands back its result.
 
 ## Boundaries
 
@@ -31,7 +31,8 @@ For a thread, the package merges global, role, project, agent and per-thread set
 | [`.gitignore`](harness-bridge/.gitignore.md)       | Keeps the installed dependencies of the harness-bridge package out of git. |
 | [`AGENTS.md`](harness-bridge/AGENTS.md.md)         | Rules for coding agents that change harness-bridge, the layer between the apps and the agent engine. |
 | [`README.md`](harness-bridge/README.md.md)         | Manual of harness-bridge: how apps run agents through it, configure roles, places and agents, and serve tools to them. |
-| [`package.json`](harness-bridge/package.json.md)   | Package manifest of harness-bridge: its six public entries, check scripts and dependencies. |
+| [`bunfig.toml`](harness-bridge/bunfig.toml.md)     | A temp folder of the run's own, removed with it. |
+| [`package.json`](harness-bridge/package.json.md)   | Package manifest of harness-bridge: its seven public entries, check scripts and dependencies. |
 | [`tsconfig.json`](harness-bridge/tsconfig.json.md) | TypeScript settings for type-checking harness-bridge's source and tests. |
 
 ## Imported by
@@ -45,9 +46,9 @@ For a thread, the package merges global, role, project, agent and per-thread set
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](harness-bridge/src/pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:253-264` |
+| [`stopService`](harness-bridge/src/pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:269-280` |
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:253-264` · function · ×3 files · ×3 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:269-280` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>

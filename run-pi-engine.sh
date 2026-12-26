@@ -24,6 +24,7 @@ if ! command -v bun >/dev/null 2>&1; then
 fi
 
 install_workspace_deps
+export_zk_root
 export_pi_gateway_environment
 cd -- "$root_dir/genai-host"
 # Plain `bun`, not `bun run`: that would put node_modules/.bin first on PATH, which Pi's processes inherit.

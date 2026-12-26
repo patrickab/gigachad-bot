@@ -1,11 +1,13 @@
 // Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP that serves a consumer's tools to
 // every thread of every harness, each thread through its own bearer token.
-// Built on the engine contract (`src/contract.ts`) alone: nothing of an engine adapter is imported here or by the kit.
+// Built on the engine contract (`src/contract.ts`) and, as a type, the message pools (`src/messagePools/types.ts`):
+// nothing of an engine adapter is imported here or by the kit.
 // `createToolServer` (src/tools/toolServer.ts) produces a `RunningToolServer`, a `ToolServer` that also knows its tools and grants; `runRole` (src/roles/runRole.ts) issues and
 // binds its grants for a role's `serverTools`.
 // Status lines and notices of a tool (contract `thread-features`) never reach an engine transcript: the kit hands them
 // to the consumer as the same neutral items, with origin `{ kind: "toolServer", server: <name> }`.
 import type { Engine, InjectedContext, Json, JsonSchema, McpServer, Notice, SessionId, StatusLine } from "../contract";
+import type { MessagePools } from "../messagePools/types";
 
 export type ToolServerOptions = {
   /** Name of the MCP entry in a thread's definition, and the server name a role file's `serverTools` uses. */
@@ -24,6 +26,8 @@ export type ToolServerOptions = {
   progressIntervalMs?: number;
   /** Gets every status line and notice a tool sets or raises, of every session. */
   onThreadItem?(part: ThreadItemPart): void;
+  /** Pools whose messages this server delivers to sessions; they belong to this server alone. */
+  messagePools?: MessagePools;
 };
 
 export type FixedToken = { token: string; role: string; tools: readonly string[] };

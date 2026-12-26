@@ -92,7 +92,7 @@ Show `terminal` here. Keys stop at this element, so app shortcuts never steal th
 **`useNeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:102-337` · function · ×5 files · ×5 uses
 
 ```tsx
-export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string, base: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {})
+export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string, base: string) => Promise<string>, onQuit: (restart: () => void) => void, options: NeovimOptions = {})
 ```
 
 Run one backend Neovim session for `document`, which is its first buffer.
@@ -100,7 +100,7 @@ Run one backend Neovim session for `document`, which is its first buffer.
 - `:w` of any buffer calls `save(text, path, base)`, whose resolved text replaces that buffer if it differs. `base` is the stored text `text` was made from, to save over
 - Yanks (`y`) and deletes (`x`, `d`, `c`) are copied to the browser clipboard
 - Esc in normal mode gives focus back to the app (`leave`): the closest focusable element around the terminal, else the page
-- `:q` with exit code 0 calls `onQuit`
+- `:q` with exit code 0 calls `onQuit`, whose `restart` starts a fresh session for an owner that stays mounted
 - `send(command)` sends a `NeovimCommand`, true when the session took it, false without a session
   - `open_file` shows the buffer of another file, loading it from disk when it is not open yet. With `line` the cursor goes to that 1-based line and 0-based UTF-8 byte `column` (0 without one), also when the file is already shown. The buffer shown before
     stays loaded with its unsaved edits, nothing is saved. Sent while the session connects it waits for the socket

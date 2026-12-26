@@ -15,17 +15,17 @@ Where a connection's saved bend lies between its two cards, and the reverse; edg
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Point`](#interface-Point) | interface | ×22 | ×104 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`Point`](#interface-Point) | interface | ×23 | ×108 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
 | [`Rect`](#interface-Rect) | interface | ×7 | ×30 |  | `src/frontend/lib/domain/edgeBend.ts:7-10` |
+| [`centre`](#interface-centre) | constant | ×5 | ×10 |  | `src/frontend/lib/domain/edgeBend.ts:12` |
 | [`bendPoint`](#interface-bendPoint) | constant | ×4 | ×3 | Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line… | `src/frontend/lib/domain/edgeBend.ts:27` |
-| [`centre`](#interface-centre) | constant | ×4 | ×9 |  | `src/frontend/lib/domain/edgeBend.ts:12` |
 | [`bendThrough`](#interface-bendThrough) | constant | ×2 | ×3 | The bend that makes a connection pass `point`'s projection onto the normal: the inverse of `bendPoint`. | `src/frontend/lib/domain/edgeBend.ts:30` |
 | [`normalOffset`](#interface-normalOffset) | function | ×1 | ×0 | The offset that puts `normalPoint(a, b, offset)` level with `point`: its inverse. | `src/frontend/lib/domain/edgeBend.ts:21-24` |
 | [`normalPoint`](#interface-normalPoint) | function | ×1 | ×0 | The point `offset` off the midpoint of `a` and `b`, along the normal of the line joining them. | `src/frontend/lib/domain/edgeBend.ts:15-18` |
 
 <a id="interface-Point"></a>
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×22 files · ×104 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×23 files · ×108 uses
 
 ```ts
 export interface Point
@@ -39,6 +39,14 @@ export interface Point
 export interface Rect extends Point
 ```
 
+<a id="interface-centre"></a>
+
+**`centre`** · `src/frontend/lib/domain/edgeBend.ts:12` · constant · ×5 files · ×10 uses
+
+```ts
+export const centre
+```
+
 <a id="interface-bendPoint"></a>
 
 **`bendPoint`** · `src/frontend/lib/domain/edgeBend.ts:27` · constant · ×4 files · ×3 uses
@@ -48,14 +56,6 @@ export const bendPoint
 ```
 
 Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line joining them.
-
-<a id="interface-centre"></a>
-
-**`centre`** · `src/frontend/lib/domain/edgeBend.ts:12` · constant · ×4 files · ×9 uses
-
-```ts
-export const centre
-```
 
 <a id="interface-bendThrough"></a>
 

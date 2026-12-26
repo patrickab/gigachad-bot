@@ -13,6 +13,7 @@ Which user owns which agent thread: the one authoritative record, the `agent_thr
 
 ## Imported by
 
+- [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/backend/routes/factory.py`](../../backend/routes/factory.py.md)
 - [`src/backend/routes/pi.py`](../../backend/routes/pi.py.md)
@@ -37,7 +38,7 @@ Which user owns which agent thread: the one authoritative record, the `agent_thr
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×10 | ×13 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:85-86` |
-| [`ThreadOwners`](#interface-ThreadOwners) | class | ×9 | ×24 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:119-273` |
+| [`ThreadOwners`](#interface-ThreadOwners) | class | ×10 | ×25 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:119-273` |
 | [`announce_change`](#interface-announce_change) | function | ×1 | ×1 | Tell every worker of the thread's new or changed entry in the lists once *connection*'s transaction commits. | `src/lib/threads/thread_owners.py:89-91` |
 | [`created_thread_ids`](#interface-created_thread_ids) | function | ×1 | ×1 | The ids in the record; empty when there is none yet, `OSError` when it exists but cannot be read. | `src/lib/threads/thread_owners.py:66-71` |
 | [`thread_changes`](#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:95-98` |
@@ -59,7 +60,7 @@ The user does not own the thread, or no such thread is registered.
 
 <a id="interface-ThreadOwners"></a>
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:119-273` · class · ×9 files · ×24 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:119-273` · class · ×10 files · ×25 uses
 
 ```python
 class ThreadOwners

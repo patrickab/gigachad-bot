@@ -10,6 +10,7 @@ The only seam between gigachad-bot / agent-factory and an agent engine (the Pi e
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
 - `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below; also the logins of Pi's model providers (`providerLogins`), of a further Claude subscription (`claudeAccountLogin`) and of connectors (`piConnectorLogins`, kept in Pi's `mcp-auth.json`)
 - `harness-bridge/tools`: the tool server kit, documented below
+- `harness-bridge/message-pools`: agents that share a pool message each other (`openMessagePools`), documented under "Message pools" below
 - `harness-bridge/failed-browser-command`: what an agent reads after a browser command failed on the page
 - `harness-bridge/schema`: the schema builders, types and `compile` of Pi's schema library, so that a consumer's own code names no Pi package
 - `harness-bridge/conformance`: the suites every engine implementation runs (`runConformance`), documented under "Conformance suite" below
@@ -699,7 +700,7 @@ const result = await engine.injectContext(session.id, {
   source: { kind: "process", name: "build" },
   react: true,
 });
-// result: { into: "running", turn } | { into: "started", turn } | { into: "idle" }
+// result: { into: "running", turn } | { into: "started", turn } | { into: "idle" } | { into: "held" }
 ```
 
 **Input (`InjectedContext`)**
@@ -711,6 +712,7 @@ const result = await engine.injectContext(session.id, {
 | `outcome` (`InjectionOutcome`) | How the user reads the summary: `info`, `success`, `warning` or `error` |
 | `source` (`InjectionSource`) | `{ kind: "process", name }` a background process of the consumer, `{ kind: "toolServer", server }` a tool of a tool server, `{ kind: "consumer", name }` the consumer itself |
 | `react` | Whether the agent has to react: on an idle session `true` starts a turn, `false` never does |
+| `key` (optional) | The consumer's own id of this injection, non-empty, unique in the session: makes the call repeatable, see "Exactly once" |
 
 **Where it goes (`InjectResult`)**
 
@@ -726,14 +728,22 @@ const result = await engine.injectContext(session.id, {
 - Ended any other way (by itself, by an error, by a harness exit): handled as on an idle session at that moment, so `react: true` starts a turn; without `idleContext`, `react: false` starts one too rather than being dropped
 - An engine honours the interrupt case exactly when the harness declares `idleContext`. Without it an injection an interrupt or a harness exit overtakes may never reach the agent; its `context_injected` item stays in the transcript
 
+**Exactly once (`key`)**: for a text that must neither get lost nor arrive twice, whichever process dies
+- The call resolves only once the session's own stored conversation holds the injection. Into a running turn that takes until the harness took it, as long as a tool call runs
+- Held already, also in a part that was rewound, folded or compacted: `{ into: "held" }`, nothing added
+- A call with the `key` of an injection under way joins it and gets its answer
+- After a rejection, whatever its code, the injection may or may not have been added: repeat the call with the same `key`, from any process
+- Where an ended turn left it unread, the answer names where it ended up, e.g. `{ into: "idle" }` after an interrupt
+- Rejects `outdated` while an engine service too old to know `key` runs
+
 **Failures**, checked before anything is added
 - `not_found`: no such session
 - `unsupported`, capability `injectContext`: the session's harness does not declare it
-- `invalid_input`: empty `text`, empty `summary`, or a `summary` with a line break
+- `invalid_input`: empty `text`, empty `summary`, a `summary` with a line break, or an empty `key`
 - `unsupported`, capability `idleContext`: see the table
 
 **The `context_injected` item**
-- Exactly one per accepted call: `{ type: "context_injected", text, summary, outcome, source, react }`, the input's fields verbatim
+- Exactly one per accepted call, with a `key` one per key: `{ type: "context_injected", text, summary, outcome, source, react, key? }`, the input's fields verbatim
 - Live as `item.added` (and `item.updated` where an engine updates items) in the session scope, `events({ session })`; in `transcript` at its place in the conversation
 - The all scope (`events({ all: true })`) carries no item: it shows an injection only through the `session.updated` of a turn it starts
 - Never a user message: no `user` item, no `PendingMessage`, no `pending.updated` change for it
@@ -772,7 +782,9 @@ const result = await engine.btw(session.id, { message: [{ type: "text", text: "W
 - `pi-bare` declares `injectContext` and `idleContext`: `react: false` on an idle session answers `{ into: "idle" }`, and an injection an interrupt overtakes is kept without a turn and read with the next one
 - The agent gets `text` verbatim, unwrapped, as a Pi custom message (`harness-bridge.injected-context`) in the session file; a terminal Pi continuing the session shows it too
 - An injection added to an idle session (either `react`) writes the session file, so it is refused `conflict` / `open_elsewhere` while a terminal Pi holds the session (see "Pi engine"); one into a running turn is not
-- Which injections a running turn has not read yet is kept in the service's memory: a restart of the service forgets them
+- Which injections a running turn has not read yet is kept in the service's memory: a restart of the service forgets them. A call with a `key` then rejects `unavailable`; repeating it gives the injection once
+- With a `key` the session file is the record: the key lies in the stored message's details, and every entry of the file counts
+- With a `key`, a turn it started that ends without having stored it rejects `unavailable`; it is not started again by itself
 - `setAgent` stores the definition in the service's state dir, never in the session file; it takes no lock, never waits for a running turn and is never refused `open_elsewhere`
 
 ## Pi engine (`harness-bridge/pi`)
@@ -795,13 +807,15 @@ const engine = await connectPi({
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `agentDir` | `piAgentDir()` | Pi's agent dir; the session files below `<agentDir>/sessions` are the engine's sessions |
-| `stateDir` | `<agentDir>/harness-bridge` | The service's own state: event log, session setups, catalogue index, running turns, `service.log`. Never inside `<agentDir>/sessions` |
+| `agentDir` | `piAgentDir()` | Pi's agent dir: its logins, models and settings |
+| `sessionsDir` | `<agentDir>/sessions` | The session files below it are the engine's sessions, and new ones are created there. Another one needs a `stateDir` of its own: a service serves one sessions dir. Session files put there before the service starts are listed like its own |
+| `stateDir` | `<agentDir>/harness-bridge` | The service's own state: event log, session setups, catalogue index, running turns, `service.log`. Never inside the sessions dir |
 | `piCommand` | `["pi"]` | The argv that runs Pi, without Pi's own arguments |
 | `runningServiceOnly` | none: start and replace | `{ waitMs }`: this client never starts or replaces the service, neither now nor at a reconnect. While none runs, connecting, calls and event subscriptions wait up to `waitMs` for one another process starts |
 | `replaceOutdatedSources` | `false` | Replaces an idle service started from other sources than this process, as long as this process's sources are still those on disk (see "Replacement" below). Set it in one client per state dir only: clients of different checkouts would replace each other's service in turns. Connect with it right at the process's start, when its own sources are recorded. Without effect beside `runningServiceOnly` |
+| `ownService` | none: the service outlives this process | `{ environment }`: a service this client starts is its own: it runs in this process's group, so whoever ends the group ends it too, and gets `environment` on top of this process's. gigachad-bot's genai-host uses it with `GIGACHAD_ENGINE_DIR` |
 
-- Rejects `invalid_input` for an agent dir that is no directory, a state dir inside `<agentDir>/sessions`, an empty `piCommand`, or a running service of that state dir that serves another agent dir
+- Rejects `invalid_input` for an agent dir that is no directory, a state dir inside the sessions dir, an empty `piCommand`, or a running service of that state dir that serves another agent dir or sessions dir
 - Rejects `unavailable` when the service cannot be reached or started, or with `runningServiceOnly` when none came up within `waitMs`
 
 **The service**
@@ -811,7 +825,7 @@ const engine = await connectPi({
 - Exactly one serves a state dir, however many start at once: it holds a lock the kernel frees when its process dies (an abstract unix socket, so Linux only, and seen only within one network namespace), from its start until its shutdown is complete. The others exit at once
 - A client that needs a service while the previous one shuts down starts one again until it serves, for up to 15 s. A shutdown that hangs therefore blocks the state dir until its process is ended
 - Who starts it: it lives in the cgroup of the process that started it, and a systemd unit with `KillMode=control-group` ends it with that process. A consumer that restarts this way connects with `runningServiceOnly` and leaves the start to a long-lived process. In gigachad-bot that is the keeper `genai-host/src/engine/piService.ts`; genai-host itself only uses a running service
-- It outlives the client: `close()` closes this connection only; the service, its Pi processes and their turns keep running
+- It outlives the client, unless it is the client's own (`ownService`) and their process group ends: `close()` closes this connection only; the service, its Pi processes and their turns keep running
 - It keeps the environment and `piCommand` of the client that started it: a later client's `piCommand` does not change a running service
 - Two consumers on one state dir see the same sessions and events
 - Replacement: a client that meets an older service (a lower protocol version, or a method missing that the client serves) asks it to stop and starts its own. A service with a running turn refuses and stays in use until it is idle (see "Limits"). A client with `runningServiceOnly` uses the older service as it is; the methods that service lacks reject `outdated`
@@ -833,9 +847,9 @@ const engine = await connectPi({
 
 ### Sessions are Pi's session files
 
-- Every `*.jsonl` below `<agentDir>/sessions` whose first line is a Pi session header is a session, also one a terminal Pi wrote. It is listed and continued in place, without import
+- Every `*.jsonl` below the sessions dir (default `<agentDir>/sessions`) whose first line is a Pi session header is a session, also one a terminal Pi wrote. It is listed and continued in place, without import
 - `SessionId` is the header's `id`, `harnessSessionId` the same; `workspace` is the header's `cwd`
-- `createSession` writes a new file where Pi would: a folder per workspace below `<agentDir>/sessions`
+- `createSession` writes a new file where Pi would: a folder per workspace below the sessions dir
 - A file is only appended to, as Pi does, and never moved; only `moveSession` rewrites its header line. Only `deleteSession` removes one
 - A session the engine ran continues in the terminal with `pi --session <file>` or Pi's resume picker (see "Limits" for a session open in both)
 - What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`), a steer mark per steer Pi read (`harness-bridge.steer`), an end record per turn whose message Pi handled without a run, e.g. an extension command (`harness-bridge.turn-handled`; the turn reads completed), each injected context as a custom message (`harness-bridge.injected-context`), and a rewind record per `rewind` / `removeTurn` (`harness-bridge.rewind`)
@@ -1019,6 +1033,7 @@ const server = await createToolServer({
   statePath: "/var/lib/consumer/tool-tokens.json", // optional, see "Tokens across restarts"
   // port: 4711,                    // optional; left out: a free one
   // fixedTokens: [...],            // optional, see "Terminal client"
+  // messagePools: pools,           // optional, delivers their messages to sessions, see "Message pools"
 });
 server.url; // "http://127.0.0.1:<port>"
 ```
@@ -1197,6 +1212,25 @@ data: <a status line or notice from a tool's context or the server>
 - Several clients may read one session's stream; each gets every entry
 - On a `wake` event the client starts or steers its own turn with the line
 
+**5. Messages of the message pools** (only with the option `messagePools`)
+
+```
+event: message
+data: {"id":"<message id>","text":"<all the agent gets>","summary":"<one line for people>"}
+```
+
+- It has no `id:` line: the client's cursor does not move with it. It lies in the message store, so a restart of the server does not lose it
+- The oldest undelivered message comes whenever a stream opens and, with one open, as soon as it is stored. The next one follows once it is confirmed
+- It comes again until confirmed: at every repeat of the delivery (30 s) and on every new stream. The client keeps the id with the message in its session and never hands a message it holds, or already handed over, to its agent again
+- `data` may gain fields: ignore those you do not know
+- `POST /sessions/<sessionId>/messages/<messageId>/confirm`, without a body, makes it delivered. Call it only once the session itself holds the message, so that a crash of the client does not lose it
+
+| Answer to the confirmation | Client |
+| --- | --- |
+| `204`: recorded, also when it already was | done |
+| `404`: no message of this session, or it went back to its sender | stop confirming |
+| Anything else, or no connection: not recorded, e.g. `500` while the pools are closed | repeat |
+
 ### HTTP surface
 
 Every request authenticates with `Authorization: Bearer <token>` before anything else; a missing, unknown, unbound or revoked token answers 401.
@@ -1204,7 +1238,8 @@ Every request authenticates with `Authorization: Bearer <token>` before anything
 | Route | Answer |
 | --- | --- |
 | `POST /mcp` | MCP over Streamable HTTP (the SDK's transport), stateless; `GET`/`DELETE` answer 405 |
-| `GET /sessions/<sessionId>/events` | The session's wake lines, status lines and notices, fixed tokens only |
+| `GET /sessions/<sessionId>/events` | The session's wake lines, status lines, notices and pool messages, fixed tokens only |
+| `POST /sessions/<sessionId>/messages/<messageId>/confirm` | Records a pool message as delivered, fixed tokens only; `404` for a server without `messagePools` |
 
 On `/mcp`:
 
@@ -1219,6 +1254,69 @@ On `/mcp`:
 - `engine.fork` copies the source's definition: a fork calls with its source's token and resolves to the source's session
 - No session end in the engine contract yet: the consumer must call `server.revoke(session)` itself
 - Event stream entries live in memory only: after a restart of the consumer every cursor answers 410
+
+## Message pools (`harness-bridge/message-pools`)
+
+Agents that share a pool message each other through one tool: `list`, `send`, `ask`, `reply`, `read`. harness-bridge stores and delivers the messages; the consumer, the owner of the pools, only says who is in them.
+
+```ts
+import { openMessagePools } from "harness-bridge/message-pools";
+
+const pools = await openMessagePools({ owner, engine, statePath: "/var/lib/consumer/messages.sqlite" });
+const server = await createToolServer({
+  name: "factory",
+  engine, // the same one
+  tools: [...tools, pools.tool({ name: "crew_messages" })],
+  statePath: "/var/lib/consumer/tool-tokens.json", // without it a restart no longer knows the engine's sessions
+  messagePools: pools,
+});
+```
+
+- The types and what each promises: `src/messagePools/types.ts`. A complete small owner: `test/consumer/messagePools.consumer.ts`
+- The tool is an ordinary tool: a session has it once its grant names it. Call `pools.tool` once, before the server is made: the texts agents read name the tool
+- Delivery to sessions starts with the server, with what an earlier run left undelivered. Pools belong to one server
+- One open `MessagePools` per `statePath`, across processes: a second one rejects until the first closed or its process died
+- Close pools and server in either order. `close` waits for no engine or owner call under way: what such a call did is not recorded, and it is repeated at the next opening
+
+### What an owner provides (`PoolOwner`)
+
+- An address is a session's own id, or a post `post:<name>`: whoever is in charge of something, while the session behind it changes
+- `seatsOf`, `members` and `standing` are asked at each use, so the owner keeps the only record of who is where. They have to agree with each other
+- They reject when the truth cannot be found out. A rejection is repeated; an empty answer or `ended` is believed, and `ended` or `unknown` sends undelivered messages back to their senders
+- `standingChanged` makes the pools look at an address at once instead of at the next repeat; nothing depends on it
+- `isAboveViewer` decides who may be asked without a default. Only such a question may pause its asker
+
+**Reacting to messages (`onStored`)**, e.g. to pause work until a question is answered
+- The sender's tool call waits for the first call, so a pause stands before the asker goes on
+- First calls run one after another, in the order stored. One that hangs holds back every later `send`, `ask` and `reply` of all pools: keep it short
+- One that rejects is called again within 30 s, also after a restart, and may come twice: make it idempotent by `message.id`
+- When it failed for a question, the answer can come first and the question afterwards. Remember answered questions and start no pause for one of them. A question that comes back as `returned` gets no answer: end its pause then too
+- What an earlier run left without a reaction is called as soon as the store is open, possibly before `openMessagePools` has returned. An owner that needs the pools in `onStored` rejects until it has them
+- It may call `pools.pending`, but no tool of the pool
+
+### Serving a post
+
+Messages to a post are never pushed. The owner fetches them when it starts a turn for whoever holds the post now:
+
+1. `pools.pending(post)`: the undelivered messages, oldest first
+2. Store their ids together with the state they change, in one step
+3. `pools.confirm(post, ids)`
+
+- After a crash between 2 and 3 `pending` answers them again; the stored ids tell that they were handled
+- An open question to a post stays open for its successor: whoever holds the post may answer it, also once it was confirmed
+
+### What is guaranteed
+
+- A message whose id the tool answered survives a crash, a restart and a power loss: it lies in the store
+- One inbox per address across all pools, delivered in the order stored; an address that cannot be reached holds back no other one
+- A session is woken with its message: an idle one starts a turn, a running one gets it between its steps, which can take as long as a tool call
+  - A session with a bound grant is reached through `engine.injectContext` with a `key`. A failed attempt (engine down, session open in a terminal Pi) is repeated every 30 s
+  - Any other session reads its event stream and confirms, see "Terminal client"
+- A crash of any process neither loses a message nor gives it twice. For outside sessions this needs a client that keeps its obligations
+- Not covered: a power loss right after a delivery. Pi does not force its session file to disk, so a message recorded as delivered can then be missing from the conversation
+- Not covered: the pools closing or crashing while a message is being steered into a running turn. The session can still read it while the store has it as undelivered; if its address has ended by the next opening, the sender gets it back as `returned` although it arrived
+- What an ended or unknown address did not receive goes back to its sender as `returned`, once. A `returned` message whose own recipient is gone too is dropped and logged
+- Undelivered messages are kept without limit. Delivered ones, open questions included, stay readable and answerable for 30 days and are then deleted
 
 ## Conformance suite (`harness-bridge/conformance`)
 

@@ -1,8 +1,9 @@
 // Injected context on the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: an
 // injection with `react: true` on an idle session starts a turn opened by it, stored as announced; one sent while an
 // interrupt is on its way, or that arrives while one stops the turn, starts no turn and reaches the agent with the next
-// turn once; an idle injection on a session an orphaned stand-in for a terminal Pi holds is refused open_elsewhere. The
-// rest is covered by the conformance suite.
+// turn once; an idle injection on a session an orphaned stand-in for a terminal Pi holds is refused open_elsewhere. With
+// a `key`, a call repeated after the service was killed gives the injection once, whether the agent had read it or not,
+// also when the conversation was rewound past it. The rest is covered by the conformance suite.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
@@ -23,13 +24,14 @@ import {
   type TurnId,
 } from "harness-bridge";
 
-import { stopService } from "../../src/pi/client";
+import { connectService, stopService } from "../../src/pi/client";
 import { decodeTurnId } from "../../src/pi/ids";
 import { activeBranch, parseSessionFile } from "../../src/pi/sessionFile";
 import { readConversation, type Conversation } from "../../src/pi/transcriptItems";
 import {
   busyUntilAborted,
   FAKE_PI_MODEL,
+  fakePiNativeCommand,
   fakePiPrompt,
   revealInjectedContext,
   revealPrompt,
@@ -128,6 +130,112 @@ async function fileConversationOf(session: SessionId): Promise<Conversation> {
 async function heldInjectedTexts(session: SessionId, turn: TurnId): Promise<string[]> {
   return JSON.parse(await assistantTextOf(session, turn)) as string[];
 }
+
+/** Kills the service as a crash would and connects `engine` to a new one. */
+async function replaceKilledService(): Promise<void> {
+  const connection = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  const servicePid = connection.service.pid;
+  await connection.close();
+  process.kill(servicePid, "SIGKILL");
+  await waitFor(async () => (await readFile(`/proc/${servicePid}/cmdline`, "utf8").catch(() => "")) === "");
+  await engine.close();
+  engine = await connectQuietPi({ agentDir, stateDir });
+}
+
+async function sessionFileOf(session: SessionId): Promise<string> {
+  const [file] = await Array.fromAsync(new Bun.Glob(`sessions/**/*_${session}.jsonl`).scan({ cwd: agentDir, absolute: true }));
+  return file!;
+}
+
+/** How many entries of the session's file, on whichever branch, hold an injection with `key`. */
+async function storedCountOf(session: SessionId, key: string): Promise<number> {
+  const { entries } = parseSessionFile(await readFile(await sessionFileOf(session)));
+  const isKeyed = (details: unknown) => (details as { key?: string } | undefined)?.key === key;
+  return entries.filter((entry) => entry.type === "custom_message" && isKeyed(entry.details)).length;
+}
+
+test(
+  "a keyed injection the agent had not read when the service was killed is given once by the repeated call",
+  async () => {
+    const session = await newSession();
+    const injection: InjectedContext = { ...INJECTION, key: "unread-at-crash" };
+    const turn = await send(session, busyUntilAborted());
+    const cutOff = engine.injectContext(session, injection).catch((error: unknown) => error);
+    await engine.getSession(session);
+    // Answered once Pi queued it; lost with the service, having no key.
+    await engine.injectContext(session, { ...INJECTION, text: "without a key" });
+    await replaceKilledService();
+
+    expect(await cutOff).toMatchObject({ code: "unavailable" });
+    expect(await storedCountOf(session, "unread-at-crash")).toBe(0);
+    expect(await engine.injectContext(session, injection)).toEqual({ into: "idle" });
+    expect(await engine.injectContext(session, injection)).toEqual({ into: "held" });
+
+    await expectKeptForNextTurn(session, turn, injection);
+    expect(await storedCountOf(session, "unread-at-crash")).toBe(1);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a keyed injection the conversation held when the service was killed is not added again, also once rewound past",
+  async () => {
+    const session = await newSession();
+    const injection: InjectedContext = { ...INJECTION, key: "held-at-crash" };
+    const firstTurn = await send(session, "first");
+    expect(await engine.awaitTurn(firstTurn)).toMatchObject({ status: "completed" });
+    expect(await engine.awaitTurn(await send(session, "second"))).toMatchObject({ status: "completed" });
+    expect(await engine.injectContext(session, injection)).toEqual({ into: "idle" });
+
+    await replaceKilledService();
+    expect(await engine.injectContext(session, injection)).toEqual({ into: "held" });
+
+    const checkpoint = (await engine.checkpoints(session)).find((candidate) => candidate.turn === firstTurn)!;
+    await engine.rewind(session, checkpoint.id, { restoreFiles: false });
+    expect(injectedItemsOf(await storedItems(session))).toEqual([]);
+    await replaceKilledService();
+    expect(await engine.injectContext(session, { ...injection, react: true })).toEqual({ into: "held" });
+
+    expect(await storedCountOf(session, "held-at-crash")).toBe(1);
+    expect(injectedItemsOf(await storedItems(session))).toEqual([]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a keyed injection that starts a turn answers once it is stored, also when the turn is interrupted at its start",
+  async () => {
+    const session = await newSession();
+    const injection: InjectedContext = { ...INJECTION, react: true, key: "interrupted-start" };
+
+    const injected = engine.injectContext(session, injection);
+    await engine.interrupt(session);
+    expect(["started", "idle"]).toContain((await injected).into);
+
+    expect(await storedCountOf(session, "interrupted-start")).toBe(1);
+    expect(await engine.injectContext(session, injection)).toEqual({ into: "held" });
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a keyed injection on a session a terminal Pi holds rejects open_elsewhere; repeated once that Pi is gone it is added",
+  async () => {
+    const session = await newSession();
+    const injection: InjectedContext = { ...INJECTION, text: revealPrompt(), react: true, key: "held-elsewhere" };
+
+    await whileTerminalPiHolds({ file: await sessionFileOf(session), workspace, stateDir }, async () => {
+      for (const react of [true, false]) {
+        const refusal = await engine.injectContext(session, { ...injection, react }).catch((error: unknown) => error);
+        expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
+      }
+    });
+
+    expect((await engine.injectContext(session, injection)).into).toBe("started");
+    expect(await storedCountOf(session, "held-elsewhere")).toBe(1);
+  },
+  TURN_TIMEOUT_MS,
+);
 
 test(
   "on an idle session react true starts a turn opened by the injection, with no user message",
@@ -251,6 +359,55 @@ test(
     expect(await engine.awaitTurn(turn)).toEqual({ status: "interrupted" });
     expect(await injected).toEqual({ into: "idle" });
     await expectKeptForNextTurn(session, turn, injection);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+/** A Pi extension that hands Pi every injection late, so one stays on its way long enough to be interrupted. */
+const SLOW_INJECTION_EXTENSION = `
+export default function slowInjection() {
+  const receive = fakePiWire.receive;
+  fakePiWire.receive = (line) => {
+    if (!line.includes(${JSON.stringify(INJECTION.text)})) return receive(line);
+    setTimeout(() => receive(line), 500);
+  };
+}
+`;
+
+test(
+  "an interrupt keeps every injection an ended turn left unread, also behind a keyed one still being delivered",
+  async () => {
+    const extension = join(root, "slow-injection.ts");
+    await writeFile(extension, SLOW_INJECTION_EXTENSION);
+    const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+    const session = (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
+    const events = readEvents(session);
+    try {
+      const turn = await send(session, busyUntilAborted());
+      await events.until((event) => event.type === "turn.started" && event.turn === turn);
+      const keyed = engine.injectContext(session, { ...INJECTION, react: true, key: "unread-at-exit" });
+      // Twice what the keyed one may read, so that it is the first one steered
+      await engine.getSession(session);
+      await engine.getSession(session);
+      await engine.injectContext(session, { ...INJECTION, react: true });
+
+      await execFileAsync("pkill", ["-KILL", "-f", session]);
+      // By then the keyed one's own turn is starting, still without its injection
+      await engine.awaitTurn(turn);
+      await engine.interrupt(session);
+
+      await keyed;
+      await events.until(() => events.seen.filter(isInjectedItemAdded).length === 2);
+
+      const laterTurn = await send(session, revealInjectedContext());
+      await events.until((event) => event.type === "turn.ended" && event.turn === laterTurn);
+      const answeredTurns = events.seen.flatMap((event) =>
+        event.type === "item.added" && event.item.type === "assistant" ? [event.item.turn] : [],
+      );
+      expect(answeredTurns).toEqual([laterTurn]);
+    } finally {
+      await events.close();
+    }
   },
   TURN_TIMEOUT_MS,
 );

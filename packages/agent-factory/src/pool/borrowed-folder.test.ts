@@ -84,6 +84,7 @@ describe("factory borrow", () => {
     ["an orchestrator", { FACTORY_ORCHESTRATOR_PLAN: "p1", FACTORY_ORCHESTRATOR_WAVE: "w1" }, WAVE],
     ["a workspace's reviewer", { FACTORY_REVIEW_WORKSPACE: "ws1" }, { kind: "workspace", id: "ws1" }],
     ["an architect", { FACTORY_ARCHITECT_PLAN: "p1" }, { kind: "plan", id: "p1" }],
+    ["a planner", { FACTORY_PLANNER_RUN: "r1", FACTORY_PLANNER_REPO: "/repo" }, { kind: "planner", id: "r1" }],
     ["a scout", { FACTORY_SCOUT_ID: "s1", FACTORY_SCOUT_MAP_STORE: "p1" }, { kind: "scout", id: "s1" }],
   ];
   for (const [caller, values, owner] of owners) {

@@ -1,15 +1,26 @@
 /** An agent's app claim against a stand-in for the pool's command, which logs its arguments. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Exec, runCommand } from "../base/run.ts";
-import { appLines, appSlotsOf, releaseApps, serveApp, visitedApp } from "./app-claims.ts";
+import { appLines, appSlotsOf, inFolderTurn, releaseApps, serveApp, visitedApp } from "./app-claims.ts";
 
 let root: string;
 /** agent-browser stays out of the test. */
 const exec: Exec = (argv, options) => runCommand(argv[0] === "agent-browser" ? ["true"] : argv, options);
 const calls = async (): Promise<string[]> => (await readFile(join(root, "calls"), "utf8").catch(() => "")).trim().split("\n").filter(Boolean);
+const neverAborted = new AbortController().signal;
+
+/** Declares a pool whose `action` runs until `finishHeldAction`. */
+const declareHeld = (action: string): Promise<void> =>
+  declare(`if [ "$0" = ${action} ]; then until [ -e ${join(root, "finish")} ]; do sleep 0.02; done; fi; echo '{"url": "http://127.0.0.1:1/", "restarted": [], "seconds": 2}'`);
+const finishHeldAction = (): Promise<void> => writeFile(join(root, "finish"), "");
+
+async function untilCalled(action: string): Promise<void> {
+  while (!(await calls()).includes(action)) await Bun.sleep(10);
+}
 
 async function declare(script: string): Promise<void> {
   const command = JSON.stringify(["sh", "-c", `echo "$0" >> ${join(root, "calls")}; ${script}`]);
@@ -60,6 +71,41 @@ test("a claim that outlives its agent leaves the folder's next agent nothing", a
   const [first, released, next] = (await readFile(join(root, "holders"), "utf8")).trim().split("\n");
   expect(released).toBe(first);
   expect(next).not.toBe(first);
+});
+
+test("an app claimed while the release of the same app runs stays claimed after the release ended", async () => {
+  await declareHeld("release");
+  await serveApp(exec, root, "claim", "main");
+  const released = await visitedApp(exec, root);
+  const release = releaseApps(exec, root);
+  await untilCalled("release");
+  await serveApp(exec, root, "claim", "main");
+  await finishHeldAction();
+  expect(await release).toBe(true);
+  const claimed = await visitedApp(exec, root);
+  expect(claimed?.url).toBe("http://127.0.0.1:1/");
+  expect(claimed?.holder).not.toBe(released?.holder);
+  expect(existsSync(claimed!.screenshots)).toBe(true);
+});
+
+test("a browser call made while the claim still runs reaches the app once it serves", async () => {
+  await declareHeld("claim");
+  const claim = inFolderTurn(root, neverAborted, () => serveApp(exec, root, "claim", "main"));
+  await untilCalled("claim");
+  const visited = inFolderTurn(root, neverAborted, () => visitedApp(exec, root));
+  await finishHeldAction();
+  expect((await visited)?.url).toBe("http://127.0.0.1:1/");
+  await claim;
+});
+
+test("a call that stops waiting for a running claim says so and never runs", async () => {
+  await declareHeld("claim");
+  const claim = inFolderTurn(root, neverAborted, () => serveApp(exec, root, "claim", "main"));
+  await untilCalled("claim");
+  await expect(inFolderTurn(root, AbortSignal.abort(), () => releaseApps(exec, root))).rejects.toThrow("still running");
+  await finishHeldAction();
+  await claim;
+  expect(await calls()).toEqual(["claim"]);
 });
 
 test("a release that fails still leaves the folder without an app", async () => {

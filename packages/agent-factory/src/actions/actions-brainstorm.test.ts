@@ -1,7 +1,10 @@
 /** The brainstorm namespace (`actions-brainstorm.ts`) and plan approval and landing across repositories, over the fixture of `core-test-kit.ts`. */
 import { afterEach, beforeEach, expect, mock, spyOn, type Mock } from "bun:test";
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { readToolFailures } from "../agents/tool-failures.ts";
+import { supervisorBindingPath } from "../agents/tool-server.ts";
+import { supervisorBrainstormTool } from "./brainstorm-session.ts";
 import { BRAINSTORM_RECORDS } from "../answers.ts";
 import { brainstormSession, brainstormStore, findBrainstorm, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
@@ -101,7 +104,7 @@ test("approving a plan through brainstorm.call creates its store and declares a 
   const repo = await approvalRepo("approved");
   const brainstorm = await openBrainstorm(repo);
   const a = await brainstorm.logs.specification.add(specification("p", "feat: a"), "user");
-  await brainstorm.logs.specification.add(specification("p", "feat: b", { from: [a.id] }), "user");
+  await brainstorm.logs.specification.add(specification("p", "feat: b", { after: [a.id] }), "user");
   const plan = await brainstorm.logs.plan.add({ plan_name: "p", approved: "no" }, "user");
 
   await callAction("brainstorm.call", { repo, record: "plan", op: "edit", id: plan.id, based_on_seq: plan.seq, data: { approved: "yes" } }, { origin: "view-session" });
@@ -114,7 +117,7 @@ test("approving a plan through brainstorm.call creates its store and declares a 
     ["p/specification-1", ["specification-1"]],
     ["p/specification-2", ["specification-2"]],
   ]);
-  expect(waveOf("specification-2").after).toEqual([waveOf("specification-1").id]);
+  expect([waveOf("specification-1").isQueued, waveOf("specification-2").isQueued]).toEqual([undefined, true]);
   expect(new Set(pokeWaveRunner.mock.calls.map(([waveId]) => waveId))).toEqual(new Set(waves.map((wave) => wave.id)));
 
   const edited = (await callAction("brainstorm.call", { repo, record: "specification", op: "edit", id: a.id, based_on_seq: a.seq, data: { priority: 3 } }, { origin: "view-session" })) as { started: { declared: string[] } };
@@ -122,29 +125,115 @@ test("approving a plan through brainstorm.call creates its store and declares a 
   expect(await planWaves(repo, store)).toHaveLength(2);
 });
 
-test("approving a plan whose dependency has not landed answers started null and starts nothing; removing its last open link starts it in that call", async () => {
+test("approving a plan whose goals link to a plan that has not landed starts it", async () => {
   const repo = await approvalRepo("linked-plans");
   const brainstorm = await openBrainstorm(repo);
-  const dependency = await brainstorm.logs.plan.add({ plan_name: "dependency", approved: "no" }, "user");
-  await brainstorm.logs.specification.add(specification("p", "feat: a"), "user");
-  const plan = await brainstorm.logs.plan.add({ plan_name: "p", approved: "no", after: [`${dependency.id}: needs its API`] }, "user");
-  const edit = async (item: Item, data: Record<string, unknown>) =>
-    (await callAction("brainstorm.call", { repo, record: "plan", op: "edit", id: item.id, based_on_seq: item.seq, data }, { origin: "view-session" })) as { item: Item; started: { declared: string[] } | null };
+  await brainstorm.logs.plan.add({ plan_name: "dependency", approved: "no" }, "user");
+  const dependency = await brainstorm.logs.specification.add(specification("dependency", "feat: d"), "user");
+  await brainstorm.logs.specification.add(specification("p", "feat: a", { after: [`${dependency.id}: needs its API`] }), "user");
+  const plan = await brainstorm.logs.plan.add({ plan_name: "p", approved: "no" }, "user");
 
-  const approved = await edit(plan, { approved: "yes" });
-  expect(approved.started).toBeNull();
-  expect(approved.item).toMatchObject({ approved: "yes", factory_plans: [] });
-  expect(await listWaves({ repo })).toEqual([]);
+  const approved = (await callAction("brainstorm.call", { repo, record: "plan", op: "edit", id: plan.id, based_on_seq: plan.seq, data: { approved: "yes" } }, { origin: "view-session" })) as { item: Item; started: { declared: string[] } };
 
-  const unlinked = await edit(approved.item, { after: [] });
-  expect(unlinked.started?.declared).toEqual(["p/specification-1"]);
+  expect(approved.started.declared).toEqual(["p/specification-2"]);
+  expect((await listWaves({ repo })).map(({ fold }) => fold.stage)).toEqual(["queued"]);
+});
+
+/** Plan `p`, approved, whose one goal links to the goal of the started plan `q`, whose wave is at work. */
+async function linkedPlans(name: string) {
+  const repo = await approvalRepo(name);
+  const brainstorm = await openBrainstorm(repo);
+  const upstreamGoal = await brainstorm.logs.specification.add(specification("q", "feat: upstream"), "user");
+  const goal = await brainstorm.logs.specification.add(specification("p", "feat: dependent", { after: [upstreamGoal.id] }), "user");
+  for (const planName of ["q", "p"]) {
+    await brainstorm.logs.plan.add({ plan_name: planName, approved: "yes" }, "user");
+    await startApprovedPlan(repo, planName, {});
+  }
+  const waveOf = async (planName: string) => (await planWaves(repo, `${basename(repo)}/${planName}`))[0]!;
+  const [upstream, wave] = [await waveOf("q"), await waveOf("p")];
+  // A wave without any event counts as one whose start was cut off, which every start of its plan pokes.
+  await appendWaveEvent(wave.id, { kind: "stage", stage: "queued", reason: null });
+  const removeLink = async () =>
+    (await callAction("brainstorm.call", { repo, record: "specification", op: "edit", id: goal.id, based_on_seq: goal.seq, data: { after: [] } }, { origin: "view-session" })) as { item: Item; notes: string[] };
+  const linksOfGoal = async () => (await brainstorm.logs.specification.get(goal.id))!.after;
+  return { repo, upstream, wave, removeLink, linksOfGoal };
+}
+
+test("an edit of a goal's links through brainstorm.call wakes the wave it frees in the same call; a failure to do so is recorded and leaves the write in place", async () => {
+  const { wave, removeLink, linksOfGoal } = await linkedPlans("relinked");
+  const pokeWave = spyOn(waveStore, "pokeWave").mockRejectedValue(new Error("no runner starts"));
+
+  expect(await removeLink()).toMatchObject({ item: { after: [] }, notes: [] });
+
+  expect(pokeWave.mock.calls.map(([waveId]) => waveId)).toContain(wave.id);
+  expect(await linksOfGoal()).toEqual([]);
+  expect((await readToolFailures(null)).map((toolFailure) => toolFailure.error)).toContain("no runner starts");
+});
+
+test("removing a link from a merged wave tells the caller and the wave's supervisor that the upstream's code lands with its plan", async () => {
+  const { repo, upstream, wave, removeLink } = await linkedPlans("kept-code");
+  const checkout = join(caseDir, "merging");
+  git(repo, "worktree", "add", "--quiet", "--detach", checkout, "main");
+  /** `branch` brought into the plan branch `planBranch` by a merge commit, as a wave's merge does. */
+  const merge = async (waveId: string, branch: string, planBranch: string) => {
+    const from = git(repo, "rev-parse", planBranch);
+    git(checkout, "checkout", "--quiet", "--detach", from);
+    git(checkout, "merge", "--quiet", "--no-ff", "-m", "feat: merged", branch);
+    await appendWaveEvent(waveId, { kind: "merge", from, to: git(checkout, "rev-parse", "HEAD"), ref: git(repo, "rev-parse", branch) });
+    await appendWaveEvent(waveId, { kind: "stage", stage: "merged", reason: null });
+  };
+  git(checkout, "commit", "--quiet", "--allow-empty", "-m", "feat: upstream");
+  git(repo, "branch", "--force", upstream.branch, git(checkout, "rev-parse", "HEAD"));
+  git(repo, "branch", "--force", wave.branch, upstream.branch);
+  await merge(upstream.id, upstream.branch, "q");
+  await merge(wave.id, wave.branch, "p");
+
+  const { notes } = await removeLink();
+
+  expect(notes).toEqual([expect.stringMatching(new RegExp(`${upstream.tag} lands with plan p`))]);
+  const noted = (await readWave(wave.id)).events.flatMap((event) => (event.kind === "note" ? [event.text] : []));
+  expect(noted).toEqual(notes);
+});
+
+test("an approval stores the branch the session's workspace lands on, wherever the call runs, else the one checked out; no role can set it", async () => {
+  const repo = await approvalRepo("targeted");
+  git(repo, "branch", "release");
+  const workspace = await callAction("workspaces.open", { repo, title: "plan the release", target: "release" });
+  const binding = { session: "bound-session", workspace: workspace.path, boundAt: 0 };
+  mkdirSync(dirname(supervisorBindingPath(binding.session)), { recursive: true });
+  writeFileSync(supervisorBindingPath(binding.session), JSON.stringify(binding));
+  const brainstorm = await openBrainstorm(repo);
+  // Approved without a specification, each plan's start is refused, so the approval alone is looked at.
+  const addPlan = (planName: string) => brainstorm.logs.plan.add({ plan_name: planName, approved: "no" }, "user");
+  const edit = (plan: Item, data: Record<string, unknown>, origin: string) =>
+    callAction("brainstorm.call", { repo, record: "plan", op: "edit", id: plan.id, based_on_seq: plan.seq, data }, { origin, cwd: caseDir });
+  const approve = async (plan: Item, origin: string): Promise<Item> => {
+    await expectError(edit(plan, { approved: "yes" }, origin), "refused");
+    return (await brainstorm.logs.plan.get(plan.id))!;
+  };
+
+  const plan = await addPlan("viewed");
+  const approved = await approve(plan, "unbound-session");
+  expect([plan.target, approved.target]).toEqual(["", "main"]);
+  const ownPlan = await addPlan("bound");
+  expect((await approve(ownPlan, binding.session)).target).toBe("release");
+
+  const toolPlan = await addPlan("tooled");
+  const tool = supervisorBrainstormTool(brainstorm, binding.session);
+  const editByTool = (seq: number, data: Record<string, unknown>) => tool.execute("call", { record: "plan", op: "edit", id: toolPlan.id, based_on_seq: seq, data });
+  expect((await editByTool(toolPlan.seq, { approved: "yes" })).isError).toBeUndefined();
+  const approvedByTool = (await brainstorm.logs.plan.get(toolPlan.id))!;
+  expect(approvedByTool.target).toBe("release");
+
+  expect((await editByTool(approvedByTool.seq, { target: "main" })).isError).toBe(true);
+  await expectError(edit(approved, { target: "release" }, "unbound-session"), "invalid");
 });
 
 test("an edited specification changes its open wave's goal and title, and an edit is refused once its wave merged", async () => {
   const repo = await approvalRepo("edited");
   const brainstorm = await openBrainstorm(repo);
   const a = await brainstorm.logs.specification.add(specification("p", "feat: a"), "user");
-  const b = await brainstorm.logs.specification.add(specification("p", "feat: b", { from: [a.id] }), "user");
+  const b = await brainstorm.logs.specification.add(specification("p", "feat: b", { after: [a.id] }), "user");
   await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
   await startApprovedPlan(repo, "p", {});
   const waves = await planWaves(repo, `${basename(repo)}/p`);
@@ -189,6 +278,9 @@ test("approval refuses a plan with an unconventional title, an open question or 
     if (setup.isCycle) {
       const second = await brainstorm.logs.specification.add(specification("p", "feat: c", { from: [first.id] }), "user");
       await brainstorm.logs.specification.edit(first.id, { from: [idea.id, second.id] }, "user", first.seq);
+      // Only records of a release without `after` can hold a cycle, by their `from`.
+      const { file } = brainstorm.logs.specification;
+      writeFileSync(file, readFileSync(file, "utf8").replaceAll('"after":[],', ""));
     }
     const plan = await brainstorm.logs.plan.add({ plan_name: "p", approved: "no" }, "user");
 
@@ -212,8 +304,8 @@ test("a chain across two repositories (A: s1 and s3 on s2, B: s2 on s1) runs eve
   const second = await approvalRepo("second");
   const brainstorm = await openBrainstorm(first);
   const s1 = await brainstorm.logs.specification.add(specification("p", "feat: s1"), "user");
-  const s2 = await brainstorm.logs.specification.add(specification("p", "feat: s2", { from: [s1.id], repo: second }), "user");
-  await brainstorm.logs.specification.add(specification("p", "feat: s3", { from: [s2.id] }), "user");
+  const s2 = await brainstorm.logs.specification.add(specification("p", "feat: s2", { after: [s1.id], repo: second }), "user");
+  await brainstorm.logs.specification.add(specification("p", "feat: s3", { after: [s2.id] }), "user");
   await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
   const [firstStore, secondStore] = [`${basename(first)}/p`, `${basename(second)}/p`];
   const tagsOf = async (repo: string, store: string) => (await planWaves(repo, store)).map((wave) => wave.tag);
@@ -260,7 +352,7 @@ async function crossRepoPlan(planName: string) {
   const second = await approvalRepo(`${planName}-second`);
   const brainstorm = await openBrainstorm(first);
   const a = await brainstorm.logs.specification.add(specification(planName, "feat: a"), "user");
-  await brainstorm.logs.specification.add(specification(planName, "feat: b", { from: [a.id], repo: second }), "user");
+  await brainstorm.logs.specification.add(specification(planName, "feat: b", { after: [a.id], repo: second }), "user");
   await brainstorm.logs.plan.add({ plan_name: planName, approved: "yes" }, "user");
   await startApprovedPlan(first, planName, {});
   const firstStore = `${basename(first)}/${planName}`;
@@ -370,8 +462,8 @@ test("approval notes on the later declared wave the specifications of its reposi
     const repo = await approvalRepo(`unlinked-${name}`);
     const brainstorm = await openBrainstorm(repo);
     const ids: Record<string, string> = {};
-    for (const [key, from] of Object.entries(links)) {
-      const item = await brainstorm.logs.specification.add(specification("p", `feat: ${key}`, { from: from.map((dependency) => ids[dependency]) }), "user");
+    for (const [key, linked] of Object.entries(links)) {
+      const item = await brainstorm.logs.specification.add(specification("p", `feat: ${key}`, { after: linked.map((dependency) => ids[dependency]) }), "user");
       ids[key] = item.id;
     }
     await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");

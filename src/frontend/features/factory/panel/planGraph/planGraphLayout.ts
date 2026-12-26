@@ -3,10 +3,14 @@
 // - Siblings joined by connections form a group, drawn in layers; the groups stack, the unconnected siblings follow in a compact block
 // - Columns line up across the groups of a frame; their gap is the same for all and grows with the lines that run in it
 // - Layers and order derive from ids and connections, never from sizes: opening a card pushes its siblings away but does not reorder them
-// - Expects the visible cards only, a parent before its children, and connections between siblings without a loop (contract work-graph);
-//   a connection to an absent card or across parents is ignored
+// - A connection between cards of different frames orders the frames: the one waiting lies right of the other as a whole
+// - Expects the visible cards only, a parent before its children; a connection to an absent card is ignored
+// - A connection that closes a loop orders nothing: links of waves have none, but a goal moved to another plan can leave its
+//   earlier wave behind, and the frames then wait for each other
+// Works with ./planGraphModel, which finds the frames a connection runs between; ./planGraphCrossings leads it through their borders.
 
 import { RIGHTWARD_ROUTING } from "@/lib/domain/edgeRouting"
+import { partingPaths, reachableFrom } from "./planGraphModel"
 
 export interface LayoutCard { id: string; parent: string | null; isOpen: boolean }
 export interface LayoutConnection { source: string; target: string }
@@ -63,12 +67,17 @@ function groupByParent(cards: readonly LayoutCard[]): Map<string | null, string[
   return childrenByParent
 }
 
+/** The connections as links between siblings: the cards they join, or the frames around those that lie side by side. */
 function siblingLinks(cards: readonly LayoutCard[], connections: readonly LayoutConnection[]): SiblingLinks {
-  const parents = new Map(cards.map(({ id, parent }) => [id, parent]))
+  const cardById = new Map(cards.map((card) => [card.id, card]))
   const links: SiblingLinks = { before: new Map(), after: new Map() }
-  for (const { source, target } of connections) {
-    const joinsSiblings = parents.has(source) && parents.has(target) && parents.get(source) === parents.get(target)
-    if (!joinsSiblings) continue
+  for (const connection of connections) {
+    const { sourcePath, targetPath } = partingPaths(connection, cardById)
+    const [source, target] = [sourcePath.at(0)?.id, targetPath.at(0)?.id]
+    if (source === undefined || target === undefined) continue
+    const isLinked = links.after.get(source)?.includes(target)
+    const closesLoop = reachableFrom(target, (id) => links.after.get(id) ?? []).has(source)
+    if (isLinked || closesLoop) continue
     append(links.after, source, target)
     append(links.before, target, source)
   }

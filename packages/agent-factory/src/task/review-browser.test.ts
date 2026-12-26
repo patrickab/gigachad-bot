@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CommandOptions, CommandResult } from "../base/run.ts";
-import { runReviewBrowser, type BrowserCall } from "./review-browser.ts";
+import { BROWSER_COMMANDS, runReviewBrowser, type BrowserCall } from "./review-browser.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
 const PREVIEW_URL = "http://127.0.0.1:5173/app/";
@@ -21,14 +21,16 @@ afterAll(() => {
   for (const dir of [screenshots, host]) rmSync(dir, { recursive: true, force: true });
 });
 
-/** A faked agent-browser: records each argv and answers success. */
+/** A faked agent-browser: records each argv with its added environment and answers success. */
 function fakeAgentBrowser() {
   const runs: string[][] = [];
-  const exec = async (argv: string[], _options: CommandOptions): Promise<CommandResult> => {
+  const environments: CommandOptions["env"][] = [];
+  const exec = async (argv: string[], options: CommandOptions): Promise<CommandResult> => {
     runs.push(argv);
+    environments.push(options.env);
     return { exitCode: 0, killed: false, timedOut: false, durationMs: 1, stdout: "", stdoutTruncated: false, output: "ok" };
   };
-  return { runs, exec };
+  return { runs, environments, exec };
 }
 
 function reviewValues(previewUrl: string | undefined) {
@@ -41,6 +43,13 @@ function reviewValues(previewUrl: string | undefined) {
 }
 
 const flagValue = (argv: string[], flag: string) => argv[argv.indexOf(flag) + 1];
+
+/** What the commands that refuse a call without arguments are called with. */
+const REQUIRED_ARGS: Partial<Record<BrowserCall["command"], string[]>> = {
+  drag: ["@e1", "@e2"],
+  viewport: ["390", "844"],
+  keyboard: ["hello"],
+};
 
 describe("runReviewBrowser", () => {
   test.each<[string, BrowserCall]>([
@@ -85,6 +94,33 @@ describe("runReviewBrowser", () => {
     expect(runs[0]).toContain("http://127.0.0.1:5173/app/settings?tab=2");
   });
 
+  test.each<[BrowserCall, string[]]>([
+    [{ command: "drag", args: ["@e1", "#done"] }, ["drag", "@e1", "#done"]],
+    [{ command: "viewport", args: ["390", "844"] }, ["set", "viewport", "390", "844"]],
+    [{ command: "keyboard", args: ["ihello world"] }, ["keyboard", "type", "ihello world"]],
+  ])("$command reaches agent-browser in its own form", async (call, expected) => {
+    const { runs, exec } = fakeAgentBrowser();
+    await runReviewBrowser(call, reviewValues(PREVIEW_URL), exec, process.cwd());
+    expect(runs[0].slice(-expected.length)).toEqual(expected);
+  });
+
+  test.each<[string, BrowserCall]>([
+    ["a drag without a target", { command: "drag", args: ["@e1"] }],
+    ["a viewport without a height", { command: "viewport", args: ["390"] }],
+    ["a fractional viewport width", { command: "viewport", args: ["390.5", "844"] }],
+    ["a viewport width of zero", { command: "viewport", args: ["0", "844"] }],
+    ["a viewport size with a unit", { command: "viewport", args: ["390px", "844"] }],
+    ["keyboard without a text", { command: "keyboard" }],
+    ["keyboard with a second argument", { command: "keyboard", args: ["hello", "world"] }],
+    ["an option of drag", { command: "drag", args: ["@e1", "--session"] }],
+    ["an option of viewport", { command: "viewport", args: ["390", "-1"] }],
+    ["an option of keyboard", { command: "keyboard", args: ["--cdp=9222"] }],
+  ])("refuses %s before agent-browser runs", async (_case, call) => {
+    const { runs, exec } = fakeAgentBrowser();
+    await expect(runReviewBrowser(call, reviewValues(PREVIEW_URL), exec, process.cwd())).rejects.toMatchObject({ code: "refused" });
+    expect(runs).toEqual([]);
+  });
+
   test("a call reaches agent-browser through the browser scope", async () => {
     const systemdRun = join(host, "systemd-run");
     writeFileSync(systemdRun, "#!/bin/sh\n", { mode: 0o755 });
@@ -101,16 +137,22 @@ describe("runReviewBrowser", () => {
     expect(argv[argv.indexOf("--") + 1]).toBe("agent-browser");
   });
 
-  test("every run carries the review's session and the preview host as allowed domain", async () => {
-    const { runs, exec } = fakeAgentBrowser();
+  test("Every browser command is launched with the restriction to the app's host and without WebGL", async () => {
+    const { runs, environments, exec } = fakeAgentBrowser();
     const value = reviewValues(PREVIEW_URL);
-    const calls: BrowserCall[] = [{ command: "open", args: ["/"] }, { command: "click", args: ["@e1"] }, { command: "snapshot", args: ["-i"] }, { command: "screenshot" }];
+    const calls = BROWSER_COMMANDS.map((command): BrowserCall => ({ command, args: REQUIRED_ARGS[command] }));
     for (const call of calls) await runReviewBrowser(call, value, exec, process.cwd());
     expect(runs).toHaveLength(calls.length);
     for (const argv of runs) {
       expect(flagValue(argv, "--session")).toBe(SESSION);
-      expect(flagValue(argv, "--allowed-domains")).toBe("127.0.0.1");
-      expect(flagValue(argv, "--args")).toBe("--force-prefers-reduced-motion");
+      expect(flagValue(argv, "--proxy")).toBe("http://127.0.0.1:1");
+      expect(flagValue(argv, "--proxy-bypass")).toBe("<-loopback>;127.0.0.1");
+      expect(flagValue(argv, "--engine")).toBe("chrome");
+      expect(argv).toContain("--no-auto-connect");
+      const chromeArgs = flagValue(argv, "--args").split("\n");
+      expect(chromeArgs).toContain("--webrtc-ip-handling-policy=disable_non_proxied_udp");
+      expect(chromeArgs).toContain("--disable-webgl2");
     }
+    for (const env of environments) expect(env).toEqual({ AGENT_BROWSER_CDP: "", AGENT_BROWSER_PROVIDER: "" });
   });
 });

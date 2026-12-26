@@ -49,7 +49,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`refresh`](#interface-refresh) | function | ×8 | ×10 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:210-214` |
-| [`createResource`](#interface-createResource) | function | ×6 | ×20 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:55-183` |
+| [`createResource`](#interface-createResource) | function | ×7 | ×21 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:55-183` |
 | [`Resource`](#interface-Resource) | interface | ×5 | ×9 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
 | [`onResourcesReset`](#interface-onResourcesReset) | function | ×5 | ×5 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:230-232` |
 | [`resourceFamily`](#interface-resourceFamily) | function | ×5 | ×9 | One resource per key, created on first use with `options`, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:193-207` |
@@ -72,7 +72,7 @@ export async function refresh<T>(resource: Resource<T>): Promise<void>
 
 <a id="interface-createResource"></a>
 
-**`createResource`** · `src/frontend/lib/client/state/resource.ts:55-183` · function · ×6 files · ×20 uses
+**`createResource`** · `src/frontend/lib/client/state/resource.ts:55-183` · function · ×7 files · ×21 uses
 
 ```ts
 export function createResource<T>(

@@ -2,8 +2,10 @@
 // Types only. Resolved paths are the client's duty: the service takes them as they are.
 
 export type ServiceSettings = {
-  /** Resolved path of the agent dir whose sessions the service serves. */
+  /** Resolved path of Pi's agent dir. */
   agentDir: string;
+  /** Resolved path of the directory of the session files the service serves; default `<agentDir>/sessions`. */
+  sessionsDir?: string;
   /** Resolved path of the service's own state. */
   stateDir: string;
   /** Argv that runs Pi, without Pi's own arguments. */

@@ -45,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UsageDashboard`](#interface-UsageDashboard) | function | ×0 | ×0 | Content of the usage window: a fixed header over one scrolling report. | `src/frontend/features/navigation/UsageDashboard.tsx:206-252` |
+| [`UsageDashboard`](#interface-UsageDashboard) | function | ×0 | ×0 | Content of the usage window: a fixed header over one scrolling report. | `src/frontend/features/navigation/UsageDashboard.tsx:207-253` |
 
 <a id="interface-UsageDashboard"></a>
 
-**`UsageDashboard`** · `src/frontend/features/navigation/UsageDashboard.tsx:206-252` · function · ×0 files · ×0 uses
+**`UsageDashboard`** · `src/frontend/features/navigation/UsageDashboard.tsx:207-253` · function · ×0 files · ×0 uses
 
 ```tsx
 export function UsageDashboard()

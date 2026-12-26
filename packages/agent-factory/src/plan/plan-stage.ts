@@ -5,30 +5,37 @@
  * (`landPlanStore` of `views/plan-card.ts`: the plan's report and card lie above plan).
  * - A plan lands as a whole: only once every specification in every repository has a merged wave, then its stores in
  *   builds-on order (`planStoresInLandingOrder`)
+ * - While links of the plan's goals hold back one of its stores (`upstreamsHolding`, contract wave-links) none lands, and
+ *   nothing is recorded or told: the start of the due plans, run after every landing and by the sweep, wakes the plan again
  * - An interrupted landing (`unfinishedLanding`) is finished first, also of a store that counts as landed and while a
  *   later wave of the plan is open
  * - The plan's dependency checkouts are removed only once every store has landed (`isPlanLanded`), never from what
  *   a store's landing answers: a landing may pause between repositories
  * - The plan's open minor findings are fixed inside its waves (contract minors-carry, `plan-points.ts`): the landing
  *   declares and waits for no minors wave; what stays open lands open on the plan's list
+ * - A fix wave of a conflict with the target that ends while other waves are open starts a sync: one conflict is worked on
+ *   at a time, and the target may have moved to the next one meanwhile
  * - A landing that waits on uncommitted files of the target's checkout is poked by nothing: the runner of the wave that
  *   ran it keeps looking (`landFinishedPlan` answers true) instead of resting
  */
-import { isPlanLanded, lastEndedWave, planStoresInLandingOrder, unfinishedLanding, wavesOfPlan } from "./plan-store.ts";
+import { isPlanLanded, lastEndedWave, planConflictOf, planStoresInLandingOrder, unfinishedLanding, wavesOfPlan } from "./plan-store.ts";
 import { removePlanCheckouts } from "../base/dependency-checkouts.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
 import type { PlanState } from "../answers.ts";
 import { readPlanState } from "./plan-state.ts";
 import { errorText, FactoryError, oneLine } from "../base/util.ts";
+import { upstreamsHolding } from "../wave-graph/upstreams.ts";
+import { planUpstreams } from "../wave/wave-links.ts";
 import { waveFinal, type WaveFold } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, readWave } from "../wave/wave-store.ts";
+import { targetMoved } from "../central-worktree/central.ts";
 import type { LandPlanStore, PlanLanding } from "./plan-landing.ts";
 
 /**
  * Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the
  * landing is still decided. The plan lands once every wave of each of its stores is final, one merged, and every
- * specification of the plan, in every repository, has a merged wave.
+ * specification of the plan, in every repository, has a merged wave, unless a link to another plan's wave holds it back.
  * Landing: `landPlanStore` lands each store not landed yet, in builds-on order, which notes its landing and runs the
  * approval again. A failure stops the sequence and reaches the supervisor as a note. A landing that waits for its
  * proof or declared the store's fix wave pauses it without a note: the proof's runner or the fix wave's final stage
@@ -68,6 +75,7 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, landPlanStore: La
   if (storeStates.length < shares.length) return false;
   const waves = (await Promise.all(storeStates.map(wavesOfPlan))).flat();
   const isEveryWaveFinal = waves.every((wave) => waveFinal(wave.fold.stage));
+  if (!isEveryWaveFinal && planConflictOf(fold) !== null) await targetMoved(plan.repo, plan.target);
   const mergedWaves = waves.filter((wave) => wave.fold.stage === "merged");
   const merged = new Set(mergedWaves.flatMap((wave) => wave.fold.specifications ?? []));
   const isEverySpecificationMerged = shares.every((share) => share.specifications.every((id) => merged.has(id)));
@@ -82,6 +90,8 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, landPlanStore: La
   const endedAt = lastEnded.fold.spent.since;
   const isEndHandled = unlanded.some((store) => store.landingFailure !== null && store.landingFailure.at >= endedAt);
   if (isEndHandled) return false;
+  const upstreams = (await Promise.all(unlanded.map(planUpstreams))).flat();
+  if (upstreamsHolding("land", upstreams).length > 0) return false;
 
   for (const store of unlanded) {
     let landing: PlanLanding;

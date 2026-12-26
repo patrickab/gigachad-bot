@@ -49,7 +49,7 @@ export function TextChip({ chip, onChange, onRemove }: { chip: ComposerChip; onC
             value={chip.text}
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setEditing(false) } }}
-            className="block h-64 w-[min(36rem,80vw)] resize-none rounded-xl border border-divider bg-paper p-2 font-mono text-[11px] text-ink shadow-[var(--shadow-xl)] focus:outline-none"
+            className="block h-64 w-[min(36rem,80vw)] resize-none rounded-xl border border-divider bg-surface p-2 font-mono text-[11px] text-ink shadow-[var(--shadow-xl)] focus:outline-none"
           />
         </div>
       )}

@@ -81,7 +81,7 @@ Facts:
 | [`Conversation`](#interface-Conversation) | class | ×2 | ×5 | A session's conversation fed message by message: its turns, items, context tokens and images. | `packages/harness-bridge/src/pi/transcriptItems.ts:150-463` |
 | [`TURN_INTERRUPTED_TYPE`](#interface-TURN_INTERRUPTED_TYPE) | constant | ×2 | ×2 | The record the service appends for a turn whose Pi it ended because the turn did not stop. | `packages/harness-bridge/src/pi/transcriptItems.ts:99` |
 | [`addUsage`](#interface-addUsage) | function | ×2 | ×4 | Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it. | `packages/harness-bridge/src/pi/transcriptItems.ts:589-596` |
-| [`INJECTED_CONTEXT_TYPE`](#interface-INJECTED_CONTEXT_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:95` |
+| [`INJECTED_CONTEXT_TYPE`](#interface-INJECTED_CONTEXT_TYPE) | constant | ×1 | ×2 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:95` |
 | [`STEP_STOP_TYPE`](#interface-STEP_STOP_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:97` |
 | [`TURN_HANDLED_TYPE`](#interface-TURN_HANDLED_TYPE) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:96` |
 | [`TURN_HANDLED_WITHOUT_RUN`](#interface-TURN_HANDLED_WITHOUT_RUN) | constant | ×1 | ×1 | The result of a turn whose message Pi handled without a run: nothing ran, so nothing was used. | `packages/harness-bridge/src/pi/transcriptItems.ts:102-105` |
@@ -141,7 +141,7 @@ Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as
 
 <a id="interface-INJECTED_CONTEXT_TYPE"></a>
 
-**`INJECTED_CONTEXT_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:95` · constant · ×1 files · ×1 uses
+**`INJECTED_CONTEXT_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:95` · constant · ×1 files · ×2 uses
 
 ```ts
 export const INJECTED_CONTEXT_TYPE

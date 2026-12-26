@@ -325,6 +325,19 @@ describe("revalidateMounts", () => {
     expect(members.map((member) => member.get())).toEqual([tree("b.md").tree, worktrees("feature")])
     expect(listener).toHaveBeenCalledTimes(2)
   })
+
+  it("reads the worktrees of the changed checkout alone", async () => {
+    const { revalidateCheckout, worktreesKey, worktreesResource } = await import("../resources")
+    feed.fetchWorktrees.mockImplementation(async () => ({ worktrees: [] }))
+    const members = ["/a", worktreesKey("/b", "/b-side"), "/c"].map((key) => worktreesResource(key))
+    await Promise.all(members.map((member) => member.load()))
+    members.forEach((member) => member.subscribe(() => {}))
+    feed.fetchWorktrees.mockClear()
+
+    revalidateCheckout("/b", "/b-side")
+    revalidateCheckout("/c", "/c")
+    expect(feed.fetchWorktrees.mock.calls).toEqual([["/b", "/b-side"], ["/c", undefined]])
+  })
 })
 
 describe("historiesResource", () => {

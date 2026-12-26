@@ -12,7 +12,7 @@ Provides:
 - Every recorded launch of an agent across all its sessions, ordered by time
 
 Invariants:
-- The type in the handle must be a known model role or task role
+- The type in the handle must be a known model role, a task role or planner
 
 Facts:
 - An agent without a recorded context answers an empty list, not an error

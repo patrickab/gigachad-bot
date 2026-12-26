@@ -32,7 +32,7 @@
 // - `pending` is replaced whole by every `pending.updated`; the read beside a reload sets it apart (`liveThread.ts`)
 import { threadImageUrl, threadThumbnailUrl } from "../api"
 import {
-  processExitOf, TERMINAL_UI_PART_TOOL, type Checkpoint, type EngineEvent, type ImageRef, type Json, type ProcessExit, type ThreadStatus,
+  branchSyncTitle, piCustomText, processExitOf, TERMINAL_UI_PART_TOOL, type Checkpoint, type EngineEvent, type ImageRef, type Json, type ProcessExit, type ThreadStatus,
   type NestedToolCall, type ThreadContextFold, type ToolStatusLine, type TranscriptItem, type TurnId, type UiPart, type WireContextFold,
 } from "@/lib/domain/threads"
 import type { EarlierItems, ThreadImage, ThreadItem, ThreadState, TimedStatusText, ToolCallPair } from "./threadTypes"
@@ -138,6 +138,17 @@ function nativeErrorMessage(item: Extract<TranscriptItem, { type: "native" }>): 
   const failure = item.data.failure
   const message = isJsonObject(failure) ? failure.message : item.data.message
   return typeof message === "string" && message.trim() !== "" ? message : undefined
+}
+
+/** The factory's message to the agent about commits merged into its worktree (`SYNC_MESSAGE_TYPE` of `packages/agent-factory`). */
+const BRANCH_SYNC_KIND = "custom/factory-sync"
+
+/** That message as injected context: its diffs are for the agent, the user gets one line, on the phone too. Undefined for other items. */
+function branchSyncItem(item: Extract<TranscriptItem, { type: "native" }>): ThreadItem | undefined {
+  if (item.kind !== BRANCH_SYNC_KIND || !isJsonObject(item.data)) return undefined
+  const text = piCustomText(item.data.content).trim()
+  if (!text) return undefined
+  return { kind: "contextInjected", itemId: item.id, text, summary: branchSyncTitle(text), outcome: "info", source: { kind: "consumer", name: "factory" } }
 }
 
 /** `custom/<customType>`, `entry/<customType>` or `widget/<widgetKey>` for a Pi extension tool name, else null. */
@@ -485,6 +496,8 @@ class ThreadDraft {
       case "native": {
         const message = nativeErrorMessage(item)
         if (message !== undefined) return { kind: "notice", itemId: item.id, level: "error", text: message }
+        const branchSync = branchSyncItem(item)
+        if (branchSync !== undefined) return branchSync
         return { kind: "harness", itemId: item.id, harness: item.harness, type: item.kind, payload: item.data }
       }
       case "context_folded":

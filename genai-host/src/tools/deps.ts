@@ -1,5 +1,5 @@
 // The seam of gigachad's MCP tool server (contract gigachad-tool-server, "Seam types"): what every tool module
-// (`processTools`, `webTools`, `intercomTools`, `secretTools`) gets from the server host, so modules and host are
+// (`processTools`, `webTools`, `secretTools`) gets from the server host, so modules and host are
 // built apart. Types only; the host (`host.ts`) implements `ToolDeps`, tests fake it through
 // `genai-host/test/support/toolServer.ts`.
 // - A tool that keeps working after its call returned wakes through `deps.wake`, not `ToolContext.wake`, or hands its
@@ -17,12 +17,14 @@ export type ToolDeps = {
   sessionWorkspace(session: SessionId): Promise<string | undefined>;
   /** Whether the engine session only reads its workspace; false for a session the engine does not know (a terminal Pi's). */
   isReadOnlySession(session: SessionId): Promise<boolean>;
-  /** The engine's sessions, not archived, newest first. */
-  listSessions(): Promise<KnownSession[]>;
   /** `ToolServer.wake`: one line (1-500 chars, no line break) to the session's model. */
   wake(session: SessionId, line: string): Promise<void>;
   /** `Engine.injectContext`: context for the session's agent, never a user message; rejects as the engine does (`EngineError`). */
   injectContext(session: SessionId, context: InjectedContext): Promise<void>;
+  /** The answer of the session's model to `request`, asked with its whole context beside its conversation (`Engine.btw`); rejects with the reason when it gave none. */
+  askAside(session: SessionId, request: string): Promise<string>;
+  /** The `cheap` tier's answer to a small chore, without any context (`gateway/cheapModel.ts`); rejects when it gave none. */
+  askCheapModel(request: string): Promise<string>;
   /**
    * Show people a tool's output in the session's thread, never model context. For a session that is no gigachad thread
    * it is dropped, or rejects with `isThreadRequired`.
@@ -40,15 +42,6 @@ export type ToolDeps = {
 /** A UI-only part a tool publishes by itself, outside a call's result (so without a call id). */
 export type PublishedUiPart = { session: SessionId; role: string; tool: string; at: string; content: Json };
 
-export type KnownSession = {
-  session: SessionId;
-  title: string | null;
-  workspace: string;
-  status: "idle" | "running" | "failed";
-  /** ISO time of the last change. */
-  updatedAt: string;
-};
-
 export type SecretStore = {
   /** Open a request in the session's thread and wait for it; rejects for a session that is no gigachad thread. */
   request(session: SessionId, name: string, purpose: string, signal: AbortSignal): Promise<{ handle: string } | { declined: true }>;
@@ -58,5 +51,5 @@ export type SecretStore = {
   resolve(session: SessionId, role: string, secret: string): Promise<string>;
 };
 
-/** Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `secretTools`. */
+/** Every tool module exports one: `processTools`, `webTools`, `secretTools`. */
 export type ToolFactory = (deps: ToolDeps) => Tool[];

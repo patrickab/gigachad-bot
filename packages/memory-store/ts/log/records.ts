@@ -10,7 +10,9 @@
  * items as the earlier ones leave them. A purge, alone or in a batch, erases the item: the file is replaced in one
  * atomic write without any line of it but one id-only purge line, which keeps seqs and ids unique.
  * A record's `validate` holds rules across fields and items: every add and edit passes it under the lock, a batch's
- * change by change, and its throw writes nothing. Reading never calls it, so lines older than a rule stay readable.
+ * change by change, and its throw writes nothing. A record's `validateResult` judges instead the state a whole write
+ * ends in, once per add, edit or `appendWith`, so a batch may break it between two changes. Reading calls neither, so
+ * lines older than a rule stay readable.
  * Reading is strict: every non-blank line ending in a newline must be an action (a JSON object with seq number, at and
  * by strings and a known op; id, based_on_seq, data and reason typed when present), else the read throws `corrupt`
  * naming the file and its 1-based line number; blank committed lines are skipped. Only the unterminated last line is
@@ -114,6 +116,8 @@ export type RecordType<F extends Fields = Fields> = {
   check(data: Record<string, unknown>): Values<F>;
   /** Throws MemoryStoreError to refuse a write; runs under the log's lock, after the per-field checks. */
   validate?(write: RecordWrite<F>): void;
+  /** Throws to refuse a write; called once per add, edit or `appendWith`, under the log's lock, with the state the whole write ends in. */
+  validateResult?(result: { changes: readonly { id: string; data: Partial<Values<F>> }[]; items: Item<F>[] }): void;
 };
 type AnyRecord = RecordType<Fields>;
 
@@ -129,7 +133,7 @@ export type RecordWrite<F extends Fields = Fields> = {
   items: Item<F>[];
 };
 
-type RecordDefinition<F extends Fields> = Pick<RecordType<F>, "describe" | "fields" | "validate">;
+type RecordDefinition<F extends Fields> = Pick<RecordType<F>, "describe" | "fields" | "validate" | "validateResult">;
 
 export function record<F extends Fields>(name: string, definition: RecordDefinition<F>): RecordType<F> {
   const fields = Object.fromEntries(Object.entries(definition.fields).map(([fieldName, value]) => [fieldName, { ...value, name: fieldName }])) as F;
@@ -146,6 +150,7 @@ export function record<F extends Fields>(name: string, definition: RecordDefinit
       return data as Values<F>;
     },
     validate: definition.validate,
+    validateResult: definition.validateResult,
   };
 }
 
@@ -335,8 +340,12 @@ export class Log<F extends Fields = Fields, S = unknown> {
     this.record.check(filled);
     const action = await this.append((seq, actions) => {
       const id = `${this.record.name}-${nextIdNumber(actions)}`;
-      this.validateWrite(liveItems(actions), id, filled);
-      return { op: "add", id, data: filled, seq, by, reason };
+      const live = liveItems(actions);
+      this.validateWrite(live, id, filled);
+      const draft = { op: "add" as const, id, data: filled, seq, by, reason };
+      applyAction(live, { ...draft, at: new Date().toISOString() });
+      this.validateWrittenResult(live, [draft]);
+      return draft;
     });
     return (await this.get(action.id as string)) as Item<F>;
   }
@@ -351,7 +360,10 @@ export class Log<F extends Fields = Fields, S = unknown> {
       if (!item) throw new MemoryStoreError("not_found", `no item ${id} in ${this.file}`);
       if (item.seq > based_on_seq) throw new StaleEdit(id, actions.filter((action) => action.id === id && action.seq > based_on_seq));
       this.validateWrite(live, id, changes as Record<string, unknown>);
-      await this.appendLocked(actions, [{ op: "edit", id, based_on_seq, data: changes as Record<string, unknown>, seq: lastSeq(actions) + 1, by, reason }]);
+      const draft = { op: "edit" as const, id, based_on_seq, data: changes as Record<string, unknown>, seq: lastSeq(actions) + 1, by, reason };
+      applyAction(live, { ...draft, at: new Date().toISOString() });
+      this.validateWrittenResult(live, [draft]);
+      await this.appendLocked(actions, [draft]);
     });
     return (await this.get(id)) as Item<F>;
   }
@@ -533,6 +545,15 @@ export class Log<F extends Fields = Fields, S = unknown> {
     this.record.validate({ id, values: values as Values<F>, changes: { ...changes } as Partial<Values<F>>, items: [...live.values()] as Item<F>[] });
   }
 
+  /** Runs the record's `validateResult` on a whole write of `drafts`, `live` being the items all of them leave. */
+  private validateWrittenResult(live: Map<string, Item>, drafts: Omit<Action, "at">[]): void {
+    if (!this.record.validateResult) return;
+    const written = drafts.filter((draft) => draft.op === "add" || draft.op === "edit");
+    if (written.length === 0) return;
+    const changes = written.map((draft) => ({ id: draft.id as string, data: { ...draft.data } as Partial<Values<F>> }));
+    this.record.validateResult({ changes, items: [...live.values()] as Item<F>[] });
+  }
+
   private async readActions(): Promise<Action[]> {
     return parseActions(this.file, await ifMissing(readText(this.file, "utf8"), ""));
   }
@@ -630,12 +651,14 @@ export class Log<F extends Fields = Fields, S = unknown> {
           return { op: "event", data: change.data, seq, by };
       }
     };
-    return changes.map((change) => {
+    const drafts = changes.map((change) => {
       seq += 1;
       const draft = draftChange(change);
       applyAction(live, { ...draft, at });
       return draft;
     });
+    this.validateWrittenResult(live, drafts);
+    return drafts;
   }
 
   /** The kept fold of `fold`'s version; undefined when the file is missing, malformed or of another version. */

@@ -48,7 +48,7 @@ async function plannedPlan(): Promise<Plan> {
 
 async function architect(plan: Plan): Promise<string | null> {
   const record = (await readPlanState(plan.store))!;
-  return runArchitect({ plan: plan.store, repo: plan.repo, branch: record.branch, planDocument: "THE PLAN DOCUMENT", origin: null }, () => {});
+  return runArchitect({ plan: plan.store, repo: plan.repo, branch: record.branch, planDocument: "THE PLAN DOCUMENT", openGraph: "THE OPEN GRAPH", origin: null }, () => {});
 }
 
 const ends = async (plan: Plan) => (await readArchitectLog(plan.store)).filter((event) => event.kind === "end");
@@ -144,8 +144,31 @@ describe("approval with the architect", () => {
     const plan = await brainstorm.logs.plan.add({ plan_name: "p", approved: "no", architect: "yes" }, "user");
     const approve = () => callAction("brainstorm.call", { repo, record: "plan", op: "edit", id: plan.id, based_on_seq: plan.seq, data: { approved: "yes" } }, { origin: "view-session" });
     const waves = async () => (await listWaves({ repo })).map((wave) => wave.declaration);
-    return { repo, store: `${basename(repo)}/p`, approve, waves };
+    return { repo, brainstorm, store: `${basename(repo)}/p`, approve, waves };
   }
+
+  test("briefs the architect with the goals of another open plan and the revision, and stores the link it sets to one under its plan and turn", async () => {
+    const plan = await approvablePlan(["feat: a"]);
+    const { logs } = plan.brainstorm;
+    await logs.specification.add({ ...specification("feat: other"), plan_name: "q", from: [] }, "user");
+    await logs.plan.add({ plan_name: "q", approved: "no" }, "user");
+    const link = { op: "link", goal: "specification-1", to: "specification-2", reason: "needs its result" };
+    const done = { decisions: DONE.decisions, specifications: [{ specification: "specification-1", provides: [], consumes: [] }] };
+    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [], changes: [link], done });
+
+    await plan.approve();
+    await until(async () => (await ends(plan)).length === 1);
+
+    expect((await ends(plan))[0]).toMatchObject({ state: "done" });
+    const turn = (await readArchitectLog(plan.store)).find((event): event is Turn => event.kind === "turn")!;
+    const brief = readFileSync(join(architectDir(plan.store), turn.id, "brief.md"), "utf8");
+    for (const part of ["## The graph of open plans", "specification-2: no wave · feat: other"]) expect(brief).toContain(part);
+    expect(brief).toMatch(/revision \d+\.\d+/);
+
+    const [planRecord] = (await logs.plan.since(0)).filter((action) => action.data?.plan_name === "p");
+    const written = (await logs.specification.since(0)).at(-1)!;
+    expect([written.id, written.by, written.reason]).toEqual(["specification-1", "architect", `needs its result (plan ${planRecord!.id}, run ${turn.id})`]);
+  });
 
   test("declares no wave before the architect wrote its contracts and recorded its done turn, then each wave with its specification's contracts", async () => {
     const plan = await approvablePlan(["feat: a", "feat: b"]);

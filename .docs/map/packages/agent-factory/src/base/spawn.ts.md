@@ -57,9 +57,10 @@ Facts:
 - [`packages/agent-factory/src/base/lock.ts`](lock.ts.md)
 - [`packages/agent-factory/src/base/machine-usage.ts`](machine-usage.ts.md)
 - [`packages/agent-factory/src/base/release-call.ts`](release-call.ts.md)
-- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
-- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
-- [`packages/agent-factory/src/central/sync.ts`](../central/sync.ts.md)
+- [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
+- [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
+- [`packages/agent-factory/src/central-worktree/sync.ts`](../central-worktree/sync.ts.md)
+- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
@@ -67,6 +68,8 @@ Facts:
 - [`packages/agent-factory/src/task/review-browser.ts`](../task/review-browser.ts.md)
 - [`packages/agent-factory/src/wave/release-promotion.ts`](../wave/release-promotion.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](../wave/wave-build.ts.md)
+- [`packages/agent-factory/src/wave/wave-queue.ts`](../wave/wave-queue.ts.md)
+- [`packages/agent-factory/src/wave/wave-remove.ts`](../wave/wave-remove.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-sync.ts`](../wave/wave-sync.ts.md)
 - [`packages/agent-factory/src/workspace/runner-test-kit.ts`](../workspace/runner-test-kit.ts.md)
@@ -79,7 +82,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RunnerEnv`](#interface-RunnerEnv) | type | ×34 | ×91 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
+| [`RunnerEnv`](#interface-RunnerEnv) | type | ×39 | ×106 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
 | [`onPath`](#interface-onPath) | function | ×9 | ×10 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:22-24` |
 | [`stopProcesses`](#interface-stopProcesses) | function | ×4 | ×4 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:219-235` |
 | [`holdFactoryCpuWeight`](#interface-holdFactoryCpuWeight) | function | ×2 | ×2 | Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices. | `packages/agent-factory/src/base/spawn.ts:82-85` |
@@ -90,7 +93,7 @@ Facts:
 
 <a id="interface-RunnerEnv"></a>
 
-**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:19` · type · ×34 files · ×91 uses
+**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:19` · type · ×39 files · ×106 uses
 
 ```ts
 export type RunnerEnv

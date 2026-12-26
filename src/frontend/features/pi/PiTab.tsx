@@ -228,7 +228,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         files={{ repo }}
         layout="tab"
         renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
-        composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}</span>}
+        composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}{preview.button}</span>}
         composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.header.cost} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}
@@ -238,7 +238,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         insertion={fixInsertion ?? insertion}
         onInserted={fixInsertion ? () => setFixInsertion(null) : onInserted}
         {...fileChat}
-        aside={<>{factory.aside}{sideQuestion.panel}{browser}{preview}{workspace.panel}{findings}</>}
+        aside={<>{factory.aside}{sideQuestion.panel}{browser}{preview.panel}{workspace.panel}{findings}</>}
       />
     </ThreadWidgets>
   )

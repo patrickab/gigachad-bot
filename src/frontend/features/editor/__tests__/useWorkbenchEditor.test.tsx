@@ -30,6 +30,7 @@ vi.mock("@/hooks/useFollowFiles", () => ({
 interface Session {
   document: NeovimDocument | null
   save: (text: string, path: string, base: string) => Promise<string>
+  quit: (restart: () => void) => void
 }
 const editor = vi.hoisted(() => ({
   session: null as Session | null,
@@ -43,8 +44,8 @@ const editor = vi.hoisted(() => ({
   },
 }))
 vi.mock("@/features/editor/NeovimEditor", () => ({
-  useNeovimTerminal: (document: Session["document"], save: Session["save"]) => {
-    editor.session = { document, save }
+  useNeovimTerminal: (document: Session["document"], save: Session["save"], quit: Session["quit"]) => {
+    editor.session = { document, save, quit }
     // Each command goes to its own fake, so a test names the command it expects
     const { ops } = editor
     const send = (command: NeovimCommand) => {
@@ -150,6 +151,17 @@ describe("useWorkbenchEditor", () => {
 
     act(() => result.current.restart())
     expect(session().document?.content).toBe("agent edit")
+  })
+
+  it("starts a fresh session after `:q`, which shows the file in front again", async () => {
+    const { rerender, props, session } = await openEditor()
+    rerender({ path: CHAPTER })
+    await waitFor(() => expect(editor.ops.openFile).toHaveBeenCalledTimes(1))
+    act(() => session().quit(editor.ops.restart))
+    expect(props.onClose).toHaveBeenCalledOnce()
+    expect(editor.ops.restart).toHaveBeenCalledOnce()
+    await waitFor(() => expect(editor.ops.openFile).toHaveBeenCalledTimes(2))
+    expect(editor.ops.openFile).toHaveBeenLastCalledWith(CHAPTER)
   })
 
   it("reads a shown file no further while the session is stopped, and once after a restart", async () => {

@@ -4,7 +4,7 @@ The agent factory: runs coding agents in the background, checks their work and m
 
 People, supervising agents and apps such as gigachad hand it work and get back checked, merged changes. A task is one change an agent codes in its own git worktree, a wave is a group of tasks that lands together, and a plan is one or more waves. A repository declares its checks and settings for the factory in a `factory.yaml`.
 
-Work enters through the `factory` command, the library, a Pi extension or the factory's tool server for agent threads, all backed by `src/`, and goes on in background processes whose progress is recorded on disk. An agent's fixed prompt comes from `roles/`, except the coder's and the documenter's, which are in `src/agents/prompts.ts`; its model comes from the strength tiers in `defaults.yaml`, unless the repository's settings or the start of the task or wave sets another. A task, a wave or a workspace (a worktree an outside agent edits) lands on its target branch as one commit, a plan with the commits of its central branch. The checks that `factory.yaml` makes blocking for that landing have to pass first, except for a workspace landed with `skipGates`. After the checks a rendered module map is added unless `render_map` is off, for a wave and a workspace only where the target is the default branch, and a changelog entry where `changelog` is on and the target is the default branch. Changed factory code takes effect for users of the installed command only once a release is promoted.
+Work enters through the `factory` command, the library, a Pi extension or the factory's tool server for agent threads, all backed by `src/`, and goes on in background processes whose progress is recorded on disk. An agent's fixed prompt comes from `roles/`, except the coder's and the documenter's, which are in `src/agents/prompts.ts`; its model comes from the strength tiers in `defaults.yaml`, unless the repository's settings or the start of the task or wave sets another. A task or a workspace (a worktree an outside agent edits) lands on its target branch as one commit, a wave or a plan as a merge commit that keeps the commits of its central branch. The checks that `factory.yaml` makes blocking for that landing have to pass first, except for a workspace landed with `skipGates`. After the checks a rendered module map is added unless `render_map` is off, for a wave and a workspace only where the target is the default branch, and a changelog entry where `changelog` is on and the target is the default branch. Changed factory code takes effect for users of the installed command only once a release is promoted.
 
 ## Boundaries
 
@@ -28,12 +28,13 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
+| [`.docs/`](agent-factory/.docs.md)                | Hand-written explanation of how plans, goals and waves work together in the agent factory. |
 | [`roles/`](agent-factory/roles.md)                | Role files of the factory's agents: the prompt, the tools and the answer format each kind of agent works with. |
 | [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: sample answers, costs, measurements, a trial with real models, moving data. |
 | [`src/`](agent-factory/src.md)                    | Source of the agent factory, which has coding agents build changes in the background, checks them and merges them. |
 | [`.gitignore`](agent-factory/.gitignore.md)       | Keeps installed packages and local run output of the agent factory package out of git. |
 | [`AGENTS.md`](agent-factory/AGENTS.md.md)         | The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats. |
-| [`README.md`](agent-factory/README.md.md)         | Explains what the agent factory is: its concepts, lifecycles, repository settings, installation and stored state. |
+| [`README.md`](agent-factory/README.md.md)         | Explains what the agent factory is: its concepts, single tasks, repository settings, installation and stored state. |
 | [`VIEWS.md`](agent-factory/VIEWS.md.md)           | Specifies how factory events and progress are shown: to programs as JSON, to agents as text, to people as cards. |
 | [`bunfig.toml`](agent-factory/bunfig.toml.md)     | Configures the Bun test runner to load the factory's shared test setup before every test file. |
 | [`defaults.yaml`](agent-factory/defaults.yaml.md) | Sets the default AI model of each tier, and the tier each factory agent role runs on. |

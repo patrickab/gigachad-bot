@@ -8,9 +8,11 @@ Consumes:
 - The plan's approval and its landing order over all repositories
 - The start of due plans, which never throws
 - The landing of one store (`landPlanStore`), handed down by the wave runner because the plan's report and card lie above this tier
+- How far the waves are that the plan's goals link to, also of other plans (`wave/wave-links.ts`)
 
 Provides:
 - Whether the runner must keep trying: true only while uncommitted files of the target's checkout block a landing
+- A sync of the plan's target once a fix wave for a conflict ended while other waves are open: the target may have moved to a next conflict meanwhile
 
 Invariants:
 - This step starts no landing until every wave of the plan is final and every specification, in every repository, has a merged wave; `plans.finish` called by hand looks at its own store alone
@@ -18,8 +20,10 @@ Invariants:
 - The approval runs first, so that a wave it declares keeps the plan open
 - The plan's dependency checkouts are removed only once every store has landed
 - Due plans start last, so a cancelled or stuck plan is judged after its own approval had its turn
+- While a link holds back one store that has not landed, none of the plan's stores lands, so that a plan does not stop halfway between repositories
 
 Facts:
+- A landing held back by a link leaves no record and no note. It goes on when the start of due plans, run after another plan's landing and by the backend's sweep, wakes the plan's last ended wave
 - A landing failure recorded since the last wave ended means this end was handled already: this step starts no landing again until another wave ends
 - A failed approval is noted to the supervisor and does not stop the landing decision
 - A landing that waits for its proof or its fix wave pauses the sequence without a note: the end of either calls this step again
@@ -35,11 +39,14 @@ Facts:
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/dependency-checkouts.ts`](../base/dependency-checkouts.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/central-worktree/central.ts`](../central-worktree/central.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](plan-store.ts.md)
+- [`packages/agent-factory/src/wave-graph/upstreams.ts`](../wave-graph/upstreams.ts.md)
+- [`packages/agent-factory/src/wave/wave-links.ts`](../wave/wave-links.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 
@@ -51,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`landFinishedPlan`](#interface-landFinishedPlan) | function | ×1 | ×1 | Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the… | `packages/agent-factory/src/plan/plan-stage.ts:41-50` |
+| [`landFinishedPlan`](#interface-landFinishedPlan) | function | ×1 | ×1 | Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the… | `packages/agent-factory/src/plan/plan-stage.ts:48-57` |
 
 <a id="interface-landFinishedPlan"></a>
 
-**`landFinishedPlan`** · `packages/agent-factory/src/plan/plan-stage.ts:41-50` · function · ×1 files · ×1 uses
+**`landFinishedPlan`** · `packages/agent-factory/src/plan/plan-stage.ts:48-57` · function · ×1 files · ×1 uses
 
 ```ts
 export async function landFinishedPlan(fold: WaveFold, landPlanStore: LandPlanStore): Promise<boolean>
@@ -63,7 +70,7 @@ export async function landFinishedPlan(fold: WaveFold, landPlanStore: LandPlanSt
 
 Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the
 landing is still decided. The plan lands once every wave of each of its stores is final, one merged, and every
-specification of the plan, in every repository, has a merged wave.
+specification of the plan, in every repository, has a merged wave, unless a link to another plan's wave holds it back.
 Landing: `landPlanStore` lands each store not landed yet, in builds-on order, which notes its landing and runs the
 approval again. A failure stops the sequence and reaches the supervisor as a note. A landing that waits for its
 proof or declared the store's fix wave pauses it without a note: the proof's runner or the fix wave's final stage

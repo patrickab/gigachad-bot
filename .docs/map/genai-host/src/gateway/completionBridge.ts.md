@@ -31,6 +31,7 @@ Facts:
 
 ## Imported by
 
+- [`genai-host/src/gateway/cheapModel.ts`](cheapModel.ts.md)
 - [`genai-host/src/gateway/index.ts`](index.ts.md)
 - [`genai-host/src/gateway/previewModel.ts`](previewModel.ts.md)
 - [`genai-host/src/server.ts`](../server.ts.md)
@@ -39,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`completionBridge`](#interface-completionBridge) | constant | ×3 | ×3 | Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi. | `genai-host/src/gateway/completionBridge.ts:23-26` |
+| [`completionBridge`](#interface-completionBridge) | constant | ×4 | ×4 | Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi. | `genai-host/src/gateway/completionBridge.ts:23-26` |
 
 <a id="interface-completionBridge"></a>
 
-**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:23-26` · constant · ×3 files · ×3 uses
+**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:23-26` · constant · ×4 files · ×4 uses
 
 ```ts
 export const completionBridge: CompletionBridge

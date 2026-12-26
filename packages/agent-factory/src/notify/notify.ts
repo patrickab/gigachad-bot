@@ -11,6 +11,7 @@
  *   scouts' concerns; `waves.get` shows the whole wave
  * - Blocks of one cause within `BLOCK_GROUP_WINDOW_MS` are one notice (`groupBlockedTasks`): it `covers` the other
  *   members' keys, which `notified.ts` claims with its own, so each block is delivered once
+ * - A plan message (`messageNotice`) reaches the agent verbatim: its brief skips the scrubbing of paths and ids in `cards.ts`
  */
 import { onlyAdds, type ContractChange } from "../wave/contracts.ts";
 import { blockedTasksCard, contractCard, failureExcerpt, lineNotice, notice, taskCard, taskNoticeCard, waveNoticeCard } from "../views/cards.ts";
@@ -23,6 +24,7 @@ import { isFinal } from "../task/state.ts";
 import { short } from "../base/util.ts";
 import type { WaveView } from "../answers.ts";
 import { stuckTestKey, type StuckTest } from "../pool/test-streaks.ts";
+import { planMessageKey, type DuePlanMessage } from "./plan-messages.ts";
 import { awaitsRuling, awaitsWaveRuling, isAnsweredAt, isRoundsBlock, milestoneEnded, openOrchestratorQuestionIndex, passedOnNoteIndex, tagPrefix, untoldContractChanges, untoldMessages, waveFinal, waveTasksMerged, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
 
 /**
@@ -164,16 +166,13 @@ export function waveNotice(
   let event: string;
   let n: number | string;
   let what: string;
-  // The event the key names; a key without one event (interrupted, unreachable, never) has the wave's latest.
+  // The event the key names; a key without one event (interrupted, unreachable) has the wave's latest.
   let stateIndex = events.length - 1;
   if (view.interrupted) {
     [event, n, what] = ["interrupted", events.findLastIndex((entry) => !SUPERVISOR_EVENTS.includes(entry.kind)) + 1, "was interrupted"];
   } else if (view.stage === "building" && view.stuck) {
     // The keys, not a log index: the runner's `stage` event naming them lands after the task state that made them so.
     [event, n, what] = ["unreachable", view.unreachable?.join(",") ?? "", "has tasks that can never start"];
-  } else if (view.stage === "queued" && view.stuck) {
-    // Not the stage event's index: the core may judge it stuck before its `queued` event saying why lands.
-    [event, n, what] = ["never", view.after.join(","), "can never start"];
   } else {
     // A cancel is said when it ends a milestone, or carries a detail because the factory cancelled it.
     // A cancel by the supervisor writes no detail and stays unsaid.
@@ -216,6 +215,22 @@ function stuckTestNotice(task: TaskView, stuck: StuckTest, origin: string): Noti
   const minutes = Math.round(stuck.spentMs / 60_000);
   const title = `task ${short(task.id)} ran ${stuck.test} ${stuck.runs} times in a row without a pass, ${minutes} min in all: tasks.message (one case alone, a short limit, another approach), tasks.cancel, or nothing`;
   return { ...notice(`task:${task.id}:stuck:${stuckTestKey(stuck)}`, origin, title, () => taskCard(task, title, "attention")), needsAnswer: true };
+}
+
+/** The longest message text a brief holds whole. */
+const MAX_BRIEF_MESSAGE_CHARS = 2_000;
+
+/** The notice of a message to a plan: it wakes the plan's supervisor and asks for no decision. The card holds the whole text. */
+function messageNotice({ message, repo, session, senderName, answerTo }: DuePlanMessage): Notice {
+  const { id, text } = message;
+  const recipient = message.to.kind === "plan" ? `your plan ${message.to.plan}` : "the planner";
+  const title = `message from ${senderName} to ${recipient}`;
+  const answering = answerTo === null ? "no answer is possible: its sender cannot be addressed" : `messages.send to="${answerTo}" repo="${repo}" answers it`;
+  const next = `${answering}; an agreement counts only once it is in the graph, a specification or a contract`;
+  const isLong = text.length > MAX_BRIEF_MESSAGE_CHARS;
+  const shownText = isLong ? `${text.slice(0, MAX_BRIEF_MESSAGE_CHARS)}…\n(cut here: messages.list repo="${repo}" shows the whole text, message ${id})` : text;
+  const built = notice(planMessageKey(id), session, title, () => card("plan", "quiet", title, { text, rows: [{ label: "next", text: next }] }));
+  return { ...built, brief: `factory: ${title}\n${shownText}\n  next: ${next}`, startsTurn: true };
 }
 
 /** One notice per `contract` event of a wave declared with tasks (`contracts.apply` changed a contract its done tasks worked by). */
@@ -282,12 +297,13 @@ function attentionCard(view: WaveView, changed: ReadonlySet<string> | undefined,
 /**
  * The reviewer's word to the supervisor: its `note` events and the `fix:` tasks it started, information each.
  * The orchestrator's questions ask for an answer; its ordering of the wave (`update` with `why`) is quiet; the
- * factory's automatic retry of a wave blocked by gates is one line.
+ * factory's automatic retry of a wave blocked by gates is one line; an upstream cancelled or deleted is information too:
+ * the wave keeps its work and waits.
  */
 function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskIds: ReadonlySet<string>, landedPlans: ReadonlySet<string>, changed: ReadonlySet<string> | undefined): Notice[] {
   const noticesOf = (entry: NoticeWave["events"][number], index: number): Notice[] => {
     if (entry.kind === "note") {
-      const { text, taskId, to, by, card: noteCard } = entry as { kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry"; card?: FactoryCard };
+      const { text, taskId, to, by, card: noteCard } = entry as { kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "upstream"; card?: FactoryCard };
       const key = noteKey(view.id, index);
       if (by === "plan") {
         // A landing note from before notes carried the plan's card was delivered already.
@@ -315,6 +331,10 @@ function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskI
         const needsAnswer = taskId !== null && openTaskIds.has(taskId) && !waveFinal(view.stage);
         return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text, "tasks.message"), { withText: true }), needsAnswer }];
       }
+      if (by === "upstream") {
+        const title = `wave ${view.tag} waits for a wave or goal that does not go on by itself`;
+        return [notice(key, origin, title, () => attentionCard(view, changed, title, text), { withText: true })];
+      }
       if (by === "retry") {
         const title = `wave ${view.tag} retried by the factory: ${text}`;
         return [lineNotice(key, origin, title, () => card("wave", "quiet", title, { tag: view.tag, id: short(view.id) }))];
@@ -341,8 +361,8 @@ export function scoutNoticeKey(id: string): string {
 
 /**
  * The notices of the events in `tasks`, `waves` and the items of the namespaces (`looked`, by namespace name: `scouts`,
- * `gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes, those without a card, need no answer, `stuckTests` the due reports of repeated tests), delivered or not: waves first, then tasks, then
- * each namespace's by `namespaceNotices` (none without it).
+ * `gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes, those without a card, need no answer, `stuckTests` the due reports of repeated tests, `messages` the due messages to the receiver's plans, oldest first), delivered or not: waves first, then tasks, then
+ * the messages, then each namespace's by `namespaceNotices` (none without it).
  * `receiver`: the session the notices of origin-less waves and tasks go to (a plan's, contract supervisor-notice-routing); null: they go to nobody.
  */
 export function pendingNotices(
@@ -399,6 +419,7 @@ export function pendingNotices(
       notices.push(...stuckTests.filter((stuck) => stuck.task === task.id).map((stuck) => stuckTestNotice(task, stuck, origin)));
     }
   }
+  notices.push(...((looked.messages ?? []) as readonly DuePlanMessage[]).map(messageNotice));
   notices.push(...namespaceNotices(looked));
   return notices;
 }

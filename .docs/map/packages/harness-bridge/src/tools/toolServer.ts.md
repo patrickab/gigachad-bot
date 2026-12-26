@@ -2,14 +2,16 @@
 
 Runs the local HTTP server through which every agent thread reaches the consumer's own tools.
 
-A consumer gives it a set of tools, and threads of any harness call them over MCP, each with its own access token. It also carries messages the other way: a tool can wake the session that called it, or show a status line or notice in the UI.
+A consumer gives it a set of tools, and threads of any harness call them over MCP, each with its own access token. It also carries messages the other way: a tool can wake the session that called it or show a status line or notice, and message pools (agents messaging each other) reach clients that connect on their own.
 
 Consumes:
 - The engine, to wake the sessions it runs
 - The consumer's tools and its callback for status lines and notices
+- The session delivery of message pools, when given `messagePools`
 
 Provides:
 - `/mcp` for tool calls and `/sessions/<id>/events` as an event stream for fixed-token clients
+- `POST /sessions/<id>/messages/<id>/confirm`, by which such a client records a pool message as delivered
 - A grant per thread: an MCP entry to add to its agent definition, to bind and to revoke
 - The grant last bound to a session (role, tools, MCP entry), so a consumer never reads the token file itself
 - A wake with one line, or with a whole text for the agent, a line for the user and whether a turn has to start
@@ -20,18 +22,21 @@ Invariants:
 - Sessions without a bound issued token get wakes, status lines and notices through the event stream
 - A wake line, and the user's line of a wake with a text, is one line of at most 500 characters
 - Revoking a grant or a session ends the calls of its tokens that wait for their turn
+- It decides nothing about pool messages: it starts the delivery once it listens, reports opened streams and confirmations, sends what it is offered and stops the delivery on close
 
 State:
 - Open event streams, running calls and the call order live in memory; bound tokens stay in the state file after closing
 
 Facts:
+- When the pool delivery refuses to start (pools already owned by another server), the HTTP server is stopped before the creation rejects, as no handle to close it exists
 - A grant named after a restart has the entry it was issued with only when the server listens on the same port again
 - A call order is kept only when a tool is marked `inOrder`
 - There is no idle or request timeout on purpose: a tool call may block as long as its tool waits
 - A wake injects context where the harness supports it, so it survives an interrupt and is no user message; else it is sent as a steering message
 - A wake that asks for no turn asks for one all the same where the harness cannot take context while idle: an idle session would refuse it
 - The event stream carries only the line of a wake, so a text of its own never reaches a fixed-token client
-- The event stream refuses issued tokens with 401; an expired cursor answers 410
+- The event stream and the confirm route refuse issued tokens with 401; an expired cursor answers 410
+- The confirm route answers 404 without message pools or for an unknown message, and 500 when recording throws
 - Duplicate tool names, equal fixed tokens and grants naming unknown tools are refused
 
 ## Directory
@@ -41,6 +46,7 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
+- [`packages/harness-bridge/src/messagePools/sessionDelivery.ts`](../messagePools/sessionDelivery.ts.md)
 - [`packages/harness-bridge/src/tools/callOrder.ts`](callOrder.ts.md)
 - [`packages/harness-bridge/src/tools/mcp.ts`](mcp.ts.md)
 - [`packages/harness-bridge/src/tools/sessionEvents.ts`](sessionEvents.ts.md)
@@ -55,11 +61,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createToolServer`](#interface-createToolServer) | function | ×0 | ×0 |  | `packages/harness-bridge/src/tools/toolServer.ts:28-162` |
+| [`createToolServer`](#interface-createToolServer) | function | ×0 | ×0 |  | `packages/harness-bridge/src/tools/toolServer.ts:33-199` |
 
 <a id="interface-createToolServer"></a>
 
-**`createToolServer`** · `packages/harness-bridge/src/tools/toolServer.ts:28-162` · function · ×0 files · ×0 uses
+**`createToolServer`** · `packages/harness-bridge/src/tools/toolServer.ts:33-199` · function · ×0 files · ×0 uses
 
 ```ts
 export async function createToolServer(options: ToolServerOptions): Promise<RunningToolServer>

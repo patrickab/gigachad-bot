@@ -25,15 +25,26 @@ The kinds of views that float and snap: a feature describes its view once with `
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../../../features/pi/ThreadWidgets.tsx.md)
 - [`src/frontend/features/plugins/snapPluginView.tsx`](../../../features/plugins/snapPluginView.tsx.md)
 - [`src/frontend/features/workbench/snapWorkbenchView.tsx`](../../../features/workbench/snapWorkbenchView.tsx.md)
+- [`src/frontend/features/zettelkasten/snapZettelkastenView.tsx`](../../../features/zettelkasten/snapZettelkastenView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`openSnapView`](#interface-openSnapView) | function | ×5 | ×5 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:39-41` |
 | [`snapViewKind`](#interface-snapViewKind) | function | ×5 | ×7 | The definition of an open view, undefined for one stored by a version that had another kind. | `src/frontend/components/ui/snap-view/defineSnapView.ts:34-36` |
 | [`SnapViewKind`](#interface-SnapViewKind) | interface | ×4 | ×4 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:8-24` |
-| [`openSnapView`](#interface-openSnapView) | function | ×4 | ×4 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:39-41` |
-| [`defineSnapView`](#interface-defineSnapView) | function | ×3 | ×6 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:28-31` |
+| [`defineSnapView`](#interface-defineSnapView) | function | ×4 | ×7 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:28-31` |
+
+<a id="interface-openSnapView"></a>
+
+**`openSnapView`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:39-41` · function · ×5 files · ×5 uses
+
+```ts
+export function openSnapView({ kind }: SnapViewKind, params: SnapParams, rect?: SnapRect): string
+```
+
+Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id.
 
 <a id="interface-snapViewKind"></a>
 
@@ -53,19 +64,9 @@ The definition of an open view, undefined for one stored by a version that had a
 export interface SnapViewKind
 ```
 
-<a id="interface-openSnapView"></a>
-
-**`openSnapView`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:39-41` · function · ×4 files · ×4 uses
-
-```ts
-export function openSnapView({ kind }: SnapViewKind, params: SnapParams, rect?: SnapRect): string
-```
-
-Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id.
-
 <a id="interface-defineSnapView"></a>
 
-**`defineSnapView`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:28-31` · function · ×3 files · ×6 uses
+**`defineSnapView`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:28-31` · function · ×4 files · ×7 uses
 
 ```ts
 export function defineSnapView(definition: SnapViewKind): SnapViewKind

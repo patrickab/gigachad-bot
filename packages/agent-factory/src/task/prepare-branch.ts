@@ -1,7 +1,8 @@
 /**
  * Prepares a branch for landing in its worktree: commits it, squashes it onto its base, brings the target in, drops
  * acceptance tests. Saves the work of a stopped or dead task (`saveDeadTaskWork`, which the pi-slot pool runs).
- * - A branch with merge commits of its own gets the target merged in, never rebased: resolved conflicts would return
+ * - A wave's or plan's branch, and one with merge commits of its own, gets the target merged in, never rebased: other
+ *   branches hold its commits, and resolved conflicts would return
  * - No git step leaves a checkout half merged: uncommitted changes that do not apply back reset it to before, restored
  * - Work not to be committed is kept under `refs/factory/tasks/<task id>/unsaved/`; a failed save throws: keep the folder
  */
@@ -12,8 +13,8 @@ import { loadTaskFiles } from "../base/config.ts";
 import {
   addAllArgs,
   assertCheckoutReady,
-  changedTree,
   git,
+  heldTargetCommit,
   mergeCommit,
   mergeTrees,
   nulList,
@@ -23,6 +24,7 @@ import {
   targetMergeBase,
   targetMoved,
   taskBase,
+  treeWithPathsOf,
   worktreeChanges,
 } from "../base/git.ts";
 import { isRegisteredWorktree } from "../pool/pi-slots-folder.ts";
@@ -146,7 +148,7 @@ export async function rebaseWorktree(exec: Exec, cleanup: Exec, root: string, ma
 /**
  * Brings the target into the branch of `root`; the conflicting files, else null.
  * - A branch holding the target stays as it is
- * - One to keep (`keepCommits`) or with merge commits of its own gets the target merged in
+ * - One whose commits others hold (`keepCommits`: a wave, a plan) or with merge commits of its own gets the target merged in
  * - Any other is rebased; from a stack commit only its own commits replay
  * - A stacked branch with merge commits holds the predecessors' changes as they were when it started, not as they
  *   landed: its merge takes out what the target does not hold of them, also when the branch holds the target already
@@ -162,9 +164,10 @@ export async function integrateTarget(exec: Exec, cleanup: Exec, root: string, t
   if (!keepCommits && !hasMergeCommits) return rebaseWorktree(exec, cleanup, root, task.mainBranch, stack);
 
   const head = await git(exec, root, ["rev-parse", "HEAD"]);
-  const mergeBase = await targetMergeBase(exec, root, task);
   const message = `Merge ${task.mainBranch} into ${task.branch}`;
-  const { commit, conflicts } = holdsTarget
+  // Without a stack commit git finds the merge bases: there are several once an upstream's commits came in both ways.
+  const mergeBase = stack === null ? undefined : await targetMergeBase(exec, root, task);
+  const { commit, conflicts } = holdsTarget && mergeBase !== undefined
     ? { commit: await withoutStackLeftovers(exec, root, mergeBase, head, target, message), conflicts: [] }
     : await mergeCommit(exec, root, head, target, message, mergeBase);
   if (commit === null) return conflicts;
@@ -182,11 +185,6 @@ async function withoutStackLeftovers(exec: Exec, root: string, mergeBase: string
   const tree = merged.conflicts.length === 0 ? merged.tree : await treeWithPathsOf(exec, root, merged.tree, head, merged.conflicts);
   if (tree === (await git(exec, root, ["rev-parse", `${head}^{tree}`]))) return head;
   return git(exec, root, ["commit-tree", "--no-gpg-sign", tree, "-p", head, "-p", target, "-m", message]);
-}
-
-/** `tree` with `paths` as `commit` has them, deleted ones included. */
-async function treeWithPathsOf(exec: Exec, root: string, tree: string, commit: string, paths: readonly string[]): Promise<string> {
-  return changedTree(exec, root, tree, (env) => git(exec, root, ["--literal-pathspecs", "reset", "--quiet", commit, "--", ...paths], env));
 }
 
 /**
@@ -222,11 +220,13 @@ async function continueResolved(exec: Exec, cleanup: Exec, root: string, upstrea
 /**
  * Makes the task branch one commit on top of its base (`taskBase`), of the tree it holds now. A rebase then conflicts
  * only on what the task changes in net, and a merge of the main branch the coder made is folded in. A stack commit stays
- * the base also after such a merge: the rebase off it is what leaves the stack's changes behind.
+ * the base also after such a merge: the rebase off it is what leaves the stack's changes behind. A conflict task's
+ * commit sits on the target commit its branch holds: on the one with the markers, it would conflict with every target.
  */
 export async function squashOntoBase(exec: Exec, root: string, task: MergedTask, message: string): Promise<void> {
   const head = await git(exec, root, ["rev-parse", "HEAD"]);
-  const base = (await stackInHistory(exec, root, task)) ?? (await taskBase(exec, root, task));
+  const isConflictTask = task.mergesIn !== undefined;
+  const base = isConflictTask ? await heldTargetCommit(exec, root, task) : ((await stackInHistory(exec, root, task)) ?? (await taskBase(exec, root, task)));
   if (head === base) return;
   const oneCommit = (await git(exec, root, ["rev-list", "--parents", "-n", "1", "HEAD"])) === `${head} ${base}`;
   if (oneCommit && (await git(exec, root, ["show", "-s", "--format=%B", "HEAD"])) === message) return;

@@ -86,6 +86,11 @@ export async function appendPlanEvent(store: string, event: NewPlanEvent | ((sta
   return state;
 }
 
+/** Whether the plan's last landing covers a wave declared at `declaredAt`: it waits for all of the plan's waves to be final, so it covers each declared until it read them. */
+export function lastLandingCovers({ landed }: Pick<PlanState, "landed">, declaredAt: string): boolean {
+  return landed !== null && declaredAt <= (landed.wavesReadAt ?? landed.at);
+}
+
 /** What finishing a landing needs once the target moved, for a call after the landing's process died. */
 export interface LandingIntent {
   /** The commit the target moves to. */

@@ -5,10 +5,11 @@ Specifies how factory events and progress are shown: to programs as JSON, to age
 A notice and the result of an action offered to agents each have one structured card, from which the text for an agent and the drawing for a person are both made, so the two never disagree; an error has a text line and no card. This document fixes the shape of that card, what each kind of notice says, and how the wave tree and agents table in the terminal are built. Surfaces outside the factory, such as gigachad-bot, render the same cards.
 
 Consumes:
-- The view builders under `src/views/` and the terminal drawing under `src/pi/`, whose behaviour it describes
+- The view builders under `src/views/`, the notices of `src/actions/` and the terminal drawing under `src/pi/`, whose behaviour it describes
 
 Provides:
 - The card format a renderer in another repository builds against
+- What the notices of a plan message and of an ended planner run show, and when the latter needs an answer
 - The rules of the agent's text: only what the next decision needs, then the actions valid now; the code shortens UUIDs and hides paths outside the home, but keeps the path in a notice's details line and in `repos.*` answers, and prints timestamps in release and statistics answers
 - The meaning of the cost and time figures in the header and in the agents section
 - The grouping rules of the tree: work in progress, plans, history

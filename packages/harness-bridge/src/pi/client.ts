@@ -5,6 +5,9 @@
 //   in the cgroup of the process that started it, so one that must not own it connects this way
 // - A started service outlives this process: it runs in its own process group, its output goes to `service.log`
 //   in the state dir, and it keeps the environment and `piCommand` of the client that started it
+// - With `ownService` it starts in this process's group instead, so whoever ends that group ends the service too. Its Pi
+//   processes have groups of their own: they end with the service's orderly stop, and after a kill by their closed stdin
+//   and the systemd scope that `piProcess.ts` ties to the starter's unit
 // - A start settles only once its process serves or is gone: one that lost a start race and still boots would take the
 //   socket over as soon as the winner stops, and nobody would stop it
 // - A service that is shutting down still owns its state dir, so one started meanwhile gives way and exits 0: the client
@@ -15,7 +18,7 @@
 //   starts its own; a busy service refuses and is used as it is. `ServiceClient` asks again at every call of a method
 //   that service lacks: once it is idle the call goes to the new service (the old connection's open iterations end
 //   `unavailable`, to be resumed from their cursor), until then the call rejects `outdated`.
-//   A service serving another agent dir is refused `invalid_input`
+//   A service serving another agent dir or sessions dir is refused `invalid_input`
 // - With `replaceOutdatedSources` the source fingerprints decide instead of protocol version and methods: a service is
 //   older when its fingerprint differs from this process's own (taken at its first connect with the option) and the
 //   sources on disk are still this process's. Once they changed, this process replaces nothing: the tree may be half
@@ -42,7 +45,7 @@ import { EngineError, type Cursor, type EngineEvent } from "harness-bridge";
 
 import { loadExtraModules } from "./extraModules";
 import { servedMethods } from "./wire/operations";
-import { servicePaths, type ServicePaths } from "./wire/paths";
+import { defaultSessionsDir, servicePaths, type ServicePaths } from "./wire/paths";
 import {
   CORE_METHODS,
   decodeEngineError,
@@ -71,6 +74,12 @@ const STATE_DIR_MODE = 0o700;
 export type RunningServiceOnly = { waitMs: number };
 
 /**
+ * For a client whose service is its own: one it starts runs in this process's group, so it ends with that group, and
+ * gets `environment` on top of this process's.
+ */
+export type OwnService = { environment: Record<string, string> };
+
+/**
  * Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with
  * `runningServiceOnly`. With `replaceOutdatedSources` a service started from other sources than this process counts as
  * older, as long as the sources on disk are still this process's.
@@ -79,6 +88,7 @@ export async function connectService(
   launch: ServiceLaunch,
   runningServiceOnly?: RunningServiceOnly,
   replaceOutdatedSources = false,
+  ownService?: OwnService,
 ): Promise<ServiceClient> {
   const ownSourceFingerprint = replaceOutdatedSources ? takeOwnSourceFingerprint(launch) : undefined;
   const extras = await loadExtraModules(launch.extraModules ?? []);
@@ -87,19 +97,22 @@ export async function connectService(
     servedMethods: servedMethods(extras.groups),
     runningServiceOnly,
     ownSourceFingerprint,
+    ownService,
   };
   return new ServiceClient(target, await reachCurrentService(target));
 }
 
 /**
  * The service a client wants: how to start it, the methods it must answer to count as current, whether the client
- * only uses a running one, and, when sources decide what is current instead, the fingerprint of this process's own.
+ * only uses a running one, when sources decide what is current instead, the fingerprint of this process's own, and
+ * whether a service it starts is its own.
  */
 type ServiceTarget = {
   launch: ServiceLaunch;
   servedMethods: readonly string[];
   runningServiceOnly?: RunningServiceOnly;
   ownSourceFingerprint?: string;
+  ownService?: OwnService;
 };
 
 /** A client's connection to the service of its state dir, moved to a newer service once the older one is idle. */
@@ -173,11 +186,14 @@ export class ServiceClient {
 async function reachCurrentService(target: ServiceTarget): Promise<ServiceConnection> {
   const { launch } = target;
   const connection = await reachService(target);
-  if (connection.service.agentDir !== launch.agentDir) {
+  const { agentDir, sessionsDir = defaultSessionsDir(agentDir) } = connection.service;
+  const wantedSessionsDir = launch.sessionsDir ?? defaultSessionsDir(launch.agentDir);
+  if (agentDir !== launch.agentDir || sessionsDir !== wantedSessionsDir) {
     await connection.close();
     throw new EngineError(
       "invalid_input",
-      `The Pi service of ${launch.stateDir} serves agent dir ${connection.service.agentDir}, not ${launch.agentDir}`,
+      `The Pi service of ${launch.stateDir} serves agent dir ${agentDir} with the sessions of ${sessionsDir}, ` +
+        `not ${launch.agentDir} with those of ${wantedSessionsDir}`,
     );
   }
   try {
@@ -473,13 +489,14 @@ class EventQueue {
   }
 }
 
-async function reachService({ launch, runningServiceOnly }: ServiceTarget): Promise<ServiceConnection> {
+async function reachService(target: ServiceTarget): Promise<ServiceConnection> {
+  const { launch, runningServiceOnly } = target;
   if (runningServiceOnly !== undefined) return waitForRunningService(launch.stateDir, runningServiceOnly.waitMs);
   try {
     return await ServiceConnection.open(servicePaths(launch.stateDir).socket);
   } catch (error) {
     if (!isNotServingError(error)) throw asUnavailable(error);
-    return startService(launch);
+    return startService(target);
   }
 }
 
@@ -501,28 +518,30 @@ async function waitForRunningService(stateDir: string, waitMs: number): Promise<
 }
 
 /** Starts services until one serves: a started one gives way while a stopping service still owns the state dir. */
-async function startService(launch: ServiceLaunch): Promise<ServiceConnection> {
-  const paths = servicePaths(launch.stateDir);
+async function startService(target: ServiceTarget): Promise<ServiceConnection> {
+  const paths = servicePaths(target.launch.stateDir);
   const deadline = Date.now() + SERVICE_START_TIMEOUT_MS;
   while (true) {
-    const connection = await tryStartService(launch, paths, deadline);
+    const connection = await tryStartService(target, paths, deadline);
     if (connection !== null) return connection;
   }
 }
 
 /**
- * Spawns the service detached and connects to it, or to the one that won a start race: then the spawned one is ended.
+ * Spawns the service, detached unless it is this client's own, and connects to it, or to the one that won a start race:
+ * then the spawned one is ended.
  * `null` when the spawned one gave way to a service that cannot be reached.
  */
 async function tryStartService(
-  launch: ServiceLaunch,
+  { launch, ownService }: ServiceTarget,
   paths: ServicePaths,
   deadline: number,
 ): Promise<ServiceConnection | null> {
   const logDescriptor = openServiceLog(paths.stateDir, paths.log);
   const child = spawn(process.execPath, [SERVICE_MAIN, JSON.stringify(launch)], {
     cwd: paths.stateDir,
-    detached: true,
+    detached: ownService === undefined,
+    env: { ...process.env, ...ownService?.environment },
     stdio: ["ignore", logDescriptor, logDescriptor],
   });
   closeSync(logDescriptor);

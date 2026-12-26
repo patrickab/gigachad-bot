@@ -45,14 +45,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ResolvedToken`](#interface-ResolvedToken) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/tokenStore.ts:17` |
+| [`ResolvedToken`](#interface-ResolvedToken) | type | ×2 | ×4 |  | `packages/harness-bridge/src/tools/tokenStore.ts:17` |
 | [`TokenStore`](#interface-TokenStore) | class | ×1 | ×1 |  | `packages/harness-bridge/src/tools/tokenStore.ts:22-107` |
 | [`Grant`](#interface-Grant) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/tokenStore.ts:16` |
 | [`StoredToken`](#interface-StoredToken) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/tokenStore.ts:20` |
 
 <a id="interface-ResolvedToken"></a>
 
-**`ResolvedToken`** · `packages/harness-bridge/src/tools/tokenStore.ts:17` · type · ×2 files · ×3 uses
+**`ResolvedToken`** · `packages/harness-bridge/src/tools/tokenStore.ts:17` · type · ×2 files · ×4 uses
 
 ```ts
 export type ResolvedToken

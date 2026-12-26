@@ -42,7 +42,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-workspaces.ts`](../actions/actions-workspaces.ts.md)
-- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
+- [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](commit-writer.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
@@ -71,7 +71,7 @@ Facts:
 | [`changelogText`](#interface-changelogText) | function | ×2 | ×2 | The changelog entry of a change committed with `message`: the one written for it, else its body. | `packages/agent-factory/src/task/commitmsg.ts:89-91` |
 | [`commitAnswerMessage`](#interface-commitAnswerMessage) | function | ×2 | ×2 | The answer's message; without a valid one `fallbackTitle`, with the answer's changelog entry when it has one. | `packages/agent-factory/src/task/commitmsg.ts:83-86` |
 | [`commitMessageFallback`](#interface-commitMessageFallback) | function | ×2 | ×3 | The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer. | `packages/agent-factory/src/task/commitmsg.ts:45-47` |
-| [`commitText`](#interface-commitText) | function | ×2 | ×2 | The message as `git commit -m` takes it. | `packages/agent-factory/src/task/commitmsg.ts:128-130` |
+| [`commitText`](#interface-commitText) | function | ×2 | ×3 | The message as `git commit -m` takes it. | `packages/agent-factory/src/task/commitmsg.ts:128-130` |
 | [`parseCommitMessage`](#interface-parseCommitMessage) | function | ×2 | ×2 | The coder's answer as a commit message, or null when it is not one: a title matching `COMMIT_TITLE_RE` of at most… | `packages/agent-factory/src/task/commitmsg.ts:99-108` |
 | [`COMMIT_BODY_MAX_CHARS`](#interface-COMMIT_BODY_MAX_CHARS) | constant | ×1 | ×1 | The longest commit body taken from any of them: it goes to `git commit -m` as one argument. | `packages/agent-factory/src/task/commitmsg.ts:22` |
 | [`COMMIT_BODY_MAX_LINES`](#interface-COMMIT_BODY_MAX_LINES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/commitmsg.ts:23` |
@@ -176,7 +176,7 @@ The message of a task whose title is used as it is: a conventional title, or the
 
 <a id="interface-commitText"></a>
 
-**`commitText`** · `packages/agent-factory/src/task/commitmsg.ts:128-130` · function · ×2 files · ×2 uses
+**`commitText`** · `packages/agent-factory/src/task/commitmsg.ts:128-130` · function · ×2 files · ×3 uses
 
 ```ts
 export function commitText(message: CommitMessage): string

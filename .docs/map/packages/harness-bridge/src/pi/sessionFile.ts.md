@@ -37,6 +37,7 @@ Facts:
 
 - [`packages/harness-bridge/src/pi/service/checkpoints.ts`](service/checkpoints.ts.md)
 - [`packages/harness-bridge/src/pi/service/fork.ts`](service/fork.ts.md)
+- [`packages/harness-bridge/src/pi/service/injectedContext.ts`](service/injectedContext.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](service/moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/recordedChange.ts`](service/recordedChange.ts.md)
@@ -51,7 +52,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEntry`](#interface-PiEntry) | type | ×8 | ×36 |  | `packages/harness-bridge/src/pi/sessionFile.ts:120` |
+| [`PiEntry`](#interface-PiEntry) | type | ×9 | ×37 |  | `packages/harness-bridge/src/pi/sessionFile.ts:120` |
 | [`activeBranch`](#interface-activeBranch) | function | ×5 | ×6 | The entries from the root to the leaf (the last entry), following `parentId`; `[]` for no entries. | `packages/harness-bridge/src/pi/sessionFile.ts:138-148` |
 | [`PiAssistantMessage`](#interface-PiAssistantMessage) | type | ×3 | ×12 |  | `packages/harness-bridge/src/pi/sessionFile.ts:42-52` |
 | [`PiImageBlock`](#interface-PiImageBlock) | type | ×3 | ×9 | `data`: base64. | `packages/harness-bridge/src/pi/sessionFile.ts:25` |
@@ -78,7 +79,7 @@ Facts:
 
 <a id="interface-PiEntry"></a>
 
-**`PiEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:120` · type · ×8 files · ×36 uses
+**`PiEntry`** · `packages/harness-bridge/src/pi/sessionFile.ts:120` · type · ×9 files · ×37 uses
 
 ```ts
 export type PiEntry

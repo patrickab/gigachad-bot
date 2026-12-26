@@ -91,8 +91,8 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`TextHighlight`](conversation/useTextHighlights.ts.md#interface-TextHighlight) | interface | ×2 | ×3 | A query painted in a conversation: every hit in the tagged texts, the shown one apart. | `src/frontend/features/conversation/useTextHighlights.ts:11-20` |
 | [`ToolCallRow`](conversation/tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:195-281` |
 | [`ToolRowFrame`](conversation/tools/ToolRowFrame.tsx.md#interface-ToolRowFrame) | function | ×2 | ×4 |  | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:42-106` |
-| [`TurnAnswer`](conversation/TurnQuestion.tsx.md#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with… | `src/frontend/features/conversation/TurnQuestion.tsx:154-173` |
-| [`TurnQuestion`](conversation/TurnQuestion.tsx.md#interface-TurnQuestion) | function | ×2 | ×4 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:93-148` |
+| [`TurnAnswer`](conversation/TurnQuestion.tsx.md#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with… | `src/frontend/features/conversation/TurnQuestion.tsx:114-133` |
+| [`TurnQuestion`](conversation/TurnQuestion.tsx.md#interface-TurnQuestion) | function | ×2 | ×4 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:53-108` |
 | [`currentRange`](conversation/useTextHighlights.ts.md#interface-currentRange) | function | ×2 | ×2 | The shown hit's range, else null (its text is not rendered the way the store counted it). | `src/frontend/features/conversation/useTextHighlights.ts:56-61` |
 | [`forgetComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the stored draft, chips and comments of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/conversation/composer/useComposerDraft.ts:47-51` |
 | [`isImageAttachment`](conversation/attachments.ts.md#interface-isImageAttachment) | function | ×2 | ×5 |  | `src/frontend/features/conversation/attachments.ts:6-8` |
@@ -118,7 +118,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`TextContent`](conversation/tools/types.ts.md#interface-TextContent) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`TextFinder`](conversation/useTextHighlights.ts.md#interface-TextFinder) | type | ×1 | ×2 | Where a query matches in one text: its spans in text order, never overlapping. | `src/frontend/features/conversation/useTextHighlights.ts:6` |
 | [`TextMatcher`](conversation/useTextHighlights.ts.md#interface-TextMatcher) | type | ×1 | ×1 | Compiles a query into its finder, null for a query without anything to find. A module-level function: an effect keys on… | `src/frontend/features/conversation/useTextHighlights.ts:8` |
-| [`TurnEditsPaused`](conversation/TurnQuestion.tsx.md#interface-TurnEditsPaused) | constant | ×1 | ×2 | True while a reply streams in the conversation: no turn offers its edit then, in the chat as in Pi. A context, not… | `src/frontend/features/conversation/TurnQuestion.tsx:20` |
+| [`TurnEditsPaused`](conversation/TurnQuestion.tsx.md#interface-TurnEditsPaused) | constant | ×1 | ×2 | True while a reply streams in the conversation: no turn offers its edit then, in the chat as in Pi. A context, not… | `src/frontend/features/conversation/TurnQuestion.tsx:16` |
 | [`appendComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:54-57` |
 | [`attachmentText`](conversation/attachments.ts.md#interface-attachmentText) | function | ×1 | ×1 | The text of `attachment` that an edit changes: `parsedMd` wins over `content`. | `src/frontend/features/conversation/attachments.ts:48-50` |
 | [`composerDraftText`](conversation/composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×1 | ×1 | The message `draftKey`'s composer would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:70-73` |
@@ -319,7 +319,7 @@ One collapsible activity row for a Pi tool call: status, tool, preview, outcome,
 export function ToolRowFrame({ run, streaming = false, icon: Icon, category, name, preview, onPreviewClick, stages, trailing, open, onOpenChange, children }: ToolRowFrameProps)
 ```
 
-**`TurnAnswer`** · `src/frontend/features/conversation/TurnQuestion.tsx:154-173` · function · ×2 files · ×4 uses
+**`TurnAnswer`** · `src/frontend/features/conversation/TurnQuestion.tsx:114-133` · function · ×2 files · ×4 uses
 
 ```tsx
 export function TurnAnswer({ text, live = false, onBranch, branchLabel, tail, children }: {
@@ -337,7 +337,7 @@ export function TurnAnswer({ text, live = false, onBranch, branchLabel, tail, ch
 A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with `onBranch`.
 A live turn has none.
 
-**`TurnQuestion`** · `src/frontend/features/conversation/TurnQuestion.tsx:93-148` · function · ×2 files · ×4 uses
+**`TurnQuestion`** · `src/frontend/features/conversation/TurnQuestion.tsx:53-108` · function · ×2 files · ×4 uses
 
 ```tsx
 export function TurnQuestion({ text, live = false, onEdit: edit, laterTurns, icon, onCollapse, children }: {
@@ -571,7 +571,7 @@ export type TextMatcher
 
 Compiles a query into its finder, null for a query without anything to find. A module-level function: an effect keys on it.
 
-**`TurnEditsPaused`** · `src/frontend/features/conversation/TurnQuestion.tsx:20` · constant · ×1 files · ×2 uses
+**`TurnEditsPaused`** · `src/frontend/features/conversation/TurnQuestion.tsx:16` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TurnEditsPaused

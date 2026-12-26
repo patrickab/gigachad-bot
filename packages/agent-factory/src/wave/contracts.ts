@@ -18,7 +18,7 @@
  */
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { messageTask } from "../task/launch.ts";
 import { factoryHome } from "../base/home.ts";
 import { apply, facts, ls, memoryStoreRoot } from "../base/store.ts";
@@ -66,6 +66,12 @@ function contractDir(name: string): string {
 
 function contractDocument(name: string): string {
   return `${CONTRACT_DIR}/${name}.md`;
+}
+
+/** The names of every contract of `store`. */
+export async function contractNames(store: string): Promise<string[]> {
+  const entries = await ls(store, CONTRACT_DIR);
+  return [...(entries?.dirs ?? []), ...(entries?.facts ?? [])].map((path) => basename(path, ".md"));
 }
 
 /** Whether the contract `name` is a directory of facts, one document, or does not exist (null). */

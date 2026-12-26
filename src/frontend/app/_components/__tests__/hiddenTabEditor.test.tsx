@@ -1,4 +1,4 @@
-// The editor of a file picked in an empty chat, across its tab going to the back and returning.
+// A tab's document while it is out of sight: a picked file's editor in a background tab, a workbench's controls once its window is closed.
 // - The real `TabContent`, `WorkspaceSurface`, file picker and text editor
 // - The tab manager is stood in for by a tab context that holds the opened item and `isActive`
 import { act, fireEvent, render, screen } from "@testing-library/react"
@@ -6,6 +6,7 @@ import { useState } from "react"
 import { beforeAll, expect, it, vi } from "vitest"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { showingItem, TabContext, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { closeView, floatOwnView, openViews } from "@/components/ui/snap-view/openViews"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({
@@ -32,6 +33,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
+vi.mock("@/features/workbench/LazyWorkbench", () => ({ LazyMarkdownWorkbench: () => null, LazyFileChat: () => null, LazyNotebookWorkbench: () => null }))
 vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: () => {} }))
 
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
@@ -41,8 +43,8 @@ beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
 const { TabContent } = await import("../TabContent")
 
 const noop = () => {}
-function Tab({ isActive }: { isActive: boolean }) {
-  const [item, setItem] = useState<WorkspaceItem | null>(null)
+function Tab({ isActive, shows = null }: { isActive: boolean; shows?: WorkspaceItem | null }) {
+  const [item, setItem] = useState(shows)
   const value: TabContextValue = {
     tab: {
       id: "t1", chatId: "c1", historyFile: null, title: null,
@@ -70,4 +72,15 @@ it("keeps the text typed into a picked file while its tab is in the back", async
   await act(async () => rerender(<Tab isActive />))
 
   expect(screen.getByDisplayValue("unsaved work")).toBeInTheDocument()
+})
+
+it.each(["/mnt/notes/a.md", "/mnt/talk/main.tex"])("drops the workbench's controls from the top bar once the window of %s is closed", async (path) => {
+  render(<Tab isActive shows={{ kind: "workbench", path, projectSlug: null }} />)
+  let view = ""
+  await act(async () => { view = floatOwnView("workbench", "t1", { path, projectSlug: null }) })
+  expect(screen.getByRole("button", { name: "Open workbench" })).toBeInTheDocument()
+
+  await act(async () => closeView(view))
+  expect(screen.queryByRole("button", { name: /Open workbench|Show document/ })).toBeNull()
+  act(() => openViews.set([]))
 })

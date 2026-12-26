@@ -1,22 +1,51 @@
 /**
- * `waves.cancel` (`wave-cancel.ts`) on a plan's wave: the plan stage the woken runner runs, over real git repos.
+ * `waves.cancel` (`wave-cancel.ts`) on a plan's wave: the plan stage the woken runner runs, and what becomes of the waves
+ * linked to it, over real git repos.
  */
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PlanState, WaveStage, WaveView } from "../answers.ts";
 import { callAction } from "../core.ts";
-import { isPlanLanded } from "../plan/plan-store.ts";
+import { createPlanStore, isPlanLanded } from "../plan/plan-store.ts";
 import { git, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
+import { addGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
 import * as waveStore from "./wave-store.ts";
-import { appendWaveEvent, createWave, planNameOf } from "./wave-store.ts";
+import { appendWaveEvent, createWave, planNameOf, pokeWave, readWave } from "./wave-store.ts";
 
 useInProcessRunners();
 useCoreFixture();
 afterEach(() => mock.restore());
+
+test("a cancelled upstream leaves the waves linked to it their work and tells their supervisor once; a new wave of its goal lets them go on", async () => {
+  const repo = await registeredRepo();
+  for (const name of ["p", "q"]) await createPlanStore(repo, name, repo, undefined);
+  const upstreamGoal = await addGoal(repo, "q");
+  const linkedGoal = () => addGoal(repo, "p", [upstreamGoal]);
+  const cancelled = await goalWave(repo, "q", "w1", [upstreamGoal]);
+  const queued = await goalWave(repo, "p", "queued", [await linkedGoal()], { isQueued: true });
+  const running = await goalWave(repo, "p", "running", [await linkedGoal()]);
+  const work = git(repo, "rev-parse", "p-running");
+  const notesOf = async (id: string) => (await readWave(id)).events.filter((event) => event.kind === "note" && event.by === "upstream");
+  const stageOf = async (id: string) => (await readWave(id)).fold.stage;
+
+  await callAction("waves.cancel", { id: cancelled });
+  await pokeWave(queued);
+  await pokeWave(running);
+  await until(async () => !existsSync(waveStore.wavePokePath(queued)) && !existsSync(waveStore.wavePokePath(running)));
+  expect([await stageOf(queued), await stageOf(running), git(repo, "rev-parse", "p-running")]).toEqual(["queued", "building", work]);
+  for (const id of [queued, running]) expect(await notesOf(id)).toHaveLength(1);
+
+  const replacement = await goalWave(repo, "q", "w2", [upstreamGoal]);
+  await setBuilt(replacement);
+  await pokeWave(replacement);
+  const holds = (branch: string) => git(repo, "merge-base", branch, "q-w2") === git(repo, "rev-parse", "q-w2");
+  await until(async () => (await stageOf(queued)) === "building" && holds("p-queued") && holds("p-running"), 30_000);
+  for (const id of [queued, running]) expect(await notesOf(id)).toHaveLength(1);
+}, 60_000);
 
 describe("waves.cancel of a plan's last open wave", () => {
   async function planWave(plan: PlanState, name: string, stage: WaveStage, specifications: string[]): Promise<string> {

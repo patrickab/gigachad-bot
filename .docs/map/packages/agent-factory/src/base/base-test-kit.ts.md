@@ -17,7 +17,7 @@ The helpers any layer's tests share: it imports base/ alone, so a test that need
 ## Imported by
 
 - [`packages/agent-factory/src/agents/scout-test-kit.ts`](../agents/scout-test-kit.ts.md)
-- [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
+- [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](../wave/in-process-agents-test-kit.ts.md)
@@ -27,7 +27,7 @@ The helpers any layer's tests share: it imports base/ alone, so a test that need
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×4 | ×29 |  | `packages/agent-factory/src/base/base-test-kit.ts:70-72` |
+| [`git`](#interface-git) | function | ×4 | ×33 |  | `packages/agent-factory/src/base/base-test-kit.ts:70-72` |
 | [`GIT_ENV`](#interface-GIT_ENV) | constant | ×3 | ×5 | The git identity and config every fixture runs git with. | `packages/agent-factory/src/base/base-test-kit.ts:61-68` |
 | [`removeHome`](#interface-removeHome) | function | ×3 | ×3 | Stops every process whose command line holds `home` (a unique temporary directory), then removes it. | `packages/agent-factory/src/base/base-test-kit.ts:81-106` |
 | [`restoreEnv`](#interface-restoreEnv) | function | ×3 | ×3 | Sets the environment back to `saved`: a variable set since is removed. | `packages/agent-factory/src/base/base-test-kit.ts:75-78` |
@@ -49,7 +49,7 @@ The helpers any layer's tests share: it imports base/ alone, so a test that need
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/base-test-kit.ts:70-72` · function · ×4 files · ×29 uses
+**`git`** · `packages/agent-factory/src/base/base-test-kit.ts:70-72` · function · ×4 files · ×33 uses
 
 ```ts
 export function git(cwd: string, ...args: string[]): string

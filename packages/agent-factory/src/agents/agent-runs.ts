@@ -20,8 +20,8 @@ import { withLock } from "../base/lock.ts";
 import { factoryHome } from "../base/home.ts";
 import { FactoryError, ifMissing, jsonLines, readJsonl, writeAtomic } from "../base/util.ts";
 
-/** `id`: the task's, the wave's, the session's, the plan's store or the workspace's (null for a caller without one: the CLI). */
-export type AgentCaller = { kind: "task" | "wave" | "plan" | "session" | "workspace"; id: string | null };
+/** `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for a planner, its repository's primary checkout (null for a caller without one: the CLI). */
+export type AgentCaller = { kind: "task" | "wave" | "plan" | "session" | "workspace" | "planner"; id: string | null };
 /** `handle`: `<type>:<id>` (`contexts.get`'s handle); `at`: the launch, ISO. */
 export type AgentRecord = { handle: string; role: AgentRole; caller: AgentCaller; session: AgentSession; at: string };
 

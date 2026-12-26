@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/task/landing-commit.ts`
 
-Builds the commit a landing puts on the target from the gated head: the squash of a wave's commits, and the module map…
+Builds the commit a landing puts on the target from the gated head: a branch's merge commit or its one commit, with the…
 
 ## Directory
 
@@ -15,7 +15,7 @@ Builds the commit a landing puts on the target from the gated head: the squash o
 
 ## Imported by
 
-- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
+- [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
 - [`packages/agent-factory/src/wave/wave-review.ts`](../wave/wave-review.ts.md)
 
@@ -23,24 +23,28 @@ Builds the commit a landing puts on the target from the gated head: the squash o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SquashLanding`](#interface-SquashLanding) | interface | ×3 | ×3 |  | `packages/agent-factory/src/task/landing-commit.ts:22-27` |
-| [`ChangelogEntry`](#interface-ChangelogEntry) | type | ×2 | ×2 | A changelog entry of a landing; `commit`: the one it names (a plan's wave), absent: the landing commit. | `packages/agent-factory/src/task/landing-commit.ts:20` |
-| [`followRender`](#interface-followRender) | function | ×1 | ×1 | Checks the landed render of `head` out in `root`; the branch stays as it is, logged, when it moved off `head` meanwhile. | `packages/agent-factory/src/task/landing-commit.ts:134-141` |
-| [`renderInto`](#interface-renderInto) | function | ×1 | ×1 | Renders the module map and the changelog of `head` (the HEAD of `root`) into a commit, not checked out; `head` itself… | `packages/agent-factory/src/task/landing-commit.ts:113-131` |
-| [`squashCommit`](#interface-squashCommit) | function | ×1 | ×1 | The commit a squash lands for the gated `head` on `onto` (a `squashed-branch` landing of `merge.ts`): `ref` set to… | `packages/agent-factory/src/task/landing-commit.ts:40-54` |
-| [`squashSubjects`](#interface-squashSubjects) | function | ×1 | ×1 | The subjects a squash lists: `onto..head` oldest first, without merges and stack commits (a conflict task's replaced… | `packages/agent-factory/src/task/landing-commit.ts:30-33` |
+| [`MergeLanding`](#interface-MergeLanding) | interface | ×3 | ×3 | How a branch lands as a merge commit. | `packages/agent-factory/src/task/landing-commit.ts:25-32` |
+| [`ChangelogEntry`](#interface-ChangelogEntry) | type | ×2 | ×2 | A changelog entry of a landing; `commit`: the one it names (a plan's wave), absent: the landing commit. | `packages/agent-factory/src/task/landing-commit.ts:22` |
+| [`conflictLandingCommit`](#interface-conflictLandingCommit) | function | ×1 | ×1 | `head`'s tree as one commit on `onto` with `mergesIn` as its further parent, so that git takes that commit for merged,… | `packages/agent-factory/src/task/landing-commit.ts:67-70` |
+| [`foldRender`](#interface-foldRender) | function | ×1 | ×1 | A commit of the rendered `tree` with the parents, author and message of `head` (the HEAD of `root`), not checked out.… | `packages/agent-factory/src/task/landing-commit.ts:89-97` |
+| [`followRender`](#interface-followRender) | function | ×1 | ×1 | Checks the landed render of `head` out in `root`; the branch stays as it is, logged, when it moved off `head` meanwhile. | `packages/agent-factory/src/task/landing-commit.ts:143-150` |
+| [`mergeLandingCommit`](#interface-mergeLandingCommit) | function | ×1 | ×1 | The commit a `merge-commit` landing of `merge.ts` puts on the target: `tree` (the gated `head`'s, rendered) with the… | `packages/agent-factory/src/task/landing-commit.ts:55-61` |
+| [`ownSubjects`](#interface-ownSubjects) | function | ×1 | ×1 | The subjects of a branch's own commits: `onto..head` oldest first, without merges and stack commits of an earlier… | `packages/agent-factory/src/task/landing-commit.ts:35-38` |
+| [`renderLanding`](#interface-renderLanding) | function | ×1 | ×1 | The tree of `head` with its module map and changelog rendered. One that fails leaves the other: `failures` says why. | `packages/agent-factory/src/task/landing-commit.ts:126-140` |
 
-<a id="interface-SquashLanding"></a>
+<a id="interface-MergeLanding"></a>
 
-**`SquashLanding`** · `packages/agent-factory/src/task/landing-commit.ts:22-27` · interface · ×3 files · ×3 uses
+**`MergeLanding`** · `packages/agent-factory/src/task/landing-commit.ts:25-32` · interface · ×3 files · ×3 uses
 
 ```ts
-export interface SquashLanding
+export interface MergeLanding
 ```
+
+How a branch lands as a merge commit.
 
 <a id="interface-ChangelogEntry"></a>
 
-**`ChangelogEntry`** · `packages/agent-factory/src/task/landing-commit.ts:20` · type · ×2 files · ×2 uses
+**`ChangelogEntry`** · `packages/agent-factory/src/task/landing-commit.ts:22` · type · ×2 files · ×2 uses
 
 ```ts
 export type ChangelogEntry
@@ -48,9 +52,31 @@ export type ChangelogEntry
 
 A changelog entry of a landing; `commit`: the one it names (a plan's wave), absent: the landing commit.
 
+<a id="interface-conflictLandingCommit"></a>
+
+**`conflictLandingCommit`** · `packages/agent-factory/src/task/landing-commit.ts:67-70` · function · ×1 files · ×1 uses
+
+```ts
+export async function conflictLandingCommit(exec: Exec, root: string, { head, onto }: { head: string; onto: string }, mergesIn: string, message: string): Promise<string>
+```
+
+`head`'s tree as one commit on `onto` with `mergesIn` as its further parent, so that git takes that commit for merged,
+also when no file differs; `head` itself when `onto` holds it already.
+
+<a id="interface-foldRender"></a>
+
+**`foldRender`** · `packages/agent-factory/src/task/landing-commit.ts:89-97` · function · ×1 files · ×1 uses
+
+```ts
+export async function foldRender(exec: Exec, root: string, head: string, tree: string): Promise<string>
+```
+
+A commit of the rendered `tree` with the parents, author and message of `head` (the HEAD of `root`), not checked out.
+Throws when the uncommitted changes of `root` are in the way of checking it out.
+
 <a id="interface-followRender"></a>
 
-**`followRender`** · `packages/agent-factory/src/task/landing-commit.ts:134-141` · function · ×1 files · ×1 uses
+**`followRender`** · `packages/agent-factory/src/task/landing-commit.ts:143-150` · function · ×1 files · ×1 uses
 
 ```ts
 export async function followRender(cleanup: Exec, root: string, head: string, rendered: string): Promise<void>
@@ -58,38 +84,35 @@ export async function followRender(cleanup: Exec, root: string, head: string, re
 
 Checks the landed render of `head` out in `root`; the branch stays as it is, logged, when it moved off `head` meanwhile.
 
-<a id="interface-renderInto"></a>
+<a id="interface-mergeLandingCommit"></a>
 
-**`renderInto`** · `packages/agent-factory/src/task/landing-commit.ts:113-131` · function · ×1 files · ×1 uses
-
-```ts
-export async function renderInto(exec: Exec, root: string, head: string, render: LandingRender, keepCommits: boolean): Promise<{ commit: string; failures: string[] }>
-```
-
-Renders the module map and the changelog of `head` (the HEAD of `root`) into a commit, not checked out; `head` itself
-when the render changes nothing. One that fails leaves the other: `failures` says why. Throws when the uncommitted
-changes of `root` are in the way of checking the commit out.
-- `keepCommits`: a child commit of `head`, since another repository may pin `head` itself
-- else `head` folded: the rendered tree with `head`'s parents, author and message
-
-<a id="interface-squashCommit"></a>
-
-**`squashCommit`** · `packages/agent-factory/src/task/landing-commit.ts:40-54` · function · ×1 files · ×1 uses
+**`mergeLandingCommit`** · `packages/agent-factory/src/task/landing-commit.ts:55-61` · function · ×1 files · ×1 uses
 
 ```ts
-export async function squashCommit(exec: Exec, root: string, head: string, onto: string, squash: SquashLanding): Promise<string>
+export async function mergeLandingCommit(exec: Exec, root: string, { head, onto, tree }: { head: string; onto: string; tree: string }, landing: MergeLanding): Promise<string>
 ```
 
-The commit a squash lands for the gated `head` on `onto` (a `squashed-branch` landing of `merge.ts`): `ref` set to `head`, then
-one commit of `head`'s tree on `onto`. `head` itself when it is one commit on `onto` or `onto` (then no ref is set).
-Never on the target's tip of now: a target that moved during the gates fails the move.
+The commit a `merge-commit` landing of `merge.ts` puts on the target: `tree` (the gated `head`'s, rendered) with the
+parents [`onto`, the branch's last commit], `onto` alone when that is the last commit too. Made also when no file
+differs: whoever builds on the branch waits for a target that holds this commit. `onto` is the target's tip that `head` holds, never its tip of now: a
+target that moved during the gates fails the move.
 
-<a id="interface-squashSubjects"></a>
+<a id="interface-ownSubjects"></a>
 
-**`squashSubjects`** · `packages/agent-factory/src/task/landing-commit.ts:30-33` · function · ×1 files · ×1 uses
+**`ownSubjects`** · `packages/agent-factory/src/task/landing-commit.ts:35-38` · function · ×1 files · ×1 uses
 
 ```ts
-export async function squashSubjects(exec: Exec, root: string, onto: string, head: string): Promise<string[]>
+export async function ownSubjects(exec: Exec, root: string, onto: string, head: string): Promise<string[]>
 ```
 
-The subjects a squash lists: `onto..head` oldest first, without merges and stack commits (a conflict task's replaced head sits on one).
+The subjects of a branch's own commits: `onto..head` oldest first, without merges and stack commits of an earlier release.
+
+<a id="interface-renderLanding"></a>
+
+**`renderLanding`** · `packages/agent-factory/src/task/landing-commit.ts:126-140` · function · ×1 files · ×1 uses
+
+```ts
+export async function renderLanding(exec: Exec, root: string, head: string, render: LandingRender): Promise<{ tree: string; failures: string[] }>
+```
+
+The tree of `head` with its module map and changelog rendered. One that fails leaves the other: `failures` says why.

@@ -4,6 +4,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, activeStages, orchestratedGoal, untoldContractChanges, untoldMessages, waveLanding, type WaveEvent } from "./wave-record.ts";
+import type { WaveStage } from "../answers.ts";
 import { appendWaveEvents, createWave, readWave } from "./wave-store.ts";
 import { declaration, read, spec } from "./wave-test-kit.ts";
 import { restoreEnv } from "../base/base-test-kit.ts";
@@ -56,6 +57,20 @@ describe("foldWave", () => {
     const reviewed: WaveEvent[] = [{ at: "t1", kind: "stage", stage: "reviewing", reason: null }, { at: "t2", kind: "stage", stage: "blocked", reason: "rejected" }];
     expect((await read(reviewed)).reviewBegan).toBe(true);
     expect((await read([...reviewed, { at: "t3", kind: "stage", stage: "orchestrating", reason: null }])).reviewBegan).toBe(false);
+  });
+
+  test("isBuilt turns true at a built stage or at merged, stays through a return to building, and is false for an earlier release's log at reviewing", async () => {
+    const stage = (name: WaveStage, built?: true): WaveEvent => ({ at: "t1", kind: "stage", stage: name, reason: null, ...(built === undefined ? {} : { built }) });
+    const cases: [WaveEvent[], boolean][] = [
+      [[stage("building"), stage("blocked")], false],
+      [[stage("building", true)], true],
+      [[stage("building", true), stage("reviewing"), stage("building")], true],
+      [[stage("reviewing", true), stage("blocked"), stage("building")], true],
+      [[stage("reviewing")], false],
+      [[stage("reviewing"), stage("merging")], false],
+      [[stage("reviewing"), stage("merging"), stage("merged")], true],
+    ];
+    for (const [events, isBuilt] of cases) expect((await read(events)).isBuilt).toBe(isBuilt);
   });
 
   test("tasks and task: specs in order, ids once started; unknown keys and repeated keys change nothing", async () => {
@@ -164,6 +179,16 @@ describe("messages and a changed order", () => {
       const started = await read([...events, { at: "t3", kind: "start", base: "b1" }], { goal });
       expect([started.started, started.stage]).toEqual([true, goal === undefined ? "building" : "orchestrating"]);
     }
+  });
+
+  test("a changed after drops the conflicts with their tasks, also from what other tasks wait for", async () => {
+    const changed = await read([
+      { at: "t1", kind: "tasks", tasks: [spec("a")] },
+      { at: "t2", kind: "conflict", phase: "sync", key: "conflict-1", head: "h", onto: "o", files: ["g.txt"], from: { kind: "source", id: "w8" } },
+      { at: "t3", kind: "tasks", tasks: [spec("conflict-1"), { ...spec("b"), after: ["conflict-1", "a"] }] },
+      { at: "t4", kind: "update", after: ["w9"] },
+    ]);
+    expect([changed.conflicts, changed.tasks.map((task) => [task.key, task.after])]).toEqual([[], [["a", []], ["b", ["a"]]]]);
   });
 
   test("untoldMessages: the messages after those told, each with the question it answers", () => {

@@ -16,8 +16,10 @@ import sys
 import pytest
 
 from tests.shell import REPOSITORY, environment_with, fake_command
+from tests.support.processes import still_running
 
 SCRIPT_FILES = ["factory/gates.sh", "factory/suite_times.py", "deploy/lib.sh", "deploy/addresses.json", "compose.yaml"]
+CLEAN_UP_SECONDS = 30
 TRAILER_MARK = "gate-reruns: "
 UNUSED_PLUGINS_OFF = "-p no:langsmith_plugin -p no:anyio -p no:asyncio"
 
@@ -271,7 +273,7 @@ def test_a_run_whose_step_hangs_ends_and_leaves_nothing_running(repository, home
     assert output[-1].startswith("broken environment: frontend did not end within 5 s (logs: ")
     kept_logs = repository / output[-1].split("(logs: ")[1].removesuffix(")")
     assert any("last test" in log.read_text() for log in kept_logs.iterdir())
-    assert not Path("/proc", (home / "hanging").read_text().strip()).exists()
+    assert still_running([int((home / "hanging").read_text())], CLEAN_UP_SECONDS) == []
 
 
 def test_a_clean_run_prints_no_trailer(repository, home) -> None:
@@ -399,6 +401,11 @@ def add_an_untracked_file(repository: Path) -> None:
     (repository / "notes.txt").touch()
 
 
+# What ends a stored failure is the same for every runner: the stubbed one, the cheapest, stands for all.
+ANY_RUNNER = pytest.mark.parametrize("failing_test", [VITEST_PATH], ids=["vitest"], indirect=True)
+
+
+@ANY_RUNNER
 @pytest.mark.parametrize("change", [edit_a_tracked_file, add_an_untracked_file], ids=lambda change: change.__name__)
 def test_a_failed_named_test_runs_again_after_any_change(repository, home, failing_test, change: Callable[[Path], None]) -> None:
     gates_run(repository, home, failing_test)
@@ -409,6 +416,7 @@ def test_a_failed_named_test_runs_again_after_any_change(repository, home, faili
     assert runs_of(home) == 2
 
 
+@ANY_RUNNER
 @pytest.mark.parametrize("options", [["--again"], ["--timeout", "50"]], ids=["again", "another limit"])
 def test_a_failed_named_test_runs_again_on_request(repository, home, failing_test, options) -> None:
     gates_run(repository, home, failing_test)

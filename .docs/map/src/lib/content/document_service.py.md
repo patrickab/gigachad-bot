@@ -24,6 +24,7 @@ Where a stored document lives (the notes collection or one project's documents).
 
 ## Imported by
 
+- [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/backend/routes/documents.py`](../../backend/routes/documents.py.md)
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
@@ -35,8 +36,8 @@ Where a stored document lives (the notes collection or one project's documents).
 | [`Relocate`](#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/content/document_service.py:46` |
 | [`DocumentNameConflict`](#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:57-58` |
 | [`DocumentNotFound`](#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:53-54` |
+| [`DocumentScope`](#interface-DocumentScope) | class | ×2 | ×7 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/content/document_service.py:75-135` |
 | [`under`](#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/content/document_service.py:69-71` |
-| [`DocumentScope`](#interface-DocumentScope) | class | ×1 | ×6 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/content/document_service.py:75-135` |
 | [`InvalidDocumentName`](#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/content/document_service.py:65-66` |
 | [`ProjectNotFound`](#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/content/document_service.py:61-62` |
 | [`add_extraction`](#interface-add_extraction) | function | ×0 | ×0 | List the MinerU *markdown* of the PDF at *pdf* in project *slug*'s files as `&lt;stem>.md`, marked as its extraction. | `src/lib/content/document_service.py:221-232` |
@@ -83,6 +84,18 @@ class DocumentNotFound(Exception)
 
 The document is unknown, outside the scope it was named in, or not stored.
 
+<a id="interface-DocumentScope"></a>
+
+**`DocumentScope`** · `src/lib/content/document_service.py:75-135` · class · ×2 files · ×7 uses
+
+```python
+class DocumentScope
+```
+
+The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced.
+
+Notes are referenced by their location alone, a project additionally lists its files in its catalog entry.
+
 <a id="interface-under"></a>
 
 **`under`** · `src/lib/content/document_service.py:69-71` · function · ×2 files · ×3 uses
@@ -92,18 +105,6 @@ def under(key: str, prefix: str) -> bool
 ```
 
 Whether *key* is *prefix* itself or lies below it.
-
-<a id="interface-DocumentScope"></a>
-
-**`DocumentScope`** · `src/lib/content/document_service.py:75-135` · class · ×1 files · ×6 uses
-
-```python
-class DocumentScope
-```
-
-The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced.
-
-Notes are referenced by their location alone, a project additionally lists its files in its catalog entry.
 
 <a id="interface-InvalidDocumentName"></a>
 

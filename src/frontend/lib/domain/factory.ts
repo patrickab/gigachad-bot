@@ -51,7 +51,7 @@ export type FactorySettings = Settings
 export type FactoryTier = Tier
 
 /** The factory's tiers, smallest first; keyed by `Tier` so a tier the factory adds or drops fails the type check. */
-const TIER_ORDER: Record<FactoryTier, true> = { mini: true, small: true, big: true, huge: true }
+const TIER_ORDER: Record<FactoryTier, true> = { cheap: true, mini: true, small: true, big: true, huge: true }
 export const FACTORY_TIERS = Object.keys(TIER_ORDER) as FactoryTier[]
 
 /** The model (`provider/model`) of each tier. */

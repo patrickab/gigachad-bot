@@ -7,7 +7,7 @@
   already. A failed revert is aborted, leaves the tree as it was and raises `RevertError`
 - The task is gone once the revert runs, so the dry run has to find every reason git would refuse it for
 - A target that is not checked out raises `RevertError`: the revert would land on whatever branch is. So does a commit
-  that is not on the target: only the one commit of the task's wave reached it
+  that is not on the target: the task's wave is not merged, or an earlier release landed it squashed
 - An operation the owner has open (a revert, merge, ...) refuses the revert and is never aborted
 """
 
@@ -57,7 +57,7 @@ def _refuse_other_branch(repo: str, commit: str, target: str) -> None:
     if _git(repo, "symbolic-ref", "--quiet", "HEAD").stdout.strip() != f"refs/heads/{target}":
         raise _refusal(commit, f"its target branch {target} is not checked out in {repo}")
     if _git(repo, "merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
-        raise _refusal(commit, f"it is not on {target} (its wave landed it as one commit)")
+        raise _refusal(commit, f"it is not on {target} (its wave is not merged, or an earlier release landed it squashed)")
     if _git(repo, "rev-parse", "--verify", "--quiet", f"{commit}^2").returncode == 0:
         raise _refusal(commit, "it is a merge commit")
 

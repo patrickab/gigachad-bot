@@ -53,7 +53,7 @@ async function run(argv: string[], cwd: string): Promise<void> {
  * The paths a release of a factory in `packageDir` archives: the whole tree at the root; in a monorepo the bun
  * workspace (root manifest, lockfile, bunfig and every workspace member), which `bun install` needs whole.
  */
-async function releasePaths(repo: string, commit: string, packageDir: string): Promise<string[]> {
+export async function releasePaths(repo: string, commit: string, packageDir: string): Promise<string[]> {
   if (packageDir === "") return [];
   const root = JSON.parse(await git(runCommand, repo, ["show", `${commit}:package.json`])) as { workspaces?: string[] };
   const members = (root.workspaces ?? []).map((pattern) => pattern.replace(/\/\*$/, ""));

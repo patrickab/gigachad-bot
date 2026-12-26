@@ -62,6 +62,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`](../../features/editor/canvas/selection/useCanvasSelection.ts.md)
 - [`src/frontend/features/editor/snapViews.tsx`](../../features/editor/snapViews.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx`](../../features/factory/panel/planGraph/PlanGraphSurface.tsx.md)
+- [`src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts`](../../features/factory/panel/planGraph/planGraphCrossings.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/planGraphLayout.ts`](../../features/factory/panel/planGraph/planGraphLayout.ts.md)
 - [`src/frontend/features/mobile/files/architectureGeometry.ts`](../../features/mobile/files/architectureGeometry.ts.md)
 - [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
@@ -74,15 +75,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Point`](edgeBend.ts.md#interface-Point) | re-export | ×19 | ×70 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
+| [`Point`](edgeBend.ts.md#interface-Point) | re-export | ×20 | ×74 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`EdgeStyle`](#interface-EdgeStyle) | type | ×8 | ×11 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:15` |
 | [`Rect`](edgeBend.ts.md#interface-Rect) | re-export | ×6 | ×15 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`RouteCard`](#interface-RouteCard) | interface | ×5 | ×15 |  | `src/frontend/lib/domain/edgeRouting.ts:19-24` |
-| [`centre`](edgeBend.ts.md#interface-centre) | re-export | ×3 | ×3 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
+| [`centre`](edgeBend.ts.md#interface-centre) | re-export | ×4 | ×4 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
+| [`RIGHTWARD_ROUTING`](#interface-RIGHTWARD_ROUTING) | constant | ×3 | ×3 | Of a left-to-right diagram with narrow gaps between its columns; its layout sizes those gaps by these. | `src/frontend/lib/domain/edgeRouting.ts:47` |
+| [`Routes`](#interface-Routes) | type | ×3 | ×7 | Routes by connection id; a connection that cannot be routed is missing. | `src/frontend/lib/domain/edgeRouting.ts:57` |
 | [`EdgeAttachment`](#interface-EdgeAttachment) | interface | ×2 | ×4 |  | `src/frontend/lib/domain/edgeRouting.ts:221-224` |
-| [`RIGHTWARD_ROUTING`](#interface-RIGHTWARD_ROUTING) | constant | ×2 | ×2 | Of a left-to-right diagram with narrow gaps between its columns; its layout sizes those gaps by these. | `src/frontend/lib/domain/edgeRouting.ts:47` |
 | [`RouteInput`](#interface-RouteInput) | interface | ×2 | ×3 | What to route: every connection around every card, all in one go. | `src/frontend/lib/domain/edgeRouting.ts:50-54` |
-| [`Routes`](#interface-Routes) | type | ×2 | ×5 | Routes by connection id; a connection that cannot be routed is missing. | `src/frontend/lib/domain/edgeRouting.ts:57` |
 | [`bendPoint`](edgeBend.ts.md#interface-bendPoint) | re-export | ×2 | ×2 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`polylineMidpoint`](#interface-polylineMidpoint) | function | ×2 | ×2 | The point halfway along a polyline. | `src/frontend/lib/domain/edgeRouting.ts:302-314` |
 | [`CORNER_RADIUS`](#interface-CORNER_RADIUS) | constant | ×1 | ×1 | Orthogonal connector, like a flowchart: leave each card perpendicular to its side. Facing sides give a Z whose middle… | `src/frontend/lib/domain/edgeRouting.ts:329` |
@@ -106,7 +107,7 @@ Facts:
 
 <a id="interface-Point"></a>
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×19 files · ×70 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×20 files · ×74 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-Point)
 
@@ -136,9 +137,29 @@ export interface RouteCard extends Rect
 
 <a id="interface-centre"></a>
 
-**`centre`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×3 files · ×3 uses
+**`centre`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×4 files · ×4 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-centre)
+
+<a id="interface-RIGHTWARD_ROUTING"></a>
+
+**`RIGHTWARD_ROUTING`** · `src/frontend/lib/domain/edgeRouting.ts:47` · constant · ×3 files · ×3 uses
+
+```ts
+export const RIGHTWARD_ROUTING: RoutingStyle
+```
+
+Of a left-to-right diagram with narrow gaps between its columns; its layout sizes those gaps by these.
+
+<a id="interface-Routes"></a>
+
+**`Routes`** · `src/frontend/lib/domain/edgeRouting.ts:57` · type · ×3 files · ×7 uses
+
+```ts
+export type Routes
+```
+
+Routes by connection id; a connection that cannot be routed is missing.
 
 <a id="interface-EdgeAttachment"></a>
 
@@ -147,16 +168,6 @@ Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-cent
 ```ts
 export interface EdgeAttachment
 ```
-
-<a id="interface-RIGHTWARD_ROUTING"></a>
-
-**`RIGHTWARD_ROUTING`** · `src/frontend/lib/domain/edgeRouting.ts:47` · constant · ×2 files · ×2 uses
-
-```ts
-export const RIGHTWARD_ROUTING: RoutingStyle
-```
-
-Of a left-to-right diagram with narrow gaps between its columns; its layout sizes those gaps by these.
 
 <a id="interface-RouteInput"></a>
 
@@ -167,16 +178,6 @@ export interface RouteInput
 ```
 
 What to route: every connection around every card, all in one go.
-
-<a id="interface-Routes"></a>
-
-**`Routes`** · `src/frontend/lib/domain/edgeRouting.ts:57` · type · ×2 files · ×5 uses
-
-```ts
-export type Routes
-```
-
-Routes by connection id; a connection that cannot be routed is missing.
 
 <a id="interface-bendPoint"></a>
 

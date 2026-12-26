@@ -26,6 +26,7 @@ genai_host_dir="$root_dir/genai-host"
 GIGACHAD_TOOLS_PORT="${GIGACHAD_TOOLS_PORT:-$(address development tools port)}"
 GIGACHAD_BACKEND_URL="${GIGACHAD_BACKEND_URL:-http://$(address development backend)}"
 export GIGACHAD_TOOLS_PORT GIGACHAD_BACKEND_URL
+export_zk_root
 # The tool server writes tool-server.json into it without creating it
 if [[ -n "${GIGACHAD_TOOLS_STATE_DIR:-}" ]]; then
     mkdir -p -m 0700 "$GIGACHAD_TOOLS_STATE_DIR"

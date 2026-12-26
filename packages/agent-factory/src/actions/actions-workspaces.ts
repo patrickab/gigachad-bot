@@ -10,7 +10,7 @@
 import { bool, opt, str } from "harness-bridge/schema";
 import { ANSWER_VERSIONS, type WorkspacesListAnswer } from "../answers.ts";
 import { short } from "../base/util.ts";
-import { targetMoved } from "../central/central.ts";
+import { targetMoved } from "../central-worktree/central.ts";
 import { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS } from "../task/commitmsg.ts";
 import { workspaceCard, workspaceSyncCard, workspacesCard } from "../views/cards.ts";
 import { readWorkspace, startLand } from "../workspace/workspace-land.ts";

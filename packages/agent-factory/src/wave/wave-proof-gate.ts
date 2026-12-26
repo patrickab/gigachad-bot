@@ -1,17 +1,20 @@
 /**
- * The proof gate of a wave: its tasks start only once the gate proof of its base passed (`proofGate`), and
- * `waves.retry` proves a failed or interrupted base again on the target's tip (`reproveWave`).
- * - The proofs themselves are `central/proof.ts`, which may not read wave records: `isWaveMerge` is handed to it
+ * The proof gate of a wave: its tasks start only once the gate proof of its base passed (`proofGate`). A wave that leaves
+ * the queue proves the base it starts on (`proveBase`), and `waves.retry` proves a failed or interrupted base again on the
+ * target's tip (`reproveWave`).
+ * - The proofs themselves are `central-worktree/proof.ts`, which may not read wave records: `isWaveMerge` is handed to it
  * - A plan's landing is read in plan/, which lies above wave: `isPlanLanding` comes from the caller
  * - The branch move is the queue's `cutCentralBranch` (`wave-queue.ts`)
  * - A plan wave's target is its plan's central branch: its proof links the plan store's dependencies
  */
-import { proofNeedsAttention, proofRests, proofView, proveCentral, type LandedCommits } from "../central/central.ts";
+import { proofNeedsAttention, proofRests, proofView, proveCentral, type LandedCommits } from "../central-worktree/central.ts";
 import type { RunnerEnv } from "../task/launch.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
-import type { NewWaveEvent, WaveFold } from "./wave-record.ts";
+import type { WaveEvent, WaveFold } from "./wave-record.ts";
 import { cutCentralBranch } from "./wave-queue.ts";
 import { planNameOf, storeDependencies, waveMerges } from "./wave-store.ts";
+
+type ProofEvent = Omit<Extract<WaveEvent, { kind: "proof" }>, "at">;
 
 export type ProofGate = { state: "passed" } | { state: "running"; id: string } | { state: "failed"; detail: string };
 
@@ -36,16 +39,20 @@ export async function proofGate(fold: Pick<WaveFold, "proof" | "target">): Promi
  * `waves.retry` on a wave whose gate proof failed or was interrupted: its still empty branch moves to the target's
  * tip, which is proven again (`proveCentral`). Resolves with the `proof` event for that tip; null when its proof is fine.
  */
-export async function reproveWave(fold: WaveFold, env: RunnerEnv, isPlanLanding: LandedCommits["isPlanLanding"]): Promise<NewWaveEvent | null> {
+export async function reproveWave(fold: WaveFold, env: RunnerEnv, isPlanLanding: LandedCommits["isPlanLanding"]): Promise<ProofEvent | null> {
   if (fold.proof === undefined || !proofNeedsAttention(await proofView(fold.proof))) return null;
-  let tip: string | null;
+  let tip: string;
   try {
-    tip = await cutCentralBranch(fold, []);
+    tip = await cutCentralBranch(fold);
   } catch (error) {
     throw new FactoryError("failed", `its branch ${fold.branch} cannot move to ${fold.target}: ${oneLine(errorText(error))}`);
   }
-  if (tip === null) throw new FactoryError("failed", `its branch ${fold.branch} cannot move to ${fold.target}`);
+  return proveBase(fold, tip, env, isPlanLanding);
+}
+
+/** Proves the target's commit `base` the wave's branch was just cut from; answers the `proof` event, without a proof when the commit is known green. */
+export async function proveBase(fold: WaveFold, base: string, env: RunnerEnv, isPlanLanding: LandedCommits["isPlanLanding"]): Promise<ProofEvent> {
   const dependencies = fold.plan === null ? null : { plan: planNameOf(fold.plan), dependencies: await storeDependencies(fold.plan) };
-  const proof = await proveCentral(fold.repo, fold.target, tip, fold.origin, env, { dependencies, isWaveMerge, isPlanLanding });
-  return { kind: "proof", base: tip, ...(proof === null ? {} : { proof }) };
+  const proof = await proveCentral(fold.repo, fold.target, base, fold.origin, env, { dependencies, isWaveMerge, isPlanLanding });
+  return { kind: "proof", base, ...(proof === null ? {} : { proof }) };
 }

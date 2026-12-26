@@ -23,7 +23,7 @@ test("each attention state of a task or wave is one notice to its origin, the re
     wave({ stage: "merged" }),
     wave({ stage: "reviewing", interrupted: true }),
     wave({ stuck: true, unreachable: ["b"], tasks: [waveTask("a", "cancelled"), waveTask("b", "pending", ["a"])] }),
-    wave({ stage: "queued", stuck: true, after: [WAVE_ID] }),
+    wave({ stage: "queued", tasks: [] }, [{ kind: "note", by: "upstream", taskId: null, text: "waits" } as NoticeWave["events"][number]]),
   ];
   for (const input of waves) {
     const notices = pendingNotices([], [input]);
@@ -45,6 +45,22 @@ test("the same event keeps its key; a new round or a new rejection is a new key"
   expect(keys(pendingNotices([], [wave({ stage: "blocked", reason: "rejected" })]))).toEqual(rejected);
   const later = wave({ stage: "blocked", reason: "rejected" }, [{ kind: "tasks" }, { kind: "stage" }, { kind: "review" }, { kind: "stage" }]);
   expect(keys(pendingNotices([], [later]))).not.toEqual(rejected);
+});
+
+test("a message names its sender and the name to answer to, a short text whole, of a long one its start and where the rest is", () => {
+  const briefOf = (text: string, answerTo: string | null = "beta") => {
+    const message = { id: "message-1", at: "2026-01-01T00:00:00.000Z", from: { kind: "architect" as const, plan: "plan-2" }, to: { kind: "plan" as const, plan: "plan-1" }, text, deliveredAt: null };
+    const [notice] = pendingNotices([], [], { messages: [{ message, repo: "/home/me/other", session: SESSION, senderName: "the architect of plan beta", answerTo }] });
+    return notice.brief;
+  };
+  // Paths and full ids stay: the agent has no other sign that the text was changed.
+  const short = `Use /home/me/api for it.\n\nSee ${crypto.randomUUID()}`;
+  for (const part of ["the architect of plan beta", 'messages.send to="beta" repo="/home/me/other"', short]) expect(briefOf(short)).toContain(part);
+  expect(briefOf(short)).not.toContain("messages.list");
+  expect(briefOf(short, null)).not.toContain("messages.send");
+
+  const long = `START ${"word ".repeat(2_000)} END`;
+  expect(["START", "END", 'messages.list repo="/home/me/other"', "message-1", 'to="beta"'].map((part) => briefOf(long).includes(part))).toEqual([true, false, true, true, true]);
 });
 
 test("a wave's task speaks only while its wave builds", () => {

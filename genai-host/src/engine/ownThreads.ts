@@ -1,5 +1,5 @@
 /**
- * Own threads (contract own-threads): a preview's genai-host shares the machine's Pi engine, so its thread ids are the
+ * Own threads (contract own-threads): a live preview's genai-host shares the machine's Pi engine, so its thread ids are the
  * owner's real threads. This guard lets it change only the threads it created itself.
  *
  * - Consumes: the JSON array of thread ids in the file `GIGACHAD_OWN_THREADS_FILE` names (`index.ts` passes the path)

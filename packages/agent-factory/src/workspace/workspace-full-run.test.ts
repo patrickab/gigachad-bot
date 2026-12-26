@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { modelsPath } from "../base/models.ts";
-import { failingLogPath } from "../central/central.ts";
+import { failingLogPath } from "../central-worktree/central.ts";
 import { git, until } from "../base/base-test-kit.ts";
 import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";

@@ -10,21 +10,32 @@
  * `supervisor`. The seqs read so far live in the session branch, so a reload keeps them: the `details.logs` of its last
  * `brainstorm-diff` message.
  * The tool's help names each field's format from the record schemas (src/plan/brainstorm.ts); its `data` description
- * restates the one supervisors got wrong: lines fields are arrays, and how a plan's `after` names the plans it waits for.
+ * restates the one supervisors got wrong: lines fields are arrays, and how a specification's `after` names the goals it needs.
  * Its help and `id`/`data` descriptions say how to read: list is an index, list with id one full record, list with data {plan_name} one plan's index.
- * Write answers are memory-store's one line `<op> <id> seq <n>`; a plan's start outcome is appended as a second text.
+ * Write answers are memory-store's one line `<op> <id> seq <n>`; a plan's start outcome is appended as a second text,
+ * then one text per removed link whose code still lands with the plan. A write that changed links is acted on at once
+ * (`withLinksChanged` of src/plan/link-changes.ts).
  * A thread bound as supervisor gets the same tool (`supervisorBrainstormTool`) from the supervisor's agent tool table
  * (`agent-tools.ts`); a supervisor's Pi session registers it itself
  * (`pi/supervisor-session.ts`); its digest (`threadSupervisorDigest`) is built on `supervisorDiffs` without the thread's own
  * writes (it sees their results), and the seqs told go to its supervisor binding's `seen` (the mark's baseline before).
  * By `by` alone, another supervisor session's write to the thread's record is hidden too.
+ * `sessionBrainstorm` is the brainstorm as a session writes it, for the tool and for `brainstorm.call`: an approval
+ * stores the branch the session's workspace lands on. The session is found by its id (its supervisor binding), never by
+ * the call's working directory: the backend runs the command line elsewhere. A session without a binding, such as a Pi
+ * in a terminal, counts as one without a workspace.
  */
+import { realpath } from "node:fs/promises";
 import { fenced } from "../views/cards.ts";
 import { card, type FactoryCard } from "../base/card.ts";
 import { BRAINSTORM_RECORDS, type BrainstormRecordName } from "../answers.ts";
-import { brainstormSession, markBrainstormSession, openBrainstorm, sessionsOf, type Brainstorm, type BrainstormRoleName } from "../plan/brainstorm.ts";
+import { approvingBrainstorm, brainstormSession, markBrainstormSession, openBrainstorm, sessionsOf, type Brainstorm, type BrainstormRoleName } from "../plan/brainstorm.ts";
+import { withLinksChanged } from "../plan/link-changes.ts";
 import { approvalPlanName, requireSpecificationEditable, startApprovedPlan } from "../plan/plan-approval.ts";
-import { errorText, writeAtomic } from "../base/util.ts";
+import { checkedOutBranch } from "../base/git.ts";
+import { runCommand } from "../base/run.ts";
+import { errorText, FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
+import { workspaceOfRoot } from "../workspace/workspace-turns.ts";
 import { readSupervisorBinding, supervisorBindingPath } from "../agents/tool-server.ts";
 import type { Action, Item, Schema } from "memory-store";
 
@@ -36,7 +47,7 @@ type LogRange = { from_seq: number; to_seq: number };
 type TurnDiffDetails = { repo: string; logs: Record<string, LogRange>; card: FactoryCard };
 
 const DATA_DESCRIPTION =
-  'field values, each in the format its field names in the description; a lines field (today, requirements, constraints, from, after) is an array of single-line strings, e.g. {"today": ["first line", "second line"]}, never one string. A plan\'s after names the plans it waits for, one line "<plan record id>" or "<plan record id>: <reason>" each, e.g. {"after": ["plan-12: needs its API"]}; an edit replaces the whole list. With list, the field values narrow the index, e.g. {"plan_name": "<plan>"} for one plan\'s items';
+  'field values, each in the format its field names in the description; a lines field (today, requirements, constraints, from, after) is an array of single-line strings, e.g. {"today": ["first line", "second line"]}, never one string. A specification\'s after names the specifications whose result it needs, also of other plans, one line "<specification id>" or "<specification id>: <reason>" each, e.g. {"after": ["specification-12: needs its API"]}; an edit replaces the whole list. Its from says only where it comes from and orders nothing. With list, the field values narrow the index, e.g. {"plan_name": "<plan>"} for one plan\'s items';
 const ID_DESCRIPTION = "the item edit acts on; with list, the one item to show in full";
 const READING_NOTE =
   'Reading: list answers an index (id, seq and one-line fields per item); list with id answers that one record in full; list with data {"plan_name": "<plan>"} narrows the index to one plan\'s items.';
@@ -52,13 +63,40 @@ const LINE_AUTHORS: ReadonlySet<string> = new Set<BrainstormRoleName>(["user", "
 const EXCERPT_CHARS = 300;
 
 /** The outcome text of a plan's start after a write. */
-function startOutcome(planName: string, { declared, updated, waiting, waitsFor }: Awaited<ReturnType<typeof startApprovedPlan>>): string {
-  if (waitsFor !== null) return `plan ${planName} is approved and did not start: ${waitsFor}`;
+function startOutcome(planName: string, { declared, updated, waiting }: Awaited<ReturnType<typeof startApprovedPlan>>): string {
   return `plan ${planName}: declared waves ${declared.join(", ") || "none"}; goals changed ${updated.join(", ") || "none"}; specifications waiting ${waiting.join(", ") || "none"}`;
 }
 
+/** The branch the workspace of session `origin` lands on; null without a workspace of `repo`. */
+async function workspaceTarget(repo: string, origin: string): Promise<string | null> {
+  const binding = await readSupervisorBinding(origin);
+  if (binding === null) return null;
+  const root = await ifMissing(realpath(binding.workspace), null);
+  const workspace = root === null ? undefined : await workspaceOfRoot(root);
+  return workspace?.repo === repo ? workspace.target : null;
+}
+
+/** The branch a plan of `repo` that session `origin` approves lands on: its workspace's, else the one checked out in `repo`. */
+async function approvalTarget(repo: string, origin: string): Promise<string> {
+  const target = await workspaceTarget(repo, origin);
+  if (target !== null) return target;
+  try {
+    return await checkedOutBranch(runCommand, repo);
+  } catch (error) {
+    // Without a branch checked out the approval stays written, and the plan's start names what is missing.
+    if (error instanceof FactoryError && error.code === "refused") return "";
+    throw error;
+  }
+}
+
+/** The brainstorm of `repo` as session `origin` writes it: a plan it approves lands where the session's work does. */
+export function sessionBrainstorm(repo: string, origin: string): Brainstorm {
+  return approvingBrainstorm(repo, origin, () => approvalTarget(repo, origin));
+}
+
 /** The supervisor's brainstorm tool of `brainstorm` for session `origin`, with its plan approval. */
-export function supervisorBrainstormTool(brainstorm: Brainstorm, origin: string): BrainstormTool {
+export function supervisorBrainstormTool({ repo }: Brainstorm, origin: string): BrainstormTool {
+  const brainstorm = sessionBrainstorm(repo, origin);
   return withApproval(brainstorm, origin, brainstorm.role("supervisor").tool(BRAINSTORM_TOOL));
 }
 
@@ -67,10 +105,25 @@ type ToolParams = { record: string; op: string; id?: string; data?: Record<strin
 
 /**
  * The tool plus `startApprovedPlan` after a successful add or edit of a plan or specification, its outcome appended to
- * the text; an edit of a specification its wave does not allow is refused before anything is written.
+ * the text, then what follows from changed links; an edit of a specification its wave does not allow is refused before
+ * anything is written.
  */
 function withApproval(brainstorm: Brainstorm, origin: string, tool: BrainstormTool): BrainstormTool {
   const { parameters } = tool;
+  const writeAndStart = async (...args: Parameters<BrainstormTool["execute"]>) => {
+    const { record, op, id, data } = args[1] as ToolParams;
+    const answer = await tool.execute(...args);
+    const isPlanWrite = (op === "add" || op === "edit") && (BRAINSTORM_RECORDS as readonly string[]).includes(record);
+    if (answer.isError || !isPlanWrite) return answer;
+    const written = op === "add" ? { plan_name: data?.plan_name } : (await brainstorm.log(record as BrainstormRecordName).state()).find((item) => item.id === id);
+    const planName = approvalPlanName(record, (written ?? null) as Item | null);
+    if (planName === undefined) return answer;
+    const outcome = await startApprovedPlan(brainstorm.repo, planName, { origin }).then(
+      (start) => startOutcome(planName, start),
+      (error: unknown) => `plan ${planName} did not start (the item stays written): ${errorText(error)}`,
+    );
+    return { ...answer, content: [...answer.content, { type: "text" as const, text: outcome }] };
+  };
   return {
     ...tool,
     description: `${tool.description}\n${READING_NOTE}`,
@@ -84,17 +137,8 @@ function withApproval(brainstorm: Brainstorm, origin: string, tool: BrainstormTo
         const refusal = await requireSpecificationEditable(brainstorm, id, data).then(() => null, (error: unknown) => errorText(error));
         if (refusal !== null) return { content: [{ type: "text" as const, text: refusal }], details: undefined, isError: true };
       }
-      const answer = await tool.execute(...args);
-      const isPlanWrite = (op === "add" || op === "edit") && (BRAINSTORM_RECORDS as readonly string[]).includes(record);
-      if (answer.isError || !isPlanWrite) return answer;
-      const written = op === "add" ? { plan_name: data?.plan_name } : (await brainstorm.log(record as BrainstormRecordName).state()).find((item) => item.id === id);
-      const planName = approvalPlanName(record, (written ?? null) as Item | null);
-      if (planName === undefined) return answer;
-      const outcome = await startApprovedPlan(brainstorm.repo, planName, { origin }).then(
-        (start) => startOutcome(planName, start),
-        (error: unknown) => `plan ${planName} did not start (the item stays written): ${errorText(error)}`,
-      );
-      return { ...answer, content: [...answer.content, { type: "text" as const, text: outcome }] };
+      const { answer, notes } = await withLinksChanged(brainstorm, { origin }, () => writeAndStart(...args));
+      return { ...answer, content: [...answer.content, ...notes.map((text) => ({ type: "text" as const, text }))] };
     },
   };
 }

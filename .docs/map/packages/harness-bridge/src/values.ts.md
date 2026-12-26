@@ -66,7 +66,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isPlainObject`](#interface-isPlainObject) | function | ×23 | ×69 | Whether `value` is an object that is neither `null` nor an array. | `packages/harness-bridge/src/values.ts:9` |
+| [`isPlainObject`](#interface-isPlainObject) | function | ×24 | ×70 | Whether `value` is an object that is neither `null` nor an array. | `packages/harness-bridge/src/values.ts:9` |
 | [`parsedJson`](#interface-parsedJson) | function | ×8 | ×12 | The JSON value of `text`; `undefined` when it is no JSON. | `packages/harness-bridge/src/values.ts:21-27` |
 | [`isFilledString`](#interface-isFilledString) | function | ×6 | ×25 | Whether `value` is a string with more than whitespace. | `packages/harness-bridge/src/values.ts:16-18` |
 | [`pageOf`](#interface-pageOf) | function | ×3 | ×3 | One page of `items`: from the `cursor`'s offset (default 0), `limit` items (default all). | `packages/harness-bridge/src/values.ts:30-36` |
@@ -75,7 +75,7 @@ Facts:
 
 <a id="interface-isPlainObject"></a>
 
-**`isPlainObject`** · `packages/harness-bridge/src/values.ts:9` · function · ×23 files · ×69 uses
+**`isPlainObject`** · `packages/harness-bridge/src/values.ts:9` · function · ×24 files · ×70 uses
 
 ```ts
 export function isPlainObject(value: Json | undefined): value is { [key: string]: Json }

@@ -7,10 +7,12 @@
  *   summary or JSON of `$FAKE_ORCHESTRATION`, and notes for `noted` (of `rpc`: `set_model` and `set_thinking_level`, once per thread), and these of its knobs: `FAKE_REVIEW_GATE`,
  *   `FAKE_ORCHESTRATION`, `FAKE_ORCHESTRATOR_REPLY`, `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`, `FAKE_VERDICT_<key>`,
  *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). It refuses every other role but the
- *   architect
+ *   architect and the planner
  * - Plays its architect too, noting `architecting`: with `$FAKE_ARCHITECT` it writes the contracts through the real
- *   effect of `contract_write` and hands off `done`; a list gives one handoff per turn (the last repeats). Without it,
- *   it hands off nothing
+ *   effect of `contract_write`, applies its `changes` with `graph.apply` as its thread's record names it, and hands off
+ *   `done`; a list gives one handoff per turn (the last repeats). Without it, it hands off nothing
+ * - Plays a planner, noting `planning`: it applies the `changes` of `$FAKE_PLANNER` as the architect does and hands off
+ *   `done`; without `done` it hands off nothing
  * - An orchestrator's closing goes through the real `orchestration_done` effect, so it holds one decision unless
  *   `FAKE_ORCHESTRATION` names its own
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
@@ -29,6 +31,8 @@ import * as harnessPi from "harness-bridge/pi";
 import type { ToolServer } from "harness-bridge/tools";
 import * as toolServer from "../agents/tool-server.ts";
 import { TIERS } from "../answers.ts";
+import { callAction } from "../core.ts";
+import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 import { writePlanContract } from "./contracts.ts";
 import { closeEngine } from "../base/engine.ts";
 import * as settings from "../base/settings.ts";
@@ -190,7 +194,8 @@ function standInEngine(testEnd: () => AbortSignal): Engine {
 
 function refuseUnplayed(role: string, values: Values): void {
   if (values.FAKE_PI_EXIT === "1") throw new EngineError("unavailable", "the played agent exits at once");
-  if (role !== "reviewer" && role !== "orchestrator" && role !== "architect") throw new Error(`no ${role} is played in the test process`);
+  const isPlayed = ["reviewer", "orchestrator", "architect", "planner"].includes(role);
+  if (!isPlayed) throw new Error(`no ${role} is played in the test process`);
 }
 
 /** Puts the turn's one model request into the thread; an interrupted turn made none. */
@@ -210,7 +215,8 @@ async function play(thread: SessionId, { role, workspace }: toolServer.ThreadRec
     note("rate_limited", { sessionId: thread, role });
     return { result: { status: "failed", reason: "error", message: "429 rate_limit_error" } };
   }
-  if (role === "architect") return playArchitect(prompt, values);
+  if (role === "architect") return playArchitect(thread, prompt, values);
+  if (role === "planner") return playPlanner(thread, prompt, values);
   const key = /Review task (\S+)/.exec(prompt)?.[1] ?? "wave";
   note("reviewing", key);
   const gate = values.FAKE_REVIEW_GATE;
@@ -228,14 +234,37 @@ async function play(thread: SessionId, { role, workspace }: toolServer.ThreadRec
 }
 
 /** The architect's turn: its contracts written, then the turn's handoff; see the header. */
-async function playArchitect(prompt: string, values: Values): Promise<Answer> {
+async function playArchitect(thread: SessionId, prompt: string, values: Values): Promise<Answer> {
   const turnIndex = noted("architecting").length;
   note("architecting", { prompt });
   if (values.FAKE_ARCHITECT === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT } };
-  const { contracts, done } = JSON.parse(values.FAKE_ARCHITECT) as { contracts: { name: string; op: unknown }[]; done: Json };
+  const { contracts, changes, done } = JSON.parse(values.FAKE_ARCHITECT) as { contracts: { name: string; op: unknown }[]; changes?: Json[]; done: Json };
   for (const { name, op } of contracts) await writePlanContract(values[AGENT_VALUE.architectPlan]!, name, op);
+  if (changes !== undefined) await applyGraphAs(thread, changes);
   const output = Array.isArray(done) ? done[Math.min(turnIndex, done.length - 1)]! : done;
   return { result: { status: "completed", output, usage: USAGE } };
+}
+
+/** `graph.apply` as the agent of `thread`: its values are read from the thread's record. */
+async function applyGraphAs(thread: SessionId, changes: Json[]): Promise<void> {
+  const assignment = process.env[ASSIGNMENT_ENV];
+  process.env[ASSIGNMENT_ENV] = toolServer.threadRecordPath(thread);
+  try {
+    const { revision } = (await callAction("graph.get", {}, {})) as { revision: string };
+    await callAction("graph.apply", { revision, changes }, {});
+  } finally {
+    if (assignment === undefined) delete process.env[ASSIGNMENT_ENV];
+    else process.env[ASSIGNMENT_ENV] = assignment;
+  }
+}
+
+/** The planner's turn: its changes of the graph, then the turn's handoff; see the header. */
+async function playPlanner(thread: SessionId, prompt: string, values: Values): Promise<Answer> {
+  note("planning", { prompt });
+  const { changes = [], done } = JSON.parse(values.FAKE_PLANNER ?? "{}") as { changes?: Json[]; done?: Json };
+  if (changes.length > 0) await applyGraphAs(thread, changes);
+  if (done === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT } };
+  return { result: { status: "completed", output: done, usage: USAGE } };
 }
 
 /** The findings of the next verdict in `$FAKE_VERDICT_<key>`, the last one repeating. */

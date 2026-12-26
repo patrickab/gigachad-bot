@@ -12,6 +12,7 @@ import { StatusDot } from "@/components/ui/StatusDot"
 import { itemOf, newPiItem, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { forgetComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "./composerInput"
+import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
 import { isSessionInside, piSessionRepository, piSessionWorktree, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import {
   sessionGroupMark, sessionStatusMark, useNowUntil, useSessionRows, useSessionStatuses, useThreadSessionStatus, type SessionStatusMark,
@@ -78,7 +79,7 @@ function SessionMeta({ worktree, pinned, status, isSupervisor }: { worktree: str
  * - Each mount and each checkout outside the mounts gets a Sessions folder, worktree sessions sit under their main checkout
  * - Forks nest under their parent, a row shows its worktree, pin and running/waiting/unread dot
  * - A row opens its thread (a file's row imports it first), or switches to the tab already showing it; `+` starts a thread in a new tab
- * - Sessions pin from their row's menu and delete with its trash button
+ * - Sessions pin from their row's menu and delete with its trash button; the caller renders `dialog`, which asks before unmerged work goes out of view
  */
 export function usePiSidebar({ onOpen, workspaceActions }: {
   onOpen?: (item: WorkspaceItem, inNewTab?: boolean) => void
@@ -91,6 +92,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
   /** Rows deleted before the list reads again. */
   const [deleted, setDeleted] = useState<ReadonlySet<string>>(() => new Set())
   const [error, setError] = useState("")
+  const { confirmRemoval, dialog } = useUnmergedConfirmation()
   const shownThreadId = itemOf(tab, "pi")?.pi?.threadId ?? null
   const rows = listed.filter((row) => !row.thread.archived && !deleted.has(row.key))
   const statuses = useSessionStatuses(listed)
@@ -98,15 +100,17 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
   const checkouts = useMemo(() => new Map(listed.map((row) => [row.key, piSessionRepository(row, repositories)])), [listed, repositories])
   const repositoryOf = (row: SessionRow) => checkouts.get(row.key)
 
-  /** Hide the row at once, bring it back when the delete fails. */
+  /** Hide the row at once, bring it back when the user keeps its unmerged work or the delete fails. */
   const remove = async (row: SessionRow) => {
+    const showAgain = () => setDeleted((current) => new Set([...current].filter((key) => key !== row.key)))
     setError("")
     setDeleted((current) => new Set(current).add(row.key))
     try {
+      if (!await confirmRemoval(row.key, row.title, "delete")) return showAgain()
       const thread = await deleteSessionRow(row)
       forgetComposerDraft(piDraftKey(thread.threadId))
     } catch (cause) {
-      setDeleted((current) => new Set([...current].filter((key) => key !== row.key)))
+      showAgain()
       setError(errorMessage(cause, "Could not delete this session"))
     }
   }
@@ -161,5 +165,5 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
   /** Every checkout outside all `mounts` holding sessions, with them. */
   const unmountedWorkspaces = (mounts: readonly string[]) => unmountedPiWorkspaces(rows, repositoryOf, mounts)
 
-  return { error, directoryCode, directoryActions, unmountedWorkspaces }
+  return { error, dialog, directoryCode, directoryActions, unmountedWorkspaces }
 }

@@ -4,11 +4,11 @@ The tool server kit: lets a program offer its own tools to agent threads of any 
 
 A harness is a coding agent program such as Pi or Claude Code. A consumer defines its tools once, and every harness calls them over MCP, the protocol agents use for outside tools. Messages also go the other way: a tool can wake the session that called it or show a status line or notice in the UI.
 
-The consumer starts the server with its tools and gets a grant per thread, whose access token works only once it is bound to a session. A request on the loopback server is authenticated first, then the MCP part lists or runs only the tools its token names; a tool may list a different description and input schema per role. Calls of tools marked to run in order wait their turn, so that one thread's calls take effect in the order its client numbered them, although they arrive in any order. Sessions run by the engine are woken through it, while clients started elsewhere use fixed tokens and read a resumable event stream. Bound tokens are kept in an optional state file so running threads survive a restart of the consumer when it listens on the same port again; the consumer asks the server for a session's latest grant instead of reading that file. The event history and the call order are in memory and lost.
+The consumer starts the server with its tools and gets a grant per thread, whose access token works only once it is bound to a session. A request on the loopback server is authenticated first, then the MCP part lists or runs only the tools its token names; a tool may list a different description and input schema per role. Calls of tools marked to run in order wait their turn, so that one thread's calls take effect in the order its client numbered them, although they arrive in any order. Sessions run by the engine are woken through it, while clients started elsewhere use fixed tokens and read a resumable event stream. When the consumer passes message pools (agents that message each other), the same stream carries their messages and a confirm route records their receipt; what to send is decided by the pools. Bound tokens are kept in an optional state file so running threads survive a restart of the consumer when it listens on the same port again; the consumer asks the server for a session's latest grant instead of reading that file. The event history and the call order are in memory and lost.
 
 ## Boundaries
 
-- Depends on the engine contract only and never loads an engine adapter
+- Depends on the engine contract and the message pools' types and session delivery seam, and never loads an engine adapter
 - The package's root entry never loads the MCP SDK; outside this directory the Pi adapter imports the SDK's JSON Schema validator, so `harness-bridge/pi` loads that part
 - Tool input is not checked against a tool's schema here; the tool must do it
 
@@ -42,26 +42,42 @@ The consumer starts the server with its tools and gets a grant per thread, whose
 ## Imports from
 
 - [`packages/harness-bridge/src/`](../src.md)
+- [`packages/harness-bridge/src/messagePools/`](messagePools.md)
 
 ## Imported by
 
+- [`packages/harness-bridge/src/messagePools/`](messagePools.md)
 - [`packages/harness-bridge/src/roles/`](roles.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:90-105` |
-| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:122-129` |
+| [`Tool`](tools/types.ts.md#interface-Tool) | type | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:35-49` |
+| [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:94-109` |
+| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:126-133` |
+| [`ToolResult`](tools/types.ts.md#interface-ToolResult) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/types.ts:67-73` |
 
-**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:90-105` · interface · ×2 files · ×2 uses
+**`Tool`** · `packages/harness-bridge/src/tools/types.ts:35-49` · type · ×2 files · ×2 uses
+
+```ts
+export type Tool
+```
+
+**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:94-109` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ToolServer
 ```
 
-**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:122-129` · type · ×1 files · ×2 uses
+**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:126-133` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolGrant
+```
+
+**`ToolResult`** · `packages/harness-bridge/src/tools/types.ts:67-73` · type · ×1 files · ×1 uses
+
+```ts
+export type ToolResult
 ```

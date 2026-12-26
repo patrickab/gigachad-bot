@@ -270,7 +270,9 @@ export class PiEngine implements Engine {
   }
 
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
-    return this.connection.call(INJECTED_CONTEXT_METHODS.injectContext, { id, ...input });
+    const { key } = input;
+    if (key === undefined) return this.connection.call(INJECTED_CONTEXT_METHODS.injectContext, { id, ...input });
+    return this.connection.call(INJECTED_CONTEXT_METHODS.injectContextOnce, { id, ...input, key });
   }
 }
 

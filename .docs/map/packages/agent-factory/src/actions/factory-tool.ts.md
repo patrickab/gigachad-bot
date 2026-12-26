@@ -13,12 +13,14 @@ Consumes:
 Provides:
 - A schema in which parameters of the same name but different shapes are accepted as any of them; the dispatcher checks each call exactly
 - A short text for the model and a card for the user from every result
+- The text of `messages.list` and `graph.goal` is not scrubbed, so messages, specifications and contracts reach the agent verbatim; `repos.*` text keeps its paths
 
 Invariants:
-- An orchestrator acts only on its own wave: whatever wave it passes is replaced
+- An orchestrator's task and wave actions act only on its own wave: whatever wave it passes is replaced; actions without a wave parameter, such as the graph ones, are not bound here
 - An action outside the role's list is answered as unknown
 - A result that cannot be shown becomes a receipt, never an error, so the agent does not repeat what already happened
 - The plugin must not import this module; it reads the description and schema from the command line
+- An action whose text is not scrubbed scrubs in its view whatever the agent must not see
 
 Facts:
 - The cause of a decision is read before the action runs, since the run settles it
@@ -46,13 +48,15 @@ Facts:
 
 - [`packages/agent-factory/scripts/tool-sizes.ts`](../../scripts/tool-sizes.ts.md)
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
+- [`packages/agent-factory/src/plan/architect-runner.ts`](../plan/architect-runner.ts.md)
+- [`packages/agent-factory/src/plan/planner-runner.ts`](../plan/planner-runner.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`actionView`](#interface-actionView) | function | ×1 | ×2 | The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the card is a… | `packages/agent-factory/src/actions/factory-tool.ts:135-150` |
-| [`callFactoryTool`](#interface-callFactoryTool) | function | ×1 | ×1 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:90-102` |
+| [`actionView`](#interface-actionView) | function | ×2 | ×3 | The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the card is a… | `packages/agent-factory/src/actions/factory-tool.ts:141-156` |
+| [`callFactoryTool`](#interface-callFactoryTool) | function | ×2 | ×2 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:90-102` |
 | [`factoryToolDescription`](#interface-factoryToolDescription) | function | ×1 | ×1 | The opening sentence, the blurb of each namespace offering an action (namespaces' order), how answers work. | `packages/agent-factory/src/actions/factory-tool.ts:23-32` |
 | [`factoryToolParameters`](#interface-factoryToolParameters) | function | ×1 | ×1 | `action` and every param key of `actions` once, described by `PARAM_DESCRIPTIONS` else its first action. Keys whose… | `packages/agent-factory/src/actions/factory-tool.ts:63-81` |
 | [`hasView`](#interface-hasView) | function | ×1 | ×1 | Whether an agent may call `name`: it has a view. | `packages/agent-factory/src/actions/factory-tool.ts:38-40` |
@@ -62,7 +66,7 @@ Facts:
 
 <a id="interface-actionView"></a>
 
-**`actionView`** · `packages/agent-factory/src/actions/factory-tool.ts:135-150` · function · ×1 files · ×2 uses
+**`actionView`** · `packages/agent-factory/src/actions/factory-tool.ts:141-156` · function · ×2 files · ×3 uses
 
 ```ts
 export function actionView(name: string, params: unknown, result: unknown, cause: Cause | null = null): { card: FactoryCard; text: string }
@@ -73,7 +77,7 @@ card is a decision, answering the notice key the cause names. A view that fails 
 
 <a id="interface-callFactoryTool"></a>
 
-**`callFactoryTool`** · `packages/agent-factory/src/actions/factory-tool.ts:90-102` · function · ×1 files · ×1 uses
+**`callFactoryTool`** · `packages/agent-factory/src/actions/factory-tool.ts:90-102` · function · ×2 files · ×2 uses
 
 ```ts
 export async function callFactoryTool(params: unknown, role: ToolRole, options: ToolCallOptions): Promise<{ text: string; result: unknown; card: FactoryCard }>

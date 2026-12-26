@@ -33,6 +33,7 @@ The backend and the other packages of the backend's library reach the database t
 
 ## Imported by
 
+- [`factory/`](../../factory.md)
 - [`scripts/`](../../scripts.md)
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
@@ -51,18 +52,18 @@ The backend and the other packages of the backend's library reach the database t
 | [`AssetStore`](storage/asset_store.py.md#interface-AssetStore) | class | ×17 | ×62 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
 | [`StorageNotFoundError`](storage/data_store.py.md#interface-StorageNotFoundError) | class | ×16 | ×34 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
 | [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×15 | ×50 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
+| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×15 | ×51 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
 | [`InvalidStorageKey`](storage/data_store.py.md#interface-InvalidStorageKey) | class | ×14 | ×17 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
 | [`StorageConflictError`](storage/data_store.py.md#interface-StorageConflictError) | class | ×14 | ×28 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:25-26` |
-| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×14 | ×50 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
 | [`validate_key`](storage/data_store.py.md#interface-validate_key) | function | ×14 | ×19 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
-| [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×11 | ×33 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
+| [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×12 | ×37 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
 | [`library_pdf`](storage/storage_namespace.py.md#interface-library_pdf) | function | ×6 | ×10 | A PDF in the user's shared library. | `src/lib/storage/storage_namespace.py:69-71` |
 | [`ABSENT`](storage/data_store.py.md#interface-ABSENT) | constant | ×5 | ×9 |  | `src/lib/storage/data_store.py:45` |
 | [`Asset`](storage/asset_store.py.md#interface-Asset) | class | ×5 | ×11 |  | `src/lib/storage/asset_store.py:40-48` |
 | [`NOTE`](storage/storage_namespace.py.md#interface-NOTE) | constant | ×5 | ×10 |  | `src/lib/storage/storage_namespace.py:17` |
+| [`PostgresDataStore`](storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×5 | ×8 | A document store permanently scoped to one authenticated user. | `src/lib/storage/postgres_data_store.py:28-349` |
 | [`GRAPH`](storage/storage_namespace.py.md#interface-GRAPH) | constant | ×4 | ×5 |  | `src/lib/storage/storage_namespace.py:19` |
 | [`JsonDocs`](storage/json_docs.py.md#interface-JsonDocs) | class | ×4 | ×7 | Read and write JSON values by storage key. | `src/lib/storage/json_docs.py:17-102` |
-| [`PostgresDataStore`](storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×4 | ×7 | A document store permanently scoped to one authenticated user. | `src/lib/storage/postgres_data_store.py:28-349` |
 | [`Revision`](storage/data_store.py.md#interface-Revision) | class | ×4 | ×18 | Opaque content revision; a digest of the stored bytes. | `src/lib/storage/data_store.py:38-41` |
 | [`database_url`](storage/db_schema.py.md#interface-database_url) | function | ×4 | ×5 | Return an explicit URL or the required runtime configuration value. | `src/lib/storage/db_schema.py:40-47` |
 | [`project_json`](storage/storage_namespace.py.md#interface-project_json) | function | ×4 | ×13 | Per-project state (kanban, tabs, files, linked root) in the chat namespace. | `src/lib/storage/storage_namespace.py:57-59` |
@@ -74,6 +75,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`PROMPT`](storage/storage_namespace.py.md#interface-PROMPT) | constant | ×3 | ×13 |  | `src/lib/storage/storage_namespace.py:20` |
 | [`SANDBOX`](storage/storage_namespace.py.md#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage/storage_namespace.py:26` |
 | [`pdf_stem`](storage/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×6 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage/storage_namespace.py:74-76` |
+| [`resolve_user`](storage/identity_store.py.md#interface-resolve_user) | function | ×3 | ×3 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/storage/identity_store.py:17-49` |
 | [`sandbox_asset`](storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×3 | ×8 | Content-addressed asset key shared across all chats. | `src/lib/storage/storage_namespace.py:172-174` |
 | [`upload_id`](storage/storage_namespace.py.md#interface-upload_id) | function | ×3 | ×7 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, None for any other key. | `src/lib/storage/storage_namespace.py:111-121` |
 | [`DEFAULT_SANDBOX_SCOPE`](storage/storage_namespace.py.md#interface-DEFAULT_SANDBOX_SCOPE) | constant | ×2 | ×3 |  | `src/lib/storage/storage_namespace.py:35` |
@@ -94,8 +96,8 @@ The backend and the other packages of the backend's library reach the database t
 | [`overwrite_text`](storage/data_store.py.md#interface-overwrite_text) | function | ×2 | ×3 |  | `src/lib/storage/data_store.py:143-144` |
 | [`parse_sandbox_key`](storage/storage_namespace.py.md#interface-parse_sandbox_key) | function | ×2 | ×3 | The parts of a sandbox manifest or run key, None for any other key. | `src/lib/storage/storage_namespace.py:162-167` |
 | [`project_document_prefix`](storage/storage_namespace.py.md#interface-project_document_prefix) | function | ×2 | ×3 |  | `src/lib/storage/storage_namespace.py:53-54` |
-| [`resolve_user`](storage/identity_store.py.md#interface-resolve_user) | function | ×2 | ×2 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/storage/identity_store.py:17-49` |
 | [`sandbox_scope`](storage/storage_namespace.py.md#interface-sandbox_scope) | function | ×2 | ×2 |  | `src/lib/storage/storage_namespace.py:124-125` |
+| [`upgrade`](storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply each unapplied step in a single transaction. | `src/lib/storage/db_schema.py:85-104` |
 | [`ByteStore`](storage/data_store.py.md#interface-ByteStore) | class | ×1 | ×1 | The key-addressed byte operations shared by the database store and a workspace directory. | `src/lib/storage/data_store.py:58-65` |
 | [`DatabaseCopyError`](storage/database_copy.py.md#interface-DatabaseCopyError) | class | ×1 | ×1 | A database could not be copied. The message is fit for the user. | `src/lib/storage/database_copy.py:60-61` |
 | [`EVENT_KEYS`](storage/changes.py.md#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:19` |
@@ -121,7 +123,6 @@ The backend and the other packages of the backend's library reach the database t
 | [`sandbox_prefix`](storage/storage_namespace.py.md#interface-sandbox_prefix) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:128-129` |
 | [`sandbox_run`](storage/storage_namespace.py.md#interface-sandbox_run) | function | ×1 | ×2 |  | `src/lib/storage/storage_namespace.py:136-137` |
 | [`sandbox_run_prefix`](storage/storage_namespace.py.md#interface-sandbox_run_prefix) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:140-141` |
-| [`upgrade`](storage/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply each unapplied step in a single transaction. | `src/lib/storage/db_schema.py:85-104` |
 | [`write_text`](storage/data_store.py.md#interface-write_text) | function | ×1 | ×3 |  | `src/lib/storage/data_store.py:120-121` |
 
 **`AssetStore`** · `src/lib/storage/asset_store.py:51-186` · class · ×17 files · ×62 uses
@@ -148,6 +149,14 @@ class DataStore(ByteStore, Protocol)
 
 Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is taken.
 
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×15 files · ×51 uses
+
+```python
+def get_postgres_pool() -> ConnectionPool
+```
+
+Return the process-wide connection pool for Postgres storage.
+
 **`InvalidStorageKey`** · `src/lib/storage/data_store.py:33-34` · class · ×14 files · ×17 uses
 
 ```python
@@ -164,14 +173,6 @@ class StorageConflictError(StorageError)
 
 A file changed after the caller read the revision it is trying to save.
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×14 files · ×50 uses
-
-```python
-def get_postgres_pool() -> ConnectionPool
-```
-
-Return the process-wide connection pool for Postgres storage.
-
 **`validate_key`** · `src/lib/storage/data_store.py:147-164` · function · ×14 files · ×19 uses
 
 ```python
@@ -180,7 +181,7 @@ def validate_key(key: str, *, allow_empty: bool = False) -> str
 
 Normalize a logical key and reject paths outside the storage root.
 
-**`UserScope`** · `src/lib/storage/changes.py:29-63` · class · ×11 files · ×33 uses
+**`UserScope`** · `src/lib/storage/changes.py:29-63` · class · ×12 files · ×37 uses
 
 ```python
 class UserScope
@@ -214,6 +215,14 @@ class Asset
 NOTE
 ```
 
+**`PostgresDataStore`** · `src/lib/storage/postgres_data_store.py:28-349` · class · ×5 files · ×8 uses
+
+```python
+class PostgresDataStore
+```
+
+A document store permanently scoped to one authenticated user.
+
 **`GRAPH`** · `src/lib/storage/storage_namespace.py:19` · constant · ×4 files · ×5 uses
 
 ```python
@@ -227,14 +236,6 @@ class JsonDocs
 ```
 
 Read and write JSON values by storage key.
-
-**`PostgresDataStore`** · `src/lib/storage/postgres_data_store.py:28-349` · class · ×4 files · ×7 uses
-
-```python
-class PostgresDataStore
-```
-
-A document store permanently scoped to one authenticated user.
 
 **`Revision`** · `src/lib/storage/data_store.py:38-41` · class · ×4 files · ×18 uses
 
@@ -309,6 +310,14 @@ def pdf_stem(name: str) -> str
 ```
 
 *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by.
+
+**`resolve_user`** · `src/lib/storage/identity_store.py:17-49` · function · ×3 files · ×3 uses
+
+```python
+def resolve_user(pool: ConnectionPool, login: str, device_id: UUID | None) -> UUID
+```
+
+Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently.
 
 **`sandbox_asset`** · `src/lib/storage/storage_namespace.py:172-174` · function · ×3 files · ×8 uses
 
@@ -454,19 +463,19 @@ The parts of a sandbox manifest or run key, None for any other key.
 def project_document_prefix(slug: str) -> str
 ```
 
-**`resolve_user`** · `src/lib/storage/identity_store.py:17-49` · function · ×2 files · ×2 uses
-
-```python
-def resolve_user(pool: ConnectionPool, login: str, device_id: UUID | None) -> UUID
-```
-
-Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently.
-
 **`sandbox_scope`** · `src/lib/storage/storage_namespace.py:124-125` · function · ×2 files · ×2 uses
 
 ```python
 def sandbox_scope(scope: str) -> str
 ```
+
+**`upgrade`** · `src/lib/storage/db_schema.py:85-104` · function · ×2 files · ×2 uses
+
+```python
+def upgrade(url: str) -> list[str]
+```
+
+Apply each unapplied step in a single transaction.
 
 **`ByteStore`** · `src/lib/storage/data_store.py:58-65` · class · ×1 files · ×1 uses
 
@@ -647,14 +656,6 @@ def sandbox_run(chat_id: str, tool_call_id: str, scope: str = DEFAULT_SANDBOX_SC
 ```python
 def sandbox_run_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
 ```
-
-**`upgrade`** · `src/lib/storage/db_schema.py:85-104` · function · ×1 files · ×1 uses
-
-```python
-def upgrade(url: str) -> list[str]
-```
-
-Apply each unapplied step in a single transaction.
 
 **`write_text`** · `src/lib/storage/data_store.py:120-121` · function · ×1 files · ×3 uses
 

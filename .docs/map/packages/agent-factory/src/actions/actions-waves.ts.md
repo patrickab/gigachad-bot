@@ -9,6 +9,7 @@ Consumes:
 - The plan's steps, passed into declaring, updating and retrying a wave
 - The current release's command line, when this process runs an older release
 - The plan nodes of the work graph in the list answer, for the plan rows of its card
+- The cross-repository dependencies of a hand-declared wave for goals, and their refusal (`plan-startable.ts`)
 
 Provides:
 - The `waves.*` operations of the command line and the agents' tool
@@ -16,7 +17,7 @@ Provides:
 
 Invariants:
 - Declaring and retrying a wave do their work in the current release, every other action here in the caller's own
-- Retrying a plan's wave first brings the plan's target into its central branch; a conflict there blocks the wave and stops the retry
+- Retrying a plan's wave first brings the plan's target into its central branch; a conflict there that no fix wave of the plan works on blocks the wave and stops the retry
 
 Facts:
 - The list action's result type is the full answer, although a call with `parts` gets only those: its card must not assume a part is there
@@ -25,6 +26,7 @@ Facts:
 - The full overview is slow on a long session because of the brainstorm; the brief flag leaves its content out
 - The list card shows finished waves and plans only as counts and leaves draft and parked plans out, so a long history does not fill an agent's context
 - The list card has plan rows only when the answer carries a brainstorm; of an answer without `waves` it names the parts instead of a wave count
+- `waves.start` with specifications is refused while a goal they link to in another repository has not merged; else the wave gets the same dependency commits as one the approval declares
 
 ## Directory
 
@@ -40,6 +42,7 @@ Facts:
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
+- [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
@@ -62,11 +65,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:43-221` |
+| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:46-226` |
 
 <a id="interface-WAVES"></a>
 
-**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:43-221` · constant · ×1 files · ×1 uses
+**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:46-226` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WAVES

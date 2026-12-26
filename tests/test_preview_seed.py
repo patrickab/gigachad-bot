@@ -1,0 +1,99 @@
+"""What `factory/preview_seed.py` leaves in a claimed app's empty database and data folder.
+
+The script runs as the claim runs it, a process of its own with the preview's environment, on a database of the test's own.
+"""
+
+from collections.abc import Iterator
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from uuid import uuid4
+
+import psycopg
+from psycopg.conninfo import make_conninfo
+from psycopg_pool import ConnectionPool
+import pytest
+
+from lib.content.chat_store import ChatStore
+from lib.content.project_store import ProjectStore
+from lib.host_files.file_roots import FileRoots
+from lib.host_files.file_roots_repository import PostgresFileRootRepository
+from lib.storage.changes import UserScope
+from lib.storage.data_store import read_text
+from lib.storage.identity_store import resolve_user
+from lib.storage.postgres_data_store import PostgresDataStore
+from lib.threads.thread_owners import ThreadOwners
+from tests.support.git import git
+
+ROOT = Path(__file__).resolve().parents[1]
+LOGIN = "factory-preview"
+
+
+@pytest.fixture
+def empty_database_url(worker_database_url: str | None) -> Iterator[str]:
+    if not worker_database_url:
+        pytest.skip("POSTGRES_TEST_DATABASE_URL is required for Postgres-backed tests")
+    name = f"preview_seed_{uuid4().hex}"
+    with psycopg.connect(worker_database_url, autocommit=True) as admin:
+        admin.execute(f"CREATE DATABASE {name}")
+        try:
+            yield make_conninfo(worker_database_url, dbname=name)
+        finally:
+            admin.execute(f"DROP DATABASE {name} WITH (FORCE)")
+
+
+def run_seed(environment: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "factory/preview_seed.py"], cwd=ROOT, env={**os.environ, "PYTHONPATH": "src", **environment},
+        capture_output=True, text=True, timeout=60, check=False,
+    )
+
+
+def test_an_empty_app_gets_a_mounted_repository_a_document_and_an_owned_thread(empty_database_url: str, tmp_path: Path):
+    data_folder, engine_folder, owner_home = tmp_path / "data", tmp_path / "data" / "engine", tmp_path / "home"
+    data_folder.mkdir()
+    owner_home.mkdir()
+
+    completed = run_seed({
+        "GIGACHAD_DATABASE_URL": empty_database_url,
+        "GIGACHAD_BASE_DIR": str(data_folder),
+        "GIGACHAD_DEV_USER": LOGIN,
+        "GIGACHAD_ENGINE_DIR": str(engine_folder),
+        "HOME": str(owner_home),
+        "XDG_STATE_HOME": str(owner_home / "state"),
+        "PI_CODING_AGENT_DIR": str(owner_home / "agent"),
+    })
+
+    assert completed.returncode == 0, completed.stderr
+    with ConnectionPool(empty_database_url, min_size=1) as pool:
+        scope = UserScope(pool, resolve_user(pool, LOGIN, device_id=None))
+        (repository,) = FileRoots(repository=PostgresFileRootRepository(scope)).roots()
+        documents = PostgresDataStore(scope)
+        projects = ProjectStore(ChatStore(data_store=documents), rename=lambda *_: None)
+        (document,) = projects.list_all_files()
+        (thread_id,) = ThreadOwners(pool, scope.user_id).listed()
+
+        assert git(Path(repository), "rev-list", "--count", "HEAD") == "1"
+        assert document.endswith(".md")
+        assert read_text(documents, document)[0]
+
+    (session_file,) = (engine_folder / "sessions").glob("*/*.jsonl")
+    header, *entries = [json.loads(line) for line in session_file.read_text().splitlines()]
+    assert (header["id"], header["cwd"]) == (thread_id, repository)
+    assert [entry["parentId"] for entry in entries] == [None, *(entry["id"] for entry in entries[:-1])]
+    assert not list(owner_home.iterdir()), "the seed wrote into the owner's home"
+
+
+def test_a_missing_variable_is_named(tmp_path: Path):
+    completed = run_seed({
+        "GIGACHAD_DATABASE_URL": "postgresql://unused.invalid/unused",
+        "GIGACHAD_BASE_DIR": str(tmp_path),
+        "GIGACHAD_DEV_USER": LOGIN,
+        "GIGACHAD_ENGINE_DIR": "",
+    })
+
+    assert completed.returncode != 0
+    assert "GIGACHAD_ENGINE_DIR" in completed.stderr
+    assert not list(tmp_path.iterdir())

@@ -1,13 +1,14 @@
-// A thread's workspace preview in the Pi tab (contract thread-workspaces): the pinned `Preview` panel, its tab in the file panel and "open as app".
+// A thread's workspace preview in the Pi tab (contract thread-workspaces): the pinned `Preview` panel, its tab in the file panel, its button in the composer row and "open as app".
 // - `useWorkspacePreview.ts` reads the preview, keeps a running one in view and starts and stops it. The panel is there while the
 //   preview is not stopped; closing it stops the preview
-// - `PiTab.tsx`'s `ThreadTab` puts it into `ThreadView`'s `aside`; the whole-window view is a portal of the same node
+// - `PiTab.tsx`'s `ThreadTab` puts `panel` into `ThreadView`'s `aside` and `button` beside the workspace's controls; the whole-window view is a portal of the same node
 "use client"
 
 import { Eye } from "lucide-react"
 import { useMemo, useState, type ReactNode } from "react"
 import { useTabActive } from "@/contexts/TabContext"
-import { PanelLauncher } from "@/features/editor/FilePanel"
+import { IconButton } from "@/components/ui/IconButton"
+import { PanelLauncher, useFreePanelFront } from "@/features/editor/FilePanel"
 import type { WorkspacePreview } from "@/lib/domain/threads"
 import { PreviewAppView } from "./PreviewAppView"
 import { PreviewBody, type PreviewActions } from "./PreviewBody"
@@ -58,11 +59,33 @@ function PreviewLauncher({ threadId, control }: { threadId: string; control: Pre
   return <PanelLauncher id={PREVIEW_TAB_ID} label="Preview" icon={Eye} order={PREVIEW_LAUNCHER_ORDER} onOpen={startClosed} />
 }
 
-/** The preview for the file panel: its pinned tab and, while open, its whole-window view, and its button. Nothing for a thread without a preview. */
-export function useThreadPreview(threadId: string): ReactNode {
+/** Opens the preview in the file panel with one click, from any state: starts it unless it runs and brings its tab to the front. */
+function PreviewButton({ threadId, control }: { threadId: string; control: PreviewControl }) {
+  const { preview } = useWorkspacePreview(threadId, false)
+  const freePanelFront = useFreePanelFront()
+  if (!preview) return null
+  const open = () => {
+    freePanelFront()
+    control.start()
+  }
+  return <IconButton icon={Eye} label="Open preview" onClick={open} disabled={control.isStarting} />
+}
+
+export interface ThreadPreview {
+  /** For the file panel: the pinned tab, its launcher and, while open, the whole-window view. */
+  panel: ReactNode
+  /** For the composer row. */
+  button: ReactNode
+}
+
+/** The thread's preview; both parts show nothing for a thread without one. */
+export function useThreadPreview(threadId: string): ThreadPreview {
   const control = usePreviewControl(threadId)
-  return useMemo(() => <>
-    <PreviewLauncher threadId={threadId} control={control} />
-    <ThreadPreviewTab threadId={threadId} control={control} />
-  </>, [threadId, control])
+  return useMemo(() => ({
+    panel: <>
+      <PreviewLauncher threadId={threadId} control={control} />
+      <ThreadPreviewTab threadId={threadId} control={control} />
+    </>,
+    button: <PreviewButton threadId={threadId} control={control} />,
+  }), [threadId, control])
 }

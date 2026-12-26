@@ -1,14 +1,17 @@
 /** What a session's look answers (`lookNotices`) over records on disk, at a set time; no notifier. */
 import { afterEach, expect, setSystemTime } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import { caseTests } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, runnerHolding, TASK_ENTRY, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
+import { toolServerPaths } from "../agents/tool-server.ts";
 import { lockFile } from "../base/lock.ts";
-import { proofsDir } from "../central/central.ts";
+import { proofsDir } from "../central-worktree/central.ts";
 import { appendArchitectEvent, architectsDir } from "../plan/architect.ts";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
+import { appendPlannerEvent, plannerJob, plannersDir, type PlannerEnd } from "../plan/planner.ts";
 import { landHooksDir } from "../task/land-hook.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -17,6 +20,7 @@ import { namespaceNotices } from "../actions/namespaces.ts";
 import { lookNotices } from "./notice-look.ts";
 import { releaseSendings } from "./notified.ts";
 import { BLOCK_GROUP_WINDOW_MS } from "./notify.ts";
+import { messagesDir, sendPlanMessage } from "./plan-messages.ts";
 
 useCoreFixture();
 const test = caseTests();
@@ -26,10 +30,10 @@ const ORIGIN = "session-a";
 const BLOCKED_AT = Date.parse("2026-01-01T00:10:00.000Z");
 const WINDOW_END = BLOCKED_AT + BLOCK_GROUP_WINDOW_MS;
 
-const lookAt = (time: number, repo: string | null = null, { hasTree = false, skippedWaves = [] }: { hasTree?: boolean; skippedWaves?: string[] } = {}) => {
+const lookAt = (time: number, repo: string | null = null, { hasTree = false, skippedWaves = [], origin = ORIGIN }: { hasTree?: boolean; skippedWaves?: string[]; origin?: string } = {}) => {
   setSystemTime(time);
   const skip = { tasks: new Set<string>(), waves: new Set(skippedWaves), peers: new Set<string>(), scouts: new Set<string>() };
-  return lookNotices({ origin: ORIGIN, repo, lastTurnAt: null, hasTree, skip }, namespaceNotices);
+  return lookNotices({ origin, repo, lastTurnAt: null, hasTree, skip }, namespaceNotices);
 };
 
 /** Task `n` of `ORIGIN` whose session holds `entries` after its start. */
@@ -91,8 +95,82 @@ test("a test the coder of a task outside waves repeats is told once, from the re
   }
 });
 
+/** A draft plan of the case's brainstorm supervised by `session`; answers its record id. */
+async function planOf(planName: string, session: string): Promise<string> {
+  const { plan } = (await openBrainstorm(caseDir)).logs;
+  const { id, seq } = await plan.add({ plan_name: planName, approved: "no" }, "user");
+  // The log names a new record's sessions itself.
+  await plan.edit(id, { sessions: [session] }, "factory", seq);
+  return id;
+}
+
+test("the look of a plan's supervisor answers its due messages once, oldest first, each starting a turn; any other session's answers none", async () => {
+  const { dir, socket } = toolServerPaths();
+  mkdirSync(dir, { recursive: true });
+  // Listens for the tool server, so that a send starts no process.
+  const toolServer = createServer().listen(socket);
+  try {
+    const alpha = await planOf("alpha", ORIGIN);
+    const beta = await planOf("beta", "session-b");
+    for (const text of ["first", "second"]) {
+      await sendPlanMessage({ repo: caseDir, from: { kind: "supervisor", session: "session-b", plan: beta }, to: { kind: "plan", plan: alpha }, text });
+    }
+  } finally {
+    toolServer.close();
+  }
+  // Another repository's corrupt log costs no session its notices.
+  writeFileSync(join(messagesDir(), `${encodeURIComponent("/broken")}.jsonl`), "not json\n");
+
+  const toldTo = async (origin: string) => (await lookAt(BLOCKED_AT, null, { origin })).notices;
+  expect([await toldTo("session-b"), await toldTo("session-c")]).toEqual([[], []]);
+  const told = await toldTo(ORIGIN);
+  expect(told.map(({ card, startsTurn, needsAnswer, origin }) => [card.text, startsTurn, needsAnswer, origin])).toEqual([
+    ["first", true, false, ORIGIN],
+    ["second", true, false, ORIGIN],
+  ]);
+  expect(await toldTo(ORIGIN)).toEqual([]);
+});
+
+/** A planner run of `ORIGIN` on a repository of its own, ended by `end` if given. */
+async function plannerRunOn(name: string, end?: PlannerEnd): Promise<string> {
+  const repo = join(caseDir, name);
+  await appendPlannerEvent(repo, { kind: "run", id: `run-${name}`, plans: [], request: null, origin: ORIGIN });
+  if (end !== undefined) await appendPlannerEvent(repo, { kind: "end", id: `run-${name}`, ...end });
+  return repo;
+}
+
+test("the session that started a planner run is told its end once; while it runs, the work stays open", async () => {
+  const goalConflicts = [{ goals: ["goal-a", "goal-b"], conflict: "one removes what the other extends" }];
+  await plannerRunOn("done", { state: "done", result: { summary: "unlinked two goals", proposals: [], goal_conflicts: goalConflicts } });
+  await plannerRunOn("failed", { state: "failed", error: "no reading folder" });
+  await plannerRunOn("interrupted");
+  const { lock } = plannerJob.files(await plannerRunOn("running"));
+  await lockFile(lock, "held by the test");
+
+  expect((await lookAt(BLOCKED_AT, null, { origin: "session-b" })).notices).toEqual([]);
+  const look = await lookAt(BLOCKED_AT);
+  const told = new Map(look.notices.map((notice) => [notice.key, notice]));
+  expect([...told.keys()].toSorted()).toEqual(["planner:run-done", "planner:run-failed", "planner:run-interrupted"]);
+  expect(told.get("planner:run-done")!.brief).toContain("one removes what the other extends");
+  expect(told.get("planner:run-failed")!.brief).toContain("no reading folder");
+  expect(look.hasOpenWork).toBe(true);
+  expect((await lookAt(BLOCKED_AT + 1)).notices).toEqual([]);
+});
+
+test("a session that looks after another started a run in the repository still hears of its own", async () => {
+  const goalConflicts = [{ goals: ["goal-a", "goal-b"], conflict: "one removes what the other extends" }];
+  const repo = await plannerRunOn("done", { state: "done", result: { summary: "unlinked two goals", proposals: [], goal_conflicts: goalConflicts } });
+  await appendPlannerEvent(repo, { kind: "run", id: "run-cut-off", plans: [], request: null, origin: ORIGIN });
+  await appendPlannerEvent(repo, { kind: "run", id: "run-of-b", plans: [], request: null, origin: "session-b" });
+  await lockFile(plannerJob.files(repo).lock, "held by the test");
+
+  const { notices } = await lookAt(BLOCKED_AT);
+  expect(notices.map((notice) => notice.key).toSorted()).toEqual(["planner:run-cut-off", "planner:run-done"]);
+  expect(notices.find((notice) => notice.key === "planner:run-done")!.brief).toContain("one removes what the other extends");
+});
+
 const CREATED_AT = "2026-01-01T00:00:00.000Z";
-const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir()];
+const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir(), plannersDir()];
 const watchedSharedDirs = async (repo: string | null = null) => {
   const { watch } = await lookAt(BLOCKED_AT, repo);
   return sharedDirs().filter((dir) => watch.dirs.includes(dir));
@@ -118,6 +196,7 @@ const kindsOfWork: [string, (origin: string) => Promise<unknown>][] = [
     },
   ],
   ["plan turn", (origin) => appendArchitectEvent("app/plan-watch", { kind: "turn", id: taskId(1), origin })],
+  ["planner run", (origin) => appendPlannerEvent(caseDir, { kind: "run", id: taskId(1), plans: [], request: null, origin })],
 ];
 
 /** An open wave held by this process, as by a live runner: no look retries it. */

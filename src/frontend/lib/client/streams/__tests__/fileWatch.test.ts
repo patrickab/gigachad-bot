@@ -2,7 +2,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { onFileChange } from "../../state/fileEvents"
-import { fileWatchConnection, watchFiles, type WatchTargets } from "../fileWatch"
+import { fileWatchConnection, watchCheckouts, watchFiles, type WatchTargets } from "../fileWatch"
 
 vi.mock("../../urls", () => ({ fileWatchUrl: () => "ws://backend/files/watch" }))
 vi.mock("../changes", () => ({ subscribeToChanges: () => () => {} }))
@@ -181,5 +181,25 @@ describe("watchFiles reconnect", () => {
     vi.advanceTimersByTime(60_000)
 
     expect(FakeSocket.instances).toHaveLength(1)
+  })
+})
+
+describe("watchCheckouts", () => {
+  it("tells only the listeners of a changed checkout, no file listener, and all of them after a reconnect", () => {
+    const [marks, tree, other, file] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()]
+    listen(() => true, file)
+    const leave = watchCheckouts(["/repo"], marks)
+    cleanups.push(watchCheckouts(["/repo"], tree), watchCheckouts(["/other"], other))
+    const socket = connect()
+    expect(socket.frames).toEqual([{ type: "watch", files: [], folders: [], checkouts: ["/other", "/repo"] }])
+
+    socket.receive({ type: "checkout_changed", path: "/repo" })
+    expect([marks, tree, other, file].map((heard) => heard.mock.calls.length)).toEqual([1, 1, 0, 0])
+
+    leave()
+    socket.drop()
+    vi.runOnlyPendingTimers()
+    FakeSocket.instances.at(-1)!.open()
+    expect([marks, tree, other, file].map((heard) => heard.mock.calls.length)).toEqual([1, 2, 1, 0])
   })
 })

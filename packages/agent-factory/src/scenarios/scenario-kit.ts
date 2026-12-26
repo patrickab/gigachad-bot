@@ -4,15 +4,15 @@
  * The agents are threads of an engine of the case's own, with its tool server.
  *
  * - `scenario(name, script, body)`: a `test` whose body gets a `Case`: its dir, a repo, `act` (= `callAction` with the
- *   repo as cwd and the case's origin), `until` (the notifier looks before each check) and `wait` (`tasks.wait`), both
+ *   repo as cwd and the case's origin), `until` (the notifier also looks once a second) and `wait` (`tasks.wait`), both
  *   until the scenario's deadline (`SCENARIO_TIMEOUT_MS` less `CLEANUP_MARGIN_MS`), the notices its origin got, the model calls seen. The environment
  *   (`PI_CODING_AGENT_DIR`, `HOME`, `GIGACHAD_MACHINE_FILE`, git identity, `PI_OFFLINE`) is the case's while the body runs, restored after; its
  *   runners, tool server and engine service (which ends its Pi processes) are stopped and the server closed
  * - A scenario waits with `wait` and `until`, never for a fixed shorter time: the scenarios run beside each other, and on
  *   a busy machine one cold start of a runner and its `pi` passes 30 s
  * - The model: a request that ends on a tool result asks `Setup.afterTool`, else is answered "done" (the turn ends); any
- *   other asks the script, with the role (`reviewer` when `submit_verdict` or `read_diff` is offered), the text of the
- *   last message and the request. A script that returns nothing ends the turn
+ *   other asks the script, with the role (`reviewer` when `submit_verdict` or `read_diff` is offered, `orchestrator` when
+ *   `ask_supervisor` is, else `coder`), the text of the last message and the request. A script that returns nothing ends the turn
  * - A script names tools as Pi does. A thread is offered the factory's tools as `mcp__factory__<name>`,
  *   and has no `submit_verdict`: its reviewer's call of it is answered as the JSON text the thread hands off
  */
@@ -35,7 +35,7 @@ import { startNotifier } from "../actions/notifier.ts";
 import { listTasks } from "../task/tasks.ts";
 import { liveWaveRunners } from "../wave/wave-store.ts";
 
-export type Role = "coder" | "reviewer";
+export type Role = "coder" | "reviewer" | "orchestrator";
 export interface ModelCall {
   role: Role;
   /** The text of the last message (the prompt, a feedback, a notice). */
@@ -74,6 +74,8 @@ const SCENARIO_TIMEOUT_MS = 300_000;
  * deletes the case's dir.
  */
 const CLEANUP_MARGIN_MS = 45_000;
+/** How often a waiting scenario makes the notifier look, for what changed before it watched. */
+const LOOK_INTERVAL_MS = 1000;
 /** The least `timeoutMs` `tasks.wait` takes (`WAIT_TIMEOUT_MS`). */
 const MIN_WAIT_MS = 1000;
 
@@ -117,6 +119,11 @@ function lastText(messages: { role: string; content: unknown }[]): string {
 
 const isReviewerOffered = (offered: Set<string>): boolean => offered.has(VERDICT_TOOL) || offered.has(`${SERVER_TOOL_PREFIX}read_diff`);
 
+function roleOffered(offered: Set<string>): Role {
+  if (isReviewerOffered(offered)) return "reviewer";
+  return offered.has(`${SERVER_TOOL_PREFIX}ask_supervisor`) ? "orchestrator" : "coder";
+}
+
 /** `reply` in the terms of the request: tools under the names it offers, a verdict it offers no tool for as text. */
 function asOffered(reply: Reply, offered: Set<string>): Reply {
   if (typeof reply === "string") return reply;
@@ -138,7 +145,7 @@ function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
       const text = await request.text();
       const body = JSON.parse(text) as { messages: { role: string; content: unknown }[]; tools?: { function: { name: string } }[] };
       const offered = new Set((body.tools ?? []).map((tool) => tool.function.name));
-      const call = { role: isReviewerOffered(offered) ? "reviewer" : "coder", prompt: lastText(body.messages), request: text } as const;
+      const call = { role: roleOffered(offered), prompt: lastText(body.messages), request: text };
       let reply: Reply | undefined;
       if (body.messages.at(-1)?.role === "tool") reply = await afterTool?.(call);
       else {
@@ -248,6 +255,13 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
       const origin = crypto.randomUUID();
       const onError = (error: unknown) => console.error("scenario notifier:", error);
       const notifier = startNotifier({ origin, send: (_text, notice) => void notices.push(notice), isTaskSession: () => false, onError, lastTurnAt: null });
+      let lastLookAt = 0;
+      /** A look is a process of its own, and the notifier looks by itself once a file it watches changes. */
+      const lookNowAndThen = async (): Promise<void> => {
+        if (Date.now() - lastLookAt < LOOK_INTERVAL_MS) return;
+        await notifier.look();
+        lastLookAt = Date.now();
+      };
       const act = (action: string, params: Record<string, unknown> = {}, cwd = repo) => callAction(action, params, { cwd, origin });
       try {
         await body({
@@ -259,7 +273,7 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
           act,
           addRepo,
           git: (...args) => git(repo, ...args),
-          until: (check, ms = timeLeftMs()) => until(() => notifier.look().then(check), ms),
+          until: (check, ms = timeLeftMs()) => until(() => lookNowAndThen().then(check), ms),
           wait: (params) => act("tasks.wait", { ...params, timeoutMs: timeLeftMs() }),
         });
       } finally {

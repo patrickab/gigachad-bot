@@ -18,7 +18,7 @@ import { errorText, short } from "../base/util.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { isFinal } from "../task/state.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
-import { isPublished, proofRests, proofView, proveCentral, targetMoved, type ProofView } from "../central/central.ts";
+import { isPublished, proofRests, proofView, proveCentral, targetMoved, type ProofView } from "../central-worktree/central.ts";
 import { startLoneTask } from "../wave/wave-task-steps.ts";
 import { findWorkspace, fixTaskLockPath, fullRunLockPath, updateWorkspace, workspaceCentral, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
 

@@ -224,15 +224,22 @@ export class Sessions {
   /**
    * Starts the turn `key` of `prompt` on the idle session `id`; answers once Pi accepted it. Refuses `conflict` /
    * `running` in the synchronous step that records the turn as running. A turn that cannot start ends failed.
+   * `isStillWanted` is asked under the writer lock, right before the marker: when it answers `false` the turn ends as a
+   * cancelled one.
    */
-  runTurn(id: SessionId, key: string, prompt: TurnPrompt): Promise<TurnId> {
+  runTurn(
+    id: SessionId,
+    key: string,
+    prompt: TurnPrompt,
+    isStillWanted: () => Promise<boolean> = async () => true,
+  ): Promise<TurnId> {
     if (this.runningTurns.has(id)) {
       const refusal = new EngineError("conflict", `Session ${id} is running a turn`, undefined, undefined, "running");
       return Promise.reject(refusal);
     }
     const turn = this.recordRunningTurn(id, key);
     const accepted = Promise.withResolvers<void>();
-    this.runTurnInPi(id, turn, prompt, accepted).catch(async (error: unknown) => {
+    this.runTurnInPi(id, turn, prompt, accepted, isStillWanted).catch(async (error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);
       await turn.end({ status: "failed", reason: "error", message });
       accepted.reject(error);
@@ -253,10 +260,12 @@ export class Sessions {
     turn: RunningTurnState,
     prompt: TurnPrompt,
     accepted: ReturnType<typeof Promise.withResolvers<void>>,
+    isStillWanted: () => Promise<boolean>,
   ): Promise<void> {
     await this.writeThroughPi(id, async (live) => {
       turn.processStarted.resolve();
-      if (turn.isCancelled) {
+      const isWanted = await isStillWanted();
+      if (turn.isCancelled || !isWanted) {
         await turn.end(TURN_CANCELLED);
         accepted.resolve();
         return;

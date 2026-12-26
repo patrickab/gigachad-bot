@@ -7,7 +7,7 @@
  */
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
-import { RULES, type CentralBranch } from "../central/central.ts";
+import { RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
 import { gateStepPassed } from "../task/gates.ts";
 import type { GateStep } from "../answers.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
@@ -29,11 +29,11 @@ import { stuckTestKey, type StuckTest } from "../pool/test-streaks.ts";
 export type WaveTaskEntry = { key: string; title: string; after: string[]; model?: Tier; role?: TaskRole; files?: string[]; review?: boolean; id: string } & TaskBody;
 
 /**
- * One row per stage: `rests`: no runner drives it (`queued` too: a merge of a wave it waits for pokes it,
- * `queuedWaves`); `final`: nothing leaves it; `attention`: it waits for the supervisor (`interrupted` and stuck too:
- * `WaveView.attention`); `closed`: it takes no more tasks (`merging` too: its rebased central branch is in the merge queue);
- * `keepsReview`: entering it does not begin the review; `tasksMerged`: all its tasks are reviewed and merged into its central branch,
- * so a wave after it may start on its change (suites and reviewer may still change it).
+ * One row per stage: `rests`: no runner drives it (`queued` too: a wave it waits for pokes it once built,
+ * `pokeLinkedWaves`); `final`: nothing leaves it; `attention`: it waits for the supervisor (`interrupted` and stuck too:
+ * `WaveView.attention`); `closed`: it takes no more tasks (`merging` too: its central branch is in the merge queue);
+ * `keepsReview`: entering it does not begin the review; `tasksMerged`: all its tasks are merged into its central branch
+ * (whether a wave after it may start is `WaveFold.isBuilt`).
  */
 const WAVE_STAGES: Record<WaveStage, { rests: boolean; final?: true; attention?: true; closed?: true; keepsReview?: true; tasksMerged?: true }> = {
   queued: { rests: true, keepsReview: true },
@@ -72,7 +72,7 @@ export function activeStages(facts: StageFacts): string[] {
 export const waveFinal = (stage: WaveStage): boolean => WAVE_STAGES[stage].final === true;
 export const waveAttention = (stage: WaveStage): boolean => WAVE_STAGES[stage].attention === true;
 export const waveClosed = (stage: WaveStage): boolean => WAVE_STAGES[stage].closed === true;
-/** A wave whose tasks are all merged into its central branch: a wave after it may start on its change (`afterLook`). */
+/** A wave past building: its tasks are all merged into its central branch and its orchestrator takes no turn. */
 export const waveTasksMerged = (stage: WaveStage): boolean => WAVE_STAGES[stage].tasksMerged === true;
 
 /** A milestone's tag prefix: the tag up to and including its last `/`; a one-segment tag: "". */
@@ -99,11 +99,11 @@ export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: s
 /** A passed `round` of a task without a review of its own: `tree` on `base` goes on to its merge as it is, and tasks stack on it. */
 export type WaveTaskPass = { at: string; key: string; taskId: string; round: number; tree: string; base: string };
 /**
- * Bringing the target in conflicted (`wave-review.ts`): the wave builds again with the task `key`,
- * whose task worktree holds the wave's central branch `head` merged onto the target's tip `onto` with the markers left
- * (`wave-fixes.ts`). `files`: the conflicting paths.
+ * Bringing the target or a source (`from`) in conflicted: the task `key` resolves it, whose worktree holds the wave's
+ * central branch `head` with the commit `onto` merged in and the markers left (`wave-fixes.ts`). `files`: the conflicting
+ * paths. Without `from` an earlier release wrote it: the target's tip, onto which its task's start moves the central branch.
  */
-export type WaveConflict = { at: string; phase: "review" | "merge"; key: string; head: string; onto: string; files: string[] };
+export type WaveConflict = { at: string; phase: "review" | "merge" | "sync"; key: string; head: string; onto: string; files: string[]; from?: SyncConflict["from"] };
 
 /** The owner-notes section an orchestrator's entry marked `owner` goes to: owner_changes, deviations, limits, follow_ups in turn. */
 export type OwnerNoteSection = "can_do" | "differs" | "limits" | "open";
@@ -119,8 +119,9 @@ export type WaveEvent =
    */
   | { at: string; kind: "tasks"; tasks: WaveTaskEntry[]; dropped?: string[]; by?: "reviewer" | "plan"; points?: string[]; closing?: true }
   | { at: string; kind: "task"; key: string; taskId: string; sessionId: string }
-  | { at: string; kind: "stage"; stage: WaveStage; reason: WaveReason | null; detail?: string }
-  /** A queued wave starts: its central branch is on `base`, the target's tip or a stack commit on it (`startQueuedWave`), it builds. */
+  /** `built`: all the wave's tasks were merged into its central branch once, so waves after it may start. */
+  | { at: string; kind: "stage"; stage: WaveStage; reason: WaveReason | null; detail?: string; built?: true }
+  /** A queued wave starts: its central branch is on `base`, the target's tip (off the target: a stack commit of an earlier release), it builds. */
   | { at: string; kind: "start"; base: string }
   /** `waves.retry` moved the central branch to the target's tip `base` and proved it again: `proof` absent when that tip is known green. */
   | { at: string; kind: "proof"; base: string; proof?: string }
@@ -171,9 +172,10 @@ export type WaveEvent =
    * with `to`: the coder of `taskId` handed `text` over to the done or cancelled task `to` (`factory_note`); `by` the
    * orchestrator: its `ask_supervisor`, passing on the question of `taskId`'s coder when not null; `ask` its structured
    * fields (`text` then holds them rendered), set only by the orchestrator; `by` retry: the factory retried the wave
-   * blocked by gates on a green target tip; `by` stranded: the factory cancelled the task `taskId`, stacked on a cancelled one.
+   * blocked by gates on a green target tip; `by` stranded: the factory cancelled the task `taskId`, stacked on a cancelled one;
+   * `by` upstream: an upstream of the wave was cancelled or deleted, the wave waits (`noteLostUpstreams`).
    */
-  | { at: string; kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "stranded"; card?: FactoryCard; ask?: DecisionAsk }
+  | { at: string; kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "stranded" | "upstream"; card?: FactoryCard; ask?: DecisionAsk }
   /** The orchestrator's ruling turn on the block of task `key` (null: on the wave's rejection) ended. */
   | { at: string; kind: "ruling"; key: string | null }
   /** A step of its runner ran into a limit (`timedOut`). */
@@ -249,11 +251,16 @@ export type FoldedTask = {
 
 /** Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. */
 export interface WaveFold extends WaveDeclaration {
-  /** The waves it waits for, `[]` when none. */
+  /** The waves its record names, `[]` when none. What a wave waits for is `waveUpstreams`' to say (`wave-links.ts`). */
   after: string[];
-  /** Declared without `after`, or its `start` event came. */
+  /** Declared without `after` and `isQueued`, or its `start` event came. */
   started: boolean;
   stage: WaveStage;
+  /**
+   * All its tasks were merged into its central branch once, so waves after it build on that branch; a fix that sends it
+   * back to building keeps it. Set by a `built` event or the stage `merged` alone.
+   */
+  isBuilt: boolean;
   /** Only when `stage` is `blocked`. */
   reason: WaveReason | null;
   /** Why the wave is at its stage, when the last `stage` event says (invariant 8); null otherwise. */
@@ -296,8 +303,8 @@ export interface WaveFold extends WaveDeclaration {
   kept?: Kept;
 }
 
-/** The wave's central branch as the shared code of `central/` takes it. */
-export const waveCentral = ({ id, repo, branch, target }: WaveDeclaration): CentralBranch => ({ kind: "wave", id, repo, branch, target, worktree: null, rules: RULES.wave });
+/** The wave's central branch as the shared code of `central-worktree/` takes it. */
+export const waveCentral = ({ id, repo, branch, target, base }: WaveDeclaration): CentralBranch => ({ kind: "wave", id, repo, branch, target, worktree: null, rules: RULES.wave, sources: [], startedOn: base });
 
 /** A minors task of the wave: its key, the ids of the plan's points it was given, whether it is the wave's closing one. */
 export type WaveMinorsTask = { key: string; points: string[]; closing: boolean };
@@ -318,12 +325,14 @@ export function waveSpentUntil(fold: WaveFold, interrupted: boolean, now: string
   return waveFinal(fold.stage) ? fold.spent.ms : closeSpan(fold.spent, interrupted ? "blocked" : fold.stage, now).ms;
 }
 
-/** A declared wave's state: `building` (`orchestrating` with a goal), `queued` with `after`. */
+/** A declared wave's state: `building` (`orchestrating` with a goal), `queued` with `after` or `isQueued`. */
 export function initialFold(declaration: WaveDeclaration): WaveFold {
-  const after = declaration.after ?? [];
-  const queued = after.length > 0;
+  // Left out of the fold: it only says how the wave starts.
+  const { isQueued = false, ...declared } = declaration;
+  const after = declared.after ?? [];
+  const queued = isQueued || after.length > 0;
   const stage: WaveStage = queued ? "queued" : firstStage(declaration);
-  return { ...declaration, after: [...after], started: !queued, stage, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], taskPasses: [], fixes: 0, minorsTasks: [], orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
+  return { ...declared, after: [...after], started: !queued, stage, isBuilt: false, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], taskPasses: [], fixes: 0, minorsTasks: [], orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
 }
 
 /** The stage a wave starts in: `orchestrating` when declared with a goal. */
@@ -386,6 +395,8 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
     case "stage":
       fold.spent = closeSpan(fold.spent, fold.stage, event.at);
       fold.stage = event.stage;
+      // Not at `reviewing`: a runner of an earlier release gets there without `built` and lands its wave squashed.
+      fold.isBuilt ||= event.built === true || event.stage === "merged";
       fold.reason = event.stage === "blocked" ? event.reason : null;
       fold.detail = event.detail ?? null;
       if (event.stage === "building" || event.stage === "orchestrating") fold.reviewBegan = false;
@@ -538,11 +549,11 @@ export function passedOnNoteIndex(task: { id: string; at: string | null }, event
 }
 
 /**
- * Whether an orchestrating wave without a task waits on its orchestrator's open question (`waves.message` answers it):
+ * Whether an orchestrating wave given no task (the factory's conflict tasks do not count) waits on its orchestrator's open question (`waves.message` answers it):
  * its runner takes no turn and rests, and the wave is not interrupted.
  */
-export function awaitsOrchestratorAnswer(fold: Pick<WaveFold, "stage" | "tasks">, events: readonly WaveEvent[]): boolean {
-  return fold.stage === "orchestrating" && fold.tasks.length === 0 && openOrchestratorQuestionIndex(events) !== -1;
+export function awaitsOrchestratorAnswer(fold: Pick<WaveFold, "stage" | "tasks" | "fixes" | "conflicts" | "minorsTasks">, events: readonly WaveEvent[]): boolean {
+  return fold.stage === "orchestrating" && givenTaskCount(fold) === 0 && openOrchestratorQuestionIndex(events) !== -1;
 }
 
 /** The contract changes no turn of the wave's orchestrator was told yet; never its own writes. */
@@ -575,6 +586,17 @@ export function untoldStuckTests(events: readonly WaveEvent[], stuck: readonly S
   return stuck.filter((report) => !told.has(stuckTestKey(report)));
 }
 
+/**
+ * Drops the wave's conflicts and their tasks: its order changes only while no task started, and a conflict with a wave
+ * it no longer comes after must not be merged in.
+ */
+function dropConflicts(fold: WaveFold): void {
+  const keys = new Set(fold.conflicts.map(({ key }) => key));
+  const kept = fold.tasks.filter((task) => !keys.has(task.key));
+  fold.tasks = kept.map((task) => ({ ...task, after: task.after.filter((key) => !keys.has(key)) }));
+  fold.conflicts = [];
+}
+
 /** Applies an `update` event: to the task `key`, else to the wave. */
 function foldUpdate(fold: WaveFold, event: Extract<WaveEvent, { kind: "update" }>): void {
   const fields: string[] = [];
@@ -598,6 +620,7 @@ function foldUpdate(fold: WaveFold, event: Extract<WaveEvent, { kind: "update" }
       fold.stage = "queued";
       fold.reason = null;
       fold.detail = null;
+      dropConflicts(fold);
     }
     fold.title = event.title ?? fold.title;
     fold.request = event.request ?? fold.request;

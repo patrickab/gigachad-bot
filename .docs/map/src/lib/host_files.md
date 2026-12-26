@@ -17,6 +17,7 @@ These modules are how the app works with real files on the host's disk: the fold
 | Name                                                                 | Description |
 | -------------------------------------------------------------------- | --- |
 | [`__init__.py`](host_files/__init__.py.md)                           | ? |
+| [`checkout_watch.py`](host_files/checkout_watch.py.md)               | Live reports of git checkouts whose state changed: files changed, added or removed against HEAD, a commit, a branch… |
 | [`disk_files.py`](host_files/disk_files.py.md)                       | Writes of file-root files that tell the user's other devices. |
 | [`file_roots.py`](host_files/file_roots.py.md)                       | Access seam for file roots: directories of Attachment-compatible files. |
 | [`file_roots_repository.py`](host_files/file_roots_repository.py.md) | Stores which folders a user has mounted and which they unmounted, as database rows per user. |
@@ -43,6 +44,7 @@ These modules are how the app works with real files on the host's disk: the fold
 
 ## Imported by
 
+- [`factory/`](../../factory.md)
 - [`src/backend/routes/`](../backend/routes.md)
 - [`src/lib/content/`](content.md)
 - [`src/lib/host_programs/`](host_programs.md)
@@ -53,12 +55,13 @@ These modules are how the app works with real files on the host's disk: the fold
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](host_files/file_roots.py.md#interface-FileRoots) | class | ×19 | ×79 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-325` |
+| [`FileRoots`](host_files/file_roots.py.md#interface-FileRoots) | class | ×20 | ×80 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-325` |
 | [`DiskFiles`](host_files/disk_files.py.md#interface-DiskFiles) | class | ×6 | ×10 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
 | [`project_folder`](host_files/project_folder.py.md#interface-project_folder) | function | ×4 | ×4 | The project's linked root, else the first mount named like it, else None. | `src/lib/host_files/project_folder.py:24-28` |
 | [`FileWatcher`](host_files/file_watch.py.md#interface-FileWatcher) | class | ×2 | ×4 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/host_files/file_watch.py:131-213` |
+| [`PostgresFileRootRepository`](host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×2 | ×2 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/host_files/file_roots_repository.py:33-91` |
 | [`belongs_to`](host_files/project_folder.py.md#interface-belongs_to) | function | ×2 | ×2 | Whether the project is linked to *folder*, or is unlinked and named like it. | `src/lib/host_files/project_folder.py:17-21` |
-| [`PostgresFileRootRepository`](host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×1 | ×1 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/host_files/file_roots_repository.py:33-91` |
+| [`CheckoutWatcher`](host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Reports the changed checkouts of one watch set to *on_change*, by the paths the caller gave; `replace` swaps the set. | `src/lib/host_files/checkout_watch.py:201-244` |
 | [`build_tree`](host_files/file_walk.py.md#interface-build_tree) | function | ×1 | ×1 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/host_files/file_walk.py:193-214` |
 | [`fill_placeholder`](host_files/tex_source.py.md#interface-fill_placeholder) | function | ×1 | ×1 | *line* with its first `PLACEHOLDER` replaced by *path* taken literally, None without one. | `src/lib/host_files/tex_source.py:82-85` |
 | [`folders_shown`](host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:67-82` |
@@ -70,7 +73,7 @@ These modules are how the app works with real files on the host's disk: the fold
 | [`search_files`](host_files/file_search.py.md#interface-search_files) | function | ×1 | ×1 | The *limit* best matches of *query* as ``{path, name}``, best first. Within *folder* only its files, by their path in… | `src/lib/host_files/file_search.py:92-108` |
 | [`walk_files`](host_files/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/host_files/file_walk.py:168-175` |
 
-**`FileRoots`** · `src/lib/host_files/file_roots.py:85-325` · class · ×19 files · ×79 uses
+**`FileRoots`** · `src/lib/host_files/file_roots.py:85-325` · class · ×20 files · ×80 uses
 
 ```python
 class FileRoots
@@ -105,15 +108,7 @@ Reports changed paths to *on_change* for one watch set that `replace` swaps as a
 Every watch blocks a thread of its own, started here and never taken from the event loop's executor or anyio's shared
 pool, which sync routes depend on. A watch ends within a polling step of its folder leaving the set or `close`.
 
-**`belongs_to`** · `src/lib/host_files/project_folder.py:17-21` · function · ×2 files · ×2 uses
-
-```python
-def belongs_to(slug: str, linked_root: str | None, folder: str) -> bool
-```
-
-Whether the project is linked to *folder*, or is unlinked and named like it.
-
-**`PostgresFileRootRepository`** · `src/lib/host_files/file_roots_repository.py:33-91` · class · ×1 files · ×1 uses
+**`PostgresFileRootRepository`** · `src/lib/host_files/file_roots_repository.py:33-91` · class · ×2 files · ×2 uses
 
 ```python
 class PostgresFileRootRepository
@@ -124,6 +119,22 @@ The registry is ``vault_roots`` rows for one authenticated user.
 Stored paths are whatever spelling the caller registered; ``FileRoots``
 re-resolves them on load, so a row migrated from another host is resolved
 against *this* host's filesystem.
+
+**`belongs_to`** · `src/lib/host_files/project_folder.py:17-21` · function · ×2 files · ×2 uses
+
+```python
+def belongs_to(slug: str, linked_root: str | None, folder: str) -> bool
+```
+
+Whether the project is linked to *folder*, or is unlinked and named like it.
+
+**`CheckoutWatcher`** · `src/lib/host_files/checkout_watch.py:201-244` · class · ×1 files · ×2 uses
+
+```python
+class CheckoutWatcher
+```
+
+Reports the changed checkouts of one watch set to *on_change*, by the paths the caller gave; `replace` swaps the set.
 
 **`build_tree`** · `src/lib/host_files/file_walk.py:193-214` · function · ×1 files · ×1 uses
 

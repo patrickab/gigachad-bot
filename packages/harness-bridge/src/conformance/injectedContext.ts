@@ -7,6 +7,8 @@
 // - Each injection is followed live in scope `{ session }` up to the end of its turn; the all scope carries no items
 // - An injection a turn's interrupt overtakes before the agent read it is asserted only where the harness declares
 //   `idleContext` (keeping context without a turn is that capability): it starts no turn and reaches the next turn once
+// - With a `key`: repeated and concurrent calls add one item; into a running turn the call answers no earlier than the
+//   transcript holds the item. That it stays open while the agent reads nothing is checked with `idleContext` only
 // Uses the `Engine` contract only.
 import { describe, expect, test } from "bun:test";
 import type { AgentDefinition, EngineEvent, InjectedContext, SessionId, TranscriptItem, TurnId } from "harness-bridge";
@@ -89,6 +91,7 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
         { ...IDLE_INJECTION, react: true, summary: "" },
         { ...IDLE_INJECTION, react: true, summary: "first\nsecond" },
         { ...IDLE_INJECTION, react: true, summary: "first\rsecond" },
+        { ...IDLE_INJECTION, react: true, key: "" },
       ];
       for (const input of invalidInputs) {
         const rejection = await rejectionOf(engine().injectContext(session, input));
@@ -265,6 +268,90 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
       },
       TURN_TIMEOUT_MS,
     );
+
+    test(
+      "with a key, concurrent and repeated calls start one turn with one item, the later one answers held",
+      async () => {
+        if (!isInjectionDeclared()) return;
+        const { revealPrompt, slowReply } = subject.scenarios;
+        const text = revealPrompt?.() ?? slowReply();
+        const injection: InjectedContext = { ...IDLE_INJECTION, text, react: true, key: "started-once" };
+        const session = await newSession();
+        const events = readEvents(engine().events({ session }));
+        try {
+          const results = await Promise.all([
+            engine().injectContext(session, injection),
+            engine().injectContext(session, injection),
+          ]);
+          const turn = results.flatMap((result) => (result.into === "started" ? [result.turn] : []))[0]!;
+          for (const result of results) expect([{ into: "started", turn }, { into: "held" }]).toContainEqual(result);
+          expect((await engine().awaitTurn(turn)).status).toBe("completed");
+          await events.until((event) => event.type === "turn.ended" && event.turn === turn);
+
+          expect(await engine().injectContext(session, injection)).toEqual({ into: "held" });
+          const { items } = await engine().transcript(session);
+          expectOneInjectedItem(items, events.seen, injection, turn);
+          expect(events.seen.filter(isTurnStarted).map((event) => event.turn)).toEqual([turn]);
+          expect((await engine().getSession(session)).status).toBe("idle");
+        } finally {
+          await events.close();
+        }
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test(
+      "with a key, a call into a running turn answers once the conversation holds the injection",
+      async () => {
+        if (!isInjectionDeclared()) return;
+        const startText = subject.scenarios.revealSteer?.() ?? subject.scenarios.holdSteer?.();
+        if (startText === undefined) return;
+        const injection: InjectedContext = { ...RUNNING_INJECTION, key: "read-in-turn" };
+        const session = await newSession();
+        const turn = await send(session, startText);
+
+        expect(await engine().injectContext(session, injection)).toEqual({ into: "running", turn });
+        expect((await engine().transcript(session)).items.filter(isInjectedItem)).toMatchObject([{ ...injection, turn }]);
+        expect(await engine().injectContext(session, injection)).toEqual({ into: "held" });
+        await engine().awaitTurn(turn);
+        expect((await engine().transcript(session)).items.filter(isInjectedItem)).toHaveLength(1);
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test(
+      "with a key, a call into a turn that reads nothing stays open until an interrupt leaves it in the conversation",
+      async () => {
+        if (!isIdleContextDeclared()) return;
+        const injection: InjectedContext = { ...RUNNING_INJECTION, react: true, key: "kept-by-interrupt" };
+        const session = await newSession();
+        const turn = await send(session, subject.scenarios.busy());
+        let isAnswered = false;
+        const injected = engine().injectContext(session, injection).finally(() => (isAnswered = true));
+        // Answered as soon as the harness took it, where the keyed call before it goes on waiting.
+        expect(await engine().injectContext(session, RUNNING_INJECTION)).toEqual({ into: "running", turn });
+        expect(isAnswered).toBe(false);
+
+        await engine().interrupt(session);
+        await injected;
+        const { items } = await engine().transcript(session);
+        expect(items.filter(isInjectedItem).filter((item) => item.key === injection.key)).toHaveLength(1);
+        expect(await engine().injectContext(session, injection)).toEqual({ into: "held" });
+        expect((await engine().getSession(session)).status).toBe("idle");
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test("without a key, equal injections are each added", async () => {
+      if (!isIdleContextDeclared()) return;
+      const session = await newSession();
+      for (let call = 0; call < 2; call++) {
+        expect(await engine().injectContext(session, IDLE_INJECTION)).toEqual({ into: "idle" });
+      }
+      const injected = (await engine().transcript(session)).items.filter(isInjectedItem);
+      expect(injected).toHaveLength(2);
+      expect(injected.every((item) => !("key" in item))).toBe(true);
+    });
   });
 }
 

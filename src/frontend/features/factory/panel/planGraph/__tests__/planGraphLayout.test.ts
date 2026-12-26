@@ -36,6 +36,13 @@ const GRAPHS: Record<string, Graph> = {
     ],
     connections: connections("before>plan", "plan>after", "wave>next-wave", "t1>t2", "t1>t3"),
   },
+  "waves that wait for waves of other open plans": {
+    cards: [
+      open("ui"), ...closed(["form", "page", "theme"], "ui"), open("api"), ...closed(["schema", "routes", "docs"], "api"),
+      ...closed(["release", "apart"]), open("base"), ...closed(["types"], "base"),
+    ],
+    connections: connections("routes>form", "schema>page", "form>page", "schema>routes", "types>schema", "page>release"),
+  },
   "open card without children": { cards: [open("a"), ...closed(["b"])], connections: connections("a>b") },
   "many unconnected siblings": { cards: closed([...numbered("free", 30), "a", "b"]), connections: connections("a>b") },
   "open card among unconnected siblings": {
@@ -92,6 +99,19 @@ describe.each(Object.entries(GRAPHS))("%s", (_name, graph) => {
   it("answers the same for the same input", () => {
     expect(layout(structuredClone(graph))).toEqual(placed)
   })
+})
+
+it("places a plan wholly right of the open plan its wave waits for", () => {
+  const placed = layout(GRAPHS["waves that wait for waves of other open plans"])
+  const order = ["base", "api", "ui", "release"].map((id) => cardOf(placed, id))
+  for (const [index, card] of order.slice(1).entries()) expect(card.position.x).toBeGreaterThan(right(order[index]))
+})
+
+it("still places every card when open plans wait for each other", () => {
+  const cards = [open("a"), ...closed(["a1", "a2"], "a"), open("b"), ...closed(["b1", "b2"], "b")]
+  const placed = layout({ cards, connections: connections("a1>b1", "b2>a2") })
+  expect(placed).toHaveLength(cards.length)
+  expect(overlap(cardOf(placed, "a"), cardOf(placed, "b"))).toBe(false)
 })
 
 it("aligns columns with even gaps, also across groups and unconnected siblings", () => {

@@ -46,13 +46,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TurnAnswer`](#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with… | `src/frontend/features/conversation/TurnQuestion.tsx:154-173` |
-| [`TurnEditsPaused`](#interface-TurnEditsPaused) | constant | ×2 | ×4 | True while a reply streams in the conversation: no turn offers its edit then, in the chat as in Pi. A context, not… | `src/frontend/features/conversation/TurnQuestion.tsx:20` |
-| [`TurnQuestion`](#interface-TurnQuestion) | function | ×2 | ×4 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:93-148` |
+| [`TurnAnswer`](#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with… | `src/frontend/features/conversation/TurnQuestion.tsx:114-133` |
+| [`TurnEditsPaused`](#interface-TurnEditsPaused) | constant | ×2 | ×4 | True while a reply streams in the conversation: no turn offers its edit then, in the chat as in Pi. A context, not… | `src/frontend/features/conversation/TurnQuestion.tsx:16` |
+| [`TurnQuestion`](#interface-TurnQuestion) | function | ×2 | ×4 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:53-108` |
 
 <a id="interface-TurnAnswer"></a>
 
-**`TurnAnswer`** · `src/frontend/features/conversation/TurnQuestion.tsx:154-173` · function · ×2 files · ×4 uses
+**`TurnAnswer`** · `src/frontend/features/conversation/TurnQuestion.tsx:114-133` · function · ×2 files · ×4 uses
 
 ```tsx
 export function TurnAnswer({ text, live = false, onBranch, branchLabel, tail, children }: {
@@ -72,7 +72,7 @@ A live turn has none.
 
 <a id="interface-TurnEditsPaused"></a>
 
-**`TurnEditsPaused`** · `src/frontend/features/conversation/TurnQuestion.tsx:20` · constant · ×2 files · ×4 uses
+**`TurnEditsPaused`** · `src/frontend/features/conversation/TurnQuestion.tsx:16` · constant · ×2 files · ×4 uses
 
 ```tsx
 export const TurnEditsPaused
@@ -83,7 +83,7 @@ props: a settled turn's props stay as they were when a send starts or ends, only
 
 <a id="interface-TurnQuestion"></a>
 
-**`TurnQuestion`** · `src/frontend/features/conversation/TurnQuestion.tsx:93-148` · function · ×2 files · ×4 uses
+**`TurnQuestion`** · `src/frontend/features/conversation/TurnQuestion.tsx:53-108` · function · ×2 files · ×4 uses
 
 ```tsx
 export function TurnQuestion({ text, live = false, onEdit: edit, laterTurns, icon, onCollapse, children }: {

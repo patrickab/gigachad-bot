@@ -11,6 +11,7 @@ import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { FactoryErrorCode } from "../base/util.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
 import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave, RECENT_WAVES_MS } from "./wave-store.ts";
+import { beforePlanRecordsLock, editGoal } from "./wave-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import type { WaveDeclaration, WaveReason, WaveStage, WaveView } from "../answers.ts";
 
@@ -232,6 +233,20 @@ describe("waves.update", () => {
     await expectError(callAction("waves.update", { id: withoutPlan, specifications: [a] }), "refused");
   });
 
+  test("a goal that left the plan before the lock is taken is refused, and the wave keeps its goals", async () => {
+    const specification = (title: string) => ({ title: `feat: ${title}`, requirements: [`${title} works`] });
+    const repo = makeRepo(true, "repo-moved-goal");
+    const { plan: { plan }, specificationIds: [a, moved] } = await approvedPlanStore(repo, [specification("a"), specification("b")]);
+    const { id } = await writtenWave(6, [spec("p")], [], { plan, specifications: [a!] });
+    const asked = beforePlanRecordsLock(() => editGoal(repo, moved!, { plan_name: "other" }));
+    try {
+      await expectError(callAction("waves.update", { id, specifications: [a, moved] }), "invalid");
+    } finally {
+      asked.restore();
+    }
+    expect((await readWave(id)).fold.specifications).toEqual([a!]);
+  });
+
   test("replaces title and reviewer instructions, an event shown by waves.get; nothing changed without one", async () => {
     const { id } = await writtenWave(4, [spec("a")]);
     await expectError(callAction("waves.update", { id }), "invalid");
@@ -431,6 +446,20 @@ describe("waves.update with after", () => {
     for (const after of [["nope"], [target.tag], [cancelled.tag]]) await expectError(updateWave({ id: target.id, after }), "invalid");
     const waiting = await wave({ tasks: [spec("y")], after: [target.id] });
     await expectError(updateWave({ id: target.id, after: [waiting.tag] }), "invalid");
+  });
+
+  test("after is refused for a wave that serves goals, and names waves of the wave's own plan only", async () => {
+    const repo = makeRepo();
+    const declare = async (plan: string | null, specifications: string[] = []) => {
+      count += 1;
+      const id = `${String(count).padStart(8, "5")}-${RUN}-4000-8000-000000000053`;
+      await createWave({ id, repo, tag: `plan/order${count}`, plan, title: "feat: Wave", request: "review it", branch: `main-order-${count}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, specifications });
+      return id;
+    };
+    const [fix, own, foreign, free, serving] = [await declare("repo/p"), await declare("repo/p"), await declare("repo/q"), await declare(null), await declare("repo/p", ["specification-1"])];
+    for (const after of [[foreign], [free]]) await expectError(updateWave({ id: fix, after }), "invalid");
+    expect((await held(fix, () => updateWave({ id: fix, after: [own] }))).wave.after).toEqual([own]);
+    for (const after of [[own], []]) await expectError(updateWave({ id: serving, after }), "refused");
   });
 
   test("a wave that merged two days ago is accepted in after", async () => {

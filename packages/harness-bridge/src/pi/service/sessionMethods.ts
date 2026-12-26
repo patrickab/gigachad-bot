@@ -90,7 +90,7 @@ export function sessionMethods(extraGroups: readonly OperationGroup[] = []): Ser
   const capabilities = piBareCapabilities(extraGroups);
   return async (service) => {
     await copyEngineExtensions(service.stateDir);
-    const catalogue = await SessionCatalogue.open({ agentDir: service.agentDir, stateDir: service.stateDir });
+    const catalogue = await SessionCatalogue.open(service);
     const models = new ModelList(service);
     const sessions = new Sessions(service, catalogue, models);
 

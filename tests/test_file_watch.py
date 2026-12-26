@@ -11,6 +11,7 @@ import itertools
 import json
 import os
 from pathlib import Path
+import subprocess
 import threading
 
 import pytest
@@ -406,6 +407,18 @@ async def test_paths_are_reported_as_the_client_named_them(vault, tmp_path):
         (project / "main.tex").write_text("changed")
 
         assert changed(await socket.collect()) == {str(link / "note.md"), str(link / "paper" / "main.tex")}
+
+
+async def test_a_checkout_is_reported_by_its_git_state_and_one_outside_the_roots_is_refused(vault, tmp_path):
+    subprocess.run(["git", "init", str(vault)], check=True, capture_output=True)
+    async with Socket(mounted_roots(vault)) as socket:
+        await socket.next_message()
+        socket.send(json.dumps({"type": "watch", "files": [], "folders": [], "checkouts": [str(vault), str(tmp_path)]}))
+        async with asyncio.timeout(10):
+            assert await socket._next_frame() == {"type": "refused", "path": str(tmp_path), "message": "Path outside file roots"}
+            assert await socket._next_frame() == {"type": "checkout_changed", "path": str(vault)}
+            (vault / "new.txt").write_text("new")
+            assert await socket._next_frame() == {"type": "checkout_changed", "path": str(vault)}
 
 
 @pytest.mark.parametrize("origin", [None, "https://evil.example"])

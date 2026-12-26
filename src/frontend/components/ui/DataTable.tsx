@@ -71,7 +71,7 @@ export function DataTable<R extends Row>({ rows, columns, sort: initialSort, fil
     <div className="flex flex-col gap-2">
       {filter && <div className="flex items-center justify-between gap-3">
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter" aria-label="Filter rows"
-          className="w-56 rounded-md bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted" />
+          className="w-56 rounded-md bg-surface-elevated px-2 py-1 text-xs text-ink placeholder:text-ink-faint focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted" />
         <span className="text-xs text-ink-faint">{shownRows.length === rows.length ? rows.length : `${shownRows.length} of ${rows.length}`}</span>
       </div>}
       <div className="overflow-x-auto">

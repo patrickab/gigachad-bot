@@ -4,7 +4,7 @@ import type { WorkGraph, WorkLink, WorkNode } from "agent-factory/answers"
 import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
 import type { DecisionItem } from "../../decideInbox"
 import {
-  cardSummary, chainOf, figuresOf, type GraphView, linkCandidates, linkLines, nodeFacts, type NodeFacts, nodeLook, planCounts, relationsOf, shortTitle, stateLook, visibleGraph, waitLabel,
+  cardSummary, chainOf, figuresOf, type GraphView, nodeFacts, type NodeFacts, nodeLook, offeredActions, planCounts, relationsOf, shortTitle, stateLook, visibleGraph, waitLabel,
 } from "../planGraphModel"
 
 const link = (id: string, fulfilled = false, reason: string | null = null): WorkLink => ({ id, reason, fulfilled })
@@ -141,6 +141,69 @@ describe("chainOf", () => {
   })
 })
 
+describe("links across plans", () => {
+  /** `ui` waits for `api` through its waves: `form` for `routes`, `page` for `form`; the plan's own link follows from these. */
+  const CROSSING: WorkGraph = {
+    nodes: [
+      plan("api", "running"), plan("ui", "running", [link("api")]),
+      wave("schema", "api", "done"), wave("routes", "api", "running", [link("schema", true)]), wave("docs", "api", "running"),
+      wave("form", "ui", "waiting", [link("routes")]), wave("page", "ui", "waiting", [link("form")]), wave("theme", "ui", "running"),
+    ],
+  }
+  const graphOf = (openIds: string[], shownPlanIds = ["api", "ui"]) =>
+    visibleGraph(CROSSING, view(openIds, { shownPlanIds: new Set(shownPlanIds) }))
+
+  it.each<[string, string[], string[]]>([
+    ["between the waves of two open plans", ["api", "ui"], ["schema->routes", "routes->form", "form->page"]],
+    ["from a closed plan's card to the wave", ["ui"], ["api->form", "form->page"]],
+    ["from the wave to a closed plan's card", ["api"], ["routes->ui", "schema->routes"]],
+    ["between two closed plans", [], ["api->ui"]],
+  ])("are drawn once, %s", (_name, openIds, expected) => {
+    expect(graphOf(openIds).connections.map(({ id }) => id).toSorted()).toEqual(expected.toSorted())
+  })
+
+  it("are not drawn to a plan out of scope", () => {
+    expect(graphOf(["ui"], ["ui"]).connections.map(({ id }) => id)).toEqual(["form->page"])
+  })
+
+  it("stay open and moving while one of the links a closed plan hides is", () => {
+    const nodes = [
+      plan("api", "running"), wave("merged", "api", "done"), wave("running", "api", "running"),
+      plan("ui", "running"), wave("both", "ui", "waiting", [link("merged", true), link("running")]), wave("first", "ui", "running", [link("merged", true)]),
+    ]
+    const { connections } = visibleGraph({ nodes }, view(["ui"], { shownPlanIds: new Set(["api", "ui"]) }))
+    expect(connections).toMatchObject([
+      { source: "api", target: "both", parent: null, fulfilled: false, isMoving: true },
+      { source: "api", target: "first", parent: null, fulfilled: true, isMoving: false },
+    ])
+  })
+
+  it.each<[string, string[], string, string[], string[]]>([
+    ["a wave's into the other plan, without that plan's other waves", ["api", "ui"], "page",
+      ["api", "schema", "routes", "ui", "form", "page"], ["schema->routes", "routes->form", "form->page"]],
+    ["a wave's to those waiting in the other plan", ["api", "ui"], "schema",
+      ["api", "schema", "routes", "ui", "form", "page"], ["schema->routes", "routes->form", "form->page"]],
+    ["a wave's up to a closed plan's card", ["ui"], "page", ["api", "ui", "form", "page"], ["api->form", "form->page"]],
+    ["an open plan's through its waves", ["api", "ui"], "ui",
+      ["api", "schema", "routes", "ui", "form", "page", "theme"], ["schema->routes", "routes->form"]],
+  ])("carry the chain: %s", (_name, openIds, id, expectedCards, expectedConnections) => {
+    const chain = chainOf(graphOf(openIds), id)
+    expect([...chain.cardIds].toSorted()).toEqual(expectedCards.toSorted())
+    expect([...chain.connectionIds].toSorted()).toEqual(expectedConnections.toSorted())
+  })
+
+  it("name the other plan of a linked wave, not the wave's own", () => {
+    const { waitsFor, neededBy } = relationsOf(CROSSING, "form")
+    expect(waitsFor).toMatchObject([{ node: { id: "routes" }, otherPlan: { id: "api" } }])
+    expect(neededBy).toMatchObject([{ node: { id: "page" }, otherPlan: null }])
+    expect(relationsOf(CROSSING, "ui").waitsFor).toMatchObject([{ node: { id: "api" }, otherPlan: null }])
+  })
+})
+
+it("offers no editing of links, also when an earlier release names it", () => {
+  expect(offeredActions({ ...plan("draft", "draft"), actions: ["approve", "edit_links", "park"] })).toEqual(["approve", "park"])
+})
+
 describe("relationsOf", () => {
   it("lists direct links both ways with their reasons", () => {
     const { waitsFor, neededBy } = relationsOf(WORK, "right")
@@ -159,26 +222,6 @@ describe("stateLook", () => {
   })
   it.each(["paused", "constructor"])("shows the unknown state %s as its own text", (state) => {
     expect(stateLook(state)).toEqual({ label: state, tone: "quiet" })
-  })
-})
-
-describe("linkCandidates", () => {
-  it.each([
-    ["base", []],
-    ["right", ["oldest", "left"]],
-    ["join", ["oldest", "base"]],
-    ["last", ["oldest", "base", "left", "right"]],
-  ])("of %s leave out itself, its links, its dependents and cancelled plans", (planId, expected) => {
-    expect(linkCandidates(WORK, planId).map((node) => node.id)).toEqual(expected)
-  })
-})
-
-describe("linkLines", () => {
-  it("writes a reason as one trimmed line and leaves a blank one out", () => {
-    const links = [
-      { id: "plan-1", reason: null }, { id: "plan-2", reason: "  needs its\n  types " }, { id: "plan-3", reason: " \n " },
-    ]
-    expect(linkLines(links)).toEqual(["plan-1", "plan-2: needs its types", "plan-3"])
   })
 })
 

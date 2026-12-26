@@ -14,6 +14,7 @@ import type { PiInsertion } from "@/features/pi/PiComposer"
 import { PiPanelBar, type PiCatalogProps } from "@/features/pi/PiTopBar"
 import type { OutgoingText } from "@/hooks/useOutgoing"
 import { ThreadView, type ThreadHeaderProps } from "@/features/pi/ThreadView"
+import { useUnmergedConfirmation } from "@/features/pi/useUnmergedConfirmation"
 import { archiveThread, fetchWorkbenchChats } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { cn, errorMessage } from "@/lib/utils"
@@ -47,8 +48,12 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
       (cause: unknown) => setError(errorMessage(cause, "Could not list the sessions of this file")),
     )
   }
-  const archive = async (threadId: string) => {
+  const { confirmRemoval, dialog } = useUnmergedConfirmation()
+  /** The menu lies in the browser's top layer, above every dialog: it closes before the question shows. */
+  const archive = async (thread: ThreadSummary, closeMenu: () => void) => {
+    const { threadId } = thread
     try {
+      if (!await confirmRemoval(threadId, titleOf(thread), "archive", closeMenu)) return
       await archiveThread(threadId, true)
       setThreads((listed) => listed?.filter((thread) => thread.threadId !== threadId) ?? null)
       if (threadId === activeId) onNew()
@@ -58,6 +63,7 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
   }
 
   return <>
+    {dialog}
     <MenuPopover
       className="relative"
       trigger={(open, toggle) => (
@@ -94,7 +100,7 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
               <button
                 type="button"
                 aria-label={`Archive ${titleOf(thread)}`}
-                onClick={() => void archive(thread.threadId)}
+                onClick={() => void archive(thread, close)}
                 className={cn(ICON_BUTTON, "mr-1 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
               >
                 <Trash2 aria-hidden className="h-3.5 w-3.5" />

@@ -1545,7 +1545,8 @@ export const ANSWER_SAMPLES: {
               ],
               "plan_name": "waves",
               "repo": "",
-              "estimate": "two days"
+              "estimate": "two days",
+              "after": []
             },
             {
               "seq": 2,
@@ -1568,7 +1569,10 @@ export const ANSWER_SAMPLES: {
               ],
               "plan_name": "wave-graph",
               "repo": "",
-              "estimate": "one day"
+              "estimate": "one day",
+              "after": [
+                "specification-1: it draws the waves"
+              ]
             }
           ]
         },
@@ -2022,7 +2026,7 @@ export const ANSWER_SAMPLES: {
             "id": "plan-2",
             "title": "wave-graph",
             "state": "waiting",
-            "why": "it waits for plan-1 (waves)",
+            "why": "it waits for wave factory/w1 of plan waves",
             "progress": {
               "done": 0,
               "total": 1
@@ -2036,8 +2040,7 @@ export const ANSWER_SAMPLES: {
               }
             ],
             "actions": [
-              "withdraw",
-              "edit_links"
+              "withdraw"
             ]
           },
           {
@@ -2300,7 +2303,8 @@ export const ANSWER_SAMPLES: {
             ],
             "plan_name": "waves",
             "repo": "",
-            "estimate": "two days"
+            "estimate": "two days",
+            "after": []
           },
           {
             "seq": 2,
@@ -2323,7 +2327,10 @@ export const ANSWER_SAMPLES: {
             ],
             "plan_name": "wave-graph",
             "repo": "",
-            "estimate": "one day"
+            "estimate": "one day",
+            "after": [
+              "specification-1: it draws the waves"
+            ]
           }
         ]
       },
@@ -2777,7 +2784,7 @@ export const ANSWER_SAMPLES: {
           "id": "plan-2",
           "title": "wave-graph",
           "state": "waiting",
-          "why": "it waits for plan-1 (waves)",
+          "why": "it waits for wave factory/w1 of plan waves",
           "progress": {
             "done": 0,
             "total": 1
@@ -2791,8 +2798,7 @@ export const ANSWER_SAMPLES: {
             }
           ],
           "actions": [
-            "withdraw",
-            "edit_links"
+            "withdraw"
           ]
         },
         {

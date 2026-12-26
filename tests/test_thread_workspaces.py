@@ -4,6 +4,7 @@ import asyncio
 from contextlib import nullcontext
 from datetime import timedelta
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -140,6 +141,7 @@ class FakeEngine:
         self.created: list[tuple[str, Any]] = []
         self.sent: list[str] = []
         self.injected: list[str] = []
+        self.added: list[str] = []
         self.inject_failure: Exception | None = None
         self.status: engine.ThreadStatus = "idle"
         self.running_threads: set[str] = set()  # besides all of them with `status`
@@ -212,6 +214,11 @@ class FakeEngine:
             raise self.inject_failure
         self.injected.append(text)
         return "turn"
+
+    async def add_context(self, thread_id, text, summary, outcome="info") -> None:
+        if self.inject_failure is not None:
+            raise self.inject_failure
+        self.added.append(text)
 
     async def turn_outcome(self, thread_id, turn_id) -> engine.TurnOutcome:
         return engine.TurnOutcome("completed")
@@ -295,6 +302,7 @@ def fake_engine(monkeypatch) -> FakeEngine:
         "turn_outcome",
         "latest_turn",
         "pending_messages",
+        "add_context",
         "command",
         "set_model",
         "set_archived",
@@ -374,6 +382,109 @@ def test_the_state_tells_uncommitted_changes_as_they_come_and_go(client, folders
     assert not has_changes()
 
 
+def test_unmerged_work_is_listed_until_it_lands_also_after_the_release(client, folders, factory):
+    repo, worktree = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "start")
+    worktree.rmdir()
+    git(repo, "worktree", "add", "-q", "-b", "ws/work", str(worktree))
+    thread_id = _start(client, folders)
+
+    def unmerged() -> list[str]:
+        return client.get("/api/threads/unmerged").json()
+
+    def is_shown_unmerged() -> bool:
+        return client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["has_unmerged_work"]
+
+    assert unmerged() == []
+    assert not is_shown_unmerged()
+    (worktree / "new.py").write_text("work")
+    assert unmerged() == [thread_id]
+    git(worktree, "add", ".")
+    git(worktree, "commit", "-qm", "work")
+    assert unmerged() == [thread_id]
+    assert is_shown_unmerged()
+    git(repo, "worktree", "remove", str(worktree))
+    factory.end("released")
+    assert is_shown_unmerged()
+    assert unmerged() == [thread_id]
+    git(repo, "merge", "-q", "--squash", "ws/work")
+    git(repo, "commit", "-qm", "landed as one commit")
+    assert not is_shown_unmerged()
+    assert unmerged() == []
+
+
+def test_a_landed_workspace_whose_branch_was_kept_is_still_unmerged(client, folders, factory):
+    repo, _ = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "start")
+    git(repo, "checkout", "-q", "-b", "ws/work")
+    (repo / "late.py").write_text("edited during the landing")
+    git(repo, "add", "late.py")
+    git(repo, "commit", "-qm", "late edit")
+    git(repo, "checkout", "-q", "master")
+    thread_id = _start(client, folders)
+    factory.end("landed")
+    def is_shown_unmerged() -> bool:
+        return client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["has_unmerged_work"]
+
+    assert is_shown_unmerged()
+    assert client.get("/api/threads/unmerged").json() == [thread_id]
+    git(repo, "branch", "-D", "ws/work")
+    assert not is_shown_unmerged()
+    assert client.get("/api/threads/unmerged").json() == []
+
+
+def test_unmerged_work_is_found_after_a_rename_behind_the_apps_back(client, folders, factory):
+    repo, worktree = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "start")
+    worktree.rmdir()
+    git(repo, "worktree", "add", "-q", "-b", "ws/work", str(worktree))
+    thread_id = _start(client, folders)
+    (worktree / "new.py").write_text("work")
+    git(worktree, "add", ".")
+    git(worktree, "commit", "-qm", "work")
+    git(repo, "branch", "-m", "ws/work", "fix/the-form")
+    factory.view["branch"] = "fix/the-form"
+
+    client.get(f"/api/threads/{thread_id}/workspace")
+
+    assert client.get("/api/threads/unmerged").json() == [thread_id]
+
+
+def test_a_branch_name_that_is_not_utf_8_fails_no_answer(client, folders):
+    repo, _ = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "start")
+    git(repo, "branch", os.fsdecode(b"caf\xe9"))
+    thread_id = _start(client, folders)
+
+    assert client.get("/api/threads/unmerged").json() == [thread_id]
+
+
+def test_a_repository_git_cannot_read_counts_as_unmerged_and_hides_no_other(pool, folders, user):
+    repo, _ = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "start")
+    git(repo, "branch", "ws/work")
+    with pool.connection() as connection:
+        for thread_id, path, branch, ended in (
+            ("gone", "/nowhere", "ws/work", "released"),
+            ("gone-landed", "/nowhere", "ws/work", "landed"),
+            ("merged", str(repo), "ws/work", "released"),
+            ("no-target", str(repo), "master", "released"),
+        ):
+            connection.execute("INSERT INTO agent_threads (thread_id, user_id) VALUES (%s, %s)", (thread_id, user))
+            connection.execute(
+                "INSERT INTO thread_workspaces (thread_id, workspace_id, is_opener, ended_state, title, repo, branch, target)"
+                " VALUES (%s, %s, true, %s, 'work', %s, %s, %s)",
+                (thread_id, thread_id, ended, path, branch, "deleted" if thread_id == "no-target" else "master"),
+            )
+
+    assert thread_workspaces.unmerged_threads(pool) == {"gone", "no-target"}
+
+
 def test_a_thread_that_does_not_start_releases_its_workspace(client, folders, fake_engine, factory, preview):
     fake_engine.create_failure = engine.EngineRejected(400, "bad role")
 
@@ -416,9 +527,11 @@ def test_a_send_syncs_first_and_tells_each_new_conflict_once(client, folders, fa
     thread_id = _start(client, folders)
     factory.view["behind"] = 1
 
-    def send() -> str:
+    def send() -> list[str]:
+        """The context the agent got before the message."""
+        fake_engine.added.clear()
         assert client.post(f"/api/threads/{thread_id}/send", json={"text": "go"}).status_code == 204
-        return fake_engine.sent[-1]
+        return list(fake_engine.added)
 
     factory.conflict = CONFLICT
     first = send()
@@ -429,19 +542,21 @@ def test_a_send_syncs_first_and_tells_each_new_conflict_once(client, folders, fa
     recurred = send()
 
     assert factory.actions()[-2:] == ["workspaces.get", "workspaces.sync"]
-    assert "`a.py`, `b.py`" in first and first.endswith("go")
-    assert (repeated, resolved) == ("go", "go")
+    assert len(first) == 1 and "`a.py`, `b.py`" in first[0]
+    assert (repeated, resolved) == ([], [])
+    assert set(fake_engine.sent) == {"go"}
     assert recurred == first
 
 
 def test_a_send_syncs_only_a_workspace_that_is_behind_or_in_conflict(client, folders, fake_engine, factory):
     thread_id = _start(client, folders)
 
-    def send() -> tuple[str, int]:
-        """The text the agent got and how often its workspace was synced for it."""
+    def send() -> tuple[list[str], int]:
+        """The context the agent got before the message and how often its workspace was synced for it."""
         earlier = len(factory.calls)
+        fake_engine.added.clear()
         assert client.post(f"/api/threads/{thread_id}/send", json={"text": "go"}).status_code == 204
-        return fake_engine.sent[-1], factory.actions()[earlier:].count("workspaces.sync")
+        return list(fake_engine.added), factory.actions()[earlier:].count("workspaces.sync")
 
     factory.conflict = CONFLICT
     factory.view["behind"] = 1
@@ -453,10 +568,10 @@ def test_a_send_syncs_only_a_workspace_that_is_behind_or_in_conflict(client, fol
     factory.view |= {"behind": 0, "conflict": CONFLICT}
     in_conflict = send()
 
-    assert up_to_date == ("go", 0)
-    assert behind[0].startswith("This worktree conflicts with") and behind[1] == 1
+    assert up_to_date == ([], 0)
+    assert behind[0][0].startswith("This worktree conflicts with") and behind[1] == 1
     assert behind_again == behind
-    assert in_conflict == ("go", 1)
+    assert in_conflict == ([], 1)
 
 
 def test_no_sync_while_the_thread_runs(client, folders, fake_engine, factory):
@@ -708,8 +823,8 @@ def test_a_message_during_the_merge_reads_the_main_checkout_and_leaves_the_merge
     assert (factory.view["state"], merge[thread_id].step) == ("landing", "landing")
     assert workspace_follow_up_store.pending_follow_ups(pool) == merge
     assert (place, context_files) == ((str(folders[0]), True), [])
-    assert ["merge of this session's work still runs" in text for text in fake_engine.sent] == [True, True]
-    assert thread_sends.MERGE_FOLLOWS not in fake_engine.sent[0]
+    assert ["work is still merging" in text for text in fake_engine.added] == [True]
+    assert fake_engine.sent == ["what merges?", "and why?"]
     assert set(factory.actions()[calls_before:]) == {"workspaces.get"}
 
 
@@ -723,8 +838,27 @@ def test_a_question_after_a_landing_opens_no_workspace(client, folders, fake_eng
 
     assert fake_engine.place_of(thread_id) == (str(folders[0]), True)
     assert factory.reopened == 0
-    assert all("landed on `master`" in text and "`request_worktree`" in text for text in fake_engine.sent)
-    assert [text.rsplit("\n\n", 1)[1] for text in fake_engine.sent] == ["what changed?", "and why?"]
+    [note] = fake_engine.added
+    assert "landed on `master`" in note and "`request_worktree`" in note
+    assert fake_engine.sent == ["what changed?", "and why?"]
+
+
+def test_a_session_that_reads_again_is_told_again_and_a_refused_note_is_repeated(client, folders, fake_engine, factory, pool):
+    thread_id = _start(client, folders)
+    factory.end("landed")
+    fake_engine.inject_failure = engine.EngineUnreached("down")
+    assert _send(client, thread_id, "refused").status_code != 204
+    fake_engine.inject_failure = None
+    _send(client, thread_id, "what changed?")
+    _request(pool, thread_id)
+    _send(client, thread_id, "go on")
+    factory.end("landed")
+    _send(client, thread_id, "and now?")
+
+    assert fake_engine.sent == ["what changed?", "go on", "and now?"]
+    first, moved, second = fake_engine.added
+    assert "You now read the main checkout" in first and "You now read the main checkout" in second
+    assert "Your old worktree is gone" in moved
 
 
 def _request(pool, thread_id: str, task: str = "Build the chart.") -> None:
@@ -787,8 +921,9 @@ def test_a_message_takes_the_pending_request_along(client, folders, fake_engine,
     assert _send(client, thread_id, "in blue").status_code == 204
     _advance(pool, rounds=2)
 
-    [sent] = fake_engine.sent
-    assert "Build the chart." in sent and sent.endswith("in blue")
+    [context] = fake_engine.added
+    assert "Build the chart." in context
+    assert fake_engine.sent == ["in blue"]
     assert (factory.reopened, fake_engine.injected) == (1, [])
 
 
@@ -825,9 +960,9 @@ def test_a_message_after_a_release_continues_in_a_fresh_workspace(client, folder
     context_file = _context_file(pool, thread_id)
     assert context_file != released_context
     assert "ws/fresh-1" in context_file.read_text()
-    first, second = fake_engine.sent
-    assert str(factory.fresh_folder) in first and first.endswith("\n\ngo on")
-    assert second == "and more"
+    [note] = fake_engine.added
+    assert str(factory.fresh_folder) in note
+    assert fake_engine.sent == ["go on", "and more"]
     assert client.post(f"/api/threads/{thread_id}/archive", json={"archived": True}).status_code == 204
     assert factory.calls[-1] == ("workspaces.release", {"id": "ws-2"})
 
@@ -925,8 +1060,8 @@ def test_a_message_after_a_release_goes_on_with_the_released_workspace(client, f
     [_, reopened] = [params for action, params in factory.calls if action == "workspaces.open"]
     assert (reopened["from"], reopened["target"]) == (WORKSPACE_ID, "master")
     assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
-    assert str(factory.fresh_folder) in fake_engine.sent[0]
-    assert fake_engine.sent[0].endswith("go on")
+    assert str(factory.fresh_folder) in fake_engine.added[0]
+    assert fake_engine.sent == ["go on"]
     assert _context_file(pool, thread_id).exists()
 
 
@@ -1084,6 +1219,50 @@ def test_an_outdated_engine_refuses_the_message_without_opening_a_workspace(
     assert factory.reopened == reopened
 
 
+def test_a_task_told_with_a_refused_send_is_not_told_again(client, folders, fake_engine, factory, pool):
+    thread_id = _start(client, folders)
+    factory.end("landed")
+    client.get(f"/api/threads/{thread_id}/workspace")
+    _request(pool, thread_id)
+    fake_engine.send_failure = engine.EngineUnavailable("down")
+    assert _send(client, thread_id, "in blue").status_code >= 500
+    fake_engine.send_failure = None
+    assert _send(client, thread_id, "in blue").status_code == 204
+    _advance(pool, rounds=2)
+
+    assert sum("Build the chart." in text for text in fake_engine.added + fake_engine.injected) == 1
+
+
+def test_a_move_back_the_agent_did_not_hear_of_is_told_with_the_next_message(client, folders, fake_engine, factory):
+    thread_id = _start(client, folders)
+    factory.view["state"] = "landing"
+    _send(client, thread_id, "what merges?")
+    factory.view["state"] = "open"
+    fake_engine.inject_failure = engine.EngineUnreached("down")
+    assert _send(client, thread_id, "go on").status_code != 204
+    fake_engine.inject_failure = None
+    _send(client, thread_id, "go on")
+    _send(client, thread_id, "and more")
+
+    reading, back = fake_engine.added
+    assert "You now read the main checkout" in reading and "You are back in your worktree" in back
+
+
+def test_a_rewound_session_is_told_again_that_it_reads(client, folders, fake_engine, factory, monkeypatch):
+    async def rewind(*_args: object) -> None:
+        pass
+
+    monkeypatch.setattr(engine, "rewind", rewind)
+    thread_id = _start(client, folders)
+    factory.end("landed")
+    _send(client, thread_id, "what changed?")
+    body = {"checkpointId": "cp-1", "restoreFiles": False}
+    assert client.post(f"/api/threads/{thread_id}/rewind", json=body).status_code == 204
+    _send(client, thread_id, "and why?")
+
+    assert ["You now read the main checkout" in text for text in fake_engine.added] == [True, True]
+
+
 def test_the_note_of_the_move_survives_a_refused_send(client, folders, fake_engine, factory):
     thread_id = _start(client, folders)
     factory.end("released")
@@ -1094,9 +1273,10 @@ def test_the_note_of_the_move_survives_a_refused_send(client, folders, fake_engi
     assert _send(client, thread_id, "go on").status_code == 204
     assert _send(client, thread_id, "and more").status_code == 204
 
-    retried, following = fake_engine.sent
-    assert str(factory.fresh_folder) in retried and retried.endswith("\n\ngo on")
-    assert following == "and more"
+    # The refused message's context is in the conversation already: it is not given twice.
+    [note] = fake_engine.added
+    assert str(factory.fresh_folder) in note
+    assert fake_engine.sent == ["go on", "and more"]
     assert factory.actions().count("workspaces.open") == 2  # the start and one continuation
 
 

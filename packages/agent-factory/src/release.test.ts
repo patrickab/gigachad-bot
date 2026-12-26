@@ -3,9 +3,10 @@ import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { git, GIT_ENV, restoreEnv } from "./base/base-test-kit.ts";
-import { promote, rollback, status } from "./release.ts";
+import { nulList } from "./base/git.ts";
+import { promote, releasePaths, rollback, status } from "./release.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-release-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -270,4 +271,30 @@ test("a factory inside a monorepo: the release holds the workspace, current name
   expect(await publish(repo, outsideOnly)).toContain(`release ${outsideOnly} is current`);
   await rollback(repo);
   expect(currentCommit()).toBe(`${moved}/packages/agent-factory`);
+});
+
+/** The test preloads the `bunfig.toml` file names, as absolute paths. */
+function testPreloads(bunfig: string): string[] {
+  const config = Bun.TOML.parse(readFileSync(bunfig, "utf8")) as { test?: { preload?: string | string[] } };
+  return [config.test?.preload ?? []].flat().map((preload) => Bun.resolveSync(preload, dirname(bunfig)));
+}
+
+/** The files `file` imports by a relative or workspace path. */
+function localImports(file: string): string[] {
+  const imports = new Bun.Transpiler({ loader: "ts" }).scanImports(readFileSync(file, "utf8"));
+  const resolved = imports.map((imported) => Bun.resolveSync(imported.path, dirname(file)));
+  return resolved.filter((path) => path.startsWith("/") && !path.includes("/node_modules/"));
+}
+
+test("no test preload of this repository's release, nor what it imports, lies outside the release's paths", async () => {
+  const root = join(import.meta.dirname, "..", "..", "..");
+  const paths = await releasePaths(root, "HEAD", "packages/agent-factory");
+  const released = nulList(git(root, "ls-files", "-z", "--", ...paths));
+  const bunfigs = released.filter((path) => basename(path) === "bunfig.toml");
+  const loaded = new Set(bunfigs.flatMap((bunfig) => testPreloads(join(root, bunfig))));
+  // A set visits what is added while it is walked: this follows the imports to their end.
+  for (const file of loaded) for (const imported of localImports(file)) loaded.add(imported);
+  const outside = [...loaded].map((file) => relative(root, file)).filter((file) => !paths.some((path) => file === path || file.startsWith(`${path}/`)));
+  expect(loaded.size).toBeGreaterThan(0);
+  expect(outside).toEqual([]);
 });

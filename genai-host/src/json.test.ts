@@ -45,6 +45,12 @@ describe("writeAtomically", () => {
     expect((await stat(path)).mode & 0o777).toBe(0o600);
     expect(await readdir(join(directory, "nested"))).toEqual(["state.json"]);
   });
+
+  test("writes a file whose name is as long as the file system takes", async () => {
+    const name = "字".repeat(85);
+    await writeAtomically(join(directory, name), "text");
+    expect(await readdir(directory)).toEqual([name]);
+  });
 });
 
 describe("jsonFileRecord", () => {

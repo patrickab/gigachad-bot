@@ -6,7 +6,7 @@ import { loadTaskFiles } from "../base/config.ts";
 import { closeEngine } from "../base/engine.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText } from "../base/util.ts";
-import { targetMoved } from "../central/central.ts";
+import { targetMoved } from "../central-worktree/central.ts";
 import { bringUpstreamIn, gatesOnMerge } from "./upstream.ts";
 
 const [repo = "", branch = ""] = process.argv.slice(2);

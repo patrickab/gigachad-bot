@@ -58,3 +58,8 @@ const host = tailnet === null ? null : `${name}.${tailnet}`;
 - Both throw `MachineFileError` for a refused file
 - Tests set `GIGACHAD_MACHINE_FILE` to a file of their own or a path that does not exist, never the developer's file
 - `src/entries.ts` is the one declaration of entries, defaults and rules: a new entry goes there and into the table above
+
+## The test run folder
+
+- `src/test-run-folder.ts` is the preload of the repository's `bun test` runs: a temp folder per run, removed with what the run left behind
+- It lives here because every factory release holds this package
