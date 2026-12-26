@@ -11,7 +11,7 @@ import { join } from "node:path";
 import type { WaveDeclaration } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { runCommand, type Exec } from "../base/run.ts";
-import { registerRepo } from "../base/settings.ts";
+import { registerRepo } from "../base/home.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { syncRecords } from "../plan/sync-facts.ts";

@@ -5,11 +5,10 @@
  * - Reads, searches, tests and type checks pass; they may write caches
  * - A guard against a slip, not a sandbox: an odd read-only command may be refused, and the worktree check after a
  *   reviewer's or orchestrator's run is what holds the rule
- * - It blocks Pi's own `bash`, in a Pi process and in a thread's Pi (`thread-shell.ts`); the `git` tool
- *   (`git-tool.ts`) asks `gitRefusal`
+ * - It blocks Pi's own `bash` in a thread's Pi (`pi/thread-shell.ts`); the `git` tool (`actions/git-tool.ts`) asks
+ *   `gitRefusal`
  * - No runtime import: a thread's Pi loads it at its start
  */
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 /** `>` or `>>` to anything but `/dev/null` or a descriptor (`2>&1`); not the `>` of `=>`, `->` or `<>`. */
 const WRITING_REDIRECTION = /(?<![=\-<>])>>?(?!>)(?!\s*(?:&|\/dev\/null\b))/;
@@ -171,15 +170,6 @@ function findRefusal(args: readonly string[]): string | null {
 const firstArguments = (args: readonly string[]): string[] => args.filter((arg) => !arg.startsWith("-")).slice(0, 2);
 const isInstalling = (args: readonly string[]): boolean => firstArguments(args).some((arg) => INSTALLING_SUBCOMMANDS.includes(arg));
 
-/** Refuses a `bash` call whose command writes, before it runs. */
-export function guardReadOnlyBash(pi: ExtensionAPI): void {
-  pi.on("tool_call", (event) => {
-    if (event.toolName !== "bash") return undefined;
-    const refusal = bashRefusal(String((event.input as { command?: unknown }).command));
-    if (refusal === null) return undefined;
-    return { block: true, reason: refusalText(refusal) };
-  });
-}
-
-const refusalText = (refusal: string) =>
+/** The reason a refused `bash` call is told. */
+export const refusalText = (refusal: string) =>
   `Refused by the read-only guard, nothing ran: ${refusal}. Never edit or create a file: your shell is for reading and checking.`;

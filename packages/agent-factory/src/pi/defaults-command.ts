@@ -7,7 +7,7 @@ import { primaryOf } from "../actions/action.ts";
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { MODEL_ROLES, TIERS } from "../answers.ts";
 import { errorText } from "../base/util.ts";
-import { factoryCall } from "./tool.ts";
+import { factoryCall } from "../actions/factory-call.ts";
 
 export async function defaultsCommand(ctx: ExtensionCommandContext): Promise<void> {
   try {

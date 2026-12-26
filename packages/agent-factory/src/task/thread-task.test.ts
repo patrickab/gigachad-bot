@@ -25,7 +25,7 @@ import { agentConfigPath } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";
 import { callAction, type TaskView } from "../core.ts";
 import { readWave } from "../wave/wave-store.ts";
-import { caseDir, commitSettings, fakePiEngine, git, recordOf, registeredRepo, runnerEnded, startWave, stateOf, until, useCoreFixture } from "./core-test-kit.ts";
+import { caseDir, commitSettings, fakePiEngine, git, recordOf, registeredRepo, runnerEnded, startWave, stateEntry, stateOf, TASK_ENTRY, until, useCoreFixture, writeRestingTask, writeSession } from "./core-test-kit.ts";
 import { liveRunners, taskInboxPath } from "./launch.ts";
 import { OUTPUT_LIMIT_REASON, OUTPUT_REPORT_TYPE, OUTPUT_STOP_TYPE } from "./output-limits.ts";
 import { lastFactoryState } from "./session-inbox.ts";
@@ -57,7 +57,7 @@ function splitAtLast(text: string, mark: string): [before: string, after: string
 
 /** A repository with `factoryYaml` whose tasks run as threads of the engine `pi` on the fake model. */
 async function makeThreadRepo(pi: ReturnType<typeof fakePiEngine>, factoryYaml: string, settings: StoredSettings = {}): Promise<string> {
-  writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: true }));
+  writeFileSync(agentConfigPath(), pi.agentsYaml());
   const modelsPath = join(caseDir, "agent", "factory", "models.yaml");
   writeFileSync(modelsPath, Bun.YAML.stringify([...(Bun.YAML.parse(readFileSync(modelsPath, "utf8")) as string[]), FAKE_PI_MODEL_ID]));
   const repo = await registeredRepo();
@@ -114,6 +114,41 @@ test(
       expect(beforeLastReply).toContain(COMMIT_MESSAGE_ASK);
       expect(afterLastReply).not.toContain(COMMIT_MESSAGE_ASK);
       expect(await sessionThread(session)).toBe(thread);
+    } finally {
+      await stopToolServer();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a task whose session ran on Pi continues in a thread whose first message holds its request and the new message",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      const repo = await makeThreadRepo(pi, "task_gates: []\n");
+      const record = await writeRestingTask(repo, "blocked");
+      // As an earlier release left it: the task's entry, a message of its Pi session and no thread.
+      const settings = { branch: "main", maxRounds: 2, lane: "fast" };
+      const agents = { coder: { tier: "big", model: FAKE_PI_MODEL_ID, thinking: null } };
+      const task = { title: record.title, request: "REQUEST-OF-THE-TASK", settings, agents, branch: record.branch, mainBranch: "main", baseSha: git(repo, "rev-parse", "main") };
+      writeSession(record, [
+        { type: "session", version: 3, id: record.sessionId, cwd: repo },
+        { ...TASK_ENTRY, data: task },
+        { type: "message", message: { role: "user", content: "asked on Pi" } },
+        stateEntry("blocked"),
+      ]);
+
+      await callAction("tasks.message", { id: record.id, text: "NEW-MESSAGE" });
+      await until(async () => (await sessionThread({ dir: record.sessionDir, id: record.sessionId })) !== null, STATE_WAIT_MS);
+      await until(() => runnerEnded(record), STATE_WAIT_MS);
+
+      await withThread(pi, { dir: record.sessionDir, id: record.sessionId }, async (engine, thread) => {
+        const [first] = (await transcriptItems(engine, thread)).filter((item) => item.type === "user");
+        expect(JSON.stringify(first)).toContain("REQUEST-OF-THE-TASK");
+        expect(JSON.stringify(first)).toContain("NEW-MESSAGE");
+      });
     } finally {
       await stopToolServer();
       await pi.stop();

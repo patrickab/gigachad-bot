@@ -1,0 +1,320 @@
+/**
+ * The map tools of every agent over the `repo-map` package: `map_read` and `map_write`.
+ * - `map_read`: without a path the repository index (`files: true` adds each directory's files); a list of `directories`
+ *   or of `files` answers their views at the context's commit (default detail: full for one path, description for several);
+ *   an unknown path is answered as unknown in its entry and fails nothing else
+ * - A supervisor session gets `map_read` only (`SUPERVISOR_MAP_READ`): its cwd's checkout at HEAD, nothing logged
+ * - `map_write`: a structured overview (or its confirm), a file note, a batch of notes or a confirm of notes; notes are
+ *   checked against the working tree of `cwd`
+ * - A batch checks its notes against one read of the working tree: a refused entry never blocks the others, a failed
+ *   read refuses them all
+ * - The store, the commit and the author come from the caller's context, never from the model; the rules are the package's
+ *   (`NOTE_READER_GUIDANCE`, `NOTE_WRITER_GUIDANCE`, `OVERVIEW_WRITER_GUIDANCE` embedded unchanged)
+ * - Map-use log (`map-use.ts`): one `read` line per found directory of a directories read (index and file reads log
+ *   nothing) and a line per write, also a refused one
+ * - A scout's accepted writes (`scoutDir` in the context) are appended to its written log
+ * - With `writes` in the context `map_write` refuses every other directory's overview; notes are not limited by it
+ * - `MAP_TOOL_SPECS`: the tools the agent tool table (`agent-tools.ts`) serves; `pi/map-tools.ts` registers them in Pi
+ */
+import { arr, bool, obj, oneOf, opt, str, union, type Schema, type Static } from "harness-bridge/schema";
+import {
+  confirmNotes,
+  NOTE_READER_GUIDANCE,
+  NOTE_WRITER_GUIDANCE,
+  OVERVIEW_WRITER_GUIDANCE,
+  readMapViews,
+  readRepositoryIndex,
+  renderMapViews,
+  renderPage,
+  renderRepositoryIndex,
+  headCommit,
+  repoStoreName,
+  writeNote,
+  writeNotes,
+  writeOverview,
+  type Author,
+  type MapDetail,
+  type MapViewRequest,
+  type WriteResult,
+} from "memory-store/repo-map";
+import { directoryOverviewState, recordMapUse, type MapUse, type NoteOutcome } from "../agents/map-use.ts";
+import type { AgentRole } from "../agents/agent-roles.ts";
+import { directoryPath, writtenLog } from "../agents/scouts.ts";
+import { toolError, toolText } from "./factory-call.ts";
+
+export const MAP_TOOLS = ["map_read", "map_write"] as const;
+export type MapToolName = (typeof MAP_TOOLS)[number];
+
+/** Who calls the map tools: its role, the author its writes name, its plan (null: none) and pi session. */
+export type MapAgent = { role: AgentRole; author: Author; plan: string | null; session: string };
+
+/** The map's store, a checkout of its repository and the commit pages are read at and writes checked against. */
+export type MapLocation = { store: string; cwd: string; commit: string };
+
+/** `writes`: the only directories `map_write` may write (a scout's); `scoutDir`: where its writes are recorded. */
+export type MapToolContext = MapAgent & MapLocation & { writes?: readonly string[]; scoutDir?: string };
+
+export async function mapLocation(cwd: string, commit: string): Promise<MapLocation> {
+  return { store: await repoStoreName(cwd), cwd, commit };
+}
+
+/** The map context of the repository `cwd` is a checkout of, at `commit`. */
+export async function mapToolContext(cwd: string, commit: string, agent: MapAgent): Promise<MapToolContext> {
+  return { ...(await mapLocation(cwd, commit)), ...agent };
+}
+
+const directoryName = (directory: string) => (directory === "" ? "the root" : directory);
+
+type MapToolResult = ReturnType<typeof toolText> & { isError?: boolean };
+type MapToolDefinition<Params> = { label: string; description: string; promptSnippet: string; parameters: Schema<Params> };
+export type MapTool<Params, Context> = MapToolDefinition<Params> & { run: (params: Params, context: Context) => Promise<MapToolResult> };
+const DIRECTORY_HINT = 'repository-relative, e.g. "src/pi"; "" is the root';
+const FILE_HINT = 'repository-relative, e.g. "src/pi/index.ts"';
+const lines = (description: string) => arr(str(), { description: `${description}, one line each` });
+/** The most notes one `map_write` batch takes. */
+const MAX_BATCH_NOTES = 150;
+
+const MAP_DETAILS = ["summary", "description", "full"] as const satisfies readonly MapDetail[];
+const READ_PARAMS = obj({
+  directories: opt(arr(str(), { description: `Directories (${DIRECTORY_HINT}): their views`, minItems: 1 })),
+  files: opt(
+    union([arr(str(), { minItems: 1 }), bool()], {
+      description: `A list of files (${FILE_HINT}): their views, a file's full view holds the content hash a note write passes back; \`true\` without \`directories\`: the index with each directory's files`,
+    }),
+  ),
+  detail: opt(oneOf(MAP_DETAILS, { description: "Views: summary, description or full; default full for one path, description for several" })),
+});
+type ReadParams = Static<typeof READ_PARAMS>;
+const NOTE_REQUIRED_FIELDS = {
+  file: str({ description: `Note: the file (${FILE_HINT})` }),
+  contentHash: str({ description: "Note: the content hash map_read gave for the file" }),
+  summary: str({ description: "Note and overview: one line" }),
+  description: str({ description: "Note: what the file does and why it exists; overview: what the directory is for and how its parts connect" }),
+  consumes: lines("Note: what the file takes"),
+  provides: lines("Note: what the file offers"),
+};
+const NOTE_OPTIONAL_FIELDS = {
+  invariants: opt(lines("Note: what must hold")),
+  state: opt(lines("Note: the state it keeps")),
+  facts: opt(lines("Note: free facts")),
+  entry: opt(str({ description: "Note: one line, what a reader enters the system through here; omit when nothing" })),
+};
+const NOTE_PARAMS = obj({ ...NOTE_REQUIRED_FIELDS, ...NOTE_OPTIONAL_FIELDS });
+const WRITE_PARAMS = obj({
+  directory: opt(str({ description: `Overview: the directory (${DIRECTORY_HINT})` })),
+  base: opt(str({ description: "Overview: the version you read; omit when it had none" })),
+  boundaries: opt(lines("Overview: what the directory must not depend on and who may depend on it")),
+  whereToChange: opt(
+    arr(obj({ change: str(), paths: arr(str(), { minItems: 1 }) }), {
+      description: "Overview: rows {change, paths}, a kind of change and the files or directories inside the directory to start at",
+    }),
+  ),
+  file: opt(NOTE_REQUIRED_FIELDS.file),
+  contentHash: opt(NOTE_REQUIRED_FIELDS.contentHash),
+  summary: opt(NOTE_REQUIRED_FIELDS.summary),
+  description: opt(NOTE_REQUIRED_FIELDS.description),
+  consumes: opt(NOTE_REQUIRED_FIELDS.consumes),
+  provides: opt(NOTE_REQUIRED_FIELDS.provides),
+  ...NOTE_OPTIONAL_FIELDS,
+  notes: opt(
+    arr(NOTE_PARAMS, { description: `Notes: 1 to ${MAX_BATCH_NOTES} notes, each with a single note's fields`, minItems: 1, maxItems: MAX_BATCH_NOTES }),
+  ),
+  confirm: opt(lines("Confirm: the files whose notes still hold")),
+});
+type WriteParams = Static<typeof WRITE_PARAMS>;
+type WriteField = keyof WriteParams;
+type OverviewParams = { directory: string } & Pick<WriteParams, "base" | "summary" | "description" | "boundaries" | "whereToChange">;
+type NoteParams = Static<typeof NOTE_PARAMS>;
+
+/** The fields each mode of `map_write` requires and allows; a call names exactly one mode's. */
+const WRITE_MODES = {
+  overview: { required: ["directory", "summary"], optional: ["base", "description", "boundaries", "whereToChange"] },
+  overviewConfirm: { required: ["directory"], optional: ["base"] },
+  note: { required: ["file", "contentHash", "summary", "description", "consumes", "provides"], optional: ["invariants", "state", "facts", "entry"] },
+  notes: { required: ["notes"], optional: [] },
+  confirm: { required: ["confirm"], optional: [] },
+} satisfies Record<string, { required: WriteField[]; optional: WriteField[] }>;
+type WriteMode = keyof typeof WRITE_MODES;
+
+function writeModeOf(params: WriteParams): WriteMode | undefined {
+  const given = (Object.keys(params) as WriteField[]).filter((field) => params[field] !== undefined);
+  const isModeOf = ({ required, optional }: { required: WriteField[]; optional: WriteField[] }) =>
+    required.every((field) => given.includes(field)) && given.every((field) => required.includes(field) || optional.includes(field));
+  return (Object.keys(WRITE_MODES) as WriteMode[]).find((mode) => isModeOf(WRITE_MODES[mode]));
+}
+
+/** `map_read` at `location`; a directories read is logged for `reader`, nothing for null. */
+async function readMap(params: ReadParams, location: MapLocation, reader: MapAgent | null): Promise<MapToolResult> {
+  const { store, cwd, commit } = location;
+  const { directories, files, detail } = params;
+  const fileList = Array.isArray(files) ? files : undefined;
+  if (directories !== undefined && files !== undefined) return toolError("map_read: give `directories` or `files`, not both");
+  if (directories === undefined && fileList === undefined) {
+    if (detail !== undefined) return toolError("map_read: `detail` needs `directories` or `files`");
+    return toolText(renderRepositoryIndex(await readRepositoryIndex(cwd, { store, commit, files: files === true })));
+  }
+  const paths = directories?.map(directoryPath) ?? fileList!;
+  const viewDetail = detail ?? (paths.length === 1 ? "full" : "description");
+  const request: MapViewRequest = directories !== undefined ? { directories: paths, detail: viewDetail } : { files: paths, detail: viewDetail };
+  const entries = await readMapViews(cwd, request, { store, commit });
+  if (reader !== null) {
+    const { role, session, plan } = reader;
+    const reads = entries.flatMap((entry) =>
+      entry.kind === "directory" ? [{ kind: "read" as const, role, session, directory: entry.path, overview: directoryOverviewState(entry.state) }] : [],
+    );
+    await recordMapUse(plan, reads);
+  }
+  return toolText(renderMapViews(entries));
+}
+
+async function writeMap(params: WriteParams, context: MapToolContext): Promise<MapToolResult> {
+  const mode = writeModeOf(params);
+  if (mode === "overview" || mode === "overviewConfirm") return writeDirectoryOverview(params as OverviewParams, context);
+  if (mode === "note") return writeFileNote(params as NoteParams, context);
+  if (mode === "notes") return writeFileNotes(params.notes!, context);
+  if (mode === "confirm") return confirmFileNotes(params.confirm!, context);
+  return toolError("map_write: give exactly one mode's fields: overview {directory, base?, summary, description?, boundaries?, whereToChange?}, its confirm {directory, base?}, note {file, contentHash, summary, description, consumes, provides, invariants?, state?, facts?, entry?}, {notes} or {confirm}. Nothing was written");
+}
+
+async function writeDirectoryOverview(params: OverviewParams, context: MapToolContext): Promise<MapToolResult> {
+  const { store, cwd, commit, role, session, plan, author, writes, scoutDir } = context;
+  const directory = directoryPath(params.directory);
+  const recordWrite = (outcome: Extract<MapUse, { kind: "write" }>["outcome"]) =>
+    recordMapUse(plan, [{ kind: "write", role, session, author: author.id, directory, outcome }]);
+  if (writes !== undefined && !writes.includes(directory)) {
+    await recordWrite("refused");
+    const allowed = writes.length === 0 ? "no directory" : writes.map(directoryName).join(", ");
+    return toolError(`map_write: you may write only ${allowed}; not ${directoryName(directory)}. Nothing was written`);
+  }
+  const { summary, description, boundaries, whereToChange } = params;
+  const parts = summary === undefined ? undefined : { summary, description, boundaries, whereToChange };
+  let written: WriteResult;
+  try {
+    written = await writeOverview({ store, repositoryDir: cwd, directory, base: params.base ?? null, author, parts, commit });
+  } catch (error) {
+    await recordWrite("refused");
+    throw error;
+  }
+  if (!written.ok) {
+    await recordWrite("refused");
+    return toolError(`map_write: the overview of ${directoryName(directory)} changed since version ${params.base ?? "(none)"}; nothing was written. The newer overview:\n\n${renderPage({ directory, overview: written.current })}`);
+  }
+  const isReplace = parts !== undefined;
+  await recordWrite(isReplace ? "replace" : "confirm");
+  if (scoutDir !== undefined) await writtenLog(scoutDir).add({ path: directory }, author.id);
+  return toolText(`${directoryName(directory)}: ${isReplace ? "replaced" : "confirmed"}, version ${written.overview.version}`, { directory, version: written.overview.version });
+}
+
+type NoteUse = { path: string; outcome: NoteOutcome };
+
+/** Records one `note` line per use in the plan's map-use log and, for a scout, each accepted path in its written log. */
+async function recordNoteUses(context: MapToolContext, uses: readonly NoteUse[]): Promise<void> {
+  const { role, session, plan, author, scoutDir } = context;
+  await recordMapUse(plan, uses.map((use) => ({ kind: "note" as const, role, session, author: author.id, ...use })));
+  if (scoutDir === undefined) return;
+  const log = writtenLog(scoutDir);
+  const accepted = uses.filter((use) => use.outcome !== "refused");
+  for (const { path } of accepted) await log.add({ path }, author.id);
+}
+
+/** Answers what `write` stores; when it throws, records every one of `paths` as refused and rethrows. */
+async function recordingRefusal<Stored>(context: MapToolContext, paths: readonly string[], write: () => Promise<Stored>): Promise<Stored> {
+  try {
+    return await write();
+  } catch (error) {
+    await recordNoteUses(context, paths.map((path) => ({ path, outcome: "refused" })));
+    throw error;
+  }
+}
+
+async function writeFileNote({ file, ...note }: NoteParams, context: MapToolContext): Promise<MapToolResult> {
+  const { store, cwd, author } = context;
+  const entry = await recordingRefusal(context, [file], () => writeNote({ store, repositoryDir: cwd, path: file, author, ...note }));
+  await recordNoteUses(context, [{ path: entry.path, outcome: "write" }]);
+  return toolText(`${entry.path}: note written, version ${entry.note!.version}`, { path: entry.path, version: entry.note!.version });
+}
+
+/** Why the batch `notes` is refused as a whole, or null when its entries may be written. */
+function batchRefusal(notes: readonly NoteParams[]): string | null {
+  if (notes.length === 0) return "`notes` is empty";
+  if (notes.length > MAX_BATCH_NOTES) return `\`notes\` holds ${notes.length} entries, at most ${MAX_BATCH_NOTES} are allowed`;
+  const files = notes.map((note) => note.file);
+  const repeated = files.filter((file, index) => files.indexOf(file) !== index);
+  if (repeated.length > 0) return `\`notes\` names ${[...new Set(repeated)].join(", ")} more than once`;
+  return null;
+}
+
+async function writeFileNotes(notes: NoteParams[], context: MapToolContext): Promise<MapToolResult> {
+  const refusal = batchRefusal(notes);
+  if (refusal !== null) return toolError(`map_write: ${refusal}. Nothing was written`);
+  const { store, cwd, author } = context;
+  const files = notes.map((note) => note.file);
+  const noteWrites = notes.map(({ file, ...note }) => ({ path: file, ...note }));
+  const results = await recordingRefusal(context, files, () => writeNotes({ store, repositoryDir: cwd, author, notes: noteWrites }));
+  await recordNoteUses(context, results.map((result) => ({ path: result.path, outcome: "error" in result ? "refused" : "write" })));
+
+  const written: { path: string; version: string }[] = [];
+  const refused: { path: string; reason: string }[] = [];
+  const answerLines: string[] = [];
+  for (const result of results) {
+    if ("error" in result) {
+      const reason = result.error.message;
+      refused.push({ path: result.path, reason });
+      answerLines.push(`${result.path}: refused: ${reason}`);
+    } else {
+      const { version } = result.entry.note!;
+      written.push({ path: result.path, version });
+      answerLines.push(`${result.path}: written, version ${version}`);
+    }
+  }
+  return toolText([`written ${written.length}, refused ${refused.length}`, ...answerLines].join("\n"), { written, refused });
+}
+
+async function confirmFileNotes(paths: string[], context: MapToolContext): Promise<MapToolResult> {
+  const { store, cwd, author } = context;
+  const entries = await recordingRefusal(context, paths, () => confirmNotes({ store, repositoryDir: cwd, paths, author }));
+  const confirmed = entries.map((entry) => entry.path);
+  await recordNoteUses(context, confirmed.map((path) => ({ path, outcome: "confirm" })));
+  return toolText(`confirmed: ${confirmed.join(", ")}`, { paths: confirmed });
+}
+
+const MAP_READ: MapToolDefinition<ReadParams> = {
+  label: "Map read",
+  description: `Read the repository's map.
+- Without params: the repository index, every directory with its summary; \`files: true\` adds each directory's files
+- \`directories\` or \`files\` (a list, never both): their views at \`detail\` summary, description or full; default full for one path, description for several
+  - A directory's full view: its overview with version and stale reasons, its own files with their states, direct subdirectories, entry points and imports
+  - A file's full view: its note with the content hash a note write passes back
+  - An unknown path is answered as unknown in its entry
+
+${NOTE_READER_GUIDANCE}`,
+  promptSnippet: "Read the repository's map: the index, or the views of directories or files",
+  parameters: READ_PARAMS,
+};
+
+/** The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too. */
+export const MAP_TOOL_SPECS = {
+  map_read: { ...MAP_READ, run: (params, context) => readMap(params, context, context) } satisfies MapTool<ReadParams, MapToolContext>,
+  map_write: {
+    label: "Map write",
+    description: `Write the repository's map, in exactly one mode; a refused call writes nothing.
+- Overview {directory, base?, summary, description?, boundaries?, whereToChange?}: the directory's overview, written whole
+  - \`base\`: the overview's version you read (map_read or your context shows it); omit when the directory had no overview
+  - {directory, base?} alone: confirms the current overview as still true
+  - Refused when the overview changed since \`base\`: the answer holds the newer one
+  - A caller limited to its own directories (a scout's \`writes\`) is refused any other
+- Note {file, contentHash, summary, description, consumes, provides, invariants?, state?, facts?, entry?}: one file's note
+- Notes {notes}: up to ${MAX_BATCH_NOTES} notes, each with a note's fields, written one by one (a refused one blocks no other); prefer it to write more than one note
+- Confirm {confirm}: the files whose notes still hold for their content now
+
+${OVERVIEW_WRITER_GUIDANCE}
+
+${NOTE_WRITER_GUIDANCE}`,
+    promptSnippet: "Write or confirm a directory's overview or a file's note in the repository's map",
+    parameters: WRITE_PARAMS,
+    run: writeMap,
+  } satisfies MapTool<WriteParams, MapToolContext>,
+};
+
+/** A supervisor session's read-only `map_read`: no plan, so nothing is logged. */
+export const SUPERVISOR_MAP_READ: MapTool<ReadParams, MapLocation> = { ...MAP_READ, run: (params, location) => readMap(params, location, null) };

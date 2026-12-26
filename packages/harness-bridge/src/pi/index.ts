@@ -1,5 +1,6 @@
 // Entry `harness-bridge/pi`: the Pi engine, answering the contract's `Engine` on Pi's own session files.
-// Provides `connectPi` only.
+// Provides `connectPi`, and `TURN_LEFT_WITHOUT_END`: the failed result of a turn whose Pi process is gone, which also
+// ends the turns of a service that stopped.
 // It connects to the long-lived Pi service of the state dir (`client.ts`). By default the caller's process starts it
 // (detached, in the caller's cgroup) when none runs and replaces an older idle one; with `runningServiceOnly` it does
 // neither and relies on another process to do it. With `replaceOutdatedSources` a service started from other sources
@@ -14,6 +15,8 @@ import { piAgentDir } from "../places/piAgentDir";
 import { connectService, type RunningServiceOnly } from "./client";
 import { PiEngine } from "./engine";
 import { defaultStateDir, isInside } from "./service/paths";
+
+export { TURN_LEFT_WITHOUT_END } from "./transcriptItems";
 
 const DEFAULT_PI_COMMAND = ["pi"];
 

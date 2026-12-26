@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { ModelId, ModelRequest, TurnId } from "harness-bridge";
 import type { AgentRole } from "../agents/agent-roles.ts";
 import { recordAgentLaunch, type AgentCaller } from "../agents/agent-runs.ts";
-import { piMessages } from "../agents/thread-transcript.ts";
+import { answeredMessages } from "../agents/thread-transcript.ts";
 import { coldResumes, readColdResumes, recordColdResumes } from "./cold-resumes.ts";
 import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import type { OrchestratorTurn, WaveEvent, WaveFile } from "../wave/wave-record.ts";
@@ -58,7 +58,7 @@ describe("coldResumes", () => {
       const result = { ...call, id: `result-${index}`, at: requests[index + 1]?.startedAt ?? startedAt, type: "tool_result" as const, output: "ok", isError: false };
       return [{ ...call, type: "tool_call" as const, name: "read", input: {} }, result];
     });
-    const entries = piMessages(items, requests, { status: "completed", usage: null }, "p/m").map(({ message, endedAt }, index) => ({ type: "message", id: `e${index}`, timestamp: new Date(endedAt).toISOString(), message }));
+    const entries = answeredMessages(items, requests, false, "p/m", new Map()).map(({ message, endedAt }, index) => ({ type: "message", id: `e${index}`, timestamp: new Date(endedAt).toISOString(), message }));
 
     expect(coldResumes(entries, "coder", []).map((resume) => resume.entry)).toEqual(["e4"]);
     expect(coldResumes(entries.slice(0, 4), "coder", [])).toEqual([]);

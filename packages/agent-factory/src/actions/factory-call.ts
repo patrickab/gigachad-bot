@@ -1,6 +1,6 @@
 /**
  * The calls behind the `factory` tool, Pi-free: every core action for an agent, one tool call per action.
- * `register-factory-tool.ts` registers the tool in Pi, `agent-tools.ts` offers it to engine threads.
+ * `pi/register-factory-tool.ts` registers the tool in Pi, `agent-tools.ts` offers it to engine threads.
  * - Loads no value of a Pi library and not `cards-tui.ts`: every tool call of an engine thread and every task runner
  *   loads this module (`no-core-import.test.ts`)
  * - It offers the actions the caller's role declares (`toolRole`; the child lists them)
@@ -18,9 +18,9 @@ import type { FactoryCard } from "../base/card.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import type { ToolRole } from "../agents/agent-roles.ts";
 import { AGENT_ROLE_ENV } from "../agents/agent-roles.ts";
-import type { ActionName, ActionResult } from "../core.ts";
+import type { ActionName, ActionResult } from "./namespaces.ts";
 import { callCli, CLI_ENTRY, runCliChild } from "../base/release-call.ts";
-import { ownFactoryRoot } from "../base/settings.ts";
+import { ownFactoryRoot } from "../base/release-roots.ts";
 import { FactoryError } from "../base/util.ts";
 import { agentChildEnv, agentValue } from "./agent-values.ts";
 import { onPath } from "../base/spawn.ts";
@@ -97,7 +97,7 @@ export function isTaskSession(branch: Iterable<{ type: string }>): boolean {
   return false;
 }
 
-/** The caller's role: the assigned one in a factory pi, else coder in a session holding a task, else the supervisor. */
+/** The caller's role: the one the agent values assign, else coder in a session holding a task, else the supervisor. */
 export function toolRole(branch: Iterable<{ type: string }>): ToolRole {
   const assignedRole = agentValue(AGENT_ROLE_ENV);
   if (assignedRole !== undefined) return assignedRole as ToolRole;

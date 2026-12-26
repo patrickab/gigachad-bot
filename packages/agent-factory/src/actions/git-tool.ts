@@ -3,10 +3,10 @@
  * - Which commands it refuses is the read-only guard's rule (`gitRefusal`, `read-only-bash.ts`), which its shell shares
  * - A definition of the agent tool table (`agent-tools.ts`): it runs in the call's `cwd`, on Pi and on a thread
  */
-import { arr, obj, str, type Static } from "@earendil-works/pi-schema";
+import { arr, obj, str, type Static } from "harness-bridge/schema";
 import type { AgentTool, AgentToolResult } from "./agent-tools.ts";
 import { agentChildEnv } from "./agent-values.ts";
-import { ALLOWED_GIT_TEXT, gitRefusal } from "./read-only-bash.ts";
+import { ALLOWED_GIT_TEXT, gitRefusal } from "../base/read-only-bash.ts";
 
 const MAX_OUTPUT_CHARACTERS = 50_000;
 

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { assignAgentValues, caseDir, git, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
-import { borrowOwner } from "../pi/agent-values.ts";
+import { borrowOwner } from "../actions/agent-values.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { withBorrowedFolder } from "./borrowed-folder.ts";
 import { acquireSlot, lookPiSlots, type SlotOwner } from "./pi-slots.ts";

@@ -28,8 +28,8 @@
  *   not be delivered waits here, in memory only, for the next look: it is never told when the notifier stops before that
  */
 import { mkdirSync, watch, type FSWatcher } from "node:fs";
-import { factoryCall, onFactoryCallEnd } from "./tool.ts";
-import type { ActionResult } from "../core.ts";
+import { factoryCall, onFactoryCallEnd } from "./factory-call.ts";
+import type { ActionResult } from "./namespaces.ts";
 import type { ClaimedNotice } from "../notify/notice-look.ts";
 import type { Notice } from "../notify/notify.ts";
 import { tasksDir } from "../task/tasks.ts";

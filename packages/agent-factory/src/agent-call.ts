@@ -4,7 +4,7 @@
  * (`agents/tool-server-runner.ts`), from the release that launched the thread's run.
  * - Input: the tool's params as JSON on stdin; output: one `{text, isError}` object on stdout, exit 0 (2: bad usage)
  * - The session's caller, in this order: its thread record (`agents/tool-server.ts`), whose tool comes from the agent
- *   tool table; else its supervisor binding, whose tool comes from the supervisor's table (`pi/agent-tools.ts`)
+ *   tool table; else its supervisor binding, whose tool comes from the supervisor's table (`actions/agent-tools.ts`)
  * - A thread record becomes the agent values' assignment file (`ASSIGNMENT_ENV`), so `agentValue()` reads what a Pi
  *   agent reads; the record's or binding's workspace is the cwd
  * - A session with neither, or a tool outside the caller's role's tool list, answers `isError`
@@ -13,8 +13,8 @@
 import { readSupervisorBinding, readThreadRecord, threadRecordPath } from "./agents/tool-server.ts";
 import { closeEngine } from "./base/engine.ts";
 import { errorText } from "./base/util.ts";
-import { AGENT_TOOLS, isToolOfRole, SUPERVISOR_AGENT_TOOLS, type AgentTool, type AgentToolResult } from "./pi/agent-tools.ts";
-import { ASSIGNMENT_ENV } from "./pi/agent-values.ts";
+import { AGENT_TOOLS, isToolOfRole, SUPERVISOR_AGENT_TOOLS, type AgentTool, type AgentToolResult } from "./actions/agent-tools.ts";
+import { ASSIGNMENT_ENV } from "./actions/agent-values.ts";
 
 /** Who calls for a session: its role, its tool table, its workspace and, for a thread record, its assignment file. */
 type Caller = { role: string; tools: readonly AgentTool[]; workspace: string; assignment?: string };

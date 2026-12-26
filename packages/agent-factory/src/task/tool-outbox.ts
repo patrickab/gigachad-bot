@@ -1,12 +1,13 @@
 /**
- * A thread coder's tool outbox: what its tools (`pi/agent-tools.ts`, in the tool server's process) hand to the task
+ * A thread coder's tool outbox: what its tools (`actions/agent-tools.ts`, in the tool server's process) hand to the task
  * runner, which alone writes the task log. The runner drains it at each run end and records every line.
  * - File `<dir>/<id>.outbox.jsonl` beside the task log, one append per line, so writers never tear a line
  * - A drain answers the complete lines after `<outbox>.read` (bytes drained, the inbox's sidecar of
  *   `session-inbox.ts`) and moves it past them: each line is answered once; a line still being written waits
  * - `decideNote` and `decideAsk` are the one check of a coder's `factory_note` and `factory_ask_supervisor` call, for
- *   both hosts (Pi's `pi/task-session.ts`, the thread's `pi/agent-tools.ts`): they hold every shared refusal text in
- *   the Pi tool's order; each host keeps where its inputs come from, how it records the outcome and its answer texts
+ *   both hosts (Pi's `pi/task-session.ts`, the thread's `actions/agent-tools.ts`): they hold every shared refusal text in
+ *   the Pi tool's order; each host keeps where its inputs come from and how it records the outcome (the tools' declarations
+ *   and answer texts: `coder-tools.ts`)
  * - An accepted ask ends the coder's turn. `askTurnRefusal` is why it could not: the Pi tool checks it itself, a
  *   thread's before the call runs (`thread-task.ts`), which ends the turn at the step that left an ask here
  */

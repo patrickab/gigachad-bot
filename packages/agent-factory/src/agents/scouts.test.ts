@@ -1,6 +1,7 @@
 /**
  * Scouts (`scouts.ts`) through the core's actions: who a scout belongs to, how it queues, joins, ends and is recorded.
- * A test about a scout's own run starts a real one on the fake `pi`; the others start idle ones (`scout-test-kit.ts`).
+ * A test about a scout's own run starts a real one as a thread of the fake Pi engine; the others start idle ones
+ * (`scout-test-kit.ts`).
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -14,17 +15,21 @@ import { runCommand } from "../base/run.ts";
 import { FactoryError } from "../base/util.ts";
 import { readDirectories, readPage } from "memory-store/repo-map";
 import { acquireSlot, type SlotLease, type SlotOwner } from "../pool/pi-slots.ts";
+import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { createWave } from "../wave/wave-store.ts";
 import { recordAgentLaunch, type AgentCaller } from "./agent-runs.ts";
 import { reportScout, startIdleScouts } from "./scout-test-kit.ts";
 import { signalRunner } from "../base/spawn.ts";
 import { writeTask } from "../task/tasks.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
+import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
+import { busyUntilAborted, callServerTool, fakePiPrompt, reply, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 
 // Registered before the fixture's hooks, so it runs while the case's agent dir is still set: every scout of the case ends.
 afterEach(async () => {
   for (const dir of await scoutDirs()) await cancelScout(dir);
 });
+const agents = useInProcessAgents();
 useCoreFixture();
 let startRealScouts = () => {};
 const useIdleScouts = () => (startRealScouts = startIdleScouts());
@@ -37,7 +42,20 @@ const OTHER_PLAN = "repo/two";
 const WRITES = ["src"];
 const storeRoot = () => join(caseDir, "stores");
 
-const scoutPlan = (plan: object) => (process.env.FAKE_SCOUT = JSON.stringify(plan));
+/** From now on the scouts of `repo` that run are threads of the fake Pi engine. */
+function runScoutsAsThreads(repo: string): void {
+  agents.isolated();
+  useFakePiModels(repo);
+}
+
+/** A concern whose thread scout writes the overviews of `directories`, then reports. */
+function writingConcern(...directories: string[]): string {
+  const writes = directories.map((directory) => callServerTool("factory", "map_write", { directory, summary: `OVERVIEW ${directory}`, description: `OVERVIEW ${directory}` }));
+  return fakePiPrompt(writes.join(""), reply(JSON.stringify({ report: "RESULT\nwritten" })));
+}
+
+/** A concern whose thread scout makes one tool call and stays in its turn until it is cancelled. */
+const heldConcern = () => fakePiPrompt(toolCall({ name: "bash", input: { command: "ls" }, output: "" }), busyUntilAborted());
 
 /** A pi-slot of `repo` at its HEAD, leased by `owner` for this test process. */
 async function leaseSlot(repo: string, owner: SlotOwner): Promise<SlotLease> {
@@ -120,6 +138,7 @@ describe("scouts.start", () => {
 
   test("a scout sees its caller's folder as it is and changes nothing but the overviews of its writes", async () => {
     const repo = makeRepo();
+    runScoutsAsThreads(repo);
     // The overview it must not write is of a directory that exists.
     mkdirSync(join(repo, "src"));
     writeFileSync(join(repo, "src", "b.txt"), "b\n");
@@ -131,22 +150,16 @@ describe("scouts.start", () => {
     writeFileSync(join(repo, "new.txt"), "new\n");
     const callerState = () => ({ head: git(repo, "rev-parse", "HEAD"), branch: git(repo, "branch", "--show-current"), status: git(repo, "status", "--porcelain"), staged: git(repo, "diff", "--cached") });
     const before = callerState();
-    scoutPlan({
-      read: ["a.txt", "new.txt"],
-      writes: [
-        { directory: ".", summary: "ROOT-OVERVIEW", description: "ROOT-OVERVIEW" },
-        { directory: "src", summary: "SRC-OVERVIEW", description: "SRC-OVERVIEW" },
-      ],
-    });
-    const { scout } = (await callAction("scouts.start", { concern: "a", writes: ["./"], wait: true }, { cwd: repo, origin: "s" })) as { scout: ScoutView };
+    const { scout } = (await callAction("scouts.start", { concern: writingConcern(".", "src"), writes: ["./"], wait: true }, { cwd: repo, origin: "s" })) as { scout: ScoutView };
     const [dir] = await scoutDirs();
     const { commit } = (await readScout(dir)).declaration;
     const page = await readPage(repo, "", { store: MAP_STORE, commit });
-    expect(page.overview).toMatchObject({ parts: { summary: "ROOT-OVERVIEW", description: "ROOT-OVERVIEW" }, author: { role: "scout", id: scout.id }, stale: [] });
+    expect(page.overview).toMatchObject({ parts: { summary: "OVERVIEW .", description: "OVERVIEW ." }, author: { role: "scout", id: scout.id }, stale: [] });
     expect(scout.writes).toEqual([""]);
     expect(scout.written).toEqual([""]);
-    expect(scout.report).toContain("read a.txt: a changed\n");
-    expect(scout.report).toContain("read new.txt: new\n");
+    // The released reading folder still holds what the scout saw.
+    const [{ slot }] = (await lookReadingFolders()).slots;
+    expect(["a.txt", "new.txt"].map((file) => readFileSync(join(slot.dir, file), "utf8"))).toEqual(["a changed\n", "new\n"]);
     expect(git(repo, "ls-tree", "--name-only", commit).split("\n")).toEqual(["a.txt", "factory.yaml", "src", "staged.txt"]);
     expect(git(repo, "show", `${commit}:a.txt`)).toBe("a changed");
     expect(callerState()).toEqual(before);
@@ -167,9 +180,9 @@ describe("scouts.start", () => {
 
   test("an overview a session's scout writes is not stale in the working tree with a header change, a staged and an untracked file", async () => {
     const repo = makeRepo();
+    runScoutsAsThreads(repo);
     changeSource(repo);
-    scoutPlan({ writes: [{ directory: "src", summary: "SRC-OVERVIEW", description: "SRC-OVERVIEW" }] });
-    await start({ concern: "a", writes: ["src"], wait: true }, repo, "s");
+    await start({ concern: writingConcern("src"), writes: ["src"], wait: true }, repo, "s");
     const { directories } = await readDirectories(repo, { store: MAP_STORE });
     expect(directories.find(({ path }) => path === "src")?.overview).toMatchObject({ stale: [] });
   });
@@ -190,13 +203,13 @@ describe("scouts.start", () => {
 
   test("an overview a task's scout writes is not stale at the full snapshot of the task's folder, its untracked file included", async () => {
     const repo = makeRepo();
+    runScoutsAsThreads(repo);
     await writeTask(fakeRecord(ID_1, repo));
     const lease = await leaseSlot(repo, { kind: "task", id: ID_1 });
     try {
       const folder = lease.slot.dir;
       changeSource(folder);
-      scoutPlan({ writes: [{ directory: "src", summary: "SRC-OVERVIEW", description: "SRC-OVERVIEW" }] });
-      await start({ concern: "a", writes: ["src"], wait: true }, folder);
+      await start({ concern: writingConcern("src"), writes: ["src"], wait: true }, folder);
       const commit = await snapshotCommit(runCommand, folder, "the task's own check");
       const page = await readPage(folder, "src", { store: MAP_STORE, commit });
       expect(page.overview).toMatchObject({ stale: [] });
@@ -207,7 +220,7 @@ describe("scouts.start", () => {
 
   test("a fifth scout of a caller queues until one of the four ends", async () => {
     const repo = makeRepo();
-    scoutPlan({ hold: true });
+    runScoutsAsThreads(repo);
     const startOfS = (concern: string) => start({ concern, writes: WRITES }, repo, "s");
     // The queue counts records and locks: idle scouts take the four places.
     useIdleScouts();
@@ -215,9 +228,10 @@ describe("scouts.start", () => {
     startRealScouts();
     await startOfS("c4");
     // Another caller's scout does not wait for this one's: it runs while the fifth of "s", started before it, queues.
-    await callAction("scouts.start", { concern: "other", writes: WRITES }, { cwd: repo, origin: "t" });
-    await until(async () => (await scouts()).find((scout) => scout.concern === "other")?.state === "running");
-    const all = (await scouts()).filter((scout) => scout.concern !== "other");
+    const otherConcern = heldConcern();
+    await callAction("scouts.start", { concern: otherConcern, writes: WRITES }, { cwd: repo, origin: "t" });
+    await until(async () => (await scouts()).find((scout) => scout.concern === otherConcern)?.state === "running");
+    const all = (await scouts()).filter((scout) => scout.concern !== otherConcern);
     expect(all.map((scout) => scout.state).sort()).toEqual(["queued", "running", "running", "running", "running"]);
     const running = all.find((scout) => scout.state === "running") as ScoutView;
     const dir = (await scoutDirs({ kind: "session", id: "s" })).find((path) => path.endsWith(running.id)) as string;
@@ -231,22 +245,24 @@ describe("scouts.start", () => {
 describe("scouting cost", () => {
   test("a killed scout's cost stays in its task's sum, and cancelling the task's scouts ends them", async () => {
     const repo = makeRepo();
+    runScoutsAsThreads(repo);
     const record = { ...fakeRecord(ID_1, repo), plan: PLAN };
     await writeTask(record);
     const folder = (await leaseSlot(repo, { kind: "task", id: record.id })).slot.dir;
     writeSession(record, [{ type: "message", message: { role: "assistant", content: [], usage: { input: 1, output: 1, cost: { total: 1 } } } }]);
-    scoutPlan({ hold: true, cost: 0.5 });
-    const { scout } = (await callAction("scouts.start", { concern: "a", writes: WRITES }, { cwd: folder })) as { scout: ScoutView };
+    const { scout } = (await callAction("scouts.start", { concern: heldConcern(), writes: WRITES }, { cwd: folder })) as { scout: ScoutView };
     expect(scout.caller).toEqual({ kind: "task", id: ID_1 });
     expect(scout).toMatchObject({ mapStore: MAP_STORE, plan: PLAN });
     const [dir] = await scoutDirs({ kind: "task", id: ID_1 });
-    await until(async () => ((await scoutView(dir)).usage?.cost ?? 0) > 0);
+    // The fake model has no price: its tokens show what the scout used.
+    await until(async () => ((await scoutView(dir)).usage?.output ?? 0) > 0);
+    const scoutOutput = (await scoutView(dir)).usage!.output;
     signalRunner(Number(readFileSync(scoutLockPath(dir), "utf8").split(" ")[0]), "SIGKILL");
     await until(async () => ((await callAction("scouts.get", { id: scout.id })) as { scout: ScoutView }).scout.interrupted);
     const task = (await callAction("tasks.get", { id: ID_1 })) as TaskView;
-    expect(task.usage?.cost).toBe(1.5);
+    expect(task.usage?.output).toBe(1 + scoutOutput);
 
-    const second = ((await callAction("scouts.start", { concern: "b", writes: WRITES }, { cwd: folder })) as { scout: ScoutView }).scout;
+    const second = ((await callAction("scouts.start", { concern: heldConcern(), writes: WRITES }, { cwd: folder })) as { scout: ScoutView }).scout;
     await until(async () => ((await callAction("scouts.get", { id: second.id })) as { scout: ScoutView }).scout.state === "running");
     await cancelScouts({ kind: "task", id: ID_1 });
     const cancelled = ((await callAction("scouts.get", { id: second.id })) as { scout: ScoutView }).scout;

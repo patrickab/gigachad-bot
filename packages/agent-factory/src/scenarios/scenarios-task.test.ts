@@ -1,4 +1,4 @@
-/** A task end to end (`scenario-kit.ts`): real git, runners and `pi`; the model scripted. Outcome only. */
+/** A task end to end (`scenario-kit.ts`): real git, runners and `pi`, a thread coder; the model scripted. Outcome only. */
 import { expect } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

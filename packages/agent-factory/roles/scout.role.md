@@ -4,14 +4,6 @@
 name: scout
 defaults: { harness: pi-bare, model: set-per-run }
 tools: [read, grep, find, ls, bash]
-serverTools:
-  factory: [map_read, map_write, git]
-handoff:
-  type: object
-  properties:
-    report: { type: string, description: "The report: its sections in order, each name alone on its line" }
-  required: [report]
-  additionalProperties: false
 ---
 You are a scout: you explore the code in your working directory, read-only, for a caller who needs one concern answered.
 

@@ -2,12 +2,14 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import { readAgentRecords, recordSessionThread, sessionFile, sessionThreads } from "./agent-runs.ts";
-import { caseDir, git, makeRepo, registeredRepo, restingTask, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, git, makeRepo, registeredRepo, runnerEnded, startTask, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { runRoleChild, withRoleSlot } from "./role-child.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
 
-const HOST_TEST_TIMEOUT_MS = 60_000;
+const THREAD_TEST_TIMEOUT_MS = 60_000;
 
 test("threads recorded at the same time are all listed", async () => {
   const dir = join(caseDir, "reviews");
@@ -19,7 +21,7 @@ test("threads recorded at the same time are all listed", async () => {
 });
 
 test(
-  "a role child's launch leaves the record of the session file its run wrote",
+  "a role child's launch leaves the record of the session whose thread it ran",
   async () => {
     const repo = makeRepo(true, "repo");
     const caller = { kind: "wave" as const, id: "w1" };
@@ -33,7 +35,6 @@ test(
         agentRole: "reviewer",
         handle: "reviewer:w1",
         caller,
-        waveWay: null,
         agent: { tier: "small", model: "test/reviewer", thinking: null },
         rolePrompt: undefined,
         prompt: "review it",
@@ -44,15 +45,19 @@ test(
 
     const records = await readAgentRecords(caller);
     expect(records).toMatchObject([{ handle: "reviewer:w1", role: "reviewer", caller, session }]);
-    expect(await sessionFile(records[0].session)).not.toBeNull();
+    expect(await sessionThreads(records[0].session)).toHaveLength(1);
   },
-  HOST_TEST_TIMEOUT_MS,
+  THREAD_TEST_TIMEOUT_MS,
 );
 
 test(
   "a task's launch leaves the record of its own session file",
   async () => {
-    const task = await restingTask(await registeredRepo());
+    agents.isolated();
+    const repo = await registeredRepo();
+    useFakePiModels(repo);
+    const task = await startTask(repo);
+    await until(() => runnerEnded(task), THREAD_TEST_TIMEOUT_MS);
     const caller = { kind: "task" as const, id: task.id };
     const session = { dir: task.sessionDir, id: task.sessionId };
 
@@ -61,5 +66,5 @@ test(
     for (const record of records) expect(record).toMatchObject({ handle: `coder:${task.id}`, role: "coder", caller, session });
     expect(await sessionFile(session)).not.toBeNull();
   },
-  HOST_TEST_TIMEOUT_MS,
+  THREAD_TEST_TIMEOUT_MS,
 );

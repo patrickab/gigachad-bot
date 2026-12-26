@@ -4,13 +4,6 @@
 name: committer
 defaults: { harness: pi-bare, model: set-per-run }
 tools: [read, grep, find, ls]
-# The message is read with `parseCommitMessage` (src/task/commitmsg.ts), on Pi from the last answer.
-handoff:
-  type: object
-  properties:
-    message: { type: string, description: "The commit message with its changelog entry where the task asks for one, in the format your task names, nothing else" }
-  required: [message]
-  additionalProperties: false
 ---
 ## Factory committer
 

@@ -1,6 +1,7 @@
 /**
  * The review of a workspace, through the actions a client calls. What the reviewer answers, a failed one and a stopped
- * runner run the fake `pi`; the tests of the review around it stand in for the reviewer's run (`useStandInReviewer`).
+ * runner run a thread (played by `in-process-agents-test-kit.ts`, else on the fake Pi engine); the tests of the review
+ * around it stand in for the reviewer's run (`useStandInReviewer`).
  */
 import { expect, onTestFinished, spyOn, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,14 +10,17 @@ import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { lockHeld } from "../base/lock.ts";
 import { stopJob } from "../base/job.ts";
-import { registerRepo } from "../base/settings.ts";
+import { registerRepo } from "../base/home.ts";
 import { caseDir, git, makeRepo, noted, until, useCoreFixture } from "../task/core-test-kit.ts";
 import * as reviewer from "../task/reviewer.ts";
+import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
 import { reviewJob } from "./workspace-review.ts";
 import { announceSession } from "./workspace-turns.ts";
 import { findWorkspace, updateWorkspace } from "./workspaces.ts";
+import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
+const agents = useInProcessAgents();
 const runners = useInProcessRunners();
 useCoreFixture();
 
@@ -152,19 +156,21 @@ test(
   "a review whose runner was stopped is resumed with the brief it was started with",
   async () => {
     runners.isolated();
+    agents.isolated();
     const gate = join(caseDir, "review-gate");
-    process.env.FAKE_REVIEW_GATE = gate;
+    // The turn gives no verdict, so the thread is asked for it: held until the gate, then the one the brief scripts.
+    const brief = `${BRIEF}\n${fakePiPrompt(outsideReply(JSON.stringify({ findings: [] }), { heldBy: gate }), reply("no verdict"))}`;
     const workspace = await workspaceWithOpenWork();
-    await callAction("workspaces.review", { id: workspace.id, brief: BRIEF });
-    await until(() => noted<string>("reviewing").length > 0, REVIEW_TEST_TIMEOUT_MS);
+    useFakePiModels(workspace.repo);
+    await callAction("workspaces.review", { id: workspace.id, brief });
+    await until(() => existsSync(`${gate}.asked`), REVIEW_TEST_TIMEOUT_MS);
     await stopJob(reviewJob, workspace.id);
 
     writeFileSync(gate, "");
     await callAction("workspaces.get", { id: workspace.id });
     const ended = await reviewEnded(workspace);
 
-    expect(ended.review).toMatchObject({ state: "done", verdict: "approve", brief: BRIEF });
-    expect(noted<{ prompt: string }>("reviewed").at(-1)!.prompt).toContain(BRIEF);
+    expect(ended.review).toMatchObject({ state: "done", verdict: "approve", findings: [], brief });
   },
   REVIEW_TEST_TIMEOUT_MS,
 );

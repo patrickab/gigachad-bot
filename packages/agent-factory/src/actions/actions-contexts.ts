@@ -1,5 +1,5 @@
 /** The contexts namespace: `contexts.get`, the recorded first contexts of an agent, by its handle (contract `agent-context`). */
-import { str } from "@earendil-works/pi-schema";
+import { str } from "harness-bridge/schema";
 import { action, namespace } from "./action.ts";
 import { handleRecords, sessionRecords } from "../agents/agent-runs.ts";
 import { MODEL_ROLES, TASK_ROLES } from "../answers.ts";

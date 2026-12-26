@@ -1,43 +1,30 @@
 /**
  * Measures one agent launch: its `agent_usage` readings and the marker by which the machine sampler counts it.
- * - A Pi agent (`measureAgent`, started and ended by `pi-slot-host-runner.ts`): the control group of its host. The group
- *   outlives a launch, so every figure counts from the launch's start
- * - A thread agent (`measureThreadAgent`, `role-child.ts` and `runner.ts`): `Engine.resourceUsage` of its thread, summed
- *   over the thread's processes that ran during the launch. The engine forgets an ended process, so it is also read
- *   after each model response, and a later reading never drops a known figure
- * - A figure that cannot be separated from other launches, or that the source does not know, is null
+ * - For `role-child.ts` and `runner.ts`: `Engine.resourceUsage` of the agent's thread, summed over the thread's
+ *   processes that ran during the launch. The engine forgets an ended process, so it is also read after each model
+ *   response, and a later reading never drops a known figure
+ * - A figure that the engine does not know is null
  * - Never throws: an unreadable source gives null figures, a failed write is logged
  */
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Engine, ResourceUsage, SessionId } from "harness-bridge";
 import type { MachineUsage } from "../answers.ts";
-import { ownControlGroup, readGroupUsage, trackMemoryPeak, usageBetween } from "../base/control-group.ts";
+import { usageBetween } from "../base/control-group.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { errorText } from "../base/util.ts";
-import { isAssistantEnd, type PiEvent } from "./pi-slot-host.ts";
+import { isAssistantEnd, type PiEvent } from "./launch-record.ts";
 
-export interface AgentMeasurement {
+export interface ThreadMeasurement {
   /** Takes each event of the agent: the first `turn_start` dates its first model request. */
   observe(event: PiEvent): void;
   /** Records what the launch used so far; the figures are asked for before it returns, the write follows. */
   read(): void;
   /** Records the last reading and removes the marker, once; resolves when every reading is written. */
   end(): Promise<void>;
-}
-
-export interface ThreadMeasurement extends AgentMeasurement {
   /** Measures `thread` from now on. Await it before a turn is sent: what its process used before is not the launch's. */
   follow(thread: SessionId): Promise<void>;
-}
-
-/** Where the figures of a launch come from. */
-interface UsageSource {
-  /** What the launch used so far. */
-  soFar(): MachineUsage | Promise<MachineUsage>;
-  /** Call it once, after the last `soFar`. */
-  close(): void;
 }
 
 const UNKNOWN_USAGE: MachineUsage = { cpuUserMs: null, cpuSystemMs: null, cpuStalledMs: null, memoryPeakBytes: null, pidsPeak: null };
@@ -45,34 +32,6 @@ const UNKNOWN_USAGE: MachineUsage = { cpuUserMs: null, cpuSystemMs: null, cpuSta
 const machineFactsDir = () => join(factoryHome(), "run-facts", "machine");
 /** Holds the pid of the process that measures the launch of `session`, while it does. */
 export const runningMarker = (session: string) => join(machineFactsDir(), "running", session);
-
-/**
- * `group` when it is the runner `pid`'s own, in whatever slice; null when the runner started without a scope and so
- * shares its caller's. `systemd-run --scope` names the scope after its pid (`run-p<pid>-i<id>.scope`), then execs the runner.
- */
-export function ownRunnerGroup(group = ownControlGroup(), pid = process.pid): string | null {
-  const isOwnScope = group !== null && basename(group).startsWith(`run-p${pid}-`);
-  return isOwnScope ? group : null;
-}
-
-const UNKNOWN_GROUP_USAGE: UsageSource = { soFar: () => UNKNOWN_USAGE, close: () => {} };
-
-/** What `group` uses from this call on. */
-function usageFromNow(group: string): UsageSource {
-  const first = readGroupUsage(group);
-  let memoryPeak = trackMemoryPeak(group);
-  let highestBytes: number | null = 0;
-  const soFar = () => {
-    // The next tracker starts before this one ends, so no peak falls between them.
-    const nextMemoryPeak = trackMemoryPeak(group);
-    const latestBytes = memoryPeak.end();
-    memoryPeak = nextMemoryPeak;
-    highestBytes = highestBytes === null || latestBytes === null ? null : Math.max(highestBytes, latestBytes);
-    const usage = usageBetween(first, readGroupUsage(group));
-    return { ...usage, memoryPeakBytes: highestBytes ?? usage.memoryPeakBytes };
-  };
-  return { soFar, close: () => void memoryPeak.end() };
-}
 
 const machineUsageOf = (usage: ResourceUsage): MachineUsage => ({
   cpuUserMs: usage.cpuUserMs,
@@ -136,7 +95,7 @@ function threadUsage(engine: Pick<Engine, "resourceUsage">, launchedAt: string) 
     await sample();
     return totalUsage([...processes.values()].map(({ before, latest }) => (before === null ? latest : usageBetween(before, latest))));
   };
-  return { follow, sample, soFar, close: () => {} };
+  return { follow, sample, soFar };
 }
 
 function placeMarker(session: string): void {
@@ -162,12 +121,15 @@ function removeMarker(session: string): void {
   }
 }
 
-/** Measures the launch of `session`, asked for at `launchedAtMs`, with the figures of `source`. */
-function measure(session: string, launchedAtMs: number, source: UsageSource): AgentMeasurement {
+/** Measures the launch of `session` as a thread of `engine`, from now on. */
+export function measureThreadAgent(session: string, engine: Pick<Engine, "resourceUsage">): ThreadMeasurement {
+  const launchedAtMs = Date.now();
+  const source = threadUsage(engine, new Date(launchedAtMs).toISOString());
   let writes = Promise.resolve();
   let hasEnded = false;
   let firstRequestMs: number | null = null;
   const observe = (event: PiEvent) => {
+    if (isAssistantEnd(event)) void source.sample();
     if (event.type !== "turn_start" || firstRequestMs !== null) return;
     // A thread's events tell their time `at`: they may arrive later.
     const requestedAtMs = typeof event.at === "number" ? event.at : Date.now();
@@ -183,29 +145,10 @@ function measure(session: string, launchedAtMs: number, source: UsageSource): Ag
     if (!hasEnded) {
       read();
       hasEnded = true;
-      source.close();
       removeMarker(session);
     }
     return writes;
   };
   placeMarker(session);
-  return { observe, read, end };
-}
-
-/** Measures the launch of `session` on Pi, in `group` (null: its processes cannot be told apart from others). */
-export function measureAgent(session: string, group: string | null = ownRunnerGroup(), launchedAtMs = Date.now()): AgentMeasurement {
-  const source = group === null ? UNKNOWN_GROUP_USAGE : usageFromNow(group);
-  return measure(session, launchedAtMs, source);
-}
-
-/** Measures the launch of `session` as a thread of `engine`, from now on. */
-export function measureThreadAgent(session: string, engine: Pick<Engine, "resourceUsage">): ThreadMeasurement {
-  const launchedAtMs = Date.now();
-  const source = threadUsage(engine, new Date(launchedAtMs).toISOString());
-  const measurement = measure(session, launchedAtMs, source);
-  const observe = (event: PiEvent) => {
-    measurement.observe(event);
-    if (isAssistantEnd(event)) void source.sample();
-  };
-  return { ...measurement, observe, follow: source.follow };
+  return { observe, read, end, follow: source.follow };
 }

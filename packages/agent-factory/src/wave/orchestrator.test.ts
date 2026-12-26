@@ -1,29 +1,27 @@
 /**
  * The orchestrator's turns (`orchestrator.ts`): the messages they are given and the brief. The agent is played in the test
- * process (`in-process-agents-test-kit.ts`), but for the first test, whose turns run the fake `pi` in a real host. The last test runs a turn as an engine thread (the Pi engine on harness-bridge's fake native Pi): a connected engine stays cached
- * per process, so it must stay last.
+ * process (`in-process-agents-test-kit.ts`), but for the last test, whose turns run on harness-bridge's fake native Pi.
  */
 import { beforeEach, expect } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ORCHESTRATION_DONE_TOOL, ORCHESTRATOR_TURN_LOCK, orchestrationClosing, orchestratorHome, answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
-import { caseDir, caseTests, commitSettings, fakePiEngine, git, makeRepo, noted, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
+import { caseDir, caseTests, commitSettings, git, makeRepo, noted, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { writeStore } from "../base/store-test-kit.ts";
-import { lockFile, lockHeld } from "../base/lock.ts";
+import { sessionThreads } from "../agents/agent-runs.ts";
+import { readThreadRecord } from "../agents/tool-server.ts";
+import { lockFile } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import type { State, ThinkingLevel, Tier, WaveOverrides } from "../answers.ts";
 import type { NewWaveEvent, WaveEvent } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-store.ts";
 import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
-import { recordOrchestration, type OrchestrationDoneParams } from "../pi/reviewer-tool.ts";
+import { recordOrchestration, type OrchestrationDoneParams } from "./orchestration-closing.ts";
 import { agentConfigPath, resolveSettings, roleTier } from "../base/settings.ts";
-import { configuredWay } from "../base/engine.ts";
 import { runWave } from "./wave-runner.ts";
-import { stopProcesses } from "../base/spawn.ts";
 import { facts } from "../base/store.ts";
-import { toolServerPaths } from "../agents/tool-server.ts";
 import { CONTRACT_DIR, waveContractName } from "./contracts.ts";
 import { relayReason } from "./wave-build.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
@@ -41,7 +39,7 @@ const deps = { cancelled: () => false, signal: new AbortController().signal, log
  * A wave of the plan `plan` (default: its own) with goal `goal`, `events` in its log, declared `after` those waves; its
  * worktree a fresh repo whose base holds a file in each of `directories`; `overrides`: the settings stored with it.
  */
-async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: string, after?: string[], thinking?: ThinkingLevel, tag = "plan/w1", directories: string[] = [], overrides: WaveOverrides = {}) {
+async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: string, after?: string[], thinking?: ThinkingLevel, tag = "plan/w1", directories: string[] = [], overrides: WaveOverrides = {}, declared: object = {}) {
   const id = crypto.randomUUID();
   const repo = makeRepo(true, `repo-${id}`);
   for (const directory of directories) {
@@ -53,8 +51,9 @@ async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: 
   const base = git(repo, "rev-parse", "main");
   git(repo, "branch", "main-plan-w1");
   const store = plan ?? `plan-${id}`;
-  writeStore(join(caseDir, "stores"), store, { memories: {}, docs: {} });
-  await createWave({ id, repo, tag, plan: store, title: "feat: w", request: "r", goal, branch: "main-plan-w1", target: "main", base, origin: null, createdAt: new Date().toISOString(), overrides, way: configuredWay(), ...(after === undefined ? {} : { after }), ...(thinking === undefined ? {} : { thinking }) });
+  // The orchestrator's closing writes its decisions under `run/`.
+  writeStore(join(caseDir, "stores"), store, { memories: {}, docs: {}, dirs: ["run"] });
+  await createWave({ id, repo, tag, plan: store, title: "feat: w", request: "r", goal, branch: "main-plan-w1", target: "main", base, origin: null, createdAt: new Date().toISOString(), overrides, ...(after === undefined ? {} : { after }), ...(thinking === undefined ? {} : { thinking }), ...declared });
   for (const event of events) await appendWaveEvent(id, event);
   return { id, repo };
 }
@@ -71,7 +70,6 @@ const toldEvents = async (id: string) => (await readWave(id)).events.filter((eve
 const lastLaunchedTurn = async (id: string) => (await readWave(id)).events.findLast((event): event is Extract<WaveEvent, { kind: "orchestrator_launch" }> => event.kind === "orchestrator_launch")?.turn;
 
 test("messages reach the next turn once, with the question they answer", async () => {
-  agents.isolated();
   const { id, repo } = await orchestrateableWave("GOAL", [
     { kind: "note", text: "QUESTION-1", taskId: null, by: "orchestrator" },
     { kind: "message", text: "ANSWER-1" },
@@ -220,10 +218,10 @@ test("each wave of a plan has its own orchestrator session and brief, none in th
   await answerQuestion({ ...fold, plan: "plan-shared" }, { id: "task-1", key: "a", question: "Which?" }, deps);
   await orchestrate(b.id, b.repo);
   for (const id of [a.id, b.id]) {
-    const files = readdirSync(orchestratorHome(id).dir);
-    expect(files.filter((name) => name.endsWith(".jsonl"))).toHaveLength(1);
-    expect(files).toContain("brief.md");
+    expect(await orchestratorThreads(id)).toHaveLength(1);
+    expect(readdirSync(orchestratorHome(id).dir)).toContain("brief.md");
   }
+  expect(await orchestratorThreads(a.id)).not.toEqual(await orchestratorThreads(b.id));
   expect(existsSync(join(memoryStoreRoot(), "plan-shared", "run", "orchestrator"))).toBe(false);
 }, 30_000);
 
@@ -233,6 +231,12 @@ test("a wave's orchestrating turn does not wait for another wave's running turn"
   await lockFile(join(orchestratorHome(a.id).dir, ORCHESTRATOR_TURN_LOCK), "a turn of A runs");
   expect(await orchestrate(b.id, b.repo)).toMatchObject({ closing: { summary: "orchestrated" } });
 }, 30_000);
+/** The engine threads of the orchestrator of wave `id`, oldest first. */
+async function orchestratorThreads(id: string) {
+  const { dir, sessionId } = orchestratorHome(id);
+  return sessionThreads({ dir, id: sessionId });
+}
+
 /** The system prompt file of the orchestrator of wave `id`. */
 const systemPromptFile = (id: string): string => join(orchestratorHome(id).dir, "system-prompt.md");
 test("two waves of one repository from the same base run in its reading folder with byte-identical system prompt files", async () => {
@@ -245,9 +249,9 @@ test("two waves of one repository from the same base run in its reading folder w
     await orchestrate(id, first.repo);
     files.push(systemPromptFile(id));
     const { dir } = orchestratorHome(id);
-    const session = readdirSync(dir).find((name) => name.endsWith(".jsonl")) as string;
-    const header = JSON.parse(readFileSync(join(dir, session), "utf8").split("\n")[0]);
-    expect((await lookReadingFolders()).slots.map((entry) => entry.slot.dir)).toEqual([readlinkSync(header.cwd)]);
+    const [thread] = await orchestratorThreads(id);
+    const workspace = (await readThreadRecord(thread!))!.workspace;
+    expect((await lookReadingFolders()).slots.map((entry) => entry.slot.dir)).toEqual([readlinkSync(workspace)]);
     expect(files.at(-1)?.startsWith(dir)).toBe(true);
   }
   expect(readFileSync(files[0], "utf8")).toContain("## The map's index");
@@ -258,7 +262,7 @@ test("the brief puts the parts shared by the plan's waves first and the wave's o
   const before = await orchestrateableWave("GOAL", [{ kind: "contract", name: "api", paths: ["run/contract/api/f"], changes: [], done: [] }], store);
   const { id, repo } = await orchestrateableWave("OWN-GOAL", [{ kind: "contract", name: "own", paths: ["run/contract/own/f"], changes: [], done: [] }], store, [before.id], undefined, "plan/w2");
   await appendWaveEvent(id, { at: new Date().toISOString(), kind: "update", specifications: ["g1"] });
-  writeStore(join(caseDir, "stores"), store, { memories: { "run/contract/api/f": ["PRED-FACT"], "run/contract/own/f": ["OWN-FACT"] }, docs: {} });
+  writeStore(join(caseDir, "stores"), store, { memories: { "run/contract/api/f": ["PRED-FACT"], "run/contract/own/f": ["OWN-FACT"] }, docs: {}, dirs: ["run"] });
   await orchestrate(id, repo, {}, "PLAN-DOC");
   const brief = briefOf(id);
   const waveStart = brief.indexOf("# Wave plan/w2");
@@ -278,6 +282,7 @@ test("the changelog turn answers the orchestrator's text as the entry", async ()
   const { id, repo } = await orchestrateableWave("GOAL", []);
   await orchestrate(id, repo);
   const { fold } = await readWave(id);
+  process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "CHANGELOG-ENTRY" });
 
   const entry = await writeChangelog({ ...fold, plan: fold.plan as string }, deps);
 
@@ -346,27 +351,29 @@ test("a wave declared with an own orchestrator tier and model launches its orche
   await orchestrate(id, repo);
   expect((await launchesOf(id)).map(({ agent }) => [agent?.tier, agent?.model])).toEqual([["small", "test/wave-orchestrator"]]);
 }, 30_000);
-test("orchestrationClosing answers the last successful orchestration_done, missing lists (an older closing's limits and owner_notes too) as []", () => {
-  const done = (details: object, isError = false) => ({ type: "tool_execution_end", toolName: ORCHESTRATION_DONE_TOOL, isError, result: { details } });
-  const full = { summary: "s1", deviations: ["d"], owner_changes: ["o"], breaking: ["b"], follow_ups: ["f"], limits: ["l"], owner_notes: [{ section: "limits" as const, text: "l" }] };
-  expect(orchestrationClosing([])).toBeNull();
-  expect(orchestrationClosing([done({ summary: "s0", deviations: ["old"] }), done(full), done({ summary: "bad" }, true)] as never)).toEqual(full);
-  expect(orchestrationClosing([done({ summary: "s" })] as never)).toEqual({ summary: "s", deviations: [], owner_changes: [], breaking: [], follow_ups: [], limits: [], owner_notes: [] });
+test("a wave declared with way pi whose orchestrator ran on Pi continues in a thread that got the brief", async () => {
+  // As an earlier release left it: the declared way, a Pi session file and the last orchestrating turn's brief.
+  const { id } = await orchestrateableWave("GOAL", [], undefined, undefined, undefined, undefined, [], {}, { way: "pi" });
+  const { dir, sessionId } = orchestratorHome(id);
+  mkdirSync(dir, { recursive: true });
+  const entries = [{ type: "session", version: 3, id: sessionId, cwd: caseDir }, { type: "message", message: { role: "assistant", content: [] } }];
+  writeFileSync(join(dir, `2026-01-01T00-00-00-000Z_${sessionId}.jsonl`), entries.map((entry) => `${JSON.stringify(entry)}\n`).join(""));
+  writeFileSync(join(dir, "brief.md"), "EARLIER-BRIEF");
+  const { fold } = await readWave(id);
+
+  await answerQuestion({ ...fold, plan: fold.plan as string }, { id: "task-a", key: "a", question: "Which table?" }, deps);
+
+  expect(lastPrompt()).toContain("EARLIER-BRIEF");
+  expect(lastPrompt()).toContain("Which table?");
 });
 
 /** A model the fake Pi harness offers. */
 const FAKE_PI_MODEL_ID = "fake/echo";
 
-async function stopToolServer(): Promise<void> {
-  const { lock } = toolServerPaths();
-  const pid = Number(readFileSync(lock, "utf8").split(" ")[0]);
-  await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
-}
-
-test("an orchestrating wave of way thread without a reachable engine ends blocked with that reason", async () => {
-  writeFileSync(agentConfigPath(), "engine:\n  agents: true\n");
+test("an orchestrating wave without a reachable engine ends blocked with that reason", async () => {
   const { id } = await orchestrateableWave("GOAL", []);
   // No engine key: nothing to connect to.
+  agents.isolated();
   writeFileSync(agentConfigPath(), "{}\n");
 
   await runWave(id);
@@ -375,11 +382,8 @@ test("an orchestrating wave of way thread without a reachable engine ends blocke
   expect([fold.stage, events.findLast((event) => event.kind === "stage")]).toMatchObject(["blocked", { reason: "infra", detail: expect.stringContaining("cannot be reached") }]);
 });
 
-// Last in the file: from here on this process's engine stays connected (see the header).
 test("an orchestrating turn as a thread ends with its closing handoff, its decisions in the wave contract", async () => {
-  const pi = fakePiEngine(caseDir);
-  try {
-    writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: true }));
+    agents.isolated();
     const handoff = {
       summary: "THREAD-SUMMARY",
       decisions: [{ decision: "THREAD-DECISION", reason: "THREAD-REASON" }],
@@ -392,8 +396,6 @@ test("an orchestrating turn as a thread ends with its closing handoff, its decis
     // "GOAL" names no path of the map, so the turn runs on huge.
     const { id, repo } = await orchestrateableWave("GOAL", [script], undefined, undefined, undefined, undefined, undefined, { models: { huge: FAKE_PI_MODEL_ID } });
     const { fold } = await readWave(id);
-    // A plan's store, as `plans` declares it: its contracts live under run/.
-    writeStore(join(caseDir, "stores"), fold.plan as string, { memories: {}, docs: {}, dirs: ["run"] });
     const run = await orchestrate(id, repo);
 
     expect(run?.closing).toEqual({ summary: "THREAD-SUMMARY", deviations: ["INTERNAL-DEVIATION"], owner_changes: [], breaking: [], follow_ups: [], limits: ["OWNER-LIMIT"], owner_notes: [{ section: "limits", text: "OWNER-LIMIT" }] });
@@ -411,8 +413,4 @@ test("an orchestrating turn as a thread ends with its closing handoff, its decis
     writeFileSync(heldBy, "");
     expect(await writeChangelog(planned, deps)).toBe("- ASIDE-ENTRY");
     expect(await lastLaunchedTurn(id)).toBe("orchestrating");
-  } finally {
-    await stopToolServer();
-    await pi.stop();
-  }
 }, 120_000);

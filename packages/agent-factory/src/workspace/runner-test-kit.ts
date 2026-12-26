@@ -1,8 +1,8 @@
 /**
  * Runs the detached runners a test starts inside the test process: booting one costs up to a second of CPU, far more than its work.
- * - The land and review of a workspace, a wave and the sync of a moved target do their real work; the test process holds their locks
- * - A task's runner is a stand-in: it notes the prompt and the states the fake `pi` would answer with; no pi-slot, no work
- * - Every other process (a gate proof, a pi-slot's host, git) stays real; `isolated` gives a
+ * - The land and review of a workspace, a wave, a plan's architect and the sync of a moved target do their real work; the test process holds their locks
+ * - A task's runner is a stand-in: it notes the prompt and records the states a coder would rest in; no pi-slot, no work
+ * - Every other process (a gate proof, git) stays real; `isolated` gives a
  *   test the real runners too, which one of a process's death or handover needs
  * - `lockRunner` never finds a runner in the test process: wait with `ended`, not on `liveWaveRunners`, and never stop one
  * - Two waves run beside each other only while neither reviews nor merges: that state is the process's (`wave-process.ts`)
@@ -46,6 +46,9 @@ const RUNNER_MAINS: Record<string, RunnerMain> = {
   "workspace-review-runner.ts": jobMain(runWorkspaceReview),
   // Loaded by the tests that start waves only: it brings the whole factory with it.
   "wave-runner.ts": async (_start, [id]) => (await import("../wave/wave-runner.ts")).runWave(id),
+  // Loaded by the tests that approve a plan with an architect only.
+  "architect-runner.ts": (start, [store, origin]) =>
+    jobMain(async (id) => (await import("../plan/architect-runner.ts")).runArchitectJob(id, origin || null))(start, [store]),
 };
 
 export interface InProcessRunners {
@@ -124,7 +127,7 @@ function waveEnd(id: string): () => void {
   };
 }
 
-/** One run of a task's runner with the fake `pi` in it, as the session shows it: the prompt noted, the states of its script. */
+/** One run of a task's runner as the session shows it: the prompt noted, the states of the command. */
 async function standInTaskRun({ lock, vars }: RunnerStart, args: string[]): Promise<void> {
   const [, sessionDir, sessionId, , , message] = args;
   const note = (kind: string, value: unknown) => appendFileSync(process.env.FAKE_PI_LOG as string, `${kind} ${JSON.stringify(value)}\n`);
@@ -144,13 +147,9 @@ async function standInTaskRun({ lock, vars }: RunnerStart, args: string[]): Prom
 }
 
 /**
- * The states the fake `pi` answers `message` with (`playCoder`), except that a rejected review rests `blocked`, not
- * `reviewing`: the stand-in fixes nothing a next round could review.
+ * The states a run of `message` records; a rejected review rests `blocked`, not `reviewing`: the stand-in fixes nothing a next round could review.
  */
 function standInStates(message: string): string[] {
-  for (const name of ["FAKE_PI_HOLD", "FAKE_PI_SCRIPT"]) {
-    if (process.env[name] !== undefined) throw new Error(`the stand-in task runner does not play $${name}: call isolated() for the real one`);
-  }
   if (message.startsWith("/factory cancel")) return ["cancelled"];
   if (message.startsWith(START)) return ["running", process.env.FAKE_PI_START_END ?? "blocked"];
   const review = message.startsWith(REVIEWED) ? (JSON.parse(message.slice(REVIEWED.length)) as { review: { approved: boolean } | null }).review : undefined;

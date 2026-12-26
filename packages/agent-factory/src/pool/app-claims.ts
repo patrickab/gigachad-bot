@@ -19,7 +19,7 @@ import { dirname, join } from "node:path";
 import { type AppSlots, parseFactoryYaml } from "../base/config.ts";
 import { git } from "../base/git.ts";
 import type { Exec } from "../base/run.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
 
 export const AGENT_BROWSER = "agent-browser";

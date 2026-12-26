@@ -1,10 +1,11 @@
 /**
  * Review per task over real git repos in a temp dir: the wave's tasks rest `reviewing` on branches of their own.
- * - The reviewer is the fake `pi` answering with `$FAKE_VERDICT_<key>` where its session, its folder or two at once
- *   matter; the other tests ask what is reviewed and handed over, and run on `standInReviewer`
+ * - The reviewer is the played thread of `in-process-agents-test-kit.ts`, answering with `$FAKE_VERDICT_<key>`, where
+ *   its session, its folder or two at once matter; the other tests ask what is reviewed and handed over, and run on
+ *   `standInReviewer`
  * - The task's runner is the stand-in of `runner-test-kit.ts`, which notes the `/factory reviewed` it is handed. With
- *   `runners.isolated()` it is the real one with the fake `pi`: approved, it merges; rejected, it changes a file and rests
- *   `reviewing` again
+ *   `runners.isolated()` and `agents.isolated()` it is the real one with a thread coder on the fake Pi engine: approved,
+ *   it merges; rejected, it plays the findings' text and rests `reviewing` again
  * - A test that takes the runner's steps itself holds the wave's lock (`lockWave`), or runs beside a stand-in wave runner
  *   (`stand-in-runners-test-kit.ts`): a task that comes to rest pokes its wave, and a runner would go on with the wave
  *   behind the test
@@ -14,13 +15,14 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { commitSettings, git, noted, prompts, stopPiSlotHosts, until } from "../task/core-test-kit.ts";
+import { commitSettings, git, noted, prompts, until } from "../task/core-test-kit.ts";
 import { dueReviews, handOverVerdicts, reviewFit, type ReviewEachDeps } from "./review-each.ts";
 import { treeDiff } from "../base/git.ts";
 import * as launches from "../task/launch.ts";
 import * as reviewers from "../task/reviewer.ts";
 import { listTasks, lockTask, readTask, taskLockPath, taskLogPath } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
+import type { ReviewData } from "../answers.ts";
 import type { WaveFold } from "./wave-record.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { lockWave, pokeWave, waveReviewsDir, appendWaveEvent, readWave } from "./wave-store.ts";
@@ -31,10 +33,13 @@ import { BRANCH, branchFolder, caseDir, commit, eachWave, sessionPath, setState,
 import { type TaskStates } from "./wave-tasks.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { readRunFacts } from "../base/run-facts.ts";
-import { agentSessionIds, readAgentRecords, sessionFile } from "../agents/agent-runs.ts";
+import { agentSessionIds, readAgentRecords, sessionThread } from "../agents/agent-runs.ts";
+import { fakePiPrompt, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
+import { useFakePiModels, useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
+const agents = useInProcessAgents();
 const runners = useInProcessRunners();
 const test = useWaveFixture();
 const { readDiffText } = reviewers;
@@ -46,8 +51,11 @@ afterEach(() => {
 
 type Call = { key: string; prompt: string; diff: string | null; base: string; start: number; end: number };
 
-/** The wave's reviewer without its process: it notes its calls and waits for `$FAKE_REVIEW_GATE` as the fake `pi` does, rejects the tasks `rejected` and approves all else. */
-function standInReviewer(rejected: string[] = []): void {
+/**
+ * The wave's reviewer without its agent: it notes its calls and waits for `$FAKE_REVIEW_GATE`, rejects the tasks
+ * `rejected` with a major finding of `finding` and a minor one, and approves all else.
+ */
+function standInReviewer(rejected: string[] = [], finding = "x is wrong"): void {
   const note = (kind: string, value: unknown) => appendFileSync(process.env.FAKE_PI_LOG!, `${kind} ${JSON.stringify(value)}\n`);
   const review = async ({ prompt, diff, base, sessionId, agent }: reviewers.ReviewerLaunch): Promise<reviewers.ReviewerRun> => {
     const key = /Review task (\S+)/.exec(prompt)?.[1] ?? "wave";
@@ -57,15 +65,26 @@ function standInReviewer(rejected: string[] = []): void {
     const now = Date.now();
     const call: Call = { key, prompt, diff: JSON.stringify(diff), base, start: now, end: now };
     note("reviewed", call);
-    const findings = rejected.includes(key) ? [{ file: "x.txt", line: 1, severity: "major" as const, text: "x is wrong" }] : [];
-    return { status: "ok", findings, uiChecks: [], sessionId, sessionFile: null, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
+    const findings = rejected.includes(key) ? [{ file: "x.txt", line: 1, severity: "major" as const, text: finding }, { file: "x.txt", line: null, severity: "minor" as const, text: "style" }] : [];
+    return { status: "ok", findings, uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
   };
   standIns.push(spyOn(reviewers, "runReviewer").mockImplementation(review));
 }
 
+/** From now on the runners are the real ones and task `a`'s coder is a thread of the fake Pi engine. */
+function runThreadCoder(repo: string): void {
+  runners.isolated();
+  agents.isolated();
+  useFakePiModels(repo);
+  writeFileSync(sessionPath("a"), readFileSync(sessionPath("a"), "utf8").replace("test/coder", "fake/echo"));
+}
+
 const taskCalls = () => noted<Call>("reviewed").filter((call) => call.key !== "wave");
-/** The verdicts handed to the tasks, in order. */
-const handed = () => prompts().map((prompt) => JSON.parse(prompt.slice("/factory reviewed ".length)) as { round: number; review: { approved: boolean; findings: { severity: string }[]; sessionFile: string | null } });
+/** The verdicts handed to stand-in runners, in order. */
+const handed = () => prompts().map((prompt) => JSON.parse(prompt.slice("/factory reviewed ".length)) as { round: number; review: ReviewData });
+/** The verdicts task `a`'s thread coder took, from its session. */
+const taken = () =>
+  readFileSync(sessionPath("a"), "utf8").trim().split("\n").map((line) => JSON.parse(line)).filter((entry) => entry.customType === "factory-review").map((entry) => entry.data as ReviewData);
 const taskReviews = async () => (await readWave(WAVE())).fold.taskReviews;
 /** Runs the first due review to its end, as the runner's background job does; whether it recorded a verdict. */
 const reviewNext = async (fold: WaveFold, states: TaskStates, deps: ReviewEachDeps): Promise<boolean> => {
@@ -78,10 +97,10 @@ const reviewTaskA = async (): Promise<boolean> =>
 
 describe("review per task", () => {
   test("approve: the verdict goes to the task, which merges; the reviewer gets the diff only through read_diff", async () => {
-    runners.isolated();
-    await eachWave(["a"]);
+    standInReviewer();
+    runThreadCoder(await eachWave(["a"]));
     expect(await runWave(WAVE())).toBe(0);
-    expect(handed().map((command) => command.review.approved)).toEqual([true]);
+    expect(taken().map((review) => review.approved)).toEqual([true]);
     const [call] = taskCalls();
     expect(readDiffText(call!.diff!)).toContain("+a one");
     expect(call!.prompt).not.toContain("a one");
@@ -127,7 +146,6 @@ describe("review per task", () => {
     process.env.FAKE_REVIEW_WRITE = "junk.txt";
     expect(await reviewTaskA()).toBe(true);
     delete process.env.FAKE_REVIEW_WRITE;
-    await stopPiSlotHosts();
     setState("a", "reviewing", 2);
     expect(await reviewTaskA()).toBe(true);
     expect((await taskReviews()).map((review) => review.verdict)).toEqual(["failed", "approved"]);
@@ -150,10 +168,10 @@ describe("review per task", () => {
   });
 
   test("a major finding goes to the task's next round; its second review reads only what changed since, and its approval merges the task", async () => {
-    runners.isolated();
     installStandInRunners(["wave"]);
-    await eachWave(["a"]);
-    process.env.FAKE_VERDICT_a = "reject approve";
+    runThreadCoder(await eachWave(["a"]));
+    // The coder's next turn plays the finding it is handed: the fix.
+    standInReviewer(["a"], fakePiPrompt(writeFileToolCall("fix.txt", "fixed\n")));
     const { id, repo, branch } = (await listTasks())[0]!;
     const deps = { ...reviewEachDeps, env: process.env, log: () => {} };
     const handOver = async () => handOverVerdicts((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), deps);
@@ -162,22 +180,23 @@ describe("review per task", () => {
     const isFixCommitted = () => git(repo, "ls-tree", "--name-only", branch).split("\n").includes("fix.txt");
     const restsAfterFix = async () => isFixCommitted() && lockTask(id).then(() => unlockFile(taskLockPath(id)).then(() => true), () => false);
     await until(restsAfterFix, 60_000);
+    standInReviewer();
     expect(await reviewTaskA()).toBe(true);
     expect(await handOver()).toBe(true);
     await until(() => lastState("a") === "done", 60_000);
-    const [first, second] = handed();
-    expect([first!.round, first!.review.findings.map((finding) => finding.severity), second!.review.approved]).toEqual([1, ["major", "minor"], true]);
+    const [first, second] = taken();
+    expect([first!.round, first!.findings.map((finding) => finding.severity), second!.approved]).toEqual([1, ["major", "minor"], true]);
     const two = readDiffText(taskCalls()[1]!.diff!);
     expect([two.includes("fix.txt"), two.includes("+a one")]).toEqual([true, false]);
-    // Its second round resumed its own session: one reviewer session, named by the task.
+    // The second review is told the earlier findings; both rounds are of one reviewer session, named by the task.
+    expect(taskCalls()[1]!.prompt).toContain("[major] x.txt:1");
     expect((await taskReviews()).map((review) => [review.round, review.verdict, review.sessionId])).toEqual([
       [1, "rejected", id],
       [2, "approved", id],
     ]);
-    expect(agentSessionIds(await readAgentRecords({ kind: "wave", id: WAVE() }), `reviewer:${WAVE()}`)).toEqual([id]);
   }, 120_000);
 
-  test("the contracts section says unchanged only against the same task's previous review", async () => {
+  test("every review is a fresh thread and gets the contracts in full, a task's second one too", async () => {
     // Rejected: a's second round is reviewed again, not approved over unreviewed.
     standInReviewer(["a"]);
     await eachWave(["a", "b"]);
@@ -194,7 +213,7 @@ describe("review per task", () => {
     expect(sections).toEqual([
       ["a", true, false],
       ["b", true, false],
-      ["a", false, true],
+      ["a", true, false],
     ]);
   });
 
@@ -241,10 +260,8 @@ describe("review per task", () => {
     expect(sessions).toEqual([["a", taskId(1)], ["b", taskId(2)]]);
     const reviewer = agentSessionIds(await readAgentRecords({ kind: "wave", id: WAVE() }), `reviewer:${WAVE()}`);
     expect(reviewer.toSorted()).toEqual([taskId(1), taskId(2)]);
-    // Each verdict went out with the session file of its own review.
-    const reviewFiles = await Promise.all([taskId(1), taskId(2)].map((id) => sessionFile({ dir: waveReviewsDir(WAVE()), id })));
-    expect(reviewFiles.every((file) => file !== null)).toBe(true);
-    expect(handed().map((command) => command.review.sessionFile).toSorted()).toEqual(reviewFiles.toSorted());
+    const threads = await Promise.all([taskId(1), taskId(2)].map((id) => sessionThread({ dir: waveReviewsDir(WAVE()), id })));
+    expect(new Set(threads.filter((thread) => thread !== null)).size).toBe(2);
   }, 40_000);
 
   test("a restart mid-review reviews that round again on the resumed session; a recorded verdict not yet applied is only handed over", async () => {

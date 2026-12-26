@@ -1,20 +1,24 @@
 /**
  * The one reader of a session's entries (`agentSessionEntries`) on the Pi engine with harness-bridge's fake native
  * Pi: a thread's transcript in Pi's shapes, merged in time order with its session file's factory entries; and a followed
- * thread's events and run facts (`ThreadFollower`).
+ * thread's events and run facts (`ThreadFollower`), how much of the thread it reads for them, and that it cancels the
+ * thread's dialogs.
+ * - No launch is recorded here, so prices are counted in the unscoped facts' file: `readRunFacts` shows them on launches only
  */
 import { expect, test } from "bun:test";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { HarnessId, ModelId, TurnUsage } from "harness-bridge";
-import { busyUntilAborted, codemodeToolCall, compactContext, failingTurn, fakePiPrompt, reply, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import type { Engine, HarnessId, ModelId, TurnId, TurnUsage } from "harness-bridge";
+import { askDialog, busyUntilAborted, codemodeToolCall, compactContext, failingTurn, fakePiPrompt, pruneToolCalls, reply, revealSteer, streamedText, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { connectEngine } from "../base/engine.ts";
+import { factoryHome } from "../base/home.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { agentConfigPath } from "../base/settings.ts";
+import { readJsonl } from "../base/util.ts";
 import { caseDir, fakePiEngine, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { recordSessionThread } from "./agent-runs.ts";
 import { sessionUsage } from "./metrics.ts";
-import type { PiEvent } from "../pool/pi-slot-host.ts";
+import type { PiEvent } from "../pool/launch-record.ts";
 import { readToolFailures } from "./tool-failures.ts";
 import { agentSessionEntries, askThread, ThreadFollower } from "./thread-transcript.ts";
 
@@ -26,12 +30,16 @@ const NO_AGENT = { systemPrompt: "", tools: [], mcpServers: [], skills: [], cont
 type Entry = Record<string, unknown>;
 const messageOf = (entry: Entry) => entry.message as { role: string; stopReason?: string; content: { type: string; text?: string }[] };
 
+const recordedPrices = async () => (await readJsonl<Entry>(join(factoryHome(), "run-facts", "unscoped.jsonl"))).filter((fact) => fact.fact === "prices");
+
+const contextTokensOf = ({ inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens }: TurnUsage) => inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens;
+
 test(
   "a thread session's entries: its transcript as Pi messages between its file's factory entries, each turn's usage once, a failed turn ending in an error",
   async () => {
     const pi = fakePiEngine(caseDir);
     try {
-      writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: false }));
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
       const engine = (await connectEngine(() => {}))!;
       const workspace = join(caseDir, "workspace");
       const session = { dir: join(caseDir, "task-session"), id: "task-session-id" };
@@ -77,7 +85,7 @@ test(
   async () => {
     const pi = fakePiEngine(caseDir);
     try {
-      writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: false }));
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
       const engine = (await connectEngine(() => {}))!;
       const workspace = join(caseDir, "workspace");
       const session = { dir: join(caseDir, "followed-session"), id: "followed-session-id" };
@@ -94,6 +102,7 @@ test(
         message: [{ type: "text", text: fakePiPrompt(
           toolCall({ name: "mcp__factory__git", input: { args: ["log"] }, output: "broken", isError: true }),
           codemodeToolCall({ calls: [{ kind: "tool", name: "lookup", input: { key: "x" }, output: "nested broke", isError: true }], continuesAfterFailure: true }),
+          pruneToolCalls("PRUNED"),
           reply("DONE"),
           compactContext("SUMMARY"),
           busyUntilAborted(),
@@ -119,7 +128,187 @@ test(
       const failures = await readToolFailures(null);
       expect(failures.map((failure) => failure.tool).sort()).toEqual(["git", "lookup"]);
       const facts = await readRunFacts("all");
-      expect(facts.contextChanges.map((change) => change.tool)).toEqual(["compaction"]);
+      expect(facts.contextChanges.map((change) => change.tool)).toEqual(["context_prune", "compaction"]);
+      // The prune lies between the codemode call's request and the one of the reply.
+      const [, beforePrune, afterPrune] = requests.map((request) => request.usage!);
+      expect(facts.contextChanges[0]).toMatchObject({ beforeTokens: contextTokensOf(beforePrune), afterTokens: contextTokensOf(afterPrune) });
+      // USD per million tokens, from the fake's first message: 0.0006 USD for 120 input, 0.0009 for 45 output,
+      // 0.00003 for 30 cache read and 0.00004 for 7 cache write tokens.
+      expect((await recordedPrices()).map((fact) => fact.prices)).toEqual([{ input: 5, output: 20, cacheRead: 1, cacheWrite: 5.714286 }]);
+    } finally {
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a dialog an extension opens in a followed thread is cancelled and the turn goes on to its end",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      const engine = (await connectEngine(() => {}))!;
+      const workspace = join(caseDir, "workspace");
+      mkdirSync(workspace, { recursive: true });
+      const thread = (await engine.createSession({ agent: NO_AGENT, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
+      const ask = () => engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(askDialog({ kind: "confirm", title: "Go on?", message: "" })) }] });
+      const follow = () => ThreadFollower.follow(engine, thread, { agent: { session: "dialog-session-id", role: "scout", plan: null }, isNewThread: false, onEvent: () => {} });
+
+      /** The fake Pi answers with what it was told: the dialog's value, or `cancelled`. */
+      const lastAnswer = async () => (await engine.transcript(thread)).items.findLast((item) => item.type === "assistant");
+
+      // Opened while followed, and opened before the follower: the thread's first turn may ask before it is watched.
+      const follower = await follow();
+      expect(await engine.awaitTurn(await ask())).toMatchObject({ status: "completed" });
+      expect(await lastAnswer()).toMatchObject({ text: "cancelled" });
+      await follower.close();
+      const unwatched = await ask();
+      await until(async () => (await engine.pendingDialogs(thread)).length === 1);
+      const lateFollower = await follow();
+      expect(await engine.awaitTurn(unwatched)).toMatchObject({ status: "completed" });
+      expect(await lastAnswer()).toMatchObject({ turn: unwatched, text: "cancelled" });
+      await lateFollower.close();
+    } finally {
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a turn an injection opened, whose model request fails, delivers its error once and leaves the next turn's requests counted",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      const engine = (await connectEngine(() => {}))!;
+      const workspace = join(caseDir, "workspace");
+      mkdirSync(workspace, { recursive: true });
+      const thread = (await engine.createSession({ agent: NO_AGENT, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
+      const events: PiEvent[] = [];
+      const follower = await ThreadFollower.follow(engine, thread, { agent: { session: "injected-session-id", role: "scout", plan: null }, isNewThread: true, onEvent: (event) => void events.push(event) });
+      const endRun = async (turn: TurnId) => follower.endRun(turn, await engine.awaitTurn(turn));
+      const send = (text: string) => engine.send(thread, { message: [{ type: "text", text }] });
+      await endRun(await send(fakePiPrompt(reply("ONE"))));
+
+      const injection = await engine.injectContext(thread, { text: fakePiPrompt(failingTurn("provider down")), summary: "a notice", outcome: "info", source: { kind: "consumer", name: "test" }, react: true });
+      await endRun((injection as { turn: TurnId }).turn);
+      await endRun(await send(fakePiPrompt(reply("TWO"))));
+      await follower.close();
+
+      const answers = events.filter((event) => event.type === "message_end").map((event) => event.message as Entry).filter((message) => message.role === "assistant");
+      expect(answers.map((message) => message.stopReason)).toEqual(["stop", "error", "stop"]);
+    } finally {
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a follower does not read a running turn's delivered calls again",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      const engine = (await connectEngine(() => {}))!;
+      const workspace = join(caseDir, "workspace");
+      mkdirSync(workspace, { recursive: true });
+      const thread = (await engine.createSession({ agent: NO_AGENT, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
+      const noting = notingReads(engine);
+      const events: PiEvent[] = [];
+      const follower = await ThreadFollower.follow(noting.engine, thread, { agent: { session: "busy-session-id", role: "scout", plan: null }, isNewThread: true, onEvent: (event) => void events.push(event) });
+
+      const calls = Array.from({ length: 20 }, (_, index) => toolCall({ name: "bash", input: { command: `echo ${index}` }, output: `${index}` }));
+      const turn = await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(...calls, busyUntilAborted()) }] });
+      await until(() => events.filter((event) => event.type === "tool_execution_end").length === calls.length);
+      noting.reads.longestPage = 0;
+      await engine.interrupt(thread);
+      await follower.endRun(turn, await engine.awaitTurn(turn));
+      await follower.close();
+
+      expect(noting.reads.longestPage).toBeLessThan(calls.length);
+    } finally {
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+/** `engine`, noting the longest page it answered and the turns whose result it was asked for. */
+function notingReads(engine: Engine) {
+  const reads = { longestPage: 0, awaitedTurns: new Set<TurnId>() };
+  const noted = async <Answer extends { items: unknown[] }>(page: Promise<Answer>) => {
+    const answer = await page;
+    reads.longestPage = Math.max(reads.longestPage, answer.items.length);
+    return answer;
+  };
+  const overrides: Partial<Engine> = {
+    transcript: (id, options) => noted(engine.transcript(id, options)),
+    modelRequests: (id, options) => noted(engine.modelRequests(id, options)),
+    awaitTurn: (turn) => {
+      reads.awaitedTurns.add(turn);
+      return engine.awaitTurn(turn);
+    },
+  };
+  return { engine: Object.assign(Object.create(engine) as Engine, overrides), reads };
+}
+
+test(
+  "a follower of a thread with history reads only what is new, and delivers it as a whole read gives it: nested calls, a steer, a prune, a failed turn",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      const engine = (await connectEngine(() => {}))!;
+      const workspace = join(caseDir, "workspace");
+      const session = { dir: join(caseDir, "long-session"), id: "long-session-id" };
+      mkdirSync(workspace, { recursive: true });
+      mkdirSync(session.dir, { recursive: true });
+      const agent = { ...NO_AGENT, extras: { extensions: [], codemode: true } };
+      const thread = (await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
+      await recordSessionThread(session, thread);
+      const send = (text: string, delivery?: "steer") => engine.send(thread, { message: [{ type: "text", text }], delivery });
+      const wholeMessages = async () => (await agentSessionEntries(session)).map((entry) => entry.message);
+
+      const earlierCalls = Array.from({ length: 30 }, (_, index) => toolCall({ name: "bash", input: { command: `echo ${index}` }, output: `${index}` }));
+      const firstTurn = await send(fakePiPrompt(...earlierCalls, pruneToolCalls("PRUNED EARLIER"), reply("EARLIER")));
+      await engine.awaitTurn(firstTurn);
+      await engine.awaitTurn(await send(fakePiPrompt(failingTurn("provider down"))));
+      const earlierMessageCount = (await wholeMessages()).length;
+      const earlierItemCount = (await engine.transcript(thread)).items.length;
+
+      const noting = notingReads(engine);
+      const events: PiEvent[] = [];
+      const follower = await ThreadFollower.follow(noting.engine, thread, { agent: { session: session.id, role: "scout", plan: null }, isNewThread: false, onEvent: (event) => void events.push(event) });
+      noting.reads.longestPage = 0;
+
+      const turn = await send(fakePiPrompt(
+        streamedText(["first"], { pauseMs: 200 }),
+        toolCall({ name: "bash", input: { command: "ls" }, output: "broken", isError: true }),
+        codemodeToolCall({ calls: [{ kind: "tool", name: "lookup", input: { key: "x" }, output: "nested" }] }),
+        pruneToolCalls("PRUNED"),
+        reply("DONE"),
+      ));
+      await send(fakePiPrompt(revealSteer()), "steer");
+      await follower.endRun(turn, await engine.awaitTurn(turn));
+      const failedTurn = await send(fakePiPrompt(failingTurn("provider down again")));
+      await follower.endRun(failedTurn, await engine.awaitTurn(failedTurn));
+      await follower.close();
+
+      const delivered = events.filter((event) => event.type === "message_end").map((event) => event.message);
+      expect(delivered).toEqual((await wholeMessages()).slice(earlierMessageCount));
+      const endedCalls = events.filter((event) => event.type === "tool_execution_end").map((event) => event.toolName);
+      expect(endedCalls).toEqual(["bash", "lookup", "codemode"]);
+
+      const newItemCount = (await engine.transcript(thread)).items.length - earlierItemCount;
+      expect(newItemCount).toBeLessThan(earlierItemCount);
+      expect(noting.reads.longestPage).toBeLessThanOrEqual(newItemCount);
+      expect(noting.reads.awaitedTurns).not.toContain(firstTurn);
+      // Of the history's prices and prune nothing is recorded: only the prune of the followed turn.
+      expect(await recordedPrices()).toEqual([]);
+      expect((await readRunFacts("all")).contextChanges.map((change) => change.tool)).toEqual(["context_prune"]);
     } finally {
       await pi.stop();
     }

@@ -1,7 +1,7 @@
 /** The output counts of a task's agent over its session branch: spans, their resets and when a telling is due. */
 import { describe, expect, test } from "bun:test";
 import type { Settings } from "../answers.ts";
-import { dueTelling, isOutputStopped, OUTPUT_REPORT_TYPE, OUTPUT_STOP_TYPE, type SessionEntry } from "./output-limits.ts";
+import { dueOrchestratorNotice, dueTelling, isOutputStopped, ORCHESTRATOR_NOTICE_TOKENS, ORCHESTRATOR_NOTICE_TYPE, OUTPUT_REPORT_TYPE, OUTPUT_STOP_TYPE, type SessionEntry } from "./output-limits.ts";
 
 const round = (n: number): SessionEntry => ({ type: "custom", customType: "factory-round", data: { round: n, trigger: "start" } }) as SessionEntry;
 const output = (tokens: number, ...tools: string[]): SessionEntry => ({
@@ -36,6 +36,16 @@ describe("dueTelling", () => {
     expect(dueTelling(entries, { branch: "main", maxRounds: 2 })).toBeNull();
     expect(dueTelling(entries, limits(0, 2_000_000))).toBeNull();
   });
+});
+
+test("the orchestrator is told once past its limit; a factory call resets the count and a new crossing tells again", () => {
+  const past = output(ORCHESTRATOR_NOTICE_TOKENS);
+  const below = output(ORCHESTRATOR_NOTICE_TOKENS - 1);
+  expect(dueOrchestratorNotice([below])).toBeNull();
+  expect(dueOrchestratorNotice([below, output(1)])).not.toBeNull();
+  expect(dueOrchestratorNotice([past, told(ORCHESTRATOR_NOTICE_TYPE), past])).toBeNull();
+  expect(dueOrchestratorNotice([past, told(ORCHESTRATOR_NOTICE_TYPE), output(10, "factory"), below])).toBeNull();
+  expect(dueOrchestratorNotice([past, told(ORCHESTRATOR_NOTICE_TYPE), output(10, "factory"), below, output(1)])).not.toBeNull();
 });
 
 test("isOutputStopped holds from the stop telling until the next round", () => {

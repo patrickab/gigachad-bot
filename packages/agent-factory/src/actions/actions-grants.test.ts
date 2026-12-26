@@ -66,7 +66,7 @@ beforeAll(async () => {
   process.env.PI_CODING_AGENT_DIR = join(root, "agent");
   await mkdir(join(root, "agent", "factory"), { recursive: true });
   pi = fakePiEngine(root);
-  await writeFile(agentConfigPath(), pi.agentsYaml({ agents: false }));
+  await writeFile(agentConfigPath(), pi.agentsYaml());
   engine = (await connectEngine(() => {}))!;
 }, ENGINE_START_TIMEOUT_MS);
 

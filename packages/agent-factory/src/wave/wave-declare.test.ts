@@ -4,7 +4,7 @@
  * what the wave's runner does with it runs that runner in the test process.
  */
 import { describe, expect, setSystemTime, spyOn } from "bun:test";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { waveCard } from "../views/cards.ts";
 import { callAction } from "../core.ts";
@@ -15,12 +15,10 @@ import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
-import { liveWaveRunners, stopWaveRunners, wavePokePath, appendWaveEvent, createWave, declaredWay, listWaves, readWave, RECENT_WAVES_MS } from "./wave-store.ts";
+import { liveWaveRunners, stopWaveRunners, wavePokePath, appendWaveEvent, listWaves, readWave, RECENT_WAVES_MS } from "./wave-store.ts";
 import type { State, WaveView } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
 import { readPromptText, readRunFacts } from "../base/run-facts.ts";
-import { agentWay } from "../agents/role-child.ts";
-import { agentConfigPath } from "../base/settings.ts";
 
 useInProcessAgents();
 const runners = useInProcessRunners();
@@ -50,25 +48,6 @@ describe("waves", () => {
     const { wave } = (await callAction("waves.start", params, { cwd: repo })) as { wave: WaveView };
     expect(wave.origin).toBeNull();
     expect(waveCard(wave, "started").rows?.map((row) => row.text)?.join("\n")).toContain("reports to nobody");
-  });
-
-  test("a declared wave keeps its way after engine.agents changed; one declared without the field runs on Pi", async () => {
-    const repo = await standInRepo();
-    const wave = await startWave(repo, [spec("a")]);
-    try {
-      writeFileSync(agentConfigPath(), "engine:\n  agents: true\n");
-      const unstarted = { dir: caseDir, id: "unstarted" };
-      expect(await agentWay(unstarted, await declaredWay(wave.id))).toBe("pi");
-
-      const { declaration } = await readWave(wave.id);
-      expect(declaration.way).toBe("pi");
-      const { way: _way, ...older } = declaration;
-      const olderId = crypto.randomUUID();
-      await createWave({ ...older, id: olderId });
-      expect(await agentWay(unstarted, await declaredWay(olderId))).toBe("pi");
-    } finally {
-      await stopWaveRunners(wave.id);
-    }
   });
 
   test("a declared wave is covered by the run facts, its factory.yaml at its base readable by the wave fact's hash", async () => {

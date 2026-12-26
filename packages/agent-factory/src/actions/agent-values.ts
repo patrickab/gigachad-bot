@@ -1,7 +1,6 @@
 /**
- * The values an agent's tools and hooks read: only from the assignment file of a slot's host pi, or, for an engine thread's
- * tool call (`agent-call.ts`) and shell (`thread-shell.ts`), from the thread record (`agents/tool-server.ts`), which has
- * the same shape plus its role and workspace. Without `ASSIGNMENT_ENV` (a user's own Pi session) there are no agent values.
+ * The values an agent's tools and hooks read: from the file `ASSIGNMENT_ENV` names, which for an engine thread's tool
+ * call (`agent-call.ts`) and shell (`pi/thread-shell.ts`) is the thread record (`agents/tool-server.ts`). Without `ASSIGNMENT_ENV` (a user's own Pi session) there are no agent values.
  * Consumes: the file `ASSIGNMENT_ENV` names. Provides: `agentValue` and friends, and
  * `borrowOwner`, for whom `factory borrow` leases.
  */
@@ -16,11 +15,11 @@ import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import { SCOUT_COMMIT_ENV, SCOUT_DIR_ENV, SCOUT_ID_ENV, SCOUT_MAP_STORE_ENV, SCOUT_PLAN_ENV } from "../agents/scouts.ts";
 import { TASK_ID_VALUE, TASK_WAVE_ENV } from "../task/launch.ts";
 import { FactoryError } from "../base/util.ts";
-import { ASSIGNMENT_ENV } from "./thread-shell.ts";
+import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 
 export { ASSIGNMENT_ENV };
 
-/** A wave reviewer's wave, task and plan store (`reviewer-tool.ts`). */
+/** A wave reviewer's wave, task and plan store. */
 export const REVIEW_WAVE_ENV = "FACTORY_REVIEW_WAVE";
 export const REVIEW_TASK_ENV = "FACTORY_REVIEW_TASK";
 export const REVIEW_PLAN_ENV = ROLES.reviewer.planValue;
@@ -55,12 +54,8 @@ export const AGENT_VALUE_NAMES: readonly string[] = [
 ];
 
 interface AssignmentFile {
-  systemPrompt: string;
   values: Record<string, string>;
-  startedAt: number;
 }
-
-const PROCESS_STARTED_AT = Date.now();
 
 /** The current assignment; null while the file is missing. */
 function readAssignment(path: string): AssignmentFile | null {
@@ -118,19 +113,3 @@ export function agentChildEnv(): Record<string, string | undefined> {
   return { ...env, ...agentValues() };
 }
 
-/** The assignment's system prompt; undefined outside a host's pi or while there is no assignment. */
-export function assignmentSystemPrompt(): string | undefined {
-  const path = process.env[ASSIGNMENT_ENV];
-  return path ? readAssignment(path)?.systemPrompt : undefined;
-}
-
-export function assignmentStartedAt(): number {
-  const path = process.env[ASSIGNMENT_ENV];
-  if (!path) return PROCESS_STARTED_AT;
-  return readAssignment(path)?.startedAt ?? PROCESS_STARTED_AT;
-}
-
-/** A user's own Pi session is not a factory pi. */
-export function isFactoryPi(): boolean {
-  return ASSIGNMENT_ENV in process.env;
-}

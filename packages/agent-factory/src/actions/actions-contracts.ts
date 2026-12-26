@@ -1,5 +1,5 @@
 /** The contracts namespace: `contracts.apply`, parts of a contract changed and the waves listing it told (`contracts.ts`). */
-import { map, str, unknown } from "@earendil-works/pi-schema";
+import { map, str, unknown } from "harness-bridge/schema";
 import { action, namespace } from "./action.ts";
 import { changeRow, decision } from "../views/cards.ts";
 import { card } from "../base/card.ts";

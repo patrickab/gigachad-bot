@@ -15,6 +15,7 @@
 // - No idle or request timeout: a tool call may block as long as its tool waits, and progress keeps its client waiting (./mcp.ts)
 // - `close` aborts the `signal` of running calls and ends open streams; bound tokens stay in `statePath`
 import { EngineError, type Capability, type Engine, type Notice, type SessionId } from "../contract";
+import { CallOrders } from "./callOrder";
 import { handleMcpRequest, RunningCalls, type FinishedCall, type McpServerSide } from "./mcp";
 import { SessionEvents } from "./sessionEvents";
 import { TokenStore, type ResolvedToken } from "./tokenStore";
@@ -83,6 +84,8 @@ export async function createToolServer(options: ToolServerOptions): Promise<Tool
     handOverThreadItem(session, { type: "notice", ...notice, origin });
   }
 
+  const callOrders = options.tools.some((tool) => tool.inOrder) ? new CallOrders() : undefined;
+
   const mcpServerSide: McpServerSide = {
     name: options.name,
     tools: options.tools,
@@ -92,6 +95,7 @@ export async function createToolServer(options: ToolServerOptions): Promise<Tool
     onCallFinished: handOverUiOnly,
     progressIntervalMs: options.progressIntervalMs ?? DEFAULT_PROGRESS_INTERVAL_MS,
     runningCalls: new RunningCalls(),
+    callOrders,
   };
 
   async function handle(request: Request): Promise<Response> {
@@ -144,10 +148,15 @@ export async function createToolServer(options: ToolServerOptions): Promise<Tool
       return {
         mcpServer: { name: options.name, url: `${url}/mcp`, headers: { Authorization: `Bearer ${token}` } },
         bind: (session) => tokens.bind(token, session),
-        revoke: () => tokens.revokeToken(token),
+        revoke: () => {
+          callOrders?.revoke(token);
+          return tokens.revokeToken(token);
+        },
       };
     },
-    revoke: (session) => tokens.revokeSession(session),
+    revoke: async (session) => {
+      for (const token of await tokens.revokeSession(session)) callOrders?.revoke(token);
+    },
     wake,
     status,
     notice,

@@ -4,7 +4,7 @@
  * - `decisions.record` declares no `decides`: it settles no notice, so the factory tool does not log it a second time
  * - The blurb carries the escalation rule; only the supervisor's tool text shows it (its role offers these actions)
  */
-import { opt, str } from "@earendil-works/pi-schema";
+import { opt, str } from "harness-bridge/schema";
 import { action, namespace, type ActionContext } from "./action.ts";
 import { card } from "../base/card.ts";
 import { appendDecision, readDecisions, type OnBehalf } from "../notify/decisions.ts";

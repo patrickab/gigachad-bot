@@ -2,12 +2,12 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { caseDir, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { ASSIGNMENT_ENV } from "./agent-values.ts";
+import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
-import * as notifiers from "./notifier.ts";
-import { createScoutTracker } from "./scout-tool.ts";
+import * as notifiers from "../actions/notifier.ts";
+import { createScoutTracker } from "../actions/scout-tool.ts";
 import { createSupervisorSession, type SupervisorSession } from "./supervisor-session.ts";
-import * as cliCalls from "./tool.ts";
+import * as cliCalls from "../actions/factory-call.ts";
 
 useCoreFixture();
 useKeptCliSpecs();

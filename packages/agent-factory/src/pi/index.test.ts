@@ -10,11 +10,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import factory from "./index.ts";
-import { BRAINSTORM_DIFF } from "./brainstorm-session.ts";
+import { BRAINSTORM_DIFF } from "../actions/brainstorm-session.ts";
 import { brainstormSession, brainstormStore, markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
-import { ASSIGNMENT_ENV } from "./agent-values.ts";
+import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
-import * as cliCalls from "./tool.ts";
+import * as cliCalls from "../actions/factory-call.ts";
 import { CODER_REQUEST_LINE } from "../agents/prompts.ts";
 import { until } from "../task/core-test-kit.ts";
 import type { Settings } from "../answers.ts";
@@ -266,11 +266,6 @@ describe("the factory tool's visibility", () => {
     expect(pi.toolExposure("map_read")).toBe("direct");
   });
 
-  test("a factory pi declares the tool from the start", () => {
-    process.env[ASSIGNMENT_ENV] = join(scratch, "absent-assignment.json");
-    expect(session(repo).toolExposure("factory")).toBe("direct");
-  });
-
   test("a session holding a task declares the tool from its session start; a start gives it and the supervisor's `map_read`", async () => {
     const fromBranch = session(repo, [{ customType: "factory-task", data: {} }]);
     expect(fromBranch.toolExposure("factory")).toBe("hidden");
@@ -329,7 +324,7 @@ describe("how a run ends", () => {
     try {
       const { createWave } = await import("../wave/wave-store.ts");
       const { writeTask } = await import("../task/tasks.ts");
-      const { factoryHome } = await import("../base/settings.ts");
+      const { factoryHome } = await import("../base/home.ts");
       const wave = `33000000-${String(counter).padStart(4, "0")}-4000-8000-000000000001`;
       await createWave({ id: wave, repo, tag: "t/each", plan: null, title: "Each", request: "r", branch: "main", target: "main", base: gitIn(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
       const worktree = addTaskWorktree();
@@ -755,7 +750,7 @@ describe("a factory session's brainstorm", () => {
   test("a mark without a baseline sends no history on its first turn and gets the baseline then", async () => {
     const brainstorm = await openBrainstorm(repo, ORIGIN);
     await brainstorm.logs.idea.add({ title: "an idea", text: "x" }, "user");
-    const { factoryHome } = await import("../base/settings.ts");
+    const { factoryHome } = await import("../base/home.ts");
     const markFile = join(factoryHome(), "brainstorm-sessions", `${encodeURIComponent(ORIGIN)}.json`);
     mkdirSync(dirname(markFile), { recursive: true });
     writeFileSync(markFile, JSON.stringify({ repo, store: brainstormStore(repo) }));

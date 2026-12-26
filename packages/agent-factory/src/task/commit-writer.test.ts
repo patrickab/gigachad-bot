@@ -1,55 +1,68 @@
+/** The committer (`commit-writer.ts`) as a thread of the fake Pi engine: the answer it plays is scripted in the diff. */
 import { beforeEach, expect, test } from "bun:test";
 import { join } from "node:path";
 import { caseDir, git, makeRepo, useCoreFixture } from "./core-test-kit.ts";
+import { fakePiPrompt, failingTurn, reply, FAKE_PI_MESSAGE_USAGE } from "../../../harness-bridge/test/support/fakePi.ts";
 import { withRoleSlot } from "../agents/role-child.ts";
 import { resolveSettings } from "../base/settings.ts";
+import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { writeCommitMessage, type CommitWriterRun } from "./commit-writer.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
 
-const HOST_TEST_TIMEOUT_MS = 60_000;
+const THREAD_TEST_TIMEOUT_MS = 60_000;
 const TASK = { kind: "task", id: "t1" } as const;
+/** The model the fake Pi engine offers, on every tier. */
+const settings = () => {
+  const { roles } = resolveSettings([]);
+  return resolveSettings([{ models: { [roles.scout]: "fake/echo" } }]);
+};
 
 let repo: string;
 beforeEach(() => {
+  agents.isolated();
   repo = makeRepo(true, "repo");
 });
 
-async function runCommitter(): Promise<CommitWriterRun | null> {
+/** The thread's structured answer that holds `message`. */
+const answer = (message: string) => reply(JSON.stringify({ message }));
+
+/** A committer run whose thread plays `turn`. */
+async function runCommitter(turn: string): Promise<CommitWriterRun | null> {
   const request = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: TASK, child: false, cancelled: () => false };
-  const diff = { paths: ["a.txt"], patch: "diff --git a/a.txt b/a.txt\n+a\n" };
-  return withRoleSlot(request, (slot) => writeCommitMessage({ slot, dir: join(caseDir, "committer"), caller: TASK, waveWay: null, diff, fallbackTitle: "Fix the cart", settings: resolveSettings([]), log: () => {}, cancelled: () => false }));
+  const diff = { paths: ["a.txt"], patch: `diff --git a/a.txt b/a.txt\n+${fakePiPrompt(turn)}\n` };
+  return withRoleSlot(request, (slot) => writeCommitMessage({ slot, dir: join(caseDir, "committer"), caller: TASK, diff, fallbackTitle: "Fix the cart", settings: settings(), log: () => {}, cancelled: () => false }));
 }
 
 test(
   "an answer in the commit-message format comes back as its title and body, with the run's usage and agent",
   async () => {
-    process.env.FAKE_COMMIT_ANSWER = "fix(cart): round the total\n\n- the total is rounded to cents";
-    const settings = resolveSettings([]);
-    const scoutTier = settings.roles.scout;
-    expect(await runCommitter()).toEqual({
+    const run = await runCommitter(answer("fix(cart): round the total\n\n- the total is rounded to cents"));
+    const scoutTier = settings().roles.scout;
+    const { input, output, cacheRead, cacheWrite } = FAKE_PI_MESSAGE_USAGE;
+    expect(run).toMatchObject({
       message: { title: "fix(cart): round the total", body: "- the total is rounded to cents" },
-      agent: { tier: scoutTier, model: settings.models[scoutTier], thinking: null },
-      usage: { input: 100, output: 10, cacheRead: 5, cacheWrite: 1, cost: 0.05 },
+      agent: { tier: scoutTier, model: "fake/echo", thinking: null },
+      usage: { input, output, cacheRead, cacheWrite },
     });
   },
-  HOST_TEST_TIMEOUT_MS,
+  THREAD_TEST_TIMEOUT_MS,
 );
 
 test(
   "an answer with an invalid title and a valid changelog section yields the fallback title and that section",
   async () => {
-    process.env.FAKE_COMMIT_ANSWER = `fix(cart): ${"x".repeat(80)}\n\n- the total is rounded\n\n## Changelog\n- Totals are exact`;
-    expect((await runCommitter())?.message).toEqual({ title: "Fix the cart", body: "", changelog: "- Totals are exact" });
+    const message = `fix(cart): ${"x".repeat(80)}\n\n- the total is rounded\n\n## Changelog\n- Totals are exact`;
+    expect((await runCommitter(answer(message)))?.message).toEqual({ title: "Fix the cart", body: "", changelog: "- Totals are exact" });
   },
-  HOST_TEST_TIMEOUT_MS,
+  THREAD_TEST_TIMEOUT_MS,
 );
 
 test(
   "a failed run gives no message",
   async () => {
-    process.env.FAKE_PI_EXIT = "1";
-    expect((await runCommitter())?.message).toBeNull();
+    expect((await runCommitter(failingTurn("boom")))?.message).toBeNull();
   },
-  HOST_TEST_TIMEOUT_MS,
+  THREAD_TEST_TIMEOUT_MS,
 );

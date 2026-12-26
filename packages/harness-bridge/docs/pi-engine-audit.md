@@ -216,6 +216,7 @@ Line numbers of engine files in this section are those before the wave.
 - `models-store.json` is read from the agent dir; no doc names it
 - `entry_appended` fires for usage and context-edit entries too, while `docs/json.md:122` names only `pi.appendEntry()`
 - `get_available_models` carries `thinkingLevelMap`, which `docs/rpc-commands.md` does not list
+- Pi's MCP client numbers its requests consecutively in the order it sends them (`packages/mcp/src/client.ts:752`). The tool server kit orders `inOrder` calls by it (`src/tools/callOrder.ts`)
 
 ## The external API against the adapter rule
 

@@ -116,7 +116,7 @@ export const PROMPT_COMMITTER = roleFileBody("committer");
 /** The scout's role, how it works and its report's shape. */
 export const PROMPT_SCOUT = roleFileBody("scout");
 
-// The roles that never write: their `bash` refuses a writing command (`pi/read-only-bash.ts`), this says why. Every
+// The roles that never write: their `bash` refuses a writing command (`base/read-only-bash.ts`), this says why. Every
 // read-only role file loads it as a context file.
 export const PROMPT_READ_ONLY_SHELL = readFileSync(join(ROLES_DIR, "read-only-shell.md"), "utf8").trim();
 

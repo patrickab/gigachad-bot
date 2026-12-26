@@ -4,41 +4,6 @@
 name: orchestrator
 defaults: { harness: pi-bare, model: set-per-run }
 tools: [read, grep, find, ls, bash]
-serverTools:
-  factory: [factory, scout, feedback, contract_write, map_read, ask_supervisor, app, browser]
-# The parameters of Pi's `orchestration_done` (`ORCHESTRATION_DONE_PARAMS`, src/pi/reviewer-tool.ts): keep both in step.
-# An answer turn on a coder's question sends its own schema (src/wave/orchestrator.ts): an ending that is no closing and
-# carries no answer; the coder gets the answer only from the turn's tasks.message.
-handoff:
-  type: object
-  description: "orchestration_done: your closing of the turn, given as your final structured answer instead of a tool call"
-  properties:
-    summary: { type: string, description: "What the wave builds and why, short" }
-    decisions:
-      type: array
-      minItems: 1
-      description: "The wave's decisions, each with the reason a later reader needs not to undo it"
-      items:
-        type: object
-        properties: { decision: { type: string }, reason: { type: string } }
-        required: [decision, reason]
-        additionalProperties: false
-    deviations:
-      type: array
-      description: "Each requirement not met or met differently, with its reason; each {text, audience}"
-      items: &entry
-        type: object
-        properties:
-          text: { type: string }
-          audience: { enum: [owner, internal], description: "owner: the owner sees, uses or must decide it (it goes into the plan's owner notes); internal: how the factory or the code is built" }
-        required: [text, audience]
-        additionalProperties: false
-    owner_changes: { type: array, items: *entry, description: "What the owner sees or does differently and how to try it, one line each; each {text, audience}" }
-    breaking: { type: array, items: { type: string }, description: "Removed or renamed actions, fields, events, stored formats" }
-    follow_ups: { type: array, items: *entry, maxItems: 2, description: "Work the goal leaves for later; each {text, audience}" }
-    limits: { type: array, items: *entry, description: "Limits and risks the owner meets in use; each {text, audience}" }
-  required: [summary, decisions]
-  additionalProperties: false
 ---
 ## Factory orchestrator
 

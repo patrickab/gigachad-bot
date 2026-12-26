@@ -1,15 +1,23 @@
 /**
  * What a factory agent run as an engine thread starts with (contract factory-thread-agents): what its Pi process gets, in a
  * thread's terms. `role-child.ts` and `thread-task.ts` pass it as `runRole`'s `adaptAgent`, so a running thread keeps it.
+ * - Its harness, model and thinking level are `threadModel`'s: the engine refuses a level the model does not list, where
+ *   Pi moves it to one the model has, so the thread is started with that one
  * - The system prompt is the launcher's composed one, whole: the first message holds the task or prompt only
+ * - The role file gives the built-in tools; the factory tools the thread is granted are `ROLES`' (`threadServerTools`)
  * - Resources are the agent configuration's (`agentConfig`): its extensions, without the factory's own, whose work the
  *   tool server and the run hooks do. Of the `builtin:` ones only codemode has a switch; the others are left out
  * - A reading role's thread runs Pi's own `bash`, behind the guard its Pi process has: `pi/thread-shell.ts` is its first
  *   extension, so no configured one rewrites a command before it is judged
  * - A thread has an agent dir of its own, so the extensions' settings files of the user's are copied into it. Copies:
  *   pi-context-prune refuses a link
+ * - Of the user's `settings.json` it takes `USER_SETTINGS`, those that act on a headless run. Left out: the model and
+ *   tools (the launch's and the role's), resources (the agent configuration's), the delivery of queued messages (the
+ *   engine's), and what concerns a terminal, project trust or updates
  * - The user's `factory` folder is linked into that dir, since its state is live and shared: Pi hands the dir on to the
  *   agent's shell, where `factoryHome` finds the machine's cores, settings and tasks through the link
+ * - Its Pi process, with all it starts, lies in the factory's agents slice (`extras.slice`), whose CPU weight this
+ *   process holds: the thread yields a busy CPU to the user's programs as a factory agent's own Pi process does
  * - The visible tools are `visibleTools`' of the role, the tool server's under their thread names. A tool that only
  *   submits an answer is on no server, so it stays out: a thread hands off by its output schema
  * - Trap: an `only` limit switches on every built-in it names, so a server tool is named by its thread name alone
@@ -18,17 +26,38 @@
  * - The one module of the factory that names a harness's own settings
  */
 import { join } from "node:path";
-import { copiedAgentDirFiles, type AgentDefinition, type Json, type PiExtras, type Role, type ToolCallRequest, type ToolDecision } from "harness-bridge";
-import { agentConfig, factoryExtensions } from "../base/settings.ts";
+import { copiedAgentDirFiles, loadRole, type AgentDefinition, type Engine, type HarnessId, type Json, type ModelId, type PiExtras, type Role, type ThinkingLevel, type ToolCallRequest, type ToolDecision } from "harness-bridge";
+import type { AgentLaunch } from "../answers.ts";
+import { AGENTS_SLICE } from "../base/control-group.ts";
+import { agentConfig, factoryExtensions, threadHarness } from "../base/settings.ts";
+import { holdFactoryCpuWeight } from "../base/spawn.ts";
 import { rangedReadInput } from "../base/util.ts";
-import { PRUNING_TOOLS, ROLES, visibleTools, type AgentRole } from "./agent-roles.ts";
+import { PRUNING_TOOLS, ROLES, threadServerTools, visibleTools, type AgentRole } from "./agent-roles.ts";
+import { ROLES_DIR } from "./prompts.ts";
 import { TOOL_SERVER_NAME } from "./tool-server.ts";
 
 const BUILTIN_PREFIX = "builtin:";
 const CODEMODE_EXTENSION = `${BUILTIN_PREFIX}codemode`;
 /** Below the user's Pi agent dir: pi-context-prune's, pi-rtk-optimizer's and pi-hashline's settings; a missing one is skipped. */
 const EXTENSION_SETTINGS = ["context-prune", "extensions/pi-rtk-optimizer", "hashline.json"];
+const USER_SETTINGS = [
+  "defaultThinkingLevel",
+  "modelThinkingLevels",
+  "thinkingBudgets",
+  "retry",
+  "compaction",
+  "cacheWarming",
+  "transport",
+  "httpProxy",
+  "httpIdleTimeoutMs",
+  "websocketConnectTimeoutMs",
+  "images",
+  "codemode",
+  "shellPath",
+  "shellCommandPrefix",
+];
 const FACTORY_HOME_ENTRY = "factory";
+const LEVELS_ASCENDING: readonly ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 // `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is no path.
 const THREAD_SHELL_EXTENSION = join(import.meta.dirname, "..", "pi", "thread-shell.ts");
 
@@ -38,10 +67,39 @@ export function rangedReadDecision(call: ToolCallRequest): ToolDecision {
   return ranged === null ? { allow: true } : { allow: true, input: ranged as Json };
 }
 
-/** Makes the definition of a thread of `roleFile` that of the factory's `role` with `systemPrompt`. */
-export async function threadAgent(role: AgentRole, systemPrompt: string, roleFile: Role): Promise<(agent: AgentDefinition) => AgentDefinition> {
-  const serverTools = roleFile.serverTools[TOOL_SERVER_NAME] ?? [];
+/** The role file a thread of `role` starts from (a documenter's is the coder's), with the role's server tools. */
+export async function loadThreadRole(role: AgentRole): Promise<Role> {
+  const roleFile = await loadRole(join(ROLES_DIR, `${role === "documenter" ? "coder" : role}.role.md`));
+  const tools = threadServerTools(role);
+  // A named server is granted even without a tool: a role without one names no server
+  return { ...roleFile, serverTools: tools.length === 0 ? {} : { [TOOL_SERVER_NAME]: tools } };
+}
+
+/** The harness, model and thinking level a thread of `agent` starts with. */
+export async function threadModel(engine: Pick<Engine, "harnesses">, agent: AgentLaunch): Promise<{ harness: HarnessId; model: ModelId; thinking?: ThinkingLevel }> {
+  const harness = threadHarness(agent.tier) as HarnessId;
+  const model = agent.model as ModelId;
+  if (agent.thinking === null) return { harness, model };
+  const harnesses = await engine.harnesses();
+  const offered = harnesses.find((candidate) => candidate.id === harness)?.models.find((candidate) => candidate.id === model);
+  // A model the engine does not offer keeps the chosen level: the engine refuses it by name
+  const thinking = offered === undefined ? agent.thinking : nearestLevel(agent.thinking, offered.thinkingLevels);
+  return thinking === undefined ? { harness, model } : { harness, model, thinking };
+}
+
+/** Pi's rule (`clampThinkingLevel` of pi-ai): `chosen` where offered, else the next higher offered one, else the next lower. */
+function nearestLevel(chosen: ThinkingLevel, offered: readonly ThinkingLevel[]): ThinkingLevel | undefined {
+  const rank = LEVELS_ASCENDING.indexOf(chosen);
+  const atLeastChosen = LEVELS_ASCENDING.slice(rank);
+  const belowChosen = LEVELS_ASCENDING.slice(0, rank).reverse();
+  return [...atLeastChosen, ...belowChosen].find((level) => offered.includes(level));
+}
+
+/** Makes a thread's definition that of the factory's `role` with `systemPrompt`. */
+export async function threadAgent(role: AgentRole, systemPrompt: string): Promise<(agent: AgentDefinition) => AgentDefinition> {
+  const serverTools = threadServerTools(role);
   const extras = await piExtras(hasReadOnlyShell(role) ? [THREAD_SHELL_EXTENSION] : []);
+  holdFactoryCpuWeight();
   return (agent) => ({ ...agent, systemPrompt, extras, toolLimit: toolLimit(role, serverTools) });
 }
 
@@ -52,13 +110,14 @@ function hasReadOnlyShell(role: AgentRole): boolean {
 }
 
 async function piExtras(guards: readonly string[]): Promise<PiExtras> {
-  // The factory's own entry comes first.
-  const configured = factoryExtensions().slice(1);
+  const configured = factoryExtensions();
   return {
     extensions: [...guards, ...configured.filter((source) => !source.startsWith(BUILTIN_PREFIX))],
     codemode: configured.includes(CODEMODE_EXTENSION),
     agentDirEntries: [FACTORY_HOME_ENTRY],
     agentDirFiles: await copiedAgentDirFiles({ agentDirCopies: EXTENSION_SETTINGS }),
+    settingsKeys: USER_SETTINGS,
+    slice: AGENTS_SLICE,
   };
 }
 

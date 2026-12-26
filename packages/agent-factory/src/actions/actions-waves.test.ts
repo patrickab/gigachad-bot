@@ -1,9 +1,11 @@
 /**
  * The waves namespace (`actions-waves.ts`), `tasks.wait` over waves and what the wave's runner asks, over the fixture of
  * `core-test-kit.ts`. Runners and orchestrators run in the test process; the tests that call `isolated` keep the real
- * chain: a task's runner that pokes its wave, and a cancel that stops the runners.
+ * chain: a task's runner that pokes its wave, and a cancel that stops the runners; their coders are threads on
+ * harness-bridge's fake native Pi.
  */
 import { afterEach, describe, expect, mock, spyOn } from "bun:test";
+import type { SessionId } from "harness-bridge";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { openBrainstorm } from "../plan/brainstorm.ts";
@@ -12,7 +14,10 @@ import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { callAction } from "../core.ts";
 import type { TaskView } from "../answers.ts";
 import { approvedPlanStore, startPlanStore, caseDir, caseTests, commitSettings, getWave, expectError, fakeRecord, failure, git, makeRepo, noted, prompts, recordById, registeredRepo, reviewGate, runnerEnded, runnerHolding, spec, startWave, stateOf, TAG, taskId, taskOf, until, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
-import { loadSettings, resolveSettings, WAVE_TIERS } from "../base/settings.ts";
+import { loadSettings } from "../base/config.ts";
+import { resolveSettings, WAVE_TIERS } from "../base/settings.ts";
+import { sessionThreads } from "../agents/agent-runs.ts";
+import { busyUntilAborted, fakePiPrompt } from "../../../harness-bridge/test/support/fakePi.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
 import { seedOrchestratorRecord, writeJsonl } from "../wave/wave-test-kit.ts";
 import { sessionWave } from "../pi/task-session.ts";
@@ -26,13 +31,16 @@ import * as waveStore from "../wave/wave-store.ts";
 import { liveWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, planNameOf, readWave } from "../wave/wave-store.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
 import { actionView, callFactoryTool } from "./factory-tool.ts";
-import type { PlanState, WavesListAnswer, WaveView, WorkNode, WorkState } from "../answers.ts";
+import { TIERS, type PlanState, type WavesListAnswer, WaveView, WorkNode, WorkState } from "../answers.ts";
 import { ANSWER_SAMPLES } from "../answer-samples.ts";
 import * as locks from "../base/lock.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
-useInProcessAgents();
+/** A model the fake Pi harness offers. */
+const FAKE_PI_MODEL_ID = "fake/echo";
+
+const agents = useInProcessAgents();
 const runners = useInProcessRunners();
 useCoreFixture();
 
@@ -141,8 +149,9 @@ describe("waves", () => {
     const { plan: store } = await startPlanStore(repo);
     const wave = await startWave(repo, [spec("a")], { goal: "GOAL-RATE-LIMITED", plan: store });
     await until(async () => (await readWave(wave.id)).events.some((event) => event.kind === "orchestrated"), 60_000);
-    const sessionPaths = orchestratorSessions(wave.id);
-    expect([noted("rate_limited").length, sessionPaths.length, new Set(sessionPaths).size]).toEqual([1, 2, 1]);
+    const rateLimited = noted<{ sessionId: SessionId }>("rate_limited").map((call) => call.sessionId);
+    expect([rateLimited.length, orchestratorCalls().length]).toEqual([1, 1]);
+    expect(await orchestratorThreads(wave.id)).toEqual(rateLimited);
     const stages = (await readWave(wave.id)).events.filter((event) => event.kind === "stage").map((event) => event.stage);
     expect(stages).not.toContain("blocked");
   });
@@ -161,10 +170,10 @@ describe("waves", () => {
     commitSettings(repo, { roles: { orchestrator: newTier } });
     process.env.FAKE_ORCHESTRATION = "orchestrated";
     await callAction("waves.retry", { id: wave.id }, { cwd: repo });
-    await until(() => orchestratorSessions(wave.id).length === 2, 60_000);
+    await until(() => orchestratorCalls().length === 2, 60_000);
     const model = noted<{ type: string; provider: string; modelId: string }>("rpc").findLast((command) => command.type === "set_model")!;
     expect(`${model.provider}/${model.modelId}`).toBe(settings.models[settings.roles.orchestrator]);
-    expect(new Set(orchestratorSessions(wave.id)).size).toBe(1);
+    expect(await orchestratorThreads(wave.id)).toHaveLength(1);
     const tier = settings.roles.orchestrator;
     const launch = { tier, model: settings.models[tier], thinking: DEFAULT_THINKING };
     const launches = (await readWave(wave.id)).events.filter((event) => event.kind === "orchestrator_launch");
@@ -452,8 +461,8 @@ describe("waves", () => {
     runners.isolated();
     // The wave runner never polls in this test: only the pokes of the tasks' runners move it on.
     process.env.FACTORY_WAVE_POLL_MS = "600000";
-    process.env.FAKE_PI_START_END = "done";
     const repo = await registeredRepo();
+    runCodersAsThreads(repo);
     const wave = await startWave(repo, [spec("a"), spec("b", ["a"])]);
     expect(taskOf(wave, "b").state).toBe("pending");
     await until(async () => taskOf(await getWave(wave.id), "b").taskId !== null);
@@ -762,12 +771,13 @@ describe("waiting on waves and the wave actions", () => {
 
   test("waves.cancel stops the wave's runner and its running tasks, the branch stays; then nothing moves; its home stays", async () => {
     runners.isolated();
-    process.env.FAKE_PI_HOLD = "1";
     const repo = makeRepo();
     await callAction("repos.add", {}, { cwd: repo });
+    runCodersAsThreads(repo);
+    const tasks = ["a", "b"].map((key) => ({ ...spec(key), request: fakePiPrompt(busyUntilAborted()) }));
     const plan = `plan-${crypto.randomUUID()}`;
     mkdirSync(join(String(process.env.MEMORY_STORE_ROOT), plan), { recursive: true });
-    const started = ((await callAction("waves.start", { tag: "factory/w1", title: "feat: w", request: "r", plan, tasks: [spec("a"), spec("b")] }, { cwd: repo })) as { wave: WaveView }).wave;
+    const started = ((await callAction("waves.start", { tag: "factory/w1", title: "feat: w", request: "r", plan, tasks }, { cwd: repo })) as { wave: WaveView }).wave;
     await until(async () => (await getWave(started.id)).tasks.every((task) => task.taskId !== null), 60_000);
     const records = (await listTasks()).filter((record) => record.wave === started.id);
     for (const record of records) await until(async () => (await stateOf(record)) === "running", 60_000);
@@ -859,8 +869,16 @@ async function repoWithGoalPath(): Promise<{ repo: string; goal: string }> {
   return { repo, goal: "GOAL-RETRIED in src/app/main.ts" };
 }
 
-/** The session file each orchestrator run of wave `id` switched its pi-slot's pi to, oldest first. */
-function orchestratorSessions(id: string): string[] {
-  const switches = noted<{ type: string; sessionPath: string }>("rpc").filter((command) => command.type === "switch_session");
-  return switches.map((command) => command.sessionPath).filter((path) => path.startsWith(orchestratorHome(id).dir));
+/** The engine threads of the orchestrator of wave `id`, oldest first. */
+async function orchestratorThreads(id: string) {
+  const { dir, sessionId } = orchestratorHome(id);
+  return sessionThreads({ dir, id: sessionId });
+}
+
+/** Until the test ends, the tasks of `repo` run their coders as threads of a fake Pi engine. */
+function runCodersAsThreads(repo: string): void {
+  agents.isolated();
+  const modelsPath = join(caseDir, "agent", "factory", "models.yaml");
+  writeFileSync(modelsPath, Bun.YAML.stringify([...(Bun.YAML.parse(readFileSync(modelsPath, "utf8")) as string[]), FAKE_PI_MODEL_ID]));
+  commitSettings(repo, { models: Object.fromEntries(TIERS.map((tier) => [tier, FAKE_PI_MODEL_ID])) });
 }

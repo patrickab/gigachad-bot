@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { git, snapshotCommit, snapshotTree } from "../base/git.ts";
 import { readJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { FactoryError, isBusy, nonEmpty, short } from "../base/util.ts";
 import { findWorkspace, listWorkspaces, requireTargetBranch, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";

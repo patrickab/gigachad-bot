@@ -3,13 +3,14 @@
  * - Waits while `SCOUT_LIMIT` scouts of its caller run, then runs the scout in a reading folder at the snapshot of its caller's
  *   folder (`scoutSnapshotRef`, deleted on the way out; `withRoleSlot`, `runRoleChild`): read-only tools, a read-only `git` and the map tools (`context-map.ts`)
  * - Its main runs through `runJob` (`base/job.ts`): a thrown error records `failed`, the snapshot ref is deleted, then the job module gives the lock up
- * - The brief is the first message itself (the host has no `@file` inlining); `prompt.md` keeps it for the record; the
- *   scout's fixed prompt is its system prompt (its role file, `roles/scout.role.md`)
+ * - The brief is the first message itself; `prompt.md` keeps it for the record; the scout's fixed prompt is its system
+ *   prompt (its role file, `roles/scout.role.md`)
  * - Its run facts carry its caller's wave (a task caller's: the task record's, null once the task is gone) and the
  *   declaration's plan
  * - `report.md` is the report plus a MEMORY section built from the written log (`writtenLog`), not from the model; the
- *   report is a thread's handoff `{ report }`, on Pi the model's last text
+ *   report is the thread's handoff (`SCOUT_ANSWER`)
  */
+import { obj, str, type Static } from "harness-bridge/schema";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { compose } from "./context-launcher.ts";
@@ -18,7 +19,6 @@ import { recordMapUse } from "./map-use.ts";
 import { SCOUT_MEMORY_SECTION, SCOUT_REPORT_BUDGETS } from "./prompts.ts";
 import { callerKey, type AgentCaller } from "./agent-runs.ts";
 import { readTask } from "../task/tasks.ts";
-import { declaredWay } from "../wave/wave-store.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "./role-child.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import {
@@ -41,26 +41,14 @@ import { git } from "../base/git.ts";
 import { runJob } from "../base/job.ts";
 import { withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
-import { errorText, isRecord } from "../base/util.ts";
-import type { PiEvent } from "../pool/pi-slot-host.ts";
-import { messageText } from "../task/state.ts";
+import { errorText } from "../base/util.ts";
 
 const POLL_MS = 1_000;
 
+export const SCOUT_ANSWER = obj({ report: str({ description: "The report: its sections in order, each name alone on its line" }) });
+
 /** A map entry as the scout reads it: a directory or file path, the root by name. */
 const mapEntryName = (path: string) => path || "(the root)";
-
-/** The report of the scout's events: its last assistant text. */
-class ScoutOutput {
-  lastText = "";
-
-  /** Reads one event of the scout's pi. */
-  event(event: PiEvent): void {
-    if (!isRecord(event) || event.type !== "message_end" || !isRecord(event.message) || event.message.role !== "assistant") return;
-    const text = messageText(event.message).trim();
-    if (text !== "") this.lastText = text;
-  }
-}
 
 /**
  * The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of
@@ -118,9 +106,7 @@ async function main(dir: string): Promise<void> {
   if (!(await takeSlot(dir, declaration))) return;
 
   const snapshot = await git(runCommand, declaration.repo, ["rev-parse", scoutSnapshotRef(declaration.id)]);
-  const output = new ScoutOutput();
   const facts = { wave: await callerWave(declaration.caller), plan: declaration.plan };
-  const waveWay = await declaredWay(facts.wave);
   const values: Record<string, string> = {
     [SCOUT_ID_ENV]: declaration.id,
     [SCOUT_DIR_ENV]: dir,
@@ -136,7 +122,6 @@ async function main(dir: string): Promise<void> {
       await writeFile(join(dir, "prompt.md"), brief.text);
       await recordMapUse(declaration.plan, deliveredUses(brief.delivered, "scout", sessionId));
       return runRoleChild("scout", {
-        waveWay,
         slot,
         dir: join(dir, "session"),
         sessionId,
@@ -149,9 +134,9 @@ async function main(dir: string): Promise<void> {
         promptParts: brief.parts,
         facts,
         values,
+        outputSchema: SCOUT_ANSWER,
         log: (text) => console.error(text),
         cancelled: () => isStopping,
-        onEvent: async (event) => output.event(event),
       });
     },
   );
@@ -160,7 +145,7 @@ async function main(dir: string): Promise<void> {
     await recordScoutState(dir, "cancelled");
     return;
   }
-  const report = run.handoff === null ? output.lastText : (run.handoff as { report: string }).report.trim();
+  const report = run.handoff === null ? "" : (run.handoff as Static<typeof SCOUT_ANSWER>).report.trim();
   if (run.end.kind !== "settled" || report === "") {
     await recordScoutState(dir, "failed", run.end.kind !== "settled" ? (run.end.error ?? `the scout's run ended ${run.end.kind}`) : "the scout ended without a report");
     return;

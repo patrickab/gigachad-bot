@@ -17,7 +17,7 @@ import type { TaskView } from "../answers.ts";
 import { lookWave, taskView } from "../wave/wave-views.ts";
 import { Log, record } from "memory-store";
 import { asksOrchestrator, orchestratorQuestionKey, passedOnQuestionKey, taskNotice, waveNotice } from "./notify.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import type { WaveStage } from "../answers.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
 import { listWaves, findWave } from "../wave/wave-store.ts";

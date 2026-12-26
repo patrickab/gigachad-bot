@@ -26,7 +26,7 @@ import {
   type StalledTime,
 } from "./control-group.ts";
 import { lockFile, lockHeld, procStart, startRunner } from "./lock.ts";
-import { factoryHome } from "./settings.ts";
+import { factoryHome } from "./home.ts";
 import { errorText, isBusy } from "./util.ts";
 
 const SAMPLE_INTERVAL_MS = 10_000;

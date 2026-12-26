@@ -7,7 +7,7 @@
  * - `scouts.start` finds the scout's caller, plan and wave overrides (`scoutCallerOf`, `wave/scout-caller.ts`) and hands them to `sendScout`
  * - A scout starts no scout: its id is in `SCOUT_ID_ENV`, where the command line puts it for a scout on Pi (`cli.ts`)
  */
-import { arr, bool, oneOf, opt, str } from "@earendil-works/pi-schema";
+import { arr, bool, oneOf, opt, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, repoPath, type ActionContext } from "./action.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import { notice, scoutCard, scoutEndTitle } from "../views/cards.ts";

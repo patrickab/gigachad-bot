@@ -8,7 +8,9 @@ import { lockHeld } from "../base/lock.ts";
 import { pokeWave, waveLockPath, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import type { WaveReason, WaveView } from "../answers.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
+import { useFakePiModels, useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
+const agents = useInProcessAgents();
 const runners = useInProcessRunners();
 useCoreFixture();
 
@@ -49,7 +51,9 @@ describe("waves", () => {
 
     test("queued until its one predecessor merged, then its branch moves to the target's tip with that code and its tasks start", async () => {
       runners.isolated();
+      agents.isolated();
       const repo = await registeredRepo();
+      useFakePiModels(repo);
       const p1 = await predecessor(repo, "factory/p1", 1);
       const queued = await startWave(repo, [spec("a")], { tag: "factory/w3", after: ["factory/p1"] });
       expect(queued).toMatchObject({ stage: "queued", branch: "main-factory-w3", after: [p1], detail: null });

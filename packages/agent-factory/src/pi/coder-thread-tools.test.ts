@@ -16,8 +16,8 @@ import { TASK_ID_VALUE } from "../task/launch.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import { drainOutbox, type OutboxLine } from "../task/tool-outbox.ts";
-import { AGENT_TOOLS, type AgentToolResult } from "./agent-tools.ts";
-import { ASSIGNMENT_ENV } from "./agent-values.ts";
+import { AGENT_TOOLS, type AgentToolResult } from "../actions/agent-tools.ts";
+import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
 
 const AGENT_CALL = join(import.meta.dirname, "..", "agent-call.ts");
 const scratch = await mkdtemp(join(tmpdir(), "coder-thread-tools-test-"));

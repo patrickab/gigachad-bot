@@ -15,7 +15,7 @@ import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, listWaves, readWave, waveSlotDependencies } from "../wave/wave-store.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import type { Item } from "memory-store";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { acquireSlot } from "../pool/pi-slots.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 

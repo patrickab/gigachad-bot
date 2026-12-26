@@ -1,6 +1,6 @@
 /**
- * Scouts without a run, for tests of what others make of a scout's record: a real one starts a runner, a pi-slot's host
- * and its pi, 2 s of CPU. `scout-runner.test.ts` and the tests that do not call this kit run real ones.
+ * Scouts without a run, for tests of what others make of a scout's record: a real one starts a runner and a Pi
+ * thread, 2 s of CPU. `scout-runner.test.ts` and the tests that do not call this kit run real ones.
  *
  * - `startIdleScouts()`: every scout this process starts from then on gets a runner that holds its lock and does nothing,
  *   its record stays `queued` until the test records a state. Answers the undo; the runner dies with its scout's

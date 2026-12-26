@@ -1,7 +1,7 @@
 /**
- * Tool calls that ended in an error, recorded by every agent's pi (`recordToolFailures`: `pi/factory-agent.ts` for the
- * factory roles, `pi/index.ts` for the supervisor) and for an engine thread by its follower (`recordToolFailure`:
- * `agents/thread-transcript.ts`): one `tool-failure` item per call, `by` its role.
+ * Tool calls that ended in an error, recorded by `recordToolFailure` for an engine thread by its follower
+ * (`agents/thread-transcript.ts`) and for a supervisor's Pi session (`pi/tool-failures.ts`): one `tool-failure` item per
+ * call, `by` its role.
  * - Plan known and its store folder present: `<memoryStoreRoot()>/<store>/run/tool-failures.jsonl`
  * - Otherwise (the supervisor, a standalone task, a missing store): `<factoryHome()>/tool-failures.jsonl`
  * - A bash command that ran and exited non-zero is its result, not a failure, and is not recorded unless it is a probe
@@ -13,7 +13,6 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { appendToolFailure, toolFailureLog } from "../base/run-facts.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { isCommandExitResult, isProbe } from "./session-figures.ts";
@@ -46,23 +45,6 @@ export async function recordToolFailure(
   } catch (error) {
     console.error("factory: recording a tool failure failed", error);
   }
-}
-
-/** Records every failed tool call of `pi`, attributed to the role and plan `attribute` names at its end (null: nothing is recorded). */
-export function recordToolFailures(
-  pi: ExtensionAPI,
-  attribute: (ctx: ExtensionContext) => Promise<{ role: string; plan: string | null } | null>,
-): void {
-  const argsByCall = new Map<string, unknown>();
-  pi.on("tool_execution_start", (event) => {
-    argsByCall.set(event.toolCallId, event.args);
-  });
-  pi.on("tool_execution_end", async (event, ctx) => {
-    const args = argsByCall.get(event.toolCallId);
-    argsByCall.delete(event.toolCallId);
-    if (!event.isError) return;
-    await recordToolFailure({ tool: event.toolName, args, result: event.result, agent: ctx.sessionManager.getSessionId() }, () => attribute(ctx));
-  });
 }
 
 /** The failures of `store`'s log, or with null of the factory home's, oldest first. */

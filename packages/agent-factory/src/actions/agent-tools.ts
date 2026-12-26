@@ -1,14 +1,14 @@
 /**
  * The agent tool table: every factory tool an engine thread may get, Pi-free, by name. The tool server
- * (`agents/tool-server-runner.ts`) serves it, `agent-call.ts` runs one of its tools for a thread, and
- * `registerAgentTools` registers the same definitions in Pi, so Pi and thread agents run one implementation.
- * - A tool reads its agent values (`agent-values.ts`) at each call: on Pi from the assignment file, on a thread from
- *   the thread record; `cwd` and `sessionId` come from the call, never from the model. A tool several roles share
- *   tells them apart by those values (`childRole`)
+ * (`agents/tool-server-runner.ts`) serves it and `agent-call.ts` runs one of its tools for a thread.
+ * - A tool reads its agent values (`agent-values.ts`) from the thread record at each call; `cwd` and `sessionId` come
+ *   from the call, never from the model. A tool several roles share tells them apart by those values (`childRole`)
  * - A throw inside a tool is an `isError` result naming the tool
- * - `factory` here is the thread's: its role is the thread record's, its schema the orchestrator's (a superset of every
- *   thread role's actions); the CLI child refuses an action outside the caller's role and scopes the orchestrator to
- *   its wave. A Pi agent keeps `registerFactoryTool` (`register-factory-tool.ts`): its role's own schema and cards
+ * - `factory` here is the thread's: its role is the thread record's, and `listingFor` lists each role the description
+ *   and schema of its actions; the CLI child refuses an action outside the caller's role and scopes the orchestrator to
+ *   its wave
+ * - A thread's calls of the tools marked `inOrder` take effect in the order the model wrote them: the agents' tool
+ *   server orders them (`harness-bridge/tools`)
  * - `factory` and `scout` read their schema from the checkout's CLI on first use (getters): `agent-call.ts` loads the
  *   table for every call and never needs them
  * - A coder thread (coder or documenter) finds its task by the thread record's `TASK_ID_VALUE`; its tools never write
@@ -20,15 +20,15 @@
  * - `browser` drives only the app the folder claimed, else the running preview of a review (`task/review-browser.ts`
  *   holds its limits); refused without either
  * - The turn-ending tools (`submit_verdict`, `orchestration_done`, `architect_done`) are never in the table: on a
- *   thread they are the role's typed handoff; their effects are exported by `reviewer-tool.ts`
+ *   thread they are the role's typed handoff, whose effects are `wave/orchestration-closing.ts`,
+ *   `plan/architecture-result.ts` and `task/reviewer.ts`
  * - `SUPERVISOR_AGENT_TOOLS`, the table of a thread bound as supervisor (its supervisor binding): `factory` with the
  *   supervisor's schema, `brainstorm` as Pi's supervisor tool (`brainstorm-session.ts`) with its plan approval; both run
  *   as the session's (`origin`), the brainstorm only once `brainstorm.open` marked it; each answer carries the
  *   session's brainstorm digest at its head once (`threadSupervisorDigest`), told only when the tool did not throw
  */
 import { readFileSync } from "node:fs";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { arr, map, obj, oneOf, opt, str, unknown, type Schema, type Static } from "@earendil-works/pi-schema";
+import { arr, map, obj, oneOf, opt, str, unknown, type Schema, type Static } from "harness-bridge/schema";
 import { headCommit } from "memory-store/repo-map";
 import { SCOUT_COMMIT_ENV, SCOUT_DIR_ENV, SCOUT_MAP_STORE_ENV, readScout } from "../agents/scouts.ts";
 import { AGENT_ROLE_ENV, ROLES, roleTools, type ToolRole } from "../agents/agent-roles.ts";
@@ -42,7 +42,7 @@ import { rebuild, type Snapshot } from "../task/state.ts";
 import { readTask, type TaskRecord } from "../task/tasks.ts";
 import { appendOutbox, decideAsk, decideNote } from "../task/tool-outbox.ts";
 import { handOver } from "../wave/wave-update.ts";
-import { ASK_PARAMS, NOTE_PARAMS } from "./task-session.ts";
+import { askRecordedAnswer, askSupervisorTool, handedOverAnswer, NOTE_TOOL, notedAnswer, type AskTurnEnd } from "../task/coder-tools.ts";
 import { brainstormOf, brainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { BRAINSTORM_TOOL, supervisorBrainstormTool, threadSupervisorDigest } from "./brainstorm-session.ts";
 import { DECISION_ASK_PARAMS, decisionAsk, renderDecisionAsk } from "../base/decision-ask.ts";
@@ -56,22 +56,27 @@ import { writePlanContract, writeWaveContract } from "../wave/contracts.ts";
 import { ORCHESTRATOR_PLAN_ENV, ORCHESTRATOR_QUESTION_TASK_ENV, ORCHESTRATOR_WAVE_ENV, ORCHESTRATOR_WORKTREE_ENV } from "../wave/orchestrator.ts";
 import { noteToSupervisor } from "../wave/wave-store.ts";
 import { agentChildEnv, agentValue, isScoutPi, REVIEW_PLAN_ENV, REVIEW_TASK_ENV, REVIEW_WAVE_ENV } from "./agent-values.ts";
-import { FEEDBACK_SPEC, recordFeedback, type FeedbackContext, type FeedbackParams } from "./feedback-tool.ts";
+import { FEEDBACK_SPEC, recordFeedback, type FeedbackContext, type FeedbackParams } from "../plan/feedback.ts";
 import { GIT_TOOL } from "./git-tool.ts";
 import { MAP_TOOL_SPECS, mapToolContext, type MapTool, type MapToolContext } from "./map-tools.ts";
 import { createScoutTracker, REVIEW_SCOUT, reviewScoutCall } from "./scout-tool.ts";
-import { callFactoryToolChild, cliJsonSync, FACTORY_TOOL_NAME, toolError, toolFailureLine, toolText } from "./tool.ts";
+import { callFactoryToolChild, cliJsonSync, FACTORY_TOOL_NAME, toolFailureLine } from "./factory-call.ts";
 
 export type AgentToolCall = { cwd: string; sessionId: string; signal: AbortSignal };
 export type AgentToolResult = { text: string; isError: boolean };
 
-/** `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. */
+/**
+ * `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. `listingFor` and `inOrder`
+ * serve the tool server only (`harness-bridge/tools`).
+ */
 export interface AgentTool {
   name: string;
   label: string;
   description: string;
   promptSnippet: string;
   parameters: Schema;
+  listingFor?(role: string): { description: string; parameters: Schema };
+  inOrder?: boolean;
   // Method syntax: a tool names its own parameter type.
   execute(params: Record<string, unknown>, call: AgentToolCall): Promise<AgentToolResult>;
 }
@@ -79,21 +84,21 @@ export interface AgentTool {
 export const NOTIFY_TOOL = "notify_supervisor";
 
 /** Whose reviewer this is: the wave, the task under review (null: none) and the plan store (null: none). */
-export interface ReviewerIds {
+interface ReviewerIds {
   wave: string;
   task: string | null;
   plan: string | null;
 }
 
 /** The value `name` of the current agent; refused when the agent is not one that has it. */
-export function requiredValue(name: string, role: string): string {
+function requiredValue(name: string, role: string): string {
   const value = agentValue(name);
   if (!value) throw new FactoryError("refused", `only the ${role} has this tool (no ${name})`);
   return value;
 }
 
-// Read at each use: a warm pi runs another agent at its next assignment.
-export const orchestratorIds = {
+// Read at each use: every call is its own thread's.
+const orchestratorIds = {
   get wave() {
     return requiredValue(ORCHESTRATOR_WAVE_ENV, "orchestrator");
   },
@@ -101,7 +106,7 @@ export const orchestratorIds = {
     return requiredValue(ORCHESTRATOR_PLAN_ENV, "orchestrator");
   },
 };
-export const reviewerIds: ReviewerIds = {
+const reviewerIds: ReviewerIds = {
   get wave() {
     return requiredValue(REVIEW_WAVE_ENV, "reviewer of a wave");
   },
@@ -112,20 +117,19 @@ export const reviewerIds: ReviewerIds = {
     return agentValue(REVIEW_PLAN_ENV) || null;
   },
 };
-export const architectStore = () => requiredValue(ARCHITECT_PLAN_ENV, "architect");
+const architectStore = () => requiredValue(ARCHITECT_PLAN_ENV, "architect");
 
-export const CHILD_ROLES = ["reviewer", "orchestrator", "architect"] as const;
-export type ChildRole = (typeof CHILD_ROLES)[number];
+type ChildRole = "reviewer" | "orchestrator" | "architect";
 
 /** Which role child the current values name. */
-export function childRole(): ChildRole {
+function childRole(): ChildRole {
   if (agentValue(ORCHESTRATOR_PLAN_ENV) && agentValue(ORCHESTRATOR_WAVE_ENV)) return "orchestrator";
   if (agentValue(ARCHITECT_PLAN_ENV)) return "architect";
   return "reviewer";
 }
 
 /** Whose feedback a role child's is: an orchestrator's is its wave's own. */
-export function roleFeedbackContext(role: ChildRole): FeedbackContext {
+function roleFeedbackContext(role: ChildRole): FeedbackContext {
   if (role === "orchestrator") return { task: null, wave: orchestratorIds.wave, plan: orchestratorIds.plan };
   return { task: reviewerIds.task, wave: reviewerIds.wave, plan: reviewerIds.plan };
 }
@@ -262,7 +266,7 @@ async function claimFolder(cwd: string): Promise<string> {
   return (await git(runCommand, cwd, ["rev-parse", "--show-toplevel"])).trim();
 }
 
-/** The apps of the process's own folder, for the description a Pi agent gets; a thread's server serves every repository and names none. */
+/** The apps of the process's own folder, for the tool's description; a server of every repository names none. */
 const ownAppLines = once(() => {
   try {
     return appLines(appSlotsOf(process.cwd()));
@@ -295,7 +299,7 @@ const APP_TOOL: AgentTool = {
 
 const NOTIFY_PARAMS = obj({ text: str({ description: "What the supervisor should know, short" }) });
 /** `notify_supervisor` of the reviewer `ids` names: one quiet notice; the review goes on. */
-export function notifySupervisorTool(ids: ReviewerIds): AgentTool {
+function notifySupervisorTool(ids: ReviewerIds): AgentTool {
   return {
     name: NOTIFY_TOOL,
     label: "Notify supervisor",
@@ -371,6 +375,7 @@ const CONTRACT_WRITE_TOOL: AgentTool = {
   ].join("\n"),
   promptSnippet: "Write a contract of the plan",
   parameters: CONTRACT_WRITE_PARAMS,
+  inOrder: true,
   async execute(params: Static<typeof CONTRACT_WRITE_PARAMS>) {
     const name = params.name.replace(/\.md$/, "");
     if (isBlank(name)) return { text: "contract_write: name must not be empty", isError: true };
@@ -384,43 +389,39 @@ const CONTRACT_WRITE_TOOL: AgentTool = {
   },
 };
 
+/** A thread's ask cannot terminate the run: its coder is told to end the turn. */
+const ASK_TURN_END: AskTurnEnd = {
+  rule: "End your turn right after the call",
+  snippet: ", then end the turn; the answer comes as the next message",
+  instruction: "End your turn now, with no further tool call",
+};
+
+const askTool = askSupervisorTool(ASK_TURN_END);
 const CODER_ASK_TOOL: AgentTool = {
-  name: "factory_ask_supervisor",
-  label: "Ask the supervisor",
-  description:
-    "Ask whoever runs this factory task a question you cannot answer from the request or the code (a decision, missing information).\n- End your turn right after the call: the answer arrives as the next message and you continue the same round\n- Refused next to another tool call in the same message, while a message is queued for you, and outside a running task\n- A decision: fill `problem`, `implications` and `options` (each with its implications, exactly one `recommended`), and `default` when an option is safe to take unanswered\n- `question` alone: a free-text ask",
-  promptSnippet: "Ask the task's supervisor a blocking question, then end the turn; the answer comes as the next message",
-  parameters: ASK_PARAMS,
-  async execute(params: Static<typeof ASK_PARAMS>) {
+  ...askTool,
+  async execute(params: Static<typeof askTool.parameters>) {
     const task = await threadTask();
     const outcome = decideAsk(params, task === null ? undefined : await taskSnapshot(task));
     if ("refusal" in outcome) return { text: `factory_ask_supervisor: ${outcome.refusal}`, isError: true };
     // An ask is accepted only with a running task's snapshot, so the task is known.
     await appendOutbox(taskSession(task!), { kind: "ask", ...outcome });
-    return { text: "Question recorded. End your turn now, with no further tool call: the answer arrives as the next message.", isError: false };
+    return { text: askRecordedAnswer(ASK_TURN_END), isError: false };
   },
 };
 
 const CODER_NOTE_TOOL: AgentTool = {
-  name: "factory_note",
-  label: "Note",
-  description:
-    'Leave a note; your turn goes on. By kind:\n- "handover": a point of your task for the wave\'s task `task` (its key); it reaches that task whatever its state; refused for a task in no wave\n- "contract_change": a contract change you request, with its exact shape\n- "risk": an open risk\n- "left": a point your request lists by its id in brackets (`point`) that you do not fix, with why in `text`\nContract changes and risks reach the supervisor with the wave\'s report.',
-  promptSnippet: "Hand a point to another task of the wave, request a contract change or name a risk",
-  parameters: NOTE_PARAMS,
-  async execute(params: Static<typeof NOTE_PARAMS>) {
+  ...NOTE_TOOL,
+  async execute(params: Static<typeof NOTE_TOOL.parameters>) {
     const task = await threadTask();
     const outcome = decideNote(params, task === null ? undefined : await taskSnapshot(task), task ?? undefined);
     if ("refusal" in outcome) return { text: `factory_note: ${outcome.refusal}`, isError: true };
     if ("handover" in outcome) {
       const { wave, from, receiver, text } = outcome.handover;
-      return { text: `Handed over: ${await handOver(wave, from, receiver, text)}.`, isError: false };
+      return { text: handedOverAnswer(await handOver(wave, from, receiver, text)), isError: false };
     }
     // A note is accepted only with the task's snapshot, so the task is known.
     await appendOutbox(taskSession(task!), { kind: "note", note: outcome.note });
-    const { point } = outcome.note;
-    if (point !== undefined) return { text: `Noted: point ${point} stays open with your reason.`, isError: false };
-    return { text: "Noted: the supervisor gets it with the wave's report.", isError: false };
+    return { text: notedAnswer(outcome.note.point), isError: false };
   },
 };
 
@@ -459,17 +460,30 @@ const SCOUT_TOOL: AgentTool = {
   },
 };
 
-const threadFactorySpec = once(() => cliJsonSync<{ description: string; parameters: Schema }>(["--tool-spec"], { ...agentChildEnv(), [AGENT_ROLE_ENV]: "orchestrator" }));
+type FactorySpec = { description: string; parameters: Schema };
+
+const factorySpecs = new Map<string, FactorySpec>();
+
+/** The description and schema of the `factory` tool a session of `role` gets. */
+function factorySpec(role: string): FactorySpec {
+  const spec = factorySpecs.get(role) ?? cliJsonSync<FactorySpec>(["--tool-spec"], { ...agentChildEnv(), [AGENT_ROLE_ENV]: role });
+  factorySpecs.set(role, spec);
+  return spec;
+}
+
 const THREAD_FACTORY_TOOL: AgentTool = {
   name: FACTORY_TOOL_NAME,
   label: "Factory",
+  // Where no role is asked for; the tool server lists by `listingFor`
   get description() {
-    return threadFactorySpec().description;
+    return factorySpec("orchestrator").description;
   },
   promptSnippet: "Look up the factory's tasks and waves, and act on them as far as your role allows (help lists the actions)",
   get parameters() {
-    return threadFactorySpec().parameters;
+    return factorySpec("orchestrator").parameters;
   },
+  listingFor: factorySpec,
+  inOrder: true,
   async execute(params, { cwd, sessionId, signal }) {
     const record = await readThreadRecord(sessionId);
     if (record === null) return { text: `${FACTORY_TOOL_NAME}: no factory thread record for session ${sessionId}`, isError: true };
@@ -482,16 +496,15 @@ const THREAD_FACTORY_TOOL: AgentTool = {
   },
 };
 
-const supervisorFactorySpec = once(() => cliJsonSync<{ description: string; parameters: Schema }>(["--tool-spec"], { ...agentChildEnv(), [AGENT_ROLE_ENV]: "supervisor" }));
 const SUPERVISOR_FACTORY_TOOL: AgentTool = {
   name: FACTORY_TOOL_NAME,
   label: "Factory",
   promptSnippet: THREAD_FACTORY_TOOL.promptSnippet,
   get description() {
-    return supervisorFactorySpec().description;
+    return factorySpec("supervisor").description;
   },
   get parameters() {
-    return supervisorFactorySpec().parameters;
+    return factorySpec("supervisor").parameters;
   },
   async execute(params, { cwd, sessionId, signal }) {
     try {
@@ -575,29 +588,4 @@ export function isToolOfRole(role: string, tool: string): boolean {
   if (role !== "supervisor" && !Object.hasOwn(ROLES, role)) return false;
   const { factoryTools, otherTools } = roleTools(role as ToolRole);
   return factoryTools.includes(tool) || (Array.isArray(otherTools) && otherTools.includes(tool));
-}
-
-/** Registers `tool` in Pi; the call's cwd is the pi's own. */
-export function registerAgentTool(pi: ExtensionAPI, tool: AgentTool): void {
-  pi.registerTool({
-    name: tool.name,
-    label: tool.label,
-    description: tool.description,
-    promptSnippet: tool.promptSnippet,
-    parameters: tool.parameters,
-    async execute(_toolCallId, params: Record<string, unknown>, signal, _onUpdate, ctx) {
-      const call = { cwd: process.cwd(), sessionId: ctx.sessionManager.getSessionId(), signal: signal ?? new AbortController().signal };
-      const { text, isError } = await tool.execute(params, call);
-      return isError ? toolError(text) : toolText(text);
-    },
-  });
-}
-
-/** Registers the table's tools `names` in Pi; never `factory`, whose Pi tool is `registerFactoryTool`'s. */
-export function registerAgentTools(pi: ExtensionAPI, names: readonly string[]): void {
-  for (const name of names) {
-    const tool = AGENT_TOOLS.find((candidate) => candidate.name === name);
-    if (tool === undefined || name === FACTORY_TOOL_NAME) throw new Error(`the agent tool table has no Pi tool ${name}`);
-    registerAgentTool(pi, tool);
-  }
 }

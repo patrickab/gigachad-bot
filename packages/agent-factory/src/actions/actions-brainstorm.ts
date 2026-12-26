@@ -8,7 +8,7 @@
  * - `brainstorm.open` marks the calling session as a factory session of the repository's brainstorm (creating the store);
  *   it has a view, so the supervisor's `factory` tool offers it
  */
-import { map, num, opt, str, unknown } from "@earendil-works/pi-schema";
+import { map, num, opt, str, unknown } from "harness-bridge/schema";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
 import { BRAINSTORM_RECORDS, type BrainstormRecordName, type PlanView } from "../answers.ts";
 import { lookBrainstorm, markBrainstormSession, requireBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
