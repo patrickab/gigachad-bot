@@ -34,12 +34,14 @@ interface CommentSyntax {
 
 const C_STYLE: CommentSyntax = { lineMarker: "//", blocks: [{ open: "/*", close: "*/" }] };
 const HASH: CommentSyntax = { lineMarker: "#", blocks: [] };
+// A raw string is a docstring too; a bytes or f-string is not.
+const DOCSTRING_PREFIXES = ["", "r", "R"];
+const DOCSTRING_QUOTES = ['"""', "'''"];
 const PYTHON: CommentSyntax = {
   lineMarker: "#",
-  blocks: [
-    { open: '"""', close: '"""' },
-    { open: "'''", close: "'''" },
-  ],
+  blocks: DOCSTRING_PREFIXES.flatMap((prefix) =>
+    DOCSTRING_QUOTES.map((quotes) => ({ open: `${prefix}${quotes}`, close: quotes })),
+  ),
 };
 const MARKUP: CommentSyntax = { blocks: [{ open: "<!--", close: "-->" }] };
 const DOUBLE_DASH: CommentSyntax = { lineMarker: "--", blocks: [] };

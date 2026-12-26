@@ -32,6 +32,7 @@ Facts:
 - An action without a text view prints JSON even without `--json`
 - `factory slot` and `factory borrow` answer 127 when running the command throws, a refused borrow included; an unknown `--use` answers 2
 - `--use` counts only as the first argument of `factory slot`: anything later belongs to the command
+- `--help` or `-h` in place of the command of `factory slot` or `factory borrow` prints the usage and books nothing; later ones belong to the command
 
 ## Directory
 

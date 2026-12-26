@@ -1,6 +1,7 @@
 """deploy/lib.sh's process helpers against real processes."""
 
 from pathlib import Path
+import shutil
 import subprocess
 
 import pytest
@@ -47,6 +48,21 @@ def test_the_launchers_npm_install_holds_the_lock_a_deploy_waits_for(tmp_path: P
     installed = bash_output(f"source {REPOSITORY / 'deploy/lib.sh'}; install_frontend_deps", environment_with(binaries))
 
     assert installed == "held\n"
+
+
+def test_the_launchers_workspace_install_holds_the_lock_copies_of_the_packages_wait_for(tmp_path: Path):
+    checkout, binaries = tmp_path / "checkout", tmp_path / "bin"
+    for folder in (checkout / "deploy", checkout / "genai-host", binaries):
+        folder.mkdir(parents=True)
+    shutil.copy(REPOSITORY / "deploy/lib.sh", checkout / "deploy")
+    (checkout / "package.json").touch()
+    subprocess.run(["git", "init", "-q", checkout], check=True)
+    is_lock_free = f"flock -n -s {checkout}/.git/packages.lock true"
+    fake_command(binaries, "bun", f"mkdir {checkout}/node_modules; if {is_lock_free}; then echo free; else echo held; fi\n")
+
+    installed = bash_output(f"source {checkout}/deploy/lib.sh; install_workspace_deps", environment_with(binaries))
+
+    assert installed.splitlines()[-1] == "held"
 
 
 AREA_CASES = [

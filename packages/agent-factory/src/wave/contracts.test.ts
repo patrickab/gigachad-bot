@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contractChanges, contractCheck, contractKind, contractsForLaunch, onlyAdds, readContract, stampOf, type ContractChange, type ContractFacts } from "./contracts.ts";
-import { waveContracts, writeWaveContract } from "./contracts.ts";
+import { waveContractName, waveContracts, writeWaveContract } from "./contracts.ts";
 import { callAction } from "../core.ts";
-import { expectError, RUN, until } from "../base/base-test-kit.ts";
+import { expectError, failure, RUN, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, makeRepo, messagesTaken, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { read } from "../base/store.ts";
@@ -25,6 +25,12 @@ const STORE = "team/plan";
 const ID_4 = `abc40000-${RUN}-4000-8000-000000000004`;
 let storeRoot: string;
 
+/** The version of the one-document contract `name` as its writers are given it. */
+async function versionOf(name: string): Promise<string | undefined> {
+  const text = (await readContract(STORE, name, true)).get(`run/contract/${name}.md`);
+  return /^\[version (\w+)\]\n\n/.exec(text ?? "")?.[1];
+}
+
 beforeEach(() => {
   storeRoot = join(caseDir, "stores");
   process.env.MEMORY_STORE_ROOT = storeRoot;
@@ -41,10 +47,12 @@ describe("reading a contract", () => {
     { name: "gone", kind: null, paths: [] },
   ] as const;
 
-  test.each(cases)("$name reads as memory-store renders it, with and without ids", async ({ name, kind, paths }) => {
+  test.each(cases)("$name reads as memory-store renders it, with and without ids; ids put a document's version above it", async ({ name, kind, paths }) => {
     expect(await contractKind(STORE, name)).toBe(kind);
     for (const withIds of [false, true]) {
-      const rendered = await read(STORE, paths, withIds);
+      const stored = await read(STORE, paths, withIds);
+      const isVersioned = withIds && kind === "document";
+      const rendered = isVersioned ? [`[version ${await versionOf(name)}]\n\n${stored[0]}`] : stored;
       expect(await readContract(STORE, name, withIds)).toEqual(new Map(paths.map((path, index) => [path, rendered[index]!])));
     }
   });
@@ -95,11 +103,22 @@ describe("the launch prefix", () => {
     expect(prefix).toContain(`memory-store read ${STORE} run/contract/one.md`);
     expect(Object.keys(record.contracts ?? {}).sort()).toEqual(["api", "core", "one"]);
   }, 30_000);
+
+  test("a fact reference into a one-document contract gives the document", async () => {
+    const { prefix } = await contractsForLaunch(STORE, [], [{ name: "one", fact: "shape" }]);
+    expect(prefix).toContain("#### run/contract/one.md\n\none document");
+    expect(prefix).not.toContain("missing");
+  });
+
+  test("a reference to a fact that does not exist names the facts there are", async () => {
+    const { prefix } = await contractsForLaunch(STORE, [], [{ name: "api", fact: "gone" }]);
+    for (const path of ["run/contract/api/gone", "run/contract/api/answer", "run/contract/api/errors/codes"]) expect(prefix).toContain(path);
+  });
 });
 
 describe("contracts.apply", () => {
   test("an op that changes nothing tells nobody", async () => {
-    const answer = (await callAction("contracts.apply", { plan: STORE, name: "one", op: { op: "write_doc", text: "one document" } })) as { changed: string[]; done: unknown[] };
+    const answer = (await callAction("contracts.apply", { plan: STORE, name: "one", op: { op: "write_doc", version: await versionOf("one"), text: "one document" } })) as { changed: string[]; done: unknown[] };
     expect(answer).toMatchObject({ changed: [], done: [] });
   });
 
@@ -126,6 +145,48 @@ describe("contracts.apply", () => {
     expect([...(await readContract(STORE, "fresh-dir")).values()].join("")).toContain("fact text");
     await apply("fresh-doc", { op: "write_doc", text: "doc text" });
     expect([...(await readContract(STORE, "fresh-doc")).values()].join("")).toContain("doc text");
+  });
+
+  describe("write_doc on an existing document", () => {
+    const write = (version?: string) => callAction("contracts.apply", { plan: STORE, name: "one", op: { op: "write_doc", version, text: "rewritten" } }) as Promise<{ version?: string }>;
+    const storedText = () => readStore(storeRoot, STORE).docs["run/contract/one.md"];
+
+    test.each([undefined, "0123456789ab"])("is refused with version %p, naming the current one and leaving the text", async (version) => {
+      const refusal = await failure(write(version));
+      expect(refusal.code).toBe("invalid");
+      expect(refusal.message).toContain((await versionOf("one"))!);
+      expect(refusal.message).toContain(`memory-store read ${STORE} run/contract/one.md`);
+      expect(storedText()).toBe("one document");
+    });
+
+    test("is written with the current version and answers the new one", async () => {
+      const earlier = await versionOf("one");
+      const { version } = await write(earlier);
+      expect(storedText()).toBe("rewritten");
+      expect(version).toBe((await versionOf("one"))!);
+      expect(version).not.toBe(earlier);
+    });
+
+    test("needs the version of a document inside a directory contract too", async () => {
+      const writeNotes = (text: string) => callAction("contracts.apply", { plan: STORE, name: "api", op: { op: "write_doc", path: "notes.md", text } });
+      await writeNotes("first");
+      await expectError(writeNotes("second"), "invalid");
+      expect(readStore(storeRoot, STORE).docs["run/contract/api/notes.md"]).toBe("first");
+    });
+  });
+
+  test.each(["Platform module: `src/index.ts`", "two words", ".hidden", "a//b"])("the unreadable fact name %p is refused at the write, naming the allowed characters", async (path) => {
+    const refusal = await failure(callAction("contracts.apply", { plan: STORE, name: "api", op: { op: "add", path, text: "t" } }));
+    expect(refusal.code).toBe("invalid");
+    expect(refusal.message).toContain("A-Z a-z 0-9 . _ -");
+    expect((await readContract(STORE, "api")).size).toBe(2);
+  });
+
+  test("write_doc on a wave's own contract is refused, so its closing can add its decisions", async () => {
+    const apply = (op: Record<string, unknown>) => callAction("contracts.apply", { plan: STORE, name: waveContractName("team/w1"), op });
+    await expectError(apply({ op: "write_doc", text: "t" }), "invalid");
+    await apply({ op: "add", path: "decisions", text: "- d" });
+    expect(await contractKind(STORE, waveContractName("team/w1"))).toBe("facts");
   });
 
   test("fact ops: a new path gets a description, a lone fact needs no id, several do", async () => {
@@ -327,7 +388,8 @@ describe("the changed parts of a contract", () => {
   test("an addition lists no done task, a change of existing text does; a started task gets only the changed part", async () => {
     const repo = await registeredRepo();
     const text = "# Rules\nkeep it small\nno fallbacks\n\n## Shapes\nanswer is ok\nerrors are codes";
-    await callAction("contracts.apply", { plan: STORE, name: "one", op: { op: "write_doc", text } });
+    const writeOne = async (newText: string) => callAction("contracts.apply", { plan: STORE, name: "one", op: { op: "write_doc", version: await versionOf("one"), text: newText } });
+    await writeOne(text);
     const wave = `cafe0000-${RUN}-4000-8000-00000000000f`;
     const doneId = `abc90000-${RUN}-4000-8000-000000000009`;
     await createWave({ id: wave, repo, tag: "team/w6", plan: STORE, title: "w", request: "r", branch: "main-team-w6", target: "main", base: "abc", origin: "session-0", createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, contracts: ["one"] });
@@ -344,7 +406,7 @@ describe("the changed parts of a contract", () => {
     const lastEvent = async () => (await readWave(wave)).events.filter((event) => event.kind === "contract").at(-1) as { done: string[]; changes: ContractChange[] };
 
     const appended = `${text}\n\n## Limits\nat most ten parts`;
-    const added = (await callAction("contracts.apply", { plan: STORE, name: "one", op: { op: "write_doc", text: appended } })) as Answer;
+    const added = (await writeOne(appended)) as Answer;
     expect([added.done, onlyAdds(added.changes), added.changes.length > 0]).toEqual([[], true, true]);
     expect(await lastEvent()).toMatchObject({ done: [], changes: added.changes });
     const addedNotes = (await readTask(ID_4)).contractNotes ?? [];
@@ -352,7 +414,7 @@ describe("the changed parts of a contract", () => {
     expect([addedNotes[0]?.includes("at most ten parts"), addedNotes[0]?.includes("keep it small")]).toEqual([true, false]);
     expect((await readTask(ID_4)).contracts?.one).toEqual(stampOf(await readContract(STORE, "one")));
 
-    const changed = (await callAction("contracts.apply", { plan: STORE, name: "one", op: { op: "write_doc", text: appended.replace("answer is ok", "answer is ok or raced") } })) as Answer;
+    const changed = (await writeOne(appended.replace("answer is ok", "answer is ok or raced"))) as Answer;
     expect(changed.done.map((task) => task.key)).toEqual(["a"]);
     expect((await lastEvent()).done).toEqual(["a"]);
     const note = (await readTask(ID_4)).contractNotes?.at(-1) ?? "";

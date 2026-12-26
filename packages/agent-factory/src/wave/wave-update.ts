@@ -8,7 +8,7 @@
  * - A changed goal returns a started orchestrated wave to `orchestrating`: its orchestrator takes a turn before it reviews
  * - A changed `after` queues a wave none of whose tasks started after other waves of its plan; a wave that serves goals
  *   takes none (`refuseNamedUpstreams`)
- * - A task's changed `after` keeps an order between open tasks sharing a file, as `addWaveTasks` does
+ * - A task's changed `after` or `files` keeps an order between open tasks sharing a file, as `addWaveTasks` does
  * - A pending task changes whole; a started one only its body, while its wave is orchestrating or building and the task
  *   is neither done, cancelled nor merging: its coder is sent the changed parts of its rendering first, then the body is stored
  * - A wave's new specifications are checked against its plan and appended under the plan-records lock, by the caller's plan
@@ -30,7 +30,7 @@ import { messageTask as deliverMessage, type RunnerEnv } from "../task/launch.ts
 import type { TaskRecord } from "../task/tasks.ts";
 import { waveClosed, waveFinal, type FoldedTask, type NewWaveEvent, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { liveWaveRunners, pokeWave, appendWaveEvents, listWaves, readWave, findWave } from "./wave-store.ts";
-import { checkFileOverlaps, checkTaskGraph, isOpenTask, startsTasks } from "./wave-tasks.ts";
+import { checkFileOverlaps, checkTaskGraph, isOpenTask, requireFileList, startsTasks } from "./wave-tasks.ts";
 
 /**
  * The wave of the task `record` (null: none) and why the task's merge must not land now
@@ -105,7 +105,7 @@ const started = (key: string, wave: string, done = false) =>
   new FactoryError("refused", `task ${key} of wave ${short(wave)} has started: ${done ? "" : "only its body can change, "}add a task with waves.add`);
 
 /** A task's change: the task by `id` or by `wave` and `key`, the fields that replace its own whole. */
-export type TaskUpdate = TaskName & BodyFields & { title?: string; after?: string[]; model?: Tier; review?: boolean };
+export type TaskUpdate = TaskName & BodyFields & { title?: string; after?: string[]; files?: string[]; model?: Tier; review?: boolean };
 
 /** What `tasks.update` answers: `told` when a coder was sent the change, `request` the task's markdown after a body change. */
 export interface TaskUpdated {
@@ -135,8 +135,10 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
   if (request !== undefined) givenBody.request = request;
   const isBodyGiven = Object.keys(givenBody).length > 0;
   const after = update.after === undefined ? undefined : [...new Set(update.after)];
-  const { model, review } = update;
-  if (title === undefined && !isBodyGiven && after === undefined && model === undefined && review === undefined) throw new FactoryError("invalid", "tasks.update needs title, after, model, review or a body field (request, change, contracts, tests)");
+  const { files, model, review } = update;
+  if (files !== undefined) requireFileList(files, "tasks.update: files");
+  const isSpecGiven = title !== undefined || after !== undefined || files !== undefined || model !== undefined || review !== undefined;
+  if (!isSpecGiven && !isBodyGiven) throw new FactoryError("invalid", "tasks.update needs title, after, files, model, review or a body field (request, change, contracts, tests)");
 
   // A pending task lives only in its wave's log; a started one has its record.
   const named = !isNamedById && waveWanted !== undefined && nameInWave !== undefined ? await findWaveTask(waveWanted, nameInWave) : undefined;
@@ -144,8 +146,7 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
   if (found !== undefined && !isPending(found)) {
     const record = found;
     if (record.wave === null) throw new FactoryError("refused", `task ${short(record.id)} belongs to no wave; send it a message with tasks.message`);
-    const isOnlyBody = isBodyGiven && title === undefined && after === undefined && model === undefined && review === undefined;
-    if (!isOnlyBody) {
+    if (isSpecGiven) {
       const key = (await readWave(record.wave)).fold.tasks.find((task) => task.id === record.id)?.key ?? short(record.id);
       throw started(key, record.wave, (await taskView(record)).state === "done");
     }
@@ -164,15 +165,17 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
     if (after !== undefined) checkTaskGraph([{ key, after }, ...fold.tasks.filter((other) => other.key !== key)]);
     const event: NewWaveEvent = { kind: "update", key };
     if (title !== undefined && title !== task.title) event.title = title;
-    const bodyChanges = changedBody(task, givenBody);
-    Object.assign(event, bodyChanges);
-    if (Object.keys(bodyChanges).length > 0) changedRequest = taskMarkdown({ ...task, ...bodyChanges });
-    if (after !== undefined && after.join("\0") !== task.after.join("\0")) {
+    if (after !== undefined && after.join("\0") !== task.after.join("\0")) event.after = after;
+    if (files !== undefined && !Bun.deepEquals(files, task.files ?? [])) event.files = files;
+    if (event.after !== undefined || event.files !== undefined) {
       const { states } = await waveTaskViews(fold);
       const openTasks = fold.tasks.filter((other) => isOpenTask(other, states));
-      checkFileOverlaps(openTasks.map((other) => (other.key === key ? { ...other, after } : other)));
-      event.after = after;
+      const changedTask = { key, after: event.after ?? task.after, files: event.files ?? task.files };
+      checkFileOverlaps(openTasks.map((other) => (other.key === key ? changedTask : other)));
     }
+    const bodyChanges = changedBody(task, givenBody);
+    Object.assign(event, bodyChanges);
+    if (Object.keys(bodyChanges).length > 0) changedRequest = taskMarkdown({ ...task, files: event.files ?? task.files, ...bodyChanges });
     if (model !== undefined && model !== task.model) event.model = model;
     if (review !== undefined && review !== (task.review ?? false)) event.review = review;
     return Object.keys(event).length > 2 ? event : null;
