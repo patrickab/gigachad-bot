@@ -98,6 +98,15 @@ export function useThreadSelector<T>(threadId: string, select: (state: LiveThrea
   return useSyncExternalStore(live.store.subscribe, selectCurrent, selectCurrent)
 }
 
+const selectEarlier = (state: LiveThreadState) => state.thread.earlier
+
+/** Load the rest of the transcript in the background while `isShown`, again after each reload; whether some of it is still missing. */
+export function useWholeTranscript(threadId: string, isShown = true): boolean {
+  const earlier = useThreadSelector(threadId, selectEarlier)
+  useEffect(() => earlier && isShown ? liveThread(threadId).loadInBackground() : undefined, [threadId, earlier, isShown])
+  return earlier !== null
+}
+
 /** The actions on `threadId`, stable for the thread. */
 export function useThreadActions(threadId: string): ThreadActions {
   const live = liveThread(threadId)

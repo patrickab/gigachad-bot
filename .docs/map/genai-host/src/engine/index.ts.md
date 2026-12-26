@@ -76,10 +76,10 @@ Facts:
 | [`CALL_PATH`](#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:113` |
 | [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:130` |
 | [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:145-164` |
-| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:139-141` |
-| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:194-477` |
-| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:480-483` |
-| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after it failed; roles are read from `rolesDirectory`;… | `genai-host/src/engine/index.ts:183-192` |
+| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×5 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:139-141` |
+| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:198-487` |
+| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:490-493` |
+| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after it failed; roles are read from `rolesDirectory`;… | `genai-host/src/engine/index.ts:187-196` |
 
 <a id="interface-CALL_PATH"></a>
 
@@ -107,18 +107,18 @@ export type EngineBridge
 
 <a id="interface-EngineSocketData"></a>
 
-**`EngineSocketData`** · `genai-host/src/engine/index.ts:139-141` · type · ×1 files · ×4 uses
+**`EngineSocketData`** · `genai-host/src/engine/index.ts:139-141` · type · ×1 files · ×5 uses
 
 ```ts
 export type EngineSocketData
 ```
 
 The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its
-engine iteration.
+engine iteration, `drained` goes on with a relay that waits for the reader.
 
 <a id="interface-createEngineBridge"></a>
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:194-477` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:198-487` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -135,7 +135,7 @@ export function createEngineBridge({
 
 <a id="interface-warnWhenSlow"></a>
 
-**`warnWhenSlow`** · `genai-host/src/engine/index.ts:480-483` · function · ×1 files · ×1 uses
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:490-493` · function · ×1 files · ×1 uses
 
 ```ts
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void
@@ -145,7 +145,7 @@ Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `perfo
 
 <a id="interface-EngineBridgeOptions"></a>
 
-**`EngineBridgeOptions`** · `genai-host/src/engine/index.ts:183-192` · interface · ×0 files · ×0 uses
+**`EngineBridgeOptions`** · `genai-host/src/engine/index.ts:187-196` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EngineBridgeOptions

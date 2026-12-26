@@ -131,7 +131,7 @@ Facts:
 | [`ThreadSearchResult`](#interface-ThreadSearchResult) | type | ×3 | ×3 | Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. | `src/frontend/lib/domain/threads.ts:216` |
 | [`ThreadStatus`](#interface-ThreadStatus) | type | ×3 | ×7 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:100` |
 | [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | type | ×3 | ×11 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:241` |
-| [`TranscriptItem`](#interface-TranscriptItem) | type | ×3 | ×12 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:51-53` |
+| [`TranscriptItem`](#interface-TranscriptItem) | type | ×3 | ×13 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:51-53` |
 | [`WorkspacePreview`](#interface-WorkspacePreview) | type | ×3 | ×5 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:247` |
 | [`Cursor`](#interface-Cursor) | type | ×2 | ×1 | Opaque resume point of an event stream: subscribing with it replays every event after it. | `src/frontend/lib/domain/threads.ts:37` |
 | [`DialogRequest`](#interface-DialogRequest) | type | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:55` |
@@ -533,7 +533,7 @@ A thread's factory workspace (`workspace` null: it has none) and its live previe
 
 <a id="interface-TranscriptItem"></a>
 
-**`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:51-53` · type · ×3 files · ×12 uses
+**`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:51-53` · type · ×3 files · ×13 uses
 
 ```ts
 export type TranscriptItem

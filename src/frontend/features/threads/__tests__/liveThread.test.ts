@@ -1,11 +1,11 @@
 // A thread's checkpoints against a fake backend: `turn.ended` re-reads checkpoints,
 // `removeTurn` re-reads the thread before it resolves and changes nothing in a dry run; items are read once the
-// subscription stands.
+// subscription stands. A shown view has the rest of a long transcript loaded.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Checkpoint, EngineEvent, ThreadSummary, TranscriptItem, TurnId } from "@/lib/domain/threads"
 import { errorLine, liveThread } from "@/lib/client"
-import { useThread, useThreadActions } from "../useThread"
+import { useThread, useThreadActions, useWholeTranscript } from "../useThread"
 
 /** An engine event without the fields the fake socket fills in. */
 type EventBody = EngineEvent extends infer Event ? (Event extends unknown ? Omit<Event, "cursor" | "session" | "at"> : never) : never
@@ -73,7 +73,7 @@ function summary(threadId: string): ThreadSummary {
 }
 
 /** The backend's persisted thread state. */
-const persisted = new Map<string, { items: TranscriptItem[]; checkpoints: Checkpoint[] }>()
+const persisted = new Map<string, { items: TranscriptItem[]; checkpoints: Checkpoint[]; earlier?: { before: string; toolNames: string[] } }>()
 /** The threads whose items were requested, and what each such answer waits for. */
 const itemReads: string[] = []
 let itemsAnswer = Promise.resolve()
@@ -103,7 +103,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
       itemReads.push(threadId)
       const items = [...thread.items]
       await itemsAnswer
-      return jsonResponse({ items })
+      return jsonResponse({ items, earlier: thread.earlier ?? null })
     }
     case "/checkpoints":
       return jsonResponse(thread.checkpoints)
@@ -208,6 +208,33 @@ describe("a live thread's revision", () => {
 
     socket().emit("rv", { type: "turn.ended", turn: "t2", result: { status: "completed", usage: null } })
     await vi.waitFor(() => expect(revision()).toBe(loadedRevision + 1))
+  })
+})
+
+describe("useWholeTranscript", () => {
+  it("loads the rest while shown, again after a reload, and stops once hidden or complete", async () => {
+    persisted.set("wt", { items: [user("u2", "t2")], checkpoints: [], earlier: { before: "u2", toolNames: [] } })
+    const live = liveThread("wt")
+    const stop = vi.fn()
+    const load = vi.spyOn(live, "loadInBackground").mockReturnValue(stop)
+    const { result, rerender, unmount } = renderHook(({ isShown }) => useWholeTranscript("wt", isShown), { initialProps: { isShown: false } })
+    if (socket().readyState !== FakeSocket.OPEN) socket().open()
+    await vi.waitFor(() => expect(result.current).toBe(true))
+    expect(load).not.toHaveBeenCalled()
+
+    rerender({ isShown: true })
+    expect(load).toHaveBeenCalledTimes(1)
+    await act(() => live.reread())
+    expect([load.mock.calls.length, stop.mock.calls.length]).toEqual([2, 1])
+    rerender({ isShown: false })
+    expect([load.mock.calls.length, stop.mock.calls.length]).toEqual([2, 2])
+
+    persisted.get("wt")!.earlier = undefined
+    await act(() => live.reread())
+    rerender({ isShown: true })
+    expect(result.current).toBe(false)
+    expect(load).toHaveBeenCalledTimes(2)
+    unmount()
   })
 })
 

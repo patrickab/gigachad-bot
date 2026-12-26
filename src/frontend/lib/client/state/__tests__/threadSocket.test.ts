@@ -63,9 +63,9 @@ function summary(threadId: string): ThreadSummary {
 
 /** The backend's persisted items per thread, and the item reads not answered yet. */
 const persisted = new Map<string, TranscriptItem[]>()
-/** The items of threads answered page by page, oldest page first. */
 /** The query of each read of a paged transcript. */
 const pageReads: string[] = []
+/** The items of threads answered page by page, oldest page first. */
 const pagedItems = new Map<string, TranscriptItem[][]>()
 const heldItemReads: (() => void)[] = []
 let holdItemReads = false
@@ -77,7 +77,7 @@ function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
 }
 
-async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
+async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const path = new URL(String(input)).pathname
   const [, threadId, rest] = path.match(/\/threads\/([^/]+)(\/items|\/checkpoints|\/pending|\/tool-status|\/ui-parts)?$/) ?? []
   if (!threadId) throw new Error(`Unexpected request ${path}`)
@@ -90,6 +90,7 @@ async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const failure = itemReadFailures.shift()
   if (failure) return new Response("down", { status: failure })
   if (holdItemReads) await new Promise<void>((resolve) => heldItemReads.push(resolve))
+  init?.signal?.throwIfAborted()
   const pages = pagedItems.get(threadId)
   if (pages) {
     const { searchParams } = new URL(String(input))
@@ -255,71 +256,20 @@ describe("a seeded summary", () => {
   })
 })
 
-describe("a transcript read in pages", () => {
+describe("a transcript that opens with its newest page", () => {
   const timed = (id: string, minute: number): TranscriptItem => ({ ...assistant(id), at: `2026-01-01T00:0${minute}:00Z` } as TranscriptItem)
+  /** Longer than the background read waits. */
+  const BACKGROUND_WAIT_MS = 2_000
 
-  it("puts older pages in front, keeps them over a reload and drops changes of items not loaded", async () => {
-    const threadId = "paged"
+  async function openPaged(threadId: string) {
     pagedItems.set(threadId, [[timed("a", 1)], [timed("b", 2)], [timed("c", 3)]])
     const live = liveThread(threadId)
     releases.push(live.attach())
     if (currentSocket().readyState !== FakeSocket.OPEN) currentSocket().open()
     await waitForItems(threadId, ["c"])
-    expect(live.store.get().thread.earlier).toEqual({ before: "c", toolNames: ["browser"] })
-
-    await live.loadEarlier()
-    expect(itemIds(threadId)).toEqual(["b", "c"])
-
-    const event = { type: "item.updated", item: timed("a", 1), cursor: "9", session: threadId, at }
-    currentSocket().emit({ type: "event", threadId, event })
-    currentSocket().emit({ type: "event", threadId, event: { ...event, type: "item.added", item: timed("d", 4), cursor: "10" } })
-    await waitForItems(threadId, ["b", "c", "d"])
-
-    // The live item opened a page of its own: two pages from the end would no longer reach "b"
-    pagedItems.set(threadId, [[timed("a", 1)], [timed("b", 2)], [timed("c", 3)], [timed("d", 4)]])
-    await live.reread()
-    expect(itemIds(threadId)).toEqual(["b", "c", "d"])
-
-    await live.loadEarlier({ all: true })
-    expect(itemIds(threadId)).toEqual(["a", "b", "c", "d"])
-    expect(live.store.get().thread.earlier).toBeNull()
-
-    pagedItems.set(threadId, [[timed("a", 1)], [timed("b", 2)], [timed("c", 3)], [timed("d", 4)], [timed("e", 5)]])
-    await live.reread()
-    expect(itemIds(threadId)).toEqual(["a", "b", "c", "d", "e"])
-  })
-
-  it("reads everything left at once, and drops a failure once a later read succeeds", async () => {
-    const threadId = "paged-whole"
-    pagedItems.set(threadId, [[timed("a", 1)], [timed("b", 2)], [timed("c", 3)], [timed("d", 4)]])
-    const live = liveThread(threadId)
-    releases.push(live.attach())
-    if (currentSocket().readyState !== FakeSocket.OPEN) currentSocket().open()
-    await waitForItems(threadId, ["d"])
-
-    itemReadFailures.push(500)
-    await live.loadEarlier()
-    expect(live.store.get().error).not.toBeNull()
-
-    pageReads.length = 0
-    await live.loadEarlier({ all: true })
-    expect(itemIds(threadId)).toEqual(["a", "b", "c", "d"])
-    expect(pageReads).toEqual(["before=d&whole=true"])
-    expect(live.store.get().error).toBeNull()
-  })
-})
-
-describe("an older page read ahead", () => {
-  const timed = (id: string, minute: number): TranscriptItem => ({ ...assistant(id), at: `2026-01-01T00:0${minute}:00Z` } as TranscriptItem)
-
-  async function openPaged(threadId: string) {
-    pagedItems.set(threadId, [[timed("a", 1)], [timed("b", 2)], [timed("c", 3)], [timed("d", 4)]])
-    const live = liveThread(threadId)
-    releases.push(live.attach())
-    if (currentSocket().readyState !== FakeSocket.OPEN) currentSocket().open()
-    await waitForItems(threadId, ["d"])
     pageReads.length = 0
     itemReads.length = 0
+    vi.useFakeTimers()
     return live
   }
 
@@ -328,96 +278,130 @@ describe("an older page read ahead", () => {
     heldItemReads.splice(0).forEach((answer) => answer())
   }
 
-  it("is not read for a reader who never scrolled up, also after an older page was asked for", async () => {
-    const live = await openPaged("ahead-none")
-    expect(itemReads).toEqual([])
-    await live.loadEarlier()
-    expect(pageReads).toEqual(["before=d"])
-  })
+  const update = (threadId: string, item: TranscriptItem, cursor: string, type = "item.updated") =>
+    currentSocket().emit({ type: "event", threadId, event: { type, item, cursor, session: threadId, at } })
 
-  it("is read once and held, then shown without a request of its own while the next is read", async () => {
-    const live = await openPaged("ahead-held")
-    live.readAhead()
-    live.readAhead()
-    await vi.waitFor(() => expect(pageReads).toEqual(["before=d"]))
-    expect(itemIds("ahead-held")).toEqual(["d"])
-
-    holdItemReads = true
-    await live.loadEarlier()
-    expect(itemIds("ahead-held")).toEqual(["c", "d"])
-    expect(itemReads).toHaveLength(2)
+  afterEach(() => {
     answerHeldReads()
-    await vi.waitFor(() => expect(pageReads).toEqual(["before=d", "before=c"]))
+    itemReadFailures.length = 0
+    vi.useRealTimers()
+    Reflect.deleteProperty(document, "hidden")
   })
 
-  it("is awaited by a request made while it is on its way", async () => {
-    const live = await openPaged("ahead-shared")
+  it("reads the rest once in the background and keeps all of it over a reload", async () => {
+    const live = await openPaged("rest")
+    expect(live.store.get().thread.earlier).toEqual({ before: "c", toolNames: ["browser"] })
+    live.loadInBackground()
+    expect(pageReads).toEqual([])
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
+    expect(pageReads).toEqual(["before=c&whole=true"])
+    expect(itemIds("rest")).toEqual(["a", "b", "c"])
+    expect(live.store.get().thread.earlier).toBeNull()
+
+    pagedItems.get("rest")!.push([timed("d", 4)])
+    await live.reread()
+    expect(itemIds("rest")).toEqual(["a", "b", "c", "d"])
+  })
+
+  it("keeps what arrives during the read: new items and newer versions of old ones", async () => {
+    const live = await openPaged("rest-live")
     holdItemReads = true
-    live.readAhead()
-    const shown = live.loadEarlier()
+    live.loadInBackground()
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
+    update("rest-live", { ...timed("b", 2), text: "changed" } as TranscriptItem, "1")
+    update("rest-live", timed("d", 4), "2", "item.added")
+    answerHeldReads()
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
+    expect(itemIds("rest-live")).toEqual(["a", "b", "c", "d"])
+    expect(live.store.get().thread.transcript.items[1]).toMatchObject({ text: "changed" })
+  })
+
+  it("is not read for a thread closed again, and only once a hidden app is back in view", async () => {
+    const live = await openPaged("rest-closed")
+    live.loadInBackground()()
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
+    expect(itemReads).toEqual([])
+
+    Object.assign(document, { hidden: true })
+    live.loadInBackground()
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
+    expect(itemReads).toEqual([])
+    Object.assign(document, { hidden: false })
+    document.dispatchEvent(new Event("visibilitychange"))
+    window.dispatchEvent(new Event("focus"))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(itemIds("rest-closed")).toEqual(["a", "b", "c"])
     expect(itemReads).toHaveLength(1)
+  })
+
+  it("goes on for a second view when the one that began it closes, and ends with the last", async () => {
+    const live = await openPaged("rest-views")
+    holdItemReads = true
+    const stopFirst = live.loadInBackground()
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
+    const stopSecond = live.loadInBackground()
+    stopFirst()
+    answerHeldReads()
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
+    expect(itemIds("rest-views")).toEqual(["a", "b", "c"])
+    stopSecond()
+
+    const closed = await openPaged("rest-all-closed")
+    holdItemReads = true
+    const stops = [closed.loadInBackground(), closed.loadInBackground()]
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
+    stops.forEach((stop) => stop())
+    answerHeldReads()
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
+    expect(itemIds("rest-all-closed")).toEqual(["c"])
+  })
+
+  it("is shared by a reader who asks for it meanwhile", async () => {
+    const live = await openPaged("rest-shared")
+    holdItemReads = true
+    live.loadInBackground()
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
+    const shown = live.loadEarlier()
     answerHeldReads()
     await shown
-    expect(itemIds("ahead-shared")).toEqual(["c", "d"])
-    expect(pageReads.filter((query) => query === "before=d")).toHaveLength(1)
+    expect(itemIds("rest-shared")).toEqual(["a", "b", "c"])
+    expect(itemReads).toHaveLength(1)
   })
 
-  it("shows the changes of its items that arrived while it was held", async () => {
-    const threadId = "ahead-changed"
-    const live = await openPaged(threadId)
-    live.readAhead()
-    await vi.waitFor(() => expect(pageReads).toEqual(["before=d"]))
-    const item = { ...timed("c", 3), text: "changed" }
-    currentSocket().emit({ type: "event", threadId, event: { type: "item.updated", item, cursor: "1", session: threadId, at } })
-    await live.loadEarlier()
-    expect(itemIds(threadId)).toEqual(["c", "d"])
-    expect(live.store.get().thread.transcript.items[0]).toMatchObject({ text: "changed" })
-  })
-
-  it("is discarded by a reload, held or still on its way", async () => {
-    const live = await openPaged("ahead-reload")
-    live.readAhead()
-    await vi.waitFor(() => expect(pageReads).toEqual(["before=d"]))
-    await live.reread()
-    pageReads.length = 0
-    holdItemReads = true
-    live.readAhead()
-    const [answerOutdated] = heldItemReads.splice(0)
-    holdItemReads = false
-    await live.reread()
-    // Changed on the server since: only a page read after the reload holds it
-    pagedItems.set("ahead-reload", [[timed("a", 1)], [timed("b", 2)], [timed("c", 3), timed("c2", 3)], [timed("d", 4)]])
-    await live.loadEarlier()
-    expect(itemIds("ahead-reload")).toEqual(["c", "c2", "d"])
-    answerOutdated()
-    await vi.waitFor(() => expect(pageReads.at(-1)).toBe("before=d"))
-    expect(itemIds("ahead-reload")).toEqual(["c", "c2", "d"])
-  })
-
-  it("is discarded when everything left is read", async () => {
-    const live = await openPaged("ahead-all")
-    live.readAhead()
-    await vi.waitFor(() => expect(pageReads).toEqual(["before=d"]))
-    await live.loadEarlier({ all: true })
-    expect(itemIds("ahead-all")).toEqual(["a", "b", "c", "d"])
-    expect(pageReads).toEqual(["before=d", "before=d&whole=true"])
-  })
-
-  it("fails silently and is not repeated by scrolling on; the reader's own request reads again and shows its failure", async () => {
-    const live = await openPaged("ahead-failed")
+  it("fails silently; the reader's own request reads again, shows its failure and drops it once one succeeds", async () => {
+    const live = await openPaged("rest-failed")
     itemReadFailures.push(500, 500)
-    live.readAhead()
-    // Lets the failure settle
-    await new Promise((resolve) => setTimeout(resolve))
-    live.readAhead()
+    live.loadInBackground()
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
     expect(itemReads).toHaveLength(1)
     expect(live.store.get().error).toBeNull()
 
     await live.loadEarlier()
-    expect(itemReads).toHaveLength(2)
     expect(live.store.get().error).not.toBeNull()
     await live.loadEarlier()
-    expect(itemIds("ahead-failed")).toEqual(["c", "d"])
+    expect(itemIds("rest-failed")).toEqual(["a", "b", "c"])
     expect(live.store.get().error).toBeNull()
+  })
+
+  it("is dropped by a reload meanwhile, which reads back to the first item loaded and leaves the rest to a new read", async () => {
+    const live = await openPaged("rest-reload")
+    const { earlier } = live.store.get().thread
+    holdItemReads = true
+    live.loadInBackground()
+    await vi.advanceTimersByTimeAsync(BACKGROUND_WAIT_MS)
+    const [answerOutdated] = heldItemReads.splice(0)
+    holdItemReads = false
+    // The live item opened a page of its own: one page from the end would no longer reach "c"
+    pagedItems.get("rest-reload")!.push([timed("d", 4)])
+    await live.reread()
+    answerOutdated()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(itemIds("rest-reload")).toEqual(["c", "d"])
+    // The view starts a new read on a new `earlier`
+    expect(live.store.get().thread.earlier).toEqual(earlier)
+    expect(live.store.get().thread.earlier).not.toBe(earlier)
+
+    await live.loadEarlier()
+    expect(itemIds("rest-reload")).toEqual(["a", "b", "c", "d"])
   })
 })

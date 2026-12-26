@@ -134,10 +134,10 @@ type EventCursor = Parameters<Engine["events"]>[1];
 
 /**
  * The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its
- * engine iteration.
+ * engine iteration, `drained` goes on with a relay that waits for the reader.
  */
 export type EngineSocketData = {
-  engineEvents: { scope: EventScope; isAwaitingResume: boolean; stop?: () => void; isClosed: boolean };
+  engineEvents: { scope: EventScope; isAwaitingResume: boolean; stop?: () => void; drained?: () => void; isClosed: boolean };
 };
 
 type SocketUpgrader = Pick<Server<EngineSocketData>, "upgrade">;
@@ -147,7 +147,7 @@ export type EngineBridge = {
   handle(request: Request, url: URL): Promise<Response | undefined>;
   /** Upgrade an `/engine/events` request; undefined once upgraded. */
   upgrade(request: Request, url: URL, server: SocketUpgrader): Response | undefined;
-  websocket: Pick<WebSocketHandler<EngineSocketData>, "open" | "message" | "close">;
+  websocket: Pick<WebSocketHandler<EngineSocketData>, "open" | "message" | "drain" | "close">;
   /**
    * The bridge's connection as an `Engine`: each call connects on first use, and again after connecting failed.
    * Only the methods of `POST /engine/call` and `image`; `events`, `capabilities` and `close` are absent.
@@ -162,6 +162,10 @@ export type EngineBridge = {
   onSessionDeleted(listener: (session: SessionId) => void): void;
   close(): Promise<void>;
 };
+
+/** What `ServerWebSocket.send` answers besides the bytes sent. */
+const SEND_WAITS = -1;
+const SEND_DROPPED = 0;
 
 /** How long a call waits for the keeper to bring the engine service back; below the backend's 10 s request timeout. */
 const ENGINE_SERVICE_WAIT_MS = 8_000;
@@ -379,7 +383,11 @@ export function createEngineBridge({
       while (!stream.isClosed) {
         const next = await iterator.next();
         if (next.done || stream.isClosed) break;
-        ws.send(encodeJson(next.value));
+        const sent = ws.send(encodeJson(next.value));
+        // Bun drops every message once 16 MiB wait for a slow reader: go on only when they are gone
+        if (sent === SEND_WAITS) await new Promise<void>((resolve) => (stream.drained = resolve));
+        // The close below makes the reader resume from its last cursor
+        if (sent === SEND_DROPPED) break;
       }
     } catch (error) {
       const engineError = error instanceof EngineError ? error : new EngineError("unavailable", String(error));
@@ -439,10 +447,12 @@ export function createEngineBridge({
         if (!ws.data.engineEvents.isAwaitingResume) void relayEvents(ws, undefined);
       },
       message: resumeEvents,
+      drain: (ws) => ws.data.engineEvents.drained?.(),
       close: (ws) => {
         const stream = ws.data.engineEvents;
         stream.isClosed = true;
         stream.stop?.();
+        stream.drained?.();
       },
     },
 

@@ -48,7 +48,7 @@ Facts:
 | [`sendToThread`](#interface-sendToThread) | function | ×7 | ×9 |  | `src/frontend/lib/client/api/threads.ts:142-144` |
 | [`archiveThread`](#interface-archiveThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:171-173` |
 | [`deleteThread`](#interface-deleteThread) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/threads.ts:175-177` |
-| [`fetchThreadItems`](#interface-fetchThreadItems) | function | ×3 | ×5 |  | `src/frontend/lib/client/api/threads.ts:92-97` |
+| [`fetchThreadItems`](#interface-fetchThreadItems) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/threads.ts:92-97` |
 | [`interruptThread`](#interface-interruptThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:155-157` |
 | [`ThreadListFilter`](#interface-ThreadListFilter) | interface | ×2 | ×5 |  | `src/frontend/lib/client/api/threads.ts:17-22` |
 | [`fetchLegacySessionItems`](#interface-fetchLegacySessionItems) | function | ×2 | ×2 | The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). | `src/frontend/lib/client/api/threads.ts:129-133` |
@@ -62,8 +62,7 @@ Facts:
 | [`LegacySessionItems`](#interface-LegacySessionItems) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:105-109` |
 | [`NewThread`](#interface-NewThread) | type | ×1 | ×1 | A new thread; `role` names a role file, absent for a plain coding thread. | `src/frontend/lib/client/api/threads.ts:25` |
 | [`RemoveTurnOptions`](#interface-RemoveTurnOptions) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:204-209` |
-| [`ThreadItemsPage`](#interface-ThreadItemsPage) | interface | ×1 | ×2 | A page of the persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:79-83` |
-| [`ThreadItemsRange`](#interface-ThreadItemsRange) | interface | ×1 | ×2 | Which part of a transcript to read: the newest page, or the one before item `before`; it reaches back to item `since`,… | `src/frontend/lib/client/api/threads.ts:86-90` |
+| [`ThreadItemsRange`](#interface-ThreadItemsRange) | interface | ×1 | ×1 | Which part of a transcript to read: the newest page, or the one before item `before`; it reaches back to item `since`,… | `src/frontend/lib/client/api/threads.ts:86-90` |
 | [`answerThreadDialog`](#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:194-197` |
 | [`answerThreadSecret`](#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference (resolved by the backend), else with the literal value; a refused answer… | `src/frontend/lib/client/api/threads.ts:295-300` |
 | [`declineThreadSecret`](#interface-declineThreadSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:302-305` |
@@ -94,6 +93,7 @@ Facts:
 | [`takeBackThreadMessage`](#interface-takeBackThreadMessage) | function | ×1 | ×2 | Take a waiting message off the queue and answer its content; 409 once the agent is taking it, 404 once it is gone. | `src/frontend/lib/client/api/threads.ts:228-231` |
 | [`threadImageUrl`](#interface-threadImageUrl) | function | ×1 | ×1 | URL of an image a transcript item refers to, usable as an `&lt;img>` src; the backend serves it as the ref's type. | `src/frontend/lib/client/api/threads.ts:37-40` |
 | [`threadThumbnailUrl`](#interface-threadThumbnailUrl) | function | ×1 | ×1 | URL of a small preview of the engine's image at `imageUrl` (`threadImageUrl`), sharp up to 200 CSS px at a phone's… | `src/frontend/lib/client/api/threads.ts:43-45` |
+| [`ThreadItemsPage`](#interface-ThreadItemsPage) | interface | ×0 | ×0 | A page of the persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:79-83` |
 | [`ThreadShellRun`](#interface-ThreadShellRun) | type | ×0 | ×0 | A finished `!`/`!!` command; `exitCode` is null when it was killed for its timeout. | `src/frontend/lib/client/api/threads.ts:147` |
 | [`withImagesOnApiBase`](#interface-withImagesOnApiBase) | function | ×0 | ×0 | Items with their image URLs on `getApiBase()`: the backend answers bare `/api/...` paths, the desktop app's origin… | `src/frontend/lib/client/api/threads.ts:118-126` |
 
@@ -123,7 +123,7 @@ export function deleteThread(threadId: ThreadId): Promise<void>
 
 <a id="interface-fetchThreadItems"></a>
 
-**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:92-97` · function · ×3 files · ×5 uses
+**`fetchThreadItems`** · `src/frontend/lib/client/api/threads.ts:92-97` · function · ×3 files · ×4 uses
 
 ```ts
 export async function fetchThreadItems(threadId: ThreadId, { signal, ...range }: ThreadItemsRange & { signal?: AbortSignal } = {}): Promise<ThreadItemsPage>
@@ -247,19 +247,9 @@ A new thread; `role` names a role file, absent for a plain coding thread.
 export interface RemoveTurnOptions
 ```
 
-<a id="interface-ThreadItemsPage"></a>
-
-**`ThreadItemsPage`** · `src/frontend/lib/client/api/threads.ts:79-83` · interface · ×1 files · ×2 uses
-
-```ts
-export interface ThreadItemsPage
-```
-
-A page of the persisted transcript, oldest first.
-
 <a id="interface-ThreadItemsRange"></a>
 
-**`ThreadItemsRange`** · `src/frontend/lib/client/api/threads.ts:86-90` · interface · ×1 files · ×2 uses
+**`ThreadItemsRange`** · `src/frontend/lib/client/api/threads.ts:86-90` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadItemsRange
@@ -549,6 +539,16 @@ export function threadThumbnailUrl(imageUrl: string): string
 ```
 
 URL of a small preview of the engine's image at `imageUrl` (`threadImageUrl`), sharp up to 200 CSS px at a phone's density.
+
+<a id="interface-ThreadItemsPage"></a>
+
+**`ThreadItemsPage`** · `src/frontend/lib/client/api/threads.ts:79-83` · interface · ×0 files · ×0 uses
+
+```ts
+export interface ThreadItemsPage
+```
+
+A page of the persisted transcript, oldest first.
 
 <a id="interface-ThreadShellRun"></a>
 

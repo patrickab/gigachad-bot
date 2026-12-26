@@ -26,7 +26,7 @@
 // - Jumps (a pruned call, a factory notice) open the folds over their turn and hold until the search reveals another hit
 // - Turn actions (`turnActions`) show on settled turns only: fork needs the checkpoint of the turn's last item, edit a
 //   prompt; their confirmations count the turn cards after the turn, read when asked so a send leaves settled turns unrendered
-// - `reveal`, `scrollRef`, `header`, `onLoadEarlier` and `onScrollUp` pass to the column unchanged, for a search's jump, highlights and hit bar
+// - `reveal`, `scrollRef`, `header` and `onLoadEarlier` pass to the column unchanged, for a search's jump, highlights and hit bar
 "use client"
 
 import "@gigachad/chat-ui/turn.css"
@@ -593,7 +593,7 @@ function useLaterTurns(turns: readonly ThreadTurn[]): (key: string) => number {
 }
 
 /** A transcript as turn cards; the last turn is live while the thread runs or streams. */
-export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, onScrollUp, interactive = false }: {
+export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, interactive = false }: {
   transcript: Transcript
   fileLinks: FileLinks
   paddingBottom?: number
@@ -603,8 +603,6 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   search?: ThreadTranscriptSearch
   /** Loads the items before the transcript's first one; unset when it is whole. */
   onLoadEarlier?: () => void
-  /** The reader scrolls up, away from the end. */
-  onScrollUp?: () => void
   /** A live thread's view (not a read-only session file): only then does Alt+V switch the tab's factory events. */
   interactive?: boolean
 }) {
@@ -640,7 +638,6 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
         onColumnChange={onColumnChange}
         reveal={reveal}
         onLoadEarlier={onLoadEarlier}
-        onScrollUp={onScrollUp}
         scrollRef={search?.scrollRef}
         header={search?.header}
       />

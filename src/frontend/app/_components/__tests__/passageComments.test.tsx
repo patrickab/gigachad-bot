@@ -44,7 +44,7 @@ vi.mock("@/features/threads/useThread", () => {
     thread: { transcript: { items: ITEMS as unknown as ThreadItem[], streaming: null, status: "idle", dialog: null }, contextUsage: null, statusLines: {}, pending: [] },
     isLoaded: true, revision: 0, connection: "open", error: null, notices: [],
   }
-  return { useThreadSelector: (_threadId: string, select: (current: typeof state) => unknown) => select(state), useThreadActions: () => actions }
+  return { useThreadSelector: (_threadId: string, select: (current: typeof state) => unknown) => select(state), useThreadActions: () => actions, useWholeTranscript: () => false }
 })
 
 const BOUNDS = { left: 10, top: 10, bottom: 20, right: 60, width: 50, height: 10, x: 10, y: 10, toJSON: () => ({}) } as DOMRect

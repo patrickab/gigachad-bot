@@ -182,7 +182,7 @@ export function useThreadSearch(threadId: string): ThreadTranscriptSearch | unde
   // The hits are counted and stepped over in the loaded items: a search reads the whole transcript
   const isMissingItems = useThreadSelector(threadId, selectHasEarlier) && search !== null
   useEffect(() => {
-    if (isMissingItems) void liveThread(threadId).loadEarlier({ all: true })
+    if (isMissingItems) void liveThread(threadId).loadEarlier()
   }, [isMissingItems, threadId])
   const scrollRef = useRef<HTMLDivElement>(null)
   const hit = search?.hits[search.index]
