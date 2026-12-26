@@ -4,7 +4,7 @@ Shared in-browser copies of backend data, such as projects, documents and agent 
 
 Many views show the same values at once: the sidebar, pickers, tabs and open threads. They share one copy and one request here, so a change made in one place shows in all of them. An agent thread is one conversation with a coding agent; its transcript is translated here from the agent engine's format into the shapes the views render, so most changes of that format stop here; dialog requests and the data of items only one agent program has are passed on as they came.
 
-A view subscribes to a value, which is read over HTTP and cached in module memory by `resource.ts`. Signals from the live streams, or announcements that a file changed, mark a value as outdated; it is read again if someone still watches it, and a failed re-read keeps the old value. Deleting, renaming and moving a document go through `documentChanges.ts`, which sends the request, announces the affected files and reads the affected lists again. The lists of the agent factory, which runs coding agents in the background, cost the host a process per read: `factoryViews.ts` declares what each view reads of them and how long that read rests, and after a change notice `factoryReads.ts` reads a list again only while a view of it is visible. An open thread works differently: `liveThread.ts` reads the transcript when the first view opens it, then applies the socket's events to it through `transcript.ts`, holds back events that arrive during a reload, and drops the state when the last view closes. A thread's code workspace has no change event, so it is polled while a view watches it.
+A view subscribes to a value, which is read over HTTP and cached in module memory by `resource.ts`. Signals from the live streams, or announcements that a file changed, mark a value as outdated; it is read again if someone still watches it, and a failed re-read keeps the old value. Deleting, renaming and moving a document go through `documentChanges.ts`, which sends the request, announces the affected files and reads the affected lists again. The lists of the agent factory, which runs coding agents in the background, cost the host a process per read: `factoryViews.ts` declares what each view reads of them and how long that read rests, and after a change notice `factoryReads.ts` reads a list again only while a view of it is visible. An open thread works differently: once the first view has opened it and the backend says its subscription stands, `liveThread.ts` reads the transcript, then applies the socket's events to it through `transcript.ts`, holds back events that arrive during a reload, and drops the state when the last view closes. A thread's code workspace has no change event, so it is polled while a view watches it.
 
 ## Boundaries
 
@@ -66,8 +66,8 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×47 |  | `src/frontend/lib/client/state/liveThread.ts:58-69` |
-| [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×12 | ×14 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:95-102` |
+| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×47 |  | `src/frontend/lib/client/state/liveThread.ts:59-70` |
+| [`liveThread`](state/liveThread.ts.md#interface-liveThread) | function | ×12 | ×14 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:96-103` |
 | [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | interface | ×8 | ×42 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:30-38` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×13 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`FACTORY_VIEWS`](state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×7 | ×10 |  | `src/frontend/lib/client/state/factoryViews.ts:32-57` |
@@ -111,8 +111,8 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`FactoryViewRead`](state/factoryViews.ts.md#interface-FactoryViewRead) | interface | ×1 | ×1 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:21-26` |
 | [`FileMove`](state/fileEvents.ts.md#interface-FileMove) | interface | ×1 | ×1 | A file that changed its path: `from` and `to` are absolute paths. | `src/frontend/lib/client/state/fileEvents.ts:6-9` |
 | [`KEEP_EQUAL`](state/resources.ts.md#interface-KEEP_EQUAL) | constant | ×1 | ×1 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:27` |
-| [`LiveNotice`](state/liveThread.ts.md#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:51-56` |
-| [`LiveThread`](state/liveThread.ts.md#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:71-79` |
+| [`LiveNotice`](state/liveThread.ts.md#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:52-57` |
+| [`LiveThread`](state/liveThread.ts.md#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:72-80` |
 | [`Resource`](state/resource.ts.md#interface-Resource) | interface | ×1 | ×3 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
 | [`ResourceFamily`](state/resource.ts.md#interface-ResourceFamily) | interface | ×1 | ×2 | One resource per key, created on first use, and the members created so far. | `src/frontend/lib/client/state/resource.ts:186-190` |
 | [`SESSION_WAVE_PARTS`](state/factoryViews.ts.md#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:16` |
@@ -157,13 +157,13 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`worktreesKey`](state/resources.ts.md#interface-worktreesKey) | constant | ×1 | ×2 | The key of `worktreesResource`: a mount and the checkout selected for it, whose status is read too. | `src/frontend/lib/client/state/resources.ts:105` |
 | [`worktreesResource`](state/resources.ts.md#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by `worktreesKey`. | `src/frontend/lib/client/state/resources.ts:108-111` |
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:58-69` · interface · ×18 files · ×47 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:59-70` · interface · ×18 files · ×47 uses
 
 ```ts
 export interface LiveThreadState
 ```
 
-**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:95-102` · function · ×12 files · ×14 uses
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:96-103` · function · ×12 files · ×14 uses
 
 ```ts
 export function liveThread(threadId: string): LiveThread
@@ -514,7 +514,7 @@ export const KEEP_EQUAL
 
 For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders.
 
-**`LiveNotice`** · `src/frontend/lib/client/state/liveThread.ts:51-56` · interface · ×1 files · ×1 uses
+**`LiveNotice`** · `src/frontend/lib/client/state/liveThread.ts:52-57` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LiveNotice
@@ -522,7 +522,7 @@ export interface LiveNotice
 
 A notice shown live, as a toast: from the harness or a tool server.
 
-**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:71-79` · interface · ×1 files · ×1 uses
+**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:72-80` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LiveThread

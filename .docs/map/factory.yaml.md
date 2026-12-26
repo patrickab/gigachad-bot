@@ -23,6 +23,7 @@ Invariants:
 - Previews keep their own memory store, plugins folder, tokens and tool state in the data directory, so they do not touch the host's
 
 Facts:
+- merge_gates run with --reuse: a step that passed on the same inputs within 7 days is skipped there too, so the full stage does not run every suite again
 - The coder tiers are also told to the orchestrator by PROMPT_CODER_TIERS in packages/agent-factory/src/agents/prompts.ts: the two are changed together
 - The protected list binds a task only when the task's base commit already holds it
 - Previews still share the host's one Pi engine service; a live preview therefore gets an own-threads file that limits it to changing threads it created

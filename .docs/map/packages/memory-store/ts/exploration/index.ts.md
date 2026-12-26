@@ -3,35 +3,40 @@
 Library through which many agents record, judge and resolve problems found in one repository, and get a report of them.
 Entry: Library `memory-store/exploration`
 
-An exploration is one such search, with a goal and a yardstick for what counts. Agents write single findings through a tool cut to their role, finder or judge; programs that hold whole agent reports load them in bulk, and a caller marks findings resolved or opens them again. The library stores and renders, and starts no agent itself.
+An exploration is one such search, with a goal and a yardstick for what counts. Agents write single findings through a tool cut to their role, finder or judge; programs that hold whole agent reports load them in bulk, and a caller marks findings resolved or opens them again. What agents notice while working on something else is kept in one more exploration per repository, named `reported`. The library stores and renders, and starts no agent itself.
 
 Consumes:
 - The memory-store core for logs, role schemas and path checks, reached through the plugin kit
 - The record rules, which are run before a proposal is stored and before an exploration is created
+- The decision what a report or an import does to the findings held, which it runs under the log's lock
 
 Provides:
-- A tool per role: a finder adds and lists findings, a judge can also edit status, reason, rank and duplicate link; its list leaves out resolved findings unless `data.all` is true and ends with open and resolved counts per kind
+- A tool per role: a finder adds and lists findings, a judge can also edit status, reason, impact, gain, complexity and duplicate link; its list leaves out resolved findings unless `data.all` is true, shows the places of each and ends with unresolved and resolved counts per category
 - Bulk loading that bears the same report twice: repeated proposals are skipped, verdicts on settled findings change nothing
 - A proposal that repeats a finding resolved as fixed or obsolete, itself or through its original, is added again as a new one; one repeating an open, rejected or dropped finding is skipped
 - Bulk adding is one append, all or nothing; bulk settling applies each verdict on its own and answers the refused ones
 - Marking a finding resolved (replacing an earlier resolution) and reopening one that has a resolution of its own
-- A `not_found` error for an exploration that was not started
+- A `not_found` error for an exploration that was not started, except when the reported findings are read: that answers an empty list
+- Reporting one finding: the first report or non-empty import of a repository creates its log, parallel ones included
+- Importing findings from another source, each once by the id of its source record
 
 Invariants:
 - Neither a proposal nor a verdict sets a resolution field
 - A resolved finding is never due for judgement
-- In bulk adding, two proposals with the same title, kind, file and line count as one finding; a role's tool adds both
+- In bulk adding, two proposals with the same title, category and set of evidence places count as one finding; a role's tool adds both
 - A start is validated before its store is created, so a start with invalid fields leaves none behind
-- A new finding field belongs to the proposal unless it is listed among the non-proposal fields
+- A new finding field is not part of a proposal unless it is listed among the proposal fields
+- Every read of the finding log, also the one a write decides on, gives findings in the present shape, whatever format their lines have
+- The look-up for a repeated report and its write happen in one append under the log's lock
 
 State:
 - Per exploration a memory_store folder with `exploration.jsonl` (one item) and `findings.jsonl`
 
 Facts:
-- A finding stored without `boundary` or resolution fields reads as having an empty boundary and being open
 - The date of a resolution is set here, in UTC
 - When bulk settling meets an error other than `invalid` or `not_found`, it throws, and the verdicts before it stay applied
-- Starting an exploration that already exists is refused
+- Starting an exploration that already exists is refused; the first report takes that refusal for a parallel first report and goes on
+- An import is one append per role, because an append carries one author: a faulty entry refuses its role's entries, those of roles written before stay
 
 ## Directory
 

@@ -2,7 +2,7 @@
 
 Renders the findings of a repository search as a Markdown report: confirmed ones in full, rejected ones in one line.
 
-The report is what people plan work from. Findings about the code are ordered by rank and area; findings about a boundary between folders and errors in the repository's map stand in sections of their own.
+The report is what people plan work from. Findings about the code are ordered by impact and area; findings about a boundary between folders and errors in the repository's map stand in sections of their own. The overview is the short form, one line per finding by phase.
 
 Consumes:
 - Findings in the order they were added, with texts written by models and therefore untrusted as Markdown
@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - A Markdown text in which one finding's headings, code fences or raw HTML cannot spill into the next
 - Open findings by default, resolved ones too on request, each with its outcome, commit, date and reason
-- Counts of open and resolved findings per kind, also used by the role tools' list
+- Counts of unresolved and resolved findings per category, also used by the role tools' list
 
 Invariants:
 - Multi-line texts stand in a block quote, whose end closes what was opened inside it
@@ -25,6 +25,9 @@ Facts:
 - A code span holding a pipe is escaped as prose, because a table splits its cells there
 - A link whose target is not plain and complete is escaped, since a backtick in it would shift later code spans
 - Folders are compared with separators sorting before name characters, so a folder comes right before those inside it
+- A proposed change, expected gain and added complexity are printed where they exist, which is on findings stored in the old format
+- A command's input and output stand as code behind a fence longer than any backtick run inside them
+- Categories outside those of an exploration come after them, by name
 
 ## Directory
 

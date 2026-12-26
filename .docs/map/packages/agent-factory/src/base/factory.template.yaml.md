@@ -6,6 +6,7 @@ It is the basis of every drafted `factory.yaml` and explains the keys to the per
 
 Consumes:
 - The default sizes of the pi-slots and the reading folders and the order of the core budget, which src/pool owns and the comments restate: a change there makes them wrong
+- The default finding categories of `memory-store/report-finding`, whose names a comment restates
 
 Provides:
 - The gate contract for repository authors: exit 0 passes, 75 means a broken environment, anything else fails, with a short summary on stdout
@@ -19,7 +20,7 @@ Invariants:
 Facts:
 - Roles that only read work in bare folders where `after_create` does not run
 - `changelog` is switched on here although a missing key means off, so drafted repositories get landings written to CHANGELOG.md
-- Settings count only as committed on the default branch's tip
+- Settings and `categories_findings` count only as committed on the default branch's tip
 - Reduced test runs apply at a task's gates and at a workspace's landing; what a wave or plan lands is judged by `merge_gates` in full
 - Nothing copies packages into the worktree of a gate proof: it gets them only from `after_create`
 

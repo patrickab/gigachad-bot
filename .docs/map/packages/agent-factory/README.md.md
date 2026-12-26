@@ -40,7 +40,7 @@ Facts:
 - An invalid machine file fails every booking of cores and every use of a pi-slot, so a gate run ends in an error and gives no verdict
 - A waiting command of an older release takes no grants from others and starts itself by its own rule, so newer waiters may pass it, also past the overtaking limit
 - A gate exit code of 75 means a broken environment; any other non-zero code is a failure, and a failed step is rerun once, unless it was killed, timed out or reports that it reran its tests itself
-- `factory.yaml` is read from a commit of the target branch for a task's, a workspace's and a wave's gates, but from its own branch's tip for a plan's landing and a wave's review preview; its `settings` from the tip of the default branch
+- `factory.yaml` is read from a commit of the target branch for a task's, a workspace's and a wave's gates, but from its own branch's tip for a plan's landing and a wave's review preview; its `settings` and `categories_findings` from the tip of the default branch
 - Unknown keys in `factory.yaml` are refused by name
 - A chat keeps the release it loaded until `/reload`, while the waves and tasks it starts are prepared in the release their runner runs on
 - A start whose release cannot run it fails and names that release; there is no fallback to another one

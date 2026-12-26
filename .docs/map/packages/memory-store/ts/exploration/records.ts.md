@@ -6,25 +6,33 @@ An exploration is one search for problems in a repository, a finding one problem
 
 Consumes:
 - The log primitive's contract: it runs `validate` on a write and refuses a missing required field itself, while a blank one passes it
+- The impacts and the check of one evidence entry from the module that defines the tool `report_finding`
 
 Provides:
-- The kinds, ranks, statuses and resolutions of findings, with ranks in the order the report uses
+- The exploration categories, statuses and resolutions of findings, the categories in the order the report uses
 - The one decision whether a finding is resolved: its own resolution, or for a duplicate that of the finding it repeats, through a chain
 - Whether that resolution says the problem is gone (fixed or obsolete) and was not dropped on purpose
 - Refusals with code `invalid` that name the field and the broken rule
+- One shape for every reader: a finding stored in an older format is turned into the present one, with defaults for fields it lacks
+- Whether an agent session or chat recorded a finding or saw it again
+- What makes two reports the same finding: category, trimmed title and set of evidence places
 
 Invariants:
 - Rules for all write paths belong in `validate`, not in a role's schema: a direct write to the log passes no schema
 - A status change brings its own reason and cannot go back to proposed
 - A duplicate names another finding of the exploration, which is not itself a duplicate when the link is set
 - The four resolution fields are set together and emptied together; a resolution never changes the status
-- A boundary is allowed for kind `structure` alone and names at least two different folders
+- A boundary is allowed for category `structure` alone and names at least two different folders
+- A write that sets evidence needs at least one entry, except for a finding with `imported_from`, which is unique in the log
 
 Facts:
-- `validate` sees raw replayed items: the boundary and resolution fields are undefined on a finding stored before they existed
+- `validate` sees raw replayed items, so it turns the item into the present shape itself; the write's `values` lack the fields only the old format has
 - A verdict's reason is called `status_reason`, because a log's tool keeps `reason` for the why of a write and does not store it as a field
 - The generated tool lists no options for a choice, so each choice's description has to name them
-- The original of a duplicate can become a duplicate later; the check runs when the link or status changes, so a rank edit stays possible then
+- The original of a duplicate can become a duplicate later; the check runs when the link or status changes, so an impact edit stays possible then
+- Evidence is checked only when a write sets it: evidence stored in the old format never met these rules and must not block a verdict
+- The log takes any category; which ones are allowed is checked by who reports
+- A finding stored without sightings reads as one sighting dated by its `at`, which is the time of its last edit
 
 ## Directory
 
