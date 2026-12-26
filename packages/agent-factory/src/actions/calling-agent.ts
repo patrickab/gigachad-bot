@@ -1,10 +1,10 @@
 /**
- * Who calls a graph or message action and which brainstorm the call is about (contract graph-agents), from the agent
+ * Who calls a graph action and which brainstorm the call is about (contract graph-agents), from the agent
  * values or the calling session, never from a parameter.
  * - An architect, orchestrator or planner is known by its values, before any session: an orchestrator's call runs with
  *   its supervisor's origin (`onOwnWave` of `factory-tool.ts`)
  * - Such an agent works in the brainstorm its plan belongs to, although its folder may be of another repository
- * Consumes `agentValue` and the plan stores. Provides `actions-graph.ts` and `actions-messages.ts` their caller.
+ * Consumes `agentValue` and the plan stores. Provides `actions-graph.ts` its caller.
  */
 import { primaryOf, type ActionContext } from "./action.ts";
 import type { PlanState } from "../answers.ts";
@@ -66,8 +66,7 @@ export async function brainstormRepoOfCall(repo: string | undefined, { cwd }: Ac
   return agent === null ? primaryOf(repo ?? ".", cwd) : ownRepoOf(agent, repo, cwd);
 }
 
-/** `callingAgent` for a call that changes no graph, so it needs no architect's run. */
-export async function identifyCaller(repo: string | undefined, { cwd, origin }: ActionContext): Promise<FactoryAgent> {
+async function identifyCaller(repo: string | undefined, { cwd, origin }: ActionContext): Promise<FactoryAgent> {
   const agent = await factoryAgent();
   if (agent !== null) return { repo: await ownRepoOf(agent, repo, cwd), identity: agent.identity };
 

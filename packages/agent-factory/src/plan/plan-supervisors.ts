@@ -5,7 +5,7 @@
  * - A wave is supervised by the supervisor of the plan that claims its store, else by the session that declared it
  * - An unreadable record or wave throws: it never reads as an ended plan
  * Consumes the plan records (`brainstorm.ts`), the plan stores and their waves. Provides the message pools
- * (`message-kinds.ts`) and the messages by plan name (`notify/plan-messages.ts`) their recipients.
+ * (`message-kinds.ts`), the planner's report and the takeover of older messages (`notify/`) their recipients.
  */
 import type { Item } from "memory-store";
 import type { WaveFold } from "../wave/wave-record.ts";

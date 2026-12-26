@@ -5,6 +5,7 @@
  * - `data` of a message is read through `messageData`, which leaves out what is invalid instead of failing
  * Works with `harness-bridge/message-pools` (types) and `base/decision-ask.ts` (the rules of a structured ask).
  */
+import { createHash } from "node:crypto";
 import type { MessageId, PoolMessage, PoolOwner, PostAddress } from "harness-bridge/message-pools";
 import { compile, obj, str, type Validator } from "harness-bridge/schema";
 import type { DecisionAsk } from "../answers.ts";
@@ -36,6 +37,13 @@ export type PostRef =
 
 const POST_PREFIX = "post:";
 const SESSION_PREFIX = "session/";
+
+/** The same id for the same `parts`, in the form of a UUID as the pools demand: a repeated post under it is stored once. */
+export function derivedMessageId(...parts: string[]): MessageId {
+  const hex = createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+  const groups = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20, 32)];
+  return groups.join("-") as MessageId;
+}
 
 export function poolName(pool: PoolRef): string {
   switch (pool.kind) {

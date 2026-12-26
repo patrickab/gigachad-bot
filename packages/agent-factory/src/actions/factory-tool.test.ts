@@ -56,7 +56,7 @@ const OFFERED_BY_ROLE: Record<string, ActionName[]> = {
   scout: [],
   orchestrator: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "waves.table", "insights", "graph.get", "graph.goal", "graph.apply"],
   architect: ["graph.get", "graph.goal", "graph.apply"],
-  planner: ["graph.get", "graph.goal", "graph.apply", "messages.send"],
+  planner: ["graph.get", "graph.goal", "graph.apply"],
   committer: [],
   explainer: [],
 };

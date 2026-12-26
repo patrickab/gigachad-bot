@@ -17,6 +17,7 @@
  *     cannot always tell that it is open. Nor does one get a record while a live process delivers any message to it: a
  *     message queued behind a running tool call keeps the later ones waiting unclaimed (`isBeingDeliveredTo`)
  *   - For an orchestrator: a waking message pokes its wave, whose runner fetches it; a plain one waits for its next turn
+ *   - Each look first posts what an older release stored by plan name (`notify/older-plan-messages.ts`)
  *   - `arrived` is only a hint. The look at the start and every `MESSAGE_LOOK_INTERVAL_MS` finds the same messages in
  *     the pools
  * - A look sends its notices synchronously one after another: they are collected and delivered once in a microtask,
@@ -37,6 +38,7 @@ import { deliveryRecordsDir, dropDeliveryRecord, ensureDeliveryRecord, readDeliv
 import { primaryCheckout } from "../base/git.ts";
 import { procAlive } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
+import { takeOverOlderPlanMessages } from "../notify/older-plan-messages.ts";
 import { isBeingDeliveredTo, markMessageFor, sessionOfPost, waitingPosts } from "../notify/supervisor-inbox.ts";
 import { pokeWave } from "../wave/wave-store.ts";
 import { startNotifier, type Notifier, type NotifierOptions } from "./notifier.ts";
@@ -206,6 +208,7 @@ export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: M
     }
   };
   const look = async () => {
+    await takeOverOlderPlanMessages(onError);
     for (const waiting of await waitingPosts()) await serve(waiting).catch(onError);
   };
   const scheduleLook = () => {

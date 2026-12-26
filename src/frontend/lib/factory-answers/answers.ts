@@ -372,7 +372,7 @@ export interface WaveDeclaration {
   title: string;
   /** An extra instruction for the wave's reviewer beside its goal (absent: none). */
   request?: string;
-  /** The requirements and constraints, no steps: the wave starts `orchestrating`; its orchestrator alone decides the tasks and their order (a requirement needing another wave first goes to the supervisor with `ask_supervisor`). */
+  /** The requirements and constraints, no steps: the wave starts `orchestrating`; its orchestrator alone decides the tasks and their order (a requirement needing another wave first goes to the supervisor with `factory_message`). */
   goal?: string;
   /** Its orchestrator's thinking level, for every turn; absent: `DEFAULT_THINKING`. */
   thinking?: ThinkingLevel;
@@ -671,8 +671,8 @@ export interface SessionFigures {
   /** The most input tokens (input + cacheRead + cacheWrite) one of its requests sent: the largest context it reached. */
   peakContext: number;
   /**
-   * ms it waited on another party, never on the model, summed: a `scout` call until its result, an `ask_supervisor` call
-   * until the next user message, and a coder's or documenter's task time in `waiting_answer`.
+   * ms it waited on another party, never on the model, summed: a `scout` call until its result, a question with
+   * `factory_message` until the next user message, and a coder's or documenter's task time in `waiting_answer`.
    */
   waitingMs: number;
 }

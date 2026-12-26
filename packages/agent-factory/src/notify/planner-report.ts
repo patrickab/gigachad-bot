@@ -10,11 +10,9 @@
  * Sends through `agents/message-client.ts` to who `plan/plan-supervisors.ts` names; reads links by the rules of
  * `wave-graph/goal-links.ts`.
  */
-import { createHash } from "node:crypto";
-import type { MessageId } from "harness-bridge/message-pools";
 import type { Action, Item } from "memory-store";
 import { postMessage } from "../agents/message-client.ts";
-import { poolName, postAddress } from "../agents/messages.ts";
+import { derivedMessageId, poolName, postAddress } from "../agents/messages.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { requireBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
 import { livePlans, supervisorOf } from "../plan/plan-supervisors.ts";
@@ -139,13 +137,6 @@ async function supervisorOfPlanNamed(brainstorm: Brainstorm, planName: string): 
   return session;
 }
 
-/** The same id for the same run and supervisor, in the form of a UUID as the pools demand. */
-function reportId(run: string, session: string): MessageId {
-  const hex = createHash("sha256").update(JSON.stringify([run, session])).digest("hex");
-  const groups = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20, 32)];
-  return groups.join("-") as MessageId;
-}
-
 async function tellSupervisor(repo: string, session: string, planTexts: readonly string[], run: string): Promise<void> {
   const text = [
     "The planner changed the graph of your plans:",
@@ -153,7 +144,7 @@ async function tellSupervisor(repo: string, session: string, planTexts: readonly
     "To object: change it back with `graph.apply`, or write to `planner` (`factory_message`), who reads it at its next run.",
   ].join("\n");
   await postMessage({
-    id: reportId(run, session),
+    id: derivedMessageId(run, session),
     kind: "message",
     pool: poolName({ kind: "repository", repo }),
     from: postAddress({ role: "planner", repo }),

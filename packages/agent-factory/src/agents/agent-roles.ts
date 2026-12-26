@@ -96,7 +96,7 @@ const ARCHITECT_TOOLS = {
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 const PLANNER_TOOLS = {
-  actions: ["graph.get", "graph.goal", "graph.apply", "messages.send"] as const,
+  actions: ["graph.get", "graph.goal", "graph.apply"] as const,
   factoryTools: ["factory", "map_read", "factory_message", "planner_done"],
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
@@ -303,8 +303,6 @@ export const SUPERVISOR_TOOLS = {
     "workspaces.changelog",
     "workspaces.rename",
     "workspaces.release",
-    "messages.send",
-    "messages.list",
   ] as const,
   factoryTools: ["factory", "scout", "brainstorm", "factory_message"],
   otherTools: "every-loaded",

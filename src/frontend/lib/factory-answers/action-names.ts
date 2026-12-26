@@ -51,8 +51,6 @@ export type FactoryActionName =
   | "help"
   | "insights"
   | "map.agentView"
-  | "messages.send"
-  | "messages.list"
   | "notices.pending"
   | "notices.release"
   | "notices.delivered"
