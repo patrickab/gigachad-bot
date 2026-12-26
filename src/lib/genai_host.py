@@ -11,7 +11,8 @@
 - Provides `running_terminal`: the tmux server and session a thread's `terminal` tool processes run in, which only genai-host knows
 - Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): genai-host's `/memory/*` routes on
   memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps genai-host's `{code, message}` body
-- Provides the Findings panel's reads: genai-host's `/explorations` routes on memory-store's explorations
+- Provides the Findings panel's reads and writes: genai-host's `/explorations` routes on memory-store's explorations
+  (contract findings-panel)
 - Provides `open_browser_stream`: genai-host's `/browser/stream` socket of a thread's browser (contract session-browser),
   opened with the full token; the backend relays it and never reaches an agent-browser port
 - Answers are validated against the contract models below, a changed shape fails loudly with the field name
@@ -310,26 +311,171 @@ async def memory_edit(edits: list[object]) -> EditResults:
     return await _request("POST", "/memory/edit", EditResults, json={"edits": edits})
 
 
-class Explorations(BaseModel):
-    """The explorations kept for a repository as memory_store paths, the last changed first."""
+Level = Literal["high", "medium", "small"]
+FindingImpact = Literal["critical", "high", "medium"]
+ExplanationState = Literal["none", "waiting", "failed", "explained"]
+PanelSection = Literal["medium", "closedByExplainer"]
 
+
+def _is_absent(value: str | None) -> bool:
+    return value is None
+
+
+class FindingRef(ContractModel):
+    """One finding: its id is only unique within its exploration (`<repository>/explorations/<name>`)."""
+
+    exploration: str
+    id: str
+
+
+class Solution(ContractModel):
+    title: str
+    description: str
+    effort: str
+
+
+class Explanation(ContractModel):
+    problem: str
+    impact: str
+    solutions: list[Solution]
+    recommended: int
+    recommendation: str
+
+
+class FindingHead(FindingRef):
+    number: str
+    category: str
+    impact: FindingImpact
+    title: str
+    place: str
+    gain: Level | None
+    complexity: Level | None
+    sightings: int
+    is_outdated: bool
+    explanation_state: ExplanationState
+    explanation: Explanation | None
+    closed_reason: str
+
+
+class FileEvidence(ContractModel):
+    file: str
+    line: int
+
+
+class CommandEvidence(ContractModel):
+    command: str
+    input: str | None = Field(default=None, exclude_if=_is_absent)
+    output: str | None = Field(default=None, exclude_if=_is_absent)
+
+
+class FindingSighting(ContractModel):
+    session: str
+    chat: str
+    task: str
+    date: str
+
+
+class FindingDetails(FindingRef):
+    number: str
+    category: str
+    impact: FindingImpact
+    title: str
+    problem: str
+    evidence: list[FileEvidence | CommandEvidence]
+    gain: Level | None
+    complexity: Level | None
+    status_reason: str
+    explanation_state: ExplanationState
+    explanation: Explanation | None
+    proposed_change: str
+    expected_gain: str
+    added_complexity: str
+    session: str
+    chat: str
+    task: str
+    wave: str
+    plan: str
+    sightings: list[FindingSighting]
+    is_outdated: bool
+
+
+class FindingDetailsList(ContractModel):
+    findings: list[FindingDetails]
+
+
+class FindingSection(ContractModel):
+    """`refs` holds every finding of the section in order; `findings` is None for a collapsed one nobody asked for."""
+
+    refs: list[FindingRef]
+    findings: list[FindingHead] | None
+
+
+class CategoryNumbers(ContractModel):
+    category: str
+    reported: int
+    fixed: int
+    dismissed: int
+    not_real: int
+    open: int
+
+
+class FindingsPanel(ContractModel):
+    scope: Literal["own", "repository"]
+    important: FindingSection
+    medium: FindingSection
+    closed_by_explainer: FindingSection
     explorations: list[str]
+    exploration: str | None
+    explored: FindingSection
+    categories: list[CategoryNumbers]
+    is_clean_up_running: bool
 
 
-class FindingsOverview(BaseModel):
-    """The findings of one exploration as Markdown."""
-
-    markdown: str
+class Acknowledged(ContractModel):
+    """genai-host's `{}` answer to a write."""
 
 
-async def explorations(repository: str, sessions: list[str] | None) -> Explorations:
-    """The explorations of *repository*, the name of its memory_store; with *sessions* those holding a finding of one."""
-    return await _request("GET", "/explorations", Explorations, params={"repository": repository, "session": sessions or []})
+async def findings_panel(
+    repository: str,
+    directory: Path,
+    sessions: list[str] | None,
+    exploration: str | None,
+    open_sections: list[PanelSection] | None,
+) -> FindingsPanel:
+    """The Findings panel of *repository*, whose primary checkout is *directory*."""
+    params: dict[str, str | int | list[str]] = {
+        "repository": repository,
+        "directory": str(directory),
+        "session": sessions or [],
+        "open": list(open_sections or []),
+    }
+    if exploration is not None:
+        params["exploration"] = exploration
+    return await _request("GET", "/explorations/panel", FindingsPanel, params=params)
 
 
-async def findings_overview(path: str, sessions: list[str] | None) -> FindingsOverview:
-    """The findings of the exploration at *path*, only those of *sessions* if any: open ones by priority, then the rest."""
-    return await _request("GET", "/explorations/overview", FindingsOverview, params={"path": path, "session": sessions or []})
+def _refs_json(findings: list[FindingRef]) -> list[dict[str, str]]:
+    return [{"exploration": ref.exploration, "id": ref.id} for ref in findings]
+
+
+async def finding_details(directory: Path, findings: list[FindingRef]) -> FindingDetailsList:
+    """The details of *findings* in the order asked."""
+    body = {"directory": str(directory), "findings": _refs_json(findings)}
+    return await _request("POST", "/explorations/details", FindingDetailsList, json=body)
+
+
+async def dismiss_findings(findings: list[FindingRef], reason: str) -> Acknowledged:
+    body = {"findings": _refs_json(findings), "reason": reason}
+    return await _request("POST", "/explorations/dismiss", Acknowledged, json=body)
+
+
+async def reopen_findings(findings: list[FindingRef]) -> Acknowledged:
+    return await _request("POST", "/explorations/reopen", Acknowledged, json={"findings": _refs_json(findings)})
+
+
+async def start_findings_clean_up(repository: str, directory: Path) -> Acknowledged:
+    body = {"repository": repository, "directory": str(directory)}
+    return await _request("POST", "/explorations/clean-up", Acknowledged, json=body)
 
 
 async def open_browser_stream(thread_id: str) -> ClientConnection:

@@ -2,6 +2,7 @@
 // tools through genai-host's tool server (`host.ts`). A tool a role lists must come from a factory listed here.
 import { browserTools } from "./browser.ts";
 import type { ToolFactory } from "./deps.ts";
+import { findingTools } from "./findings.ts";
 import { intercomTools } from "./intercom.ts";
 import { memoryTools } from "./memory.ts";
 import { pluginTools } from "./plugins.ts";
@@ -13,4 +14,4 @@ import { webTools } from "./web.ts";
 import { widgetTools } from "./widget.ts";
 import { workspaceTools } from "./workspace.ts";
 
-export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, intercomTools, secretTools, browserTools, memoryTools, widgetTools, previewTools, pluginTools, workspaceTools, runnerTools];
+export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, intercomTools, secretTools, browserTools, memoryTools, widgetTools, previewTools, pluginTools, workspaceTools, runnerTools, findingTools];

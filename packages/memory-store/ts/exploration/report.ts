@@ -114,7 +114,7 @@ function commandBlocks(entry: Evidence): string[] {
 }
 
 /** The categories `findings` have: those of an exploration in their order, then all others by name. */
-function categoriesOf(findings: readonly Finding[]): string[] {
+export function categoriesOf(findings: readonly Finding[]): string[] {
   const used = new Set(findings.map(({ category }) => category));
   const known: string[] = EXPLORATION_CATEGORIES.filter((category) => used.has(category));
   const others = [...used].filter((category) => !known.includes(category)).toSorted();
@@ -276,7 +276,7 @@ export function reportMarkdown(exploration: Exploration, findings: readonly Find
 }
 
 /** The most valuable of one impact first: the higher gain, then the lower complexity; one not assessed comes last. */
-function byPriority(left: Finding, right: Finding): number {
+export function byPriority(left: Finding, right: Finding): number {
   const gainOrder = ({ gain }: Finding): number => (gain ? LEVELS.indexOf(gain) : LEVELS.length);
   const complexityOrder = ({ complexity }: Finding): number => (complexity ? -LEVELS.indexOf(complexity) : 1);
   return gainOrder(left) - gainOrder(right) || complexityOrder(left) - complexityOrder(right);

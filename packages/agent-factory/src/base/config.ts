@@ -20,7 +20,7 @@
 import { join } from "node:path";
 import { defaultBranch, readCommittedFile } from "harness-bridge";
 import { arr, bool, compile, int, nullable, obj, opt, type Schema, str, unknown, unsafe, type Validator } from "harness-bridge/schema";
-import type { FindingCategories } from "memory-store/report-finding";
+import { checkedCategories, type FindingCategories } from "memory-store/report-finding";
 import { isRenderedPath } from "memory-store/repo-map";
 import type { SettingsSource, StoredSettings } from "../answers.ts";
 import { git, treeWithFileOf } from "./git.ts";
@@ -140,7 +140,7 @@ const KEYS: Record<string, { schema: Schema; default?: unknown }> = {
   preview: { schema: unknown() },
   review_preview: { schema: obj({ start: ARGV, stop: ARGV, user_visible: ARGV, ready_timeout_s: opt(nullable(int({ minimum: 1 }))) }) },
   app_slots: { schema: ARGV },
-  // Checked by `parseFindingCategories`.
+  // Checked by `checkedCategories`.
   categories_findings: { schema: unknown() },
   // Checked by `checkSettings`.
   settings: { schema: unknown() },
@@ -183,14 +183,6 @@ function parseAppSlots(command: string[], preview: unknown): AppSlots {
   return { command, apps: Object.fromEntries(apps) as Record<string, string> };
 }
 
-function parseFindingCategories(declared: unknown): FindingCategories {
-  const entries = isRecord(declared) ? Object.entries(declared) : [];
-  const isNamedSentence = ([name, sentence]: [string, unknown]) => name.trim() !== "" && typeof sentence === "string" && sentence.trim() !== "";
-  const isCategoryMap = entries.length > 0 && entries.every(isNamedSentence);
-  if (!isCategoryMap) throw new Error("factory.yaml: categories_findings must map at least one category name to one sentence");
-  return Object.fromEntries(entries) as FindingCategories;
-}
-
 function argvStrings(lists: ArgvLists | undefined): string[][] {
   return (lists ?? []).map((argv) => argv.map(String));
 }
@@ -207,7 +199,7 @@ export function parseFactoryConfig(raw: unknown): FactoryConfig {
     task_gates: argvStrings(task_gates),
     ...(review_preview === undefined ? {} : { review_preview: { ...review_preview, ready_timeout_s: review_preview.ready_timeout_s ?? DEFAULT_PREVIEW_READY_TIMEOUT_S } }),
     ...(app_slots === undefined ? {} : { app_slots: parseAppSlots(app_slots, preview) }),
-    ...(categories_findings === undefined ? {} : { categories_findings: parseFindingCategories(categories_findings) }),
+    ...(categories_findings === undefined ? {} : { categories_findings: checkedCategories(categories_findings, "factory.yaml: categories_findings") }),
   };
 }
 

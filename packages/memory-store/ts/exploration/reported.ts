@@ -211,7 +211,7 @@ function originalOf(finding: Finding, findings: readonly Finding[]): Finding {
 }
 
 /** What became of a finding that is no duplicate; a resolution says more than its verdict. */
-function stateOf({ resolution, status }: Finding): FindingState {
+export function stateOf({ resolution, status }: Finding): FindingState {
   if (resolution === "dropped") return "dismissed";
   if (resolution) return "fixed";
   return status === "rejected" ? "notReal" : "open";

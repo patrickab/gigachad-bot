@@ -7,6 +7,7 @@
 //   breakdown, search focus. Re-render trap: a streamed delta must re-render
 //   neither the top bar nor the composer, so hooks that read the transcript's items sit in `ThreadTabView` over a memoized
 //   `ThreadView`, or in their own component (cost readout); `ThreadTab` itself reads no items
+// - Fix in the findings panel appends its message to the thread's composer; an insertion of the tab's owner waits meanwhile
 // - A thread a turn action opens (fork, edit before the first turn) and the thread a pre-switch tab's session became replace the tab's view
 // - A folder picked in an empty chat opens the launcher at once, with the chat's draft; the launcher hands it back the same way (`onFolder`)
 // - The first message of a thread the launcher created is kept here across the switch to the thread and sent once it is read
@@ -191,7 +192,7 @@ function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBre
  * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its workspace's controls
  * left in the composer's row, cost and cache share right; factory, findings, /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
  */
-export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, openThread, ...fileChat }: {
+export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, openThread, insertion, onInserted, ...fileChat }: {
   threadId: string
   repo: string
   slots: PiTopBarSlots
@@ -210,7 +211,9 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
   const browser = useThreadBrowser(threadId)
   const workspace = useThreadWorkspace(threadId)
   const preview = useThreadPreview(threadId)
-  const findings = useThreadFindings(threadId, repo)
+  const [fixInsertion, setFixInsertion] = useState<PiInsertion | null>(null)
+  const insertFix = useCallback((text: string) => setFixInsertion({ id: Date.now(), text }), [])
+  const findings = useThreadFindings(threadId, repo, insertFix)
   const repositories = usePiRepositories()
   return (
     <ThreadWidgets threadId={threadId}>
@@ -227,6 +230,8 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         onShell={onShell}
         onSideQuestion={sideQuestion.onSideQuestion}
         turnActions={turnActions}
+        insertion={fixInsertion ?? insertion}
+        onInserted={fixInsertion ? () => setFixInsertion(null) : onInserted}
         {...fileChat}
         aside={<>{factory.aside}{sideQuestion.panel}{browser}{preview}{workspace.panel}{findings}</>}
       />

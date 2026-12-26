@@ -135,6 +135,36 @@ test.each<[string, Answer, string]>([
   expect(finding.explain_failures.at(-1)!.reason).toContain(note);
 });
 
+test("a report the log refuses fails the run instead of being applied again by every wake", async () => {
+  await report("a.ts");
+  const queue = queueWith(answerWith(fixed));
+  // Without a commit the log refuses to store a finding as fixed.
+  queue.agent.headCommit = () => Promise.reject(new Error("no commit"));
+  await runExplainerQueue(queue);
+
+  expect(explanationState(await findingOf("finding-1"), REPORTED)).toBe("failed");
+  expect((await readQueueRecord(queue.dir)).current).toBeNull();
+});
+
+test.each<[string, string]>([["reported findings", REPORTED], ["an exploration", SEARCH]])(
+  "the run ends when the log of %s is deleted while its agent is at work",
+  async (_name, log) => {
+    if (log === REPORTED) await report("a.ts");
+    else {
+      await searchFinding("a.ts");
+      await requestCleanUp(REPOSITORY);
+    }
+    const queue = queueWith(async (ids) => {
+      await rm(join(root, log), { recursive: true });
+      return answerWith(real)(ids);
+    });
+    await runExplainerQueue(queue);
+
+    expect(runs).toHaveLength(1);
+    expect((await readQueueRecord(queue.dir)).current).toBeNull();
+  },
+);
+
 test("a finding that is not real is closed, a near duplicate merged and an exact repeat only counted", async () => {
   await report("a.ts");
   await report("a.ts");

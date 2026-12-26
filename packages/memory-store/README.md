@@ -193,6 +193,11 @@ What agents find when they search a repository for problems, each finding checke
   - `importFindings` takes findings over from another source, each once by its `imported_from`, and never counts them as repeats of each other
   - `readReportedFindings` answers them all, `categoryNumbers` counts them per category and state, without duplicates
   - `outdatedFindings` names those whose evidence files have other contents at HEAD than at the finding's commit, or whose commit git no longer has. It is computed on reading and needs git 2.42 or newer
+- **Findings panel** (`ts/exploration/panel.ts`): it alone decides the panel's sections, order and scope; readers draw what they get
+  - `readFindingsPanel` answers the open reported findings (critical and high, medium apart), those of one exploration, and the numbers per category. With `sessions` it holds what these saw, else, or when they saw nothing, all of the repository
+  - `readFindingDetails` answers findings in full, in the order asked
+  - `dismissFindings` closes the open ones as dropped and leaves closed ones alone
+  - It tells of each finding whether it is explained, waits or could not be explained, gives the explanations of the critical and high ones, lists what the explainer closed with its reasons, and whether a clean-up is running
 
 ```
 memory-store [--root <dir>] exploration start <exploration> [--data <json>]

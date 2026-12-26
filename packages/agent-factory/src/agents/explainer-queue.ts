@@ -10,12 +10,14 @@
  *   off before the agent's id was stored sends the same brief again, which joins the agent while it is at work
  * - Everything between an answer and the cleared record may be repeated: a report applied twice under one name changes
  *   nothing, and a failure is recorded once per run
+ * - A report the log refuses for good (`invalid`, `not_found`) counts as a failed run, so its record is cleared
  * - Waiting findings go before a clean-up run, which would only note them as checked: with a clean-up requested they do
  *   not wait for the end of a cooldown
  * - A log of an exploration that does not read is left out of a clean-up, which could never end otherwise
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { MemoryStoreError } from "memory-store";
 import {
   applyExplainerReport, explainerBrief, finishCleanUp, leftToCleanUp, listExplorations, MAX_CLEANED_TOGETHER, MAX_EXPLAINED_TOGETHER, parseExplainerReport,
   readFindings, readReportedFindings, recordExplainFailure, REPORTED_EXPLORATION, requestedCleanUp, waitingForExplanation,
@@ -191,9 +193,7 @@ async function carryOutRun(queue: ExplainerQueue, record: QueueRecord, current: 
   const outcome = await runOutcome(queue, record, current);
   // The name a repeated run finds again: a clean-up's report is recognised by it.
   const by = outcome.agent === null ? "explainer" : `scout:${outcome.agent}`;
-  const missed = "report" in outcome
-    ? (await applyExplainerReport(run, outcome.report, by)).missed
-    : run.ids.map((id) => ({ id, reason: outcome.failure }));
+  const missed = "report" in outcome ? await applyReport(run, outcome.report, by) : allMissed(run, outcome.failure);
   if (run.kind === "explain") await recordFailures(current, missed, by);
 
   const waitingCount = waitingForExplanation(await readReportedFindings(repository)).length;
@@ -205,6 +205,25 @@ async function carryOutRun(queue: ExplainerQueue, record: QueueRecord, current: 
     coolingDownUntil: isBatchingDone ? new Date(clock.now() + COOLDOWN_MS).toISOString() : record.coolingDownUntil,
     cleanUpMisses: run.kind === "clean-up" ? await countCleanUpMisses(repository, run, record.cleanUpMisses) : record.cleanUpMisses,
   });
+}
+
+/** The findings the report missed; all of the run's when the log refuses it for good, which else every wake would meet again. */
+async function applyReport(run: ExplainerRun, report: ExplainerReport, by: string): Promise<{ id: string; reason: string }[]> {
+  try {
+    return (await applyExplainerReport(run, report, by)).missed;
+  } catch (error) {
+    if (!isLastingRefusal(error)) throw error;
+    return allMissed(run, errorText(error));
+  }
+}
+
+function allMissed({ ids }: ExplainerRun, reason: string): { id: string; reason: string }[] {
+  return ids.map((id) => ({ id, reason }));
+}
+
+/** Whether the log would refuse the same write again. */
+function isLastingRefusal(error: unknown): boolean {
+  return error instanceof MemoryStoreError && (error.code === "invalid" || error.code === "not_found");
 }
 
 /** The report of the run's agent, or why there is no usable one. */
@@ -228,7 +247,12 @@ async function runOutcome(
 /** Records each finding the run missed on it, except where the same run did so before its process died. */
 async function recordFailures({ run, startedAt }: RunInProgress, missed: { id: string; reason: string }[], by: string): Promise<void> {
   if (missed.length === 0) return;
-  const findings = await readFindings(run.exploration);
+  const findings = await readFindings(run.exploration).catch((error: unknown) => {
+    if (!isLastingRefusal(error)) throw error;
+    console.error(`explainer: no failure is recorded on ${run.exploration}: ${errorText(error)}`);
+    return null;
+  });
+  if (findings === null) return;
   const isRecorded = ({ explain_failures }: Finding): boolean => explain_failures.some(({ date }) => Date.parse(date) > Date.parse(startedAt));
   const recordedIds = new Set(findings.filter(isRecorded).map(({ id }) => id));
   for (const { id, reason } of missed) {

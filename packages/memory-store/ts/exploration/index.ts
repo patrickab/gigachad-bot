@@ -18,7 +18,9 @@
  *   answer does. Whoever runs one keeps the clock and the queue
  * - A requested clean-up of all findings of a repository is noted on the exploration `reported` until it is finished
  * - Stores and renders only: starts no agent and calls no model
- * - Works with `records.ts`, `reported.ts`, `explainer.ts` and `report.ts`, with the core through `ts/plugin-kit.ts`; `cli.ts` is its command line
+ * - What the app's Findings panel reads and dismisses is in `panel.ts`, published from here
+ * - Works with `records.ts`, `reported.ts`, `explainer.ts`, `report.ts` and `panel.ts`, with the core through `ts/plugin-kit.ts`;
+ *   `cli.ts` is its command line
  */
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
@@ -51,6 +53,10 @@ export { IMPACTS, type Evidence, type FindingReport } from "./report-tool.ts";
 export {
   categoryNumbers, outdatedFindings, REPORTED_EXPLORATION, reportAnswer, type CategoryNumbers, type ImportedFinding, type ReportOutcome, type ReportSource,
 } from "./reported.ts";
+export {
+  dismissFindings, readFindingDetails, readFindingsPanel, type FindingDetails, type FindingHead, type FindingRef,
+  type FindingSection, type FindingsPanel, type PanelRequest, type PanelSection,
+} from "./panel.ts";
 
 /** A finder adds and lists findings. */
 export type ExplorationRole = "finder";
@@ -249,7 +255,7 @@ export async function addFindings(
   return findingLog.query((finding) => addedIds.has(finding.id));
 }
 
-const reportedPath = (repository: string): string => `${repository}/explorations/${REPORTED_EXPLORATION}`;
+export const reportedPath = (repository: string): string => `${repository}/explorations/${REPORTED_EXPLORATION}`;
 
 /** The exploration of the findings reported in `repository`, a memory_store's name; started when there is none. */
 async function reportedExploration(repository: string, options: StoreOptions): Promise<StartedExploration> {
@@ -391,13 +397,16 @@ export async function recordExplainFailure(run: ExplainerRun, reason: string, by
   await findingLog.appendWith(({ items }) => failureChanges(run, reason, items, new Date().toISOString()), by);
 }
 
-/** Marks the findings `ids` resolved, all or none, their verdicts unchanged; a resolution one has already is replaced. */
+/**
+ * Marks the findings `ids` resolved, all or none, their verdicts unchanged; a resolution one has already is replaced.
+ * With `isIncluded` those it refuses are left as they are.
+ */
 export async function resolveFindings(
   exploration: string,
   ids: readonly string[],
   resolution: Resolution,
   by: string,
-  options: StoreOptions = {},
+  { isIncluded = () => true, ...options }: StoreOptions & { isIncluded?: (finding: Finding) => boolean } = {},
 ): Promise<void> {
   const unknownField = Object.keys(resolution).find((name) => !["resolution", "commit", "reason"].includes(name));
   if (unknownField !== undefined) throw new MemoryStoreError("invalid", `field ${unknownField} is not part of a resolution`);
@@ -409,7 +418,11 @@ export async function resolveFindings(
     resolution_reason: resolution.reason,
     closed_by: "user" as const,
   };
-  await findingLog.appendWith(() => [...new Set(ids)].map((id) => ({ op: "edit", id, data })), by);
+  await findingLog.appendWith(({ items }) => {
+    // An unknown id stays in, for the log to refuse.
+    const includedIds = [...new Set(ids)].filter((id) => items.every((finding) => finding.id !== id || isIncluded(finding)));
+    return includedIds.map((id) => ({ op: "edit", id, data }));
+  }, by);
 }
 
 /**

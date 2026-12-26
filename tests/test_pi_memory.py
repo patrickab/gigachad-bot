@@ -101,26 +101,3 @@ def test_genai_hosts_error_status_and_body_pass_through(monkeypatch, method, pat
     response = _client().request(method, f"/api/pi{path}", json={"edits": []} if method == "POST" else None)
 
     assert (response.status_code, response.json()) == (status, body)
-
-
-def test_findings_are_read_from_the_repository_a_worktree_belongs_to(monkeypatch, tmp_path):
-    host = _serve(
-        monkeypatch,
-        {
-            "GET /explorations": (200, {"explorations": ["shop/explorations/locking"]}),
-            "GET /explorations/overview": (200, {"markdown": "# Findings"}),
-        },
-    )
-    monkeypatch.setattr("backend.routes.pi.git.main_checkout", lambda _folder: tmp_path / "shop")
-
-    listed = _client().get("/api/pi/findings", params={"repo": "/worktrees/shop/slot-1"})
-    overview = _client().get(
-        "/api/pi/findings/overview", params={"path": "shop/explorations/locking", "session": ["harness-1", "thread-1"]}
-    )
-
-    assert listed.json() == {"explorations": ["shop/explorations/locking"]}
-    assert overview.json() == {"markdown": "# Findings"}
-    assert [request.url.params.multi_items() for request in host.requests] == [
-        [("repository", "shop")],
-        [("path", "shop/explorations/locking"), ("session", "harness-1"), ("session", "thread-1")],
-    ]

@@ -150,9 +150,10 @@ export async function cleanUpFindings(repo: string, env: RunnerEnv = process.env
   return startInRelease(await currentFactoryRoot(), "explainers.cleanUp", { repo }, { env: withoutAgentValues(env) }, async () => {
     const store = await repoStoreName(repo);
     if (!(await canHoldFindings(store))) throw new FactoryError("refused", `no findings can be kept for a repository whose folder is named ${store}, so there is nothing to clean up`);
+    // Before the request: a process that dies in between leaves none the sweep does not know of.
+    await rememberCheckout(repo);
     await requestCleanUp(store);
     try {
-      await rememberCheckout(repo);
       await startExplainer(repo, env);
     } catch (error) {
       await finishCleanUp(store);

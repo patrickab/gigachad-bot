@@ -86,6 +86,24 @@ test("a duplicate leaves one finding with all evidence, all sightings and the hi
   expect(await findings()).toEqual(merged);
 });
 
+test("a duplicate merged by an earlier run does not keep a later one from lowering the impact", async () => {
+  await report("a.ts", { impact: "critical" });
+  await report("b.ts", { impact: "critical" });
+  await apply([duplicate("finding-2", "finding-1")], ["finding-2"]);
+
+  expect(await apply([real("finding-1", { impact: "medium", explanation: undefined })], ["finding-1"])).toEqual(NOTHING_LEFT);
+  expect(await only("finding-1")).toMatchObject({ status: "confirmed", impact: "medium" });
+});
+
+test("a duplicate of a finding whose own merge is refused is merged", async () => {
+  for (const title of ["a.ts", "b.ts"]) await report(title);
+  const outcomes = [duplicate("finding-1", "finding-2"), duplicate("finding-2", "finding-9")];
+
+  const { missed } = await apply(outcomes, ["finding-1", "finding-2"]);
+  expect(missed.map(({ id }) => id)).toEqual(["finding-2"]);
+  expect(await findings()).toMatchObject([{ status: "duplicate", duplicate_of: "finding-2" }, { status: "proposed" }]);
+});
+
 test("after a merge a repeat of either first report is counted on the original, a new place is not", async () => {
   await report("a.ts");
   await report("b.ts");

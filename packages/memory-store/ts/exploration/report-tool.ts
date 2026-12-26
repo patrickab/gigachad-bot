@@ -2,6 +2,7 @@
  * The tool `report_finding`, with which an agent reports what it noticed while working: the categories it gets, the
  * tool's text and schema, and the checks of a call. Published as `memory-store/report-finding`.
  * - Pure: it reads no store, no file and knows nothing of the factory, so factory agents and chats share it
+ * - `checkedCategories` is the one check of a repository's `categories_findings`; who reads its `factory.yaml` calls it
  * - A tool's listing and the check of its calls must get the same categories, or an agent is refused one it was shown
  * - `FindingReport` and `Evidence` are the shapes the exploration's finding log stores; its record in `records.ts` checks
  *   each entry with `checkedEvidence` too
@@ -47,6 +48,16 @@ const DESCRIPTION_LINES = [
 ];
 
 export const EVIDENCE_FORMS = "{file, line} or {command, input and/or output}";
+
+/** `declared`, the value of a repository's key `categories_findings`, as categories; the error starts with `place`. */
+export function checkedCategories(declared: unknown, place: string): FindingCategories {
+  const isMap = typeof declared === "object" && declared !== null && !Array.isArray(declared);
+  const entries = isMap ? Object.entries(declared) : [];
+  const isNamedSentence = ([name, sentence]: [string, unknown]) => name.trim() !== "" && optionalText(sentence) !== undefined;
+  const isCategoryMap = entries.length > 0 && entries.every(isNamedSentence);
+  if (!isCategoryMap) throw invalid(`${place} must map at least one category name to one sentence`);
+  return Object.fromEntries(entries) as FindingCategories;
+}
 
 /**
  * The categories one agent gets.

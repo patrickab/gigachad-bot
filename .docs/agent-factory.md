@@ -319,6 +319,11 @@ Deeper behavior from here on.
       copy and starts nothing. Everything else is refused, `grants.*` too: a supervisor thread does not start there
     - An approved plan nothing holds back reads as stuck there: the throwaway repository has no `factory.yaml`
     - Limit: an agent of a preview thread runs on the shared engine, so its own shell still finds the real `factory`
+  - sample findings in a preview (`factory/preview_findings.ts`): `factory/preview.sh findings <preview url>` writes made-up
+    findings of `gigachad-bot` into the preview's own memory store, replacing earlier samples; `start` does it for the review
+    preview, a failure is only reported
+    - To see them: open the Findings panel of a thread in a `gigachad-bot` folder
+    - Their files open only in the throwaway repository of fed plans, and only when the findings are fed after the plans
   - app slots (`src/lib/app_slots.py`, `factory/preview.sh app`): warm apps that coders, reviewers and orchestrators
     claim with the `app` tool and check with `browser`. One app serves one worktree after the other: a claim checks the
     agent's files out under the running processes and hot reload shows them

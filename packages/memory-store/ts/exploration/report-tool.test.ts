@@ -1,7 +1,7 @@
 /** The tool `report_finding`: which categories an agent gets, what it is shown and which calls are refused. */
 import { describe, expect, test } from "bun:test";
 
-import { checkedReport, findingCategories, reportFindingSpec, type FindingCategories } from "./report-tool.ts";
+import { checkedCategories, checkedReport, findingCategories, reportFindingSpec, type FindingCategories } from "./report-tool.ts";
 
 const REPOSITORY: FindingCategories = { speed: "Slow." };
 const ADDITIONAL: FindingCategories = { wording: "Unclear text." };
@@ -28,6 +28,23 @@ describe("categories", () => {
 
     expect(description.split("\n").slice(5)).toEqual(["speed: Slow.", "wording: Unclear text."]);
     expect(parameters).toMatchObject({ type: "object", properties: { category: { enum: ["speed", "wording"] } } });
+  });
+});
+
+describe("a repository's categories_findings", () => {
+  test("is a map of names to sentences", () => {
+    expect(checkedCategories({ ...REPOSITORY, ...ADDITIONAL }, "here")).toEqual({ speed: "Slow.", wording: "Unclear text." });
+  });
+
+  test.each([
+    ["an empty map", {}],
+    ["a blank name", { ...REPOSITORY, " ": "A sentence." }],
+    ["a blank sentence", { ...REPOSITORY, style: " " }],
+    ["a sentence of another type", { style: 3 }],
+    ["a list", ["style"]],
+    ["no value", null],
+  ])("is refused as %s, naming the place", (_, declared) => {
+    expect(() => checkedCategories(declared, "factory.yaml: categories_findings")).toThrow(/^factory\.yaml: categories_findings must map/);
   });
 });
 

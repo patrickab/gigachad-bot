@@ -197,12 +197,15 @@ export function decideExplainerReport(
     else leaveOut(id, fault);
   }
 
-  const leavingIds = new Set([...usable].filter(([, { outcome }]) => outcome !== "real").map(([{ id }]) => id));
-  for (const [finding, outcome] of [...usable]) {
-    const fault = outcome.outcome === "duplicate" ? originalFault(outcome.duplicate_of, findingById, leavingIds) : null;
-    if (fault === null) continue;
-    usable.delete(finding);
-    leaveOut(finding.id, fault);
+  // Closed originals first: a merge refused for one stays open, and so can be the original of another.
+  for (const isLeaving of [isClosing, isClosingOrMerging]) {
+    const leavingIds = new Set([...usable].filter(([, outcome]) => isLeaving(outcome)).map(([{ id }]) => id));
+    for (const [finding, outcome] of [...usable]) {
+      const fault = outcome.outcome === "duplicate" ? originalFault(outcome.duplicate_of, findingById, leavingIds) : null;
+      if (fault === null) continue;
+      usable.delete(finding);
+      leaveOut(finding.id, fault);
+    }
   }
 
   const changes: FindingChange[] = [];
@@ -219,7 +222,7 @@ export function decideExplainerReport(
       if (!isAppliedAlready) edit(finding.id, { checked_on: date });
       continue;
     }
-    const merged = findings.filter((other) => isMergedInto(finding.id, other, usable.get(other)));
+    const merged = findings.filter((other) => isMergedByReport(finding.id, other, outcomes, usable));
     const impact = highestImpact([outcome.impact ?? finding.impact, ...merged.map((duplicate) => duplicate.impact)]);
     const fault = assessmentFault(finding, outcome, impact);
     if (fault !== null) leaveOut(finding.id, fault);
@@ -235,6 +238,14 @@ function outcomeFault(finding: Finding | undefined, [outcome, ...further]: reado
   if (further.length > 0) return "the report names it more than once";
   if (isReopened(finding) && outcome.outcome !== "real") return `the user reopened it, so it cannot become ${outcome.outcome}`;
   return null;
+}
+
+function isClosing({ outcome }: FindingOutcome): boolean {
+  return (CLOSING_OUTCOMES as readonly string[]).includes(outcome);
+}
+
+function isClosingOrMerging({ outcome }: FindingOutcome): boolean {
+  return outcome !== "real";
 }
 
 /** Why `originalId` cannot be the original of a duplicate; `leavingIds` are closed or merged by the same report. */
@@ -300,10 +311,19 @@ function mergeEdit(original: Finding, merged: readonly Finding[]): FindingEdit {
   };
 }
 
-/** Whether `finding` is a duplicate of `originalId`, stored as one already or by its `outcome` in this report. */
-function isMergedInto(originalId: string, finding: Finding, outcome: FindingOutcome | undefined): boolean {
-  if (outcome) return outcome.outcome === "duplicate" && outcome.duplicate_of === originalId;
-  return finding.status === "duplicate" && finding.duplicate_of === originalId;
+/**
+ * Whether this report merges `finding` into `originalId`, or did when it was applied before.
+ * Duplicates it does not name must not count, else no later run could lower the original's impact.
+ */
+function isMergedByReport(
+  originalId: string,
+  finding: Finding,
+  outcomes: readonly FindingOutcome[],
+  usable: ReadonlyMap<Finding, FindingOutcome>,
+): boolean {
+  const isNamed = outcomes.some((outcome) => outcome.id === finding.id && outcome.outcome === "duplicate" && outcome.duplicate_of === originalId);
+  const isStored = finding.status === "duplicate" && finding.duplicate_of === originalId;
+  return isNamed && (isStored || usable.has(finding));
 }
 
 function highestImpact(impacts: readonly Finding["impact"][]): Finding["impact"] {

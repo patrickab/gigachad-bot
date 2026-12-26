@@ -165,6 +165,7 @@ export async function callFactoryCli(action: string, params: Record<string, unkn
     return await runFactoryCli(action, params);
   } catch (error) {
     if (!(error instanceof FactoryCliError)) throw error;
-    throw new EngineError(error.code === "invalid" ? "invalid_input" : "unavailable", error.message);
+    const message = `factory ${action} refused ${error.code}: ${error.message}`;
+    throw new EngineError(error.code === "invalid" ? "invalid_input" : "unavailable", message);
   }
 }

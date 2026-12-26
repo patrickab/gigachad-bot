@@ -2401,7 +2401,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/pi/findings": {
+    "/api/pi/findings/panel": {
         parameters: {
             query?: never;
             header?: never;
@@ -2409,12 +2409,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get Explorations
-         * @description The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to.
-         *
-         *     With *session* ids only those holding a finding one of these agent sessions recorded.
+         * Get Findings Panel
+         * @description The Findings panel of the repository at folder *repo*; *open* names the collapsed sections to fill.
          */
-        get: operations["get_explorations_api_pi_findings_get"];
+        get: operations["get_findings_panel_api_pi_findings_panel_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2423,20 +2421,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/pi/findings/overview": {
+    "/api/pi/findings/details": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Findings Overview
-         * @description The findings of the exploration at *path* as Markdown, with *session* ids only those these recorded.
-         */
-        get: operations["get_findings_overview_api_pi_findings_overview_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        /** Post Finding Details */
+        post: operations["post_finding_details_api_pi_findings_details_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/findings/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Dismiss Findings */
+        post: operations["post_dismiss_findings_api_pi_findings_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/findings/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Reopen Findings */
+        post: operations["post_reopen_findings_api_pi_findings_reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/findings/clean-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Findings Clean Up */
+        post: operations["post_findings_clean_up_api_pi_findings_clean_up_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3998,6 +4044,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Acknowledged
+         * @description genai-host's `{}` answer to a write.
+         */
+        Acknowledged: Record<string, never>;
         /** ActionCall */
         ActionCall: {
             /**
@@ -4356,6 +4407,21 @@ export interface components {
             /** Deleted */
             deleted: string[];
         };
+        /** CategoryNumbers */
+        CategoryNumbers: {
+            /** Category */
+            category: string;
+            /** Reported */
+            reported: number;
+            /** Fixed */
+            fixed: number;
+            /** Dismissed */
+            dismissed: number;
+            /** Notreal */
+            notReal: number;
+            /** Open */
+            open: number;
+        };
         /** ChatHistoriesResponse */
         ChatHistoriesResponse: {
             /** Files */
@@ -4606,6 +4672,15 @@ export interface components {
              */
             args: string;
         };
+        /** CommandEvidence */
+        CommandEvidence: {
+            /** Command */
+            command: string;
+            /** Input */
+            input?: string | null;
+            /** Output */
+            output?: string | null;
+        };
         /**
          * ContextBreakdown
          * @description harness-bridge's `ContextBreakdown`: where the thread's context tokens go.
@@ -4760,6 +4835,15 @@ export interface components {
             /** Directories */
             directories: string[];
         };
+        /** DismissFindingsRequest */
+        DismissFindingsRequest: {
+            /** Repo */
+            repo: string;
+            /** Findings */
+            findings: components["schemas"]["FindingRef"][];
+            /** Reason */
+            reason: string;
+        };
         /** EarlierItemsAnswer */
         EarlierItemsAnswer: {
             /** Before */
@@ -4810,13 +4894,18 @@ export interface components {
             /** Known */
             known: string[];
         };
-        /**
-         * Explorations
-         * @description The explorations kept for a repository as memory_store paths, the last changed first.
-         */
-        Explorations: {
-            /** Explorations */
-            explorations: string[];
+        /** Explanation */
+        Explanation: {
+            /** Problem */
+            problem: string;
+            /** Impact */
+            impact: string;
+            /** Solutions */
+            solutions: components["schemas"]["Solution"][];
+            /** Recommended */
+            recommended: number;
+            /** Recommendation */
+            recommendation: string;
         };
         /**
          * FactoryActionSpec
@@ -4887,6 +4976,13 @@ export interface components {
             status?: ("modified" | "added" | "deleted" | "renamed" | "untracked" | "conflict") | null;
             /** Patch */
             patch?: string | null;
+        };
+        /** FileEvidence */
+        FileEvidence: {
+            /** File */
+            file: string;
+            /** Line */
+            line: number;
         };
         /** FileList */
         FileList: {
@@ -4961,13 +5057,163 @@ export interface components {
             /** Tree */
             tree: components["schemas"]["FileTreeNode"][];
         };
+        /** FindingDetails */
+        FindingDetails: {
+            /** Exploration */
+            exploration: string;
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Category */
+            category: string;
+            /**
+             * Impact
+             * @enum {string}
+             */
+            impact: "critical" | "high" | "medium";
+            /** Title */
+            title: string;
+            /** Problem */
+            problem: string;
+            /** Evidence */
+            evidence: (components["schemas"]["FileEvidence"] | components["schemas"]["CommandEvidence"])[];
+            /** Gain */
+            gain: ("high" | "medium" | "small") | null;
+            /** Complexity */
+            complexity: ("high" | "medium" | "small") | null;
+            /** Statusreason */
+            statusReason: string;
+            /**
+             * Explanationstate
+             * @enum {string}
+             */
+            explanationState: "none" | "waiting" | "failed" | "explained";
+            explanation: components["schemas"]["Explanation"] | null;
+            /** Proposedchange */
+            proposedChange: string;
+            /** Expectedgain */
+            expectedGain: string;
+            /** Addedcomplexity */
+            addedComplexity: string;
+            /** Session */
+            session: string;
+            /** Chat */
+            chat: string;
+            /** Task */
+            task: string;
+            /** Wave */
+            wave: string;
+            /** Plan */
+            plan: string;
+            /** Sightings */
+            sightings: components["schemas"]["FindingSighting"][];
+            /** Isoutdated */
+            isOutdated: boolean;
+        };
+        /** FindingDetailsList */
+        FindingDetailsList: {
+            /** Findings */
+            findings: components["schemas"]["FindingDetails"][];
+        };
+        /** FindingHead */
+        FindingHead: {
+            /** Exploration */
+            exploration: string;
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Category */
+            category: string;
+            /**
+             * Impact
+             * @enum {string}
+             */
+            impact: "critical" | "high" | "medium";
+            /** Title */
+            title: string;
+            /** Place */
+            place: string;
+            /** Gain */
+            gain: ("high" | "medium" | "small") | null;
+            /** Complexity */
+            complexity: ("high" | "medium" | "small") | null;
+            /** Sightings */
+            sightings: number;
+            /** Isoutdated */
+            isOutdated: boolean;
+            /**
+             * Explanationstate
+             * @enum {string}
+             */
+            explanationState: "none" | "waiting" | "failed" | "explained";
+            explanation: components["schemas"]["Explanation"] | null;
+            /** Closedreason */
+            closedReason: string;
+        };
         /**
-         * FindingsOverview
-         * @description The findings of one exploration as Markdown.
+         * FindingRef
+         * @description One finding: its id is only unique within its exploration (`<repository>/explorations/<name>`).
          */
-        FindingsOverview: {
-            /** Markdown */
-            markdown: string;
+        FindingRef: {
+            /** Exploration */
+            exploration: string;
+            /** Id */
+            id: string;
+        };
+        /**
+         * FindingSection
+         * @description `refs` holds every finding of the section in order; `findings` is None for a collapsed one nobody asked for.
+         */
+        FindingSection: {
+            /** Refs */
+            refs: components["schemas"]["FindingRef"][];
+            /** Findings */
+            findings: components["schemas"]["FindingHead"][] | null;
+        };
+        /** FindingSighting */
+        FindingSighting: {
+            /** Session */
+            session: string;
+            /** Chat */
+            chat: string;
+            /** Task */
+            task: string;
+            /** Date */
+            date: string;
+        };
+        /** FindingsPanel */
+        FindingsPanel: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "own" | "repository";
+            important: components["schemas"]["FindingSection"];
+            medium: components["schemas"]["FindingSection"];
+            closedByExplainer: components["schemas"]["FindingSection"];
+            /** Explorations */
+            explorations: string[];
+            /** Exploration */
+            exploration: string | null;
+            explored: components["schemas"]["FindingSection"];
+            /** Categories */
+            categories: components["schemas"]["CategoryNumbers"][];
+            /** Iscleanuprunning */
+            isCleanUpRunning: boolean;
+        };
+        /** FindingsRepoRequest */
+        FindingsRepoRequest: {
+            /** Repo */
+            repo: string;
+        };
+        /** FindingsRequest */
+        FindingsRequest: {
+            /** Repo */
+            repo: string;
+            /** Findings */
+            findings: components["schemas"]["FindingRef"][];
         };
         /**
          * FollowUp
@@ -6509,6 +6755,15 @@ export interface components {
             name: string;
             /** Description */
             description: string | null;
+        };
+        /** Solution */
+        Solution: {
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Effort */
+            effort: string;
         };
         /**
          * SourceFile
@@ -12441,11 +12696,13 @@ export interface operations {
             };
         };
     };
-    get_explorations_api_pi_findings_get: {
+    get_findings_panel_api_pi_findings_panel_get: {
         parameters: {
             query: {
                 repo: string;
                 session?: string[] | null;
+                exploration?: string | null;
+                open?: ("medium" | "closedByExplainer")[] | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -12463,7 +12720,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Explorations"];
+                    "application/json": components["schemas"]["FindingsPanel"];
                 };
             };
             /** @description Validation Error */
@@ -12477,12 +12734,9 @@ export interface operations {
             };
         };
     };
-    get_findings_overview_api_pi_findings_overview_get: {
+    post_finding_details_api_pi_findings_details_post: {
         parameters: {
-            query: {
-                path: string;
-                session?: string[] | null;
-            };
+            query?: never;
             header?: {
                 "Tailscale-User-Login"?: string | null;
                 "Tailscale-App-Capabilities"?: string | null;
@@ -12491,7 +12745,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingsRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -12499,7 +12757,118 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FindingsOverview"];
+                    "application/json": components["schemas"]["FindingDetailsList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_dismiss_findings_api_pi_findings_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissFindingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acknowledged"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_reopen_findings_api_pi_findings_reopen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acknowledged"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_findings_clean_up_api_pi_findings_clean_up_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingsRepoRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acknowledged"];
                 };
             };
             /** @description Validation Error */
