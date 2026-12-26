@@ -4,14 +4,14 @@
  * tool server's socket, so a send starts no process.
  */
 import { afterEach, expect } from "bun:test";
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { join } from "node:path";
 import { toolServerPaths } from "../agents/tool-server.ts";
 import { openBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
-import { appendWaveEvent, createWave, listWaves, removeWave, UnreadableWave, wavePath } from "../wave/wave-store.ts";
-import { caseDir, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { appendWaveEvent, createWave, listWaves, removeWave, UnreadableWave } from "../wave/wave-store.ts";
+import { caseDir, declaration, makeUnreadable, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { claimNotices, readDelivered } from "./notified.ts";
 import {
   duePlanMessages,
@@ -188,12 +188,6 @@ test("a sender whose plan name is shared is answered by its record id", async ()
   const [due] = await readDue();
   expect(due).toMatchObject({ senderName: "the architect of plan twin", answerTo: twin });
 });
-
-/** Appends an event kind this release does not know to the wave's log. */
-function makeUnreadable(waveId: string): void {
-  const lastAction = JSON.parse(readFileSync(wavePath(waveId), "utf8").trimEnd().split("\n").at(-1)!);
-  appendFileSync(wavePath(waveId), `${JSON.stringify({ ...lastAction, seq: lastAction.seq + 1, data: { kind: "from_a_newer_release" } })}\n`);
-}
 
 test("a repository with an unreadable wave is reported and holds back no other repository's messages", async () => {
   const world = await World.create();

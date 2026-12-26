@@ -10,6 +10,8 @@
  * - Nothing here undoes or fails the write: every failure is recorded as a tool failure of the factory
  * - A link removed from a wave that merged into its plan takes no code back out: the branch is never rewritten. The
  *   writer and the wave's supervisor are told which code still lands with the plan
+ * - A deleted goal another one links to holds that one's plan back. Once its wave merged no runner tells of it, so the
+ *   writer and that wave's supervisor are told here
  */
 import type { Item } from "memory-store";
 import { card } from "../base/card.ts";
@@ -22,7 +24,7 @@ import { listWaves, noteToSupervisor, pokeWave } from "../wave/wave-store.ts";
 import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { pokeDuePlans, recordFailure } from "./plan-due.ts";
 import { storeOf } from "./plan-startable.ts";
-import { readPlanState } from "./plan-state.ts";
+import { lastLandingCovers, readPlanState } from "./plan-state.ts";
 import { specificationRepo } from "./plan-store.ts";
 
 type LinkContext = { env?: RunnerEnv; origin?: string };
@@ -69,6 +71,7 @@ async function actOnChanges(brainstorm: Brainstorm, goalsBefore: readonly Item[]
       const unlinkedGoals = goals.filter(({ id }) => unlinkedIds.has(id));
       notes.push(...(await tellKeptCode(brainstorm, goal, unlinkedGoals)));
     }
+    notes.push(...(await tellHeldLandings(brainstorm, goalsBefore, goals)));
   } finally {
     const affectedGoals = [...changedGoals, ...goalsLosingUpstream(goalsBefore, goals)];
     await linksChanged(brainstorm.repo, [...new Set(affectedGoals.map((goal) => goal.id))], context);
@@ -118,6 +121,28 @@ async function tellKeptCode(brainstorm: Brainstorm, goal: Item, unlinkedGoals: r
     const detail = `${goal.id} no longer links to ${unlinkedGoal.id}, but its wave ${wave.tag} had merged with that code, and the plan's branch is not rewritten.`;
     const text = `${headline}: ${detail}`;
     await noteToSupervisor(wave.id, text, null, "plan", card("plan", "quiet", headline, { text: detail }));
+    notes.push(text);
+  }
+  return notes;
+}
+
+/** Tells the supervisor of each merged wave, and answers, which plan a goal deleted by the write now holds back. */
+async function tellHeldLandings(brainstorm: Brainstorm, goalsBefore: readonly Item[], goals: readonly Item[]): Promise<string[]> {
+  const remainingIds = new Set(goals.map((goal) => goal.id));
+  const deletedIds = new Set(goalsBefore.map((goal) => goal.id).filter((id) => !remainingIds.has(id)));
+  if (deletedIds.size === 0) return [];
+  const notes: string[] = [];
+  for (const goal of goals) {
+    const lostIds = goalLinksOf(goal, goals).map((link) => link.id).filter((id) => deletedIds.has(id));
+    if (lostIds.length === 0) continue;
+    const wave = (await wavesServing(brainstorm, goal)).findLast(({ stage }) => stage === "merged");
+    if (wave === undefined || wave.plan === null) continue;
+    const plan = await readPlanState(wave.plan);
+    if (plan === null || lastLandingCovers(plan, wave.createdAt)) continue;
+    const headline = `plan ${goal.plan_name} cannot land`;
+    const detail = `${goal.id}, whose wave ${wave.tag} merged, links to the deleted ${lostIds.join(", ")}: remove that link with graph.apply.`;
+    const text = `${headline}: ${detail}`;
+    await noteToSupervisor(wave.id, text, null, "plan", card("plan", "attention", headline, { text: detail }));
     notes.push(text);
   }
   return notes;

@@ -45,6 +45,8 @@ export type FactoryActionName =
   | "grants.issue"
   | "grants.bind"
   | "grants.revoke"
+  | "graph.get"
+  | "graph.apply"
   | "help"
   | "insights"
   | "map.agentView"

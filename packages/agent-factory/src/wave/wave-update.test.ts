@@ -11,6 +11,7 @@ import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { FactoryErrorCode } from "../base/util.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
 import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave, RECENT_WAVES_MS } from "./wave-store.ts";
+import { beforePlanRecordsLock, editGoal } from "./wave-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import type { WaveDeclaration, WaveReason, WaveStage, WaveView } from "../answers.ts";
 
@@ -230,6 +231,20 @@ describe("waves.update", () => {
     await expectError(updateSpecifications(["nope"]), "invalid");
     const { id: withoutPlan } = await writtenWave(5, [spec("p")]);
     await expectError(callAction("waves.update", { id: withoutPlan, specifications: [a] }), "refused");
+  });
+
+  test("a goal that left the plan before the lock is taken is refused, and the wave keeps its goals", async () => {
+    const specification = (title: string) => ({ title: `feat: ${title}`, requirements: [`${title} works`] });
+    const repo = makeRepo(true, "repo-moved-goal");
+    const { plan: { plan }, specificationIds: [a, moved] } = await approvedPlanStore(repo, [specification("a"), specification("b")]);
+    const { id } = await writtenWave(6, [spec("p")], [], { plan, specifications: [a!] });
+    const asked = beforePlanRecordsLock(() => editGoal(repo, moved!, { plan_name: "other" }));
+    try {
+      await expectError(callAction("waves.update", { id, specifications: [a, moved] }), "invalid");
+    } finally {
+      asked.restore();
+    }
+    expect((await readWave(id)).fold.specifications).toEqual([a!]);
   });
 
   test("replaces title and reviewer instructions, an event shown by waves.get; nothing changed without one", async () => {

@@ -108,6 +108,22 @@ test("removing a link that held a finished plan's landing lands it; a second cal
   expect([await stateOf(repo), (await readPlanState(plan.plan))!.landed]).toEqual([settled, landed]);
 }, 60_000);
 
+test("deleting a goal another plan's merged wave links to tells that wave's supervisor", async () => {
+  const repo = await registeredRepo();
+  for (const planName of ["p", "q"]) await startedPlan(repo, planName);
+  const upstreamGoal = await addGoal(repo, "q");
+  const merged = await goalWave(repo, "p", "w1", [await addGoal(repo, "p", [upstreamGoal])]);
+  await appendWaveEvent(merged, { kind: "stage", stage: "merged", reason: null });
+  const brainstorm = await openBrainstorm(repo);
+
+  const { notes } = await withLinksChanged(brainstorm, {}, () => brainstorm.logs.specification.perform("user", "purge", { id: upstreamGoal }, "user"));
+  await runners.ended();
+
+  expect(notes).toEqual([expect.stringContaining(upstreamGoal)]);
+  const noted = (await readWave(merged)).events.flatMap((event) => (event.kind === "note" ? [event.text] : []));
+  expect(noted).toEqual(notes);
+}, 60_000);
+
 test("a goal added to a started plan gets its wave; a second call declares none", async () => {
   // Declared without its runner: it would start an orchestrator no test here looks at.
   const pokes = [spyOn(waveStore, "pokeWaveRunner").mockResolvedValue(), spyOn(waveStore, "pokeWave").mockResolvedValue(true)];

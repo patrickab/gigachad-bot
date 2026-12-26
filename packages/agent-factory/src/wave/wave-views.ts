@@ -21,7 +21,7 @@ import { agentSessionIds, agentSessions, readAgentRecords, type AgentRecord } fr
 import { runsUsage, taskCount, unknownRuns, waveTime } from "../agents/metrics.ts";
 import { isWaitingForCores } from "../pool/core-budget.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { removalBlockers, upstreamsHolding, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
+import { namedUpstreams, removalBlockers, upstreamsHolding, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { queueStalled, upstreamWaitDetail } from "./wave-queue.ts";
 import { readWaveOrchestrator, turnsTime, type WaveOrchestrator } from "./orchestrator-session.ts";
 
@@ -91,7 +91,7 @@ export async function waveTaskViews(
 }
 
 /** The ids of the upstreams that have a wave; of a removed one that the wave itself names, its id. */
-function upstreamIds(upstreams: readonly WaveUpstream[]): string[] {
+function upstreamIds(upstreams: readonly Pick<WaveUpstream, "link" | "wave">[]): string[] {
   return upstreams.map(({ wave, link }) => wave?.id ?? link.id).filter(isWaveId);
 }
 
@@ -178,8 +178,11 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
   const isWaitingForPiSlot = (await lookPiSlots()).waiting.some((owner) => owner.kind === "wave" && owner.id === id);
   const waitingForSlot = (await isWaitingForCores(runners)) ? "cores" : isWaitingForPiSlot ? "pi-slot" : null;
   const waves = known ?? (await listWaves({ scope: "open" }));
-  const upstreams = await waveUpstreams(full, waves);
-  const stackedOn = full.started && !waveFinal(fold.stage) ? upstreamIds(upstreamsHolding("merge", upstreams)) : [];
+  // A final wave waits for nothing: its upstreams are only listed, without running git for their states.
+  const isFinal = waveFinal(fold.stage);
+  const upstreams = isFinal ? [] : await waveUpstreams(full, waves);
+  const listedUpstreams = isFinal ? await namedUpstreams(full, waves) : upstreams;
+  const stackedOn = full.started ? upstreamIds(upstreamsHolding("merge", upstreams)) : [];
   const stuck = fold.stage === "building" && stuckKeys(full, states).length > 0;
   const isWaitingForAnswer = awaitsOrchestratorAnswer(full, file.events);
   const interrupted = (!waveRests(fold.stage) && !held && !stuck && !isWaitingForAnswer) || (await queueStalled(full, upstreams, running));
@@ -220,7 +223,7 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
   const agents = await waveAgents(full, isReviewerWorking, looks, orchestrator, reviewerReads, waveScoutReads, waveRecords);
   const runs = [...agents, ...missing.map((task) => missingTaskRun(full, task))];
   const detail = conflictHoldDetail(full, states) ?? upstreamWaitDetail(full, upstreams, readyForReview(full, states)) ?? fold.detail;
-  const view: WaveView = { ...fold, after: upstreamIds(upstreams), detail, stackedOn, stages, scouts: scouting || fold.stage === "orchestrating" ? scouts : [], minors, notes, running, interrupted, stuck, unreachable: unreachableKeys(full, states), attention, tasks, counts: taskCount(tasks), usage: runsUsage(runs), time, silentSince, actions, ...(waitingForSlot ? { waitingForSlot } : {}) };
+  const view: WaveView = { ...fold, after: upstreamIds(listedUpstreams), detail, stackedOn, stages, scouts: scouting || fold.stage === "orchestrating" ? scouts : [], minors, notes, running, interrupted, stuck, unreachable: unreachableKeys(full, states), attention, tasks, counts: taskCount(tasks), usage: runsUsage(runs), time, silentSince, actions, ...(waitingForSlot ? { waitingForSlot } : {}) };
   const began = full.started ? (file.events.find((event) => event.kind === "start")?.at ?? full.createdAt) : null;
   const ended = waveFinal(full.stage) ? full.spent.since : null;
   const lastFacts = waveLastFacts(full, orchestrator, waveScoutReads, looks);

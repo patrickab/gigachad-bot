@@ -11,7 +11,8 @@
  * - A task's changed `after` keeps an order between open tasks sharing a file, as `addWaveTasks` does
  * - A pending task changes whole; a started one only its body, while its wave is orchestrating or building and the task
  *   is neither done, cancelled nor merging: its coder is sent the changed parts of its rendering first, then the body is stored
- * - A wave's specifications are checked against its plan by the caller's plan step (`WavePlanSteps`): plan/ lies above wave
+ * - A wave's new specifications are checked against its plan and appended under the plan-records lock, by the caller's plan
+ *   step (`withGoalsKept`): plan/ lies above wave
  */
 import { findTask, findTaskOrPending, findWaveTask, isPending, messageTask, type TaskName } from "./wave-task-steps.ts";
 import { resolveAfter } from "./wave-queue.ts";
@@ -254,8 +255,8 @@ export interface WaveUpdate {
   after?: string[];
 }
 
-/** `waves.update`: title, request, goal and `after` checked and appended under the log lock as one `update` event. */
-export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined, planSteps: Pick<WavePlanSteps, "requireSpecifications">): Promise<{ wave: WaveView; changed: boolean }> {
+/** `waves.update`: the change checked and appended under the log lock as one `update` event. */
+export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined, planSteps: Pick<WavePlanSteps, "withGoalsKept">): Promise<{ wave: WaveView; changed: boolean }> {
   const title = textParam("waves.update", "title", update.title);
   const request = textParam("waves.update", "request", update.request);
   const goal = textParam("waves.update", "goal", update.goal);
@@ -265,14 +266,11 @@ export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined,
   const file = await findWave(update.id);
   refuseNamedUpstreams("waves.update", names, specifications ?? file.fold.specifications);
   const { id, tag, target, repo, plan } = file.declaration;
-  if (specifications !== undefined) {
-    if (plan === null) throw new FactoryError("refused", `wave ${short(id)} has no plan, it serves no specifications`);
-    if (specifications.length > 0) await planSteps.requireSpecifications("waves.update", plan, specifications);
-  }
+  if (specifications !== undefined && plan === null) throw new FactoryError("refused", `wave ${short(id)} has no plan, it serves no specifications`);
   const waves = names === undefined ? [] : await listWaves({ repo, scope: "all" });
   const after = names === undefined ? undefined : resolveAfter(names, waves, { id, tag, plan, target }, "waves.update");
   let poke = false;
-  const appended = await appendWaveEvents(id, async (fold) => {
+  const append = () => appendWaveEvents(id, async (fold) => {
     if (waveFinal(fold.stage)) throw new FactoryError("refused", `wave ${short(id)} is ${fold.stage}, it cannot change`);
     if (goal !== undefined && fold.goal === undefined) throw new FactoryError("refused", `wave ${short(id)} was declared with tasks and has no orchestrator: add tasks with waves.add`);
     if (goal !== undefined && (waveClosed(fold.stage) || fold.stage === "reviewing")) {
@@ -295,6 +293,8 @@ export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined,
     const returnsToOrchestrator = event.goal !== undefined && !isOrderChanged && fold.started && fold.stage !== "orchestrating";
     return returnsToOrchestrator ? [event, { kind: "stage", stage: "orchestrating", reason: null }] : [event];
   });
+  const givesGoals = plan !== null && specifications !== undefined && specifications.length > 0;
+  const appended = givesGoals ? await planSteps.withGoalsKept("waves.update", plan, specifications, append) : await append();
   // A wave that rested has no runner: the poke starts the orchestrator's turn or the queued wave; a failed poke is left to the next one.
   if (poke) await pokeWave(id, env).catch(() => undefined);
   return { wave: (await lookWave(id)).view, changed: appended !== null };

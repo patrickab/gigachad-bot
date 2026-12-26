@@ -15,8 +15,9 @@ import { getWave, registeredRepo, startWave } from "../actions/actions-test-kit.
 import { listTasks, taskStart } from "../task/tasks.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
-import { createPlanStore } from "../plan/plan-store.ts";
-import { addGoal } from "./wave-test-kit.ts";
+import { createPlanStore, WAVE_PLAN_STEPS } from "../plan/plan-store.ts";
+import { addGoal, beforePlanRecordsLock, editGoal } from "./wave-test-kit.ts";
+import { declareWave } from "./wave-declare.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
@@ -98,6 +99,22 @@ describe("waves", () => {
     }
     const wave = await startWave(repo, [spec("a")], { plan, specifications: [a, b, a] });
     expect((await getWave(wave.id)).specifications).toEqual([a, b]);
+  });
+
+  test("waves.start refuses a goal that left the plan before the lock is taken, and leaves no wave and no branch", async () => {
+    mkdirSync(join(caseDir, "stores"));
+    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
+    const repo = await standInRepo();
+    const { plan: { plan }, specificationIds: [goal] } = await approvedPlanStore(repo, [{ title: "feat: a", requirements: ["a works"] }]);
+    const branches = git(repo, "branch", "--list");
+    const asked = beforePlanRecordsLock(() => editGoal(repo, goal!, { plan_name: "other" }));
+    try {
+      await expectError(startWave(repo, [spec("a")], { plan, specifications: [goal] }), "invalid");
+    } finally {
+      asked.restore();
+    }
+    expect(await listWaves({ repo })).toEqual([]);
+    expect(git(repo, "branch", "--list")).toBe(branches);
   });
 
   test("waves.add to a rejected wave returns it to building; after may name existing keys", async () => {

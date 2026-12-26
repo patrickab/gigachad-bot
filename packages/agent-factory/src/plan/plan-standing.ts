@@ -71,6 +71,19 @@ function recordedRepo(brainstorm: Brainstorm, item: Item): Promise<string> {
   return specificationRepo(brainstorm, item).catch(() => String(item.repo) || brainstorm.repo);
 }
 
+type RecordedRepo = (item: Item) => Promise<string>;
+
+/** `recordedRepo` that asks git once per repository the records name. */
+function recordedReposOnce(brainstorm: Brainstorm): RecordedRepo {
+  const repos = new Map<string, Promise<string>>();
+  return (item) => {
+    const path = String(item.repo);
+    const repo = repos.get(path) ?? recordedRepo(brainstorm, item);
+    repos.set(path, repo);
+    return repo;
+  };
+}
+
 /** The plan's stores that never landed and have neither a wave nor a specification of it: nothing will land them. */
 async function leftoverStores(brainstorm: Brainstorm, plan: PlanParts, wavesOfStore: WavesOfStore): Promise<Set<string>> {
   const storesWithoutWaves = plan.stores.filter((store) => wavesOfStore.get(store)!.length === 0);
@@ -181,8 +194,8 @@ async function storeBeforeStart(brainstorm: Brainstorm, plan: Item, repo: string
 }
 
 /** The goals of the plan `record` with what each waits for; none of a repository that is gone. `all`: every live specification. */
-async function planGoals(brainstorm: Brainstorm, record: Item, { planName, specifications }: PlanParts, all: readonly Item[], wavesOfStore: WavesOfStore): Promise<PlanGoal[]> {
-  const repos = await Promise.all(specifications.map((item) => recordedRepo(brainstorm, item)));
+async function planGoals(brainstorm: Brainstorm, record: Item, { planName, specifications }: PlanParts, all: readonly Item[], wavesOfStore: WavesOfStore, repoOf: RecordedRepo): Promise<PlanGoal[]> {
+  const repos = await Promise.all(specifications.map(repoOf));
   const goalsByRepo = Map.groupBy(specifications, (_, index) => repos[index]!);
   const goalLinks = linksByGoal(all);
   const goals: PlanGoal[] = [];
@@ -244,7 +257,7 @@ function standsStill({ state, wave }: WaveUpstream): boolean {
 export async function hasDeclarableGoal(brainstorm: Brainstorm, look: BrainstormLook, record: Item, wavesOfStore: WavesOfStore): Promise<boolean> {
   const all = look.logs.specification.items;
   const parts = planParts(record, all.filter((item) => item.plan_name === record.plan_name));
-  const goals = await planGoals(brainstorm, record, parts, all, wavesOfStore);
+  const goals = await planGoals(brainstorm, record, parts, all, wavesOfStore, recordedReposOnce(brainstorm));
   const declarable = goals.filter((goal) => !goal.hasWave && holdingDeclaration(goal.upstreams).length === 0);
   const areArchitectsPending = await Promise.all([...new Set(declarable.map((goal) => goal.store))].map(architectPending));
   return areArchitectsPending.includes(false);
@@ -269,13 +282,14 @@ async function startRefusal(brainstorm: Brainstorm, planName: string): Promise<s
 export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook, wavesOfStore: WavesOfStore): Promise<Map<string, PlanStanding>> {
   const specifications: readonly Item[] = look.logs.specification.items;
   const partsOf = (plan: Item): PlanParts => planParts(plan, specifications.filter((item) => item.plan_name === plan.plan_name));
+  const repoOf = recordedReposOnce(brainstorm);
 
   const judgePlan = async (plan: Item): Promise<PlanStanding> => {
     const parts = partsOf(plan);
     const isStarted = parts.stores.length > 0;
     const status = await planStatusOf(brainstorm, parts, wavesOfStore);
     if (status === "landed") return { state: "done", why: null, after: landedLinks(parts), isStarted };
-    const goals = await planGoals(brainstorm, plan, parts, specifications, wavesOfStore);
+    const goals = await planGoals(brainstorm, plan, parts, specifications, wavesOfStore, repoOf);
     const judgement = isStarted ? await judgeStarted(plan, parts, status, goals) : await judgeUnstarted(plan);
     return { ...judgement, after: planLinks(parts.planName, goals), isStarted };
   };

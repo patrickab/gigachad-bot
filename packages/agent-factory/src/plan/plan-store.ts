@@ -12,7 +12,7 @@
  */
 import { basename, join } from "node:path";
 import type { Item } from "memory-store";
-import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
+import { requireBrainstorm, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
 import { appendPlanEvent, lastLandingCovers, readLandingIntent, readPlanState, type LandingIntent } from "./plan-state.ts";
 import { checkedOutBranch, isAncestor, primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -65,10 +65,15 @@ export async function planSpecificationOf(brainstorm: Brainstorm, item: Item): P
   return { id, title, repo: await specificationRepo(brainstorm, item), today, requirements, constraints, from };
 }
 
-/** The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan record. */
-export async function planSpecifications(plan: string): Promise<PlanSpecification[]> {
+async function requirePlanState(plan: string): Promise<PlanState> {
   const state = await readPlanState(plan);
   if (state === null) throw new FactoryError("not_found", `${plan} is no plan store; give the plan store <repo dir>/<plan name>`);
+  return state;
+}
+
+/** The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan record. */
+export async function planSpecifications(plan: string): Promise<PlanSpecification[]> {
+  const state = await requirePlanState(plan);
   const { brainstorm, record } = await planRecordOf(state);
   const items = (await brainstorm.logs.specification.state()).filter((item) => item.plan_name === record.plan_name);
   const specifications = await Promise.all(items.map((item) => planSpecificationOf(brainstorm, item)));
@@ -206,9 +211,16 @@ export async function isPlanLanding(repo: string, commit: string): Promise<boole
   return false;
 }
 
-/** The plan steps of declaring and updating a wave, handed to `declareWave` and `updateWave`. */
-export const WAVE_PLAN_STEPS: WavePlanSteps = {
+/** The plan steps of declaring and updating a wave, handed to `declareWave` and `updateWave`; `requireSpecifications` is their look at its goals. */
+export const wavePlanSteps = (requireSpecifications: WavePlanSteps["requireSpecifications"]): WavePlanSteps => ({
   requireSpecifications,
+  withGoalsKept: async (action, plan, ids, write) => {
+    const { brainstormRepo } = await requirePlanState(plan);
+    return withPlanRecordsLock(brainstormRepo, async () => {
+      await requireSpecifications(action, plan, ids);
+      return write();
+    });
+  },
   readPlan: readPlanState,
   // The tip a wave's proof runs on holds what landed on the plan's target meanwhile.
   syncCentralBranch: async (plan) => {
@@ -217,7 +229,10 @@ export const WAVE_PLAN_STEPS: WavePlanSteps = {
     if (stop !== null) throw new FactoryError("refused", `waves.start: ${stop}, then start the wave again`);
   },
   isPlanLanding,
-};
+});
+
+/** `wavePlanSteps` for a caller that only needs the goals to belong to the plan. */
+export const WAVE_PLAN_STEPS = wavePlanSteps(requireSpecifications);
 
 /** The tip of a wave's target a `waves.retry` works from: a plan's central branch synced first, `conflict` when that sync conflicts. */
 async function waveRetryBase(declaration: WaveDeclaration): Promise<{ commit: string; conflict: string | null }> {

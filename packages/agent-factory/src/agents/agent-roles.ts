@@ -251,6 +251,8 @@ export const SUPERVISOR_TOOLS = {
     "waves.table",
     "insights",
     "brainstorm.open",
+    "graph.get",
+    "graph.apply",
     "contracts.apply",
     "decisions.list",
     "decisions.record",

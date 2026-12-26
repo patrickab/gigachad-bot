@@ -2,6 +2,8 @@
  * The waves namespace: every `waves.*` action over the wave's steps (`wave-declare.ts`, `wave-update.ts`,
  * `wave-retry.ts`, `wave-cancel.ts`, `wave-remove.ts`, `wave-message.ts`); the answers of `views/wave-answers.ts`.
  * - `waves.start` parses the tag and the primary repo; it and `waves.update` hand the wave steps the plan's (`WAVE_PLAN_STEPS`)
+ * - A wave `waves.start` declares for goals takes its cross-repository dependencies as the approval's waves do
+ *   (`dependenciesByHand`)
  * - `waves.retry` hands `retryWave` the plan's (`WAVE_RETRY_STEPS`): a plan's wave syncs the plan's target
  *   into the plan's central branch before anything else, and a conflict no fix wave works on blocks the wave
  * - Both do their work in the current release (`startInRelease`, contract release-starts): this process may run an older one
@@ -13,6 +15,7 @@ import { decision, waveCard, waveState, waveTableCard } from "../views/cards.ts"
 import { standingText } from "../views/plan-answer.ts";
 import { card, type CardRow } from "../base/card.ts";
 import { orchestratorQuestionCause, waveCause } from "../notify/decisions.ts";
+import { dependenciesByHand } from "../plan/plan-startable.ts";
 import { WAVE_PLAN_STEPS, WAVE_RETRY_STEPS } from "../plan/plan-store.ts";
 import { startInRelease } from "../base/release-call.ts";
 import { currentFactoryRoot } from "../base/release-roots.ts";
@@ -45,7 +48,7 @@ export const WAVES = namespace({
   actions: {
     "waves.start": action({
       summary: "Declare a wave: tasks, a goal its orchestrator works out, or both, on one new central branch off the target, reviewed and merged once",
-      help: "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- after is for a wave without specifications: one that serves goals waits for the goals theirs link to, also of other plans, and its links are changed in the brainstorm (brainstorm.call, the brainstorm tool), never here\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: after with specifications; a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
+      help: "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- after is for a wave without specifications: one that serves goals waits for the goals theirs link to, also of other plans, and its links are changed in the brainstorm (brainstorm.call, the brainstorm tool), never here\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: specifications whose goals link to a goal of another repository that has not merged: the wave takes its commit when declared\n- Refused: after with specifications; a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
       params: {
         repo: REPO,
         tag: { ...TAG, description: "Its tasks carry it" },
@@ -66,7 +69,9 @@ export const WAVES = namespace({
           const { cwd, env, origin } = context;
           tagParam("waves.start", params.tag);
           const repo = await primaryOf(params.repo, cwd);
-          return declareWave({ ...params, repo }, { cwd, env, origin }, WAVE_PLAN_STEPS);
+          const { plan, specifications } = params;
+          const dependencies = plan && specifications?.length ? await dependenciesByHand(plan, specifications) : undefined;
+          return declareWave({ ...params, repo, dependencies }, { cwd, env, origin }, WAVE_PLAN_STEPS);
         }),
       view: (result) => waveCard(result.wave, `${result.wave.stage === "queued" ? "declared" : "started"} wave ${result.wave.tag}`),
     }),

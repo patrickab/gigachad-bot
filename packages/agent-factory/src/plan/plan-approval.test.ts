@@ -21,7 +21,7 @@ import { declareWave } from "../wave/wave-declare.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { waveUpstreams } from "../wave/wave-links.ts";
 import { appendWaveEvent, createWave, listWaves, waveLogPath } from "../wave/wave-store.ts";
-import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { beforePlanRecordsLock, caseDir, commit, declaration, editGoal, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { openBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { performUserCall, startApprovedPlan } from "./plan-approval.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
@@ -108,6 +108,30 @@ test("a wave started on the commit another plan landed starts no gate proof", as
   expect(await proofsOfCommit(repo, landed)).toHaveLength(0);
 }, 30_000);
 
+test("waves.start by hand is refused behind an unmerged goal of another repository, and takes its commit once merged", async () => {
+  const { repo, brainstorm } = await plannedRepo("by-hand");
+  const other = (await plannedRepo("by-hand-other")).repo;
+  const { specification, plan } = brainstorm.logs;
+  const goal = async (after: string[], goalRepo = "") =>
+    (await specification.add({ plan_name: "p", title: "feat: a", requirements: ["REQ"], after, repo: goalRepo }, "user")).id;
+  const elsewhere = await goal([], other);
+  const behind = await goal([elsewhere]);
+  await plan.add({ plan_name: "p", approved: "yes" }, "user");
+  await startApprovedPlan(repo, "p", {});
+  const params = { repo, tag: "by-hand", title: "feat: a", plan: `${basename(repo)}/p`, goal: "Build it.", specifications: [behind] };
+  const start = () => callAction("waves.start", params, { cwd: repo });
+
+  await expect(start()).rejects.toMatchObject({ code: "refused" });
+
+  const [upstreamWave] = await listWaves({ repo: other });
+  const merged = git(other, "rev-parse", "p");
+  await appendWaveEvent(upstreamWave!.declaration.id, { kind: "merge", from: "f".repeat(40), to: merged });
+  await appendWaveEvent(upstreamWave!.declaration.id, { kind: "stage", stage: "merged", reason: null });
+  await start();
+  const [byHand] = await listWaves({ repo });
+  expect(byHand!.declaration.dependencies).toEqual([{ repo: other, commit: merged }]);
+}, 30_000);
+
 test("a goal behind another repository only through a goal of its own waits like it and gets the same dependency", async () => {
   const { repo, brainstorm } = await plannedRepo("chain");
   const other = (await plannedRepo("chain-other")).repo;
@@ -136,6 +160,29 @@ test("a goal behind another repository only through a goal of its own waits like
 
   const dependencies = (await listWaves({ repo })).map(({ declaration }) => declaration.dependencies);
   expect(dependencies).toEqual(Array(4).fill([{ repo: other, commit: merged }]));
+}, 30_000);
+
+test("a goal that left the plan after the start was claimed gets no wave in it, the plan's other goals get theirs", async () => {
+  const { repo, brainstorm } = await plannedRepo("left");
+  const { specification, plan } = brainstorm.logs;
+  const goal = async (title: string) => (await specification.add({ plan_name: "p", title, requirements: ["REQ"], after: [] }, "user")).id;
+  const [first, moved, last] = [await goal("feat: a"), await goal("feat: b"), await goal("feat: c")];
+  await plan.add({ plan_name: "p", approved: "yes" }, "user");
+  // The branch of the goal's wave is there: its declaration is all but recorded.
+  const isDeclaring = () => git(repo, "branch", "--list", `p-p-${moved}`) !== "";
+  let isMoved = false;
+  const asked = beforePlanRecordsLock(async () => {
+    if (isMoved || !isDeclaring()) return;
+    isMoved = true;
+    await editGoal(repo, moved, { plan_name: "q" });
+  });
+
+  const start = await startApprovedPlan(repo, "p", {}).finally(asked.restore);
+
+  expect(isMoved).toBe(true);
+  expect(start.declared).toEqual([`p/${first}`, `p/${last}`]);
+  expect((await waveTags(repo)).toSorted()).toEqual([`p/${first}`, `p/${last}`]);
+  expect(isDeclaring()).toBe(false);
 }, 30_000);
 
 test("two starts at once make one set of waves", async () => {

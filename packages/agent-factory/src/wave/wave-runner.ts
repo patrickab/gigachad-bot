@@ -25,7 +25,7 @@ import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePo
 import { lockHolderPid, unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
 import { targetMoved } from "../central/central.ts";
-import { MARKER_POLL_MS, type Next, runner, stopping, stopRunner, log, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
+import { MARKER_POLL_MS, type Next, runner, stopped, stopping, stopRunner, log, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
 import { build, findingLine, recordChangelog, rule } from "./wave-build.ts";
 import { followWaveLanding, suiteRulingDetail, review, merge } from "./wave-review.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
@@ -103,7 +103,7 @@ async function step(id: string, reported: Reported): Promise<Next> {
   const { fold, events } = wave;
   const upstreams = waveFinal(fold.stage) ? [] : await waveUpstreams(fold);
   await noteLostUpstreams(wave, upstreams);
-  if (fold.stage === "queued") return (await startQueuedWave(fold, upstreams, WAVE_RETRY_STEPS.isPlanLanding)) ? "again" : "rest";
+  if (fold.stage === "queued") return (await startQueuedWave(fold, upstreams, WAVE_RETRY_STEPS.isPlanLanding, stopped.signal)) ? "again" : "rest";
   const isNewlyBuilt = fold.isBuilt && !reported.isBuilt;
   if (isNewlyBuilt || waveFinal(fold.stage)) {
     const failures = await pokeLinkedWaves(fold, process.env);

@@ -10,11 +10,11 @@ import { lockHeld } from "../base/lock.ts";
 import { pokeWave, waveLockPath, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import { startQueuedWave, waveSources } from "./wave-queue.ts";
 import { waveUpstreams } from "./wave-links.ts";
-import { addGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
+import { addGoal, beforePlanRecordsLock, editGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
 import { declareWave } from "./wave-declare.ts";
 import { syncSources } from "./wave-sync.ts";
 import { proofView } from "../central/central.ts";
-import { openBrainstorm } from "../plan/brainstorm.ts";
+import { openBrainstorm, withPlanRecordsLock } from "../plan/brainstorm.ts";
 import { createPlanStore, WAVE_PLAN_STEPS } from "../plan/plan-store.ts";
 import type { WaveReason, WaveView } from "../answers.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
@@ -84,6 +84,59 @@ describe("a wave of a goal that links to a goal of another plan", () => {
     expect(await startQueued(id)).toBe(true);
     const { fold } = await readWave(id);
     expect([fold.stage, await waveSources(fold)]).toEqual(["building", []]);
+  });
+});
+
+describe("a queued wave of a goal that changes between its runner's look and its start", () => {
+  /** A queued wave free to start, of a goal of plan `p`, and a goal of plan `q` whose wave is not built. */
+  async function freeWave(): Promise<{ repo: string; id: string; goal: string; openGoal: string }> {
+    const repo = await registeredRepo();
+    await createPlanStore(repo, "p", repo, undefined);
+    await createPlanStore(repo, "q", repo, undefined);
+    const goal = await addGoal(repo, "p");
+    const openGoal = await addGoal(repo, "q");
+    await goalWave(repo, "q", "w1", [openGoal]);
+    return { repo, goal, openGoal, id: await goalWave(repo, "p", "w1", [goal], { isQueued: true }) };
+  }
+
+  const changes: [string, (world: { repo: string; goal: string; openGoal: string }) => Promise<void>, WaveView["stage"]][] = [
+    ["starts when nothing changed", async () => {}, "building"],
+    ["stays queued when the goal was moved to another plan", ({ repo, goal }) => editGoal(repo, goal, { plan_name: "q" }), "queued"],
+    ["stays queued when the goal got a link that holds it", ({ repo, goal, openGoal }) => editGoal(repo, goal, { after: [openGoal] }), "queued"],
+  ];
+  for (const [title, change, stage] of changes) {
+    test(title, async () => {
+      const world = await freeWave();
+      const asked = beforePlanRecordsLock(() => change(world));
+      try {
+        expect(await startQueued(world.id)).toBe(stage !== "queued");
+      } finally {
+        asked.restore();
+      }
+      expect((await readWave(world.id)).fold.stage).toBe(stage);
+    });
+  }
+
+  test("ends its wait for a held lock on the stop of its runner, still queued", async () => {
+    const { repo, id } = await freeWave();
+    const { fold } = await readWave(id);
+    const upstreams = await waveUpstreams(fold);
+    const stop = new AbortController();
+    const asked = beforePlanRecordsLock(async () => void setImmediate(() => stop.abort()));
+    let hold!: () => void;
+    const held = new Promise<void>((resolve) => { hold = resolve; });
+    let letGo!: () => void;
+    const holder = withPlanRecordsLock(repo, () => new Promise<void>((resolve) => { letGo = resolve; hold(); }));
+    try {
+      await held;
+      await expect(startQueuedWave(fold, upstreams, async () => false, stop.signal)).rejects.toMatchObject({ code: "busy" });
+    } finally {
+      letGo();
+      await holder;
+      asked.restore();
+    }
+    const after = await readWave(id);
+    expect([after.fold.stage, after.events]).toEqual(["queued", []]);
   });
 });
 

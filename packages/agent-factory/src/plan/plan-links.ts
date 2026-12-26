@@ -97,17 +97,25 @@ export async function turnPlanLinks(brainstorm: Brainstorm): Promise<void> {
   }
 }
 
-/** Tells the supervisor on `waveId`, the first wave of the started plan `planId`, which plan links were dropped, and empties them. */
+/**
+ * Tells the supervisor on `waveId`, the first wave of the started plan `planId`, which plan links were dropped, and empties
+ * them. A link to a landed plan is fulfilled: it goes without a word.
+ */
 export async function tellDroppedPlanLinks(brainstorm: Brainstorm, planId: string, waveId: string): Promise<void> {
   const plans = await brainstorm.logs.plan.state();
   const plan = plans.find((candidate) => candidate.id === planId);
   if (plan === undefined || planLinkLines(plan).length === 0) return;
-  const { left } = linkGoalsByLines(plan, planLinkLines(plan), plans, await brainstorm.logs.specification.state());
+  const lines = await openLines(brainstorm, plan, plans);
+  if (lines.length > 0) await noteDroppedLinks(plan, lines, plans, await brainstorm.logs.specification.state(), waveId);
+  await brainstorm.logs.plan.edit(plan.id, { after: [] }, "factory", plan.seq, "its plan links are fulfilled or the supervisor was told they are dropped");
+}
+
+async function noteDroppedLinks(plan: Item, lines: readonly string[], plans: readonly Item[], specifications: readonly Item[], waveId: string): Promise<void> {
+  const { left } = linkGoalsByLines(plan, lines, plans, specifications);
   const whyOf = (line: string) => left.find((candidate) => candidate.line === line)?.why ?? "a plan had no specification when this one started";
-  const rows = planLinkLines(plan).map((line) => ({ label: line, text: whyOf(line) }));
+  const rows = lines.map((line) => ({ label: line, text: whyOf(line) }));
   const title = `the plan ${plan.plan_name} started without ${rows.length === 1 ? "a link" : "links"} to other plans`;
   const advice = "Links now name specifications: add them to a specification's after where the order still matters.";
   const text = `${title}. ${rows.map((row) => `${row.label}: ${row.text}`).join(". ")}. ${advice}`;
   await noteToSupervisor(waveId, text, null, "plan_failed", card("plan", "attention", title, { rows, text: advice }));
-  await brainstorm.logs.plan.edit(plan.id, { after: [] }, "factory", plan.seq, "the supervisor was told of its dropped links");
 }

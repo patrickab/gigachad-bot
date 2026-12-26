@@ -23,12 +23,12 @@ export type EditableRecordKind = Exclude<BrainstormRecordName, PlanNoteRecord>
 
 /**
  * The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids) links
- * records, only a plan's `after` orders plans. Extends the record names so a record the factory adds fails the type check until it is named here.
+ * records, only links between specifications order plans. Extends the record names so a record the factory adds fails the type check until it is named here.
  *
  * - decision: answers the questions its `from` names
- * - plan: `factory_plans` non-empty once the plan started; `after` one line per plan it waits for (contract plan-links);
- *   write it, but read links from `Brainstorm.work`
- * - specification: `repo` empty = the brainstorm's repo
+ * - plan: `factory_plans` non-empty once the plan started; its `after` is a leftover of older factories
+ * - specification: `repo` empty = the brainstorm's repo; the factory's `after` lines name the specifications it waits
+ *   for, read them as links from `Brainstorm.work`
  */
 export interface BrainstormFields extends Record<BrainstormRecordName, object> {
   idea: { title: string; text: string; priority: number; parked: "yes" | "no"; from: string[] }

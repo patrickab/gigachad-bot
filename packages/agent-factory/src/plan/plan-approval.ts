@@ -17,10 +17,12 @@
  *   after every final plan wave (the wave runner's plan stage, `landFinishedPlan` in `plan-stage.ts`)
  * - It runs whole in the current release, as `plans.start` there when this process runs another one (`startInRelease`,
  *   contract release-starts): the waves it declares keep the dependencies `waves.start` has no param for
+ * - Each wave is recorded under that lock too, after a look that its goal is still in the plan with the links the start
+ *   read (`requireGoalUnchanged`): the holder of the lock may move a goal without a started wave
  * - A store whose architect is pending gets no wave yet: its architect starts and runs the approval again
  * - A specification that links to one of another repository gets its wave once that one's merged into its plan's central
- *   branch, also when it links to it only through goals of its own repository that have no wave yet: it gets that repository's commit as a dependency (`waveDependencies`, contract dependency-checkouts), fixed at
- *   declaration
+ *   branch, also when it links to it only through goals of its own repository that have no wave yet: it gets that repository's commit as a dependency (`waveDependencies` in
+ *   `plan-startable.ts`, contract dependency-checkouts), fixed at declaration
  * - Its goal names each dependency's `.deps/` path, commit and pushed ref (`waveGoal`), rendered from the wave's fixed
  *   dependencies alike at declaration and update so an unchanged plan updates none; the central branch of the
  *   dependency's plan is pushed to its repository's upstream once per commit, a refused push again by the next run
@@ -37,7 +39,7 @@ import { basename, join } from "node:path";
 import type { Item } from "memory-store";
 import { noteStates } from "memory-store/repo-map";
 import { card } from "../base/card.ts";
-import { git, isAncestor, nulList } from "../base/git.ts";
+import { git, nulList } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import type { MapCoverage } from "../answers.ts";
@@ -52,17 +54,18 @@ import { removeLeftover, RULES } from "../central/central.ts";
 import { pushPlanCentral } from "../task/land-hook.ts";
 import { localBranchExists, type RunnerEnv } from "../task/launch.ts";
 import { waveClosed, waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
-import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave, readWave, storeDependencies } from "../wave/wave-store.ts";
+import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave, readWave } from "../wave/wave-store.ts";
 import { declareWave, waveCentralBranchName } from "../wave/wave-declare.ts";
 import { upstreamText, type WaveUpstream } from "../wave/wave-links.ts";
 import { updateWave } from "../wave/wave-update.ts";
+import { goalLinksOf } from "../wave-graph/goal-links.ts";
 import { architectContracts, architectPending, startArchitect } from "./architect.ts";
 import { findBrainstorm, lookBrainstorm, sessionsOf, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
 import { tellDroppedPlanLinks, turnPlanLinks } from "./plan-links.ts";
 import { planStandings, planStoreWaves, type PlanStanding } from "./plan-standing.ts";
-import { approvedSpecifications, goalUpstreams, holdingDeclaration, requireStartable, type GoalUpstreams, storeOf, storeTarget, type ApprovedPlan, type ApprovedSpecification } from "./plan-startable.ts";
+import { approvedSpecifications, elsewhereWithWave, goalUpstreams, holdingDeclaration, requireStartable, type GoalUpstreams, storeOf, storeTarget, waveDependencies, type ApprovedPlan, type ApprovedSpecification } from "./plan-startable.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
-import { createPlanStore, lastEndedWave, specificationMarkdown, specificationRepo, WAVE_PLAN_STEPS } from "./plan-store.ts";
+import { createPlanStore, lastEndedWave, specificationMarkdown, specificationRepo, wavePlanSteps, WAVE_PLAN_STEPS } from "./plan-store.ts";
 
 const USER_ROLE = "user";
 
@@ -199,7 +202,7 @@ async function hasPlanLanded(brainstorm: Brainstorm, planName: string): Promise<
  * Throws `refused` when `changes` may not be written to the specification `id`:
  * - They set its links (`after`) although its plan landed; before that, links alone are taken whatever stage its wave is in
  * - Its wave takes no new goal any more (reviewing, merging, merged), or they move it to another plan although it has a
- *   wave. A cancelled wave refuses nothing
+ *   wave: `applyGraph` alone holds the locks that move one with an unstarted wave. A cancelled wave refuses nothing
  */
 export async function requireSpecificationEditable(brainstorm: Brainstorm, id: string, changes: Record<string, unknown> | undefined): Promise<void> {
   const item = (await brainstorm.logs.specification.state()).find((candidate) => candidate.id === id);
@@ -215,7 +218,10 @@ export async function requireSpecificationEditable(brainstorm: Brainstorm, id: s
   const wave = (await storeWaves(repo, storeOf(repo, planName))).get(id);
   if (wave === undefined || wave.stage === "cancelled") return;
   const isMoved = changes?.plan_name !== undefined && changes.plan_name !== planName;
-  if (isMoved) throw new FactoryError("refused", `${id} has the wave ${wave.tag} (${wave.stage}) and stays in the plan ${planName}: cancel that wave first, or add a new specification to the other plan`);
+  if (isMoved) {
+    const wayOut = wave.started ? "cancel that wave first, or add a new specification to the other plan" : "that wave has not started, so move the goal with graph.apply, which replaces its wave";
+    throw new FactoryError("refused", `${id} has the wave ${wave.tag} (${wave.stage}) and stays in the plan ${planName}: ${wayOut}`);
+  }
   if (takesGoal(wave.stage)) return;
   throw new FactoryError("refused", `${id}'s wave ${wave.tag} is ${wave.stage} and takes no new goal: add a new specification for the change`);
 }
@@ -230,35 +236,6 @@ async function specificationUpstreams(planName: string, { specifications, goalLi
     for (const [id, found] of await goalUpstreams(store, ownIds, goalLinks)) upstreams.set(id, found);
   }
   return upstreams;
-}
-
-/** The upstreams in other repositories that have a wave, with that wave. */
-function elsewhereWithWave(upstreams: readonly WaveUpstream[]): (WaveUpstream & { wave: WaveFold })[] {
-  return upstreams.filter((upstream): upstream is WaveUpstream & { wave: WaveFold } => !upstream.isSameRepository && upstream.wave !== null);
-}
-
-/** The newer of two commits of `repo`: the one the other is an ancestor of; throws when they diverged. */
-async function newerCommit(repo: string, first: string, second: string): Promise<string> {
-  if (await isAncestor(runCommand, repo, first, second)) return second;
-  if (await isAncestor(runCommand, repo, second, first)) return first;
-  throw new FactoryError("failed", `${repo}: the dependency commits ${first} and ${second} diverged, neither is newer`);
-}
-
-/**
- * The dependencies of `specification`'s new wave: per other repository, the newest of its store's current dependency
- * dependency, the merged commits of the upstreams there and what the waves it builds on in its own repository depend on:
- * their code, which it gets, needs those.
- */
-async function waveDependencies(planName: string, specification: ApprovedSpecification, { elsewhere, inherited }: GoalUpstreams): Promise<WaveDependency[]> {
-  const commits = new Map<string, string>();
-  const merged = elsewhereWithWave(elsewhere).map(({ wave }) => ({ repo: wave.repo, commit: wave.merge?.to }));
-  for (const { repo, commit } of [...(await storeDependencies(storeOf(specification.repo, planName))), ...inherited, ...merged]) {
-    // A merged wave without a merge record has no commit to provide.
-    if (commit === undefined) continue;
-    const known = commits.get(repo);
-    commits.set(repo, known === undefined ? commit : await newerCommit(repo, known, commit));
-  }
-  return [...commits].map(([repo, commit]) => ({ repo, commit }));
 }
 
 /** One cross-repo dependency as a bullet of a goal's section: where its checkout is linked, its commit and pushed ref. */
@@ -382,11 +359,28 @@ async function pokeUntouchedWaves(planName: string, specifications: ApprovedSpec
   }
 }
 
+/** The goal left the plan or got other links since the start read it. */
+class GoalChanged extends FactoryError {
+  constructor(goalId: string, planName: string) {
+    super("refused", `${goalId} left the plan ${planName} or its links changed while the plan was started`);
+  }
+}
+
+/** Throws `GoalChanged` unless `specification` is still in the plan with the links the start read. */
+async function requireGoalUnchanged(brainstorm: Brainstorm, planName: string, specification: ApprovedSpecification): Promise<void> {
+  const goals = await brainstorm.logs.specification.state();
+  const goal = goals.find((candidate) => candidate.id === specification.id);
+  const linkedIds = (links: ApprovedSpecification["links"]) => links.map((link) => link.id);
+  const isUnchanged = goal?.plan_name === planName && Bun.deepEquals(linkedIds(goalLinksOf(goal, goals)), linkedIds(specification.links));
+  if (!isUnchanged) throw new GoalChanged(specification.id, planName);
+}
+
 /**
- * Declares a wave for every specification without one, but where an upstream in another
- * repository, its own or that of a goal without a wave it builds on, has not merged or the store's architect is pending; answers the tags declared. A new wave gets a plan note
- * naming the specifications of its repository that have a wave, yet no builds-on path to or from its specification;
- * the plan's first wave also one on the plan links that were dropped.
+ * Declares a wave for every specification without one, queued when it has a link, but where an upstream in another
+ * repository, its own or that of a goal without a wave it builds on, has not merged or the store's architect is pending;
+ * answers the tags declared. A goal that left the plan or got other links since `approved` was read is left out: the next
+ * start declares it. A new wave gets a plan note naming the specifications of its repository that have a wave, yet no
+ * builds-on path to or from its specification; the plan's first wave also one on the plan links that were dropped.
  */
 async function declareWaves(brainstorm: Brainstorm, planName: string, approved: ApprovedPlan, upstreams: ReadonlyMap<string, GoalUpstreams>, architected: Map<string, SpecificationContracts[]>, context: { origin?: string; env?: RunnerEnv }): Promise<string[]> {
   const { specifications, goalTitles, plan } = approved;
@@ -402,13 +396,18 @@ async function declareWaves(brainstorm: Brainstorm, planName: string, approved: 
     const ownUpstreams = upstreams.get(specification.id)!;
     if (holdingDeclaration(ownUpstreams).length > 0) continue;
     const tag = `${planName}/${specification.id}`;
-    const dependencies = await waveDependencies(planName, specification, ownUpstreams);
+    const dependencies = await waveDependencies(store, [ownUpstreams]);
     const goal = await waveGoal(specification, goalTitles, ownUpstreams, dependencies);
     // DECISION GATE: Wave thinking level of an approved specification: high, since its orchestrator designs a whole specification
     const contracts = specificationContracts(storeContracts, specification.id);
     const params = { repo: specification.repo, tag, title: specification.title, plan: store, specifications: [specification.id], goal, dependencies, thinking: "high" as const, ...(contracts.length > 0 ? { contracts } : {}) };
     await removeWavelessBranch(store, tag);
-    const started = await declareWave(params, { cwd: undefined, env: context.env, origin: context.origin }, WAVE_PLAN_STEPS);
+    const planSteps = wavePlanSteps(() => requireGoalUnchanged(brainstorm, planName, specification));
+    const started = await declareWave(params, { cwd: undefined, env: context.env, origin: context.origin }, planSteps).catch((error: unknown) => {
+      if (error instanceof GoalChanged) return null;
+      throw error;
+    });
+    if (started === null) continue;
     declared.push(tag);
     if (withWave.size === 0) await tellDroppedPlanLinks(brainstorm, plan.id, started.wave.id);
     const isUnlinked = (other: ApprovedSpecification) =>

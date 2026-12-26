@@ -401,9 +401,14 @@ export function brainstormStore(repo: string): string {
 
 const runDirectory = (repo: string): string => join(memoryStoreRoot(), brainstormStore(repo), "run");
 
-/** Runs `run` while no other process starts a plan of `repo`'s brainstorm or writes a plan's approval or name; not reentrant. */
-export function withPlanRecordsLock<T>(repo: string, run: () => Promise<T>): Promise<T> {
-  return withLock(join(runDirectory(repo), "plan-records.lock"), `the plans of ${brainstormStore(repo)} are being changed or started`, Infinity, run);
+/**
+ * Runs `run` while no other process starts a plan of `repo`'s brainstorm, writes a plan's approval or name, or gives one
+ * of its goals a wave or the start of one.
+ * - Not reentrant; never waited for while holding a wave's log lock
+ * - An aborted `signal` ends the wait with `busy`
+ */
+export function withPlanRecordsLock<T>(repo: string, run: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  return withLock(join(runDirectory(repo), "plan-records.lock"), `the plans of ${brainstormStore(repo)} are being changed or started`, Infinity, run, signal);
 }
 
 const brainstorms = new Map<string, Brainstorm>();

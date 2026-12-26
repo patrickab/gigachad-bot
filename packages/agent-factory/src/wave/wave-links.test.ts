@@ -3,15 +3,17 @@ import { describe, expect } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { caseTests, git } from "../base/base-test-kit.ts";
+import type { WaveDeclaration } from "../answers.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
+import { goalUpstreams, linksByGoal } from "../plan/plan-startable.ts";
 import { appendPlanEvent, readPlanState } from "../plan/plan-state.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import type { UpstreamState } from "../wave-graph/goal-links.ts";
 import { planUpstreams, upstreamsHolding, upstreamText, wavesLinkedTo, waveUpstreams } from "./wave-links.ts";
 import type { WaveFold } from "./wave-record.ts";
-import { appendWaveEvent, createWave, listWaves, readWave } from "./wave-store.ts";
-import { declaration } from "./wave-test-kit.ts";
+import { appendWaveEvent, createWave, listWaves, readWave, removeWave, UnreadableWave } from "./wave-store.ts";
+import { declaration, makeUnreadable } from "./wave-test-kit.ts";
 
 useCoreFixture();
 const test = caseTests();
@@ -37,12 +39,12 @@ class World {
   }
 
   /** A wave of `plan` that serves `goals`, or names `after`; each is declared a second after the one before. */
-  async wave(plan: string, goals: string[], after: string[] = [], repo = this.repo): Promise<string> {
+  async wave(plan: string, goals: string[], after: string[] = [], repo = this.repo, overrides: Partial<WaveDeclaration> = {}): Promise<string> {
     const id = crypto.randomUUID();
     const { plan: store, branch: target } = await this.plan(plan, repo);
     const createdAt = `2026-01-01T00:00:${String(++this.declaredCount).padStart(2, "0")}.000Z`;
     const tag = `${plan}/w${this.declaredCount}`;
-    await createWave(declaration(id, { repo, plan: store, tag, branch: `${target}-w${this.declaredCount}`, target, createdAt, specifications: goals, after, base: git(repo, "rev-parse", target) }));
+    await createWave(declaration(id, { repo, plan: store, tag, branch: `${target}-w${this.declaredCount}`, target, createdAt, specifications: goals, after, base: git(repo, "rev-parse", target), ...overrides }));
     return id;
   }
 
@@ -197,6 +199,35 @@ describe("the upstream goal of a wave and of its plan", () => {
     expect(upstreamsHolding("land", [await look()])).toEqual([]);
   });
 
+  test("one that cannot be read is open in a view and throws for who acts on it", async () => {
+    const world = await World.create();
+    const upstreamGoal = await world.goal("q");
+    const dependent = await world.wave("p", [await world.goal("p", [upstreamGoal])]);
+    const broken = await world.wave("q", [upstreamGoal]);
+    makeUnreadable(broken);
+    const fold = await world.fold(dependent);
+
+    expect(await waveUpstreams(fold, [await readWave(dependent)])).toMatchObject([{ state: "open", wave: null }]);
+    await expect(waveUpstreams(fold)).rejects.toThrow(UnreadableWave);
+    // The fixture's cleanup lists every wave, which an unreadable one refuses.
+    await removeWave(broken);
+  });
+
+  test("whose code the target holds hands no dependency on", async () => {
+    const world = await World.create();
+    const upstreamGoal = await world.goal("q");
+    const goal = await world.goal("p", [upstreamGoal]);
+    const dependencies = [{ repo: "/library", commit: "a-commit" }];
+    const upstreamWave = await world.wave("q", [upstreamGoal], [], world.repo, { dependencies });
+    const { logs } = await openBrainstorm(world.repo);
+    const inherited = async () => (await goalUpstreams(await world.plan("p"), [goal], linksByGoal(await logs.specification.state()))).get(goal)!.inherited;
+
+    await world.merge(upstreamWave);
+    expect(await inherited()).toEqual(dependencies);
+    await world.land("q");
+    expect(await inherited()).toEqual([]);
+  });
+
   test("links among the goals of one wave are none of its upstreams, but the plan's", async () => {
     const world = await World.create();
     const first = await world.goal("p");
@@ -215,6 +246,18 @@ test("a wave without goals has the waves its record names; one that serves goals
   const servingWave = await world.wave("p", [await world.goal("p")], [named]);
   expect(await waveUpstreams(await world.fold(fixWave))).toMatchObject([{ link: { id: named, reason: null }, planName: "p", state: "merged", isSameRepository: true, isSamePlan: true }]);
   expect(await waveUpstreams(await world.fold(servingWave))).toEqual([]);
+});
+
+test("a named wave that was removed counts as merged for a started dependent, as deleted for a queued one", async () => {
+  const world = await World.create();
+  const removed = await world.wave("p", []);
+  const started = await world.wave("p", [], [removed]);
+  const queued = await world.wave("p", [], [removed]);
+  await appendWaveEvent(started, { kind: "start", base: git(world.repo, "rev-parse", "p") });
+  await removeWave(removed);
+
+  expect(await waveUpstreams(await world.fold(started))).toMatchObject([{ state: "merged", wave: null }]);
+  expect(await waveUpstreams(await world.fold(queued))).toMatchObject([{ state: "deleted", wave: null }]);
 });
 
 test("the waves linked to one are the open ones waiting for it, also in other plans; a replaced wave has none", async () => {

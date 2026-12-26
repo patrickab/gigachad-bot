@@ -62,6 +62,12 @@ Background coding for agents. A **task** is one request in its own git worktree 
   - A wave that serves no goal (a fix wave, one declared without a plan) keeps `after` in its own record and may name only waves of its own plan there
   - Refused: a malformed line, an unknown goal, a goal linked twice or to itself, goals or plans that would wait for each other in a loop
 
+- **The whole graph** of the open plans (not landed, cancelled or parked; drafts included) is read with `graph.get` (namespace `graph`, `src/plan/graph.ts`): each goal with its current wave, whether that started, and its links; its `revision` names the records it was read from
+- **Changing the graph** in one batch is `graph.apply` with that `revision` (`src/plan/graph-apply.ts`): links added and removed, goals that have not started moved to another plan, each with a reason
+  - All of it is written or nothing, judged on the state the batch ends in; a refusal names every fault
+  - A refusal starting with `stale:` means that a goal or plan the batch touches was written after the revision: read `graph.get` again and rebuild the batch. Changes elsewhere never make it stale
+  - A moved goal loses its queued wave without a cancel notice and gets a new one in the other plan; both plans have to be approved, or neither
+
 | Step of the dependent | Upstream in the same repository | In another repository |
 |---|---|---|
 | wave starts | built | merged there |

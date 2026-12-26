@@ -7,6 +7,8 @@
  * - A queued wave starts on the target's tip, proven unless known green, once no upstream holds its start. The upstreams'
  *   work comes in as sources (`waveSources`), which the wave's runner merges before the first task starts (`syncSources`,
  *   `wave-sync.ts`)
+ * - The `start` event of a wave that serves goals is appended under the plan-records lock, after a look under it that the
+ *   goals are still in the plan and no link holds the start: who holds that lock may move a goal or change its links
  * - An upstream that was cancelled or deleted holds the wave back like one not built: the wave keeps its work and waits
  * - No sources: a wave on a stack commit of an earlier release, a copy of its upstreams' changes, and an upstream that
  *   landed squashed. Merging the original commits beside such a copy would conflict; their work comes through the target
@@ -18,9 +20,11 @@ import type { RunnerEnv } from "../base/spawn.ts";
 import { runCommand } from "../base/run.ts";
 import type { CentralBranch, CentralSource, LandedCommits } from "../central/central.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
+import { requireBrainstorm, withPlanRecordsLock } from "../plan/brainstorm.ts";
+import { readPlanState } from "../plan/plan-state.ts";
 import { servesGoals, upstreamsHolding, upstreamText, wavesLinkedTo, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { proveBase } from "./wave-proof-gate.ts";
-import { waveCentral, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { waveCentral, type NewWaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, listReadableWaves, listWaves, liveWaveRunners, pokeWave, readWave } from "./wave-store.ts";
 
 /**
@@ -65,22 +69,49 @@ function lostUpstreamText(fold: WaveFold, upstream: WaveUpstream): string {
 
 /**
  * The wave's runner on a queued wave: when no upstream holds its start it starts (its central branch moved to the target's
- * tip, that tip proven unless known green, then a `start` event with it as `base`), else it rests. Its central branch
- * holding commits of its own, or the move failing: `blocked`. Resolves with whether the wave moved on (look again).
+ * tip, that tip proven unless known green, then a `start` event with it as `base`), else it rests, also when one of its
+ * goals left the plan. Its central branch holding commits of its own, or the move failing: `blocked`. Resolves with
+ * whether the wave moved on (look again); rejects with `busy`, the wave still queued, when `stop` aborts the wait for the
+ * plan-records lock.
  */
-export async function startQueuedWave(fold: WaveFold, upstreams: readonly WaveUpstream[], isPlanLanding: LandedCommits["isPlanLanding"]): Promise<boolean> {
-  if (upstreamsHolding("start", upstreams).length > 0) return false;
-  let events: Parameters<typeof appendWaveEvents>[1];
+export async function startQueuedWave(fold: WaveFold, upstreams: readonly WaveUpstream[], isPlanLanding: LandedCommits["isPlanLanding"], stop?: AbortSignal): Promise<boolean> {
+  if (upstreamsHolding("start", upstreams).length > 0 || !(await areGoalsInPlan(fold))) return false;
+  let startEvents: NewWaveEvent[];
   try {
     const base = await cutCentralBranch(fold);
-    const proof = await proveBase(fold, base, process.env, isPlanLanding);
-    events = (now) => (now.stage === "queued" ? [{ kind: "start", base }, proof] : null);
+    startEvents = [{ kind: "start", base }, await proveBase(fold, base, process.env, isPlanLanding)];
   } catch (error) {
     const detail = `its branch ${fold.branch} cannot start on ${fold.target}: ${oneLine(errorText(error))}; waves.retry`;
-    events = (now) => (now.stage === "queued" ? [{ kind: "stage", stage: "blocked", reason: "infra", detail }] : null);
+    await appendWaveEvents(fold.id, (now) => (now.stage === "queued" ? [{ kind: "stage", stage: "blocked", reason: "infra", detail }] : null));
+    return true;
   }
-  await appendWaveEvents(fold.id, events);
+  if (servesGoals(fold)) return startUnderPlanLock(fold, startEvents, stop);
+  // Goals it was given meanwhile (`waves.update`) ask for the lock: the next look takes it.
+  await appendWaveEvents(fold.id, (now) => (now.stage === "queued" && !servesGoals(now) ? startEvents : null));
   return true;
+}
+
+/** Appends `startEvents` to the queued wave unless a goal left its plan or a link holds its start by now; answers as `startQueuedWave`. */
+async function startUnderPlanLock({ id, plan }: WaveFold, startEvents: NewWaveEvent[], stop: AbortSignal | undefined): Promise<boolean> {
+  // Only a wave of a plan serves goals; its upstreams were read through that plan.
+  const { brainstormRepo } = (await readPlanState(plan!))!;
+  const startIfFree = async (): Promise<boolean> => {
+    const { fold } = await readWave(id);
+    const isHeld = upstreamsHolding("start", await waveUpstreams(fold)).length > 0;
+    if (isHeld || !(await areGoalsInPlan(fold))) return false;
+    await appendWaveEvents(id, (now) => (now.stage === "queued" ? startEvents : null));
+    return true;
+  };
+  return withPlanRecordsLock(brainstormRepo, startIfFree, stop);
+}
+
+/** Whether every goal the wave serves is still in its plan; true for a wave that serves none. */
+async function areGoalsInPlan(fold: WaveFold): Promise<boolean> {
+  if (!servesGoals(fold)) return true;
+  const { brainstormRepo, planName } = (await readPlanState(fold.plan!))!;
+  const goals = await requireBrainstorm(brainstormRepo).logs.specification.query((goal) => goal.plan_name === planName);
+  const goalIds = new Set(goals.map((goal) => goal.id));
+  return fold.specifications!.every((id) => goalIds.has(id));
 }
 
 /**

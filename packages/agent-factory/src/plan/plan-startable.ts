@@ -6,21 +6,27 @@
  *   is the plan's own, also the central branch a cut-off start left, which `createPlanStore` replaces
  * - What a goal waits for are its links (`goalLinksOf`), never its `from`. They refuse no start but by a cycle inside the
  *   plan, which only the `from` of old records can hold: a write of links refuses one. `goalUpstreams` joins them with waves
+ * - A wave takes the commits of other repositories when it is declared (`waveDependencies`, contract
+ *   dependency-checkouts): the approval and a `waves.start` by hand (`dependenciesByHand`) declare none while an upstream
+ *   there has not merged
  * - Which branch a plan's store starts from and lands on is `storeTarget`'s, for the check here and for the start
  */
 import { basename } from "node:path";
 import type { Item } from "memory-store";
 import type { GraphNode, PlanSpecification, PlanState, WaveDependency } from "../answers.ts";
-import { checkedOutBranch } from "../base/git.ts";
+import { checkedOutBranch, isAncestor } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { ls } from "../base/store.ts";
 import { FactoryError } from "../base/util.ts";
 import { isConventionalTitle } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
 import { goalLinksOf, type GoalLink } from "../wave-graph/goal-links.ts";
-import { planUpstreams, upstreamsHolding, type WaveUpstream } from "../wave/wave-links.ts";
-import { lookBrainstorm, type Brainstorm } from "./brainstorm.ts";
+import { planUpstreams, upstreamsHolding, upstreamText, type WaveUpstream } from "../wave/wave-links.ts";
+import type { WaveFold } from "../wave/wave-record.ts";
+import { storeDependencies } from "../wave/wave-store.ts";
+import { lookBrainstorm, requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { recordGraph } from "./brainstorm-graph.ts";
+import { readPlanState } from "./plan-state.ts";
 import { planSpecificationOf } from "./plan-store.ts";
 
 const RESERVED_PLAN_NAMES = ["map", "brainstorm"];
@@ -88,7 +94,7 @@ export const linksByGoal = (specifications: readonly Item[]): Map<string, GoalLi
 /**
  * What a goal waits for: the upstreams its links name (`linked`), and what its wave takes from other repositories when it
  * is declared. Without a wave, an upstream in the goal's repository is looked through: `elsewhere` holds the upstreams in
- * other repositories so reached, `inherited` the dependencies of the waves so reached.
+ * other repositories so reached, `inherited` the dependencies of the waves so reached whose code the target lacks.
  */
 export type GoalUpstreams = { linked: WaveUpstream[]; elsewhere: WaveUpstream[]; inherited: WaveDependency[] };
 
@@ -115,7 +121,9 @@ export async function goalUpstreams(store: PlanState, goalIds: readonly string[]
       for (const further of await linkedUpstreams(link.id, planName)) if (!reached.has(further.link.id)) reached.set(further.link.id, further);
     }
     const all = [...reached.values()];
-    const inherited = all.filter((upstream) => upstream.isSameRepository).flatMap((upstream) => upstream.wave?.dependencies ?? []);
+    // What landed needs no checkout of its own, and its commits may have been squashed since.
+    const unlanded = all.filter((upstream) => upstream.isSameRepository && upstream.state !== "held");
+    const inherited = unlanded.flatMap((upstream) => upstream.wave?.dependencies ?? []);
     return { linked, elsewhere: all.filter((upstream) => !upstream.isSameRepository), inherited };
   };
   return new Map(await Promise.all(goalIds.map(async (id) => [id, await upstreamsOf(id)] as const)));
@@ -124,6 +132,52 @@ export async function goalUpstreams(store: PlanState, goalIds: readonly string[]
 /** The upstreams of a goal that keep its wave from being declared: the commits it takes from other repositories are fixed then. */
 export function holdingDeclaration({ elsewhere }: GoalUpstreams): WaveUpstream[] {
   return upstreamsHolding("start", elsewhere);
+}
+
+/** The upstreams in other repositories that have a wave, with that wave. */
+export function elsewhereWithWave(upstreams: readonly WaveUpstream[]): (WaveUpstream & { wave: WaveFold })[] {
+  return upstreams.filter((upstream): upstream is WaveUpstream & { wave: WaveFold } => !upstream.isSameRepository && upstream.wave !== null);
+}
+
+/** The newer of two commits of `repo`: the one the other is an ancestor of; throws when they diverged. */
+async function newerCommit(repo: string, first: string, second: string): Promise<string> {
+  if (await isAncestor(runCommand, repo, first, second)) return second;
+  if (await isAncestor(runCommand, repo, second, first)) return first;
+  throw new FactoryError("failed", `${repo}: the dependency commits ${first} and ${second} diverged, neither is newer`);
+}
+
+/**
+ * The dependencies of a new wave of the plan store `store`, whose goals wait for `goals`: per other repository, the
+ * newest of the store's current dependency, the merged commits of the upstreams there and what the waves they build on
+ * in their own repository depend on: their code, which the wave gets, needs those.
+ */
+export async function waveDependencies(store: string, goals: readonly GoalUpstreams[]): Promise<WaveDependency[]> {
+  const commits = new Map<string, string>();
+  const merged = elsewhereWithWave(goals.flatMap((goal) => goal.elsewhere)).map(({ wave }) => ({ repo: wave.repo, commit: wave.merge?.to }));
+  for (const { repo, commit } of [...(await storeDependencies(store)), ...goals.flatMap((goal) => goal.inherited), ...merged]) {
+    // A merged wave without a merge record has no commit to provide.
+    if (commit === undefined) continue;
+    const known = commits.get(repo);
+    commits.set(repo, known === undefined ? commit : await newerCommit(repo, known, commit));
+  }
+  return [...commits].map(([repo, commit]) => ({ repo, commit }));
+}
+
+/**
+ * `waveDependencies` of a wave `waves.start` declares by hand for the goals `goalIds`; refused while an upstream in another
+ * repository holds its declaration. Undefined when `store` is no plan store, which the declaration refuses.
+ */
+export async function dependenciesByHand(store: string, goalIds: readonly string[]): Promise<WaveDependency[] | undefined> {
+  const state = await readPlanState(store);
+  if (state === null) return undefined;
+  const specifications = await requireBrainstorm(state.brainstormRepo).logs.specification.state();
+  const goals = [...(await goalUpstreams(state, goalIds, linksByGoal(specifications))).values()];
+  const holding = goals.flatMap(holdingDeclaration);
+  if (holding.length > 0) {
+    const names = [...new Set(holding.map(upstreamText))].join("; ");
+    throw new FactoryError("refused", `waves.start: the wave takes the code of another repository when it is declared, which has not merged: ${names}. The plan declares it once it has`);
+  }
+  return waveDependencies(store, goals);
 }
 
 /** The name of the plan store of `planName` in `repo`. */

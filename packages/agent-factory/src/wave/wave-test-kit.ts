@@ -8,6 +8,7 @@
  *   test can sum their usage on its own
  * - `addGoal` and `goalWave` write a goal and a wave serving it by hand, for waves linked across plans; they need a home
  *   and no fixture of this file
+ * - `beforePlanRecordsLock` puts a change of the brainstorm between a caller's first look and the lock it decides under
  */
 import { randomBytes } from "node:crypto";
 import { afterAll, afterEach, expect, spyOn } from "bun:test";
@@ -32,7 +33,7 @@ import type { AgentRole } from "../agents/agent-roles.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { orchestratorHome } from "./orchestrator.ts";
 import { waveCommitsRef } from "./wave-review.ts";
-import { openBrainstorm } from "../plan/brainstorm.ts";
+import * as brainstormModule from "../plan/brainstorm.ts";
 import { recordScoutState, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 
 export let caseDir: string;
@@ -215,8 +216,24 @@ export async function holding<T>(act: () => Promise<T>): Promise<T> {
 
 /** A goal of the plan `planName` in the brainstorm of `brainstormRepo` that links to the goals `after`; `repo` builds it, by default that repository. */
 export async function addGoal(brainstormRepo: string, planName: string, after: string[] = [], repo = ""): Promise<string> {
-  const { logs } = await openBrainstorm(brainstormRepo);
+  const { logs } = await brainstormModule.openBrainstorm(brainstormRepo);
   return (await logs.specification.add({ plan_name: planName, title: "feat: a goal", after, repo }, "user")).id;
+}
+
+/** Writes the plan name or the links of the goal `goalId`, as the user does. */
+export async function editGoal(brainstormRepo: string, goalId: string, changes: { plan_name?: string; after?: string[] }): Promise<void> {
+  const { specification } = (await brainstormModule.openBrainstorm(brainstormRepo)).logs;
+  await specification.edit(goalId, changes, "user", (await specification.get(goalId))!.seq, "the test changes the goal");
+}
+
+/** Runs `change` each time a caller asks for the plan-records lock, before it gets it, until `restore`. */
+export function beforePlanRecordsLock(change: () => Promise<void>): { restore: () => void } {
+  const takeLock = brainstormModule.withPlanRecordsLock;
+  const asked = spyOn(brainstormModule, "withPlanRecordsLock").mockImplementation(async (repo, run, signal) => {
+    await change();
+    return takeLock(repo, run, signal);
+  });
+  return { restore: () => asked.mockRestore() };
 }
 
 /** A wave `<planName>/<name>` of the plan store `<repo>/<planName>`, serving `goals`; its branch off `target` holds one commit, of `<planName>-<name>.txt`. */
@@ -237,6 +254,12 @@ export async function setBuilt(id: string): Promise<void> {
 
 export function uuid(n: number): string {
   return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+}
+
+/** Appends an event of a newer release to the wave's log, which this one cannot read. */
+export function makeUnreadable(waveId: string): void {
+  const lastAction = JSON.parse(readFileSync(wavePath(waveId), "utf8").trimEnd().split("\n").at(-1)!);
+  appendFileSync(wavePath(waveId), `${JSON.stringify({ ...lastAction, seq: lastAction.seq + 1, data: { kind: "from_a_newer_release" } })}\n`);
 }
 
 export function declaration(id: string, overrides: Partial<WaveDeclaration> = {}): WaveDeclaration {

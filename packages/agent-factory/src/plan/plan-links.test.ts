@@ -107,6 +107,23 @@ test("a link to a plan without goals stays until the plan has a first wave, is t
   expect(await planLinks(id)).toEqual([]);
 });
 
+test("a fulfilled link a started plan still names is dropped without being told", async () => {
+  const { repo, brainstorm, goal, plan, planLinks, waveNotes, firstWave } = await world();
+  await goal("p");
+  const landed = await plan("landed");
+  const store = `${basename(repo)}/landed`;
+  await appendPlanEvent(store, { kind: "declared", repo, planName: "landed", branch: "landed", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+  await appendPlanEvent(store, { kind: "landed", target: "main", commit: "abc" });
+  await brainstorm.logs.plan.edit(landed, { factory_plans: [store] }, "factory", (await brainstorm.logs.plan.get(landed))!.seq);
+  const id = await plan("p", [landed]);
+
+  const waveId = await firstWave();
+  await tellDroppedPlanLinks(brainstorm, id, waveId);
+
+  expect(await waveNotes(waveId)).toEqual([]);
+  expect(await planLinks(id)).toEqual([]);
+});
+
 test("a link that would close a loop is told and dropped, and keeps no other link from being turned", async () => {
   const { brainstorm, goal, plan, goalLinks, planLinks, waveNotes, firstWave } = await world();
   const own = await goal("p");

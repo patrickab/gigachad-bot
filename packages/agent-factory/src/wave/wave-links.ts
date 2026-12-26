@@ -217,6 +217,11 @@ export async function waveUpstreams(fold: WaveFold, waves?: readonly WaveFile[])
   return withStates(found, dependent, reads);
 }
 
+/** `waveUpstreams` without their states, which run git to judge. */
+export async function namedUpstreams(fold: WaveFold, waves?: readonly WaveFile[]): Promise<Pick<WaveUpstream, "link" | "wave">[]> {
+  return findUpstreams(fold, waves === undefined ? readsOver(null) : readsOfView(waves));
+}
+
 /** The upstreams of every goal the plan has in the repository of its store, each goal's own and one entry per upstream. */
 export async function planUpstreams(plan: PlanState): Promise<WaveUpstream[]> {
   const reads = readsOver(null);
