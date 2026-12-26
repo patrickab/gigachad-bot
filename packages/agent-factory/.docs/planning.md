@@ -288,15 +288,17 @@ It reads the graph, the goals of the asked plans and the code, and removes, adds
 
 ## Messages
 
-A plan's agents see the graph, but not the intentions behind another wave or plan. So those who decide about planning message each other with the tool `factory_message`, in **pools**: groups whose members may write to each other. How a pool stores and delivers, and what it guarantees: [message pools](../../harness-bridge/.docs/message-pools.md).
+A plan's agents see the graph, but not the intentions behind another wave or plan. So those who decide about planning, and the coders with whoever steers them, message each other with the tool `factory_message`, in **pools**: groups whose members may write to each other. How a pool stores and delivers, and what it guarantees: [message pools](../../harness-bridge/.docs/message-pools.md).
 
 | Pool | Members | Settles |
 |---|---|---|
 | `orchestrator/<wave>` | a wave's orchestrator and its supervisor | decisions the goal and contracts leave open, changed requirements |
 | `plan/<plan record id>` | the orchestrators of the plan's waves and of the waves linked with them | interfaces, shared files, timing |
 | `repository/<repo>` | the supervisors of the live plans and the planner | what concerns several plans |
+| `coder/<wave>/<key>`, `coder/<task>` | one coder (or documenter) and its **partner**: the wave's orchestrator, else whoever supervises | what the coder's request leaves open, and what it passes on |
 
-- **No seat**: architect, coders and reviewers. A coder asks its orchestrator (`factory_ask_supervisor`) and is answered with `tasks.message`; a reviewer's `notify_supervisor` is a notice
+- **No seat**: architect and reviewers; a reviewer's `notify_supervisor` is a notice
+- **Coders cannot message each other**: a point for another task goes to the partner, which passes on what is needed
 - **Membership is computed** from the plans, links and waves at each use
 - **Addressed to whoever is in charge**: the supervisor of a wave is the session that supervises it at delivery, so a successor gets what is undelivered and can answer what is open
 - Orchestrators of linked waves in different plans share both plan pools: a message between them names the `pool` as well as `to`
@@ -305,17 +307,51 @@ What a message sets off:
 
 | To | Effect |
 |---|---|
+| a coder | [A coder's messages](#a-coders-messages) |
 | an orchestrator | A question, an answer, the return of its own question and any message of the owner start a turn as soon as the wave may take one. A plain message of another orchestrator or a supervisor waits for the next turn. A turn gets everything waiting |
 | a supervisor | A turn in its session, at once or when that session can take it. Until then the message waits |
 | the planner | Nothing: it reads its messages at its next run, and they count as read once that run succeeded |
 
-- **A question carries what the asker does meanwhile** (`default`). Only an orchestrator asking its supervisor may leave it out: then the wave rests, once nothing else can go on, until the answer
+- **A question carries what the asker does meanwhile** (`default`). Only a coder asking its partner and an orchestrator asking its supervisor may leave it out: then the coder's task pauses, or the wave rests once nothing else can go on, until the answer
 - **The orchestrator's question is also the wave's notice**: the supervisor replies with `factory_message`, or with `waves.message`, which is how the owner answers from the app
 - **Nothing is lost silently**: a message its recipient can no longer get, e.g. because its wave ended, comes back to its sender
 - **An agreement counts only once it is written down** in the graph (a link), a specification or a contract. The message itself changes nothing and binds nobody: only what is written there does the factory act on, and later agents never see the conversation
 - **Other channel**: genai-host's `intercom` is for messages between sessions, whatever they work on
 
-Code: the pools' members `src/plan/message-kinds.ts`, their holder `src/agents/message-host.ts`.
+### A coder's messages
+
+The pool exists from the task's declaration, so a message can wait there for a task that has not started. What the coder sends:
+
+| Sent | Effect on its task |
+|---|---|
+| `ask` without `default` | Pauses it (`waiting_answer`) before the coder takes another step. Words of the factory already on their way to the coder (contract notes, syncs, notices) reach it first |
+| `ask` with `default` | None |
+| `send` | None: it waits for the partner |
+
+- A paused task goes on with the answer. A question nobody can get any more comes back and ends the pause too, naming who is in charge
+- A question answered before the task paused pauses nothing
+
+What a message to the coder does:
+
+| Task | Effect |
+|---|---|
+| not started | Waits, and is given to the coder at its start |
+| running | Goes into the running round |
+| waiting for an answer | The answer resumes the round, as does a word of the owner or the supervisor. Another message is read with the next turn |
+| resting, or finished and open to messages | Starts new rounds. A message sent before a cancel does not undo it |
+| merging | Waits until the merge ended |
+| done in a wave, dropped or deleted | The coder has ended: the pools return the message |
+
+- **`tasks.message`** (and the message of `tasks.retry`) writes into the coder's pool from the partner's address, so it works for a task that has not started too. It answers the open question; the coder is told whether the owner or the supervisor spoke
+- **The orchestrator is told** what the owner or the supervisor said to its coder, at its next turn
+
+For the orchestrator:
+
+- It answers a coder's question with `reply`. One it cannot settle it asks in `orchestrator/<wave>` and ends its turn: the coder stays paused until the orchestrator replies
+- A coder's question that a turn left open, with no question of its own to the supervisor since, is noted to the supervisor, once per question
+- The wave leaves `building` only once a turn got every message its coders sent
+
+Code: the pools' members `src/plan/message-kinds.ts` and `src/plan/coder-kind.ts`, their holder `src/agents/message-host.ts`, the coder's side `src/task/coder-inbox.ts` and `src/wave/coder-delivery.ts`.
 
 ## Worked example
 
