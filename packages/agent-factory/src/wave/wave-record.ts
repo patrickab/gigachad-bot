@@ -17,6 +17,7 @@ import type { Kept } from "../agents/metrics.ts";
 import { closeSpan, isFinal, type Spent } from "../task/state.ts";
 import { type StructuredBody, type TaskBody } from "../task/task-shape.ts";
 import { outputTail } from "../base/util.ts";
+import { stuckTestKey, type StuckTest } from "../pool/test-streaks.ts";
 
 /**
  * A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,
@@ -156,9 +157,10 @@ export type WaveEvent =
   | { at: string; kind: "message"; text: string }
   /**
    * A turn of the orchestrator on the wave was given `count` messages it had not been told, `contracts` contract events
-   * and the handoffs of the coders who finished `handoffs` (their task keys), `syncs` messages of the central branch's syncs (absent: none).
+   * and the handoffs of the coders who finished `handoffs` (their task keys), `syncs` messages of the central branch's syncs and the reports `stuckTests`
+   * (`stuckTestKey`) of tests a coder repeats (absent: none).
    */
-  | { at: string; kind: "told"; count: number; contracts?: number; handoffs?: string[]; syncs?: number }
+  | { at: string; kind: "told"; count: number; contracts?: number; handoffs?: string[]; syncs?: number; stuckTests?: string[] }
   /** A turn of the orchestrator launched on `agent`, working on `turn` (absent: launched before turns were recorded); a rate-limit rerun is the same launch. */
   | { at: string; kind: "orchestrator_launch"; agent: AgentLaunch; turn?: OrchestratorTurn }
   /** The runner launches the pending task `key` with its spec as folded now; its `task` event follows (or a `stage` event). */
@@ -565,6 +567,12 @@ export type TaskHandoff = { key: string; title: string; handoff: string | null; 
 export function untoldHandoffs(events: readonly WaveEvent[], tasks: readonly TaskHandoff[]): (TaskHandoff & { handoff: string })[] {
   const told = new Set(events.flatMap((event) => (event.kind === "told" ? (event.handoffs ?? []) : [])));
   return tasks.filter((task): task is TaskHandoff & { handoff: string } => task.handoff !== null && !told.has(task.key));
+}
+
+/** The reports of `stuck` no turn of the wave's orchestrator was told yet. */
+export function untoldStuckTests(events: readonly WaveEvent[], stuck: readonly StuckTest[]): StuckTest[] {
+  const told = new Set(events.flatMap((event) => (event.kind === "told" ? (event.stuckTests ?? []) : [])));
+  return stuck.filter((report) => !told.has(stuckTestKey(report)));
 }
 
 /** Applies an `update` event: to the task `key`, else to the wave. */

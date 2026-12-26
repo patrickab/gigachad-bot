@@ -71,6 +71,23 @@ test("a coder's question in an orchestrated wave reaches the supervisor only onc
   expect(passedOn.map((notice) => notice.needsAnswer)).toEqual([true]);
 });
 
+test("a test a coder repeats is one notice per report to its supervisor, that needs an answer; none in an orchestrated wave or for a task not at work", () => {
+  const stuck = { task: TASK_ID, test: "tests/slow.test.ts::hangs", runs: 3, spentMs: 12 * 60_000, at: "2026-01-01T00:00:00.000Z" };
+  const noticesOf = (over: Partial<TaskView>, waves: NoticeWave[] = [], report = stuck) => pendingNotices([task({ state: "running", running: true, ...over })], waves, { stuckTests: [report] });
+
+  const [notice, ...others] = noticesOf({});
+  expect([others, notice.origin, notice.needsAnswer]).toEqual([[], SESSION, true]);
+  for (const part of [TASK_ID.slice(0, 8), stuck.test, "3 times", "12 min"]) expect(notice.brief).toContain(part);
+  expect(keys(noticesOf({}))).toEqual([notice.key]);
+  expect(keys(noticesOf({}, [], { ...stuck, runs: 6, at: "2026-01-01T01:00:00.000Z" }))).not.toEqual([notice.key]);
+  expect(noticesOf({ wave: WAVE_ID }, [wave()])).toHaveLength(1);
+
+  expect(noticesOf({ wave: WAVE_ID }, [wave({ goal: "deliver a thing" })])).toEqual([]);
+  expect(noticesOf({ id: "another-task" })).toEqual([]);
+  const resting: Partial<TaskView>[] = [{ state: "done" }, { state: "cancelled" }, { state: "blocked" }, { state: "waiting_answer", question: "Which?" }];
+  for (const over of resting) expect(keys(noticesOf({ ...over, running: false })).filter((key) => key.includes(":stuck:"))).toEqual([]);
+});
+
 test("a task blocked after its rounds in an orchestrated wave reaches the supervisor once the orchestrator ruled, or after two rulings at once", () => {
   const blocked = task({ state: "blocked", reason: "max_rounds: gates", at: "t2", wave: WAVE_ID });
   const orchestrated = (rulings: string[]) => wave({ goal: "deliver a thing", tasks: [waveTask("a", "blocked", [], TASK_ID)] }, [{ kind: "tasks" }, { kind: "stage" }, ...rulings.map((at) => ({ kind: "ruling", key: "a", at }) as { kind: string })]);

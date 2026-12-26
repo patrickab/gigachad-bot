@@ -10,7 +10,9 @@
 #   factory/gates.sh TEST...              only these tests, paths from the repository root: `tests/*.py` or a pytest node
 #                                         id in one (with the throwaway database), `src/frontend/**` (vitest),
 #                                         `genai-host/**` and `packages/**` (bun test), `src/c4/*` (node --test). Prints each
-#                                         step's full output
+#                                         step's full output. FILE::CASE runs one case of a bun or vitest file
+#   factory/gates.sh --timeout SECONDS TEST...  with this limit per test
+#   factory/gates.sh --again TEST...      also when the same tests failed on these files before
 #   factory/gates.sh packages/NAME:SCRIPT one package.json script of a package (`packages/harness-bridge:types`)
 #   factory/gates.sh --fix ...            ruff and eslint first repair the changed files, then `lint` checks what is left
 #   factory/gates.sh --reuse ...          skip a step that passed on the same files before (the factory's gates)
@@ -35,6 +37,22 @@
 #   (`summary`: failing tests with their error, type and lint errors), at most 50 lines, and the path of its full log, kept in
 #   `<git common dir>/check-logs/` (the last 20 runs, and the last 20 with test times). The factory hands this output to
 #   the coder
+# - Named run (`is_named_run`): at least one argument is a test file or case, without --changed, --affected and
+#   FACTORY_OWN_TESTS. It serves an agent that debugs one test, so each call is one honest attempt:
+#   - Every named test runs once, also when it is named twice: nothing is retried and a failure leaves out the trailer. A
+#     step or a package's script beside them keeps its repeats
+#   - CASE is taken literally: the case's title, or its full name `describe title > title`. All cases of that name run. The
+#     file is loaded once before to list its cases (`run_case`); a name it does not hold fails
+#   - --timeout wins over vitest.config.ts and over a setDefaultTimeout of a bun preload, by a preload of its own that runs
+#     last. Still winning over it: a limit a test sets for itself, and a setDefaultTimeout or vi.setConfig in the test file.
+#     bun and vitest cannot end a test that blocks its thread, pytest (`write_pytest_limit`) none that is stuck in C code
+#   - A failure is stored in `<git common dir>/check-failed` when all arguments are named tests: the same tests, in any order,
+#     with the same limit in the same worktree answer with it until a file changes (`worktree_state`; ignored files do not
+#     count) or --again runs them. Not stored: a run in which a test got to no result (`ran_to_its_end`; a pytest file that
+#     does not import is one) or a file changed, and a broken environment
+#   - FACTORY_TEST_REPORT, set by the `factory slot` around the process that runs the steps, names the file that gets
+#     the outcome per named test (`write_test_report`). It and PI_SESSION_ID, which tells this script's own `factory slot`
+#     whose run it is, pass the clean environment, but reach no step
 # - Skipped tests: below a step, passed or failed, one `skipped:` line per reason with the number of tests and their names
 #   (`skipped_tests`). pytest and node tell the reason, bun and vitest only the names. A step `--reuse` skips repeats the lines
 #   of its recorded pass
@@ -71,9 +89,9 @@
 #   line in `set_reached_steps`
 # - Every test runner gets the booked cores as workers (FACTORY_TEST_JOBS), without a booking every core of the machine but
 #   one, at most 10 (`test_workers`). Each pytest worker has a database of its own; a single Python test file needs none and
-#   runs in pytest's own process. Flaky tests: failed pytest tests run once more, alone
+#   runs in pytest's own process. Flaky tests, except in a named run: failed pytest tests run once more, alone
 #   (`--last-failed`), vitest and bun retry a failed test once, and their failed test files run once more, alone
-#   (`step_frontend`; `test_package`, which runs every bun suite). What passes on the rerun passes the step, a `flaky:`
+#   (`step_frontend`; `test_package`, which runs every bun suite but named tests). What passes on the rerun passes the step, a `flaky:`
 #   line below the step's names it
 # - A run owns what it creates (`own_run`): its temp folder `gates.<random>`, the TMPDIR of every step, the processes that
 #   have it as TMPDIR, and its PostgreSQL container. An owner process in a session of its own removes them when the run
@@ -181,6 +199,8 @@ if [[ -z ${GIGACHAD_CHECK_CLEAN:-} ]]; then
         ${FACTORY_TEST_JOBS:+FACTORY_TEST_JOBS="$FACTORY_TEST_JOBS"} \
         ${FACTORY_OWN_TESTS:+FACTORY_OWN_TESTS="$FACTORY_OWN_TESTS" FACTORY_CHANGED="${FACTORY_CHANGED:-}"} \
         ${POSTGRES_TEST_DATABASE_URL:+POSTGRES_TEST_DATABASE_URL="$POSTGRES_TEST_DATABASE_URL"} \
+        ${FACTORY_TEST_REPORT:+FACTORY_TEST_REPORT="$FACTORY_TEST_REPORT"} \
+        ${PI_SESSION_ID:+PI_SESSION_ID="$PI_SESSION_ID"} \
         bash factory/gates.sh "$@"
 fi
 
@@ -208,7 +228,11 @@ end_run() {
 # The booked part of a run is not its end.
 [[ ${1:-} == --booked-steps ]] || trap end_run EXIT
 
-changed_mode=0 affected_mode=0 fix=0 reuse=0 dry_run=0 booked_steps=0
+# For this process alone, no step or test sees them: where to report the named tests, and the session `factory slot` books for.
+test_report="${FACTORY_TEST_REPORT:-}" caller_session="${PI_SESSION_ID:-}"
+unset FACTORY_TEST_REPORT PI_SESSION_ID
+
+changed_mode=0 affected_mode=0 fix=0 reuse=0 dry_run=0 booked_steps=0 again=0 test_timeout_seconds=""
 while [[ ${1:-} == --* ]]; do
     case "$1" in
         --changed) changed_mode=1 ;;
@@ -216,6 +240,11 @@ while [[ ${1:-} == --* ]]; do
         --fix) fix=1 ;;
         --reuse) reuse=1 ;;
         --dry-run) dry_run=1 ;;
+        --again) again=1 ;;
+        --timeout)
+            [[ ${2:-} =~ ^[1-9][0-9]*$ ]] || { printf -- '--timeout needs a whole number of seconds, at least 1\n' >&2; exit 2; }
+            test_timeout_seconds="$2"
+            shift ;;
         --booked-steps) booked_steps=1 ;;  # only for `run_booked_steps`
         *) printf 'unknown option %s\n' "$1" >&2; exit 2 ;;
     esac
@@ -223,7 +252,8 @@ while [[ ${1:-} == --* ]]; do
 done
 
 # A wave's task merges on the test files it changed alone (FACTORY_CHANGED lists its paths): the wave runs every step
-# before it lands. From here on they are named tests, and no test sees the variables.
+# before it lands. From here on they narrow their steps, but nobody named them, and no test sees the variables.
+is_own_tests_run=0
 if [[ $affected_mode -eq 1 && ${FACTORY_OWN_TESTS:-} == 1 && -f ${FACTORY_CHANGED:-} ]]; then
     own_tests=()
     while IFS= read -r path; do
@@ -238,26 +268,39 @@ if [[ $affected_mode -eq 1 && ${FACTORY_OWN_TESTS:-} == 1 && -f ${FACTORY_CHANGE
         printf 'the change holds no test of its own\n'
         exit 0
     fi
-    changed_mode=0 affected_mode=0
+    changed_mode=0 affected_mode=0 is_own_tests_run=1
     set -- "${own_tests[@]}"
 fi
 unset FACTORY_OWN_TESTS FACTORY_CHANGED
 
 # The step that runs argument $1: a step's name, a test, or a package's script. Fails when none does.
 step_of() {
+    local file="${1%%::*}"
     case "$1" in
-        tests/*.py|tests/*.py::*) [[ -f ${1%%::*} ]] && echo python ;;
-        src/frontend/*) [[ -f $1 ]] && echo frontend ;;
-        genai-host/*) [[ -f $1 ]] && echo genai-host ;;
+        tests/*.py|tests/*.py::*) [[ -f $file ]] && echo python ;;
+        src/frontend/*) [[ -f $file ]] && echo frontend ;;
+        genai-host/*) [[ -f $file ]] && echo genai-host ;;
         src/c4/*.test.*) [[ -f $1 ]] && echo c4 ;;
-        packages/*.test.*) [[ -f $1 ]] && echo packages ;;
+        packages/*.test.*) [[ -f $file ]] && echo packages ;;
         packages/*:*) grep -qs "^ *\"${1##*:}\":" "${1%:*}/package.json" && echo packages ;;
         *) [[ " ${known_steps[*]} " == *" $1 "* ]] && echo "$1" ;;
     esac
 }
 
+# An argument given twice counts once: a test named twice would run twice and count as two runs in the report.
+declare -A seen_arguments=()
+unique_arguments=()
+for arg in "$@"; do
+    [[ -z ${seen_arguments[$arg]:-} ]] || continue
+    seen_arguments[$arg]=1
+    unique_arguments+=("$arg")
+done
+set -- "${unique_arguments[@]}"
+
 # Arguments that are not a step's name narrow the step that owns them to what they name.
 steps=() python_tests=() frontend_files=() genai_host_files=() package_targets=() c4_files=()
+# The test files and cases the caller asked for. Each runs once, whatever else the run holds (`is_named_run`).
+named_test_arguments=()
 # The packages the packages step checks in full: every one unless --changed or --affected narrows it.
 package_dirs=(packages/*/)
 for arg in "$@"; do
@@ -272,12 +315,43 @@ for arg in "$@"; do
         packages/*) package_targets+=("$arg") ;;
         src/c4/*) c4_files+=("${arg#src/c4/}") ;;
     esac
+    # Neither a step nor a package's script.
+    [[ $arg == "$step" || ($arg == packages/* && ${arg%%::*} != *.test.*) ]] || named_test_arguments+=("$arg")
     [[ " ${steps[*]} " == *" $step "* ]] || steps+=("$step")
 done
 named_tests=$((${#python_tests[@]} + ${#frontend_files[@]} + ${#genai_host_files[@]} + ${#package_targets[@]} + ${#c4_files[@]}))
 if [[ $affected_mode -eq 1 && $named_tests -gt 0 ]]; then
     printf -- '--affected selects the tests itself: name none\n' >&2
     exit 2
+fi
+
+is_case() {
+    [[ $1 == *::* ]]
+}
+
+if [[ $changed_mode -eq 1 || $is_own_tests_run -eq 1 ]]; then
+    for arg in "${named_test_arguments[@]}"; do
+        if is_case "$arg" && [[ $arg != tests/* ]]; then
+            printf -- '--changed runs whole test files: name %s without its case\n' "${arg%%::*}" >&2
+            exit 2
+        fi
+    done
+    named_test_arguments=()
+fi
+
+is_named_run() {
+    [[ ${#named_test_arguments[@]} -gt 0 ]]
+}
+
+if [[ $booked_steps -eq 0 && ($again -eq 1 || -n $test_timeout_seconds) ]]; then
+    if ! is_named_run; then
+        printf -- '--timeout and --again are for named tests: name a test file or case, without --changed or --affected\n' >&2
+        exit 2
+    fi
+    if [[ -n $test_timeout_seconds && ${#c4_files[@]} -gt 0 ]]; then
+        printf -- '--timeout limits bun, vitest and pytest tests, not those of src/c4\n' >&2
+        exit 2
+    fi
 fi
 if [[ ${#steps[@]} -eq 0 ]]; then
     if [[ $changed_mode -eq 1 ]]; then steps=("${known_steps[@]}"); else steps=("${all_steps[@]}"); fi
@@ -873,7 +947,7 @@ is_single_python_file() {
 }
 
 step_python() {
-    local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache selection measured junit_report failed=() failed_again=()
+    local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache selection measured junit_report failed=() failed_again=() limit=()
     has_no_affected_test python ${#python_tests[@]} && return
     if [[ -z $url && $dry_run -eq 0 ]]; then
         url="$(postgres_url)" || { printf '%s\n' "$url"; return "$INFRA"; }
@@ -888,10 +962,19 @@ step_python() {
     : "${junit_report:=$TMPDIR/python-tests.xml}"
     # xunit1 names each test's file.
     selection+=(--junitxml="$junit_report" -o junit_family=xunit1)
-    run "${measured[@]}" env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" "${selection[@]}" || status=$?
+    if [[ -n $test_timeout_seconds ]]; then
+        write_pytest_limit
+        limit=(PYTHONPATH="$TMPDIR/pytest-limit")
+        selection+=(-p gates_test_limit)
+    fi
+    run "${measured[@]}" env "${limit[@]}" POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" "${selection[@]}" || status=$?
     print_junit_skips python "$junit_report"
-    # Exit 1 is failed tests: those run once more, alone. Anything else (collection, usage) is not flaky.
-    if [[ $status -eq 1 ]]; then
+    # Exit 1 is failed tests: those run once more, alone, unless they were named. Anything else (collection, usage) is
+    # not flaky.
+    if [[ $status -ne 0 && ${#python_tests[@]} -gt 0 ]] && is_named_run; then
+        note_failure_not_rerun
+        [[ $status -eq 1 ]] || note_broke_off
+    elif [[ $status -eq 1 ]]; then
         mapfile -t failed < <(last_failed_tests "$cache")
         printf '\n-- rerunning the failed tests once\n'
         status=0
@@ -908,6 +991,35 @@ step_python() {
     return "$status"
 }
 
+# Writes the pytest plugin that ends a test, or its fixtures' set-up, after --timeout: pytest has no limit of its own. A
+# signal does it, so a call into C code that never returns to Python is not cut short.
+write_pytest_limit() {
+    mkdir -p "$TMPDIR/pytest-limit"
+    printf 'LIMIT_SECONDS = %s\n%s\n' "$test_timeout_seconds" '
+import signal
+import pytest
+
+def stop(signal_number, frame):
+    pytest.fail(f"timed out after {LIMIT_SECONDS} s (--timeout)")
+
+def limited():
+    signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, LIMIT_SECONDS)
+    try:
+        return (yield)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_setup(item):
+    return (yield from limited())
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    return (yield from limited())
+' >"$TMPDIR/pytest-limit/gates_test_limit.py"
+}
+
 # The node ids of the tests that failed last by pytest's cache folder $1: its output cuts them short.
 last_failed_tests() {
     [[ ! -f $1/v/cache/lastfailed ]] \
@@ -917,6 +1029,80 @@ last_failed_tests() {
 # Tells `reruns_trailer` that a failure of this run was not settled by running it again.
 note_failure_not_rerun() {
     : >"$logs/failure-not-rerun"
+}
+
+# Tells `ran_to_its_end` that a named test did not get to a result.
+note_broke_off() {
+    : >"$logs/broke-off"
+}
+
+# Runs the named tests $3... of step $1 once each, with `run_$2_once` ($2 is bun or vitest): the files together, every case
+# alone, as a runner takes one name pattern for all its files.
+run_named_tests() {
+    local step="$1" runner="$2" test files=() status=0
+    for test in "${@:3}"; do
+        if ! is_case "$test"; then
+            files+=("$test")
+        elif ! run_case "$runner" "$test"; then
+            status=1
+            printf '%s\n' "$test" >>"$logs/$step-failed-cases"  # read by `failed_targets`
+        fi
+    done
+    [[ ${#files[@]} -eq 0 ]] || "run_${runner}_once" "" "${files[@]}" || status=1
+    return "$status"
+}
+
+# A name pattern no case matches: the runner loads the file and reports its cases without running one.
+NO_CASE='(?!)'
+
+# Runs case $2 (FILE::CASE) with runner $1. The runners match a pattern against the describe titles and the title in one
+# string, where a title alone would also match longer ones: so the file's cases are listed first.
+run_case() {
+    local runner="$1" file="${2%%::*}" case_name="${2#*::}" cases pattern
+    if [[ $dry_run -eq 1 ]]; then
+        "run_${runner}_once" "$case_name" "$file"
+        return
+    fi
+    cases="$(mktemp -d)/cases"
+    if ! "list_${runner}_cases" "$file" "$cases" >/dev/null 2>&1; then
+        # The file does not load: once more, for its error.
+        "run_${runner}_once" "$NO_CASE" "$file" || true
+        return 1
+    fi
+    pattern="$(case_pattern "$cases" "$case_name")" || { note_broke_off; return 1; }
+    if [[ -z $pattern ]]; then
+        printf 'no such case: %s has no case named "%s" (its title, or `describe title > title`)\n' "$file" "$case_name"
+        note_failure_not_rerun
+        note_broke_off
+        return 1
+    fi
+    "run_${runner}_once" "$pattern" "$file"
+}
+
+# The pattern of exactly the cases named $2 in report $1, bun's JUnit or vitest's JSON. Nothing when there is none.
+case_pattern() {
+    "$python" -c '
+import json, re, sys
+from pathlib import Path
+import xml.etree.ElementTree as ElementTree
+
+def bun_cases(suite, groups):
+    for child in suite:
+        titles = [*groups, child.get("name", "")]
+        if child.tag == "testcase":
+            yield titles
+        elif child.tag == "testsuite":
+            yield from bun_cases(child, titles)
+
+report, wanted = Path(sys.argv[1]).read_text(), sys.argv[2]
+if report.startswith("<"):
+    cases = [titles for file in ElementTree.fromstring(report.encode()) for titles in bun_cases(file, [])]
+else:
+    cases = [[*case["ancestorTitles"], case["title"]] for file in json.loads(report)["testResults"] for case in file["assertionResults"]]
+names = {" ".join(titles) for titles in cases if wanted in (titles[-1], " > ".join(titles))}
+if names:
+    print("^(?:" + "|".join(re.sub(r"[\\^$.*+?()\[\]{}|]", r"\\\g<0>", name) for name in sorted(names)) + ")$")
+' "$1" "$2"
 }
 
 # Names the flaky tests $@ below their step and, for `reruns_trailer`, in a file.
@@ -934,10 +1120,38 @@ report_flaky_among() {
     report_flaky "${flaky[@]}"
 }
 
+# Runs the vitest files $2... once, of their cases only those that match pattern $1 when it is not empty.
+run_vitest_once() {
+    local pattern="$1" files=("${@:2}") args=(run) status=0 output report="$TMPDIR/frontend-tests.xml"
+    [[ -z $pattern ]] || args+=(--testNamePattern="$pattern")
+    [[ -z $test_timeout_seconds ]] || args+=(--testTimeout="${test_timeout_seconds}000")
+    args+=("${files[@]#src/frontend/}" --maxWorkers="$worker_count")
+    args+=(--reporter=default --reporter=junit --outputFile.junit="$report")
+    output="$(mktemp)"
+    (cd src/frontend && run node_modules/.bin/vitest "${args[@]}") >"$output" 2>&1 || status=1
+    cat "$output"
+    print_junit_skips frontend "$report" "$pattern"
+    if [[ $status -ne 0 ]]; then
+        note_failure_not_rerun
+        names_every_failed_vitest_file "$output" || note_broke_off
+    fi
+    rm -f "$output" "$report"
+    return "$status"
+}
+
+# Writes the cases of vitest file $1 to $2. Fails when the file does not load.
+list_vitest_cases() {
+    (cd src/frontend && node_modules/.bin/vitest run --testNamePattern="$NO_CASE" "${1#src/frontend/}" --reporter=json --outputFile.json="$2")
+}
+
 step_frontend() {
     local args=(run --retry=1) status=0 measured junit_report output
     has_no_affected_test frontend ${#frontend_files[@]} && return
     need_node_modules src/frontend || return
+    if [[ ${#frontend_files[@]} -gt 0 ]] && is_named_run; then
+        run_named_tests frontend vitest "${frontend_files[@]/#/src/frontend/}"
+        return
+    fi
     if [[ ${#frontend_files[@]} -gt 0 ]]; then
         args+=("${frontend_files[@]}")
     elif [[ $frontend_all -eq 0 ]]; then
@@ -999,27 +1213,33 @@ names_every_failed_vitest_file() {
 }
 
 # A line per skipped test in JUnit report $2 of step $1, read by `skipped_tests`: its reason, a tab and its name. The
-# runners' own output only counts them (vitest) or names no test (pytest). A run that broke off wrote no report.
+# runners' own output only counts them (vitest) or names no test (pytest). A run that broke off wrote no report. Of a run
+# with name pattern $3 only the tests it matches: the runner reports all others as skipped.
 print_junit_skips() {
     [[ $dry_run -eq 0 && -f $2 ]] || return 0
     PYTHONPATH=factory "$python" -c '
-import sys
+import re, sys
 import xml.etree.ElementTree as ElementTree
 from suite_times import read_test
-step, report = sys.argv[1:]
+step, report, pattern = sys.argv[1:]
 for case in ElementTree.parse(report).iter("testcase"):
     skipped = case.find("skipped")
     if skipped is None or skipped.get("type") == "pytest.xfail":
         continue
     reason = " ".join(skipped.get("message", "").split())
     test = read_test(case, step)
-    print(f"skipped test: {reason}\t{test.file} > {test.name}")
-' "$1" "$2" || true
+    if re.search(pattern, test.name.replace(" > ", " ")):
+        print(f"skipped test: {reason}\t{test.file} > {test.name}")
+' "$1" "$2" "${3:-}" || true
 }
 
 step_genai_host() {
     has_no_affected_test genai-host ${#genai_host_files[@]} && return
     need_node_modules . || return
+    if [[ ${#genai_host_files[@]} -gt 0 ]] && is_named_run; then
+        run_named_tests genai-host bun "${genai_host_files[@]}"
+        return
+    fi
     test_package genai-host "${genai_host_files[@]}"
 }
 
@@ -1078,10 +1298,7 @@ test_package() {
     measure_suite "$folder"
     [[ -z $junit_report ]] || report_options=(--reporter=junit --reporter-outfile="$junit_report")
     run_in_folder "$target" run "${measured[@]}" "${bun_test[@]}" --parallel="$worker_count" "${report_options[@]}" "${tests[@]}" >"$output" 2>&1 || status=1
-    # Without its last line the run broke off, by a test that exits the only worker: the files after it never ran.
-    if [[ $status -ne 0 ]] && ! grep -qE '^Ran [0-9]+ tests? across ' "$output"; then
-        printf -- '-- broke off: %s\n' "$target" >>"$output"  # read by `failed_bun_targets`
-    fi
+    [[ $status -eq 0 ]] || mark_broken_off_bun_run "$target" "$output"
     cat "$output"
     mapfile -t files < <(failed_bun_targets "$folder" <"$output" | sort -u)
     if [[ $status -ne 0 ]] && are_test_files "${files[@]}"; then
@@ -1096,6 +1313,43 @@ test_package() {
     fi
     rm -f "$output"
     return "$status"
+}
+
+# Says so at the end of output $2 when the failed bun run of target $1 broke off: without bun's last line a test exited
+# the only worker, and the files after it never ran.
+mark_broken_off_bun_run() {
+    grep -qE '^Ran [0-9]+ tests? across ' "$2" || printf -- '-- broke off: %s\n' "$1" >>"$2"  # read by `failed_bun_targets`
+}
+
+# Runs the bun test files $2... of one folder once, of their cases only those that match pattern $1 when it is not empty.
+run_bun_once() {
+    local pattern="$1" files=("${@:2}") options=(--timeout="$BUN_TEST_TIMEOUT_MS") folder target output status=0
+    folder="$(test_root "${files[0]}")"
+    target="$folder:test"
+    [[ ${#files[@]} -ne 1 ]] || target="${files[0]}"
+    if [[ -n $test_timeout_seconds ]]; then
+        # A setDefaultTimeout wins over bun's option. This preload runs after those of the folder's bunfig.toml.
+        printf 'import { setDefaultTimeout } from "bun:test";\nsetDefaultTimeout(%s000);\n' "$test_timeout_seconds" >"$TMPDIR/bun-limit.ts"
+        options=(--timeout="${test_timeout_seconds}000" --preload="$TMPDIR/bun-limit.ts")
+    fi
+    [[ -z $pattern ]] || options+=(--test-name-pattern="$pattern")
+    output="$(mktemp)"
+    run_in_folder "$target" run bun test "${options[@]}" --parallel="$worker_count" "${files[@]/#"$folder"\//./}" >"$output" 2>&1 || status=1
+    if [[ $status -ne 0 ]]; then
+        note_failure_not_rerun
+        mark_broken_off_bun_run "$target" "$output"
+        ! grep -qE '^-- broke off: |^✗ .* \(worker crashed' "$output" || note_broke_off
+    fi
+    cat "$output"
+    rm -f "$output"
+    return "$status"
+}
+
+# Writes the cases of bun test file $1 to $2. Bun fails without a matching case, but reports only a file that loads.
+list_bun_cases() {
+    local folder
+    folder="$(test_root "$1")"
+    run_in_folder "$1" bun test --test-name-pattern="$NO_CASE" --reporter=junit --reporter-outfile="$2" "./${1#"$folder"/}" || [[ -s $2 ]]
 }
 
 # Whether the targets $@ are test files, at least one: a package or its script cannot be settled by running files again.
@@ -1184,7 +1438,12 @@ named_package_checks() {
     done
     for dir in packages/*; do
         mapfile -t tests < <(printf '%s\n' "${package_targets[@]}" | grep "^$dir/.*\.test\.")
-        [[ ${#tests[@]} -eq 0 ]] || test_package "$dir:test" "${tests[@]}" || status=1
+        [[ ${#tests[@]} -gt 0 ]] || continue
+        if is_named_run; then
+            run_named_tests packages bun "${tests[@]}" || status=1
+        else
+            test_package "$dir:test" "${tests[@]}" || status=1
+        fi
     done
     return "$status"
 }
@@ -1263,6 +1522,7 @@ working_tree() {
 # What of step $1 this run covers. A pass of a narrower run never counts for a wider one.
 step_scope() {
     is_narrowed "$1" && printf 'affected tests only\n'
+    [[ -z $test_timeout_seconds ]] || printf 'limit per test: %s s\n' "$test_timeout_seconds"
     case "$1" in
         lint) printf '%s\n' "${eslint_files[@]}" "$(lint_base)" "python imports: $checks_python_imports" ;;
         types) printf '%s\n' "${type_projects[@]}" "${type_package_dirs[@]}" "python types: $checks_python_types" ;;
@@ -1309,6 +1569,34 @@ if [[ $reuse -eq 1 ]]; then
     compute_step_keys
 fi
 
+# The state of every file of the worktree, a submodule's included, whose files git's tree does not hold.
+worktree_state() {
+    local tree path
+    tree="$(working_tree)"
+    [[ -n $tree ]] || return 1
+    printf '%s\n' "$tree"
+    while read -r _ _ _ path; do
+        find "$path" \( -name node_modules -o -name .git \) -prune -o -type f -print0 | sort -z | xargs -0r sha256sum
+    done < <(git ls-files -s | awk '$1 == "160000"')
+}
+
+# The output of the last failure of the same named tests, limit and files in this worktree. Empty when the run holds
+# anything but named tests: its answer is never stored.
+failed_dir="$(git rev-parse --git-common-dir)/check-failed"
+stored_failure=""
+if is_named_run && [[ $dry_run -eq 0 && ${#named_test_arguments[@]} -eq $# ]] && state_before="$(worktree_state)"; then
+    mkdir -p "$failed_dir"
+    find "$failed_dir" -type f -mtime +7 -delete 2>/dev/null || true
+    call="$(printf '%s\n' "$root" "$test_timeout_seconds" "$(printf '%s\n' "$@" | sort -u)" "$state_before" | sha256sum | cut -d' ' -f1)"
+    stored_failure="$failed_dir/$call"
+    if [[ $again -eq 0 && -f $stored_failure ]]; then
+        cat "$stored_failure"
+        printf 'nothing changed since this failure, so nothing ran: change a file, or run it once more with --again\n' >&2
+        exit 1
+    fi
+    rm -f "$stored_failure"
+fi
+
 has_passed_before() {
     [[ $reuse -eq 1 && -e $passed_dir/${step_keys[$1]}-$1 ]]
 }
@@ -1321,11 +1609,11 @@ summary() {
     local pattern
     case "$1" in
         python) pattern='^flaky: |^(FAILED|ERROR) |^[0-9]+ (failed|passed|error)' ;;
-        frontend) pattern='^-- running the failed|^flaky: |^ FAIL |AssertionError|^(Type|Reference|Syntax)?Error:|^Expected|^Received|Tests +[0-9]' ;;
+        frontend) pattern='^no such case: |^-- running the failed|^flaky: |^ FAIL |AssertionError|^(Type|Reference|Syntax)?Error:|^Expected|^Received|Tests +[0-9]' ;;
         types) pattern='^[^ ]+:[0-9]+:[0-9]+: error\[|^ty failed|error TS[0-9]+|^-- failed: ' ;;
         # The import rules: a broken rule, and its imports, which end in their lines or their number.
         lint) pattern=' BROKEN$|\((l\.[^)]*|[0-9]+ imports?)\)$|^Syntax error in |^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
-        genai-host|packages) pattern='^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
+        genai-host|packages) pattern='^no such case: |^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
         openapi) pattern='^Traceback|Error|^error:|not up-to-date|openapi\.ts is not|factory-answers/.* is stale' ;;
         c4) pattern='^test at |^ *✖ |^ +[A-Za-z]*Error|^ℹ fail ' ;;
         desktop) pattern='^error|^ +--> |Failed to compile|Type error|Error:' ;;
@@ -1395,12 +1683,26 @@ failed_bun_targets() {
     '
 }
 
+# The files on stdin but those of which the caller named only cases: `run_named_tests` names what failed there.
+without_files_of_cases() {
+    local file test is_only_cases
+    while IFS= read -r file; do
+        is_only_cases=0
+        for test in "${named_test_arguments[@]}"; do
+            [[ $test != "$file" ]] || { is_only_cases=0; break; }
+            [[ $test != "$file::"* ]] || is_only_cases=1
+        done
+        [[ $is_only_cases -eq 1 ]] || printf '%s\n' "$file"
+    done
+}
+
 # What failed in step $1, one argument of this script per line, nothing when its log $2 names no test.
 failed_targets() {
+    cat "$logs/$1-failed-cases" 2>/dev/null || true
     case "$1" in
         python) cat "$logs/python-failed-tests" 2>/dev/null ;;
-        frontend) failed_vitest_files <"$2" ;;
-        genai-host|packages) failed_bun_targets "$1" <"$2" ;;
+        frontend) failed_vitest_files <"$2" | without_files_of_cases ;;
+        genai-host|packages) failed_bun_targets "$1" <"$2" | without_files_of_cases ;;
         c4) sed -nE 's|^test at ([^ :]+):.*|src/c4/\1|p' "$2" ;;
     esac
 }
@@ -1530,6 +1832,43 @@ run_steps() {
     fi
 }
 
+# Whether every named test got to a result of its own, passed or failed.
+ran_to_its_end() {
+    local step
+    [[ ! -e $logs/broke-off ]] || return 1
+    for step in "${steps[@]}"; do
+        case "${exit_codes[$step]}:$step" in
+            "$INFRA":*) return 1 ;;
+            0:*|*:lint|*:types|*:openapi|*:desktop) ;;
+            *) [[ -n $(failed_targets "$step" "$logs/$step") ]] || return 1 ;;
+        esac
+    done
+}
+
+# Whether named test $1 is among the failed ones $2..., or holds one of them, as a pytest file, class or function does.
+is_failed_test() {
+    local target
+    for target in "${@:2}"; do
+        [[ $target != "$1" && $target != "$1::"* && $target != "$1["* ]] || return 0
+    done
+    return 1
+}
+
+# Tells the `factory slot` around this run which named tests it ran, a line `passed|failed<TAB>NAME` each, for the record
+# of the command. Nothing for a run that names none, broke off or has a broken environment.
+write_test_report() {
+    local step test outcome failed=()
+    [[ -n $test_report && $dry_run -eq 0 ]] && is_named_run && ran_to_its_end || return 0
+    mapfile -t failed < <(for step in "${steps[@]}"; do
+        [[ ${exit_codes[$step]} -eq 0 ]] || failed_targets "$step" "$logs/$step"
+    done)
+    for test in "${named_test_arguments[@]}"; do
+        outcome=passed
+        ! is_failed_test "$test" "${failed[@]}" || outcome=failed
+        printf '%s\t%s\n' "$outcome" "$test"
+    done >"$test_report"
+}
+
 # Whether step $1 runs more than checks of types, lint and the API: tests, a package's script or the desktop build.
 needs_cores() {
     ! has_passed_before "$1" || return 1
@@ -1626,9 +1965,9 @@ run_booked_steps() {
     local status=0
     declare -p steps base affected_mode named_tests reuse step_keys logs type_projects type_package_dirs eslint_files \
         checks_python_types checks_python_imports narrowed_steps \
-        python_tests frontend_files frontend_all genai_host_files c4_files package_dirs package_targets package_tests >"$selection_file"
+        named_test_arguments test_timeout_seconds python_tests frontend_files frontend_all genai_host_files c4_files package_dirs package_targets package_tests >"$selection_file"
     # In the background: a signal ends `wait` at once, a foreground command would hold it back.
-    "${with_machine_file[@]}" factory slot --use "$(booking_use)" -- bash factory/gates.sh --booked-steps &
+    "${with_machine_file[@]}" ${caller_session:+PI_SESSION_ID="$caller_session"} factory slot --use "$(booking_use)" -- bash factory/gates.sh --booked-steps &
     wait $! || status=$?
     [[ ! -f $exit_codes_file ]] || return 0
     [[ $status -eq 127 ]] || printf 'broken environment: the booked steps broke off with exit code %s\n' "$status" >&2
@@ -1638,6 +1977,7 @@ run_booked_steps() {
 if [[ $booked_steps -eq 1 ]]; then
     source "$selection_file"
     run_steps
+    write_test_report
     declare -p exit_codes >"$exit_codes_file"
     exit 0
 fi
@@ -1652,6 +1992,7 @@ if must_book; then
     source "$exit_codes_file"
 else
     run_steps
+    write_test_report
 fi
 failed=() broken=() reasons=()
 for step in "${steps[@]}"; do
@@ -1675,34 +2016,53 @@ if [[ $dry_run -eq 0 ]]; then
     mkdir -p "$kept" && cp "$logs"/* "$kept"/ 2>/dev/null || true
     remove_old_logs "$(dirname "$kept")"
 fi
-for step in "${steps[@]}"; do
-    [[ " ${failed[*]} ${broken[*]} " == *" $step "* ]] || printf '== %s: %s\n' "$step" "$(tail -n 1 "$logs/$step" | grep -q 'passed on these files before' && echo 'passed before on these files' || echo passed)"
-    [[ " ${failed[*]} ${broken[*]} " == *" $step "* ]] || grep '^flaky: ' "$logs/$step" || true
-    [[ " ${failed[*]} ${broken[*]} " == *" $step "* || -z ${skipped[$step]} ]] || printf '%s\n' "${skipped[$step]}"
-done
-for step in "${failed[@]}"; do
-    printf '\n== %s: failed\n%s\n' "$step" "$(summary "$step" "$logs/$step")"
-    [[ -z ${skipped[$step]} ]] || printf '%s\n' "${skipped[$step]}"
-    printf '(full log: %s)\n' "$kept/$step"
-done
-if [[ $dry_run -eq 1 ]]; then
-    (cd "$logs" && for log in *; do printf '\n-- %s\n%s\n' "$log" "$(<"$log")"; done)
-# Named tests: the reader wants what they printed, not only the verdict.
-elif [[ $named_tests -gt 0 ]]; then
-    for step in "${steps[@]}"; do printf '\n-- %s\n%s\n' "$step" "$(tail -n 200 "$logs/$step")"; done
-fi
-for step in "${broken[@]}"; do
-    printf '\n== %s: broken environment\n%s\n' "$step" "$(tail -n 20 "$logs/$step")"
-done
+# The verdict per step, the summaries of what failed, and the output of a dry run or of named tests.
+print_results() {
+    local step log
+    for step in "${steps[@]}"; do
+        [[ " ${failed[*]} ${broken[*]} " == *" $step "* ]] || printf '== %s: %s\n' "$step" "$(tail -n 1 "$logs/$step" | grep -q 'passed on these files before' && echo 'passed before on these files' || echo passed)"
+        [[ " ${failed[*]} ${broken[*]} " == *" $step "* ]] || grep '^flaky: ' "$logs/$step" || true
+        [[ " ${failed[*]} ${broken[*]} " == *" $step "* || -z ${skipped[$step]} ]] || printf '%s\n' "${skipped[$step]}"
+    done
+    for step in "${failed[@]}"; do
+        printf '\n== %s: failed\n%s\n' "$step" "$(summary "$step" "$logs/$step")"
+        [[ -z ${skipped[$step]} ]] || printf '%s\n' "${skipped[$step]}"
+        printf '(full log: %s)\n' "$kept/$step"
+    done
+    if [[ $dry_run -eq 1 ]]; then
+        (cd "$logs" && for log in *; do printf '\n-- %s\n%s\n' "$log" "$(<"$log")"; done)
+    # Named tests: the reader wants what they printed, not only the verdict.
+    elif [[ $named_tests -gt 0 ]]; then
+        for step in "${steps[@]}"; do printf '\n-- %s\n%s\n' "$step" "$(tail -n 200 "$logs/$step")"; done
+    fi
+    for step in "${broken[@]}"; do
+        printf '\n== %s: broken environment\n%s\n' "$step" "$(tail -n 20 "$logs/$step")"
+    done
+}
+
+# What failed, the lines that rerun it and the trailer: the last lines of a failed run.
+print_failure() {
+    printf '\nfailed: %s\n' "${failed[*]}"
+    rerun_commands "${failed[@]}"
+    reruns_trailer "${failed[@]}"
+}
+
+# Stores the output in files $@ as the answer to the same call, unless a test got to no result or a file changed meanwhile.
+store_failure() {
+    [[ -n $stored_failure ]] && ran_to_its_end && [[ $(worktree_state) == "$state_before" ]] || return 0
+    cat "$@" >"$stored_failure.$$"
+    mv "$stored_failure.$$" "$stored_failure"
+}
+
+print_results | tee "$TMPDIR/results"
 if [[ ${#broken[@]} -gt 0 ]]; then
     printf '\nbroken environment: %s\n%s\n' "${broken[*]}" "${reasons[-1]}" >&2
     exit "$INFRA"
 fi
 
 if [[ ${#failed[@]} -gt 0 ]]; then
-    printf '\nfailed: %s\n' "${failed[*]}" >&2
-    rerun_commands "${failed[@]}" >&2
-    reruns_trailer "${failed[@]}" >&2
+    print_failure | tee "$TMPDIR/failure" >&2
+    store_failure "$TMPDIR/results" "$TMPDIR/failure"
     exit 1
 fi
 printf '\nall passed: %s\n' "${steps[*]}"

@@ -67,7 +67,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`notice`](views/cards.ts.md#interface-notice) | function | ×6 | ×18 | The notice `key` to `origin` of the card `build` makes; a card that cannot be built is a quiet one titled `title`. | `packages/agent-factory/src/views/cards.ts:1072-1075` |
+| [`notice`](views/cards.ts.md#interface-notice) | function | ×6 | ×19 | The notice `key` to `origin` of the card `build` makes; a card that cannot be built is a quiet one titled `title`. | `packages/agent-factory/src/views/cards.ts:1072-1075` |
 | [`lineNotice`](views/cards.ts.md#interface-lineNotice) | function | ×4 | ×9 | `notice`, its text one line (`cardLine`): for a notice that only informs, details stay with `waves.get`. | `packages/agent-factory/src/views/cards.ts:1078-1082` |
 | [`TreeInput`](views/view-rows.ts.md#interface-TreeInput) | type | ×3 | ×5 | What `factoryTree` and `agentTable` are built from: state files only. `ended`: the folds of the session's ended waves… | `packages/agent-factory/src/views/view-rows.ts:497-509` |
 | [`decision`](views/cards.ts.md#interface-decision) | function | ×3 | ×13 | A supervisor's action on a card's subject as a decision: no findings, `text` what was sent or changed, `rows` (given)… | `packages/agent-factory/src/views/cards.ts:918-921` |
@@ -80,7 +80,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`scoutCard`](views/cards.ts.md#interface-scoutCard) | function | ×2 | ×4 |  | `packages/agent-factory/src/views/cards.ts:330-344` |
 | [`scoutEndTitle`](views/cards.ts.md#interface-scoutEndTitle) | function | ×2 | ×2 | `scout &lt;id> reported`, or how it ended. | `packages/agent-factory/src/views/cards.ts:326-328` |
 | [`standingText`](views/plan-answer.ts.md#interface-standingText) | function | ×2 | ×2 | A plan's state and its reason in one line, alike in the cards of `plans.get` and `waves.list`. | `packages/agent-factory/src/views/plan-answer.ts:19-21` |
-| [`taskCard`](views/cards.ts.md#interface-taskCard) | function | ×2 | ×7 |  | `packages/agent-factory/src/views/cards.ts:105-131` |
+| [`taskCard`](views/cards.ts.md#interface-taskCard) | function | ×2 | ×8 |  | `packages/agent-factory/src/views/cards.ts:105-131` |
 | [`waveCard`](views/cards.ts.md#interface-waveCard) | function | ×2 | ×12 | A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the open findings. | `packages/agent-factory/src/views/cards.ts:280-322` |
 | [`waveState`](views/cards.ts.md#interface-waveState) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/cards.ts:149-153` |
 | [`workspaceCard`](views/cards.ts.md#interface-workspaceCard) | function | ×2 | ×9 | A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and idle expiry. | `packages/agent-factory/src/views/cards.ts:369-390` |
@@ -136,7 +136,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`workspaceSyncCard`](views/cards.ts.md#interface-workspaceSyncCard) | function | ×1 | ×1 | A workspace's sync: what merged, the conflict it left, the packages reinstalled. | `packages/agent-factory/src/views/cards.ts:400-410` |
 | [`workspacesCard`](views/cards.ts.md#interface-workspacesCard) | function | ×1 | ×1 | The workspaces that hold a worktree, one row each. | `packages/agent-factory/src/views/cards.ts:393-397` |
 
-**`notice`** · `packages/agent-factory/src/views/cards.ts:1072-1075` · function · ×6 files · ×18 uses
+**`notice`** · `packages/agent-factory/src/views/cards.ts:1072-1075` · function · ×6 files · ×19 uses
 
 ```ts
 export function notice(key: string, origin: string, title: string, build: () => FactoryCard, options: BriefOptions = {}): Notice
@@ -244,7 +244,7 @@ export function standingText({ state, why }: Pick<WorkNode, "state" | "why">): s
 
 A plan's state and its reason in one line, alike in the cards of `plans.get` and `waves.list`.
 
-**`taskCard`** · `packages/agent-factory/src/views/cards.ts:105-131` · function · ×2 files · ×7 uses
+**`taskCard`** · `packages/agent-factory/src/views/cards.ts:105-131` · function · ×2 files · ×8 uses
 
 ```ts
 export function taskCard(task: TaskView, title: string, tone: CardTone = "quiet", kind: CardKind = "task"): FactoryCard

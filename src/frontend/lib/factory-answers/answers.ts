@@ -933,6 +933,8 @@ export type CommandFact = UsageSubject & {
   /** False: the core limit could not be enforced (no cgroup of its own). */
   limited: boolean;
   usage: MachineUsage;
+  /** The named tests it ran (contract test-runs); absent: it reported none. */
+  tests?: { name: string; outcome: "passed" | "failed" }[];
 };
 /** The whole machine at one moment. `heavy`: the group of all measured commands; `agents`: everything else the factory runs. */
 export type MachineSample = {

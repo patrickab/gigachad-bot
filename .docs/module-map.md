@@ -285,8 +285,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── central.ts                    Central branches (contract central-branch): the one home of the concept, its terms and the rules its kinds differ in.
 │   │   │   │   ├── fork.ts                       Creates and removes central branches (contract central-branch): `forkCentral` and `cleanUpCentral`, for every kind.
 │   │   │   │   ├── land.ts                       Lands a central branch on its target (contract central-branch), and does what follows a landing: tells what lands on…
-│   │   │   │   ├── proof.ts                      The gate proof of a central branch or a target: `merge_gates` of the branch's `factory.yaml` run on its tip in a…
-│   │   │   │   └── sync.ts                       How a central branch follows its target (contracts central-branch and target-sync), deterministic and without a model.
+│   │   │   │   ├── proof.ts                      Runs a branch's blocking checks on its tip in the background and records whether work may build on it.
+│   │   │   │   └── sync.ts                       Brings the factory's long-lived branches up to date with the branch they will land on, without a model.
 │   │   │   ├── cli.ts                            The `factory` command: runs any factory action from the shell and answers as text or JSON.
 │   │   │   ├── core.ts                           The factory's public programming interface: the package's main export, for running factory actions from code.
 │   │   │   ├── detail-text.ts                    `agent-factory/detail-text`: the markdown a person reads about a task's messages, a wave's orchestrator and its…
@@ -342,7 +342,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── launch-record.ts              What one launch of an agent is made of and records.
 │   │   │   │   ├── pi-slots-folder.ts            Creates, resets and removes the reusable git worktrees agents work in, with or without installed dependencies.
 │   │   │   │   ├── pi-slots.ts                   Hands out the machine's limited set of agent work folders: who holds each, who waits, and which one to reuse or evict.
-│   │   │   │   └── reading-folders.ts            Hands out bare work folders to agents that only read code, apart from the folders coders work in.
+│   │   │   │   ├── reading-folders.ts            Hands out bare work folders to agents that only read code, apart from the folders coders work in.
+│   │   │   │   └── test-streaks.ts               Which tests a task is stuck on (contract test-runs): run again and again, slowly, without a pass.
 │   │   │   ├── release.ts                        Promotes, rolls back and reports releases: which built version of the factory this machine actually runs.
 │   │   │   ├── scenarios/                        Test support for running the whole agent factory end to end with real git and Pi, and the language model faked.
 │   │   │   │   └── scenario-kit.ts               Test kit that runs the whole factory end to end in a temporary folder, with the language model faked.
@@ -403,7 +404,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── wave-answers.ts               Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in.
 │   │   │   ├── wave/                             Runs waves: groups of coding tasks that share one central branch and are planned, built, reviewed and landed together.
 │   │   │   │   ├── contracts.ts                  Reads and changes the contracts a wave's tasks work by, and tells the affected coders and orchestrators of each change.
-│   │   │   │   ├── gates-prove-runner.ts         `bun gates-prove-runner.ts <proof id>`: the detached runner of one gate proof (`central/proof.ts`), which then wakes…
+│   │   │   │   ├── gates-prove-runner.ts         The background process that runs one gate proof, a check of a branch's tip, and wakes whoever waits for its result.
 │   │   │   │   ├── in-process-agents-test-kit.ts  Test helper that plays reviewer, orchestrator and architect agents as threads on a stand-in engine in the test process.
 │   │   │   │   ├── orchestration-closing.ts      Defines the closing an orchestrator ends its turn with, checks it and stores its decisions.
 │   │   │   │   ├── orchestrator-session.ts       Reads back a wave orchestrator's session: its turns, tool calls, usage, current work and answers to coders' questions.
@@ -802,7 +803,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── package.json                          ?
 │       ├── src/                                  ?
 │       │   ├── batch.ts                          Batches of the merge queue (`queue.ts`): the merge whose turn it is tests itself and the merges waiting behind it as…
-│       │   ├── commands.ts                       The commands the package runs through its caller, which decides how they are spawned and cancelled. The types are…
+│       │   ├── commands.ts                       The shape of the command runner a caller hands to the merge queue, and the git call made through it.
 │       │   ├── index.ts                          merge-queue: how work lands on a branch of a git repository.
 │       │   ├── move-target.sh                    Moves a branch to a commit; `move.ts` (`moveBranch`) runs it under the merge lock. Arguments: $1 primary checkout, $2…
 │       │   ├── move.ts                           Moves a branch by compare and swap under the repository's merge lock, without a turn in any queue.

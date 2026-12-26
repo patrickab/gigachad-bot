@@ -6,7 +6,7 @@ A wave is a group of coding tasks that share one branch; its orchestrator is the
 
 Consumes:
 - The wave's folded log and its tasks' live states, read anew at each look
-- The plan's document and the effect of an orchestrator's closing, handed down by the runner entry because plan/, pi/ and actions/ lie above wave
+- The plan's document, handed down by the runner entry because views/ lies above wave
 - The gate proof of the wave's base: no task starts before it passed
 - The repository's factory settings, which say whether it keeps a changelog
 
@@ -29,7 +29,7 @@ Facts:
 - A building wave blocks `infra` once a task rests blocked on a lost engine, naming the tasks lost at that look, so `waves.retry` can continue them; other coders go on, and no ruling turn follows
 - The factory never answers a coder's question itself: one the orchestrator left open gets a note to the supervisor
 - A task still in waiting_answer while a runner delivers the answer counts as answered: the message call returns before the state changes
-- Supervisor messages and contract changes wake the orchestrator at once; handoffs wait until a decision nears, 10 minutes at most; syncs have no time limit
+- Supervisor messages, contract changes and a slow test a coder repeats without a pass wake the orchestrator at once; handoffs wait until a decision nears, 10 minutes at most; syncs have no time limit
 - Started tasks stacked on a cancelled task are cancelled too; the note about it doubles as the marker that stops a second cancel
 - A turn that ends with a closing while the wave holds no task keeps the wave orchestrating and resting until waves.message answers the orchestrator's question or a task is added
 - A goal changed during a turn keeps the wave orchestrating instead of letting it build on the old goal
@@ -70,10 +70,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:55-98` |
-| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:342` |
-| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave, once: a failure is logged and leaves the entry to… | `packages/agent-factory/src/wave/wave-build.ts:392-404` |
-| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:380-385` |
-| [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:306-321` |
+| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:344` |
+| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave, once: a failure is logged and leaves the entry to… | `packages/agent-factory/src/wave/wave-build.ts:394-406` |
+| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:382-387` |
+| [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:307-323` |
 
 <a id="interface-build"></a>
 
@@ -89,7 +89,7 @@ them, once); an orchestrating wave that awaits the supervisor's answer rests unt
 
 <a id="interface-findingLine"></a>
 
-**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:342` · constant · ×1 files · ×1 uses
+**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:344` · constant · ×1 files · ×1 uses
 
 ```ts
 export const findingLine
@@ -97,7 +97,7 @@ export const findingLine
 
 <a id="interface-recordChangelog"></a>
 
-**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:392-404` · function · ×1 files · ×1 uses
+**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:394-406` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[], recordClosing: RecordClosing): Promise<void>
@@ -109,7 +109,7 @@ Has the orchestrator write the changelog entry of its reviewed wave, once: a fai
 
 <a id="interface-rule"></a>
 
-**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:380-385` · function · ×1 files · ×1 uses
+**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:382-387` · function · ×1 files · ×1 uses
 
 ```ts
 export async function rule(fold: WaveFold, task: { id: string; key: string } | null, detail: string, recordClosing: RecordClosing): Promise<void>
@@ -122,7 +122,7 @@ once it ended: what it left unruled then reaches the supervisor (`notify.ts`). A
 
 <a id="interface-relayReason"></a>
 
-**`relayReason`** · `packages/agent-factory/src/wave/wave-build.ts:306-321` · function · ×0 files · ×0 uses
+**`relayReason`** · `packages/agent-factory/src/wave/wave-build.ts:307-323` · function · ×0 files · ×0 uses
 
 ```ts
 export function relayReason(fold: Pick<WaveFold, "tasks">, states: TaskStates, events: readonly WaveEvent[], untold: UntoldItems, now = Date.now()): string | null
@@ -131,6 +131,7 @@ export function relayReason(fold: Pick<WaveFold, "tasks">, states: TaskStates, e
 Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the
 whole session's context, and one that decides nothing is wasted.
 - A message or another wave's contract change wakes it at once: coders at work may build on what it changes
+- So does a slow test a coder repeats without a pass: the coder goes on spending time until someone steps in
 - Handoffs and syncs wait until a decision nears: every task a pending one waits for has handed off (its gates and
   review still run, so the brief can change before it starts), or no coder is at work, so nothing else would wake it
 - A coder at work whose task waited for a queued handoff releases it: a predecessor that passed its review without

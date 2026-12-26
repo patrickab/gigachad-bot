@@ -13,10 +13,13 @@
  * - Work the command hands to a service manager or container daemon runs outside its group, unseen
  * - What readers of the facts share with it: the name a command is recorded under (`commandName`) and the cores a
  *   recorded one used (`coresUsed`)
+ * - A command given a `testReport` file finds its path in `FACTORY_TEST_REPORT` and may name the tests it ran there,
+ *   one `passed<TAB><name>` or `failed<TAB><name>` per line (contract test-runs); they go into its fact
  * - Callers do not call it inside a measured command (`FACTORY_SLOT_HELD`)
  */
 import { randomUUID } from "node:crypto";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CommandFact, CommandUse, CoreBooking, MachineUsage, UsageSubject } from "../answers.ts";
@@ -36,7 +39,13 @@ export type MeasuredOptions = CommandOptions & {
   subject?: UsageSubject;
   /** Runs the command, for example a `CommandRunner`'s cancellable `run`; one that ignores `spawnAs` stays unmeasured. */
   exec?: Exec;
+  /** A file that does not exist yet, for the command to name its tests in; removed once read. */
+  testReport?: string;
+  /** Called with the command's fact once it is recorded. */
+  onRecorded?: (fact: RecordedCommand) => void;
 };
+
+export type RecordedCommand = Omit<CommandFact, "machine">;
 
 /** `limited`: the kernel held the command to its `cores`; true for a measured one without `cores`. */
 type Measurement = { usage: MachineUsage; limited: boolean };
@@ -54,6 +63,8 @@ const LEFTOVER_GRACE_MS = 5000;
 /** How long the end of a killed group is waited for; only a process stuck in the kernel takes longer. */
 const UNIT_END_WAIT_MS = 5000;
 const UNIT_POLL_MS = 5;
+const TEST_REPORT_ENV = "FACTORY_TEST_REPORT";
+const TEST_REPORT_LINE = /^(passed|failed)\t(.+)$/;
 
 /**
  * Arguments: the mark, whose file name is the unit's, the caller's pid, the command.
@@ -67,7 +78,8 @@ shift 2
 exec "$@"`;
 
 export async function runMeasured(argv: string[], options: MeasuredOptions): Promise<MeasuredResult> {
-  const { use, command, cores, booking, subject, exec = runCommand, ...commandOptions } = options;
+  const { use, command, cores, booking, subject, exec = runCommand, testReport, onRecorded, ...commandOptions } = options;
+  if (testReport !== undefined) commandOptions.env = { ...commandOptions.env, [TEST_REPORT_ENV]: testReport };
   const runtimeDirectory = userRuntimeDirectory({ ...process.env, ...commandOptions.env });
   const isScopePossible = canStart(argv, commandOptions) && (await isUserManagerReachable(runtimeDirectory));
   const systemdRun = isScopePossible ? onPath("systemd-run") : null;
@@ -90,8 +102,8 @@ export async function runMeasured(argv: string[], options: MeasuredOptions): Pro
     measurement = run?.measurement ?? UNMEASURED;
     return { ...result, ...measurement };
   } finally {
-    await recordRunFact({
-      fact: "command",
+    const tests = testReport === undefined ? undefined : await takeTestReport(testReport);
+    const fact: RecordedCommand = {
       ...(subject ?? (await callingAgent())),
       use,
       command: command ?? commandName(argv),
@@ -100,7 +112,27 @@ export async function runMeasured(argv: string[], options: MeasuredOptions): Pro
       endedAt,
       exit,
       ...measurement,
+      ...(tests && { tests }),
+    };
+    await recordRunFact({ fact: "command", ...fact });
+    onRecorded?.(fact);
+  }
+}
+
+/** The tests the command named in the report file at `path`, which is removed; undefined when it named none. */
+async function takeTestReport(path: string): Promise<CommandFact["tests"]> {
+  try {
+    const lines = (await readFile(path, "utf8")).split("\n");
+    const tests = lines.flatMap((reportLine) => {
+      const match = TEST_REPORT_LINE.exec(reportLine);
+      return match === null ? [] : [{ name: match[2], outcome: match[1] as "passed" | "failed" }];
     });
+    await rm(path);
+    return tests.length > 0 ? tests : undefined;
+  } catch {
+    // No report, or one that cannot be read: it never changes the command's result.
+    await rm(path, { recursive: true, force: true });
+    return undefined;
   }
 }
 

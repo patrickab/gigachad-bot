@@ -1,6 +1,22 @@
 # `packages/agent-factory/src/central/proof.ts`
 
-The gate proof of a central branch or a target: `merge_gates` of the branch's `factory.yaml` run on its tip in a…
+Runs a branch's blocking checks on its tip in the background and records whether work may build on it.
+
+A proof runs the merge checks of factory.yaml on one commit of a central or target branch in a throwaway worktree. It exists so that nothing builds on or merges a tip that fails them.
+
+Consumes:
+- The blocking checks of factory.yaml at the proven commit
+- The detached job lifecycle and pid locks
+- Knowledge of which commits the factory landed itself, handed in by the caller
+
+Provides:
+- A stored record per proof with its steps and end, running or interrupted while it has none
+- The answer whether a target's commit may be merged into the branches below it
+
+Facts:
+- The run registers SIGTERM and SIGINT handlers on its process, which cancel the checks and leave no end
+- Each failing step is rerun once; passing then, the proof is flaky
+- The worktree is removed before the end is written
 
 ## Directory
 
