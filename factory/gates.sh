@@ -1302,16 +1302,19 @@ BUN_TEST_TIMEOUT_MS=60000
 # test, but not an error between tests, as a loaded machine causes.
 test_package() {
     local target="$1" tests=("${@:2}") folder output status=0 file files=() flaky=() measured junit_report report_options=()
-    local bun_test=(bun test --retry=1 --timeout="$BUN_TEST_TIMEOUT_MS")
+    local bun_test=(bun test --retry=1 --timeout="$BUN_TEST_TIMEOUT_MS") workers=(--parallel="$worker_count")
     [[ ${#tests[@]} -ne 1 ]] || target="${tests[0]}"
     folder="$(test_root "${target%:*}")"
     # Without ./ bun takes a path as a substring to match.
     tests=("${tests[@]/#"$folder"\//./}")
+    # memory-store's tests put back what they change, so its files share three workers instead of loading its modules, the
+    # parsers above all, for each file. Whether a failure comes from sharing shows a run of the file alone.
+    [[ $folder != packages/memory-store ]] || workers=(--parallel="$((worker_count < 3 ? worker_count : 3))" --no-isolate)
     # A file, not a pipe: a process that a test leaves behind would keep a pipe open.
     output="$(mktemp)"
     measure_suite "$folder"
     [[ -z $junit_report ]] || report_options=(--reporter=junit --reporter-outfile="$junit_report")
-    run_in_folder "$target" run "${measured[@]}" "${bun_test[@]}" --parallel="$worker_count" "${report_options[@]}" "${tests[@]}" >"$output" 2>&1 || status=1
+    run_in_folder "$target" run "${measured[@]}" "${bun_test[@]}" "${workers[@]}" "${report_options[@]}" "${tests[@]}" >"$output" 2>&1 || status=1
     [[ $status -eq 0 ]] || mark_broken_off_bun_run "$target" "$output"
     cat "$output"
     mapfile -t files < <(failed_bun_targets "$folder" <"$output" | sort -u)

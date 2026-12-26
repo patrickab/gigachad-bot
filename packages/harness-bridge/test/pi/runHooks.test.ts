@@ -66,6 +66,8 @@ const GROUP_MODULE = join(import.meta.dir, "operationGroupModule.ts");
 const CLOCK_MODULE = join(import.meta.dir, "advancedClockModule.ts");
 /** Longer than the hook's long poll, so the service has heard from the client again. */
 const NEXT_POLL_MS = 11_000;
+/** Longer than two of the service's checks for a client that is gone. */
+const CLIENT_CHECK_WAIT_MS = 2_500;
 
 const root = await mkdtemp(join(tmpdir(), "pi-run-hooks-"));
 const workspace = join(root, "workspace");
@@ -495,11 +497,10 @@ test(
     await asked.promise;
 
     // Twice most of the grace period, with a poll of the client in between
-    for (let advance = 0; advance < 2; advance += 1) {
-      await Bun.sleep(NEXT_POLL_MS);
-      await client.call(ADVANCE_CLOCK_METHOD, { milliseconds: STEP_CLIENT_GRACE_MS * 0.6 });
-    }
+    await client.call(ADVANCE_CLOCK_METHOD, { milliseconds: STEP_CLIENT_GRACE_MS * 0.6 });
     await Bun.sleep(NEXT_POLL_MS);
+    await client.call(ADVANCE_CLOCK_METHOD, { milliseconds: STEP_CLIENT_GRACE_MS * 0.6 });
+    await Bun.sleep(CLIENT_CHECK_WAIT_MS);
     expect((await engine.getSession(session)).status).toBe("running");
 
     decision.resolve({ action: "stop" });
