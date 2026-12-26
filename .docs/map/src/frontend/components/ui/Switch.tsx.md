@@ -15,7 +15,7 @@ Provides:
 
 ## Imported by
 
-- [`src/frontend/features/factory-panel/BrainstormCards.tsx`](../../features/factory-panel/BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../../features/factory/panel/BrainstormCards.tsx.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](../../features/settings/ServerAddress.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../../features/settings/SettingsMenu.tsx.md)
 

@@ -103,7 +103,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 - [`src/frontend/features/conversation/tools/`](conversation/tools.md)
 - [`src/frontend/features/editor/`](editor.md)
 - [`src/frontend/features/editor/diff/`](editor/diff.md)
-- [`src/frontend/features/factory-panel/`](factory-panel.md)
+- [`src/frontend/features/factory/panel/`](factory/panel.md)
 - [`src/frontend/features/settings/`](settings.md)
 - [`src/frontend/features/threads/`](threads.md)
 - [`src/frontend/hooks/`](../hooks.md)

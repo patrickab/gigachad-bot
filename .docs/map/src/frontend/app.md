@@ -54,7 +54,7 @@ Each page gives a part of the app its address and, apart from `/m`, which forwar
 - [`src/frontend/features/editor/diff/`](features/editor/diff.md)
 - [`src/frontend/features/editor/pdf/`](features/editor/pdf.md)
 - [`src/frontend/features/factory/`](features/factory.md)
-- [`src/frontend/features/factory-panel/`](features/factory-panel.md)
+- [`src/frontend/features/factory/panel/`](features/factory/panel.md)
 - [`src/frontend/features/latex/`](features/latex.md)
 - [`src/frontend/features/latex/present/`](features/latex/present.md)
 - [`src/frontend/features/memory/`](features/memory.md)

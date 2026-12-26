@@ -65,7 +65,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 - [`src/frontend/features/editor/diff/`](features/editor/diff.md)
 - [`src/frontend/features/editor/pdf/`](features/editor/pdf.md)
 - [`src/frontend/features/factory/`](features/factory.md)
-- [`src/frontend/features/factory-panel/`](features/factory-panel.md)
+- [`src/frontend/features/factory/panel/`](features/factory/panel.md)
 - [`src/frontend/features/memory/`](features/memory.md)
 - [`src/frontend/features/navigation/`](features/navigation.md)
 - [`src/frontend/features/pi/`](features/pi.md)

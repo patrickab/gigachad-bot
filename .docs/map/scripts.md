@@ -27,4 +27,7 @@ The database setup starts PostgreSQL in Docker; when no password is stored or se
 
 ## Imports from
 
-- [`src/lib/`](src/lib.md)
+- [`src/lib/assistant/`](src/lib/assistant.md)
+- [`src/lib/content/`](src/lib/content.md)
+- [`src/lib/foundation/`](src/lib/foundation.md)
+- [`src/lib/storage/`](src/lib/storage.md)

@@ -32,9 +32,9 @@ Facts:
 
 - [`src/backend/reverse_proxy.py`](reverse_proxy.py.md)
 - [`src/backend/routes/upstream.py`](routes/upstream.py.md)
-- [`src/lib/jupyter.py`](../lib/jupyter.py.md)
-- [`src/lib/process_owner.py`](../lib/process_owner.py.md)
-- [`src/lib/upstream.py`](../lib/upstream.py.md)
+- [`src/lib/foundation/process_owner.py`](../lib/foundation/process_owner.py.md)
+- [`src/lib/foundation/upstream.py`](../lib/foundation/upstream.py.md)
+- [`src/lib/host_programs/jupyter.py`](../lib/host_programs/jupyter.py.md)
 
 ## Interfaces
 

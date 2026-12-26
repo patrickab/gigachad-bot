@@ -20,7 +20,7 @@ Facts:
 - [`src/frontend/components/ui/snap-view/detachDrag.ts`](../components/ui/snap-view/detachDrag.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../components/ui/snap-view/openViews.ts.md)
 - [`src/frontend/features/chat/chatStore.ts`](../features/chat/chatStore.ts.md)
-- [`src/frontend/features/factory-panel/useBrainstorm.ts`](../features/factory-panel/useBrainstorm.ts.md)
+- [`src/frontend/features/factory/panel/useBrainstorm.ts`](../features/factory/panel/useBrainstorm.ts.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](../features/mobile/files/FileBrowser.tsx.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../hooks/useStore.ts.md)

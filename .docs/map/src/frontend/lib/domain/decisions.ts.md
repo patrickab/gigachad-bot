@@ -22,9 +22,9 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory-panel/DecideInbox.tsx`](../../features/factory-panel/DecideInbox.tsx.md)
-- [`src/frontend/features/factory-panel/DecidedForYou.tsx`](../../features/factory-panel/DecidedForYou.tsx.md)
-- [`src/frontend/features/factory-panel/decideInbox.ts`](../../features/factory-panel/decideInbox.ts.md)
+- [`src/frontend/features/factory/panel/DecideInbox.tsx`](../../features/factory/panel/DecideInbox.tsx.md)
+- [`src/frontend/features/factory/panel/DecidedForYou.tsx`](../../features/factory/panel/DecidedForYou.tsx.md)
+- [`src/frontend/features/factory/panel/decideInbox.ts`](../../features/factory/panel/decideInbox.ts.md)
 - [`src/frontend/features/mobile/sessions/OpenAsks.tsx`](../../features/mobile/sessions/OpenAsks.tsx.md)
 - [`src/frontend/hooks/useOpenAsks.ts`](../../hooks/useOpenAsks.ts.md)
 - [`src/frontend/lib/client/api/decisions.ts`](../client/api/decisions.ts.md)

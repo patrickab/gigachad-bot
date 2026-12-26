@@ -7,7 +7,7 @@ A plugin is a small page with its own server code that belongs to a project. The
 Consumes:
 - Plugin files: `plugin.json`, the page source and `server.py`.
 - The plugin service, which runs a plugin's server.
-- The project's folder by the shared rule of `lib.project_folder`, handed to the plugin as its project folder.
+- The project's folder by the shared rule of `lib.host_files.project_folder`, handed to the plugin as its project folder.
 
 Provides:
 - Listing plugins runs no plugin code; an unusable `plugin.json` shows up as an entry with its error.
@@ -32,12 +32,12 @@ Facts:
 - [`src/backend/plugin_service.py`](../plugin_service.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/backend/websocket_origin.py`](../websocket_origin.py.md)
-- [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
-- [`src/lib/plugin_service.py`](../../lib/plugin_service.py.md)
-- [`src/lib/plugins.py`](../../lib/plugins.py.md)
-- [`src/lib/project_folder.py`](../../lib/project_folder.py.md)
-- [`src/lib/project_store.py`](../../lib/project_store.py.md)
-- [`src/lib/upstream.py`](../../lib/upstream.py.md)
+- [`src/lib/content/project_store.py`](../../lib/content/project_store.py.md)
+- [`src/lib/foundation/upstream.py`](../../lib/foundation/upstream.py.md)
+- [`src/lib/host_files/file_roots.py`](../../lib/host_files/file_roots.py.md)
+- [`src/lib/host_files/project_folder.py`](../../lib/host_files/project_folder.py.md)
+- [`src/lib/host_programs/plugin_service.py`](../../lib/host_programs/plugin_service.py.md)
+- [`src/lib/host_programs/plugins.py`](../../lib/host_programs/plugins.py.md)
 
 ## Imported by
 
@@ -47,22 +47,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ActionCall`](#interface-ActionCall) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:52-53` |
-| [`ActionResult`](#interface-ActionResult) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:56-57` |
-| [`PluginEntry`](#interface-PluginEntry) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:34-39` |
-| [`PluginList`](#interface-PluginList) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:42-44` |
-| [`PluginPage`](#interface-PluginPage) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:47-49` |
-| [`ProjectDirectory`](#interface-ProjectDirectory) | constant | ×0 | ×0 |  | `src/backend/routes/plugins.py:70` |
-| [`call_action`](#interface-call_action) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:91-94` |
-| [`get_page`](#interface-get_page) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:84-87` |
-| [`list_plugins`](#interface-list_plugins) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:74-80` |
-| [`live`](#interface-live) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:98-117` |
-| [`project_directory`](#interface-project_directory) | function | ×0 | ×0 | The project's folder on disk (`project_folder`), None when it has none. | `src/backend/routes/plugins.py:60-67` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/plugins.py:30` |
+| [`ActionCall`](#interface-ActionCall) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:54-55` |
+| [`ActionResult`](#interface-ActionResult) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:58-59` |
+| [`PluginEntry`](#interface-PluginEntry) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:36-41` |
+| [`PluginList`](#interface-PluginList) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:44-46` |
+| [`PluginPage`](#interface-PluginPage) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:49-51` |
+| [`ProjectDirectory`](#interface-ProjectDirectory) | constant | ×0 | ×0 |  | `src/backend/routes/plugins.py:72` |
+| [`call_action`](#interface-call_action) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:93-96` |
+| [`get_page`](#interface-get_page) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:86-89` |
+| [`list_plugins`](#interface-list_plugins) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:76-82` |
+| [`live`](#interface-live) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:100-119` |
+| [`project_directory`](#interface-project_directory) | function | ×0 | ×0 | The project's folder on disk (`project_folder`), None when it has none. | `src/backend/routes/plugins.py:62-69` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/plugins.py:32` |
 
 <a id="interface-ActionCall"></a>
 
-**`ActionCall`** · `src/backend/routes/plugins.py:52-53` · class · ×0 files · ×0 uses
+**`ActionCall`** · `src/backend/routes/plugins.py:54-55` · class · ×0 files · ×0 uses
 
 ```python
 class ActionCall(BaseModel)
@@ -70,7 +70,7 @@ class ActionCall(BaseModel)
 
 <a id="interface-ActionResult"></a>
 
-**`ActionResult`** · `src/backend/routes/plugins.py:56-57` · class · ×0 files · ×0 uses
+**`ActionResult`** · `src/backend/routes/plugins.py:58-59` · class · ×0 files · ×0 uses
 
 ```python
 class ActionResult(BaseModel)
@@ -78,7 +78,7 @@ class ActionResult(BaseModel)
 
 <a id="interface-PluginEntry"></a>
 
-**`PluginEntry`** · `src/backend/routes/plugins.py:34-39` · class · ×0 files · ×0 uses
+**`PluginEntry`** · `src/backend/routes/plugins.py:36-41` · class · ×0 files · ×0 uses
 
 ```python
 class PluginEntry(BaseModel)
@@ -86,7 +86,7 @@ class PluginEntry(BaseModel)
 
 <a id="interface-PluginList"></a>
 
-**`PluginList`** · `src/backend/routes/plugins.py:42-44` · class · ×0 files · ×0 uses
+**`PluginList`** · `src/backend/routes/plugins.py:44-46` · class · ×0 files · ×0 uses
 
 ```python
 class PluginList(BaseModel)
@@ -94,7 +94,7 @@ class PluginList(BaseModel)
 
 <a id="interface-PluginPage"></a>
 
-**`PluginPage`** · `src/backend/routes/plugins.py:47-49` · class · ×0 files · ×0 uses
+**`PluginPage`** · `src/backend/routes/plugins.py:49-51` · class · ×0 files · ×0 uses
 
 ```python
 class PluginPage(BaseModel)
@@ -102,7 +102,7 @@ class PluginPage(BaseModel)
 
 <a id="interface-ProjectDirectory"></a>
 
-**`ProjectDirectory`** · `src/backend/routes/plugins.py:70` · constant · ×0 files · ×0 uses
+**`ProjectDirectory`** · `src/backend/routes/plugins.py:72` · constant · ×0 files · ×0 uses
 
 ```python
 ProjectDirectory
@@ -110,7 +110,7 @@ ProjectDirectory
 
 <a id="interface-call_action"></a>
 
-**`call_action`** · `src/backend/routes/plugins.py:91-94` · function · ×0 files · ×0 uses
+**`call_action`** · `src/backend/routes/plugins.py:93-96` · function · ×0 files · ×0 uses
 
 ```python
 async def call_action(slug: str, name: str, action: str, body: ActionCall, directory: ProjectDirectory) -> ActionResult
@@ -118,7 +118,7 @@ async def call_action(slug: str, name: str, action: str, body: ActionCall, direc
 
 <a id="interface-get_page"></a>
 
-**`get_page`** · `src/backend/routes/plugins.py:84-87` · function · ×0 files · ×0 uses
+**`get_page`** · `src/backend/routes/plugins.py:86-89` · function · ×0 files · ×0 uses
 
 ```python
 def get_page(slug: str, name: str) -> PluginPage
@@ -126,7 +126,7 @@ def get_page(slug: str, name: str) -> PluginPage
 
 <a id="interface-list_plugins"></a>
 
-**`list_plugins`** · `src/backend/routes/plugins.py:74-80` · function · ×0 files · ×0 uses
+**`list_plugins`** · `src/backend/routes/plugins.py:76-82` · function · ×0 files · ×0 uses
 
 ```python
 def list_plugins() -> PluginList
@@ -134,7 +134,7 @@ def list_plugins() -> PluginList
 
 <a id="interface-live"></a>
 
-**`live`** · `src/backend/routes/plugins.py:98-117` · function · ×0 files · ×0 uses
+**`live`** · `src/backend/routes/plugins.py:100-119` · function · ×0 files · ×0 uses
 
 ```python
 async def live(
@@ -148,7 +148,7 @@ async def live(
 
 <a id="interface-project_directory"></a>
 
-**`project_directory`** · `src/backend/routes/plugins.py:60-67` · function · ×0 files · ×0 uses
+**`project_directory`** · `src/backend/routes/plugins.py:62-69` · function · ×0 files · ×0 uses
 
 ```python
 def project_directory(
@@ -160,7 +160,7 @@ The project's folder on disk (`project_folder`), None when it has none.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/plugins.py:30` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/plugins.py:32` · constant · ×0 files · ×0 uses
 
 ```python
 router

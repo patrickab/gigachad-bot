@@ -18,9 +18,9 @@ Provides:
 
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/identity.py`](../identity.py.md)
-- [`src/lib/login_sync.py`](../../lib/login_sync.py.md)
-- [`src/lib/machines.py`](../../lib/machines.py.md)
-- [`src/lib/postgres_pool.py`](../../lib/postgres_pool.py.md)
+- [`src/lib/machine_sync/login_sync.py`](../../lib/machine_sync/login_sync.py.md)
+- [`src/lib/machine_sync/machines.py`](../../lib/machine_sync/machines.py.md)
+- [`src/lib/storage/postgres_pool.py`](../../lib/storage/postgres_pool.py.md)
 
 ## Imported by
 
@@ -33,7 +33,7 @@ Provides:
 | [`get_hosts`](#interface-get_hosts) | function | ×0 | ×0 | The hosts the composer offers, each asked now whether gigachad answers there. | `src/backend/routes/machines.py:40-43` |
 | [`get_machine_statuses`](#interface-get_machine_statuses) | function | ×0 | ×0 | Ask every machine now, which takes seconds when one does not answer. | `src/backend/routes/machines.py:32-36` |
 | [`get_machines`](#interface-get_machines) | function | ×0 | ×0 |  | `src/backend/routes/machines.py:17-19` |
-| [`post_logins`](#interface-post_logins) | function | ×0 | ×0 | Answer another host of the owner with the logins this one has newer (`lib.login_sync`). Holds secrets. | `src/backend/routes/machines.py:47-51` |
+| [`post_logins`](#interface-post_logins) | function | ×0 | ×0 | Answer another host of the owner with the logins this one has newer (`lib.machine_sync.login_sync`). Holds secrets. | `src/backend/routes/machines.py:47-51` |
 | [`put_machines`](#interface-put_machines) | function | ×0 | ×0 | Replace the whole list. | `src/backend/routes/machines.py:23-28` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/machines.py:13` |
 
@@ -73,7 +73,7 @@ async def get_machines() -> list[Machine]
 def post_logins(held: dict[str, login_sync.HeldLogin], response: Response) -> dict[str, login_sync.NewerLogin]
 ```
 
-Answer another host of the owner with the logins this one has newer (`lib.login_sync`). Holds secrets.
+Answer another host of the owner with the logins this one has newer (`lib.machine_sync.login_sync`). Holds secrets.
 
 <a id="interface-put_machines"></a>
 

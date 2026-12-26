@@ -13,12 +13,15 @@ Consumes:
 Provides:
 - A chat in the file panel, which the owner can replace with its own, such as the PDF's agent chat
 - A one-shot question card for a selected passage; each question is a fresh call without earlier turns
-- A switch between the pages and the extracted text, or in its place the message that the text could not be extracted, with what to do about it when the backend says so
+- A switch between the pages and the extracted text, or in its place a short message that the text could not be extracted
+- The backend's advice on a failed extraction: as selectable text over the bottom of the PDF view, also when the owner replaces the chat, and after the failure message in the built-in chat panel and the question card
 
 Invariants:
 - Owners key the component by `path`: extraction state and chat are not reset when it changes
 - The text is asked for by the shown PDF's own path: a project PDF's library name can hold another project's PDF
 - The question card is rendered into the document body, so its key and pointer events do not reach the selection listeners
+- The top bar message stays short and the advice goes elsewhere: the bar is one line high and a long message spills over the page
+- The bottom overlay lets pointer events through to the pages; an element in it that is to be clicked or selected turns them on itself
 
 State:
 - Chat history and extracted text live as long as the component; nothing is stored here
@@ -66,11 +69,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfAssistant`](#interface-PdfAssistant) | function | ×0 | ×0 | Wrap a PDF viewer with an LLM assistant grounded in the PDF's MinerU Markdown. | `src/frontend/features/editor/pdf/PdfAssistant.tsx:91-150` |
+| [`PdfAssistant`](#interface-PdfAssistant) | function | ×0 | ×0 | Wrap a PDF viewer with an LLM assistant grounded in the PDF's MinerU Markdown. | `src/frontend/features/editor/pdf/PdfAssistant.tsx:96-159` |
 
 <a id="interface-PdfAssistant"></a>
 
-**`PdfAssistant`** · `src/frontend/features/editor/pdf/PdfAssistant.tsx:91-150` · function · ×0 files · ×0 uses
+**`PdfAssistant`** · `src/frontend/features/editor/pdf/PdfAssistant.tsx:96-159` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderChat, children }: {

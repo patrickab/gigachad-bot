@@ -34,11 +34,11 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory-panel/FactoryRelease.tsx`](../features/factory-panel/FactoryRelease.tsx.md)
-- [`src/frontend/features/factory-panel/FactorySidebar.tsx`](../features/factory-panel/FactorySidebar.tsx.md)
-- [`src/frontend/features/factory-panel/useBrainstorm.ts`](../features/factory-panel/useBrainstorm.ts.md)
-- [`src/frontend/features/factory-panel/useFastLaneTasks.ts`](../features/factory-panel/useFastLaneTasks.ts.md)
-- [`src/frontend/features/factory-panel/useSessionWaves.ts`](../features/factory-panel/useSessionWaves.ts.md)
+- [`src/frontend/features/factory/panel/FactoryRelease.tsx`](../features/factory/panel/FactoryRelease.tsx.md)
+- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../features/factory/panel/FactorySidebar.tsx.md)
+- [`src/frontend/features/factory/panel/useBrainstorm.ts`](../features/factory/panel/useBrainstorm.ts.md)
+- [`src/frontend/features/factory/panel/useFastLaneTasks.ts`](../features/factory/panel/useFastLaneTasks.ts.md)
+- [`src/frontend/features/factory/panel/useSessionWaves.ts`](../features/factory/panel/useSessionWaves.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](../features/factory/useFactoryTasks.ts.md)
 
 ## Interfaces

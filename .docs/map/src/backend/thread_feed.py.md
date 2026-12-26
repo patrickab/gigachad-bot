@@ -8,15 +8,15 @@ The hub behind the page's agent-thread WebSocket (contract threads-http-api): wh
 
 ## Imports
 
-- [`src/lib/engine.py`](../lib/engine.py.md)
-- [`src/lib/genai_host.py`](../lib/genai_host.py.md)
-- [`src/lib/thread_imports.py`](../lib/thread_imports.py.md)
-- [`src/lib/thread_owners.py`](../lib/thread_owners.py.md)
-- [`src/lib/thread_secrets.py`](../lib/thread_secrets.py.md)
-- [`src/lib/thread_sends.py`](../lib/thread_sends.py.md)
-- [`src/lib/thread_tool_status.py`](../lib/thread_tool_status.py.md)
-- [`src/lib/thread_ui_parts.py`](../lib/thread_ui_parts.py.md)
-- [`src/lib/upstream.py`](../lib/upstream.py.md)
+- [`src/lib/foundation/upstream.py`](../lib/foundation/upstream.py.md)
+- [`src/lib/model_access/genai_host.py`](../lib/model_access/genai_host.py.md)
+- [`src/lib/threads/engine.py`](../lib/threads/engine.py.md)
+- [`src/lib/threads/thread_imports.py`](../lib/threads/thread_imports.py.md)
+- [`src/lib/threads/thread_owners.py`](../lib/threads/thread_owners.py.md)
+- [`src/lib/threads/thread_secrets.py`](../lib/threads/thread_secrets.py.md)
+- [`src/lib/threads/thread_sends.py`](../lib/threads/thread_sends.py.md)
+- [`src/lib/threads/thread_tool_status.py`](../lib/threads/thread_tool_status.py.md)
+- [`src/lib/threads/thread_ui_parts.py`](../lib/threads/thread_ui_parts.py.md)
 
 ## Imported by
 

@@ -46,7 +46,7 @@ A changed user setting shows at once and is then saved; if saving fails, the ser
 - [`src/frontend/features/editor/architecture/`](../features/editor/architecture.md)
 - [`src/frontend/features/editor/diff/`](../features/editor/diff.md)
 - [`src/frontend/features/factory/`](../features/factory.md)
-- [`src/frontend/features/factory-panel/`](../features/factory-panel.md)
+- [`src/frontend/features/factory/panel/`](../features/factory/panel.md)
 - [`src/frontend/features/mobile/`](../features/mobile.md)
 - [`src/frontend/features/mobile/chat/`](../features/mobile/chat.md)
 - [`src/frontend/features/mobile/new/`](../features/mobile/new.md)

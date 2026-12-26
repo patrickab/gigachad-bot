@@ -23,4 +23,4 @@ These are content rather than program code. A LaTeX document created from a temp
 
 ## Imports from
 
-- [`src/lib/`](src/lib.md)
+- [`src/lib/host_files/`](src/lib/host_files.md)

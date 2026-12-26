@@ -17,7 +17,7 @@ A diagram with the details of what is selected: a side panel right of it in a wi
 ## Imported by
 
 - [`src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`](../../features/editor/architecture/ArchitectureDiagramSurface.tsx.md)
-- [`src/frontend/features/factory-panel/planGraph/PlanGraph.tsx`](../../features/factory-panel/planGraph/PlanGraph.tsx.md)
+- [`src/frontend/features/factory/panel/planGraph/PlanGraph.tsx`](../../features/factory/panel/planGraph/PlanGraph.tsx.md)
 
 ## Interfaces
 

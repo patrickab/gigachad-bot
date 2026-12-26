@@ -2,7 +2,7 @@
 
 Types of everything the agent factory answers, plus the shared figure formats and state words of its views
 
-The agent factory runs coding agents on tasks, grouped into waves and plans; the frontend calls its actions through one route of the backend. This file gives its actions, answers and settings the names all factory views use. The formatters and state words live here because the agent tab's code must not import the factory feature, yet both must show costs, times, tokens and states alike.
+The agent factory runs coding agents on tasks, grouped into waves and plans; the frontend calls its actions through one route of the backend. This file gives its actions, answers and settings the names all factory views use. The formatters and state words live here because the agent tab's code may import only the panel of the factory feature, yet must show costs, times, tokens and states as the factory screens do.
 
 Consumes:
 - The factory release's published types (committed copy in `lib/factory-answers`) for tasks, timeline entries, settings, release status, waves, plans and their enumerations
@@ -43,24 +43,6 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory-panel/AgentLine.tsx`](../../features/factory-panel/AgentLine.tsx.md)
-- [`src/frontend/features/factory-panel/BrainstormCards.tsx`](../../features/factory-panel/BrainstormCards.tsx.md)
-- [`src/frontend/features/factory-panel/FactoryRelease.tsx`](../../features/factory-panel/FactoryRelease.tsx.md)
-- [`src/frontend/features/factory-panel/InsightBlockers.tsx`](../../features/factory-panel/InsightBlockers.tsx.md)
-- [`src/frontend/features/factory-panel/InsightContext.tsx`](../../features/factory-panel/InsightContext.tsx.md)
-- [`src/frontend/features/factory-panel/InsightRuntime.tsx`](../../features/factory-panel/InsightRuntime.tsx.md)
-- [`src/frontend/features/factory-panel/InsightSpecifications.tsx`](../../features/factory-panel/InsightSpecifications.tsx.md)
-- [`src/frontend/features/factory-panel/InsightSummary.tsx`](../../features/factory-panel/InsightSummary.tsx.md)
-- [`src/frontend/features/factory-panel/InsightSwimlanes.tsx`](../../features/factory-panel/InsightSwimlanes.tsx.md)
-- [`src/frontend/features/factory-panel/PlanTree.tsx`](../../features/factory-panel/PlanTree.tsx.md)
-- [`src/frontend/features/factory-panel/WaveAnalytics.tsx`](../../features/factory-panel/WaveAnalytics.tsx.md)
-- [`src/frontend/features/factory-panel/brainstormOverview.ts`](../../features/factory-panel/brainstormOverview.ts.md)
-- [`src/frontend/features/factory-panel/fastLaneCards.ts`](../../features/factory-panel/fastLaneCards.ts.md)
-- [`src/frontend/features/factory-panel/planGraph/PlanGraphDetails.tsx`](../../features/factory-panel/planGraph/PlanGraphDetails.tsx.md)
-- [`src/frontend/features/factory-panel/planGraph/planGraphModel.ts`](../../features/factory-panel/planGraph/planGraphModel.ts.md)
-- [`src/frontend/features/factory-panel/useFastLaneTasks.ts`](../../features/factory-panel/useFastLaneTasks.ts.md)
-- [`src/frontend/features/factory-panel/useSessionWaves.ts`](../../features/factory-panel/useSessionWaves.ts.md)
-- [`src/frontend/features/factory-panel/waveAnalytics.ts`](../../features/factory-panel/waveAnalytics.ts.md)
 - [`src/frontend/features/factory/AgentPanel.tsx`](../../features/factory/AgentPanel.tsx.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../../features/factory/FactoryBoard.tsx.md)
@@ -74,6 +56,24 @@ Facts:
 - [`src/frontend/features/factory/WaveOutcome.tsx`](../../features/factory/WaveOutcome.tsx.md)
 - [`src/frontend/features/factory/WaveTree.tsx`](../../features/factory/WaveTree.tsx.md)
 - [`src/frontend/features/factory/factoryDetail.ts`](../../features/factory/factoryDetail.ts.md)
+- [`src/frontend/features/factory/panel/AgentLine.tsx`](../../features/factory/panel/AgentLine.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../../features/factory/panel/BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryRelease.tsx`](../../features/factory/panel/FactoryRelease.tsx.md)
+- [`src/frontend/features/factory/panel/InsightBlockers.tsx`](../../features/factory/panel/InsightBlockers.tsx.md)
+- [`src/frontend/features/factory/panel/InsightContext.tsx`](../../features/factory/panel/InsightContext.tsx.md)
+- [`src/frontend/features/factory/panel/InsightRuntime.tsx`](../../features/factory/panel/InsightRuntime.tsx.md)
+- [`src/frontend/features/factory/panel/InsightSpecifications.tsx`](../../features/factory/panel/InsightSpecifications.tsx.md)
+- [`src/frontend/features/factory/panel/InsightSummary.tsx`](../../features/factory/panel/InsightSummary.tsx.md)
+- [`src/frontend/features/factory/panel/InsightSwimlanes.tsx`](../../features/factory/panel/InsightSwimlanes.tsx.md)
+- [`src/frontend/features/factory/panel/PlanTree.tsx`](../../features/factory/panel/PlanTree.tsx.md)
+- [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../../features/factory/panel/WaveAnalytics.tsx.md)
+- [`src/frontend/features/factory/panel/brainstormOverview.ts`](../../features/factory/panel/brainstormOverview.ts.md)
+- [`src/frontend/features/factory/panel/fastLaneCards.ts`](../../features/factory/panel/fastLaneCards.ts.md)
+- [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](../../features/factory/panel/planGraph/PlanGraphDetails.tsx.md)
+- [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](../../features/factory/panel/planGraph/planGraphModel.ts.md)
+- [`src/frontend/features/factory/panel/useFastLaneTasks.ts`](../../features/factory/panel/useFastLaneTasks.ts.md)
+- [`src/frontend/features/factory/panel/useSessionWaves.ts`](../../features/factory/panel/useSessionWaves.ts.md)
+- [`src/frontend/features/factory/panel/waveAnalytics.ts`](../../features/factory/panel/waveAnalytics.ts.md)
 - [`src/frontend/features/factory/states.ts`](../../features/factory/states.ts.md)
 - [`src/frontend/features/factory/taskBrief.ts`](../../features/factory/taskBrief.ts.md)
 - [`src/frontend/features/factory/taskReview.ts`](../../features/factory/taskReview.ts.md)

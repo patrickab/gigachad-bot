@@ -36,7 +36,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── .githooks/                                    Git hooks of the repository: stops a commit whose generated frontend API types lag behind the backend.
 │   └── pre-commit                                Git hook that refuses a commit whose generated frontend API types lag behind the backend's API schema.
 ├── .github/                                      GitHub's settings for this repository: publishing the Linux desktop app and weekly dependency updates.
-│   ├── dependabot.yml                            Schedules weekly dependency update pull requests for the Python backend, the frontend and the C4 service.
+│   ├── dependabot.yml                            Schedules weekly dependency update pull requests for the Python projects, the frontend and the bun workspace.
 │   └── workflows/                                GitHub automation that builds and publishes the Linux desktop app whenever its code or the frontend changes on master.
 │       └── desktop.yml                           Builds the Linux desktop app as a signed AppImage and publishes it as the update installed apps pick up.
 ├── .gitignore                                    Lists what git leaves out: local data, credentials, dependencies, build output and tool state.
@@ -50,8 +50,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── DECISIONS.md                                  Generated log of the decisions behind the agent factory, memory store and repository map, with their reasons.
 ├── PRODUCT.md                                    Product brief: who the app is for, what it should feel like, and the design principles its interface follows.
 ├── README.md                                     Public introduction: what GigaChad Bot can do, how to run it locally, and where the deeper documents are.
-├── bunfig.toml                                   Makes bun install the workspace's packages into one flat node_modules folder at the repository root.
+├── bunfig.toml                                   Rules for bun installs of the workspace: one flat node_modules at the root, no install scripts, a 7-day release age.
 ├── compose.yaml                                  Defines the PostgreSQL 17 container that holds the app's database, for development and production alike.
+├── conftest.py                                   What every test gets without asking, in `tests/` and in the `tests/` folder of a package under `src/lib`.
 ├── db/                                           Definition of the app's PostgreSQL database, which holds user content, settings and records about agent threads.
 │   └── schema/                                   The PostgreSQL schema of the app's database, as numbered SQL steps that build on one another.
 │       ├── 0001_postgres_storage.sql             Creates the base tables: users, devices, documents, binary assets, vault folders and the change log.
@@ -122,6 +123,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── factory.yaml                                  Tells the agent factory how to handle this repository: hooks, checks, protected files, previews and claimable apps.
 ├── factory/                                      Scripts that check a change to this repository and start a preview of it, for developers and the agent factory.
 │   ├── gates.sh                                  The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory.
+│   ├── import_packages.py                        The import-linter contract type `packages`: checks src/lib against the list of its packages in pyproject.toml.
 │   ├── preview.sh                                Starts and stops the app copy the factory's final review checks, and feeds previews with plans and sample findings.
 │   ├── preview_factory.py                        The `factory` command inside a preview that shows the owner's real plans: it reads the real factory and changes only…
 │   ├── preview_findings.ts                       Write sample findings into the memory store of a running preview or claimed app, so that the Findings panel is judged…
@@ -839,7 +841,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── files.ts                                  Pi extension adding `/files`: pick a file the agent changed in this session and open it.
 │   ├── tool-server-wake.ts                       Pi extension that wakes terminal Pi when gigachad's tool server reports something, such as a finished process.
 │   └── tsconfig.json                             TypeScript settings for checking the Pi extensions, based on those of genai-host.
-├── pyproject.toml                                The Python project definition: backend dependencies, supply-chain rules, and settings of lint, types, imports and tests.
+├── pyproject.toml                                The Python project definition: backend dependencies, tool settings, and the list of src/lib packages and their borders.
 ├── redeploy.sh                                   The one way to deploy production: updates its checkout, takes dependencies and restarts the services.
 ├── roles/                                        Defines the kinds of agent threads the app can start, each with its model, tools, skills and instructions.
 │   ├── coding.role.md                            Role of the Pi tab's coding threads: adds an own workspace, its review and merge tools, user memory and a LaTeX skill.
@@ -926,7 +928,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── ui.py                                 Serves the built web app's static files from the backend's own address and sets how long browsers keep them.
 │   │   └── websocket_origin.py                   Decides under which host names the backend answers and which web pages may reach it, to stop hostile sites.
 │   ├── c4/                                       The diagram service: parses, lays out and edits architecture diagrams for the Python backend.
-│   │   ├── .npmrc                                npm install policy of the diagram service: no dependency install scripts, only releases at least 7 days old.
 │   │   ├── ast.ts                                Node types and checks of LikeC4's syntax tree, for the code that edits diagram source text.
 │   │   ├── fqn.ts                                Helpers for dotted element names such as `shop.api.db`: parent, last name, ancestry and renaming.
 │   │   ├── layout.ts                             Reads and writes hand-arranged diagram positions and merges them over LikeC4's automatic layout.
@@ -1350,47 +1351,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useOcrStream.ts               Streams the LaTeX a model reads from an image into editable text.
 │   │   │   │   ├── usePreviewEdits.ts            Edits made in a rendered Markdown preview, written straight to the file: for the workbench and for the document editor…
 │   │   │   │   └── useWorkbenchEditor.ts         Edits several files in one Neovim session, keeping its buffers in step with the disk, renames and the shown file.
-│   │   │   ├── factory-panel/                    The panel beside an agent session that shows and steers its agent factory work: plans, analytics and docs.
-│   │   │   │   ├── AgentLine.tsx                 One-line agent row: role, name, then tier, tokens in/out and cost; the whole row opens the agent window.
-│   │   │   │   ├── BrainstormCards.tsx           The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents…
-│   │   │   │   ├── BrainstormDocument.tsx        One idea's or plan's document in the Brainstorm panel (contract brainstorm-document): a written page in place of the…
-│   │   │   │   ├── DecideInbox.tsx               The Factory sidebar's Decide inbox: one collapsed row per item that waits on the owner (model ./decideInbox), expanding…
-│   │   │   │   ├── DecidedForYou.tsx             The factory sidebar's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api, `GET…
-│   │   │   │   ├── FactoryDocs.tsx               The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chosen role loads of the session repo's map…
-│   │   │   │   ├── FactoryRelease.tsx            The Factory sidebar's release indicator: whether the running factory is behind its repository's master, and promoting…
-│   │   │   │   ├── FactorySidebar.tsx            The factory panel of a factory session (a Pi session or an agent thread, `features/pi/useThreadFactory`), the first…
-│   │   │   │   ├── InsightBlockers.tsx           What blocks the factory, for the Analytics tab: failed calls, waiting share per role and the error log (contract…
-│   │   │   │   ├── InsightCharts.tsx             Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars…
-│   │   │   │   ├── InsightContext.tsx            The Analytics tab's context views (contract insights-metrics-ui): whether a role's context can be cache-optimised.
-│   │   │   │   ├── InsightRuntime.tsx            The Analytics tab's runtime views (contract insights-metrics-ui): where a scope's wall time went, and how parallel it…
-│   │   │   │   ├── InsightSpecifications.tsx     The Analytics tab's specifications table (contract insights-metrics-ui): each specification's inputs beside its outcome.
-│   │   │   │   ├── InsightSummary.tsx            The top of the Factory sidebar's Analytics tab: the answer's `summary` of the recent waves against those before.
-│   │   │   │   ├── InsightSwimlanes.tsx          Swimlanes of one wave's agents on a shared time axis, grouped by role, for the Analytics tab's "Where the time went".
-│   │   │   │   ├── PlanTree.tsx                  A plan card's tree (contract plan-tree-model): the plan row, its specification and minors branches, their tasks and…
-│   │   │   │   ├── WaveAnalytics.tsx             The Factory sidebar's Analytics tab: the factory's `insights` answer for all waves or one.
-│   │   │   │   ├── agentWindow.ts                Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
-│   │   │   │   ├── brainstormDocument.ts         The Brainstorm panel's documents (contract brainstorm-document): one idea's or plan's page, derived from the sections…
-│   │   │   │   ├── brainstormOverview.ts         The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the…
-│   │   │   │   ├── decideInbox.ts                The Factory sidebar's Decide inbox model: every item that needs the owner, each once. Pure, no React; DecideInbox.tsx…
-│   │   │   │   ├── factoryTab.ts                 The factory panel's tab id, shared by the panel (./FactorySidebar) and its launcher (`features/pi/useThreadFactory`).…
-│   │   │   │   ├── fastLaneCards.ts              The Plans tab's cards of fast-lane tasks: tasks started outside a plan's wave (`tasks.start`), from the parsed…
-│   │   │   │   ├── mapAgentView.ts               What an agent loads of a repository's map (`map.agentView`), read for the Factory sidebar's Docs tab…
-│   │   │   │   ├── planGraph/                    The graph of the agent factory's plans, waves and tasks: what it shows, how it connects, the selected card's details.
-│   │   │   │   │   ├── LazyPlanGraph.ts          The plan graph's client-only entry point, loaded on first render.
-│   │   │   │   │   ├── PlanGraph.tsx             The plan graph of the factory panel: the drawing surface with the details of the selected card in the shared details…
-│   │   │   │   │   ├── PlanGraphCard.tsx         A card of the plan graph as a React Flow node: the same content for plans, waves and tasks, closed as a box, open as…
-│   │   │   │   │   ├── PlanGraphDetails.tsx      What the details panel of the plan graph says about the selected card, and what the owner can do there: everything the…
-│   │   │   │   │   ├── PlanGraphSurface.tsx      The plan graph on the shared diagram surface: plans from left to right, each opening in place into its waves and tasks,…
-│   │   │   │   │   ├── StateDot.tsx              The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look.
-│   │   │   │   │   ├── planGraphLayout.ts        Places the cards of the plan graph (plans, their waves, their tasks): dependencies run left to right, an open card…
-│   │   │   │   │   └── planGraphModel.ts         The plan graph's model: what of the factory's `work` graph (`WorkGraph` of the brainstorm answer) is drawn, and what…
-│   │   │   │   ├── planTree.ts                   A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model).
-│   │   │   │   ├── sortedByValue.ts              Stable sort of table rows by one sortable value; shared by the Factory sidebar's tables.
-│   │   │   │   ├── useBrainstorm.ts              The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.…
-│   │   │   │   ├── useFastLaneTasks.ts           The fast-lane cards of a repo for the Plans tab: the shared `tasks.list` with the time it was read, provides…
-│   │   │   │   ├── useSessionWaves.ts            What a factory session's top bar, panel and phone view show (a Pi session or an agent thread, by its id as the…
-│   │   │   │   └── waveAnalytics.ts              Wave analytics table model (no React): the columns of a `waves.table` answer, their cell texts and the row sort.
-│   │   │   ├── factory/                          Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks.
+│   │   │   ├── factory/                          Desktop screens of the agent factory: follow, review and steer a repository's background coding tasks and plans.
 │   │   │   │   ├── AgentPanel.tsx                Side panel of a factory task: what its coding agent did, and a box to send that agent a message
 │   │   │   │   ├── AgentWindow.tsx               Floating window that shows one factory agent: its overview, and on request its session transcripts
 │   │   │   │   ├── ChangelogView.tsx             Shows a repository's changelog: what each factory merge into its default branch changed, newest first.
@@ -1410,6 +1371,46 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── WaveTree.tsx                  Nested containers of a board column: tracks and milestones around waves, waves around their done tasks
 │   │   │   │   ├── factoryDetail.ts              Pure markdown builders for the factory's agent windows (./AgentWindow): an orchestrator's contracts, tasks and…
 │   │   │   │   ├── items.ts                      Defines how a workspace tab names a factory board or one of its tasks, and reads that name back
+│   │   │   │   ├── panel/                        ?
+│   │   │   │   │   ├── AgentLine.tsx             One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click.
+│   │   │   │   │   ├── BrainstormCards.tsx       The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents…
+│   │   │   │   │   ├── BrainstormDocument.tsx    Full page for one brainstorm idea or plan, shown in the factory panel in place of the card list.
+│   │   │   │   │   ├── DecideInbox.tsx           Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan.
+│   │   │   │   │   ├── DecidedForYou.tsx         List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction.
+│   │   │   │   │   ├── FactoryDocs.tsx           The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chosen role loads of the session repo's map…
+│   │   │   │   │   ├── FactoryRelease.tsx        Indicator in the factory panel that the running factory is behind its master branch, with a button to promote it.
+│   │   │   │   │   ├── FactorySidebar.tsx        The factory panel of a factory session (a Pi session or an agent thread, `features/pi/useThreadFactory`), the first…
+│   │   │   │   │   ├── InsightBlockers.tsx       Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log
+│   │   │   │   │   ├── InsightCharts.tsx         Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars…
+│   │   │   │   │   ├── InsightContext.tsx        Analytics views of what fills each agent role's context and what orchestrating the work costs
+│   │   │   │   │   ├── InsightRuntime.tsx        Analytics views of where the factory's running time went and how many agents worked in parallel
+│   │   │   │   │   ├── InsightSpecifications.tsx  Sortable Analytics table comparing each specification's size and inputs with what it cost and how long it took
+│   │   │   │   │   ├── InsightSummary.tsx        The top of the Factory sidebar's Analytics tab: the answer's `summary` of the recent waves against those before.
+│   │   │   │   │   ├── InsightSwimlanes.tsx      Timeline of one wave's agents: one bar per agent on a shared time axis, grouped by role
+│   │   │   │   │   ├── PlanTree.tsx              A plan card's tree (contract plan-tree-model): the plan row, its specification and minors branches, their tasks and…
+│   │   │   │   │   ├── WaveAnalytics.tsx         Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one
+│   │   │   │   │   ├── agentWindow.ts            Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
+│   │   │   │   │   ├── brainstormDocument.ts     Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists
+│   │   │   │   │   ├── brainstormOverview.ts     The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the…
+│   │   │   │   │   ├── decideInbox.ts            Collects everything waiting for the owner's decision into one ordered inbox for the Factory sidebar
+│   │   │   │   │   ├── factoryTab.ts             The factory panel's tab id, shared by the panel (./FactorySidebar) and its launcher (`features/pi/useThreadFactory`).…
+│   │   │   │   │   ├── fastLaneCards.ts          The Plans tab's cards of fast-lane tasks: tasks started outside a plan's wave (`tasks.start`), from the parsed…
+│   │   │   │   │   ├── mapAgentView.ts           Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts
+│   │   │   │   │   ├── planGraph/                ?
+│   │   │   │   │   │   ├── LazyPlanGraph.ts      Loads the factory panel's plan graph only when it is first shown, and only in the browser.
+│   │   │   │   │   │   ├── PlanGraph.tsx         The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card.
+│   │   │   │   │   │   ├── PlanGraphCard.tsx     Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures.
+│   │   │   │   │   │   ├── PlanGraphDetails.tsx  What the details panel of the plan graph says about the selected card, and what the owner can do there: everything the…
+│   │   │   │   │   │   ├── PlanGraphSurface.tsx  The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on.
+│   │   │   │   │   │   ├── StateDot.tsx          The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look.
+│   │   │   │   │   │   ├── planGraphLayout.ts    Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents.
+│   │   │   │   │   │   └── planGraphModel.ts     The plan graph's model: what of the factory's `work` graph (`WorkGraph` of the brainstorm answer) is drawn, and what…
+│   │   │   │   │   ├── planTree.ts               A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model).
+│   │   │   │   │   ├── sortedByValue.ts          Sorts table rows by one value, ascending or descending, for the Factory sidebar's tables.
+│   │   │   │   │   ├── useBrainstorm.ts          Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
+│   │   │   │   │   ├── useFastLaneTasks.ts       Gives the Plans tab a repository's fast-lane factory tasks and the time they were read.
+│   │   │   │   │   ├── useSessionWaves.ts        Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm reference.
+│   │   │   │   │   └── waveAnalytics.ts          Defines the columns, cell texts and sorting of the table showing what each agent of a factory wave used and cost.
 │   │   │   │   ├── requestImages.tsx             Attaching images to a factory request or message: picking, pasting, listing and sending them
 │   │   │   │   ├── states.ts                     Decides which state a factory task shows, its colour and its column on the board
 │   │   │   │   ├── styles.ts                     Shared styles for the fields and buttons of the factory screens, so controls keep one shape
@@ -1880,142 +1881,179 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, workers shared between test files, compile cache, aliases.
 │   │   ├── vitest.runner.ts                      Test runner that lets frontend test files share a worker by undoing what each file changed before the next.
 │   │   └── vitest.setup.ts                       Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps.
+│   ├── heavy_jobs/                               Programs for PDF parsing and deep research, with a Python environment apart from the app's.
+│   │   ├── .python-version                       ?
+│   │   ├── parse_pdf.py                          Parse one PDF with MinerU: takes the arguments of `mineru-kit parse`.
+│   │   ├── pyproject.toml                        The environment of the programs in this folder, apart from the app's, so that the pins of MinerU and GPT-Researcher…
+│   │   └── research.py                           Run GPT-Researcher once: `research.py <result file>`.
 │   └── lib/                                      The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
-│       ├── addresses.py                          The app's ports and loopback addresses for Python code, read from `deploy/addresses.json` of its own checkout.
-│       ├── agent_sandbox_adapter.py              Lets async backend code run commands and scripts in the blocking native sandbox.
-│       ├── app_slots.py                          Keeps a pool of warm running apps and switches one to the code of whichever worktree claims it.
-│       ├── architecture_service.py               Applies edits to a project's architecture diagram, checks them and saves them, retrying when another edit came first.
-│       ├── architecture_workspace.py             Reads and saves a project's architecture diagram files, from the database or from a linked repository on disk.
-│       ├── asset_store.py                        Stores one user's binary files (uploads, PDFs, drawings, parsed output) in PostgreSQL.
-│       ├── async_utils.py                        Helper for async code: take a lock per key, so work on the same thing runs one after another.
-│       ├── atomic_write.py                       Replaces a file on disk in one step, so readers never see half-written content.
-│       ├── attachment_materialize.py             Keeps each user's shared PDF library: the PDFs, their extracted markdown and images, and the Nextcloud copy.
-│       ├── attachments.py                        Handles files attached to chats: uploads, their parsed text, and mounted files and project PDFs referenced in place.
-│       ├── background.py                         Periodic background work of the backend: how a job repeats, and how all jobs start and stop together.
-│       ├── c4_service.py                         Client for the local diagram service that parses, lays out and edits LikeC4 architecture files.
-│       ├── canvas_store.py                       Saves edits to drawing canvases so that several devices can work on the same canvas at once.
-│       ├── changes.py                            Records what changed in each user's data, so that the user's other devices can catch up.
-│       ├── chat_cleanup.py                       Cleans up after deleted chats: their uploads, derived data and sandbox state.
-│       ├── chat_store.py                         Stores all chats and does everything to them: save, delete, move, branch, merge, list and search.
-│       ├── claude_accounts.py                    The owner's Claude subscriptions, of which Pi uses one at a time.
-│       ├── clock.py                              Gives the current UTC time as an ISO 8601 text.
-│       ├── completions.py                        Sends the backend's own model calls through the local model gateway, streaming or not.
-│       ├── data_store.py                         Defines the storage contract for the app's files: what a store must offer, its errors and its key rules.
-│       ├── database_copy.py                      Copies a PostgreSQL database under a new name on the same server, for previews that work on real data.
-│       ├── db_schema.py                          Brings the PostgreSQL schema up to date by applying the numbered SQL files in `db/schema`.
-│       ├── decision_asks.py                      Stores questions agents put to the owner and decisions they took for them, and delivers the owner's replies.
-│       ├── disk_files.py                         Creates and overwrites files in the user's mounted folders and tells their other devices about it.
-│       ├── document_library.py                   Tells app-owned documents from external files by their path and describes a document for the API.
-│       ├── document_service.py                   Writes, moves and renames notes and project documents while keeping every reference to them intact.
-│       ├── engine.py                             The backend's only client of the agent engine: creates, drives, lists and streams agent threads through genai-host.
-│       ├── extract_queue.py                      Background queue that extracts the text and images of PDFs with MinerU, one at a time.
-│       ├── factory_changes.py                    Watches the agent factory's state on disk and notifies listeners when it changes, so the interface need not poll.
-│       ├── factory_cli.py                        Runs the agent factory's actions for the backend by calling its command line tool.
-│       ├── factory_images.py                     Stores images attached to a factory task or message where the coding agent can open them.
-│       ├── factory_preview.py                    Starts and checks previews of a factory task's code and of the commit a wave's final review looks at.
-│       ├── factory_revert.py                     Reverts a merged factory task's commit in its repository, so deleting the task also removes its code.
-│       ├── factory_sessions.py                   Background job that turns agent sessions started in the terminal into the owner's threads in the app.
-│       ├── factory_supervisors.py                Which sessions started a factory wave: the app calls them supervisors.
-│       ├── factory_task_code.py                  Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree.
-│       ├── factory_workspaces.py                 Client of the factory's `workspaces.*` actions (contract factory-workspaces): one typed function per action the backend…
-│       ├── file_lock.py                          Locks held across processes: production runs several backend workers, which no lock in memory excludes from each other.
-│       ├── file_roots.py                         Guards and serves access to the folders a user has mounted: listing, reading, writing and renaming their files.
-│       ├── file_roots_repository.py              Stores which folders a user has mounted and which they unmounted, as database rows per user.
-│       ├── file_search.py                        Fuzzy search over the names and paths of every file-root file, for clients too slow to load and rank the whole list.
-│       ├── file_walk.py                          Lists the files of a folder for the file tree and picker, leaving out git-ignored files, build output and app internals.
-│       ├── file_watch.py                         Watches a changeable set of files and folders on disk and reports each changed path live.
-│       ├── genai_host.py                         The backend's client for genai-host, the companion service that runs model calls, agent threads and agent tools.
-│       ├── git.py                                The common way to run git commands, with a timeout and one error type, and to snapshot a folder's files as a tree.
-│       ├── git_diff.py                           Computes a folder's uncommitted git changes for the diff viewer: changed files, line counts, patches and both versions.
-│       ├── git_worktree.py                       Clones git repositories and manages their worktrees and branches in a fixed folder layout under the home directory.
-│       ├── host_access.py                        Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets.
-│       ├── identity_store.py                     Maps a trusted login name to its database user and keeps track of the user's browser devices.
-│       ├── image_paths.py                        Loads the images a user uploaded to a chat so they can be sent along with a prompt.
-│       ├── json_docs.py                          Reads and writes JSON documents in the app's data store, with revisions and small listing metadata.
-│       ├── json_io.py                            Defines how the app writes and parses its stored JSON documents.
-│       ├── jupyter.py                            Runs a private Jupyter Server with one kernel per notebook and controls what the browser may reach of it.
-│       ├── jupyter_service.py                    The web backend's client for the separate Jupyter service that runs notebook kernels.
-│       ├── latex.py                              Builds PDFs from LaTeX files and works out which main document a file of a LaTeX project belongs to.
-│       ├── latex_references.py                   Updates the references in a LaTeX project's sources after one of its files was renamed.
-│       ├── latex_templates.py                    Loads the LaTeX template sets that new documents and presentation slides are made from.
-│       ├── llm_json.py                           Pulls the JSON object out of a model's answer that wraps it in code fences or prose.
-│       ├── login_sync.py                         Pi's logins, the same on every host of the network: the newest login of a provider wins.
-│       ├── machine_settings.py                   This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader.
-│       ├── machines.py                           The machines whose compute this gigachad may use, and the choice of one for a task.
-│       ├── mime.py                               Guesses the content type of a file from its name and lists which file endings count as images.
-│       ├── mineru.py                             Converts a PDF into Markdown with its images by running the MinerU extraction tool.
-│       ├── model_provider_store.py               Stores the user's editable list of model providers, the default models and the order of the model selector's tabs.
-│       ├── naming.py                             Turns titles into short slugs and checks that a name is safe as a single folder or file name.
-│       ├── neovim_rpc.py                         Minimal client for talking to a running Neovim over its RPC socket, in both directions
-│       ├── neovim_session.py                     Runs the Neovim behind the app's embedded editor: its terminal, open documents, saving and merging
-│       ├── neovim_setup.lua                      Script run inside the embedded Neovim that ties its saves, yanks, clipboard and keys to the app
-│       ├── ollama_models.py                      Makes the chat models installed in the local Ollama available to chats by registering them with Pi
-│       ├── os_theme.py                           Turns the user's system-wide colour palette file into CSS that overrides the app's built-in colours
-│       ├── own_threads.py                        Which threads this backend may change (contract own-threads): a preview only those it created.
-│       ├── pi_models.py                          Lists the models Pi can serve and translates the app's stored model names into the gateway's names
-│       ├── pi_models_json.py                     Safely edits the provider list in Pi's model configuration file, `models.json`
-│       ├── pi_pastes.py                          Stores videos pasted into an agent chat inside the session's folder so the agent can look at them
-│       ├── pi_session_files.py                   Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app.
-│       ├── plan_starts.py                        Background job that has the agent factory resume missed work: approved plans and the explaining of findings.
-│       ├── plugin_runner.py                      Runs a plugin's server code in its project's own Python if it has one, and checks a plugin from the command line
-│       ├── plugin_service.py                     Connects each backend worker to the one shared service that runs the project plugins
-│       ├── plugins.py                            Finds the plugins of each project and starts, watches and stops the processes behind them
-│       ├── postgres_data_store.py                Stores a user's documents in PostgreSQL behind the app's file-like storage interface
-│       ├── postgres_pool.py                      Keeps the pool of PostgreSQL connections a backend process shares, and listens to notification channels beside it
-│       ├── preview_cleanup.py                    Background job that stops idle live previews and removes those of finished workspaces, removed tasks and old age
-│       ├── preview_plans.py                      Feed a running preview with the owner's present plans, so that the plan graph is judged in the real app.
-│       ├── preview_runtime.py                    Shared machinery of all previews: configuration, ports, processes, throwaway databases, state files and locks.
-│       ├── process_owner.py                      Decides what programs the backend starts for a user inherit from it, and ends those it marked as its own
-│       ├── project_folder.py                     Which folder on disk is a project's: the one the user linked, else the mount named like the project's slug.
-│       ├── project_rename.py                     Renames a project or moves one stored document, rewriting references to it in the app's documents in one transaction.
-│       ├── project_store.py                      Stores a user's projects: the catalog, and each project's kanban cards, open tabs, file list and linked folder.
-│       ├── prompt_store.py                       Stores the user's editable prompt library and expands the shared text blocks prompts include.
-│       ├── prompts/                              System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images.
-│       │   ├── __init__.py                       Empty package marker for the backend's internal prompts.
-│       │   └── non_user_prompts.py               System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images.
-│       ├── provider_usage.py                     Reads how much of each model provider's subscription quota is used, for the app's usage display.
-│       ├── pty_process.py                        Runs a program on a pseudo-terminal, so a shell or terminal app can be driven from the backend.
-│       ├── reasoning_levels.py                   Tells which reasoning effort levels a model accepts and turns a chosen level into request arguments.
-│       ├── references.py                         Works out which stored files are still used, and deletes derived data once a delete leaves it unused.
-│       ├── repository_index.py                   Keeps the list of folders on the host where a coding session may start.
-│       ├── research.py                           Runs a deep web research job with GPT-Researcher and returns its report, sources and cost.
-│       ├── sandbox_plot.py                       Draws interactive charts for a chat by letting a model write a plot script and running it in a sandbox.
-│       ├── sandbox_service.py                    Runs agent tasks and scripts in an isolated sandbox and keeps each chat's workspace between runs.
-│       ├── sandbox_store.py                      Stores the JSON records of a chat's sandbox: its runs, workspace manifests and which manifest is current.
-│       ├── secret_allow_list.py                  Reads the owner's list of secrets that agent tools may use by name without asking.
-│       ├── settings_sync.py                      The user's selections, kept the same on every host of the network: settings, model catalog and defaults, system prompts.
-│       ├── share_links.py                        Creates, checks and revokes secret links that give anyone holding them access to one stored item.
-│       ├── storage_namespace.py                  Defines the key layout under which the app stores chats, projects, attachments, PDFs and sandbox data.
-│       ├── synctex.py                            Jumps between a spot in a built PDF and the LaTeX source line that produced it, in both directions.
-│       ├── tex_source.py                         Text helpers for LaTeX sources: find the slide around a line, place a new slide, fill an image placeholder.
-│       ├── text_merge.py                         Merges two edited versions of a text with their original, and decides what a save made from an older text stores.
-│       ├── thread_configs.py                     Stores each agent thread's role and the settings in which it differs from the defaults.
-│       ├── thread_imports.py                     Serves agent threads that were once imported from old Pi and OMP session files on disk.
-│       ├── thread_owners.py                      Records which user owns which agent thread and answers every ownership check.
-│       ├── thread_secrets.py                     Handles secrets an agent asks the user for: stores the requests and fetches the answered values.
-│       ├── thread_sends.py                       Sends a user's message or harness command to an agent thread, first settling what must happen before its turn.
-│       ├── thread_shell.py                       Runs the shell commands a user types with `!` or `!!` in an agent thread and records their output.
-│       ├── thread_tool_status.py                 Keeps the status lines that agents' tool servers show in a thread and passes on their one-time notices.
-│       ├── thread_ui_parts.py                    Stores tool output that agent threads show to people only, such as widgets, notices and command output.
-│       ├── thread_workspaces.py                  Ties agent threads to their own git worktree and guides it through sync, review, merge and end.
-│       ├── tool_context.py                       Defines what a built-in chat tool receives with each call: request settings, models and conversation.
-│       ├── toolcalling.py                        Runs a chat turn in which the model may call at most one tool and then answers with its result.
-│       ├── tools.py                              Defines the chat's built-in tools: web search, deep research, charts, diagrams, mind maps, OCR, workspace agent.
-│       ├── ttl_cache.py                          A small in-memory cache that keeps one computed value for a fixed number of seconds.
-│       ├── upstream.py                           Shared HTTP client for the backend's calls to other services such as genai-host, C4 and the repo-map explorer.
-│       ├── usage_report.py                       Collects token usage and cost from all coding agents' session files and builds the usage dashboard's report.
-│       ├── usage_sync.py                         Copies the token usage records of the user's other hosts, so the usage dashboard counts every machine.
-│       ├── user_settings.py                      Stores each user's app settings (theme, editor, last model, enabled tools) so they follow the user to every device.
-│       ├── user_threads.py                       The life of a user's agent thread: start, fork, side question, archive, delete and list.
-│       ├── web_search.py                         Web search for chats: fetches citable evidence for a query from the Brave search API.
-│       ├── wiki_links.py                         Converts Obsidian-style wiki links and embeds in Markdown into standard links and images the app can open.
-│       ├── workbench/                            Backend rules of the workbench: where its documents live on disk and which agent chats belong to each file.
-│       │   ├── __init__.py                       Decides where workbench documents (LaTeX, Markdown) live on disk and moves them with their project.
-│       │   ├── chats.py                          The agent chats of a workbench file: opening, resuming and listing them (contract workbench-chat).
-│       │   ├── links.py                          Remembers which agent chats belong to each workbench file or LaTeX project folder, and which one is active.
-│       │   └── prompts.py                        Names the kinds of workbench chat: LaTeX, Markdown, PDF, canvas and notebook.
-│       ├── workspace_follow_ups.py               Background driver that carries an agent workspace's review and merge through to the end without the user stepping in.
-│       └── workspace_preview.py                  Runs a live preview of an agent's workspace, so its edits show in a running copy of the app at once.
+│       ├── assistant/                            Gives the plain chat its tools, such as web search, research and plots, and the sandbox they run code in.
+│       │   ├── __init__.py                       ?
+│       │   ├── agent_sandbox_adapter.py          Lets async backend code run commands and scripts in the blocking native sandbox.
+│       │   ├── chat_cleanup.py                   Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state.
+│       │   ├── image_paths.py                    Loads the images a user uploaded to a chat so they can be sent along with a prompt.
+│       │   ├── non_user_prompts.py               System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images.
+│       │   ├── pyproject.toml                    ?
+│       │   ├── research.py                       Configure and execute GPT-Researcher runs, its chat models served by genai-host's gateway.
+│       │   ├── sandbox_plot.py                   Create interactive Plotly figures through the fast or persistent sandbox path.
+│       │   ├── sandbox_service.py                Coordinate workspace snapshots and durable rich sandbox outputs.
+│       │   ├── tool_context.py                   Request-owned settings and dependencies handed to one built-in tool call.
+│       │   ├── toolcalling.py                    Runs a chat turn in which the model may call at most one tool and then answers with its result.
+│       │   ├── tools.py                          Bind Gigachad's built-in tools to the generic one-call runtime.
+│       │   └── web_search.py                     Retrieve citation-ready web evidence from the Brave LLM-context API for the chat's `web_search` tool…
+│       ├── content/                              Manages what users create in the app: projects, chats, documents, canvases, diagrams, attachments and share links.
+│       │   ├── __init__.py                       ?
+│       │   ├── architecture_service.py           Validated architecture writes: read the workspace, apply through the C4 service, commit, retry on a lost race.
+│       │   ├── architecture_workspace.py         Reads and saves a project's architecture diagram files, from the database or from a linked repository on disk.
+│       │   ├── attachment_materialize.py         Shared attach/parse core for the documents/files/file_roots routes.
+│       │   ├── attachments.py                    Chat attachments: uploads, parsed to markdown on demand, and mounted files and project PDFs as live references.
+│       │   ├── c4_service.py                     Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical edits).
+│       │   ├── canvas_store.py                   Transactional authority for collaborative ``.canvas`` mutation batches.
+│       │   ├── chat_store.py                     Single seam for all chat-file I/O, validation, indexing, and cleanup.
+│       │   ├── document_library.py               Helpers for document metadata and storage keys.
+│       │   ├── document_service.py               Where a stored document lives (the notes collection or one project's documents).
+│       │   ├── extract_queue.py                  Background MinerU extraction queue.
+│       │   ├── mineru.py                         The MinerU PDF extraction engine.
+│       │   ├── project_rename.py                 Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk…
+│       │   ├── project_store.py                  Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab management.
+│       │   ├── pyproject.toml                    ?
+│       │   ├── references.py                     What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more.
+│       │   ├── sandbox_store.py                  Stores the JSON records of a chat's sandbox: its runs, workspace manifests and which manifest is current.
+│       │   ├── share_links.py                    Share links: a revocable secret granting one stored resource of its owner to whoever holds it.
+│       │   ├── workbench.py                      Disk layout of workbench documents: one chat directory per kind, one folder per document inside it.
+│       │   └── workbench_links.py                The agent threads linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4).
+│       ├── factory_client/                       The backend's client of the agent factory: calls its actions, watches its state and reads a task's code.
+│       │   ├── __init__.py                       ?
+│       │   ├── factory_changes.py                Watches the agent factory's state on disk and notifies listeners when it changes, so the interface need not poll.
+│       │   ├── factory_cli.py                    The factory core's actions, run by the agent-factory package's `factory` CLI once per call (contract…
+│       │   ├── factory_images.py                 Stores images attached to a factory task or message where the coding agent can open them.
+│       │   ├── factory_revert.py                 Reverts a merged factory task's commit in its repository, so deleting the task also removes its code.
+│       │   ├── factory_supervisors.py            Which sessions started a factory wave: the app calls them supervisors.
+│       │   ├── factory_task_code.py              Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree.
+│       │   ├── factory_workspaces.py             Client of the factory's `workspaces.*` actions (contract factory-workspaces): one typed function per action the backend…
+│       │   ├── plan_starts.py                    Factory work that was left behind (machine off, process died) goes on without any chat or client open: a background…
+│       │   └── pyproject.toml                    ?
+│       ├── foundation/                           Small helpers without knowledge of the app: running git, locks, safe file writes, text merging, child processes.
+│       │   ├── __init__.py                       ?
+│       │   ├── addresses.py                      The app's ports and loopback addresses for Python code, read from `deploy/addresses.json` of its own checkout.
+│       │   ├── async_utils.py                    Helper for async code: take a lock per key, so work on the same thing runs one after another.
+│       │   ├── atomic_write.py                   Replaces a file on disk in one step, so readers never see half-written content.
+│       │   ├── background.py                     Periodic background work of the backend: how a job repeats, and how all jobs start and stop together.
+│       │   ├── clock.py                          Gives the current UTC time as an ISO 8601 text.
+│       │   ├── file_lock.py                      Locks held across processes: production runs several backend workers, which no lock in memory excludes from each other.
+│       │   ├── git.py                            The common way to run git commands, with a timeout and one error type, and to snapshot a folder's files as a tree.
+│       │   ├── git_worktree.py                   Clones and their worktrees: clone, list, create, remove, and delete branches.
+│       │   ├── heavy_jobs.py                     Runs the programs of `src/heavy_jobs/` (PDF parsing, deep research) as processes in the environment made for them.
+│       │   ├── json_io.py                        Defines how the app writes and parses its stored JSON documents.
+│       │   ├── llm_json.py                       Pulls the JSON object out of a model's answer that wraps it in code fences or prose.
+│       │   ├── machine_settings.py               This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader.
+│       │   ├── mime.py                           Guesses the content type of a file from its name and lists which file endings count as images.
+│       │   ├── naming.py                         Turns titles into short slugs and checks that a name is safe as a single folder or file name.
+│       │   ├── process_owner.py                  Decides what programs the backend starts for a user inherit from it, and ends those it marked as its own
+│       │   ├── pyproject.toml                    ?
+│       │   ├── text_merge.py                     Merges two edited versions of a text with their original, and decides what a save made from an older text stores.
+│       │   ├── ttl_cache.py                      A small in-memory cache that keeps one computed value for a fixed number of seconds.
+│       │   └── upstream.py                       Shared HTTP client for the backend's calls to other services such as genai-host, C4 and the repo-map explorer.
+│       ├── host_files/                           Reads, lists, watches and writes the host's files and mounted folders, and builds LaTeX projects.
+│       │   ├── __init__.py                       ?
+│       │   ├── disk_files.py                     Writes of file-root files that tell the user's other devices.
+│       │   ├── file_roots.py                     Access seam for file roots: directories of Attachment-compatible files.
+│       │   ├── file_roots_repository.py          Stores which folders a user has mounted and which they unmounted, as database rows per user.
+│       │   ├── file_search.py                    Fuzzy search over the names and paths of every file-root file, for clients too slow to load and rank the whole list.
+│       │   ├── file_walk.py                      Ignore-aware listing of a directory, as the file tree and the flat file lists show it.
+│       │   ├── file_watch.py                     Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`.
+│       │   ├── git_diff.py                       Computes a folder's uncommitted git changes for the diff viewer: changed files, line counts, patches and both versions.
+│       │   ├── host_access.py                    Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets.
+│       │   ├── latex.py                          LaTeX builds with `latexmk` and tex projects.
+│       │   ├── latex_references.py               Repoints the references a LaTeX project holds to a file that was renamed.
+│       │   ├── latex_templates.py                LaTeX template sets in `templates/latex`: Beamer presentations with slide primitives and plain document templates such…
+│       │   ├── os_theme.py                       Turns the user's system-wide colour palette file into CSS that overrides the app's built-in colours
+│       │   ├── project_folder.py                 Which folder on disk is a project's: the one the user linked, else the mount named like the project's slug.
+│       │   ├── pyproject.toml                    ?
+│       │   ├── synctex.py                        SyncTeX lookups between a built PDF and its LaTeX sources.
+│       │   ├── tex_source.py                     Plain-text helpers for LaTeX sources.
+│       │   └── wiki_links.py                     Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files.
+│       ├── host_programs/                        Runs the host programs the browser works with: terminal processes, Neovim, Jupyter and project plugins.
+│       │   ├── __init__.py                       ?
+│       │   ├── jupyter.py                        Jupyter notebooks on the host: a private Jupyter Server, kernelspecs, one kernel per notebook, and the proxy to reach…
+│       │   ├── jupyter_service.py                The backend workers' side of the Jupyter service (`backend.jupyter_service`), over its Unix socket…
+│       │   ├── neovim_rpc.py                     Minimal client for talking to a running Neovim over its RPC socket, in both directions
+│       │   ├── neovim_session.py                 Neovim in a PTY, editing private copies of documents.
+│       │   ├── neovim_setup.lua                  Runs inside the embedded Neovim and ties its saves, yanks, clipboard and keys to the app, over the RPC channel of…
+│       │   ├── plugin_runner.py                  Runs one plugin's `server.py` in its project's Python, and checks a plugin folder from the command line.
+│       │   ├── plugin_service.py                 The backend workers' way to the one `lib.host_programs.plugins.PluginHost`, which `backend.plugin_service` runs.
+│       │   ├── plugins.py                        Project plugins: folders that add a page, a server or both to one project.
+│       │   ├── pty_process.py                    A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close.
+│       │   └── pyproject.toml                    ?
+│       ├── machine_sync/                         Keeps the user's machines in step (logins, settings, usage) and chooses a machine for a job.
+│       │   ├── __init__.py                       ?
+│       │   ├── claude_accounts.py                The owner's Claude subscriptions, of which Pi uses one at a time.
+│       │   ├── login_sync.py                     Pi's logins, the same on every host of the network: the newest login of a provider wins.
+│       │   ├── machines.py                       The machines whose compute this gigachad may use, and the choice of one for a task.
+│       │   ├── pyproject.toml                    ?
+│       │   ├── settings_sync.py                  The user's selections, kept the same on every host of the network: settings, model catalog and defaults, system prompts.
+│       │   └── usage_sync.py                     Token usage of the user's other hosts: each host copies the others' records, so the usage dashboard counts them all.
+│       ├── model_access/                         The backend's access to language models: model calls, the model catalogue, stored prompts and usage figures.
+│       │   ├── __init__.py                       ?
+│       │   ├── completions.py                    Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes.
+│       │   ├── genai_host.py                     Server-to-server client for genai-host, the Bun service that serves the completion gateway, the engine and the tool…
+│       │   ├── model_provider_store.py           User-managed model providers, each a selector prefix and its model names.
+│       │   ├── ollama_models.py                  Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`.
+│       │   ├── pi_models.py                      Pi as a model source: chats reach Pi's logins through genai-host's completion gateway.
+│       │   ├── pi_models_json.py                 Safely edits the provider list in Pi's model configuration file, `models.json`
+│       │   ├── pi_session_files.py               Read-only transcripts of Pi and OMP session files that are not threads (contract legacy-session-transcript).
+│       │   ├── prompt_store.py                   Prompt store backed by the database-native ``prompt`` namespace.
+│       │   ├── provider_usage.py                 Subscription quota usage of Pi's logins, read from genai-host's `/usage`.
+│       │   ├── pyproject.toml                    ?
+│       │   ├── reasoning_levels.py               Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`.
+│       │   └── usage_report.py                   Token and cost usage across every harness's session files, for the usage dashboard.
+│       ├── previews/                             Runs extra copies of the app: previews of factory tasks and workspaces, and warm copies that agents claim.
+│       │   ├── __init__.py                       ?
+│       │   ├── app_slots.py                      App slots: a pool of warm, running applications whose code is switched to whichever worktree claims one.
+│       │   ├── factory_preview.py                On-demand previews of a factory task's code and of the commit a wave's review looks at, on…
+│       │   ├── preview_cleanup.py                Previews nobody uses end by themselves: a background sweep stops the idle live ones (`workspace_preview.stop_idle`) and…
+│       │   ├── preview_plans.py                  Feed a running preview with the owner's present plans, so that the plan graph is judged in the real app.
+│       │   ├── preview_runtime.py                The machinery every kind of preview runs on: processes on loopback ports with a database and a data folder of their own.
+│       │   ├── pyproject.toml                    ?
+│       │   └── workspace_preview.py              Live previews of factory workspaces (contract thread-workspaces), on `lib.previews.preview_runtime`.
+│       ├── storage/                              Keeps the users' data in PostgreSQL: documents, binary assets, settings, identities, changes and the schema.
+│       │   ├── __init__.py                       ?
+│       │   ├── asset_store.py                    PostgreSQL storage for binary application state (uploads, PDFs, drawings).
+│       │   ├── changes.py                        Records what changed in each user's data, so that the user's other devices can catch up.
+│       │   ├── data_store.py                     Defines the storage contract for the app's files: what a store must offer, its errors and its key rules.
+│       │   ├── database_copy.py                  Copies a PostgreSQL database under a new name on the same server, for previews that work on real data.
+│       │   ├── db_schema.py                      Apply checksum-protected PostgreSQL schema steps.
+│       │   ├── identity_store.py                 Maps a trusted login name to its database user and keeps track of the user's browser devices.
+│       │   ├── json_docs.py                      JSON documents over a ``DataStore``: one reader with a fallback, one writer in the stored byte format.
+│       │   ├── postgres_data_store.py            PostgreSQL implementation of the application DataStore contract.
+│       │   ├── postgres_pool.py                  The process-wide PostgreSQL connection pool, and listening to a NOTIFY channel on a connection outside it.
+│       │   ├── pyproject.toml                    ?
+│       │   ├── storage_namespace.py              Canonical database namespaces for application-owned artifacts.
+│       │   └── user_settings.py                  Per-user settings: what follows a user to every device, kept in the `users.settings` jsonb column.
+│       └── threads/                              Manages agent threads: who owns them, how they are started and configured, their workspaces and chats beside files.
+│           ├── __init__.py                       ?
+│           ├── decision_asks.py                  Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api).
+│           ├── engine.py                         The backend's one client of the agent engine: threads over genai-host's engine bridge (contract engine-client).
+│           ├── factory_sessions.py               Terminal Pi sessions become the owner's threads: a background sweep adopts each settled one the engine knows.
+│           ├── own_threads.py                    Which threads this backend may change (contract own-threads): a preview only those it created.
+│           ├── pi_pastes.py                      Stores videos pasted into an agent chat inside the session's folder so the agent can look at them
+│           ├── pyproject.toml                    ?
+│           ├── repository_index.py               Keeps the list of folders on the host where a coding session may start.
+│           ├── secret_allow_list.py              The owner's allow list of secrets genai-host's tools may use by name, without asking (contract gigachad-tool-server).
+│           ├── thread_configs.py                 Each agent thread's configuration record (contract thread-config): its role name and its deviations.
+│           ├── thread_imports.py                 Threads made from old Pi and OMP session files: the `imported_threads` record and what gigachad serves from it.
+│           ├── thread_owners.py                  Which user owns which agent thread: the one authoritative record, the `agent_threads` table.
+│           ├── thread_secrets.py                 Secrets an agent thread asks the user for: the request store and the resolution of the user's answer.
+│           ├── thread_sends.py                   A user's message or harness command to an agent thread with everything gigachad does before its turn.
+│           ├── thread_shell.py                   The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract…
+│           ├── thread_tool_status.py             Tool-server status lines and notices of agent threads (contract thread-features-seams, "Backend HTTP").
+│           ├── thread_ui_parts.py                UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context.
+│           ├── thread_workspaces.py              Which factory workspace an agent thread works in (contract thread-workspaces), and its life from start to end.
+│           ├── user_threads.py                   The life of a user's agent thread: start, fork, side question, archive, delete and list.
+│           ├── workbench_chats.py                The agent chats of a workbench file: opening, resuming and listing them (contract workbench-chat).
+│           ├── workbench_prompts.py              Names the kinds of workbench chat: LaTeX, Markdown, PDF, canvas and notebook.
+│           ├── workspace_follow_up_store.py      What the backend still has to do for a thread's workspace, as stored, and the locks its steps run under.
+│           └── workspace_follow_ups.py           Carries on by itself what a review or merge started, by the agent's tools or a click (contract workspace-follow-ups).
 ├── templates/                                    Texts and documents the app starts from: LaTeX templates, selectable chat prompts and prompts for document agents.
 │   ├── latex/                                    Starting templates for the LaTeX documents users create in the app: draft talks, polished slide decks and letters.
 │   │   ├── AGENTS.md                             Rules for changing the LaTeX template sets: what a set contains, how slides are named and what to rebuild.
@@ -2184,11 +2222,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](map/src/frontend/features/mobile/workbench/DocumentScreen.tsx.md) — Phone page of a workbench document
 - [`src/frontend/lib/client/index.ts`](map/src/frontend/lib/client/index.ts.md) — The frontend's data layer, `@/lib/client`
 - [`src/frontend/package.json`](map/src/frontend/package.json.md) — The web frontend's commands: dev server, static build, lint, tests, API type generation
-- [`src/lib/app_slots.py`](map/src/lib/app_slots.py.md) — Command line for app slots (claim, refresh, release, visit, status, maintain), run by `factory/preview.sh app`
-- [`src/lib/db_schema.py`](map/src/lib/db_schema.py.md) — Command line for the database schema: `status` and `upgrade`
-- [`src/lib/factory_preview.py`](map/src/lib/factory_preview.py.md) — Review preview command the factory runs: python -m lib.factory_preview review-start|review-stop
-- [`src/lib/jupyter.py`](map/src/lib/jupyter.py.md) — Notebook kernels: the host object the Jupyter service process runs
-- [`src/lib/references.py`](map/src/lib/references.py.md) — Command `python -m lib.references --dry-run`: lists unused stored data per user
 - [`templates/latex/render.py`](map/templates/latex/render.py.md) — Command `python templates/latex/render.py [set ...]`: rebuilds example decks and slide previews
 
 ## Pages
@@ -2209,6 +2242,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`README.md`](map/README.md.md)
 - [`bunfig.toml`](map/bunfig.toml.md)
 - [`compose.yaml`](map/compose.yaml.md)
+- [`conftest.py`](map/conftest.py.md)
 - [`db/`](map/db.md)
 - [`deploy/`](map/deploy.md)
 - [`explorations/`](map/explorations.md)

@@ -21,7 +21,7 @@ Invariants:
 - Loading throws for invalid JSON, another version or entity lists that are not lists of objects, since a canvas shown as empty would be saved over the file; only blank text is a new, empty canvas
 
 Facts:
-- The refusal follows `canonical_snapshot` in `src/lib/canvas_store.py`; callers have to catch it
+- The refusal follows `canonical_snapshot` in `src/lib/content/canvas_store.py`; callers have to catch it
 - The version of a nested inline canvas is not checked, only its entity lists
 - A legacy stroke without an id gets a random one on each load, so parsing the same text twice gives different ids
 - Entities are compared as JSON values whatever their key order, because the server's log stores them as jsonb, which reorders keys
@@ -152,7 +152,7 @@ export function parseCanvasDoc(text: string): CanvasDocument
 ```
 
 Parse and migrate a saved canvas; blank text is a new, empty one.
-Throws for anything else that is no version 1 canvas, like `canonical_snapshot` in `src/lib/canvas_store.py`: shown as empty, the next save would overwrite it.
+Throws for anything else that is no version 1 canvas, like `canonical_snapshot` in `src/lib/content/canvas_store.py`: shown as empty, the next save would overwrite it.
 
 <a id="interface-A4_ASPECT"></a>
 

@@ -29,10 +29,10 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
-- [`src/frontend/features/factory-panel/BrainstormDocument.tsx`](../../features/factory-panel/BrainstormDocument.tsx.md)
-- [`src/frontend/features/factory-panel/FactoryDocs.tsx`](../../features/factory-panel/FactoryDocs.tsx.md)
-- [`src/frontend/features/factory-panel/FactorySidebar.tsx`](../../features/factory-panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](../../features/factory/TaskView.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](../../features/factory/panel/BrainstormDocument.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryDocs.tsx`](../../features/factory/panel/FactoryDocs.tsx.md)
+- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](../../features/workbench/WorkbenchSplit.tsx.md)
 
 ## Interfaces

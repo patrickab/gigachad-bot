@@ -22,7 +22,7 @@ The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of 
 | --- | --- | --- | --- | --- | --- |
 | [`runnerTools`](#interface-runnerTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/runners.ts:34-41` |
 | [`Runner`](#interface-Runner) | type | ×0 | ×0 | The reserved session on a machine; `ssh` is null for the machine gigachad runs on. | `genai-host/src/tools/runners.ts:17-24` |
-| [`RunnerRequest`](#interface-RunnerRequest) | type | ×0 | ×0 | What a job needs, as the backend's `lib/machines.py` reads it; `machine` names one instead of the best. | `genai-host/src/tools/runners.ts:14` |
+| [`RunnerRequest`](#interface-RunnerRequest) | type | ×0 | ×0 | What a job needs, as the backend's `lib/machine_sync/machines.py` reads it; `machine` names one instead of the best. | `genai-host/src/tools/runners.ts:14` |
 
 <a id="interface-runnerTools"></a>
 
@@ -50,4 +50,4 @@ The reserved session on a machine; `ssh` is null for the machine gigachad runs o
 export type RunnerRequest
 ```
 
-What a job needs, as the backend's `lib/machines.py` reads it; `machine` names one instead of the best.
+What a job needs, as the backend's `lib/machine_sync/machines.py` reads it; `machine` names one instead of the best.

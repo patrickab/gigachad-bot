@@ -31,8 +31,8 @@ Facts:
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/routes/factory.py`](factory.py.md)
-- [`src/lib/factory_preview.py`](../../lib/factory_preview.py.md)
-- [`src/lib/preview_runtime.py`](../../lib/preview_runtime.py.md)
+- [`src/lib/previews/factory_preview.py`](../../lib/previews/factory_preview.py.md)
+- [`src/lib/previews/preview_runtime.py`](../../lib/previews/preview_runtime.py.md)
 
 ## Imported by
 

@@ -32,9 +32,9 @@ Facts:
 ## Imports
 
 - [`src/backend/http_plumbing.py`](http_plumbing.py.md)
-- [`src/lib/plugin_service.py`](../lib/plugin_service.py.md)
-- [`src/lib/plugins.py`](../lib/plugins.py.md)
-- [`src/lib/process_owner.py`](../lib/process_owner.py.md)
+- [`src/lib/foundation/process_owner.py`](../lib/foundation/process_owner.py.md)
+- [`src/lib/host_programs/plugin_service.py`](../lib/host_programs/plugin_service.py.md)
+- [`src/lib/host_programs/plugins.py`](../lib/host_programs/plugins.py.md)
 
 ## Imported by
 

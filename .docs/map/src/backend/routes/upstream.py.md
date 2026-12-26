@@ -22,8 +22,8 @@ Facts:
 
 ## Imports
 
-- [`src/lib/preview_runtime.py`](../../lib/preview_runtime.py.md)
-- [`src/lib/upstream.py`](../../lib/upstream.py.md)
+- [`src/lib/foundation/upstream.py`](../../lib/foundation/upstream.py.md)
+- [`src/lib/previews/preview_runtime.py`](../../lib/previews/preview_runtime.py.md)
 
 ## Imported by
 

@@ -67,7 +67,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 - [`src/frontend/features/editor/canvas/attachments/`](../features/editor/canvas/attachments.md)
 - [`src/frontend/features/editor/pdf/`](../features/editor/pdf.md)
 - [`src/frontend/features/factory/`](../features/factory.md)
-- [`src/frontend/features/factory-panel/`](../features/factory-panel.md)
+- [`src/frontend/features/factory/panel/`](../features/factory/panel.md)
 - [`src/frontend/features/latex/`](../features/latex.md)
 - [`src/frontend/features/latex/present/`](../features/latex/present.md)
 - [`src/frontend/features/mobile/canvas/`](../features/mobile/canvas.md)

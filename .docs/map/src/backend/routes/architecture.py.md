@@ -38,11 +38,11 @@ Facts:
 
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
-- [`src/lib/architecture_service.py`](../../lib/architecture_service.py.md)
-- [`src/lib/architecture_workspace.py`](../../lib/architecture_workspace.py.md)
-- [`src/lib/c4_service.py`](../../lib/c4_service.py.md)
-- [`src/lib/project_store.py`](../../lib/project_store.py.md)
-- [`src/lib/text_merge.py`](../../lib/text_merge.py.md)
+- [`src/lib/content/architecture_service.py`](../../lib/content/architecture_service.py.md)
+- [`src/lib/content/architecture_workspace.py`](../../lib/content/architecture_workspace.py.md)
+- [`src/lib/content/c4_service.py`](../../lib/content/c4_service.py.md)
+- [`src/lib/content/project_store.py`](../../lib/content/project_store.py.md)
+- [`src/lib/foundation/text_merge.py`](../../lib/foundation/text_merge.py.md)
 
 ## Imported by
 

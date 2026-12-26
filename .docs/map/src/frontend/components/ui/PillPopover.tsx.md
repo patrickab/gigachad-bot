@@ -40,9 +40,9 @@ Facts:
 
 - [`src/frontend/components/ui/CommandPicker.tsx`](CommandPicker.tsx.md)
 - [`src/frontend/components/ui/PopoverSelector.tsx`](PopoverSelector.tsx.md)
-- [`src/frontend/features/factory-panel/FactoryRelease.tsx`](../../features/factory-panel/FactoryRelease.tsx.md)
-- [`src/frontend/features/factory-panel/PlanTree.tsx`](../../features/factory-panel/PlanTree.tsx.md)
-- [`src/frontend/features/factory-panel/planGraph/PlanGraphDetails.tsx`](../../features/factory-panel/planGraph/PlanGraphDetails.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryRelease.tsx`](../../features/factory/panel/FactoryRelease.tsx.md)
+- [`src/frontend/features/factory/panel/PlanTree.tsx`](../../features/factory/panel/PlanTree.tsx.md)
+- [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](../../features/factory/panel/planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/pi/ContextUsagePopover.tsx`](../../features/pi/ContextUsagePopover.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../../features/pi/PiWorkspacePicker.tsx.md)

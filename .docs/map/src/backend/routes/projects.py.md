@@ -34,12 +34,12 @@ Facts:
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/backend/routes/schemas.py`](schemas.py.md)
-- [`src/lib/chat_cleanup.py`](../../lib/chat_cleanup.py.md)
-- [`src/lib/data_store.py`](../../lib/data_store.py.md)
-- [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
-- [`src/lib/plugins.py`](../../lib/plugins.py.md)
-- [`src/lib/postgres_pool.py`](../../lib/postgres_pool.py.md)
-- [`src/lib/project_store.py`](../../lib/project_store.py.md)
+- [`src/lib/assistant/chat_cleanup.py`](../../lib/assistant/chat_cleanup.py.md)
+- [`src/lib/content/project_store.py`](../../lib/content/project_store.py.md)
+- [`src/lib/host_files/file_roots.py`](../../lib/host_files/file_roots.py.md)
+- [`src/lib/host_programs/plugins.py`](../../lib/host_programs/plugins.py.md)
+- [`src/lib/storage/data_store.py`](../../lib/storage/data_store.py.md)
+- [`src/lib/storage/postgres_pool.py`](../../lib/storage/postgres_pool.py.md)
 
 ## Imported by
 

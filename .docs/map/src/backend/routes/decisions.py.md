@@ -26,7 +26,7 @@ Facts:
 
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/routes/factory.py`](factory.py.md)
-- [`src/lib/decision_asks.py`](../../lib/decision_asks.py.md)
+- [`src/lib/threads/decision_asks.py`](../../lib/threads/decision_asks.py.md)
 
 ## Imported by
 

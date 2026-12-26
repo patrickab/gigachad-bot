@@ -38,10 +38,10 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory-panel/WaveAnalytics.tsx`](../../features/factory-panel/WaveAnalytics.tsx.md)
-- [`src/frontend/features/factory-panel/mapAgentView.ts`](../../features/factory-panel/mapAgentView.ts.md)
-- [`src/frontend/features/factory-panel/useSessionWaves.ts`](../../features/factory-panel/useSessionWaves.ts.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
+- [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../../features/factory/panel/WaveAnalytics.tsx.md)
+- [`src/frontend/features/factory/panel/mapAgentView.ts`](../../features/factory/panel/mapAgentView.ts.md)
+- [`src/frontend/features/factory/panel/useSessionWaves.ts`](../../features/factory/panel/useSessionWaves.ts.md)
 - [`src/frontend/lib/client/state/brainstormReader.ts`](../client/state/brainstormReader.ts.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](../client/state/factoryReads.ts.md)
 

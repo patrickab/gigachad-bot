@@ -89,7 +89,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 - [`src/frontend/features/conversation/composer/`](conversation/composer.md)
 - [`src/frontend/features/conversation/preview/`](conversation/preview.md)
 - [`src/frontend/features/factory/`](factory.md)
-- [`src/frontend/features/factory-panel/`](factory-panel.md)
+- [`src/frontend/features/factory/panel/`](factory/panel.md)
 - [`src/frontend/features/mobile/files/`](mobile/files.md)
 - [`src/frontend/features/mobile/review/`](mobile/review.md)
 - [`src/frontend/features/mobile/thread/`](mobile/thread.md)

@@ -1,18 +1,19 @@
 # `.github/dependabot.yml`
 
-Schedules weekly dependency update pull requests for the Python backend, the frontend and the C4 service.
+Schedules weekly dependency update pull requests for the Python projects, the frontend and the bun workspace.
 
 Consumes:
-- The uv project at the root and the npm projects in src/frontend and src/c4
+- The uv project at the root the npm project in src/frontend and the bun workspace at the root
+- The uv project in src/heavy_jobs, with a lockfile of its own
 
 Provides:
 - Update pull requests with a named reviewer, whose lockfile diff is to be read before merging
 
 Invariants:
-- The 7-day cooldown matches `exclude-newer` in pyproject.toml and `min-release-age` in .npmrc: change all three together
+- The 7-day cooldown matches `exclude-newer` in pyproject.toml `min-release-age` in src/frontend/.npmrc and `minimumReleaseAge` in bunfig.toml: change all of them together
 
 Facts:
-- The bun workspace (genai-host and packages/*) and the desktop app's Rust crates are not covered
+- The desktop app's Rust crates are not covered
 
 ## Directory
 

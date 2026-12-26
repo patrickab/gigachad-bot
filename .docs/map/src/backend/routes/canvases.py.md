@@ -38,8 +38,8 @@ Facts:
 - [`src/backend/routes/schemas.py`](schemas.py.md)
 - [`src/backend/sync.py`](../sync.py.md)
 - [`src/backend/websocket_origin.py`](../websocket_origin.py.md)
-- [`src/lib/canvas_store.py`](../../lib/canvas_store.py.md)
-- [`src/lib/changes.py`](../../lib/changes.py.md)
+- [`src/lib/content/canvas_store.py`](../../lib/content/canvas_store.py.md)
+- [`src/lib/storage/changes.py`](../../lib/storage/changes.py.md)
 
 ## Imported by
 

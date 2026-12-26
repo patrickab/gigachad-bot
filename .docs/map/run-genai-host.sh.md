@@ -22,6 +22,7 @@ Facts:
 - Without bun it prints a notice and exits 0, so the caller treats the service as skipped
 - The Pi SDK is installed to match the installed Pi without saving it, because both read and write the same credentials and model files; offline, the present SDK stays
 - Following commits (GENAI_HOST_FOLLOW_COMMITS=1) watches genai-host/, packages/, bun.lock and deploy/addresses.json, committed changes only: uncommitted edits need a restart by hand
+- The SDK install alone sets bunfig.toml's release age to 0: Pi updates itself on release day and pins dependencies that can be days old, so with the age the install would be refused and the SDK would lag behind the Pi that writes the shared files
 
 ## Directory
 
