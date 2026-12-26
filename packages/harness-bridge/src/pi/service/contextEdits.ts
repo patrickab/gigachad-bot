@@ -6,8 +6,9 @@
 // - Live, a record is fed as its stored `custom_message` entry (`liveSession.ts`), so an item's `at` is that entry's
 //   timestamp; a record that does not resolve gives no item, live as stored
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`.
+import { OPERATIONS } from "../wire/operations";
 import type { OperationGroup } from "./sessionMethods";
 
-const contextEdits: OperationGroup = { capabilities: ["contextFold", "contextPrune"], methods: [], register: () => {} };
+const contextEdits: OperationGroup = { ...OPERATIONS.contextEdits, register: () => {} };
 
 export default contextEdits;

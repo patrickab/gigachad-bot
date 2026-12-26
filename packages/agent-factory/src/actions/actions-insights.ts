@@ -2,7 +2,7 @@
 import { opt, str } from "harness-bridge/schema";
 import { action, namespace, WAVE_ID } from "./action.ts";
 import { insights } from "../stats/insights.ts";
-import { insightsCard } from "../views/cards.ts";
+import { insightsCard } from "../stats/insights-card.ts";
 
 export const INSIGHTS = namespace({
   name: "insights",

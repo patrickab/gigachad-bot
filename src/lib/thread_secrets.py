@@ -13,7 +13,7 @@
   locked or signed-out CLI is a `SecretUnresolvable`, never a hang
 - The only reader and writer of `thread_secret_requests`; rows go with their thread (`agent_threads`, `lib.thread_owners`)
 - Production runs several backend workers: every change of a thread's open requests is a Postgres NOTIFY on
-  `CHANNEL` (payload: the thread id), which `changes()` listens to; `backend.routes.threads` relays it to sockets
+  `CHANNEL` (payload: the thread id), which `changes()` listens to; `backend.thread_feed` relays it to sockets
 """
 
 from __future__ import annotations

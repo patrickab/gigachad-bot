@@ -33,7 +33,7 @@ import { basename, dirname, join } from "node:path";
 import type { ResourceUsage } from "harness-bridge";
 
 import type { PiLaunch } from "./launch";
-import { LineSplitter } from "./service/protocol";
+import { LineSplitter } from "./wire/protocol";
 
 /** A record Pi writes on stdout: an event, or a response to a command. */
 export type PiRecord = { type: string; [field: string]: unknown };

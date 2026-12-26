@@ -34,12 +34,13 @@ from pydantic import BaseModel
 
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
-from backend.routes.deps import changes_thread, get_pool, is_foreign_thread, owned_thread
+from backend.routes.deps import changes_thread, get_pool, owned_thread
 from backend.routes.factory import factory_result
 from lib import thread_workspaces, workspace_preview
-from lib.factory_preview import PreviewError
 from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, task_diff
 from lib.git import GitError
+from lib.own_threads import is_foreign_thread
+from lib.preview_runtime import PreviewError
 from lib.thread_workspaces import FollowUpPending, NoThreadWorkspace, ThreadWorkspace, WorkspaceBusy, WorkspaceEnded
 from lib.workspace_preview import WorkspacePreview
 

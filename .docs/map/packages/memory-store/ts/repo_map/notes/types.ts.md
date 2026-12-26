@@ -34,8 +34,8 @@ Facts:
 - [`packages/memory-store/ts/repo_map/checks/records.ts`](../checks/records.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/coupling.ts`](../explore/coupling.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
-- [`packages/memory-store/ts/repo_map/module-map/render.ts`](../module-map/render.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/interfaces.ts`](interfaces.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/kept-snapshot.ts`](kept-snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](read.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/render.ts`](render.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](snapshot.ts.md)
@@ -43,7 +43,6 @@ Facts:
 - [`packages/memory-store/ts/repo_map/notes/versions.ts`](versions.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/write.ts`](write.ts.md)
 - [`packages/memory-store/ts/repo_map/render/pages.ts`](../render/pages.ts.md)
-- [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
 - [`packages/memory-store/ts/repo_map/views/render.ts`](../views/render.ts.md)
 - [`packages/memory-store/ts/repo_map/views/types.ts`](../views/types.ts.md)
 - [`packages/memory-store/ts/repo_map/views/views.ts`](../views/views.ts.md)
@@ -55,13 +54,13 @@ Facts:
 | [`FileInterface`](#interface-FileInterface) | interface | ×9 | ×31 | One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its… | `packages/memory-store/ts/repo_map/notes/types.ts:121-147` |
 | [`FileView`](#interface-FileView) | interface | ×9 | ×15 |  | `packages/memory-store/ts/repo_map/notes/types.ts:78-81` |
 | [`FileState`](#interface-FileState) | type | ×8 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:10` |
-| [`FileNote`](#interface-FileNote) | interface | ×7 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:27-45` |
+| [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×7 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:155-163` |
 | [`ContentHash`](#interface-ContentHash) | type | ×6 | ×19 | sha256 hex of a file's bytes; opaque: pass back what a read gave. | `packages/memory-store/ts/repo_map/notes/types.ts:25` |
 | [`DirectoryView`](#interface-DirectoryView) | interface | ×6 | ×9 |  | `packages/memory-store/ts/repo_map/notes/types.ts:149-153` |
-| [`FileEntry`](#interface-FileEntry) | interface | ×6 | ×15 | A file of the map with its note, state and imports. | `packages/memory-store/ts/repo_map/notes/types.ts:64-76` |
-| [`FileStatus`](#interface-FileStatus) | type | ×6 | ×7 |  | `packages/memory-store/ts/repo_map/notes/types.ts:12-19` |
+| [`FileNote`](#interface-FileNote) | interface | ×6 | ×7 |  | `packages/memory-store/ts/repo_map/notes/types.ts:27-45` |
 | [`NoteRead`](#interface-NoteRead) | interface | ×6 | ×11 | One file read whole. | `packages/memory-store/ts/repo_map/notes/types.ts:84-87` |
-| [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×6 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:155-163` |
+| [`FileEntry`](#interface-FileEntry) | interface | ×5 | ×14 | A file of the map with its note, state and imports. | `packages/memory-store/ts/repo_map/notes/types.ts:64-76` |
+| [`FileStatus`](#interface-FileStatus) | type | ×5 | ×6 |  | `packages/memory-store/ts/repo_map/notes/types.ts:12-19` |
 | [`InterfaceKind`](#interface-InterfaceKind) | type | ×5 | ×5 | What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration. | `packages/memory-store/ts/repo_map/notes/types.ts:118` |
 | [`NotesReadOptions`](#interface-NotesReadOptions) | type | ×4 | ×13 | `commit`: the tree read; omitted = the working tree. | `packages/memory-store/ts/repo_map/notes/types.ts:90` |
 | [`NoteText`](#interface-NoteText) | interface | ×2 | ×1 | The text of a note as its writer supplies it. | `packages/memory-store/ts/repo_map/notes/types.ts:48-61` |
@@ -98,12 +97,12 @@ export interface FileView extends FileEntry
 export type FileState
 ```
 
-<a id="interface-FileNote"></a>
+<a id="interface-RepositorySnapshot"></a>
 
-**`FileNote`** · `packages/memory-store/ts/repo_map/notes/types.ts:27-45` · interface · ×7 files · ×8 uses
+**`RepositorySnapshot`** · `packages/memory-store/ts/repo_map/notes/types.ts:155-163` · interface · ×7 files · ×19 uses
 
 ```ts
-export interface FileNote
+export interface RepositorySnapshot
 ```
 
 <a id="interface-ContentHash"></a>
@@ -124,22 +123,12 @@ sha256 hex of a file's bytes; opaque: pass back what a read gave.
 export interface DirectoryView
 ```
 
-<a id="interface-FileEntry"></a>
+<a id="interface-FileNote"></a>
 
-**`FileEntry`** · `packages/memory-store/ts/repo_map/notes/types.ts:64-76` · interface · ×6 files · ×15 uses
-
-```ts
-export interface FileEntry
-```
-
-A file of the map with its note, state and imports.
-
-<a id="interface-FileStatus"></a>
-
-**`FileStatus`** · `packages/memory-store/ts/repo_map/notes/types.ts:12-19` · type · ×6 files · ×7 uses
+**`FileNote`** · `packages/memory-store/ts/repo_map/notes/types.ts:27-45` · interface · ×6 files · ×7 uses
 
 ```ts
-export type FileStatus
+export interface FileNote
 ```
 
 <a id="interface-NoteRead"></a>
@@ -152,12 +141,22 @@ export interface NoteRead extends FileView
 
 One file read whole.
 
-<a id="interface-RepositorySnapshot"></a>
+<a id="interface-FileEntry"></a>
 
-**`RepositorySnapshot`** · `packages/memory-store/ts/repo_map/notes/types.ts:155-163` · interface · ×6 files · ×19 uses
+**`FileEntry`** · `packages/memory-store/ts/repo_map/notes/types.ts:64-76` · interface · ×5 files · ×14 uses
 
 ```ts
-export interface RepositorySnapshot
+export interface FileEntry
+```
+
+A file of the map with its note, state and imports.
+
+<a id="interface-FileStatus"></a>
+
+**`FileStatus`** · `packages/memory-store/ts/repo_map/notes/types.ts:12-19` · type · ×5 files · ×6 uses
+
+```ts
+export type FileStatus
 ```
 
 <a id="interface-InterfaceKind"></a>

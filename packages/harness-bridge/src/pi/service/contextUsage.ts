@@ -27,14 +27,9 @@ import {
 } from "../../contextBreakdown";
 import { isAllowedByLimit, labelledContextBlock } from "../definition";
 import type { PiRecord } from "../piProcess";
+import { CONTEXT_USAGE_METHODS, OPERATIONS } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import type { GroupContext, OperationGroup } from "./sessionMethods";
-
-/** The service methods of the `Engine` operations of the same name; input `{ id }`. */
-export const CONTEXT_USAGE_METHODS = {
-  contextUsage: "context.usage",
-  contextBreakdown: "context.breakdown",
-} as const;
 
 /** A widget's report and the conversation's latest turn when it arrived (`undefined` before any turn). */
 type ReceivedReport = { report: PiContextReport | null; turn: TurnId | undefined };
@@ -42,15 +37,12 @@ type ReceivedReport = { report: PiContextReport | null; turn: TurnId | undefined
 const NO_DEFINITION: SizedDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 const contextUsageGroup: OperationGroup = {
-  capabilities: ["contextUsage"],
-  methods: Object.values(CONTEXT_USAGE_METHODS),
+  ...OPERATIONS.contextUsage,
   register: (context) => {
     const { service, sessions } = context;
     const receivedReports = new Map<SessionId, ReceivedReport>();
-    service.registerMethod(CONTEXT_USAGE_METHODS.contextUsage, (input: { id: SessionId }) =>
-      contextUsageOf(context, input.id),
-    );
-    service.registerMethod(CONTEXT_USAGE_METHODS.contextBreakdown, (input: { id: SessionId }) =>
+    service.registerMethod(CONTEXT_USAGE_METHODS.contextUsage, (input) => contextUsageOf(context, input.id));
+    service.registerMethod(CONTEXT_USAGE_METHODS.contextBreakdown, (input) =>
       contextBreakdownOf(context, input.id, receivedReports.get(input.id)),
     );
     sessions.onSessionDeleted((id) => receivedReports.delete(id));

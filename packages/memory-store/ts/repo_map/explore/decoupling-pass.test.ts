@@ -14,10 +14,12 @@ import { readFindings } from "memory-store/exploration";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import { blockReport, finishedScoutReply, listedItemsOf, playFactory, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
-import { exploreDecoupling, planDecoupling } from "./decoupling-pass.ts";
+import { decouplingPass } from "./decoupling-pass.ts";
 import { explorationPath, openRunExploration } from "./findings.ts";
 import { recordStartedScout } from "./records.ts";
 import type { ExplorePassOptions } from "./types.ts";
+
+const { run: exploreDecoupling, plan: planDecoupling } = decouplingPass;
 
 const TEST_TIMEOUT_MS = 60_000;
 const EXPLORATION_NAME = "first";

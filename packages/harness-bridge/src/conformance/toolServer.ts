@@ -1,8 +1,7 @@
 // Conformance suite: the tool server kit end to end through an engine. A session started with `runRole` from a role
 // whose `serverTools` names one of a tool server's two tools lists exactly that tool, its call reaches the tool with
-// the session's id and the role's name, the other tool is refused without running, a wake from the tool becomes a
-// `context_injected` item of the session (a `user` item where the harness cannot inject context), and a tool's UI-only
-// output reaches `onUiOnly` but no transcript item or session event.
+// the session's id and the role's name, the other tool is refused without running, and a wake from the tool becomes a
+// `context_injected` item of the session (a `user` item where the harness cannot inject context).
 // - Runs only when the subject has both scenarios `listServerTools` and `callServerTool`; the wake tests are gated by
 //   the capability the server wakes through: `injectContext` where the harness declares it, else a `steer` send
 // - Asserts nothing harness-specific: a tool call's name differs per harness (`mcp__<server>__<tool>` on Pi)
@@ -20,7 +19,7 @@ import {
   type TranscriptItem,
   type TurnId,
 } from "harness-bridge";
-import { createToolServer, type Tool, type ToolContext, type ToolServer, type UiOnlyPart } from "harness-bridge/tools";
+import { createToolServer, type Tool, type ToolContext, type ToolServer } from "harness-bridge/tools";
 
 import {
   transcriptWhen,
@@ -54,7 +53,6 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
     const engine = useEngine(subject);
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const receivedCalls: ReceivedCall[] = [];
-    const uiOnlyParts: UiOnlyPart[] = [];
     let server: ToolServer | undefined;
 
     beforeAll(async () => {
@@ -62,7 +60,6 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
         name: SERVER_NAME,
         engine: engine(),
         tools: [grantedTool(receivedCalls), withheldTool(receivedCalls)],
-        onUiOnly: (part) => uiOnlyParts.push(part),
       });
     });
     afterAll(async () => {
@@ -160,27 +157,6 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
       const items = await transcriptWhen(engine(), session, (all) => all.some((item) => isUserItemOf(item, line)));
       expect(items.filter((item) => isUserItemOf(item, line))).not.toEqual([]);
     }, TURN_TIMEOUT_MS);
-
-    test("a UI-only output reaches onUiOnly and no transcript item or event of the session", async () => {
-      const { session } = await startSession();
-      const input: GrantedInput = { marker: uniqueMarker("ui-only") };
-      const events = engine().events({ session })[Symbol.asyncIterator]();
-      let sessionEvents: EngineEvent[];
-      try {
-        const turn = await callTool(session, GRANTED_TOOL, input);
-        sessionEvents = await eventsUntilTurnEnded(events, turn);
-      } finally {
-        await events.return?.();
-      }
-
-      const uiOnlyContent = uiOnlyContentOf(input.marker);
-      const parts = uiOnlyParts.filter((part) => part.session === session);
-      expect(parts).toMatchObject([{ session, role: ROLE_NAME, tool: GRANTED_TOOL, content: uiOnlyContent }]);
-      const { items } = await engine().transcript(session);
-      const uiOnlyMarker = String(uiOnlyContent.uiOnlyMarker);
-      expect(items.filter((item) => JSON.stringify(item).includes(uiOnlyMarker))).toEqual([]);
-      expect(sessionEvents.filter((event) => JSON.stringify(event).includes(uiOnlyMarker))).toEqual([]);
-    }, TURN_TIMEOUT_MS);
   });
 }
 
@@ -209,7 +185,7 @@ function toolUserRole(subject: ConformanceSubject): Role<string> {
   };
 }
 
-/** Records the call, wakes the session with `input.wake` when given, and returns UI-only output beside its text. */
+/** Records the call and wakes the session with `input.wake` when given. */
 function grantedTool(receivedCalls: ReceivedCall[]): Tool {
   return {
     name: GRANTED_TOOL,
@@ -218,8 +194,7 @@ function grantedTool(receivedCalls: ReceivedCall[]): Tool {
     async call(input, context) {
       receivedCalls.push(receivedCall(GRANTED_TOOL, input, context));
       if (typeof input.wake === "string") await context.wake(input.wake);
-      const marker = String(input.marker);
-      return { text: grantedOutput(marker), uiOnly: uiOnlyContentOf(marker) };
+      return { text: grantedOutput(String(input.marker)) };
     },
   };
 }
@@ -244,10 +219,6 @@ function grantedOutput(marker: string): string {
   return `granted tool answered ${marker}`;
 }
 
-function uiOnlyContentOf(marker: string): { [key: string]: Json } {
-  return { uiOnlyMarker: `ui-only-content-${marker}` };
-}
-
 function uniqueMarker(purpose: string): string {
   return `${purpose}-${crypto.randomUUID().slice(0, 8)}`;
 }
@@ -262,17 +233,6 @@ function isUserItemOf(item: TranscriptItem, line: string): boolean {
 
 function isInjectionOf(item: TranscriptItem, line: string): boolean {
   return item.type === "context_injected" && item.text === line;
-}
-
-/** Every event of the stream up to and including `turn.ended` of `turn`. */
-async function eventsUntilTurnEnded(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<EngineEvent[]> {
-  const collected: EngineEvent[] = [];
-  while (true) {
-    const step = await events.next();
-    if (step.done) throw new Error(`The events ended before turn ${turn} did`);
-    collected.push(step.value);
-    if (step.value.type === "turn.ended" && step.value.turn === turn) return collected;
-  }
 }
 
 /** Reads the stream until an item `isWanted` accepts was seen and every turn it started has ended. */

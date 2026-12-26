@@ -54,6 +54,7 @@ Facts:
 - [`src/lib/file_watch.py`](file_watch.py.md)
 - [`src/lib/latex_references.py`](latex_references.py.md)
 - [`src/lib/synctex.py`](synctex.py.md)
+- [`src/lib/workbench/chats.py`](workbench/chats.py.md)
 - [`src/lib/workbench/links.py`](workbench/links.py.md)
 
 ## Interfaces

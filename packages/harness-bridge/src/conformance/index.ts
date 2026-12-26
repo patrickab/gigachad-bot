@@ -31,7 +31,6 @@ import { registerToolServerSuite } from "./toolServer";
 import { registerTranscriptSuite } from "./transcript";
 import { registerTurnControlSuite } from "./turnControl";
 import { registerTurnSuite } from "./turns";
-import { registerUsageSuite } from "./usage";
 
 export type { ConformanceScenarios, ConformanceSubject, LoadedDefinition } from "./subject";
 
@@ -53,7 +52,6 @@ export function runConformance(subject: ConformanceSubject): void {
   registerCommandSuite(subject);
   registerDialogSuite(subject);
   registerSessionDeletionSuite(subject);
-  registerUsageSuite(subject);
   registerStatusItemSuite(subject);
   registerNoticeSuite(subject);
   registerContextEditSuite(subject);

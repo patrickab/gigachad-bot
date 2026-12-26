@@ -10,7 +10,8 @@ import { ANSWER_SAMPLES } from "./answer-samples.ts";
 import { callAction } from "./core.ts";
 import type { TaskView } from "./answers.ts";
 import { fakePiPrompt, reply, writeFileToolCall } from "../../harness-bridge/test/support/fakePi.ts";
-import { caseDir, git, makeRepo, recordOf, runnerEnded, stateOf, until, useCoreFixture } from "./task/core-test-kit.ts";
+import { git, until } from "./base/base-test-kit.ts";
+import { caseDir, makeRepo, recordOf, runnerEnded, stateOf, useCoreFixture } from "./task/core-test-kit.ts";
 import { answerSamples, regeneratedShapes, sampleShapes, type AnswerShapes } from "./views/view-fixtures.ts";
 import { useFakePiModels, useInProcessAgents } from "./wave/in-process-agents-test-kit.ts";
 

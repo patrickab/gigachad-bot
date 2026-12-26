@@ -4,7 +4,7 @@
  * prints the agent's text or, with `--json`, the full view.
  * `--tool` answers as the Pi factory tool (`callFactoryTool`): one JSON document on stdout, `{text, result, card}` or
  * `{error}` (the agent's line), so a session runs every call in the checkout's current code (`actions/factory-call.ts`); an
- * orchestrator's own wave comes from `ORCHESTRATOR_WAVE_ENV`, one of its agent values.
+ * orchestrator's own wave comes from `AGENT_VALUE.orchestratorWave`, one of its agent values.
  * `--view` answers `{card, text}` for `{params, result}` on stdin, `--tool-spec` the `factory` tool's description and
  * schema for the role: the plugin renders and registers through them, importing no core module.
  * `--call` answers as `callAction` for the plugin (`factoryCall`) and for a start from another release
@@ -23,15 +23,12 @@ import { agentActions } from "./actions/action.ts";
 import { ACTIONS, callAction, FactoryError } from "./core.ts";
 import { actionView, callFactoryTool, factoryToolDescription, factoryToolParameters, hasView, offeredActions } from "./actions/factory-tool.ts";
 import type { ToolRole } from "./agents/agent-roles.ts";
-import { AGENT_ROLE_ENV } from "./agents/agent-roles.ts";
-import { ORCHESTRATOR_WAVE_ENV } from "./wave/orchestrator.ts";
-import { SCOUT_ID_ENV } from "./agents/scouts.ts";
-import { agentValues, borrowOwner } from "./actions/agent-values.ts";
 import { saveDeadTaskWork } from "./task/prepare-branch.ts";
-import { runInBorrowedFolder } from "./pool/borrowed-folder.ts";
+import { borrowOwner, runInBorrowedFolder } from "./pool/borrowed-folder.ts";
 import { runBookedAttached, type CoreRequest } from "./pool/core-budget.ts";
 import { errorText } from "./base/util.ts";
 import { closeEngine } from "./base/engine.ts";
+import { AGENT_VALUE, agentValues } from "./base/agent-values.ts";
 
 const SLOT_USES: readonly CoreRequest["use"][] = ["check", "suite", "probe", "measurement"];
 const USE_FLAG = "--use";
@@ -74,11 +71,11 @@ function printJson(value: unknown): void {
 async function toolCall(action: string, arg: string | undefined, signal: AbortSignal): Promise<number> {
   try {
     const params = await readParams(arg);
-    const answer = await callFactoryTool({ ...(params as object), action }, (process.env[AGENT_ROLE_ENV] ?? "supervisor") as ToolRole, {
+    const answer = await callFactoryTool({ ...(params as object), action }, (process.env[AGENT_VALUE.agentRole] ?? "supervisor") as ToolRole, {
       cwd: process.cwd(),
       signal,
-      origin: process.env.PI_SESSION_ID,
-      wave: process.env[ORCHESTRATOR_WAVE_ENV],
+      origin: process.env[AGENT_VALUE.sessionId],
+      wave: process.env[AGENT_VALUE.orchestratorWave],
     });
     process.stdout.write(`${JSON.stringify(answer)}\n`);
     return 0;
@@ -92,7 +89,7 @@ async function toolCall(action: string, arg: string | undefined, signal: AbortSi
 async function plainCall(action: string, arg: string | undefined, signal: AbortSignal): Promise<number> {
   try {
     const params = await readParams(arg);
-    const result = await callAction(action, params, { cwd: process.cwd(), signal, origin: process.env.PI_SESSION_ID });
+    const result = await callAction(action, params, { cwd: process.cwd(), signal, origin: process.env[AGENT_VALUE.sessionId] });
     process.stdout.write(`${JSON.stringify({ result })}\n`);
     return 0;
   } catch (error) {
@@ -114,9 +111,9 @@ async function viewCall(action: string, arg: string | undefined): Promise<number
   }
 }
 
-/** `factory --tool-spec`: the description and schema of the `factory` tool offered to the role in `AGENT_ROLE_ENV`. */
+/** `factory --tool-spec`: the description and schema of the `factory` tool offered to the role in `AGENT_VALUE.agentRole`. */
 function toolSpec(): number {
-  const offered = offeredActions((process.env[AGENT_ROLE_ENV] ?? "supervisor") as ToolRole);
+  const offered = offeredActions((process.env[AGENT_VALUE.agentRole] ?? "supervisor") as ToolRole);
   printJson({ description: factoryToolDescription(offered), parameters: factoryToolParameters(offered) });
   return 0;
 }
@@ -131,8 +128,8 @@ function actions(name: string | undefined, json: boolean): number {
 
 /** Puts the calling scout's id into the environment, where `scouts.start` refuses a scout. */
 function nameCallingScout(): void {
-  const scoutId = agentValues()[SCOUT_ID_ENV];
-  if (scoutId !== undefined) process.env[SCOUT_ID_ENV] = scoutId;
+  const scoutId = agentValues()[AGENT_VALUE.scoutId];
+  if (scoutId !== undefined) process.env[AGENT_VALUE.scoutId] = scoutId;
 }
 
 /** `factory slot [--use <use>] -- <command...>`. */
@@ -200,7 +197,7 @@ async function main(args: string[]): Promise<number> {
   if (call) return plainCall(first, positional[0], abort.signal);
   try {
     const params = await readParams(positional[0]);
-    const result = await callAction(first, params, { cwd: process.cwd(), signal: abort.signal, origin: process.env.PI_SESSION_ID });
+    const result = await callAction(first, params, { cwd: process.cwd(), signal: abort.signal, origin: process.env[AGENT_VALUE.sessionId] });
     if (json || !hasView(first)) printJson(result);
     else process.stdout.write(`${actionView(first, params, result).text}\n`);
     return 0;

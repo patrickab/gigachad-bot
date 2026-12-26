@@ -53,13 +53,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×13 | ×54 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:21-33` |
+| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×13 | ×49 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:21-33` |
 | [`listen`](#interface-listen) | function | ×2 | ×3 | Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on. | `src/lib/postgres_pool.py:45-52` |
 | [`close_postgres_pool`](#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/postgres_pool.py:36-41` |
 
 <a id="interface-get_postgres_pool"></a>
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:21-33` · function · ×13 files · ×54 uses
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:21-33` · function · ×13 files · ×49 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool

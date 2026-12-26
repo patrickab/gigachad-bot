@@ -7,7 +7,7 @@
  * - A workflow's name is its identity in an exploration: it keys the scout jobs, the log and the outcome
  * - Consumes ./recorded-jobs.ts (recording, collection, retry), ./records.ts, ./findings.ts (rules, form and reader of
  *   findings) and `memory-store/exploration`; the caller has started the exploration
- * - Provides `exploreWorkflows` and `planWorkflows` to `repo-map populate`
+ * - Provides `workflowPass` to ./index.ts; its texts for the dry run and the report use ../scouting/report-lines.ts
  * - Invariants:
  *   - Scouts an aborted run left open are collected first; a workflow or a list whose scout may still run gets no other one
  *   - A concern names its exploration, so that the factory never joins it to the same request of another exploration,
@@ -18,6 +18,7 @@ import { addFindings } from "memory-store/exploration";
 import { trackedFiles } from "../git.ts";
 import { isInScope } from "../scouting/measure.ts";
 import { lastJsonBlock, listAt, objectAt, REPORT_SHAPE_RULES, textAt } from "../scouting/report-block.ts";
+import { effortLines, findingCountLine, leftOverText, onOneLine, pathListLines, scoutFailureLines } from "../scouting/report-lines.ts";
 import type { ScoutJob } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
@@ -28,6 +29,8 @@ import type {
   AcceptedReport,
   ExplorationJob,
   ExplorePassOptions,
+  ExplorePlanOptions,
+  ExploringPass,
   RecordedOutcome,
   RecordedPass,
   Workflow,
@@ -65,7 +68,16 @@ interface Listing {
   scoutRuns: ScoutRun[];
 }
 
-export async function exploreWorkflows(options: ExplorePassOptions): Promise<WorkflowOutcome> {
+export const workflowPass: ExploringPass<WorkflowPlan, WorkflowOutcome> = {
+  name: "workflows",
+  run: exploreWorkflows,
+  plan: planWorkflows,
+  isComplete: ({ listFailure, unexplored }) => listFailure === null && unexplored.length === 0,
+  planLines,
+  outcomeLines,
+};
+
+async function exploreWorkflows(options: ExplorePassOptions): Promise<WorkflowOutcome> {
   const run: WorkflowRun = { options, store: await resolveStore(options.repositoryDir), findingCount: 0 };
   const { explored: exploredBefore } = await readProgress(run.store, options);
 
@@ -92,7 +104,7 @@ export async function exploreWorkflows(options: ExplorePassOptions): Promise<Wor
 }
 
 /** What the pass would do by the scout log as it is now; scouts an aborted run left open are not waited for. */
-export async function planWorkflows(options: Omit<ExplorePassOptions, "factoryCommand" | "workDirectory">): Promise<WorkflowPlan> {
+async function planWorkflows(options: ExplorePlanOptions): Promise<WorkflowPlan> {
   const { keptList, explored } = await readProgress(await resolveStore(options.repositoryDir), options);
   const alreadyExplored = namesOf(explored);
   return { workflows: keptList && namesOf(withoutThose(keptList, alreadyExplored)), alreadyExplored };
@@ -117,6 +129,36 @@ const namesOf = (workflows: readonly Workflow[]): string[] => workflows.map(({ n
 
 const withoutThose = (workflows: readonly Workflow[], names: readonly string[]): Workflow[] =>
   workflows.filter(({ name }) => !names.includes(name));
+
+// Wording the plan and the outcome
+
+function planLines(plan: WorkflowPlan): string[] {
+  const toExplore =
+    plan.workflows === null
+      ? ["Workflows to explore: a scout lists them first"]
+      : pathListLines("Workflows to explore", plan.workflows.map(onOneLine));
+  return [
+    "Workflow pass (planned from the exploration as it is now):",
+    ...toExplore,
+    ...pathListLines("Explored before, in any scope", plan.alreadyExplored.map(onOneLine)),
+  ];
+}
+
+function outcomeLines(outcome: WorkflowOutcome, wallTimeSeconds: number): string[] {
+  const { listFailure } = outcome;
+  const listFailureLines =
+    listFailure === null ? [] : [`Listing the workflows failed, so others can be unexplored: ${onOneLine(listFailure)}`];
+  return [
+    "Workflow pass:",
+    ...listFailureLines,
+    ...scoutFailureLines(outcome.scoutRuns),
+    ...pathListLines("Explored", outcome.explored.map(onOneLine)),
+    ...pathListLines("Explored before, in any scope", outcome.alreadyExplored.map(onOneLine)),
+    ...pathListLines("Left unexplored", outcome.unexplored.map(leftOverText)),
+    findingCountLine(outcome.findingCount),
+    ...effortLines("workflow pass", outcome.scoutRuns, wallTimeSeconds),
+  ];
+}
 
 // Running scouts
 

@@ -26,7 +26,7 @@
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, type Engine, type EngineEvent, type Json, type ModelRequest, type SessionId, type TranscriptItem, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
-import type { PiEvent } from "../pool/launch-record.ts";
+import type { PiEvent } from "../base/pi-events.ts";
 import { viewEngine } from "../base/engine.ts";
 import { recordRunFact, type TokenPrices } from "../base/run-facts.ts";
 import { recordToolFailure } from "./tool-failures.ts";
@@ -145,7 +145,7 @@ const isAnswer = ({ message }: TurnMessage): boolean => message.role === "assist
 
 /**
  * A failed turn's `messages` end with an assistant error, added when no request failed, so `rateLimitError`
- * (`role-child.ts`) reads it as on Pi.
+ * (`base/pi-events.ts`) reads it as on Pi.
  */
 function withFailure(messages: TurnMessage[], result: TurnResult | null, model: string): TurnMessage[] {
   if (result?.status !== "failed" || messages.findLast(isAnswer)?.message.stopReason === "error") return messages;

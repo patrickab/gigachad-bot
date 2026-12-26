@@ -36,6 +36,7 @@ Facts:
 - [`packages/agent-factory/src/agents/prompts.ts`](../agents/prompts.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/notify/notified.ts`](../notify/notified.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
@@ -50,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SCOUTS`](#interface-SCOUTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-scouts.ts:62-129` |
+| [`SCOUTS`](#interface-SCOUTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-scouts.ts:63-130` |
 
 <a id="interface-SCOUTS"></a>
 
-**`SCOUTS`** · `packages/agent-factory/src/actions/actions-scouts.ts:62-129` · constant · ×1 files · ×1 uses
+**`SCOUTS`** · `packages/agent-factory/src/actions/actions-scouts.ts:63-130` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCOUTS

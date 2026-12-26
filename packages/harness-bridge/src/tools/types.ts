@@ -1,7 +1,7 @@
 // Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP that serves a consumer's tools to
 // every thread of every harness, each thread through its own bearer token.
 // Built on the engine contract (`src/contract.ts`) alone: nothing of an engine adapter is imported here or by the kit.
-// `createToolServer` (src/tools/toolServer.ts) produces a `ToolServer`; `runRole` (src/roles/runRole.ts) issues and
+// `createToolServer` (src/tools/toolServer.ts) produces a `RunningToolServer`, a `ToolServer` that also knows its grants; `runRole` (src/roles/runRole.ts) issues and
 // binds its grants for a role's `serverTools`.
 // Status lines and notices of a tool (contract `thread-features`) never reach an engine transcript: the kit hands them
 // to the consumer as the same neutral items, with origin `{ kind: "toolServer", server: <name> }`.
@@ -22,8 +22,6 @@ export type ToolServerOptions = {
   statePath?: string;
   /** How often a running call reports progress to its client, which else gives up on it; default 15 s. */
   progressIntervalMs?: number;
-  /** Gets every UI-only part a tool returns, of every session. */
-  onUiOnly?(part: UiOnlyPart): void;
   /** Gets every status line and notice a tool sets or raises, of every session. */
   onThreadItem?(part: ThreadItemPart): void;
 };
@@ -66,8 +64,6 @@ export type ToolResult = {
   isError?: boolean;
   /** Images the model gets after `text`, as MCP image content. */
   images?: ToolImage[];
-  /** Long output for the consumer's UI only; never part of the MCP result. */
-  uiOnly?: Json;
 };
 
 export type ToolImage = {
@@ -81,20 +77,6 @@ export type ThreadItemPart = {
   /** When the tool set or raised it, ISO 8601. */
   at: string;
   item: ({ type: "status" } & StatusLine) | ({ type: "notice" } & Notice);
-};
-
-export type UiOnlyPart = {
-  session: SessionId;
-  role: string;
-  /** The tool's name. */
-  tool: string;
-  /** The kit's own id of this call, unique in the server's lifetime. */
-  callId: string;
-  /** The harness's id of the tool call, where its MCP client sends one with the request. */
-  toolCallId?: string;
-  /** When the tool returned, ISO 8601. */
-  at: string;
-  content: Json;
 };
 
 /**
@@ -119,6 +101,19 @@ export interface ToolServer {
   /** Stops listening, ends open event streams and running calls (their `signal` aborts); idempotent. Bound tokens stay in `statePath`. */
   close(): Promise<void>;
 }
+
+/** Apart from `ToolServer`, which may be a handle on another process: only the process that runs the server can answer for its bound grants. */
+export interface RunningToolServer extends ToolServer {
+  /** The grant last bound to `session`, also before a restart with `statePath`; undefined when none is bound any more. */
+  latestGrant(session: SessionId): BoundGrant | undefined;
+}
+
+export type BoundGrant = {
+  readonly role: string;
+  readonly tools: readonly string[];
+  /** The entry of the grant's `ToolGrant`, at the server's present port. */
+  readonly mcpServer: McpServer;
+};
 
 export type ToolGrant = {
   /** The thread's one MCP entry: `{ name: <server.name>, url: "<server.url>/mcp", headers: { Authorization: "Bearer <token>" } }`. */

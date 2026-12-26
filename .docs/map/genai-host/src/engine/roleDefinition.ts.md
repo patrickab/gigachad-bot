@@ -43,7 +43,6 @@ Facts:
 
 - [`genai-host/src/engine/index.ts`](index.ts.md)
 - [`genai-host/src/engine/threadSetup.ts`](threadSetup.ts.md)
-- [`genai-host/src/tools/backend.ts`](../tools/backend.ts.md)
 - [`genai-host/src/tools/host.ts`](../tools/host.ts.md)
 
 ## Interfaces
@@ -52,11 +51,11 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PlaceOptions`](#interface-PlaceOptions) | type | ×2 | ×2 | Where places are read from: role files in `rolesDirectory`; the global place file at `globalPlaceFile` (undefined:… | `genai-host/src/engine/roleDefinition.ts:74-78` |
 | [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×2 | ×2 | The repository's `roles/` folder. | `genai-host/src/engine/roleDefinition.ts:48` |
-| [`ThreadConfig`](#interface-ThreadConfig) | type | ×2 | ×4 | A thread's record in the backend: its role name and deviations. | `genai-host/src/engine/roleDefinition.ts:67` |
 | [`parseDeviations`](#interface-parseDeviations) | function | ×2 | ×3 | `value` checked as deviations; absent is none. | `genai-host/src/engine/roleDefinition.ts:101-115` |
 | [`placeSetup`](#interface-placeSetup) | function | ×2 | ×2 | The definition `place` stands for without grants, its server names checked against `toolServer`. | `genai-host/src/engine/roleDefinition.ts:164-174` |
 | [`resolveThreadPlace`](#interface-resolveThreadPlace) | function | ×2 | ×3 | The place of a thread in `workspace` with role `roleName` and `deviations`. | `genai-host/src/engine/roleDefinition.ts:84-98` |
 | [`Deviations`](#interface-Deviations) | type | ×1 | ×1 | A thread's deviations from its places (contract thread-config), stored by the backend with the thread's role. | `genai-host/src/engine/roleDefinition.ts:57-64` |
+| [`ThreadConfig`](#interface-ThreadConfig) | type | ×1 | ×4 | A thread's record in the backend: its role name and deviations. | `genai-host/src/engine/roleDefinition.ts:67` |
 | [`grantedAgent`](#interface-grantedAgent) | function | ×1 | ×1 | `setup`'s definition with a fresh grant per server it lists, issued for `role`. | `genai-host/src/engine/roleDefinition.ts:177-189` |
 | [`PlaceSetup`](#interface-PlaceSetup) | type | ×0 | ×0 | A place's agent definition without server grants, and the tools it lists on genai-host's and agent-factory's servers. | `genai-host/src/engine/roleDefinition.ts:81` |
 | [`expandedSkills`](#interface-expandedSkills) | function | ×0 | ×0 | The skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`) replaced by… | `genai-host/src/engine/roleDefinition.ts:195-208` |
@@ -82,16 +81,6 @@ export const ROLES_DIRECTORY
 ```
 
 The repository's `roles/` folder.
-
-<a id="interface-ThreadConfig"></a>
-
-**`ThreadConfig`** · `genai-host/src/engine/roleDefinition.ts:67` · type · ×2 files · ×4 uses
-
-```ts
-export type ThreadConfig
-```
-
-A thread's record in the backend: its role name and deviations.
 
 <a id="interface-parseDeviations"></a>
 
@@ -137,6 +126,16 @@ export type Deviations
 ```
 
 A thread's deviations from its places (contract thread-config), stored by the backend with the thread's role.
+
+<a id="interface-ThreadConfig"></a>
+
+**`ThreadConfig`** · `genai-host/src/engine/roleDefinition.ts:67` · type · ×1 files · ×4 uses
+
+```ts
+export type ThreadConfig
+```
+
+A thread's record in the backend: its role name and deviations.
 
 <a id="interface-grantedAgent"></a>
 

@@ -19,32 +19,24 @@
 // sessions) and `liveSession.ts` (Pi's events in order, the active turn).
 import { randomUUID } from "node:crypto";
 
-import type { ContextUsage, SessionId, TurnId, TurnUsage } from "harness-bridge";
+import type { ContextUsage, SessionId, TurnUsage } from "harness-bridge";
 
 import { encodeTurnId } from "../ids";
 import type { PiRecord } from "../piProcess";
 import type { PiAssistantMessage, PiToolResultMessage, PiUsage } from "../sessionFile";
 import { addUsage, contextTokensOf } from "../transcriptItems";
+import {
+  OPERATIONS,
+  RUN_USAGE_METHODS,
+  type RunUsagePoll,
+  type RunUsageQuery,
+  type RunUsageReport,
+} from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import { LongPollWaiters } from "./longPoll";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
-
-export const RUN_USAGE_METHODS = { next: "runUsage.next" } as const;
-
-/** `after`: the version of the last answer the caller read; without it the call answers at once. */
-export type RunUsageQuery = { id: SessionId; after?: string };
-
-/** The latest usage update of a session's turns. */
-export type RunUsageReport = { turn: TurnId; run: TurnUsage; context: ContextUsage };
-
-export type RunUsagePoll = {
-  version: string;
-  /** `null` until a turn of the session made an update in this service. */
-  report: RunUsageReport | null;
-  isTurnRunning: boolean;
-};
 
 /** One session's usage: the turn it sums, its sums and the callers waiting for the next change. */
 type SessionUsage = {
@@ -58,11 +50,10 @@ type SessionUsage = {
 };
 
 const runUsageGroup: OperationGroup = {
-  capabilities: [],
-  methods: Object.values(RUN_USAGE_METHODS),
+  ...OPERATIONS.runUsage,
   register: ({ service, sessions }) => {
     const runUsage = new RunUsage(service, sessions);
-    service.registerMethod(RUN_USAGE_METHODS.next, (input: RunUsageQuery) => runUsage.next(input));
+    service.registerMethod(RUN_USAGE_METHODS.next, (input) => runUsage.next(input));
   },
 };
 

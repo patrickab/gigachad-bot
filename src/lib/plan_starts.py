@@ -4,17 +4,16 @@ background sweep asks the factory for the due plans of every registered reposito
 - The factory alone decides what is due and starts it: `plans.start` without `plan`, one call per repository
 - A repository whose call fails, also on a factory release that refuses `plans.start` without `plan`, is one warning
   line, repeated only when its message changes or after a success; the others are still asked
-- Provides `start()`/`stop()` for the backend lifespan: both now and every `SWEEP_SECONDS`, in every backend worker;
-  sweeps at once are harmless, as the factory starts a plan only once. Never in a preview's backend: it would start
-  plans of the user's real repositories
+- Provides the background job `sweep_forever()`: now and every `SWEEP_SECONDS`, in every backend worker; sweeps
+  at once are harmless, as the factory starts a plan only once. Never in a preview's backend: it would start plans of the
+  user's real repositories
 """
 
-import asyncio
 import logging
 
 from pydantic import BaseModel
 
-from lib import factory_cli
+from lib import background, factory_cli
 
 log = logging.getLogger(__name__)
 
@@ -78,25 +77,13 @@ def _in_one_line(exc: Exception) -> str:
     return " ".join(str(exc).split())
 
 
-async def _sweep_forever() -> None:
-    while True:
-        try:
-            await sweep()
-        except Exception as exc:
-            log.warning("The factory's repositories could not be listed: %s", _in_one_line(exc))
-        await asyncio.sleep(SWEEP_SECONDS)
+async def _sweep_if_listed() -> None:
+    """Sweep; repositories that cannot be listed are one warning line without a traceback."""
+    try:
+        await sweep()
+    except Exception as exc:
+        log.warning("The factory's repositories could not be listed: %s", _in_one_line(exc))
 
 
-_tasks: list[asyncio.Task[None]] = []
-
-
-def start() -> None:
-    """Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime."""
-    _tasks.append(asyncio.create_task(_sweep_forever(), name="plan-starts"))
-
-
-async def stop() -> None:
-    for task in _tasks:
-        task.cancel()
-    await asyncio.gather(*_tasks, return_exceptions=True)
-    _tasks.clear()
+async def sweep_forever() -> None:
+    await background.repeat(_sweep_if_listed, SWEEP_SECONDS, "The sweep for due plans failed")

@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - `GIGACHAD_TOOLS_SESSION` in Pi's environment, which the MCP configuration sends as session header
-- Wake lines as follow-up messages that trigger a turn; UI-only parts as transcript entries the model never sees
+- Wake lines as follow-up messages that trigger a turn; other events of the stream are ignored
 
 Invariants:
 - The session variable must be set first in `session_start`, before Pi's MCP client resolves its headers
@@ -37,12 +37,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SESSION_ENV`](#interface-SESSION_ENV) | constant | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:22` |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:35-71` |
+| [`SESSION_ENV`](#interface-SESSION_ENV) | constant | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:20` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:29-55` |
 
 <a id="interface-SESSION_ENV"></a>
 
-**`SESSION_ENV`** · `pi-extensions/tool-server-wake.ts:22` · constant · ×0 files · ×0 uses
+**`SESSION_ENV`** · `pi-extensions/tool-server-wake.ts:20` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SESSION_ENV
@@ -50,7 +50,7 @@ export const SESSION_ENV
 
 <a id="interface-default"></a>
 
-**`default`** · `pi-extensions/tool-server-wake.ts:35-71` · function · ×0 files · ×0 uses
+**`default`** · `pi-extensions/tool-server-wake.ts:29-55` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

@@ -17,8 +17,8 @@ import { readJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
-import { FactoryError, isBusy, nonEmpty, short } from "../base/util.ts";
-import { findWorkspace, listWorkspaces, requireTargetBranch, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
+import { isBusy, nonEmpty, short } from "../base/util.ts";
+import { findWorkspace, listWorkspaces, requireTargetBranch, requireWorkspaceAction, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
 /** The directory of a workspace's review job: its lock, log and the reviewer's session dir. */
 export const reviewDir = (id: string): string => join(factoryHome(), "workspace-reviews", id);
@@ -60,12 +60,12 @@ function isStillApproved({ review, reviewed }: WorkspaceRecord, now: Reviewed): 
  */
 export async function startReview(id: string, brief: string | undefined, env: RunnerEnv): Promise<WorkspaceRecord> {
   const record = await findWorkspace(id);
-  requireOpen(record);
+  requireWorkspaceAction(record, "workspaces.review");
   await requireTargetBranch(record);
   if (isStillApproved(record, await reviewedNow(record, await snapshotTree(runCommand, record.path!)))) {
     // Read again: a landing or sync may have started meanwhile.
     const current = await findWorkspace(record.id);
-    requireOpen(current);
+    requireWorkspaceAction(current, "workspaces.review");
     return current;
   }
   const givenBrief = nonEmpty(brief);
@@ -81,7 +81,7 @@ export async function startReview(id: string, brief: string | undefined, env: Ru
       await git(runCommand, record.repo, ["update-ref", reviewSnapshotRef(record.id), snapshot]);
       try {
         reviewing = await updateWorkspace(record.id, (current) => {
-          requireOpen(current);
+          requireWorkspaceAction(current, "workspaces.review");
           return { ...current, state: "reviewing", review, reviewed };
         });
       } catch (error) {
@@ -94,11 +94,6 @@ export async function startReview(id: string, brief: string | undefined, env: Ru
     },
   });
   return reviewing;
-}
-
-function requireOpen(record: WorkspaceRecord): void {
-  if (record.state === "open") return;
-  throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: only an open workspace is reviewed${record.state === "conflict" ? " (resolve its conflict markers and sync first)" : ""}`);
 }
 
 /** Starts an interrupted review of a `reviewing` workspace again; nothing while its job runs. */

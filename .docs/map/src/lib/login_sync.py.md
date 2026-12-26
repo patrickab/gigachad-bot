@@ -10,6 +10,7 @@ Pi's logins, the same on every host of the network: the newest login of a provid
 
 - [`src/config.py`](../config.py.md)
 - [`src/lib/atomic_write.py`](atomic_write.py.md)
+- [`src/lib/background.py`](background.py.md)
 - [`src/lib/genai_host.py`](genai_host.py.md)
 - [`src/lib/machines.py`](machines.py.md)
 - [`src/lib/upstream.py`](upstream.py.md)
@@ -48,8 +49,7 @@ Pi's logins, the same on every host of the network: the newest login of a provid
 | [`holdings`](#interface-holdings) | function | ×0 | ×0 | What this host tells the others it holds, by digest. | `src/lib/login_sync.py:341-349` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/login_sync.py:52` |
 | [`newer_than`](#interface-newer_than) | function | ×0 | ×0 | The logins this host has newer than the asking one, and all of Claude's when one of them differs. | `src/lib/login_sync.py:374-392` |
-| [`start`](#interface-start) | function | ×0 | ×0 | Keep the logins in step with the other hosts for the backend's lifetime. Production only: they are its peers. | `src/lib/login_sync.py:622-624` |
-| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/login_sync.py:627-631` |
+| [`sync_forever`](#interface-sync_forever) | function | ×0 | ×0 | Keep the logins in step with the other hosts. Production only: they are its peers. | `src/lib/login_sync.py:632-635` |
 | [`take_over`](#interface-take_over) | function | ×0 | ×0 | Store another host's logins where they are newer than this host's. | `src/lib/login_sync.py:399-412` |
 
 <a id="interface-ProfileUnavailable"></a>
@@ -264,23 +264,15 @@ def newer_than(pool: ConnectionPool, theirs: dict[str, HeldLogin]) -> dict[str, 
 
 The logins this host has newer than the asking one, and all of Claude's when one of them differs.
 
-<a id="interface-start"></a>
+<a id="interface-sync_forever"></a>
 
-**`start`** · `src/lib/login_sync.py:622-624` · function · ×0 files · ×0 uses
-
-```python
-def start(pool: ConnectionPool) -> None
-```
-
-Keep the logins in step with the other hosts for the backend's lifetime. Production only: they are its peers.
-
-<a id="interface-stop"></a>
-
-**`stop`** · `src/lib/login_sync.py:627-631` · function · ×0 files · ×0 uses
+**`sync_forever`** · `src/lib/login_sync.py:632-635` · function · ×0 files · ×0 uses
 
 ```python
-async def stop() -> None
+async def sync_forever(pool: ConnectionPool) -> None
 ```
+
+Keep the logins in step with the other hosts. Production only: they are its peers.
 
 <a id="interface-take_over"></a>
 

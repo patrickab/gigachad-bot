@@ -24,8 +24,8 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 | [`central.ts`](central/central.ts.md)                   | Central branches (contract central-branch): the one home of the concept, its terms and the rules its kinds differ in. |
 | [`fork.ts`](central/fork.ts.md)                         | Creates and removes central branches (contract central-branch): `forkCentral` and `cleanUpCentral`, for every kind. |
 | [`land.ts`](central/land.ts.md)                         | Lands a central branch on its target (contract central-branch), and does what follows a landing: tells what lands on… |
-| [`proof.ts`](central/proof.ts.md)                       | The gate proof of a central branch or a target: `merge_gates` of the branch's `factory.yaml` run on its tip in a… |
-| [`sync.ts`](central/sync.ts.md)                         | How a central branch follows its target (contracts central-branch and target-sync), deterministic and without a model. |
+| [`proof.ts`](central/proof.ts.md)                       | Runs a branch's blocking checks on its tip in the background and records whether work may build on it. |
+| [`sync.ts`](central/sync.ts.md)                         | Brings the factory's long-lived branches up to date with the branch they will land on, without a model. |
 
 ## Imports from
 

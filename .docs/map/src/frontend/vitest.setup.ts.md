@@ -33,6 +33,8 @@ Facts:
 - The style object it returns reads the element when a property is read, while jsdom's own is a snapshot
 - The data layer is configured twice: early, because some tests build backend addresses while they are collected, and again so a test's mock of the storage module takes effect
 - A test that stubs one of the stand-ins has to restore it itself
+- It relies on each test file getting a fresh worker: nothing here unmounts rendered components, restores stubbed globals or real timers, or clears localStorage and the document between files
+- With `isolate: false` the `getComputedStyle` wrapper would wrap itself once per file, and the user-settings reset would be lost after the first file that loaded the settings, because the mock factory does not run again for cached importers
 
 ## Directory
 

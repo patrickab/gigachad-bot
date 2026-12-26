@@ -11,6 +11,7 @@ Provides:
 - Per thread its events, change signals, errors and connection state
 - On every resubscription from a cursor, the signals to read summary, UI parts and tool status lines again
 - For observers the signals that thread lists or secret requests changed and that a thread was subscribed
+- Whether the socket is open now, so list changes are being announced
 
 Invariants:
 - A thread has one subscriber: a second subscription replaces the first, so views share a thread through `liveThread.ts`
@@ -21,6 +22,8 @@ State:
 - The open socket, the watched threads with their cursors and retry timers, and the observers, in module memory
 
 Facts:
+- A thread's cursor is the last received event's: events missing before it are never asked for again, only a reload from items brings them back
+- Unsubscribing a thread forgets its cursor, so the next subscription reloads
 - UI parts, status lines and secret requests are outside the engine's events and are not replayed from a cursor, so each resubscription has to have them read again
 - The server does not confirm a subscribe: the reload's HTTP reads can be answered before the engine subscription stands, so sending the frame first does not by itself rule out a missed event
 - A thread's cursor lives here and not in the shared reconnect core, which knows only one cursor per stream

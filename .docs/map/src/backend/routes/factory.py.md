@@ -49,10 +49,10 @@ Facts:
 - [`src/lib/factory_changes.py`](../../lib/factory_changes.py.md)
 - [`src/lib/factory_cli.py`](../../lib/factory_cli.py.md)
 - [`src/lib/factory_images.py`](../../lib/factory_images.py.md)
-- [`src/lib/factory_preview.py`](../../lib/factory_preview.py.md)
 - [`src/lib/factory_revert.py`](../../lib/factory_revert.py.md)
 - [`src/lib/factory_task_code.py`](../../lib/factory_task_code.py.md)
 - [`src/lib/git.py`](../../lib/git.py.md)
+- [`src/lib/preview_runtime.py`](../../lib/preview_runtime.py.md)
 
 ## Imported by
 
@@ -66,7 +66,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factory_result`](#interface-factory_result) | function | ×3 | ×14 | Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, other failures escape to… | `src/backend/routes/factory.py:97-105` |
+| [`factory_result`](#interface-factory_result) | function | ×3 | ×15 | Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, other failures escape to… | `src/backend/routes/factory.py:97-105` |
 | [`factory_task_ref`](#interface-factory_task_ref) | function | ×1 | ×2 | Where the code of the task *task_id* (id or unique prefix) is, from one core call. | `src/backend/routes/factory.py:224-230` |
 | [`FACTORY_ERROR_STATUS`](#interface-FACTORY_ERROR_STATUS) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:51-57` |
 | [`FactoryActionSpec`](#interface-FactoryActionSpec) | class | ×0 | ×0 | One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged. | `src/backend/routes/factory.py:70-77` |
@@ -85,7 +85,7 @@ Facts:
 
 <a id="interface-factory_result"></a>
 
-**`factory_result`** · `src/backend/routes/factory.py:97-105` · function · ×3 files · ×14 uses
+**`factory_result`** · `src/backend/routes/factory.py:97-105` · function · ×3 files · ×15 uses
 
 ```python
 async def factory_result[Result](request: Awaitable[Result]) -> Result

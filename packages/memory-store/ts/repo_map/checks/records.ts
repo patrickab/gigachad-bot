@@ -8,20 +8,19 @@
  * - A check counts for exactly the text and source it was made on (`isChecked`): the digests hold no version, author or
  *   time, so confirming a page keeps it checked
  *   - Changing what a digest is computed from makes every page unchecked again
- * - Every read goes through `readStoreLog`, also before an append: a malformed log fails both and is never rewritten
- * - Consumes the map's reads (ts/notes), ts/store.ts and memory-store's Log; provides the records to the check pass
+ * - Consumes the map's reads (ts/notes), ts/store.ts and ts/scouting/job-log.ts, which keeps the log; provides the records
+ *   to the check pass
  */
 import { createHash } from "node:crypto";
-import { join } from "node:path";
-import { json, line, Log, record } from "../../plugin-kit.ts";
+import { json, line, record } from "../../plugin-kit.ts";
 import { readCurrentBaselines, readNotes } from "../notes/read.ts";
 import { readDirectories } from "../notes/snapshot.ts";
 import type { FileNote } from "../notes/types.ts";
-import { prepareStoreForAppend, readStoreLog, resolveStore, type ResolvedStore } from "../store.ts";
+import { JobLog } from "../scouting/job-log.ts";
+import { resolveStore, type ResolvedStore } from "../store.ts";
 import type { DirectoryPath } from "../types.ts";
 import type { PageKind, PageState, SettledCheck, StartedCheck } from "./types.ts";
 
-const CHECK_LOG_FILE = "checks.jsonl";
 const ROOT_DIRECTORY = "";
 
 type Settlement = Omit<SettledCheck, "scoutId">;
@@ -37,8 +36,12 @@ const checkRecord = record("check", {
   },
 });
 
-const checkLog = (store: ResolvedStore): Log<typeof checkRecord.fields> =>
-  new Log(checkRecord, join(store.directory, CHECK_LOG_FILE), {});
+const checkLog = new JobLog({
+  file: "checks.jsonl",
+  record: checkRecord,
+  alreadyRecorded: (scoutId, logFile) => `the check of scout ${scoutId} is already recorded in ${logFile}`,
+  notOpen: (scoutId, logFile) => `scout ${scoutId} has no open check in ${logFile}`,
+});
 
 const digestOf = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
@@ -88,7 +91,7 @@ const isBelow = (directory: DirectoryPath, filePath: string): boolean =>
 export async function readCheckLog(store: ResolvedStore): Promise<{ open: StartedCheck[]; settled: SettledCheck[] }> {
   const open: StartedCheck[] = [];
   const settled: SettledCheck[] = [];
-  for (const { scout_id: scoutId, pages, exploration, settlement } of await readStoreLog(checkLog(store))) {
+  for (const { scout_id: scoutId, pages, exploration, settlement } of await checkLog.read(store)) {
     if (settlement === null) open.push({ scoutId, pages, exploration });
     else settled.push({ scoutId, ...settlement });
   }
@@ -97,29 +100,13 @@ export async function readCheckLog(store: ResolvedStore): Promise<{ open: Starte
 
 /** Remember a scout as open; throws when the log already holds a check of it. */
 export async function recordStartedCheck(store: ResolvedStore, { scoutId, pages, exploration }: StartedCheck): Promise<void> {
-  const log = checkLog(store);
-  await readStoreLog(log);
-  await prepareStoreForAppend(store);
-  await log.appendWith(({ items }) => {
-    const isRecorded = items.some((item) => item.scout_id === scoutId);
-    if (isRecorded) throw new Error(`the check of scout ${scoutId} is already recorded in ${log.file}`);
-    return [{ op: "add", data: { scout_id: scoutId, pages, exploration, settlement: null } }];
-  }, authorOf(scoutId));
+  await checkLog.recordStarted(store, { scout_id: scoutId, pages, exploration });
 }
 
 /** Close the started check of the scout; throws when it has no open one. */
 export async function settleCheck(store: ResolvedStore, { scoutId, checked, corrections, wrongDocumentation }: SettledCheck): Promise<void> {
-  const log = checkLog(store);
-  await readStoreLog(log);
-  await prepareStoreForAppend(store);
-  await log.appendWith(({ items }) => {
-    const openItem = items.find((item) => item.scout_id === scoutId && item.settlement === null);
-    if (openItem === undefined) throw new Error(`scout ${scoutId} has no open check in ${log.file}`);
-    return [{ op: "edit", id: openItem.id, data: { settlement: { checked, corrections, wrongDocumentation } } }];
-  }, authorOf(scoutId));
+  await checkLog.settle(store, scoutId, { checked, corrections, wrongDocumentation });
 }
-
-const authorOf = (scoutId: string): string => `scout:${scoutId}`;
 
 /** Whether a settled check covers `page` with the text and source it has now. */
 export function isChecked(page: PageState, settled: readonly SettledCheck[]): boolean {

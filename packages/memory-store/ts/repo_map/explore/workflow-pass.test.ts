@@ -14,7 +14,9 @@ import { resolveStore, type ResolvedStore } from "../store.ts";
 import { explorationPath, openRunExploration } from "./findings.ts";
 import { recordStartedScout } from "./records.ts";
 import type { ExplorePassOptions, Workflow } from "./types.ts";
-import { exploreWorkflows, planWorkflows } from "./workflow-pass.ts";
+import { workflowPass } from "./workflow-pass.ts";
+
+const { run: exploreWorkflows, plan: planWorkflows } = workflowPass;
 
 const TEST_TIMEOUT_MS = 60_000;
 const EXPLORATION_NAME = "first";

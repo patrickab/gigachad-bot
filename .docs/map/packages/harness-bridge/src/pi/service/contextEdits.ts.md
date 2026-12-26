@@ -21,6 +21,7 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 
 ## Imported by
 
@@ -30,8 +31,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/contextEdits.ts:13` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/contextEdits.ts:14` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/contextEdits.ts:13` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/contextEdits.ts:14` · unknown · ×1 files · ×1 uses

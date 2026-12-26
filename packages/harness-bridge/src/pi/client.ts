@@ -11,7 +11,7 @@
 //   then starts another, until one serves or the start timeout passes
 // - Replacement rule (contract `pi-engine-internals`): a service is older when its protocol version is lower or it
 //   lacks a method this client serves (the session methods and every operation group's, the launch's extra groups
-//   included: `servedMethods` of `service/sessionMethods.ts`). A client meeting an older service asks it to stop and
+//   included: `servedMethods` of `wire/operations.ts`). A client meeting an older service asks it to stop and
 //   starts its own; a busy service refuses and is used as it is. `ServiceClient` asks again at every call of a method
 //   that service lacks: once it is idle the call goes to the new service (the old connection's open iterations end
 //   `unavailable`, to be resumed from their cursor), until then the call rejects `outdated`.
@@ -30,8 +30,9 @@
 // - A frame that is no JSON closes the connection, as a lost connection does
 // - Failures arrive as the service's `EngineError`, rebuilt whole; a lost connection rejects its calls and open
 //   iterations `unavailable`, while `close` ends the iterations as done
-// Works with `service/protocol.ts` (frames), `service/paths.ts` (socket path), `service/sourceFingerprint.ts` and
-// `service/main.ts` (what it spawns).
+// - Every program that connects loads this file and what it imports, so it imports nothing of `service/`: it only names
+//   `service/main.ts`, which it spawns
+// Works with `wire/`, all it shares with the service: frames and method types, operations, paths, launch, fingerprint.
 import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, mkdirSync, openSync } from "node:fs";
 import { createConnection, type Socket } from "node:net";
@@ -39,8 +40,9 @@ import { fileURLToPath } from "node:url";
 
 import { EngineError, type Cursor, type EngineEvent } from "harness-bridge";
 
-import type { EventScope } from "./service/eventLog";
-import { servicePaths, type ServicePaths } from "./service/paths";
+import { loadExtraModules } from "./extraModules";
+import { servedMethods } from "./wire/operations";
+import { servicePaths, type ServicePaths } from "./wire/paths";
 import {
   CORE_METHODS,
   decodeEngineError,
@@ -49,12 +51,13 @@ import {
   LineSplitter,
   PROTOCOL_VERSION,
   type ClientFrame,
+  type EventScope,
   type ServiceFrame,
   type ServiceInfo,
-} from "./service/protocol";
-import type { ServiceLaunch } from "./service/server";
-import { loadExtraModules, servedMethods } from "./service/sessionMethods";
-import { readSourceFingerprint } from "./service/sourceFingerprint";
+  type ServiceMethod,
+} from "./wire/protocol";
+import type { ServiceLaunch } from "./wire/serviceLaunch";
+import { readSourceFingerprint } from "./wire/sourceFingerprint";
 
 const SERVICE_MAIN = fileURLToPath(new URL("./service/main.ts", import.meta.url));
 const SERVICE_START_TIMEOUT_MS = 15_000;
@@ -118,10 +121,10 @@ export class ServiceClient {
    * Calls a method of the service, first reconnecting a connection the service closed (it stopped or was replaced by
    * another client). One an older busy service lacks rejects `outdated`.
    */
-  async call<Output>(method: string, input: unknown = null): Promise<Output> {
+  async call<Input, Output>(method: ServiceMethod<Input, Output>, input: NoInfer<Input>): Promise<Output> {
     const isMethodMissing = !this.connection.service.methods.includes(method);
     if (!this.connection.isOpen || isMethodMissing) await this.refreshConnection();
-    return this.connection.call<Output>(method, input);
+    return this.connection.call(method, input);
   }
 
   /**
@@ -201,7 +204,7 @@ async function replaceIdleService(
 /** Whether the service stops: at this request, or already at another client's, which closes the connection. */
 async function requestReplacement(connection: ServiceConnection): Promise<boolean> {
   try {
-    return (await connection.call<{ replaced: boolean }>(CORE_METHODS.replace)).replaced;
+    return (await connection.call(CORE_METHODS.replace, null)).replaced;
   } catch (error) {
     if (isNotServingError(error)) return true;
     throw error;
@@ -255,7 +258,7 @@ export async function stopService(stateDir: string): Promise<void> {
     if (isNotServingError(error)) return;
     throw error;
   }
-  await connection.call(CORE_METHODS.stop);
+  await connection.call(CORE_METHODS.stop, null);
   await connection.closed;
   await waitForExit(connection.service.pid);
 }
@@ -317,7 +320,7 @@ export class ServiceConnection {
   static async open(socketPath: string): Promise<ServiceConnection> {
     const socket = await connectSocket(socketPath);
     const connection = new ServiceConnection(socket);
-    connection.serviceInfo = await connection.request<ServiceInfo>(CORE_METHODS.hello, null);
+    connection.serviceInfo = await connection.request(CORE_METHODS.hello, null);
     return connection;
   }
 
@@ -333,12 +336,12 @@ export class ServiceConnection {
   }
 
   /** Calls a method of the service; rejects `outdated` for one the running service lacks. */
-  call<Output>(method: string, input: unknown = null): Promise<Output> {
+  call<Input, Output>(method: ServiceMethod<Input, Output>, input: NoInfer<Input>): Promise<Output> {
     if (!this.service.methods.includes(method)) {
       const reason = `The running Pi service (protocol ${this.service.protocolVersion}) has no method ${method}`;
       return Promise.reject(new EngineError("outdated", `${reason}; it is replaced once it runs no turn`));
     }
-    return this.request<Output>(method, input);
+    return this.request(method, input);
   }
 
   /**
@@ -363,7 +366,7 @@ export class ServiceConnection {
     await this.closed;
   }
 
-  private request<Output>(method: string, input: unknown): Promise<Output> {
+  private request<Input, Output>(method: ServiceMethod<Input, Output>, input: NoInfer<Input>): Promise<Output> {
     const id = this.nextRequestId++;
     return new Promise((resolve, reject) => {
       this.pendingCalls.set(id, { resolve: resolve as (output: unknown) => void, reject });

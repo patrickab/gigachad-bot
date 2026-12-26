@@ -5,7 +5,8 @@
 import { describe, expect, test } from "bun:test";
 import { openBrainstorm } from "./plan/brainstorm.ts";
 import { callAction } from "./core.ts";
-import { caseDir, expectError, failure, fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture } from "./task/core-test-kit.ts";
+import { expectError, failure } from "./base/base-test-kit.ts";
+import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture } from "./task/core-test-kit.ts";
 import { writeTask } from "./task/tasks.ts";
 
 useCoreFixture();

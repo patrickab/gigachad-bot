@@ -51,6 +51,7 @@ Facts:
 - [`packages/agent-factory/src/agents/map-use.ts`](../agents/map-use.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
@@ -81,19 +82,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ReviewEachDeps`](#interface-ReviewEachDeps) | interface | ×1 | ×1 |  | `packages/agent-factory/src/wave/review-each.ts:62-72` |
-| [`dueReviews`](#interface-dueReviews) | function | ×1 | ×1 | The reviews of the tasks resting `reviewing` whose round has no recorded verdict, in declaration order. | `packages/agent-factory/src/wave/review-each.ts:354-357` |
-| [`fitFix`](#interface-fitFix) | function | ×1 | ×1 | The `fix:` task of a fit pass's blocker and major findings. | `packages/agent-factory/src/wave/review-each.ts:300-305` |
-| [`handOverVerdicts`](#interface-handOverVerdicts) | function | ×1 | ×1 | Hands each task resting `reviewing` its recorded verdict when it may receive it: a rejection at once, an approval once… | `packages/agent-factory/src/wave/review-each.ts:379-389` |
-| [`reviewFit`](#interface-reviewFit) | function | ×1 | ×1 | The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and on… | `packages/agent-factory/src/wave/review-each.ts:258-297` |
-| [`DueReview`](#interface-DueReview) | type | ×0 | ×0 | A task's review waiting to run: `run` records its verdict and answers true, false when cut short. | `packages/agent-factory/src/wave/review-each.ts:351` |
-| [`FinalReviewRun`](#interface-FinalReviewRun) | type | ×0 | ×0 | A final review's run: `uiChecks` are the ones its `review` event records (absent: no UI review ran). | `packages/agent-factory/src/wave/review-each.ts:250` |
-| [`WaveReviewerRun`](#interface-WaveReviewerRun) | type | ×0 | ×0 | A run of one of the wave reviewer's sessions with its verdict: only a blocker or major finding rejects. | `packages/agent-factory/src/wave/review-each.ts:130` |
-| [`reviewedCommand`](#interface-reviewedCommand) | function | ×0 | ×0 | The `/factory reviewed` command of a recorded review, or of a pass without one. | `packages/agent-factory/src/wave/review-each.ts:308-322` |
+| [`ReviewEachDeps`](#interface-ReviewEachDeps) | interface | ×1 | ×1 |  | `packages/agent-factory/src/wave/review-each.ts:63-73` |
+| [`dueReviews`](#interface-dueReviews) | function | ×1 | ×1 | The reviews of the tasks resting `reviewing` whose round has no recorded verdict, in declaration order. | `packages/agent-factory/src/wave/review-each.ts:355-358` |
+| [`fitFix`](#interface-fitFix) | function | ×1 | ×1 | The `fix:` task of a fit pass's blocker and major findings. | `packages/agent-factory/src/wave/review-each.ts:301-306` |
+| [`handOverVerdicts`](#interface-handOverVerdicts) | function | ×1 | ×1 | Hands each task resting `reviewing` its recorded verdict when it may receive it: a rejection at once, an approval once… | `packages/agent-factory/src/wave/review-each.ts:380-390` |
+| [`reviewFit`](#interface-reviewFit) | function | ×1 | ×1 | The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and on… | `packages/agent-factory/src/wave/review-each.ts:259-298` |
+| [`DueReview`](#interface-DueReview) | type | ×0 | ×0 | A task's review waiting to run: `run` records its verdict and answers true, false when cut short. | `packages/agent-factory/src/wave/review-each.ts:352` |
+| [`FinalReviewRun`](#interface-FinalReviewRun) | type | ×0 | ×0 | A final review's run: `uiChecks` are the ones its `review` event records (absent: no UI review ran). | `packages/agent-factory/src/wave/review-each.ts:251` |
+| [`WaveReviewerRun`](#interface-WaveReviewerRun) | type | ×0 | ×0 | A run of one of the wave reviewer's sessions with its verdict: only a blocker or major finding rejects. | `packages/agent-factory/src/wave/review-each.ts:131` |
+| [`reviewedCommand`](#interface-reviewedCommand) | function | ×0 | ×0 | The `/factory reviewed` command of a recorded review, or of a pass without one. | `packages/agent-factory/src/wave/review-each.ts:309-323` |
 
 <a id="interface-ReviewEachDeps"></a>
 
-**`ReviewEachDeps`** · `packages/agent-factory/src/wave/review-each.ts:62-72` · interface · ×1 files · ×1 uses
+**`ReviewEachDeps`** · `packages/agent-factory/src/wave/review-each.ts:63-73` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ReviewEachDeps
@@ -101,7 +102,7 @@ export interface ReviewEachDeps
 
 <a id="interface-dueReviews"></a>
 
-**`dueReviews`** · `packages/agent-factory/src/wave/review-each.ts:354-357` · function · ×1 files · ×1 uses
+**`dueReviews`** · `packages/agent-factory/src/wave/review-each.ts:355-358` · function · ×1 files · ×1 uses
 
 ```ts
 export async function dueReviews(fold: WaveFold, states: TaskStates, deps: ReviewEachDeps): Promise<DueReview[]>
@@ -111,7 +112,7 @@ The reviews of the tasks resting `reviewing` whose round has no recorded verdict
 
 <a id="interface-fitFix"></a>
 
-**`fitFix`** · `packages/agent-factory/src/wave/review-each.ts:300-305` · function · ×1 files · ×1 uses
+**`fitFix`** · `packages/agent-factory/src/wave/review-each.ts:301-306` · function · ×1 files · ×1 uses
 
 ```ts
 export function fitFix(round: number, findings: readonly Finding[]): { title: string; request: string }
@@ -121,7 +122,7 @@ The `fix:` task of a fit pass's blocker and major findings.
 
 <a id="interface-handOverVerdicts"></a>
 
-**`handOverVerdicts`** · `packages/agent-factory/src/wave/review-each.ts:379-389` · function · ×1 files · ×1 uses
+**`handOverVerdicts`** · `packages/agent-factory/src/wave/review-each.ts:380-390` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handOverVerdicts(fold: WaveFold, states: TaskStates, deps: ReviewEachDeps): Promise<boolean | string>
@@ -133,7 +134,7 @@ else the detail that blocks the wave: a verdict whose hand-overs ran out of trie
 
 <a id="interface-reviewFit"></a>
 
-**`reviewFit`** · `packages/agent-factory/src/wave/review-each.ts:258-297` · function · ×1 files · ×1 uses
+**`reviewFit`** · `packages/agent-factory/src/wave/review-each.ts:259-298` · function · ×1 files · ×1 uses
 
 ```ts
 export async function reviewFit(fold: WaveFold, input: { commit: string; round: number; diff: TaskDiff }, deps: ReviewEachDeps): Promise<FinalReviewRun | null>
@@ -146,7 +147,7 @@ its change is user-visible. Null when cut short.
 
 <a id="interface-DueReview"></a>
 
-**`DueReview`** · `packages/agent-factory/src/wave/review-each.ts:351` · type · ×0 files · ×0 uses
+**`DueReview`** · `packages/agent-factory/src/wave/review-each.ts:352` · type · ×0 files · ×0 uses
 
 ```ts
 export type DueReview
@@ -156,7 +157,7 @@ A task's review waiting to run: `run` records its verdict and answers true, fals
 
 <a id="interface-FinalReviewRun"></a>
 
-**`FinalReviewRun`** · `packages/agent-factory/src/wave/review-each.ts:250` · type · ×0 files · ×0 uses
+**`FinalReviewRun`** · `packages/agent-factory/src/wave/review-each.ts:251` · type · ×0 files · ×0 uses
 
 ```ts
 export type FinalReviewRun
@@ -166,7 +167,7 @@ A final review's run: `uiChecks` are the ones its `review` event records (absent
 
 <a id="interface-WaveReviewerRun"></a>
 
-**`WaveReviewerRun`** · `packages/agent-factory/src/wave/review-each.ts:130` · type · ×0 files · ×0 uses
+**`WaveReviewerRun`** · `packages/agent-factory/src/wave/review-each.ts:131` · type · ×0 files · ×0 uses
 
 ```ts
 export type WaveReviewerRun
@@ -176,7 +177,7 @@ A run of one of the wave reviewer's sessions with its verdict: only a blocker or
 
 <a id="interface-reviewedCommand"></a>
 
-**`reviewedCommand`** · `packages/agent-factory/src/wave/review-each.ts:308-322` · function · ×0 files · ×0 uses
+**`reviewedCommand`** · `packages/agent-factory/src/wave/review-each.ts:309-323` · function · ×0 files · ×0 uses
 
 ```ts
 export function reviewedCommand(review: WaveTaskReview | WaveTaskPass): string

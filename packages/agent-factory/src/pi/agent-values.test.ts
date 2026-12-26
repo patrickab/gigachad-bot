@@ -2,7 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AGENT_VALUE_NAMES, ASSIGNMENT_ENV, agentValue, agentValues } from "../actions/agent-values.ts";
+import { AGENT_VALUE_NAMES, agentValue, agentValues } from "../base/agent-values.ts";
+import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 
 const NAME = AGENT_VALUE_NAMES[1]!;
 const dir = mkdtempSync(join(tmpdir(), "agent-values-"));

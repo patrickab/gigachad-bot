@@ -6,19 +6,20 @@ import { beforeEach, expect, test } from "bun:test";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../core.ts";
-import { assignAgentValues, caseDir, commitSettings, fakeRecord, ID_1, makeRepo, runnerHolding, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { assignAgentValues, commitSettings } from "../base/base-test-kit.ts";
+import { caseDir, fakeRecord, ID_1, makeRepo, runnerHolding, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { factoryToolError } from "../views/agent-view.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { taskLockPath, writeTask } from "../task/tasks.ts";
 import type { TaskView } from "../answers.ts";
-import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import { installStandInRunners } from "../wave/stand-in-runners-test-kit.ts";
-import { SCOUT_ID_ENV } from "../agents/scouts.ts";
 import { callCli } from "../base/release-call.ts";
 import { FactoryError } from "../base/util.ts";
 import { registerFactoryTool } from "./register-factory-tool.ts";
 import { factoryCall } from "../actions/factory-call.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
+import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 
 useCoreFixture();
 useKeptCliSpecs();
@@ -79,9 +80,9 @@ test("an abort ends a waiting call", async () => {
 }, 20_000);
 
 test("scouts.start through the command is refused when only the assignment file names a scout", async () => {
-  const unassign = assignAgentValues({ [SCOUT_ID_ENV]: "scout-1" });
+  const unassign = assignAgentValues({ [AGENT_VALUE.scoutId]: "scout-1" });
   try {
-    expect(process.env[SCOUT_ID_ENV]).toBeUndefined();
+    expect(process.env[AGENT_VALUE.scoutId]).toBeUndefined();
     const packageRoot = join(import.meta.dirname, "../..");
     // `caseDir` is no git repository, so a call that is not refused starts no scout either.
     const call = callCli(packageRoot, "scouts.start", { concern: "where is a.txt" }, { cwd: caseDir, env: { ...process.env } });

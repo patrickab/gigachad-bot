@@ -25,18 +25,19 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/agents/scouts.ts`](scouts.ts.md)
+- [`packages/agent-factory/src/base/base-test-kit.ts`](../base/base-test-kit.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`reportScout`](#interface-reportScout) | function | ×0 | ×0 | Ends the scout in `dir` as done with `report`, once its starter has written its record. | `packages/agent-factory/src/agents/scout-test-kit.ts:25-29` |
-| [`startIdleScouts`](#interface-startIdleScouts) | function | ×0 | ×0 |  | `packages/agent-factory/src/agents/scout-test-kit.ts:15-22` |
+| [`reportScout`](#interface-reportScout) | function | ×0 | ×0 | Ends the scout in `dir` as done with `report`, once its starter has written its record. | `packages/agent-factory/src/agents/scout-test-kit.ts:26-30` |
+| [`startIdleScouts`](#interface-startIdleScouts) | function | ×0 | ×0 |  | `packages/agent-factory/src/agents/scout-test-kit.ts:16-23` |
 
 <a id="interface-reportScout"></a>
 
-**`reportScout`** · `packages/agent-factory/src/agents/scout-test-kit.ts:25-29` · function · ×0 files · ×0 uses
+**`reportScout`** · `packages/agent-factory/src/agents/scout-test-kit.ts:26-30` · function · ×0 files · ×0 uses
 
 ```ts
 export async function reportScout(dir: string, report: string): Promise<void>
@@ -46,7 +47,7 @@ Ends the scout in `dir` as done with `report`, once its starter has written its 
 
 <a id="interface-startIdleScouts"></a>
 
-**`startIdleScouts`** · `packages/agent-factory/src/agents/scout-test-kit.ts:15-22` · function · ×0 files · ×0 uses
+**`startIdleScouts`** · `packages/agent-factory/src/agents/scout-test-kit.ts:16-23` · function · ×0 files · ×0 uses
 
 ```ts
 export function startIdleScouts(): () => void

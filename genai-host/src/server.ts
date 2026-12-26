@@ -16,9 +16,10 @@
  * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
  * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
  *
- * The tool server (`tools/host.ts`) runs on its own port for genai-host's lifetime, over the engine bridge's connection;
+ * The tool server (`tools/host.ts`) runs on its own port for genai-host's lifetime, over the engine bridge's connection, and
+ * owns the life of the sessions' browsers and terminals: it is told here of each deleted session;
  * the bridge issues threads' tool grants on it and, before a thread's turn, reads the thread's record from the backend
- * to refresh its place (adopting a thread without record by its token's role). agent-factory's grants genai-host bound
+ * to refresh its place (adopting a thread without record by its bound grant's role). agent-factory's grants genai-host bound
  * and each thread's last applied config version are kept beside its token state, in the tool state dir of this
  * genai-host (development and production each have their own). Agent sessions run as threads in the engine, not here. Factory actions
  * run through the backend's factory CLI (`src/lib/factory_cli.py`); genai-host calls the CLI only for the grants of
@@ -35,7 +36,7 @@ import addresses from "../../deploy/addresses.json";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
 import { CALL_PATH, createEngineBridge, EVENTS_PATH, warnWhenSlow, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
-import { configVersionStore } from "./engine/threadSetup.ts";
+import { backendThreadRecords, configVersionStore } from "./engine/threadSetup.ts";
 import { ClaudeLoginRefused, finishClaudeLogin, renewLogin, startClaudeLogin } from "completion-bridge/pi";
 import { completionBridge } from "./gateway/completionBridge.ts";
 import { handleGateway } from "./gateway/index.ts";
@@ -47,9 +48,9 @@ import {
   type BrowserStreamSessions,
   type BrowserStreamSocketData,
 } from "./tools/browserStream.ts";
-import { canUseUserScope, childEnv } from "./tools/childEnv.ts";
+import { childEnv } from "./tools/childEnv.ts";
 import { browserSessions } from "./tools/browserSessions.ts";
-import { createBackendClient } from "./tools/backend.ts";
+import { createBackendRequest } from "./tools/backend.ts";
 import { endSessionTerminals, endTerminals, runningTerminal } from "./tools/process.ts";
 import { startToolHost, TOOL_SERVER_STATE_PATH, type ToolHost } from "./tools/host.ts";
 
@@ -83,10 +84,6 @@ const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
 /** How often the event-loop watch ticks, and the lag past a tick that it logs. */
 const LOOP_TICK_MS = 500;
 const LOOP_STALL_MS = 1_000;
-/** How often idle session browsers are looked for; a browser lives at most this long past its idle window. */
-const BROWSER_IDLE_CHECK_INTERVAL_MS = 60_000;
-/** How long a shutdown waits for browsers and terminals to end; a preview is killed 5 s after its SIGTERM. */
-const UNSCOPED_END_LIMIT_MS = 3_000;
 
 /**
  * Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a
@@ -211,33 +208,21 @@ if (import.meta.main) {
   let tools: ToolHost;
   try {
     health = { ok: true, piVersion: await piVersion(process.env.GENAI_HOST_PI_BIN || "pi") };
-    tools = await startToolHost({ engine: engine.connection, backendToken: tokens.full, statePath: toolsStatePath });
+    tools = await startToolHost({
+      engine: engine.connection,
+      backendToken: tokens.full,
+      statePath: toolsStatePath,
+      browsers: browserSessions,
+      terminals: { endSession: endSessionTerminals, endAll: () => endTerminals() },
+    });
   } catch (error) {
     console.error(`genai-host: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
-  engine.serveTools(tools.server, { tokenStatePath: tools.statePath, records: createBackendClient(tokens.full) });
-  setInterval(() => {
-    browserSessions.releaseIdle().catch((error) => {
-      console.error(`genai-host: releasing idle browsers failed: ${String(error)}`);
-    });
-  }, BROWSER_IDLE_CHECK_INTERVAL_MS);
-  engine.onSessionDeleted((session) => {
-    browserSessions.close(session).catch((error) => {
-      console.error(`genai-host: closing the browser of deleted thread ${session} failed: ${String(error)}`);
-    });
-    endSessionTerminals(session).catch((error) => {
-      console.error(`genai-host: ending the terminals of deleted thread ${session} failed: ${String(error)}`);
-    });
-  });
-  /**
-   * Stop the tool server, the engine connection and what the completion bridge started, then exit. Browsers and terminals
-   * live on in their systemd scopes; without scopes (a preview) nobody would end them, so they go first.
-   */
+  engine.serveTools(tools.server, { records: backendThreadRecords(createBackendRequest(tokens.full)) });
+  engine.onSessionDeleted(tools.sessionDeleted);
+  /** Stop the tool server, the engine connection and what the completion bridge started, then exit. */
   async function shutdown(): Promise<never> {
-    if (!canUseUserScope()) {
-      await Promise.race([Promise.allSettled([browserSessions.releaseAll(), endTerminals()]), Bun.sleep(UNSCOPED_END_LIMIT_MS)]);
-    }
     await tools.close();
     await engine.close();
     completionBridge.close();

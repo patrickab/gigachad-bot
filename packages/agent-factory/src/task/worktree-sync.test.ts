@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runCommand } from "../base/run.ts";
-import { restoreEnv } from "./core-test-kit.ts";
+import { restoreEnv } from "../base/base-test-kit.ts";
 import { stackCommit } from "./launch.ts";
 import type { SyncRecords } from "../central/central.ts";
 import { boundarySync } from "./worktree-sync.ts";

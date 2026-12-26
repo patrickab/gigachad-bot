@@ -27,7 +27,6 @@ import { readJob, startJob, stopJob, type JobKind } from "../base/job.ts";
 import { lockHeld } from "../base/lock.ts";
 import { choice, line, lines, Log, record, StaleEdit, text, type Item } from "memory-store";
 import { type AgentLaunch, FINAL_SCOUT_STATES, type ScoutState, THINKING_LEVELS, type Tier, TIERS, type Usage, type WaveOverrides } from "../answers.ts";
-import { ROLES } from "./agent-roles.ts";
 import { agentSessions, callerKey, readAgentRecords, type AgentCaller } from "./agent-runs.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runCommand } from "../base/run.ts";
@@ -37,6 +36,7 @@ import { resolveSettings, roleTier } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { sessionUsage } from "./metrics.ts";
 import { byId, errorText, FactoryError, ifMissing } from "../base/util.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 export const SCOUT_LIMIT = 4;
 
@@ -48,14 +48,6 @@ export function directoryPath(path: string): string {
 
 // `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is not this directory.
 export const SCOUT_RUNNER_PATH = join(import.meta.dirname, "scout-runner.ts");
-/** Set on a scout's runner and child: a scout starts no scout. */
-export const SCOUT_ID_ENV = "FACTORY_SCOUT_ID";
-/** The scout child's environment: its directory, its map's store and the commit it stamps facts with. */
-export const SCOUT_DIR_ENV = "FACTORY_SCOUT_DIR";
-export const SCOUT_MAP_STORE_ENV = "FACTORY_SCOUT_MAP_STORE";
-export const SCOUT_COMMIT_ENV = "FACTORY_SCOUT_COMMIT";
-/** The store of the plan the scout was sent for; unset without a plan. */
-export const SCOUT_PLAN_ENV = ROLES.scout.planValue;
 
 /** Where the refs of the scouts' snapshots are: each is deleted when its scout ends. */
 export const SCOUT_SNAPSHOT_REFS = "refs/factory/scouts/";
@@ -173,7 +165,7 @@ export function scoutLog(dir: string): Log<typeof scout.fields> {
 
 /** Who writes: the scout's runner and child carry its id, everyone else is the factory. */
 function writer(): string {
-  return process.env[SCOUT_ID_ENV] ? "scout" : "factory";
+  return process.env[AGENT_VALUE.scoutId] ? "scout" : "factory";
 }
 
 async function readScoutItem(dir: string): Promise<Item<typeof scout.fields>> {
@@ -345,7 +337,7 @@ export async function cancelScouts(caller: AgentCaller): Promise<void> {
 export async function startScout(declaration: ScoutDeclaration, env: RunnerEnv = process.env): Promise<string> {
   const dir = scoutDir(declaration.caller, declaration.id);
   await startJob(scoutJob, dir, {
-    env: { ...env, [SCOUT_ID_ENV]: declaration.id },
+    env: { ...env, [AGENT_VALUE.scoutId]: declaration.id },
     cwd: import.meta.dirname,
     declare: () => writeScoutDeclaration(dir, declaration),
     discard: () => recordScoutState(dir, "failed", "its runner did not start"),

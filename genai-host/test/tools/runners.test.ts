@@ -1,9 +1,8 @@
 // The runner tools: what reaches the backend and what the agent is told.
 import { afterEach, expect, test } from "bun:test";
 import { BackendError } from "../../src/tools/backend";
-import type { Runner, RunnerRequest } from "../../src/tools/deps";
-import { runnerTools } from "../../src/tools/runners";
-import { fakeToolDeps, startToolServer, type TestToolServer } from "../support/toolServer";
+import { runnerTools, type Runner, type RunnerRequest } from "../../src/tools/runners";
+import { fakeBackendRequest, fakeToolDeps, startToolServer, type TestToolServer } from "../support/toolServer";
 
 let server: TestToolServer | undefined;
 afterEach(async () => server?.close());
@@ -11,7 +10,8 @@ afterEach(async () => server?.close());
 const RUNNER: Runner = { machine: "cube", ssh: "me@cube", session: "gigachad-gpu-c2-g1-0a1b2c3d", cores: 2, gpu: { index: 1, name: "GTX 1080 Ti", memory_free_mb: 11264 }, idle_seconds: 900 };
 
 async function serve(requestRunner: (request: RunnerRequest) => Promise<Runner>) {
-  server = await startToolServer({ tools: runnerTools(fakeToolDeps({ requestRunner })) });
+  const requestBackend = fakeBackendRequest({ "POST /runners": (request) => requestRunner(request as RunnerRequest) });
+  server = await startToolServer({ tools: runnerTools(fakeToolDeps({ requestBackend })) });
   return server;
 }
 

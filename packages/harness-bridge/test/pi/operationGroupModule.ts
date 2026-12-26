@@ -3,13 +3,14 @@
 import type { Capability } from "harness-bridge";
 
 import type { OperationGroup } from "../../src/pi/service/sessionMethods";
+import { serviceMethod } from "../../src/pi/wire/protocol";
 
 export const TEST_GROUP_CAPABILITY: Capability = "fileRestore";
-export const TEST_GROUP_METHOD = "test.group.sessionCount";
+export const TEST_GROUP_METHOD = serviceMethod<null, number>("test.group.sessionCount");
 
 const testGroup: OperationGroup = {
   capabilities: [TEST_GROUP_CAPABILITY],
-  methods: [TEST_GROUP_METHOD],
+  methods: { sessionCount: TEST_GROUP_METHOD },
   register: ({ service, sessions }) => {
     service.registerMethod(TEST_GROUP_METHOD, async () => (await sessions.list()).items.length);
   },

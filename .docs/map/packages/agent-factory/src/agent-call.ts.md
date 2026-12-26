@@ -36,7 +36,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/actions/agent-tools.ts`](actions/agent-tools.ts.md)
-- [`packages/agent-factory/src/actions/agent-values.ts`](actions/agent-values.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](agents/tool-server.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](base/engine.ts.md)
+- [`packages/agent-factory/src/base/thread-record.ts`](base/thread-record.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](base/util.ts.md)

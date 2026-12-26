@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caseDir, folderStateDir, git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { git, until } from "../base/base-test-kit.ts";
+import { caseDir, folderStateDir, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
 import { runCommand } from "../base/run.ts";
 import { releaseApps, serveApp } from "./app-claims.ts";
 import { acquireSlot, lookPiSlots, pinnedSlot, pinSlot, unpinSlot, type PiSlot, type SlotLease, type SlotOwner } from "./pi-slots.ts";

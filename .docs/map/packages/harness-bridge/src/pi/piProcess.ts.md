@@ -53,7 +53,7 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/pi/launch.ts`](launch.ts.md)
-- [`packages/harness-bridge/src/pi/service/protocol.ts`](service/protocol.ts.md)
+- [`packages/harness-bridge/src/pi/wire/protocol.ts`](wire/protocol.ts.md)
 
 ## Imported by
 

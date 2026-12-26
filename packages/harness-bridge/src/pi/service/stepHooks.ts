@@ -24,29 +24,13 @@ import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { encodeTurnId } from "../ids";
 import type { PiRecord } from "../piProcess";
 import type { StepCall } from "../piExtension";
+import { OPERATIONS, STEP_HOOK_METHODS, type NextAskInput, type StepAsk } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import { LongPollWaiters } from "./longPoll";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
-import type { CreateSessionInput, Sessions } from "./sessions";
+import type { Sessions } from "./sessions";
 import type { TurnControl } from "./turnControl";
-
-/** The service methods `runHooks.ts` calls for `afterStep`. */
-export const STEP_HOOK_METHODS = {
-  createSession: "stepHooks.createSession",
-  isHooked: "stepHooks.isHooked",
-  nextStep: "stepHooks.next",
-  decide: "stepHooks.decide",
-} as const;
-
-export type IsHookedInput = { id: SessionId };
-
-export type NextStepInput = { id: SessionId; deciding: string[] };
-
-/** A step waiting for its decision; `null` when none came within the long poll. */
-export type NextStep = { requestId: string; step: RunStep } | null;
-
-export type DecideStepInput = { requestId: string; decision: StepDecision };
 
 /** How long a step waits for a client with the hook: outlasts a client's reconnect and restart. */
 export const STEP_CLIENT_GRACE_MS = 5 * 60_000;
@@ -62,14 +46,13 @@ type WaitingStep = {
 };
 
 const stepHooks: OperationGroup = {
-  capabilities: ["stepHooks"],
-  methods: Object.values(STEP_HOOK_METHODS),
+  ...OPERATIONS.stepHooks,
   register: ({ service, sessions, turnControl }) => {
     const steps = new StepGates(service, sessions, turnControl);
-    service.registerMethod(STEP_HOOK_METHODS.createSession, (input: CreateSessionInput) => sessions.createSession(input));
-    service.registerMethod(STEP_HOOK_METHODS.isHooked, (input: IsHookedInput) => steps.isHooked(input.id));
-    service.registerMethod(STEP_HOOK_METHODS.nextStep, (input: NextStepInput) => steps.next(input));
-    service.registerMethod(STEP_HOOK_METHODS.decide, (input: DecideStepInput) => steps.decide(input));
+    service.registerMethod(STEP_HOOK_METHODS.createSession, (input) => sessions.createSession(input));
+    service.registerMethod(STEP_HOOK_METHODS.isHooked, (input) => steps.isHooked(input.id));
+    service.registerMethod(STEP_HOOK_METHODS.nextStep, (input) => steps.next(input));
+    service.registerMethod(STEP_HOOK_METHODS.decide, (input) => steps.decide(input));
   },
 };
 
@@ -117,14 +100,14 @@ class StepGates {
     return hasStepHook(this.api.stateDir, id);
   }
 
-  async next(input: NextStepInput): Promise<NextStep> {
+  async next(input: NextAskInput): Promise<StepAsk | null> {
     await this.sessions.getSession(input.id);
     this.lastPollTimes.set(input.id, Date.now());
     const offered = this.offeredStep(input) ?? (await this.pollWaiters.wait().then(() => this.offeredStep(input)));
     return offered === undefined ? null : { requestId: offered.requestId, step: offered.step };
   }
 
-  async decide({ requestId, decision }: DecideStepInput): Promise<void> {
+  async decide({ requestId, decision }: { requestId: string; decision: StepDecision }): Promise<void> {
     const waiting = [...this.waitingSteps.values()].find((step) => step.requestId === requestId);
     if (waiting === undefined) throw new EngineError("not_found", `No step waits on request ${requestId}`);
     const { live, piRequestId, step } = waiting;
@@ -178,7 +161,7 @@ class StepGates {
     return waiting;
   }
 
-  private offeredStep({ id, deciding }: NextStepInput): WaitingStep | undefined {
+  private offeredStep({ id, deciding }: NextAskInput): WaitingStep | undefined {
     const waiting = this.waitingSteps.get(id);
     return waiting === undefined || deciding.includes(waiting.requestId) ? undefined : waiting;
   }

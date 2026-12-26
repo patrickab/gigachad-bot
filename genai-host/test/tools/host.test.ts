@@ -2,9 +2,10 @@
  * genai-host's tool server end to end (contract gigachad-tool-server, "Threads get their tools"): the engine bridge over
  * a fake `Engine` creates a thread from a role listing server tools, the thread reaches exactly those over `/mcp` with
  * the token of its definition, and loses them on `deleteSession`. UI-only parts and status lines reach a fake backend; a secret value
- * pushed through `PUT /tools/secret-values/{id}` resolves by its handle. Publishes refused by a closed backend port arrive once it listens.
+ * pushed through `PUT /tools/secret-values/{id}` resolves by its handle. A deleted session and, without a user scope, closing
+ * the host end browsers (a fake agent-browser) and real terminals. Publishes refused by a closed backend port arrive once it listens.
  */
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import type { Server } from "bun";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,7 +14,11 @@ import { EngineError, type AgentDefinition, type Engine, type Json, type McpServ
 import type { Tool } from "harness-bridge/tools";
 import { createEngineBridge, type EngineBridge } from "../../src/engine/index.ts";
 import type { ToolDeps } from "../../src/tools/deps.ts";
-import { startToolHost, type ToolHost } from "../../src/tools/host.ts";
+import { createBrowserSessions, type BrowserCommandRunner } from "../../src/tools/browserSessions.ts";
+import { startToolHost, type ToolHost, type ToolHostOptions } from "../../src/tools/host.ts";
+import { endTerminals, runningTerminal } from "../../src/tools/process.ts";
+import { NO_SESSION_PROCESSES, TEST_SESSION } from "../support/toolServer.ts";
+import { callTerminal, cleanUpTerminals, startTerminal, waitFor } from "./terminalHarness.ts";
 
 const BACKEND_TOKEN = "full-token";
 const THREAD_ID = "thread-1" as SessionId;
@@ -31,6 +36,7 @@ const cleanups: (() => unknown)[] = [];
 
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+  await cleanUpTerminals();
 });
 
 function temporaryFolder(): string {
@@ -39,12 +45,12 @@ function temporaryFolder(): string {
   return folder;
 }
 
-function echoTool(name: string, uiOnly?: Json): Tool {
+function echoTool(name: string): Tool {
   return {
     name,
     description: `The ${name} tool`,
     inputSchema: { type: "object" },
-    call: async () => ({ text: `${name} ran`, ...(uiOnly === undefined ? {} : { uiOnly }) }),
+    call: async () => ({ text: `${name} ran` }),
   };
 }
 
@@ -91,7 +97,9 @@ async function closedPort(): Promise<number> {
 
 type Setup = { bridge: EngineBridge; host: ToolHost; deps: ToolDeps; definitions: AgentDefinition[]; address: string };
 
-async function setUp(backendUrl = "http://127.0.0.1:9"): Promise<Setup> {
+type SessionProcesses = Pick<ToolHostOptions, "browsers" | "terminals" | "hasUserScope">;
+
+async function setUp(backendUrl = "http://127.0.0.1:9", sessionProcesses: SessionProcesses = NO_SESSION_PROCESSES): Promise<Setup> {
   const rolesDirectory = temporaryFolder();
   writeFileSync(join(rolesDirectory, "worker.role.md"), WORKER_ROLE);
   const definitions: AgentDefinition[] = [];
@@ -104,15 +112,17 @@ async function setUp(backendUrl = "http://127.0.0.1:9"): Promise<Setup> {
     factories: [
       (given) => {
         deps = given;
-        return [echoTool("alpha", { lines: ["long output"] }), echoTool("beta"), echoTool("gamma")];
+        return [echoTool("alpha"), echoTool("beta"), echoTool("gamma")];
       },
     ],
     port: 0,
     statePath: join(temporaryFolder(), "tool-server.json"),
     fixedToken: "",
     rolesDirectory,
+    ...sessionProcesses,
   });
   bridge.serveTools(host.server);
+  bridge.onSessionDeleted(host.sessionDeleted);
   cleanups.push(() => bridge.close(), () => host.close());
   const server: Server<undefined> = Bun.serve({
     hostname: "127.0.0.1",
@@ -188,17 +198,17 @@ test("a tool learns from the engine that a session only reads; one the engine do
   expect(await deps.isReadOnlySession("terminal-pi" as SessionId)).toBe(false);
 });
 
-test("a UI-only part of a thread reaches the backend with genai-host's token", async () => {
+test("a UI-only part a tool publishes reaches the backend with a fresh call id and genai-host's token", async () => {
   const received = Promise.withResolvers<BackendRequest>();
-  const setup = await setUp(fakeBackend(received.resolve));
-  const endpoint = await initialized(await createWorkerThread(setup));
+  const { deps } = await setUp(fakeBackend(received.resolve));
+  const part = { session: THREAD_ID, role: "worker", tool: "alpha", at: new Date().toISOString(), content: { lines: ["long output"] } };
 
-  await mcp(endpoint, "tools/call", { name: "alpha", arguments: {} });
+  await deps.publishUiPart(part);
 
   const request = await received.promise;
   expect(request.path).toBe(`/api/internal/tools/threads/${THREAD_ID}/ui-parts`);
   expect(request.authorization).toBe(`Bearer ${BACKEND_TOKEN}`);
-  expect(request.body).toMatchObject({ session: THREAD_ID, tool: "alpha", content: { lines: ["long output"] } });
+  expect(request.body).toEqual({ ...part, callId: expect.stringMatching(/^alpha-./) });
 });
 
 test.each([
@@ -248,7 +258,7 @@ test("publishes refused by a restarting backend arrive once it listens, only the
   deps.status(THREAD_ID, "agent-proc", "2 running");
   await deps.publishUiPart({ session: THREAD_ID, role: "worker", tool: "terminal", at: new Date().toISOString(), content: "exit output" });
   deps.status(THREAD_ID, "agent-proc", "1 running");
-  await expect(deps.widgets.read(THREAD_ID, "chart")).rejects.toMatchObject({ code: "ECONNREFUSED" });
+  await expect(deps.requestBackend("GET", `/threads/${THREAD_ID}/widgets/chart`)).rejects.toMatchObject({ code: "ECONNREFUSED" });
 
   const received: Json[] = [];
   const bothArrived = Promise.withResolvers<void>();
@@ -273,4 +283,62 @@ test("a value answered through PUT /tools/secret-values resolves by its handle i
   expect(await setup.deps.secrets.resolve(THREAD_ID, "worker", "request-1")).toBe("s3cret");
   const otherThread = setup.deps.secrets.resolve("thread-2" as SessionId, "worker", "request-1");
   await expect(otherThread).rejects.toThrow("no secret request of this thread has that handle");
+});
+
+test("a tool reaches no secret route through requestBackend, however the path is written", async () => {
+  const requests: BackendRequest[] = [];
+  const { deps } = await setUp(fakeBackend((request) => void requests.push(request)));
+  for (const path of ["/secrets/resolve", "/threads/../secrets/resolve", "/%73ecrets/resolve"]) {
+    await expect(deps.requestBackend("POST", path, { body: { name: "A_KEY" } })).rejects.toThrow("ToolDeps.secrets");
+  }
+  expect(requests).toEqual([]);
+});
+
+/** Browser sessions over an agent-browser that only keeps the names of its running browsers. */
+function fakeBrowsers() {
+  const runningNames = new Set<string>();
+  const runner: BrowserCommandRunner = async (args) => {
+    const answer = (stdout: string) => ({ stdout, stderr: "", exitCode: 0 });
+    if (args[0] === "--version") return answer("agent-browser 0.45.1\n");
+    if (args.join(" ") === "--json session list") return answer(JSON.stringify({ success: true, data: { sessions: [...runningNames] } }));
+    const name = args[args.indexOf("--session") + 1]!;
+    if (args.at(-1) === "close") runningNames.delete(name);
+    else runningNames.add(name);
+    return answer(JSON.stringify({ success: true, data: {} }));
+  };
+  return { runningNames, browsers: createBrowserSessions({ runner, profileRoot: temporaryFolder() }) };
+}
+
+describe("the browser and terminals of a session", () => {
+  /** A host over TEST_SESSION's running browser and process, both this test's own. */
+  async function hostWithRunningSession(hasUserScope: boolean) {
+    const { runningNames, browsers } = fakeBrowsers();
+    const terminal = await startTerminal();
+    const terminals = {
+      endSession: terminal.processTools.endSession,
+      endAll: () => endTerminals(terminal.tmuxSocketPath),
+    };
+    const setup = await setUp(undefined, { browsers, terminals, hasUserScope });
+    await browsers.run(TEST_SESSION, ["open", "example.com"], { isAction: true });
+    await callTerminal(terminal, { op: "start", name: "nap", command: "sleep 600" });
+    const isBrowserRunning = () => runningNames.size > 0;
+    const isTerminalRunning = async () => (await runningTerminal(TEST_SESSION, terminal.tmuxSocketPath)) !== null;
+    expect([isBrowserRunning(), await isTerminalRunning()]).toEqual([true, true]);
+    return { ...setup, isBrowserRunning, isTerminalRunning };
+  }
+
+  test("end when the session is deleted", async () => {
+    const { address, isBrowserRunning, isTerminalRunning } = await hostWithRunningSession(true);
+    expect((await engineCall(address, "deleteSession", [TEST_SESSION])).status).toBe(200);
+    await waitFor("the end of browser and terminal", async () => (!isBrowserRunning() && !(await isTerminalRunning())) || undefined);
+  });
+
+  test.each([
+    { hasUserScope: false, isRunningAfterwards: false },
+    { hasUserScope: true, isRunningAfterwards: true },
+  ])("with user scope $hasUserScope, still run after the host closed: $isRunningAfterwards", async ({ hasUserScope, isRunningAfterwards }) => {
+    const { host, isBrowserRunning, isTerminalRunning } = await hostWithRunningSession(hasUserScope);
+    await host.close();
+    expect([isBrowserRunning(), await isTerminalRunning()]).toEqual([isRunningAfterwards, isRunningAfterwards]);
+  });
 });

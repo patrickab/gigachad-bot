@@ -12,16 +12,14 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { arr, bool, int, nullable, obj, oneOf, opt, str, type Static } from "harness-bridge/schema";
 import type { TaskDiff } from "../base/git.ts";
-import { isAssistantEnd } from "../pool/launch-record.ts";
+import { isAssistantEnd } from "../base/pi-events.ts";
 import { runRoleChild, type RoleLaunch, type RoleRun } from "../agents/role-child.ts";
 import { UI_CHECK_RESULTS, type AgentLaunch, type Finding, type Severity, type UiCheck, type UiCheckResult, type Usage } from "../answers.ts";
 import type { GateData, ReviewStatus } from "../answers.ts";
 import { addUsage, FactoryError, isRecord, NO_USAGE, piUsage } from "../base/util.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 export const VERDICT_TOOL = "submit_verdict";
-export const REVIEW_DIFF_ENV = "FACTORY_REVIEW_DIFF";
-/** The workspace a workspace's reviewer works for: the owner of the folders it borrows. */
-export const REVIEW_WORKSPACE_ENV = "FACTORY_REVIEW_WORKSPACE";
 const SEVERITIES: readonly Severity[] = ["blocker", "major", "minor"];
 const PATCH_MAX_CHARS = 200_000;
 const PATHS_MAX = 500;
@@ -230,8 +228,8 @@ export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
   const diffFile = join(input.dir, `${input.diffName}.diff.json`);
   await writeFile(diffFile, JSON.stringify({ paths: input.diff.paths, patch: input.diff.patch }));
   const { kind, id } = input.caller;
-  const workspaceValue: Record<string, string> = kind === "workspace" && id !== null ? { [REVIEW_WORKSPACE_ENV]: id } : {};
-  const values = { ...input.values, ...workspaceValue, [REVIEW_DIFF_ENV]: diffFile, FACTORY_BASE: input.base };
+  const workspaceValue: Record<string, string> = kind === "workspace" && id !== null ? { [AGENT_VALUE.reviewWorkspace]: id } : {};
+  const values = { ...input.values, ...workspaceValue, [AGENT_VALUE.reviewDiff]: diffFile, [AGENT_VALUE.base]: input.base };
   const run = await runRoleChild("reviewer", { ...input, values, outputSchema: VERDICT_PARAMS, takeHandoff: refuseInvalidVerdict });
   if (run === null) return abortedRun(input.agent);
   const verdict = run.handoff === null ? null : parseVerdict(run.handoff);

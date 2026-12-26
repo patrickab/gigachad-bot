@@ -7,7 +7,7 @@ Starting a full app for every agent that wants to look at its change is slow and
 
 Consumes:
 - The `preview` section of the claiming worktree's `factory.yaml`: which processes an app runs, its sync rules, `on_claim` commands and version URL
-- `lib.factory_preview` for ports, databases, process handling, readiness and the global lock, private helpers included
+- `lib.preview_runtime` for ports, databases, process handling, readiness and the global lock
 - The machine's `app...Mb` settings: what a starting app takes and below which free memory unused apps are compressed or ended
 - git worktrees and `commit-tree` for the checkout and the snapshot of uncommitted files
 - A systemd user manager for one slice per slot; without it processes run as plain children and are never frozen
@@ -49,9 +49,9 @@ Facts:
 
 ## Imports
 
-- [`src/lib/factory_preview.py`](factory_preview.py.md)
 - [`src/lib/git.py`](git.py.md)
 - [`src/lib/machine_settings.py`](machine_settings.py.md)
+- [`src/lib/preview_runtime.py`](preview_runtime.py.md)
 
 ## Imported by
 

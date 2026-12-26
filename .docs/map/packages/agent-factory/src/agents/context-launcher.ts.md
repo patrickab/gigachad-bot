@@ -41,6 +41,7 @@ Facts:
 - [`packages/agent-factory/src/agents/context-map.ts`](context-map.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](scout-runner.ts.md)
+- [`packages/agent-factory/src/agents/thread-launch.ts`](thread-launch.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
@@ -55,8 +56,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`compose`](#interface-compose) | function | ×9 | ×9 | The `role`'s system prompt and first message from `inputs`, and their parts. | `packages/agent-factory/src/agents/context-launcher.ts:129-139` |
-| [`factParts`](#interface-factParts) | function | ×3 | ×3 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:124-126` |
 | [`ContextInput`](#interface-ContextInput) | type | ×2 | ×2 | The named inputs a launcher supplies. | `packages/agent-factory/src/agents/context-launcher.ts:22-49` |
+| [`factParts`](#interface-factParts) | function | ×2 | ×2 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:124-126` |
 | [`ContextInputs`](#interface-ContextInputs) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-launcher.ts:56` |
 | [`ContextPart`](#interface-ContextPart) | type | ×1 | ×11 |  | `packages/agent-factory/src/agents/context-launcher.ts:51-54` |
 
@@ -70,16 +71,6 @@ export async function compose(role: ContextRole, inputs: ContextInputs): Promise
 
 The `role`'s system prompt and first message from `inputs`, and their parts.
 
-<a id="interface-factParts"></a>
-
-**`factParts`** · `packages/agent-factory/src/agents/context-launcher.ts:124-126` · function · ×3 files · ×3 uses
-
-```ts
-export function factParts(parts: readonly ContextPartRecord[]): PromptPartInput[]
-```
-
-Recorded context parts as run-fact parts, each in exactly one kind.
-
 <a id="interface-ContextInput"></a>
 
 **`ContextInput`** · `packages/agent-factory/src/agents/context-launcher.ts:22-49` · type · ×2 files · ×2 uses
@@ -89,6 +80,16 @@ export type ContextInput
 ```
 
 The named inputs a launcher supplies.
+
+<a id="interface-factParts"></a>
+
+**`factParts`** · `packages/agent-factory/src/agents/context-launcher.ts:124-126` · function · ×2 files · ×2 uses
+
+```ts
+export function factParts(parts: readonly ContextPartRecord[]): PromptPartInput[]
+```
+
+Recorded context parts as run-fact parts, each in exactly one kind.
 
 <a id="interface-ContextInputs"></a>
 

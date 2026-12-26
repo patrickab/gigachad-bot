@@ -1,8 +1,7 @@
 """Which factory workspace an agent thread works in (contract thread-workspaces), and its life from start to end.
 
-- A thread's workspace is the factory's `WorkspaceView` (contract factory-workspaces) in the backend's snake_case,
-  reduced to what the UI shows; the factory is reached only through `lib.factory_cli.factory_call`, the preview only
-  through `lib.workspace_preview`
+- A thread's workspace is the factory's (`lib.factory_workspaces`, the only way to it here) plus the follow-up the UI shows;
+  the preview is reached only through `lib.workspace_preview`
 - The only writer of `thread_workspaces`: one row per bound thread. Forks and side questions get a row naming the
   same workspace; only the opener's row (`is_opener`) releases it
 - Once-only across the production workers, both settled in the database, which picks one winner:
@@ -65,41 +64,47 @@
   - After a release the fresh one works on the released one's branch, which holds all its work. One the factory no longer
     knows refuses: nothing tells what its branch held
 - `park` releases a workspace nobody uses, so that its slot serves other work; `lib.workspace_follow_ups` decides when
-- After a landing the factory runs the full gates on the landed commit (`full_run`, contract workspace-full-run); a factory
-  release without them answers no `fullRun`, read as None
-- Reading a workspace starts a factory process only when its answer can have changed (`factory_view`): the answer comes from
-  the record file and two branch tips, so it holds while those stay as they were just before it was asked for
-  - A job under way is asked for every `JOB_CHECK_SECONDS` all the same: the call restarts one whose runner died silently
-- A bound workspace the factory no longer knows (`workspaces.get` answers `not_found`) counts as released, described
-  by what the row kept from its opening
-- A factory refusal escapes as `lib.factory_cli.FactoryCallError`, except `not_found` on open (no registered
-  repository), which answers None; callers check thread ownership themselves
+- A bound workspace the factory no longer knows counts as released, described by what the row kept from its opening
+- A factory refusal escapes as `lib.factory_cli.FactoryCallError`, except on open in no registered repository, which
+  answers None; callers check thread ownership themselves
 """
 
 from __future__ import annotations
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from functools import cache
-import json
 import logging
 from pathlib import Path
 import time
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 from uuid import uuid4
 
 from psycopg import OperationalError
 from psycopg.errors import UniqueViolation
 from psycopg.sql import SQL, Identifier
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from config import state_dir
-from lib import engine, factory_changes, factory_cli, thread_owners, workspace_preview
-from lib.git import GitError, git_text
+from lib import engine, factory_workspaces, thread_owners, workspace_preview
+from lib.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.factory_workspaces import (
+    ENDED_STATES,
+    LANDABLE_STATES,
+    SYNCABLE_STATES,
+    WORKING_STATES,
+    FactoryBusy,
+    RecordedConflict,
+    UnknownToFactory,
+    Workspace,
+    WorkspaceBase,
+    WorkspaceConflict,
+    WorkspaceTargets,
+)
 from lib.thread_configs import ThreadConfigs
 from lib.thread_ui_parts import ThreadUiParts, UiPart
 from lib.upstream import UpstreamContractError
@@ -110,29 +115,14 @@ if TYPE_CHECKING:
 
     from psycopg import Connection
     from psycopg_pool import ConnectionPool
-    from pydantic import JsonValue
 
     from lib.thread_configs import Deviations
     from lib.workspace_preview import WorkspacePreview
 
 log = logging.getLogger(__name__)
 
-WorkspaceState = Literal["open", "conflict", "landing", "reviewing", "landed", "released"]
-ENDED_STATES: frozenset[WorkspaceState] = frozenset({"landed", "released"})
-# The factory's job already runs: the state says so, whatever follow-up led to it.
-WORKING_STATES: frozenset[WorkspaceState] = frozenset({"landing", "reviewing"})
-# The factory refuses a sync while landing and after the end.
-SYNCABLE_STATES: frozenset[WorkspaceState] = frozenset({"open", "conflict", "reviewing"})
-LANDABLE_STATES: frozenset[WorkspaceState] = frozenset({"open", "conflict"})
-UNREGISTERED_REPOSITORY = "not_found"
-UNKNOWN_WORKSPACE = "not_found"
 NOTICE_TOOL = "workspace"
-JOB_CHECK_SECONDS = 30.0
-# Far above the worktrees a machine holds at once: only answers nobody asks for any more are dropped.
-MAX_REMEMBERED_VIEWS = 256
 
-# The landing failures the thread's agent is asked to fix.
-FIXABLE_REASONS = frozenset({"gates", "conflict"})
 MAX_FIX_ATTEMPTS = 2
 # Review, fix, review, fix, review: then the user decides.
 MAX_REVIEWS = 3
@@ -161,8 +151,6 @@ _CONTINUATION_RETRY_SECONDS = 0.1
 # How long a delete or archive waits for the interrupted turn's end and for the factory to see it.
 TURN_END_WAIT_SECONDS = 10.0
 _TURN_END_RETRY_SECONDS = 0.3
-# No free slot, or a session's turn still holds the workspace: not yet.
-FACTORY_BUSY = "busy"
 
 
 class NoThreadWorkspace(Exception):
@@ -248,44 +236,6 @@ class FollowUpPending(Exception):
         super().__init__("This workspace is still busy with the last review or merge. Wait until that has finished.")
 
 
-class WorkspaceConflict(BaseModel):
-    """The files that conflict with the workspace's target branch."""
-
-    files: list[str]
-    target: str
-
-
-class _RecordedConflict(WorkspaceConflict):
-    """A conflict as the factory records it and `told_conflict` keeps it."""
-
-    # The target commit it was found with: another one is another conflict, whatever its files.
-    since: str | None = None
-
-
-class WorkspaceLanding(BaseModel):
-    """The outcome of the workspace's last landing: `reason` and `detail` say why one failed, `detail` of a successful one
-    what stayed on the branch."""
-
-    ok: bool
-    commit: str | None
-    reason: str | None
-    detail: str | None
-
-    @property
-    def is_fixable(self) -> bool:
-        """The landing failed on something the agent can fix in the worktree."""
-        return self.reason in FIXABLE_REASONS
-
-
-class WorkspaceReview(BaseModel):
-    """The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it."""
-
-    state: Literal["running", "done"]
-    verdict: Literal["approve", "changes"] | None
-    findings: list[str]
-    has_brief: bool
-
-
 class WorkingSession(BaseModel):
     """A session bound to the workspace that runs a turn, or waits in one for an answer."""
 
@@ -354,41 +304,11 @@ class WorktreeRequest(BaseModel):
     attempt: int | None = None
 
 
-class WorkspaceFixTask(BaseModel):
-    """The factory task that repairs the target after a failed full run."""
-
-    id: str
-    title: str
-
-
-class WorkspaceFullRun(BaseModel):
-    """The full gates on the landed commit.
-
-    - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
-    - `failing`: the failed gate's command or what broke
-    """
-
-    state: Literal["running", "passed", "failed", "error"]
-    failing: str | None
-    fix_task: WorkspaceFixTask | None
-
-
-class ThreadWorkspace(BaseModel):
+class ThreadWorkspace(WorkspaceBase):
     """A thread's factory workspace: its branch, its folder (None once released) and its state."""
 
-    id: str
-    title: str
-    repo: str
-    branch: str
-    target: str
-    path: str | None
-    state: WorkspaceState
-    behind: int
     conflict: WorkspaceConflict | None
-    last_land: WorkspaceLanding | None
-    review: WorkspaceReview | None
     follow_up: FollowUp | None
-    full_run: WorkspaceFullRun | None = None
 
     @property
     def is_ended(self) -> bool:
@@ -420,13 +340,6 @@ class ShellPlace:
 
     folder: Path
     is_read_only: bool
-
-
-class WorkspaceTargets(BaseModel):
-    """The branches a workspace can fork from and land on; `current` is the checkout's own, preselected."""
-
-    current: str | None
-    branches: list[str]
 
 
 @dataclass(frozen=True)
@@ -473,11 +386,9 @@ class _Binding:
 async def workspace_targets(cwd: Path) -> WorkspaceTargets | None:
     """The branches a new thread in *cwd* can start from; None when it lies in no repository registered with the factory."""
     try:
-        return WorkspaceTargets.model_validate(await factory_cli.factory_call("workspaces.targets", {"repo": str(cwd)}))
-    except factory_cli.FactoryCallError as exc:
-        if exc.code == UNREGISTERED_REPOSITORY:
-            return None
-        raise
+        return await factory_workspaces.list_targets(cwd)
+    except UnknownToFactory:
+        return None
 
 
 async def open_workspace(
@@ -490,16 +401,13 @@ async def open_workspace(
 
     None when *cwd* lies in no repository registered with the factory. A failure after the open releases the workspace.
     """
-    params = {"repo": str(cwd), "title": title, "owner": owner}
-    params |= {"target": target} if target else {}
-    params |= {"from": released_id} if released_id else {}
     try:
-        view = await factory_cli.factory_call("workspaces.open", params)
-    except factory_cli.FactoryCallError as exc:
-        if exc.code == UNREGISTERED_REPOSITORY and target is None and released_id is None:
+        opened = await factory_workspaces.open_workspace(cwd, title, owner, target, released_id)
+    except UnknownToFactory:
+        if target is None and released_id is None:
             return None
         raise
-    workspace = _thread_workspace(view)
+    workspace = _thread_workspace(opened)
     try:
         if workspace.path is None:
             raise UpstreamContractError(f"The factory opened workspace {workspace.id} without a folder")
@@ -518,7 +426,7 @@ async def release_unbound(workspace_id: str) -> None:
     A failure is logged: the caller's error, which made the thread not start, is the one that escapes.
     """
     try:
-        await factory_cli.factory_call("workspaces.release", {"id": workspace_id})
+        await factory_workspaces.release_workspace(workspace_id)
         await asyncio.to_thread(workspace_preview.forget, workspace_id)
         _context_file_of(workspace_id).unlink(missing_ok=True)
     except Exception:
@@ -535,78 +443,16 @@ async def bind_to_parent(pool: ConnectionPool, thread_id: str, parent_thread_id:
     await asyncio.to_thread(_copy_binding, pool, thread_id, parent_thread_id)
 
 
-@dataclass(frozen=True)
-class _ViewSources:
-    """What the factory answers a workspace from: the identity of its record file and the tips of its branch and target."""
-
-    record_inode: int
-    record_mtime_ns: int
-    record_size: int
-    branch_tips: str
-
-
-@dataclass(frozen=True)
-class _RememberedView:
-    view: dict[str, Any]
-    sources: _ViewSources
-    asked_at: float  # on the monotonic clock
-
-    def holds(self, sources: _ViewSources) -> bool:
-        """Whether the factory would answer the same from *sources* and has no job to look after."""
-        full_run = self.view.get("fullRun")
-        is_full_run_underway = full_run is not None and full_run["state"] == "running"
-        is_job_underway = self.view["state"] in WORKING_STATES or is_full_run_underway
-        is_check_due = is_job_underway and time.monotonic() - self.asked_at >= JOB_CHECK_SECONDS
-        return self.sources == sources and not is_check_due
-
-
-_remembered_views: dict[str, _RememberedView] = {}  # by workspace, the last used one at the end
-
-
-async def factory_view(workspace_id: str) -> dict[str, Any]:
-    """The factory's `WorkspaceView` as it is now, from the last answer while that holds; not to be changed."""
-    # Read before the call: a change during it makes the next read ask again.
-    sources = await asyncio.to_thread(_view_sources, workspace_id)
-    remembered = _remembered_views.pop(workspace_id, None)
-    if sources is None or remembered is None or not remembered.holds(sources):
-        asked_at = time.monotonic()
-        view = await factory_cli.factory_call("workspaces.get", {"id": workspace_id})
-        if sources is None:
-            return view
-        remembered = _RememberedView(view, sources, asked_at)
-        _remembered_views.pop(workspace_id, None)  # stored by a call at the same time
-    _remembered_views[workspace_id] = remembered
-    if len(_remembered_views) > MAX_REMEMBERED_VIEWS:
-        del _remembered_views[next(iter(_remembered_views))]
-    return remembered.view
-
-
-def _view_sources(workspace_id: str) -> _ViewSources | None:
-    """None when they cannot be read, e.g. without a record file: the factory is asked then."""
-    record_file = factory_changes.factory_home() / "workspaces" / f"{workspace_id}.json"
-    try:
-        identity = record_file.stat()
-        record = json.loads(record_file.read_text(encoding="utf-8"))
-        refs = [f"refs/heads/{record[name]}" for name in ("branch", "target")]
-        # A deleted branch is left out of the output, which is a change too.
-        branch_tips = git_text(Path(record["repo"]), "for-each-ref", "--format=%(refname) %(objectname)", *refs)
-    except (OSError, ValueError, KeyError, GitError):
-        return None
-    return _ViewSources(identity.st_ino, identity.st_mtime_ns, identity.st_size, branch_tips)
-
-
 async def workspace_of(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
     """The thread's workspace as the factory reports it now, reconciled; None when the thread has none."""
     binding = await asyncio.to_thread(_binding_of, pool, thread_id)
     if binding is None:
         return None
     try:
-        view = await factory_view(binding.workspace_id)
-    except factory_cli.FactoryCallError as exc:
-        if exc.code != UNKNOWN_WORKSPACE:
-            raise
+        workspace = await factory_workspaces.get_workspace(binding.workspace_id)
+    except UnknownToFactory:
         return await _reconciled(pool, thread_id, binding.as_released())
-    return await _reconciled(pool, thread_id, _thread_workspace(view))
+    return await _reconciled(pool, thread_id, _thread_workspace(workspace))
 
 
 async def running_workspace_of(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
@@ -838,15 +684,12 @@ async def _continue_in_fresh_workspace(pool: ConnectionPool, thread_id: str, end
 async def _open_next_workspace(ended: ThreadWorkspace, owner: str) -> OpenedWorkspace | None:
     """A workspace on the target of the *ended* one, on the default branch when that target was deleted since.
 
-    None when the factory no longer knows the repository or the released workspace: it answers `not_found` for all three.
+    None when the factory no longer knows the repository or the released workspace.
     """
     released_id = ended.id if ended.state == "released" else None
     for target in (ended.target, None):
-        try:
+        with suppress(UnknownToFactory):
             return await open_workspace(Path(ended.repo), ended.title, owner, target, released_id)
-        except factory_cli.FactoryCallError as exc:
-            if exc.code != UNREGISTERED_REPOSITORY:
-                raise
     return None
 
 
@@ -862,24 +705,18 @@ async def conflict_to_tell(pool: ConnectionPool, thread_id: str, workspace: Thre
     if is_up_to_date:
         await untell_conflict(pool, thread_id)
         return None
-    sync = await factory_cli.factory_call("workspaces.sync", {"id": workspace.id})
-    return await untold_conflict(pool, thread_id, sync.get("conflict"))
+    return await untold_conflict(pool, thread_id, await factory_workspaces.sync_workspace(workspace.id))
 
 
-async def untold_conflict(pool: ConnectionPool, thread_id: str, recorded: JsonValue) -> WorkspaceConflict | None:
-    """The conflict the factory *recorded* when it holds a file the thread's agent was not told yet, now marked told.
-
-    `toldFiles` of the record are those the factory told a running agent itself.
-    """
-    conflict = _sorted_conflict(recorded)
-    told_by_factory = recorded.get("toldFiles", []) if isinstance(recorded, dict) else []
-    if conflict is None:
+async def untold_conflict(
+    pool: ConnectionPool, thread_id: str, recorded: RecordedConflict | None
+) -> WorkspaceConflict | None:
+    """The *recorded* conflict, its files sorted, when it holds one the thread's agent was not told yet; now marked told."""
+    if recorded is None:
         await untell_conflict(pool, thread_id)
         return None
-    since = recorded.get("since") if isinstance(recorded, dict) else None
-    found = _RecordedConflict(files=conflict.files, target=conflict.target, since=since)
-    is_new = await asyncio.to_thread(_mark_told, pool, thread_id, found, told_by_factory)
-    return conflict if is_new else None
+    is_new = await asyncio.to_thread(_mark_told, pool, thread_id, recorded)
+    return WorkspaceConflict(files=sorted(recorded.files), target=recorded.target) if is_new else None
 
 
 async def untell_conflict(pool: ConnectionPool, thread_id: str) -> None:
@@ -1011,7 +848,7 @@ async def start_review(
         raise ReviewLimitReached
     follow_up = PendingFollowUp(kind="review", attempt=number, step="starting", after_merge=after_merge, new_worktree=new_worktree)
     async with _starting_follow_up(pool, thread_id, follow_up):
-        await factory_cli.factory_call("workspaces.review", {"id": binding.workspace_id, "brief": brief})
+        await factory_workspaces.start_review(binding.workspace_id, brief)
         await asyncio.to_thread(_store_review_rounds, pool, thread_id, number)
         await move_follow_up(pool, thread_id, "starting", "reviewing")
     return number
@@ -1022,13 +859,13 @@ async def store_changelog(pool: ConnectionPool, thread_id: str, text: str) -> No
     if not text.strip():
         return
     binding = await _require_binding(pool, thread_id)
-    await _store_wording(binding.workspace_id, {"text": text})
+    await _store_wording(binding.workspace_id, text=text)
 
 
-async def _store_wording(workspace_id: str, wording: dict[str, str]) -> None:
+async def _store_wording(workspace_id: str, *, text: str | None = None, author_thread_id: str | None = None) -> None:
     try:
-        await factory_cli.factory_call("workspaces.changelog", {"id": workspace_id} | wording)
-    except (factory_cli.FactoryCallError, factory_cli.FactoryPluginMissing):
+        await factory_workspaces.store_changelog(workspace_id, text=text, author_thread_id=author_thread_id)
+    except (FactoryCallError, FactoryPluginMissing):
         log.exception("Storing the wording of workspace %s's landing failed", workspace_id)
 
 
@@ -1148,17 +985,14 @@ async def try_landing(pool: ConnectionPool, thread_id: str, follow_up: PendingFo
         if not await asyncio.to_thread(_claim_landing, pool, thread_id, follow_up.turn):
             return None
         # The landing asks this thread for the commit message and entry nobody wrote yet.
-        await _store_wording(binding.workspace_id, {"thread": thread_id})
-        params = {"id": binding.workspace_id} | ({"skipGates": True} if follow_up.skips_gates else {})
+        await _store_wording(binding.workspace_id, author_thread_id=thread_id)
         try:
-            view = await factory_cli.factory_call("workspaces.land", params)
-        except factory_cli.FactoryCallError as exc:
-            if exc.code != FACTORY_BUSY:
-                raise
+            landing = await factory_workspaces.land_workspace(binding.workspace_id, skips_gates=follow_up.skips_gates)
+        except FactoryBusy:
             await move_follow_up(pool, thread_id, "starting", "waiting")
             return None
         await move_follow_up(pool, thread_id, "starting", "landing")
-        return await _reconciled(pool, thread_id, _thread_workspace(view))
+        return await _reconciled(pool, thread_id, _thread_workspace(landing))
 
 
 async def are_sessions_idle(pool: ConnectionPool, thread_id: str) -> bool:
@@ -1212,8 +1046,7 @@ async def with_working_sessions(pool: ConnectionPool, workspace: ThreadWorkspace
 async def rename(pool: ConnectionPool, thread_id: str, branch: str) -> ThreadWorkspace:
     """Rename the branch of the thread's workspace; every thread bound to it and its context file name the new one."""
     binding = await _require_binding(pool, thread_id)
-    view = await factory_cli.factory_call("workspaces.rename", {"id": binding.workspace_id, "branch": branch})
-    workspace = _thread_workspace(view)
+    workspace = _thread_workspace(await factory_workspaces.rename_workspace(binding.workspace_id, branch))
     await asyncio.to_thread(_store_branch, pool, workspace.id, workspace.branch)
     if not workspace.is_ended:
         preview = await asyncio.to_thread(workspace_preview.status, workspace.id)
@@ -1258,28 +1091,28 @@ async def _end_only_own_turn(pool: ConnectionPool, thread_id: str, workspace_id:
         await asyncio.sleep(_TURN_END_RETRY_SECONDS)
 
 
-async def _release_once_free(workspace_id: str) -> dict[str, Any]:
-    """Release the workspace; the factory can still see a turn a moment after the engine is idle, so `busy` is tried again."""
+async def _release_once_free(workspace_id: str) -> Workspace:
+    """Release the workspace, tried again while busy: the factory can still see a turn a moment after the engine is idle."""
     deadline = time.monotonic() + TURN_END_WAIT_SECONDS
     while True:
         try:
-            return await factory_cli.factory_call("workspaces.release", {"id": workspace_id})
-        except factory_cli.FactoryCallError as exc:
-            if exc.code != FACTORY_BUSY or time.monotonic() >= deadline:
+            return await factory_workspaces.release_workspace(workspace_id)
+        except FactoryBusy:
+            if time.monotonic() >= deadline:
                 raise
         await asyncio.sleep(_TURN_END_RETRY_SECONDS)
 
 
 async def park(pool: ConnectionPool, resting: RestingWorkspace) -> None:
     """Release a workspace nobody uses and tell its threads; the next message in one goes on with it (`place_for_turn`)."""
-    view = await factory_cli.factory_call("workspaces.release", {"id": resting.workspace_id})
+    released = _thread_workspace(await factory_workspaces.release_workspace(resting.workspace_id))
     for thread_id in resting.thread_ids:
-        await _reconciled(pool, thread_id, _thread_workspace(view))
+        await _reconciled(pool, thread_id, released)
 
 
 async def tell(pool: ConnectionPool, thread_id: str, text: str) -> None:
     """Show *text* to the user as a workspace notice in the thread's transcript."""
-    notice = UiPart(call_id=str(uuid4()), tool=NOTICE_TOOL, tool_call_id=None, at=datetime.now(UTC), content=text)
+    notice = UiPart(call_id=str(uuid4()), tool=NOTICE_TOOL, at=datetime.now(UTC), content=text)
     await asyncio.to_thread(ThreadUiParts(pool).add, thread_id, notice)
 
 
@@ -1529,51 +1362,9 @@ def _way_on(workspace: ThreadWorkspace) -> str:
     return "Your next message continues there."
 
 
-def _thread_workspace(view: dict[str, Any]) -> ThreadWorkspace:
-    """The factory's `WorkspaceView` (camelCase, contract factory-workspaces) as the backend's model, without follow-up."""
-    try:
-        last_land = view["lastLand"]
-        review_view = view["review"]
-        full_run = view.get("fullRun")
-        return ThreadWorkspace(
-            id=view["id"],
-            title=view["title"],
-            repo=view["repo"],
-            branch=view["branch"],
-            target=view["target"],
-            path=view["path"],
-            state=view["state"],
-            behind=view["behind"],
-            conflict=view["conflict"],
-            last_land=None if last_land is None else WorkspaceLanding(
-                ok=last_land["ok"],
-                commit=last_land.get("commit"),
-                reason=last_land.get("reason"),
-                detail=last_land.get("detail"),
-            ),
-            review=None if review_view is None else WorkspaceReview(
-                state=review_view["state"],
-                verdict=review_view.get("verdict"),
-                findings=review_view.get("findings", []),
-                has_brief=review_view.get("brief") is not None,
-            ),
-            follow_up=None,
-            full_run=None if full_run is None else WorkspaceFullRun(
-                state=full_run["state"],
-                failing=full_run["failing"],
-                fix_task=full_run["fixTask"],
-            ),
-        )
-    except (KeyError, TypeError, ValidationError) as exc:
-        raise UpstreamContractError(f"The factory answered a workspace of an unknown shape: {exc}") from exc
-
-
-def _sorted_conflict(conflict: dict[str, Any] | None) -> WorkspaceConflict | None:
-    """The sync's conflict with its files sorted, so the same conflict compares equal however the factory lists it."""
-    if conflict is None:
-        return None
-    parsed = WorkspaceConflict.model_validate(conflict)
-    return parsed.model_copy(update={"files": sorted(parsed.files)})
+def _thread_workspace(workspace: Workspace) -> ThreadWorkspace:
+    """The factory's *workspace* as a thread's, without follow-up."""
+    return ThreadWorkspace.model_validate(workspace.model_dump() | {"follow_up": None})
 
 
 def _context_file_of(workspace_id: str) -> Path:
@@ -1594,7 +1385,7 @@ def _write_context_file(workspace: ThreadWorkspace, preview: WorkspacePreview | 
         text += f" The worktree's app answers at {preview.agent_url}: opening that address with the `browser` tool starts it."
     text += (
         "\nStore a commit message the user agrees on in the chat with"
-        f" `factory workspaces.commitMessage '{{\"id\": \"{workspace.id}\", \"message\": \"<title>\\n\\n<body>\"}}'`"
+        f" `{factory_workspaces.commit_message_command(workspace.id)}`"
         " (title at most 72 characters, blank line before the optional body, no tabs);"
         " without one it is written automatically."
     )
@@ -1882,7 +1673,7 @@ def _clear_told(pool: ConnectionPool, thread_id: str) -> None:
         )
 
 
-def _mark_told(pool: ConnectionPool, thread_id: str, conflict: _RecordedConflict, told_by_factory: list[str]) -> bool:
+def _mark_told(pool: ConnectionPool, thread_id: str, conflict: RecordedConflict) -> bool:
     """Add *conflict*'s files to the ones told of it; whether one was not told yet."""
     with pool.connection() as connection:
         row = connection.execute(
@@ -1890,12 +1681,13 @@ def _mark_told(pool: ConnectionPool, thread_id: str, conflict: _RecordedConflict
         ).fetchone()
         if row is None:
             return False
-        before = None if row[0] is None else _RecordedConflict.model_validate(row[0])
-        known = set(told_by_factory)
+        before = None if row[0] is None else RecordedConflict.model_validate(row[0])
+        known = set(conflict.told_files)
         if before is not None and (before.target, before.since) == (conflict.target, conflict.since):
             known.update(before.files)
         told = conflict.model_copy(update={"files": sorted(known.union(conflict.files))})
         connection.execute(
-            "UPDATE thread_workspaces SET told_conflict = %s WHERE thread_id = %s", (Jsonb(told.model_dump()), thread_id)
+            "UPDATE thread_workspaces SET told_conflict = %s WHERE thread_id = %s",
+            (Jsonb(told.model_dump(exclude={"told_files"})), thread_id),
         )
     return not known.issuperset(conflict.files)

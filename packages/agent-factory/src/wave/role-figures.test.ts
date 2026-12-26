@@ -1,7 +1,7 @@
 /** The role figures of a wave's table (`role-figures.ts`) over a test wave with real git. */
 import { expect } from "bun:test";
 import type { Finding, Severity } from "../answers.ts";
-import { git } from "../task/core-test-kit.ts";
+import { git } from "../base/base-test-kit.ts";
 import type { WaveOrchestrator } from "./orchestrator-session.ts";
 import { coderFigures, orchestratorFigures, reviewerFigures } from "./role-figures.ts";
 import type { NewWaveEvent } from "./wave-record.ts";

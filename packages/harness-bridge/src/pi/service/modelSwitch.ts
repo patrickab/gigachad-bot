@@ -10,29 +10,22 @@
 //   list reject `invalid_input`; an unknown session `not_found`
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `MODEL_SWITCH_METHODS`. Builds on
 // `sessions.ts` (the session on disk) and `models.ts` (Pi's models).
-import { EngineError, type Model, type ModelId, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
+import { EngineError, type Model, type ModelId, type ThinkingLevel } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
+import { MODEL_SWITCH_METHODS, OPERATIONS, type SetModelInput } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import type { ModelList } from "./models";
 import { applyRecordedChange, type RecordedChange } from "./recordedChange";
 import type { OperationGroup } from "./sessionMethods";
 
-/** The service method of the `Engine` operation of the same name; input `{ id, model?, thinking? }`. */
-export const MODEL_SWITCH_METHODS = {
-  setModel: "sessions.setModel",
-} as const;
-
-type SetModelInput = { id: SessionId; model?: ModelId; thinking?: ThinkingLevel };
-
 /** What changes: the model to record, if any, and the level to record when it differs from the current one. */
 type ModelChange = { model?: Model; thinking?: ThinkingLevel };
 
 const modelSwitch: OperationGroup = {
-  capabilities: ["modelSwitch"],
-  methods: [MODEL_SWITCH_METHODS.setModel],
+  ...OPERATIONS.modelSwitch,
   register: ({ service, sessions, models }) => {
-    service.registerMethod(MODEL_SWITCH_METHODS.setModel, async (input: SetModelInput): Promise<SessionSummary> => {
+    service.registerMethod(MODEL_SWITCH_METHODS.setModel, async (input) => {
       const session = await sessions.sessionOnDisk(input.id);
       const change = await validatedChange(session, input, models);
       return applyRecordedChange({ service, sessions }, session, {

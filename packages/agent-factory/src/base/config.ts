@@ -2,7 +2,9 @@
  * The repo's side of a factory task: `factory.yaml` and the role prompts `.factory/agents/<role>.md`, as the task's
  * base commit holds them. The working tree is the coder's to edit, so it is never the source of the rules the coder
  * is held to.
- * - `preview` belongs to the backend and is not read here; `review_preview` is the factory's own (contract review-preview)
+ * - `KEYS` is the one table of the top-level keys: schema and default; rules between keys are code
+ * - `preview` belongs to the backend and is accepted unchecked, `app_slots` alone reads its `apps`; `review_preview` is
+ *   the factory's own (contract review-preview)
  * - `settings` is checked strictly against the repo settings (`settings.ts`), so a wrong key fails the branch's launch
  *   and gates; the settings that apply are read from the default branch (`committedSettings`), not from the base commit
  * - A repo's stored settings are the `settings` section of its `factory.yaml` committed at its default branch's tip
@@ -15,12 +17,13 @@
  */
 import { join } from "node:path";
 import { defaultBranch, readCommittedFile } from "harness-bridge";
+import { arr, bool, compile, int, nullable, obj, opt, type Schema, str, unknown, unsafe, type Validator } from "harness-bridge/schema";
 import { isRenderedPath } from "memory-store/repo-map";
 import type { SettingsSource, StoredSettings } from "../answers.ts";
 import { git, treeWithFileOf } from "./git.ts";
 import { timedOut, type Exec } from "./run.ts";
 import { checkSettings } from "./settings.ts";
-import { errorText, FactoryError, isRecord, outputTail } from "./util.ts";
+import { checked, errorText, FactoryError, isRecord, outputTail } from "./util.ts";
 
 export interface FactoryConfig {
   /**
@@ -80,7 +83,6 @@ export interface ReviewPreview {
 }
 
 const DEFAULT_PREVIEW_READY_TIMEOUT_S = 300;
-const REVIEW_PREVIEW_KEYS = ["start", "stop", "user_visible", "ready_timeout_s"];
 
 export const DEFAULT_PROTECTED = [".factory/**"];
 
@@ -107,36 +109,63 @@ async function afterCreateHooks(worktree: string): Promise<string[][]> {
   return parseFactoryYaml(await file.text()).hooks.after_create;
 }
 
-/** The keys under `hooks`; any other is an error. */
-const KNOWN_HOOKS = ["after_create", "after_merge", "after_land"];
+/** An argv part: a string or any YAML number, `.nan` and `.inf` included, which `num()` refuses. */
+const ARGV_PART = unsafe<string | number>({ not: { type: ["array", "boolean", "null", "object"] } });
+const ARGV_LISTS = nullable(arr(arr(ARGV_PART, { minItems: 1 })));
+const NAME = str({ minLength: 1 });
+const ARGV = arr(NAME, { minItems: 1 });
 
-/** The top-level keys of `factory.yaml`; any other is an error (a misspelt `task_gates` must not pass unnoticed). `preview` belongs to the backend. */
-const KNOWN_KEYS = ["hooks", "gates", "merge_gates", "task_gates", "protected", "push", "render_map", "changelog", "gates_at_task_merge", "merge_batch", "preview", "review_preview", "app_slots", "settings"];
+/**
+ * Every top-level key of `factory.yaml`, once: its schema and its default, which also stands for `null`. Any other key
+ * is an error (a misspelt `task_gates` must not pass unnoticed).
+ */
+const KEYS: Record<string, { schema: Schema; default?: unknown }> = {
+  hooks: { schema: obj({ after_create: opt(ARGV_LISTS), after_merge: opt(ARGV_LISTS), after_land: opt(ARGV_LISTS) }), default: {} },
+  gates: { schema: ARGV_LISTS, default: [] },
+  // No default: only an absent `merge_gates` falls back to `gates`, `null` means none.
+  merge_gates: { schema: ARGV_LISTS },
+  task_gates: { schema: ARGV_LISTS, default: [] },
+  protected: { schema: arr(NAME), default: DEFAULT_PROTECTED },
+  push: { schema: bool(), default: true },
+  render_map: { schema: bool(), default: true },
+  changelog: { schema: bool(), default: false },
+  gates_at_task_merge: { schema: bool(), default: true },
+  merge_batch: { schema: int({ minimum: 1 }), default: 1 },
+  // The backend's section.
+  preview: { schema: unknown() },
+  review_preview: { schema: obj({ start: ARGV, stop: ARGV, user_visible: ARGV, ready_timeout_s: opt(nullable(int({ minimum: 1 }))) }) },
+  app_slots: { schema: ARGV },
+  // Checked by `checkSettings`.
+  settings: { schema: unknown() },
+};
 
-function isArgv(value: unknown): value is string[] {
-  return Array.isArray(value) && value.length > 0 && value.every((part) => typeof part === "string" && part !== "");
+type ArgvLists = (string | number)[][] | null;
+
+/** A document that passed the schemas of `KEYS`, its defaults filled in. */
+type Declared = Pick<FactoryConfig, "protected" | "push" | "render_map" | "changelog" | "gates_at_task_merge" | "merge_batch"> & {
+  hooks: Partial<Record<keyof FactoryConfig["hooks"], ArgvLists>>;
+  gates: ArgvLists;
+  merge_gates?: ArgvLists;
+  task_gates: ArgvLists;
+  preview?: unknown;
+  review_preview?: Omit<ReviewPreview, "ready_timeout_s"> & { ready_timeout_s?: number | null };
+  app_slots?: string[];
+  settings?: unknown;
+};
+
+const documentValidator = compile(obj(Object.fromEntries(Object.entries(KEYS).map(([key, { schema }]) => [key, opt(schema)])))) as Validator<Declared>;
+
+function declaredDocument(raw: unknown): Declared {
+  const document = raw ?? {};
+  if (!isRecord(document)) throw new Error("factory.yaml: the document must be a mapping");
+  const defaults = Object.entries(KEYS)
+    .filter(([, row]) => "default" in row)
+    .map(([key, row]) => [key, document[key] ?? row.default]);
+  return checked(documentValidator, { ...document, ...Object.fromEntries(defaults) }, "factory.yaml");
 }
 
-function parseReviewPreview(value: unknown): ReviewPreview {
-  if (!isRecord(value)) throw new Error("factory.yaml: review_preview must be a mapping");
-  const unknownKeys = Object.keys(value).filter((key) => !REVIEW_PREVIEW_KEYS.includes(key));
-  if (unknownKeys.length > 0) {
-    throw new Error(`factory.yaml: review_preview unknown key ${unknownKeys.join(", ")} (known: ${REVIEW_PREVIEW_KEYS.join(", ")})`);
-  }
-  const { start, stop, user_visible: userVisible } = value;
-  if (!isArgv(start)) throw new Error("factory.yaml: review_preview.start must be a non-empty argv list of strings");
-  if (!isArgv(stop)) throw new Error("factory.yaml: review_preview.stop must be a non-empty argv list of strings");
-  if (!isArgv(userVisible)) throw new Error("factory.yaml: review_preview.user_visible must be a non-empty list of globs");
-  const timeout = value.ready_timeout_s ?? DEFAULT_PREVIEW_READY_TIMEOUT_S;
-  if (typeof timeout !== "number" || !Number.isInteger(timeout) || timeout <= 0) {
-    throw new Error("factory.yaml: review_preview.ready_timeout_s must be a positive integer");
-  }
-  return { start, stop, user_visible: userVisible, ready_timeout_s: timeout };
-}
-
-/** `command` is the factory's; of the backend's `preview.apps` only what agents see is read here. */
-function parseAppSlots(command: unknown, preview: unknown): AppSlots {
-  if (!isArgv(command)) throw new Error("factory.yaml: app_slots must be a non-empty argv list of strings");
+/** Of the backend's `preview.apps` only what agents see is read here. */
+function parseAppSlots(command: string[], preview: unknown): AppSlots {
   const declared = isRecord(preview) ? preview.apps : undefined;
   if (!isRecord(declared) || Object.keys(declared).length === 0) throw new Error("factory.yaml: app_slots needs an app under preview.apps");
   const apps = Object.entries(declared).map(([name, app]) => {
@@ -146,61 +175,22 @@ function parseAppSlots(command: unknown, preview: unknown): AppSlots {
   return { command, apps: Object.fromEntries(apps) as Record<string, string> };
 }
 
-function argvList(value: unknown, key: string): string[][] {
-  if (value === undefined || value === null) return [];
-  const valid =
-    Array.isArray(value) &&
-    value.every((argv) => Array.isArray(argv) && argv.length > 0 && argv.every((part) => typeof part === "string" || typeof part === "number"));
-  if (!valid) throw new Error(`factory.yaml: ${key} must be a list of argv lists`);
-  return (value as (string | number)[][]).map((argv) => argv.map(String));
+function argvStrings(lists: ArgvLists | undefined): string[][] {
+  return (lists ?? []).map((argv) => argv.map(String));
 }
 
 /** `raw` is the parsed YAML document. A missing or empty file (`undefined`, `null`) means no hooks and no gates. */
 export function parseFactoryConfig(raw: unknown): FactoryConfig {
-  if (raw === undefined || raw === null) {
-    return { hooks: { after_create: [], after_merge: [], after_land: [] }, gates: [], merge_gates: [], task_gates: [], protected: DEFAULT_PROTECTED, push: true, render_map: true, changelog: false, gates_at_task_merge: true, merge_batch: 1 };
-  }
-  if (!isRecord(raw)) throw new Error("factory.yaml: the document must be a mapping");
-  const unknown = Object.keys(raw).filter((key) => !KNOWN_KEYS.includes(key));
-  if (unknown.length > 0) throw new Error(`factory.yaml: unknown key ${unknown.join(", ")} (known: ${KNOWN_KEYS.join(", ")})`);
-  const hooks = raw.hooks ?? {};
-  if (!isRecord(hooks)) throw new Error("factory.yaml: hooks must be a mapping");
-  const unknownHooks = Object.keys(hooks).filter((key) => !KNOWN_HOOKS.includes(key));
-  if (unknownHooks.length > 0) {
-    throw new Error(`factory.yaml: unknown key ${unknownHooks.map((key) => `hooks.${key}`).join(", ")} (known: ${KNOWN_HOOKS.join(", ")})`);
-  }
-  const globs = raw.protected ?? DEFAULT_PROTECTED;
-  if (!Array.isArray(globs) || !globs.every((glob) => typeof glob === "string" && glob !== "")) {
-    throw new Error("factory.yaml: protected must be a list of globs");
-  }
-  const push = raw.push ?? true;
-  if (typeof push !== "boolean") throw new Error("factory.yaml: push must be true or false");
-  const renderMap = raw.render_map ?? true;
-  if (typeof renderMap !== "boolean") throw new Error("factory.yaml: render_map must be true or false");
-  const changelog = raw.changelog ?? false;
-  if (typeof changelog !== "boolean") throw new Error("factory.yaml: changelog must be true or false");
-  const gatesAtTaskMerge = raw.gates_at_task_merge ?? true;
-  if (typeof gatesAtTaskMerge !== "boolean") throw new Error("factory.yaml: gates_at_task_merge must be true or false");
-  const mergeBatch = raw.merge_batch ?? 1;
-  if (typeof mergeBatch !== "number" || !Number.isInteger(mergeBatch) || mergeBatch < 1) throw new Error("factory.yaml: merge_batch must be a whole number from 1");
-  checkSettings(raw.settings, "factory.yaml: settings");
+  const { hooks, gates, merge_gates, task_gates, preview, review_preview, app_slots, settings, ...flags } = declaredDocument(raw);
+  checkSettings(settings, "factory.yaml: settings");
   return {
-    hooks: {
-      after_create: argvList(hooks.after_create, "hooks.after_create"),
-      after_merge: argvList(hooks.after_merge, "hooks.after_merge"),
-      after_land: argvList(hooks.after_land, "hooks.after_land"),
-    },
-    gates: argvList(raw.gates, "gates"),
-    merge_gates: raw.merge_gates === undefined ? argvList(raw.gates, "gates") : argvList(raw.merge_gates, "merge_gates"),
-    task_gates: argvList(raw.task_gates, "task_gates"),
-    protected: globs,
-    push,
-    render_map: renderMap,
-    changelog,
-    gates_at_task_merge: gatesAtTaskMerge,
-    merge_batch: mergeBatch,
-    ...(raw.review_preview === undefined ? {} : { review_preview: parseReviewPreview(raw.review_preview) }),
-    ...(raw.app_slots === undefined ? {} : { app_slots: parseAppSlots(raw.app_slots, raw.preview) }),
+    ...flags,
+    hooks: { after_create: argvStrings(hooks.after_create), after_merge: argvStrings(hooks.after_merge), after_land: argvStrings(hooks.after_land) },
+    gates: argvStrings(gates),
+    merge_gates: argvStrings(merge_gates === undefined ? gates : merge_gates),
+    task_gates: argvStrings(task_gates),
+    ...(review_preview === undefined ? {} : { review_preview: { ...review_preview, ready_timeout_s: review_preview.ready_timeout_s ?? DEFAULT_PREVIEW_READY_TIMEOUT_S } }),
+    ...(app_slots === undefined ? {} : { app_slots: parseAppSlots(app_slots, preview) }),
   };
 }
 

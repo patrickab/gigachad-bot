@@ -61,6 +61,42 @@ describe("parseFactoryConfig", () => {
     expect(parseFactoryConfig({ hooks }).hooks).toEqual(hooks);
   });
 
+  test("a missing file and an empty one give the same defaults", () => {
+    const defaults = {
+      hooks: { after_create: [], after_merge: [], after_land: [] }, gates: [], merge_gates: [], task_gates: [], protected: DEFAULT_PROTECTED,
+      push: true, render_map: true, changelog: false, gates_at_task_merge: true, merge_batch: 1,
+    };
+    expect(parseFactoryConfig(undefined)).toEqual(defaults);
+    expect(parseFactoryYaml("")).toEqual(defaults);
+    expect(parseFactoryConfig({})).toEqual(defaults);
+  });
+
+  test("null stands for the default, but only an absent merge_gates falls back to gates", () => {
+    const config = parseFactoryConfig({ gates: [["a", Infinity]], merge_gates: null, push: null, protected: null });
+    expect(config).toMatchObject({ gates: [["a", "Infinity"]], merge_gates: [], push: true, protected: DEFAULT_PROTECTED });
+  });
+
+  test.each([
+    ["hooks", { hooks: [] }],
+    ["hooks.after_create", { hooks: { after_create: "npm ci" } }],
+    ["gates", { gates: [[]] }],
+    ["gates", { gates: [[true]] }],
+    ["merge_gates", { merge_gates: "x" }],
+    ["task_gates", { task_gates: [["x", null]] }],
+    ["protected", { protected: "factory.yaml" }],
+    ["push", { push: 1 }],
+    ["render_map", { render_map: "no" }],
+    ["changelog", { changelog: "yes" }],
+    ["gates_at_task_merge", { gates_at_task_merge: "no" }],
+    ["merge_batch", { merge_batch: 0 }],
+    ["merge_batch", { merge_batch: "4" }],
+    ["app_slots", { app_slots: null }],
+    ["app_slots", { app_slots: ["pool"] }],
+    ["colour", { colour: "red" }],
+  ])("a wrong %s is refused naming it", (key, raw) => {
+    expect(() => parseFactoryConfig(raw)).toThrow(new RegExp(`^factory\\.yaml: .*${key.replace(".", "\\.")}`));
+  });
+
   test("reads hooks, gates and protected, ignores the keys inside the known ones", () => {
     const config = parseFactoryConfig({
       hooks: { after_create: [["npm", "ci"]], after_merge: [["bun", "install"]] },
@@ -89,8 +125,8 @@ describe("parseFactoryConfig", () => {
     expect(parseFactoryConfig(raw)).toMatchObject(expected);
   });
 
-  test("rejects a document, hooks, an argv list, protected, render_map, changelog or merge_batch of the wrong shape", () => {
-    for (const raw of [["not a mapping"], { hooks: [] }, { gates: [[]] }, { protected: "factory.yaml" }, { render_map: "no" }, { changelog: "yes" }, { merge_batch: 0 }, { merge_batch: "4" }]) expect(() => parseFactoryConfig(raw)).toThrow();
+  test("rejects a document that is no mapping", () => {
+    expect(() => parseFactoryConfig(["not a mapping"])).toThrow(/^factory\.yaml:/);
   });
 });
 

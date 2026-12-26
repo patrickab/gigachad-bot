@@ -38,7 +38,7 @@
  * - A service that stays away reports no run end: `onFollowLost` rests the task then, `cancelled` if it was being
  *   cancelled
  * - A turn a lost runner left running is interrupted before the hooks are attached: no work of it counts, and no cancel
- * - A run end first carries the round on: a rate-limited run runs again after role-child's growing wait. A new run's
+ * - A run end first carries the round on: a rate-limited run runs again after a growing wait (`agents/thread-launch.ts`). A new run's
  *   message also carries a sync (Pi's `before_agent_start`)
  * - The wait for the task's rest reads the log for its state only on the task's signal, a new inbox line, a run's start or
  *   end, and every `CHECK_INTERVAL_MS` in case one was missed
@@ -51,24 +51,23 @@
 import { appendFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { EngineError, runRole, type Engine, type RunEnd, type RunEndDecision, type RunHooks, type RunStep, type SessionId, type StepDecision, type ToolCallRequest, type ToolDecision, type TurnId, type TurnResult } from "harness-bridge";
+import { EngineError, type Engine, type RunEnd, type RunEndDecision, type RunHooks, type RunStep, type SessionId, type StepDecision, type ToolCallRequest, type ToolDecision, type TurnId, type TurnResult } from "harness-bridge";
 import { TURN_LEFT_WITHOUT_END } from "harness-bridge/pi";
 import type { AgentLaunch, State, TaskRole } from "../answers.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
-import { AGENT_ROLE_ENV } from "../agents/agent-roles.ts";
-import { recordSessionThread, sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
-import { attachAsCreated, endLeftRun, takeBackPending, rateLimitError, rateLimitWaitMs, RATE_LIMIT_RETRIES, recordingEngine, recordingToolServer, waitUnlessCancelled } from "../agents/role-child.ts";
+import { sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
+import { attachAsCreated, endLeftRun, RATE_LIMIT_RETRIES, rateLimitWaitMs, startThread, takeBackPending, waitUnlessCancelled, writeThreadRecord } from "../agents/thread-launch.ts";
 import { agentSessionEntries, askThread, bareToolName, modelRequests, SERVER_TOOL_PREFIX, ThreadFollower } from "../agents/thread-transcript.ts";
-import { loadThreadRole, rangedReadDecision, threadAgent, threadModel } from "../agents/thread-agent.ts";
-import { threadRecordPath, TOOL_SERVER_NAME, type ThreadRecord } from "../agents/tool-server.ts";
+import { loadThreadRole, rangedReadDecision } from "../agents/thread-agent.ts";
+import type { ThreadRecord } from "../agents/tool-server.ts";
+import { rateLimitError, type PiEvent } from "../base/pi-events.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { moveSession, sessionFolder } from "../base/session-move.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
-import { errorText, fileStamp, jsonLines, oneLine, writeAtomic } from "../base/util.ts";
+import { errorText, fileStamp, jsonLines, oneLine } from "../base/util.ts";
 import type { ThreadMeasurement } from "../pool/agent-usage.ts";
-import type { PiEvent } from "../pool/launch-record.ts";
 import { COMMIT_MESSAGE_PROMPT } from "./commitmsg.ts";
-import { coderFirstMessage, DONE_REFUSAL, MERGING_REFUSAL, TASK_ID_VALUE } from "./launch.ts";
+import { coderFirstMessage, DONE_REFUSAL, MERGING_REFUSAL } from "./launch.ts";
 import {
   askSupervisor,
   conflictMessage,
@@ -89,13 +88,14 @@ import {
   type OpResult,
   type OpsDeps,
 } from "./ops.ts";
-import { readFactoryStates, readInboxOffset, TASK_SESSION_ENV, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";
+import { readFactoryStates, readInboxOffset, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";
 import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, type SessionEntry, stepEntry } from "./output-limits.ts";
 import { COMMIT_ASK_TYPE, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
 import { readTask, signalTaskChanged, taskChangedPath } from "./tasks.ts";
 import { askTurnRefusal, drainOutbox, hasUndrainedAsk } from "./tool-outbox.ts";
 import type { SyncRecords } from "../central/central.ts";
 import { boundarySync, syncDraft, worktreeRefusal } from "./worktree-sync.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 /** The commands that start from a resting state and must leave it before the runner may end. */
 const LEAVES_REST = /^\/factory\s+(retry|reviewed)(\s|$)/;
@@ -237,7 +237,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   const threadRecord: ThreadRecord = {
     role: input.role,
     systemPrompt: input.systemPrompt,
-    values: { [TASK_SESSION_ENV]: "1", [AGENT_ROLE_ENV]: input.role, [TASK_ID_VALUE]: input.taskId },
+    values: { [AGENT_VALUE.taskSession]: "1", [AGENT_VALUE.agentRole]: input.role, [AGENT_VALUE.taskId]: input.taskId },
     startedAt: Date.now(),
     workspace,
     factoryRoot: ownFactoryRoot,
@@ -441,7 +441,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     }
     const message = await nextMessage();
     try {
-      if (thread === null) thread = await startThread(message);
+      if (thread === null) thread = await startCoderThread(message);
       else await engine.send(thread, { message: [{ type: "text", text: message }], delivery });
     } catch (error) {
       console.error(`runner: the coder's thread took no message: ${errorText(error)}`);
@@ -451,28 +451,22 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     }
   }
 
-  async function startThread(message: string): Promise<SessionId> {
+  async function startCoderThread(message: string): Promise<SessionId> {
     const roleFile = await loadThreadRole(input.role);
     const files = await taskFiles(deps, taskSession.snapshot!.task);
     const systemPrompt = [input.systemPrompt, files.prompts.coder ?? "", await worktreeSection(workspace)].filter((text) => text !== "").join("\n\n");
     const restated = hasRunBefore ? [(await coderFirstMessage(taskSession.snapshot!.task, workspace)).text] : [];
-    const tools = await recordingToolServer({ role: roleFile.name, tools: roleFile.serverTools[TOOL_SERVER_NAME] ?? [] }, threadRecord);
-    let run: Awaited<ReturnType<typeof runRole>>;
-    try {
-      run = await runRole(recordingEngine(engine), roleFile, {
-        workspace,
-        task: [...restated, message].join("\n\n"),
-        ...(await threadModel(engine, input.agent)),
-        title: `${input.role}:${input.taskId}`,
-        toolServers: [tools.server],
-        hooks,
-        adaptAgent: await threadAgent(input.role, systemPrompt),
-      });
-    } catch (error) {
-      await tools.revokeUnsettled();
-      throw error;
-    }
-    await recordSessionThread(session, run.session.id);
+    const run = await startThread(engine, {
+      roleFile,
+      agentRole: input.role,
+      agent: input.agent,
+      systemPrompt,
+      message: [...restated, message].join("\n\n"),
+      title: `${input.role}:${input.taskId}`,
+      session,
+      record: threadRecord,
+      hooks,
+    });
     await followerOf(run.session.id, true);
     return run.session.id;
   }
@@ -615,7 +609,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   thread = attached.thread;
   outgoing.push(...attached.unsent);
   if (thread !== null) {
-    await writeAtomic(threadRecordPath(thread), JSON.stringify(threadRecord));
+    await writeThreadRecord(thread, threadRecord);
     // Before a run is resumed: all that comes after is news.
     await followerOf(thread, false);
   }

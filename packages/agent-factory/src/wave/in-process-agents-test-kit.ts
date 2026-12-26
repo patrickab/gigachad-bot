@@ -28,11 +28,12 @@ import * as harnessPi from "harness-bridge/pi";
 import type { ToolServer } from "harness-bridge/tools";
 import * as toolServer from "../agents/tool-server.ts";
 import { TIERS } from "../answers.ts";
-import { ARCHITECT_PLAN_ENV } from "../plan/architect.ts";
 import { writePlanContract } from "./contracts.ts";
 import { closeEngine } from "../base/engine.ts";
 import * as settings from "../base/settings.ts";
-import { commitSettings, fakePiEngine, noted, stopToolServer, type FakePiEngine } from "../task/core-test-kit.ts";
+import { commitSettings, fakePiEngine, noted, type FakePiEngine } from "../base/base-test-kit.ts";
+import { stopToolServer } from "../task/core-test-kit.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 const GATE_POLL_MS = 10;
 const USAGE = { inputTokens: 100, outputTokens: 10, cacheReadTokens: 5, cacheWriteTokens: 1, costUsd: 0.5 };
@@ -216,7 +217,7 @@ async function play(thread: SessionId, { role, workspace }: toolServer.ThreadRec
   if (values.FAKE_REVIEW_WRITE !== undefined) writeFileSync(resolve(workspace, values.FAKE_REVIEW_WRITE), "edited by the reviewer\n");
   const findings = role === "reviewer" ? playedFindings(key, values) : [];
   const diff = values.FACTORY_REVIEW_DIFF === undefined ? null : readFileSync(values.FACTORY_REVIEW_DIFF, "utf8");
-  note("reviewed", { key, prompt, role, diff, base: values.FACTORY_BASE });
+  note("reviewed", { key, prompt, role, diff, base: values[AGENT_VALUE.base] });
   const output = role === "reviewer" ? { findings } : orchestratorOutput(values.FAKE_ORCHESTRATION, outputSchema);
   const text = role === "orchestrator" ? values.FAKE_ORCHESTRATOR_REPLY : undefined;
   if (output === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT }, text };
@@ -229,7 +230,7 @@ async function playArchitect(prompt: string, values: Values): Promise<Answer> {
   note("architecting", { prompt });
   if (values.FAKE_ARCHITECT === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT } };
   const { contracts, done } = JSON.parse(values.FAKE_ARCHITECT) as { contracts: { name: string; op: unknown }[]; done: Json };
-  for (const { name, op } of contracts) await writePlanContract(values[ARCHITECT_PLAN_ENV]!, name, op);
+  for (const { name, op } of contracts) await writePlanContract(values[AGENT_VALUE.architectPlan]!, name, op);
   const output = Array.isArray(done) ? done[Math.min(turnIndex, done.length - 1)]! : done;
   return { result: { status: "completed", output, usage: USAGE } };
 }

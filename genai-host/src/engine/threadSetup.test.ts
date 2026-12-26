@@ -1,6 +1,6 @@
 /**
  * Turn-start refresh (`threadSetup.ts`) through the engine bridge's `send`, for a thread with a backend record: a fake
- * engine recording each `setAgent`, a fake tool server, factory CLI and record store, role files, token state and
+ * engine recording each `setAgent`, a fake tool server, factory CLI and record store, role files and
  * factory grant record in a temp folder, no global place file. The definition must reach the engine through
  * `setAgent` alone, its grants taken from what genai-host holds; under a model pin the level is one that model has.
  * The copied files and skills come from an agent dir in a temp folder (`PI_CODING_AGENT_DIR`).
@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EngineError, type AgentDefinition, type Engine, type HarnessId, type McpServer, type SessionId } from "harness-bridge";
-import type { ToolGrant, ToolServer } from "harness-bridge/tools";
+import type { RunningToolServer, ToolGrant } from "harness-bridge/tools";
 import { createFactoryGrants, type FactoryCli } from "./factoryGrants.ts";
 import { createEngineBridge } from "./index.ts";
 import { placeSetup, resolveThreadPlace, type ThreadConfig } from "./roleDefinition.ts";
@@ -66,7 +66,8 @@ function factoryEntry(token: string): McpServer {
 
 type WorldOptions = {
   role?: string;
-  tokens?: { session: string; tools: string[] }[];
+  /** The gigachad grant last bound to a session; default one on `terminal` bound to the thread. */
+  boundGrant?: { session: string; tools: string[] };
   hasRecord?: boolean;
   /** The factory grant record as genai-host wrote it before; default none. */
   factoryRecord?: unknown[];
@@ -76,7 +77,7 @@ type WorldOptions = {
   pin?: { model: string; thinkingLevels: string[] };
 };
 
-/** A temp world: roles, workspace, token state, factory record and fakes, wired into a bridge. */
+/** A temp world: roles, workspace, factory record and fakes, wired into a bridge. */
 function world(options: WorldOptions = {}) {
   const folder = mkdtempSync(join(tmpdir(), "thread-setup-"));
   folders.push(folder);
@@ -86,10 +87,7 @@ function world(options: WorldOptions = {}) {
   writeFileSync(join(workspace, "AGENTS.md"), "rules");
   const writeRole = (content: string) => writeFileSync(join(rolesDirectory, "worker.role.md"), content);
   writeRole(options.role ?? roleFile());
-  const tokenStatePath = join(folder, "tool-server.json");
-  const tokens = options.tokens ?? [{ session: THREAD, tools: ["terminal"] }];
-  const tokenState = tokens.map(({ session, tools }) => ({ token: OLD_TOKEN, session, role: "worker", tools }));
-  writeFileSync(tokenStatePath, JSON.stringify(tokenState));
+  const boundGrant = options.boundGrant ?? { session: THREAD, tools: ["terminal"] };
   const factoryRecordPath = join(folder, "factory-grants.json");
   writeFileSync(factoryRecordPath, JSON.stringify(options.factoryRecord ?? []));
 
@@ -106,9 +104,11 @@ function world(options: WorldOptions = {}) {
     name: "gigachad",
     url: TOOL_SERVER_URL,
     issue: (grant: { role: string; tools: readonly string[] }) => (issues.push(grant), grantOf(gigachadEntry(`fresh-${issues.length}`))),
+    latestGrant: (session: SessionId) =>
+      session === boundGrant.session ? { role: "worker", tools: boundGrant.tools, mcpServer: gigachadEntry(OLD_TOKEN) } : undefined,
     revoke: async (session: SessionId) => void revokes.push(`session:${session}`),
     notice: (session: SessionId, notice: { text: string }) => void notices.push({ session, text: notice.text }),
-  } as unknown as ToolServer;
+  } as unknown as RunningToolServer;
 
   const factoryCalls: string[] = [];
   const factoryBinds: Record<string, unknown>[] = [];
@@ -151,7 +151,7 @@ function world(options: WorldOptions = {}) {
   const places = { rolesDirectory, globalPlaceFile: null };
   const configVersions = configVersionStore();
   const bridge = createEngineBridge({ connect: async () => engine, ...places, factoryGrants, configVersions, pinnedModel: options.pin?.model });
-  bridge.serveTools(toolServer, { tokenStatePath, records });
+  bridge.serveTools(toolServer, { records });
 
   async function resolvedPlace() {
     return resolveThreadPlace(workspace, "worker", {}, places);
@@ -322,8 +322,8 @@ test("under a model pin a changed version applies the pinned model's nearest lev
   expect(thread.notices).toEqual([]);
 });
 
-test("a thread without record or bound token is left untouched", async () => {
-  const thread = world({ tokens: [{ session: "other-thread", tools: ["terminal"] }], hasRecord: false });
+test("a thread without record or bound grant is left untouched", async () => {
+  const thread = world({ boundGrant: { session: "other-thread", tools: ["terminal"] }, hasRecord: false });
 
   expect(await thread.send()).toBe(200);
 

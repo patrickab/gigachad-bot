@@ -7,29 +7,19 @@
 import type { SessionId } from "harness-bridge";
 
 import { markSession } from "../marks";
+import { MARK_METHODS, OPERATIONS } from "../wire/operations";
 import type { OperationGroup } from "./sessionMethods";
 
-/** The service methods of the `Engine` operations of the same name. */
-export const MARK_METHODS = {
-  archive: "sessions.archive",
-  pin: "sessions.pin",
-} as const;
-
-export type ArchiveInput = { id: SessionId; archived: boolean };
-
-export type PinInput = { id: SessionId; pinned: boolean };
-
 const marks: OperationGroup = {
-  capabilities: ["archive", "pin"],
-  methods: [MARK_METHODS.archive, MARK_METHODS.pin],
+  ...OPERATIONS.marks,
   register: ({ service, sessions }) => {
     const markAndAnnounce = async (id: SessionId, change: { archived: boolean } | { pinned: boolean }) => {
       const entry = await sessions.sessionOnDisk(id);
       await markSession(service.stateDir, id, change);
       await sessions.announce(entry);
     };
-    service.registerMethod(MARK_METHODS.archive, ({ id, archived }: ArchiveInput) => markAndAnnounce(id, { archived }));
-    service.registerMethod(MARK_METHODS.pin, ({ id, pinned }: PinInput) => markAndAnnounce(id, { pinned }));
+    service.registerMethod(MARK_METHODS.archive, ({ id, archived }) => markAndAnnounce(id, { archived }));
+    service.registerMethod(MARK_METHODS.pin, ({ id, pinned }) => markAndAnnounce(id, { pinned }));
   },
 };
 

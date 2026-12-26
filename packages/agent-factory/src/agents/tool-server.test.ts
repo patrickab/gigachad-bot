@@ -19,7 +19,8 @@ import { agentConfigPath } from "../base/settings.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
 import { releasesDir } from "../base/home.ts";
 import { stopProcesses } from "../base/spawn.ts";
-import { fakePiEngine, TASK_ENTRY, until, writeSession, type FakePiEngine } from "../task/core-test-kit.ts";
+import { fakePiEngine, until, type FakePiEngine } from "../base/base-test-kit.ts";
+import { TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import { bindGrant, deliveryRecordPath, issueGrant, recordDelivery, revokeSession, supervisorBindingPath, threadRecordPath, toolServerFor, toolServerPaths, type DeliveryRecord, type SupervisorBinding, type ThreadRecord } from "./tool-server.ts";
 

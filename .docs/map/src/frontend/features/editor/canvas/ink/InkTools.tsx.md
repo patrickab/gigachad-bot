@@ -25,13 +25,13 @@ Pen and highlighter settings and their toolbar controls, for the canvas and the 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InkSettings`](#interface-InkSettings) | interface | ×2 | ×2 | Pen and highlighter settings behind `InkTools`. `color` and `width` are what a new stroke gets. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:85-96` |
-| [`InkTools`](#interface-InkTools) | function | ×2 | ×2 | Pen, highlighter and eraser, stroke width and the selected tool's colour. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:117-132` |
-| [`useInkSettings`](#interface-useInkSettings) | function | ×2 | ×2 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:99-114` |
+| [`InkSettings`](#interface-InkSettings) | interface | ×2 | ×2 | Pen and highlighter settings behind `InkTools`. `color` and `width` are what a new stroke gets. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:88-99` |
+| [`InkTools`](#interface-InkTools) | function | ×2 | ×2 | Pen, highlighter and eraser, stroke width and the selected tool's colour. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:120-135` |
+| [`useInkSettings`](#interface-useInkSettings) | function | ×2 | ×2 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:102-117` |
 
 <a id="interface-InkSettings"></a>
 
-**`InkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:85-96` · interface · ×2 files · ×2 uses
+**`InkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:88-99` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface InkSettings
@@ -41,7 +41,7 @@ Pen and highlighter settings behind `InkTools`. `color` and `width` are what a n
 
 <a id="interface-InkTools"></a>
 
-**`InkTools`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:117-132` · function · ×2 files · ×2 uses
+**`InkTools`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:120-135` · function · ×2 files · ×2 uses
 
 ```tsx
 export function InkTools({ ink }: { ink: InkSettings })
@@ -51,7 +51,7 @@ Pen, highlighter and eraser, stroke width and the selected tool's colour.
 
 <a id="interface-useInkSettings"></a>
 
-**`useInkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:99-114` · function · ×2 files · ×2 uses
+**`useInkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:102-117` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useInkSettings(): InkSettings

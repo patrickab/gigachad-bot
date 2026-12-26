@@ -38,9 +38,9 @@ Facts:
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/control-group.ts`](../base/control-group.ts.md)
 - [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
+- [`packages/agent-factory/src/base/pi-events.ts`](../base/pi-events.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/pool/launch-record.ts`](launch-record.ts.md)
 
 ## Imported by
 

@@ -14,16 +14,14 @@ import { applyReviewed, askSupervisor, cancelTask, endRound, finishMerge, openRu
 import { CommandRunner, timedOut } from "../base/run.ts";
 import { runRound } from "./pipeline.ts";
 import { readAgentContexts, recordContext } from "../agents/agent-contexts.ts";
-import { AGENT_ROLE_ENV } from "../agents/agent-roles.ts";
 import { createTaskSession } from "../pi/task-session.ts";
-import { TASK_ID_VALUE } from "./launch.ts";
-import { TASK_SESSION_ENV } from "./session-inbox.ts";
 import { taskChangedPath, writeTask } from "./tasks.ts";
-import { assignAgentValues, until } from "./core-test-kit.ts";
+import { assignAgentValues, until, restoreEnv } from "../base/base-test-kit.ts";
+import { TASK_AGENTS } from "./core-test-kit.ts";
 import type { Settings, State } from "../answers.ts";
 import { type Task } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
-import { restoreEnv, TASK_AGENTS } from "./core-test-kit.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
@@ -464,7 +462,7 @@ describe("the task's signal in a Pi process", () => {
   test("every recorded state, question, note, timeout and result moves the task's marker once it can be read in the log, a message does not", async () => {
     const savedHome = process.env.PI_CODING_AGENT_DIR;
     process.env.PI_CODING_AGENT_DIR = join(scratch, `agent-${counter}`);
-    const unassign = assignAgentValues({ [TASK_SESSION_ENV]: "1", [AGENT_ROLE_ENV]: "coder", [TASK_ID_VALUE]: TASK_ID });
+    const unassign = assignAgentValues({ [AGENT_VALUE.taskSession]: "1", [AGENT_VALUE.agentRole]: "coder", [AGENT_VALUE.taskId]: TASK_ID });
     try {
       await writeTask({ id: TASK_ID, repo, branch: "task", title: "Add task file", sessionId: `session-${TASK_ID}`, sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t", plan: null, wave: null, origin: null, start: "" });
       const worktree = addTaskWorktree();

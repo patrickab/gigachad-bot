@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 import httpx
 import pytest
 
-from lib import login_sync
+from lib import background, login_sync
 from lib.login_sync import HeldLogin, LoginsUnreadable, NewerLogin, holdings, newer_than, take_over
 
 if TYPE_CHECKING:
@@ -204,10 +204,11 @@ class Loop:
                     done.set()
                     await asyncio.Event().wait()
 
-            self._patch.setattr(login_sync, "asyncio", SimpleNamespace(**vars(asyncio) | {"sleep": pause}))
-            login_sync.start(pool)
+            self._patch.setattr(background, "asyncio", SimpleNamespace(**vars(asyncio) | {"sleep": pause}))
+            jobs = background.BackgroundJobs()
+            jobs.start("login-sync", login_sync.sync_forever(pool))
             await asyncio.wait_for(done.wait(), 30)
-            await login_sync.stop()
+            await jobs.stop()
 
         self.host.run(lambda pool: asyncio.run(sync(pool)))
 

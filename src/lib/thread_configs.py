@@ -7,8 +7,8 @@
 - Deviations hold only the keys a thread sets: `{}` follows the resolver's defaults; unknown keys are refused
 - Deviations' JSON (stored, sent to genai-host, answered by the routes) is harness-bridge's camelCase: `context_files` is
   `contextFiles`; Python code builds them by field name
-- Written at every thread creation (`backend.routes.threads`, `backend.routes.workbench`, `lib.thread_imports`),
-  updated by the model route, copied to forks and side questions; read by genai-host through `backend.routes.tool_server`
+- Written at every thread creation and copied to forks and side questions (`lib.user_threads`), updated by the model
+  route; read by genai-host through `backend.routes.tool_server`
 """
 
 from __future__ import annotations

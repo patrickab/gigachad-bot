@@ -16,15 +16,14 @@
 // - A method's `EngineError` reaches the client whole; any other failure is logged and answered `unavailable`
 // - Closing a connection ends its event subscriptions; the service keeps running until `service.stop`,
 //   a successful `service.replace` or SIGTERM
-// Works with `protocol.ts` (frames, core methods), `eventLog.ts` and `paths.ts`; started by `main.ts`.
+// Works with `../wire/` (frames, core methods, paths, the method types) and `eventLog.ts`; started by `main.ts`.
 import { createHash } from "node:crypto";
 import { chmodSync, mkdirSync, realpathSync, rmSync } from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 
 import { EngineError, type Cursor, type LiveEvent, type SessionId } from "harness-bridge";
 
-import { EventLog, type LoggedEvent } from "./eventLog";
-import { servicePaths, type ServicePaths } from "./paths";
+import { servicePaths, type ServicePaths } from "../wire/paths";
 import {
   CORE_METHODS,
   decodeFrameOrNull,
@@ -33,38 +32,21 @@ import {
   LineSplitter,
   type ClientFrame,
   type ServiceFrame,
-  type ServiceInfo,
-} from "./protocol";
+  type ServiceMethod,
+} from "../wire/protocol";
+import type { ServiceSettings } from "../wire/serviceLaunch";
+import { EventLog, type LoggedEvent } from "./eventLog";
 import { SessionWriterLocks, type WriterTarget } from "./writerLock";
-
-export type ServiceSettings = {
-  /** Resolved path of the agent dir whose sessions the service serves. */
-  agentDir: string;
-  /** Resolved path of the service's own state. */
-  stateDir: string;
-  /** Argv that runs Pi, without Pi's own arguments. */
-  piCommand: string[];
-  /** Where the machine's processes are read before each session write; default `/proc`. Tests pass one without processes. */
-  processDirectory?: string;
-};
-
-/** How a client starts a service: its settings plus what tests add. */
-export type ServiceLaunch = ServiceSettings & {
-  /**
-   * Absolute paths of modules whose default export is a `ServiceModule` or an operation group (`sessionMethods.ts`),
-   * registered after the built-in ones.
-   */
-  extraModules?: string[];
-  /** The protocol version the service reports; tests set an older one to see it replaced. */
-  protocolVersion?: number;
-};
 
 export type MethodHandler<Input, Output> = (input: Input) => Output | Promise<Output>;
 
 /** What session code gets inside the service. */
 export type ServiceApi = ServiceSettings & {
-  /** Makes `name` callable by clients; a name registered twice throws. */
-  registerMethod<Input, Output>(name: string, handler: MethodHandler<Input, Output>): void;
+  /** Makes `method` callable by clients; one registered twice throws. */
+  registerMethod<Input, Output>(
+    method: ServiceMethod<Input, Output>,
+    handler: MethodHandler<NoInfer<Input>, NoInfer<Output>>,
+  ): void;
   /** Stores `event` durably and delivers it to every subscriber of its scopes. */
   appendEvent(event: LoggedEvent): void;
   /** The position of now in the session's events: a subscription from it misses none appended after this call. */
@@ -127,7 +109,7 @@ export async function runService(
 class PiService {
   readonly api: ServiceApi;
   readonly stopped: Promise<void>;
-  private readonly methods = new Map<string, MethodHandler<unknown, unknown>>();
+  private readonly methods = new Map<string, MethodHandler<never, unknown>>();
   private readonly busyChecks: (() => boolean)[] = [];
   private readonly stopCallbacks: (() => void | Promise<void>)[] = [];
   private readonly connections = new Set<Socket>();
@@ -153,7 +135,7 @@ class PiService {
     this.stopped = new Promise((resolve) => (this.resolveStopped = resolve));
     this.api = {
       ...settings,
-      registerMethod: (name, handler) => this.registerMethod(name, handler as MethodHandler<unknown, unknown>),
+      registerMethod: (method, handler) => this.registerMethod(method, handler),
       appendEvent: (event) => this.eventLog.append(event),
       currentCursor: (session) => this.eventLog.currentCursor({ session }),
       publishLive: (session, event) => this.eventLog.publish(session, event),
@@ -176,7 +158,7 @@ class PiService {
   }
 
   private registerCoreMethods(settings: ServiceSettings): void {
-    this.registerMethod(CORE_METHODS.hello, (): ServiceInfo => {
+    this.registerMethod(CORE_METHODS.hello, () => {
       if (this.stopping !== null) throw new EngineError("unavailable", "The Pi service is stopping");
       return {
         protocolVersion: this.protocolVersion,
@@ -197,9 +179,12 @@ class PiService {
     });
   }
 
-  private registerMethod(name: string, handler: MethodHandler<unknown, unknown>): void {
-    if (this.methods.has(name)) throw new Error(`The Pi service method ${name} is registered twice`);
-    this.methods.set(name, handler);
+  private registerMethod<Input, Output>(
+    method: ServiceMethod<Input, Output>,
+    handler: MethodHandler<NoInfer<Input>, NoInfer<Output>>,
+  ): void {
+    if (this.methods.has(method)) throw new Error(`The Pi service method ${method} is registered twice`);
+    this.methods.set(method, handler);
   }
 
   /** Lets the answer being sent leave first: a closing connection flushes what was written before it. */
@@ -249,7 +234,7 @@ class PiService {
     try {
       const handler = this.methods.get(frame.method);
       if (handler === undefined) throw new EngineError("unavailable", `The Pi service has no method ${frame.method}`);
-      const output = await handler(frame.input);
+      const output = await handler(frame.input as never);
       send(socket, { kind: "result", id: frame.id, output });
     } catch (error) {
       send(socket, { kind: "failure", id: frame.id, error: encodeEngineError(asEngineError(error, frame.method)) });

@@ -14,7 +14,7 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.factory import router
-from lib import factory_cli, factory_preview
+from lib import factory_cli, preview_runtime
 from tests.support.routes import request_identity, route_client
 
 TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
@@ -92,9 +92,9 @@ def host(monkeypatch) -> FakeCore:
 
 @pytest.fixture
 def stopped_previews(monkeypatch) -> list[str]:
-    """The ids of the tasks whose preview was stopped, in place of `lib.factory_preview`'s processes."""
+    """The ids of the tasks whose preview was stopped, in place of `lib.preview_runtime`'s processes."""
     stopped: list[str] = []
-    monkeypatch.setattr(factory_preview, "stop_preview", stopped.append)
+    monkeypatch.setattr(preview_runtime, "stop_preview", stopped.append)
     return stopped
 
 
@@ -335,7 +335,7 @@ def test_a_revert_opened_while_the_task_is_removed_is_not_aborted(client, host, 
     repo, commit = _repo_with_merged_task(tmp_path)
     _merged_host(host, repo, commit)
     # The preview stops between the removal and the revert.
-    monkeypatch.setattr(factory_preview, "stop_preview", lambda _task_id: _open_revert(repo))
+    monkeypatch.setattr(preview_runtime, "stop_preview", lambda _task_id: _open_revert(repo))
 
     response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
 
@@ -405,9 +405,9 @@ def test_a_preview_that_does_not_stop_after_the_removal_is_502(client, host, mon
     host.tasks[TASK_ID] = _view()
 
     def stop_preview(_task_id: str) -> None:
-        raise factory_preview.PreviewError("The preview database could not be dropped")
+        raise preview_runtime.PreviewError("The preview database could not be dropped")
 
-    monkeypatch.setattr(factory_preview, "stop_preview", stop_preview)
+    monkeypatch.setattr(preview_runtime, "stop_preview", stop_preview)
 
     response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
 

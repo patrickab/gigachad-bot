@@ -11,29 +11,19 @@
  *   arguments
  */
 import { readFile } from "node:fs/promises";
-import { procStart, unlockFile, writeAtomic } from "memory-store";
+import { handLockFile, lockHolderPid, unlockFile } from "memory-store";
 import { startMachineSampler } from "./machine-sampler.ts";
 import { AGENTS_SLICE, STANDING_SLICE } from "./control-group.ts";
 import { runnerEnv } from "./run.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "./spawn.ts";
 
-export { lockFile, lockHeld, procAlive, procStart, unlockFile, withLock } from "memory-store";
-
-async function lockOwner(pid: number): Promise<string> {
-  return `${pid} ${(await procStart(pid)) ?? "0"}\n`;
-}
+export { handLockFile, lockFile, lockHeld, lockHolderPid, procAlive, procStart, unlockFile, withLock } from "memory-store";
 
 /** The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. */
 export async function lockRunner(path: string, id: string): Promise<number | null> {
-  const pid = Number((await readFile(path, "utf8").catch(() => "")).split(" ")[0]);
-  if (!(pid > 0)) return null;
+  const pid = await lockHolderPid(path);
+  if (pid === null) return null;
   return (await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "")).split("\0").includes(id) ? pid : null;
-}
-
-/** Passes the lock file `path` to the process `pid` (a runner this process spawned); only while this process holds it. */
-export async function handLockFile(path: string, pid: number): Promise<void> {
-  const text = await readFile(path, "utf8").catch(() => "");
-  if (text.split(" ")[0] === String(process.pid)) await writeAtomic(path, await lockOwner(pid));
 }
 
 export type RunnerStart = {

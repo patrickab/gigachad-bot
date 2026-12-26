@@ -32,7 +32,7 @@ const addressListeners = new Set<() => void>()
 const noteAddress = () => act(() => addressListeners.forEach((listener) => listener()))
 
 function part(callId: string, tool: string, content: object): UiPart {
-  return { callId, tool, toolCallId: null, at: "2026-01-01T00:00:00Z", content } as UiPart
+  return { callId, tool, at: "2026-01-01T00:00:00Z", content } as UiPart
 }
 
 const widget = (callId: string, html: string) => part(callId, "show_widget", { widget: "w1", title: "Costs", html })

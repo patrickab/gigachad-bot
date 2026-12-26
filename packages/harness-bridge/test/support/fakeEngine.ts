@@ -124,7 +124,6 @@ export class FakeEngine implements Engine {
     return transcript;
   }
 
-  usage = unsupported<Engine["usage"]>("usage");
   modelRequests = unsupported<Engine["modelRequests"]>("modelRequests");
   resourceUsage = unsupported<Engine["resourceUsage"]>("resourceUsage");
   sessionUsage = unsupported<Engine["sessionUsage"]>("sessionUsage");

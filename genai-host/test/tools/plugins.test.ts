@@ -4,25 +4,27 @@ import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { resolveThreadPlace } from "../../src/engine/roleDefinition";
 import { BackendError } from "../../src/tools/backend";
-import type { PluginStore } from "../../src/tools/deps";
 import { PLUGIN_TOOLS, pluginTools } from "../../src/tools/plugins";
-import { fakeToolDeps, startToolServer, type TestToolServer } from "../support/toolServer";
+import { fakeBackendRequest, fakeToolDeps, startToolServer, type BackendRoutes, type TestToolServer } from "../support/toolServer";
 
 let server: TestToolServer | undefined;
 afterEach(() => server?.close());
 
-async function start(plugins: Partial<PluginStore>): Promise<TestToolServer> {
-  server = await startToolServer({ tools: pluginTools(fakeToolDeps({ plugins, sessionWorkspace: async () => "/git/frog" })) });
+async function start(routes: BackendRoutes): Promise<TestToolServer> {
+  const deps = fakeToolDeps({ requestBackend: fakeBackendRequest(routes), sessionWorkspace: async () => "/git/frog" });
+  server = await startToolServer({ tools: pluginTools(deps) });
   return server;
 }
 
 test("plugin_list shows every action's signature and a plugin's failure", async () => {
   const actions = [{ name: "runs", signature: "runs(prefix: str = '')", description: "The runs." }];
   const { callTool } = await start({
-    list: async () => [
-      { plugin: "lab", title: "Lab", description: "Runs", actions, error: null },
-      { plugin: "bad", title: "Bad", description: "", actions: [], error: "server.py does not load" },
-    ],
+    "GET /plugins/actions": () => ({
+      plugins: [
+        { plugin: "lab", title: "Lab", description: "Runs", actions, error: null },
+        { plugin: "bad", title: "Bad", description: "", actions: [], error: "server.py does not load" },
+      ],
+    }),
   });
   const { text } = await callTool("plugin_list", {});
   expect(text).toBe("lab (Lab): Runs\n  runs(prefix: str = ''): The runs.\n\nbad (Bad)\n  error: server.py does not load");
@@ -31,10 +33,10 @@ test("plugin_list shows every action's signature and a plugin's failure", async 
 test("plugin_call runs in the thread's workspace and passes a refusal on as an error", async () => {
   const calls: unknown[] = [];
   const { callTool } = await start({
-    call: async (call) => {
+    "POST /plugins/call": (call) => {
       calls.push(call);
-      if (call.action === "broken") throw new BackendError(422, "ValueError: no such run");
-      return [{ name: "a" }];
+      if ((call as { action: string }).action === "broken") throw new BackendError(422, "ValueError: no such run");
+      return { result: [{ name: "a" }] };
     },
   });
   expect((await callTool("plugin_call", { plugin: "lab", action: "runs", input: { prefix: "a" } })).text).toBe('[{"name":"a"}]');

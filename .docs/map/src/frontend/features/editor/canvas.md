@@ -78,7 +78,7 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 | --- | --- | --- | --- | --- | --- |
 | [`CanvasCaptureContext`](canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
 | [`ERASER_RADIUS_PX`](canvas/ink/canvasInk.ts.md#interface-ERASER_RADIUS_PX) | constant | ×1 | ×1 | Eraser radius in screen px. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:33` |
-| [`InkTools`](canvas/ink/InkTools.tsx.md#interface-InkTools) | function | ×1 | ×1 | Pen, highlighter and eraser, stroke width and the selected tool's colour. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:117-132` |
+| [`InkTools`](canvas/ink/InkTools.tsx.md#interface-InkTools) | function | ×1 | ×1 | Pen, highlighter and eraser, stroke width and the selected tool's colour. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:120-135` |
 | [`LazyCanvasDocumentEditor`](canvas/LazyCanvas.ts.md#interface-LazyCanvasDocumentEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:15-18` |
 | [`LazyCompanionCanvas`](canvas/LazyCanvas.ts.md#interface-LazyCompanionCanvas) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would pull the canvas editor (ink, camera, attachments,… | `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` |
 | [`LazyFileCanvasEditor`](canvas/LazyCanvas.ts.md#interface-LazyFileCanvasEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:20-23` |
@@ -92,7 +92,7 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 | [`strokesAfterErase`](canvas/ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-124` |
 | [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-129` |
 | [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:85-256` |
-| [`useInkSettings`](canvas/ink/InkTools.tsx.md#interface-useInkSettings) | function | ×1 | ×1 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:99-114` |
+| [`useInkSettings`](canvas/ink/InkTools.tsx.md#interface-useInkSettings) | function | ×1 | ×1 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:102-117` |
 
 **`CanvasCaptureContext`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:7` · constant · ×1 files · ×2 uses
 
@@ -110,7 +110,7 @@ export const ERASER_RADIUS_PX
 
 Eraser radius in screen px.
 
-**`InkTools`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:117-132` · function · ×1 files · ×1 uses
+**`InkTools`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:120-135` · function · ×1 files · ×1 uses
 
 ```tsx
 export function InkTools({ ink }: { ink: InkSettings })
@@ -230,7 +230,7 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
 Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge
 the revision holding a batch; the gapless stream is the single source of content.
 
-**`useInkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:99-114` · function · ×1 files · ×1 uses
+**`useInkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:102-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useInkSettings(): InkSettings

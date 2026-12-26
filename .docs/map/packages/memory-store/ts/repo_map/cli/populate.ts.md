@@ -7,6 +7,7 @@ It turns the command line into a repository and options for the populate run, wh
 Consumes:
 - Exactly one repository, with optional path limits, single pages, token targets, one pass, an exploration name, a rewrite and a dry-run switch
 - The rule shared by the repo-map commands for which repository a name or path means
+- The list of exploring passes, whose names `--only` and the usage text take over
 
 Provides:
 - The run's report on stdout
@@ -16,7 +17,7 @@ Provides:
 Invariants:
 - `--page` is accepted together with `--only check` and without `--path`
 - `--rewrite` is refused with every `--only` that writes no page
-- `--explore` is refused with `--only notes` and `--only overviews`, and required by `--only workflows`, `decoupling` and `judge`
+- `--explore` is refused with `--only notes` and `--only overviews`, and required by `--only` with an exploring pass
 - The run gets the top level of the repository, never the subdirectory given: the passes and the render take map paths relative to it
 
 Facts:
@@ -33,6 +34,7 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/cli/repository.ts`](repository.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/index.ts`](../explore/index.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/populate.ts`](../populate/populate.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/types.ts`](../populate/types.ts.md)
 
@@ -44,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`run`](#interface-run) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/populate.ts:126-143` |
+| [`run`](#interface-run) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/populate.ts:127-144` |
 
 <a id="interface-run"></a>
 
-**`run`** · `packages/memory-store/ts/repo_map/cli/populate.ts:126-143` · function · ×0 files · ×0 uses
+**`run`** · `packages/memory-store/ts/repo_map/cli/populate.ts:127-144` · function · ×0 files · ×0 uses
 
 ```ts
 export async function run(argv: readonly string[]): Promise<number>

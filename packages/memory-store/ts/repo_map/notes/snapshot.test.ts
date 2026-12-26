@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import { readPage, writeOverview } from "../pages/page.ts";
+import { writeOverview } from "../pages/page.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError, type Author, type StoreOptions } from "../types.ts";
 import { readCurrentBaselines } from "./read.ts";
@@ -78,15 +78,12 @@ test("the files are the module tree's files, sorted, with status, summary and la
   expect(snapshot.files.find((file) => file.path === "src/a.ts")?.note?.author).toEqual(coder);
 });
 
-test("the directories are the root and every folder with a shown file, each with the overview and stale reasons readPage gives at HEAD", async () => {
+test("the directories are the root and every folder with a shown file, each with its overview and stale reasons", async () => {
   const world = await createNotedWorld();
   const snapshot = await readRepository(world.repositoryDir, world.options);
 
   expect(snapshot.directories.map((directory) => directory.path)).toEqual(["", "src", "src/lib"]);
-  for (const directory of snapshot.directories) {
-    const page = await readPage(world.repositoryDir, directory.path, world.options);
-    expect(directory.overview).toEqual(page.overview);
-  }
+  expect(snapshot.directories.map((directory) => directory.overview?.text)).toEqual(["About .", "About src.", "About src/lib."]);
   const libOverview = snapshot.directories.find((directory) => directory.path === "src/lib")?.overview;
   expect(libOverview?.stale.map((reason) => reason.kind)).toEqual(["header_changed", "file_added"]);
 });

@@ -14,7 +14,7 @@ import { usageBetween } from "../base/control-group.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { factoryHome } from "../base/home.ts";
 import { errorText } from "../base/util.ts";
-import { isAssistantEnd, type PiEvent } from "./launch-record.ts";
+import { isAssistantEnd, type PiEvent } from "../base/pi-events.ts";
 
 export interface ThreadMeasurement {
   /** Takes each event of the agent: the first `turn_start` dates its first model request. */

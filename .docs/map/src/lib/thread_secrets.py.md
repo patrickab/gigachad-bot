@@ -50,19 +50,21 @@ Facts:
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
+- [`src/backend/thread_feed.py`](../backend/thread_feed.py.md)
 - [`src/lib/secret_allow_list.py`](secret_allow_list.py.md)
+- [`src/lib/user_threads.py`](user_threads.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ThreadSecrets`](#interface-ThreadSecrets) | class | ×3 | ×8 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:85-234` |
 | [`SecretReferenceRefused`](#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/thread_secrets.py:61-62` |
 | [`SecretRequestNotFound`](#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/thread_secrets.py:53-54` |
 | [`MAX_REQUEST_TIMEOUT_SECONDS`](#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:42` |
 | [`OutcomeState`](#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:50` |
 | [`SecretHandleUnusable`](#interface-SecretHandleUnusable) | class | ×1 | ×1 | The thread's request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/thread_secrets.py:57-58` |
 | [`SecretRequest`](#interface-SecretRequest) | class | ×1 | ×1 |  | `src/lib/thread_secrets.py:70-74` |
-| [`ThreadSecrets`](#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:85-234` |
 | [`fetch_reference`](#interface-fetch_reference) | function | ×1 | ×1 | The value behind a `bw://` or `op://` reference, fetched from its CLI now. | `src/lib/thread_secrets.py:242-248` |
 | [`BITWARDEN_LOGIN_FIELDS`](#interface-BITWARDEN_LOGIN_FIELDS) | constant | ×0 | ×0 |  | `src/lib/thread_secrets.py:46` |
 | [`BITWARDEN_REFERENCE`](#interface-BITWARDEN_REFERENCE) | constant | ×0 | ×0 |  | `src/lib/thread_secrets.py:43` |
@@ -73,6 +75,16 @@ Facts:
 | [`SecretRequestOutcome`](#interface-SecretRequestOutcome) | class | ×0 | ×0 | How a request opened by `ThreadSecrets.request` ended; `request_id` is the handle once answered. | `src/lib/thread_secrets.py:78-82` |
 | [`SecretUnresolvable`](#interface-SecretUnresolvable) | class | ×0 | ×0 | The CLI could not fetch the reference's value (locked, signed out, missing item or field, not installed). | `src/lib/thread_secrets.py:65-66` |
 | [`SettledState`](#interface-SettledState) | constant | ×0 | ×0 |  | `src/lib/thread_secrets.py:49` |
+
+<a id="interface-ThreadSecrets"></a>
+
+**`ThreadSecrets`** · `src/lib/thread_secrets.py:85-234` · class · ×3 files · ×8 uses
+
+```python
+class ThreadSecrets
+```
+
+The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`).
 
 <a id="interface-SecretReferenceRefused"></a>
 
@@ -127,16 +139,6 @@ The thread's request holds no reference to fetch: still open, declined, or answe
 ```python
 class SecretRequest
 ```
-
-<a id="interface-ThreadSecrets"></a>
-
-**`ThreadSecrets`** · `src/lib/thread_secrets.py:85-234` · class · ×1 files · ×3 uses
-
-```python
-class ThreadSecrets
-```
-
-The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`).
 
 <a id="interface-fetch_reference"></a>
 

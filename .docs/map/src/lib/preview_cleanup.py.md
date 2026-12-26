@@ -33,8 +33,10 @@ Facts:
 ## Imports
 
 - [`src/lib/app_slots.py`](app_slots.py.md)
+- [`src/lib/background.py`](background.py.md)
 - [`src/lib/factory_cli.py`](factory_cli.py.md)
-- [`src/lib/factory_preview.py`](factory_preview.py.md)
+- [`src/lib/factory_workspaces.py`](factory_workspaces.py.md)
+- [`src/lib/preview_runtime.py`](preview_runtime.py.md)
 - [`src/lib/workspace_preview.py`](workspace_preview.py.md)
 
 ## Imported by
@@ -45,47 +47,37 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`APP_SLOTS_SECONDS`](#interface-APP_SLOTS_SECONDS) | constant | ×0 | ×0 |  | `src/lib/preview_cleanup.py:47` |
-| [`DATABASE_PREFIX`](#interface-DATABASE_PREFIX) | constant | ×0 | ×0 |  | `src/lib/preview_cleanup.py:50` |
-| [`ListedEntry`](#interface-ListedEntry) | class | ×0 | ×0 | An entry of `workspaces.list` or `tasks.list`, of which only the id matters here. | `src/lib/preview_cleanup.py:53-56` |
-| [`ListedTasks`](#interface-ListedTasks) | class | ×0 | ×0 | The factory's `tasks.list` answer with `all`: every task there is, not only the unfinished and recent ones. | `src/lib/preview_cleanup.py:65-68` |
-| [`OpenWorkspaces`](#interface-OpenWorkspaces) | class | ×0 | ×0 | The factory's `workspaces.list` answer; ended workspaces are left out of it. | `src/lib/preview_cleanup.py:59-62` |
-| [`PREVIEW_MAX_AGE_SECONDS`](#interface-PREVIEW_MAX_AGE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/preview_cleanup.py:49` |
-| [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/preview_cleanup.py:46` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/preview_cleanup.py:44` |
-| [`start`](#interface-start) | function | ×0 | ×0 | Stop idle previews and sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime. | `src/lib/preview_cleanup.py:188-191` |
-| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/preview_cleanup.py:194-198` |
-| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Drop the previews nothing needs any more; the number dropped. One that fails is left for the next sweep. | `src/lib/preview_cleanup.py:71-94` |
+| [`APP_SLOTS_SECONDS`](#interface-APP_SLOTS_SECONDS) | constant | ×0 | ×0 |  | `src/lib/preview_cleanup.py:46` |
+| [`ListedTask`](#interface-ListedTask) | class | ×0 | ×0 | An entry of `tasks.list`, of which only the id matters here. | `src/lib/preview_cleanup.py:51-54` |
+| [`ListedTasks`](#interface-ListedTasks) | class | ×0 | ×0 | The factory's `tasks.list` answer with `all`: every task there is, not only the unfinished and recent ones. | `src/lib/preview_cleanup.py:57-60` |
+| [`PREVIEW_MAX_AGE_SECONDS`](#interface-PREVIEW_MAX_AGE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/preview_cleanup.py:48` |
+| [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/preview_cleanup.py:45` |
+| [`clean_up_forever`](#interface-clean_up_forever) | function | ×0 | ×0 |  | `src/lib/preview_cleanup.py:154-155` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/preview_cleanup.py:43` |
+| [`maintain_app_slots_forever`](#interface-maintain_app_slots_forever) | function | ×0 | ×0 |  | `src/lib/preview_cleanup.py:163-164` |
+| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Drop the previews nothing needs any more; the number dropped. One that fails is left for the next sweep. | `src/lib/preview_cleanup.py:63-88` |
 
 <a id="interface-APP_SLOTS_SECONDS"></a>
 
-**`APP_SLOTS_SECONDS`** · `src/lib/preview_cleanup.py:47` · constant · ×0 files · ×0 uses
+**`APP_SLOTS_SECONDS`** · `src/lib/preview_cleanup.py:46` · constant · ×0 files · ×0 uses
 
 ```python
 APP_SLOTS_SECONDS
 ```
 
-<a id="interface-DATABASE_PREFIX"></a>
+<a id="interface-ListedTask"></a>
 
-**`DATABASE_PREFIX`** · `src/lib/preview_cleanup.py:50` · constant · ×0 files · ×0 uses
-
-```python
-DATABASE_PREFIX
-```
-
-<a id="interface-ListedEntry"></a>
-
-**`ListedEntry`** · `src/lib/preview_cleanup.py:53-56` · class · ×0 files · ×0 uses
+**`ListedTask`** · `src/lib/preview_cleanup.py:51-54` · class · ×0 files · ×0 uses
 
 ```python
-class ListedEntry(BaseModel)
+class ListedTask(BaseModel)
 ```
 
-An entry of `workspaces.list` or `tasks.list`, of which only the id matters here.
+An entry of `tasks.list`, of which only the id matters here.
 
 <a id="interface-ListedTasks"></a>
 
-**`ListedTasks`** · `src/lib/preview_cleanup.py:65-68` · class · ×0 files · ×0 uses
+**`ListedTasks`** · `src/lib/preview_cleanup.py:57-60` · class · ×0 files · ×0 uses
 
 ```python
 class ListedTasks(BaseModel)
@@ -93,19 +85,9 @@ class ListedTasks(BaseModel)
 
 The factory's `tasks.list` answer with `all`: every task there is, not only the unfinished and recent ones.
 
-<a id="interface-OpenWorkspaces"></a>
-
-**`OpenWorkspaces`** · `src/lib/preview_cleanup.py:59-62` · class · ×0 files · ×0 uses
-
-```python
-class OpenWorkspaces(BaseModel)
-```
-
-The factory's `workspaces.list` answer; ended workspaces are left out of it.
-
 <a id="interface-PREVIEW_MAX_AGE_SECONDS"></a>
 
-**`PREVIEW_MAX_AGE_SECONDS`** · `src/lib/preview_cleanup.py:49` · constant · ×0 files · ×0 uses
+**`PREVIEW_MAX_AGE_SECONDS`** · `src/lib/preview_cleanup.py:48` · constant · ×0 files · ×0 uses
 
 ```python
 PREVIEW_MAX_AGE_SECONDS
@@ -113,41 +95,39 @@ PREVIEW_MAX_AGE_SECONDS
 
 <a id="interface-SWEEP_SECONDS"></a>
 
-**`SWEEP_SECONDS`** · `src/lib/preview_cleanup.py:46` · constant · ×0 files · ×0 uses
+**`SWEEP_SECONDS`** · `src/lib/preview_cleanup.py:45` · constant · ×0 files · ×0 uses
 
 ```python
 SWEEP_SECONDS
 ```
 
+<a id="interface-clean_up_forever"></a>
+
+**`clean_up_forever`** · `src/lib/preview_cleanup.py:154-155` · function · ×0 files · ×0 uses
+
+```python
+async def clean_up_forever() -> None
+```
+
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/preview_cleanup.py:44` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/preview_cleanup.py:43` · constant · ×0 files · ×0 uses
 
 ```python
 log
 ```
 
-<a id="interface-start"></a>
+<a id="interface-maintain_app_slots_forever"></a>
 
-**`start`** · `src/lib/preview_cleanup.py:188-191` · function · ×0 files · ×0 uses
-
-```python
-def start() -> None
-```
-
-Stop idle previews and sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime.
-
-<a id="interface-stop"></a>
-
-**`stop`** · `src/lib/preview_cleanup.py:194-198` · function · ×0 files · ×0 uses
+**`maintain_app_slots_forever`** · `src/lib/preview_cleanup.py:163-164` · function · ×0 files · ×0 uses
 
 ```python
-async def stop() -> None
+async def maintain_app_slots_forever() -> None
 ```
 
 <a id="interface-sweep"></a>
 
-**`sweep`** · `src/lib/preview_cleanup.py:71-94` · function · ×0 files · ×0 uses
+**`sweep`** · `src/lib/preview_cleanup.py:63-88` · function · ×0 files · ×0 uses
 
 ```python
 async def sweep() -> int

@@ -154,7 +154,7 @@ def shell_part(command: str, run: ShellRun, is_context: bool) -> UiPart:
         "context": is_context,
         PENDING_CONTEXT_KEY: is_context,
     }
-    return UiPart(call_id=str(uuid4()), tool=SHELL_TOOL, tool_call_id=None, at=datetime.now(UTC), content=content)
+    return UiPart(call_id=str(uuid4()), tool=SHELL_TOOL, at=datetime.now(UTC), content=content)
 
 
 def with_context(parts: list[UiPart], text: str) -> str:

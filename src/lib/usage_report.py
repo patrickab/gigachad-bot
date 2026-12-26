@@ -7,9 +7,9 @@ Consumes:
 - `lib.pi_session_files.session_files`, the walker that leaves dependency folders out
 
 Provides:
-- `refresh(pool)`, run by `start(pool)` every `REFRESH_SECONDS` for the backend's lifetime (never in a preview's, which
-  refreshes on request only): parses the session files that changed into `usage_records` (priced once, when parsed) and
-  rebuilds the days they touch in `usage_daily`
+- `refresh(pool)`, run by the background job `refresh_forever(pool)` now and every `REFRESH_SECONDS` (never in a preview's
+  backend, which refreshes on request only): parses the session files that changed into `usage_records` (priced once, when
+  parsed) and rebuilds the days they touch in `usage_daily`
 - `usage_report(pool, range, granularity)`: the report the dashboard renders, read from `usage_daily` alone, in the shape
   of ompweb's `UsageReport` (MIT, github.com/ompweb-dev/ompweb), whose dashboard the frontend reuses
 
@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import asyncio
 from collections import defaultdict
-import contextlib
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 import json
@@ -39,6 +38,7 @@ import time
 from typing import TYPE_CHECKING, Any, Literal
 
 from config import pi_agent_dir
+from lib import background
 from lib.pi_session_files import session_files
 
 if TYPE_CHECKING:
@@ -468,31 +468,8 @@ def refresh(pool: ConnectionPool) -> None:
     _last_refresh = datetime.now(UTC)
 
 
-async def _refresh_forever(pool: ConnectionPool) -> None:
-    while True:
-        try:
-            await asyncio.to_thread(refresh, pool)
-        except Exception:
-            log.exception("Usage refresh failed")
-        await asyncio.sleep(REFRESH_SECONDS)
-
-
-_refresher: asyncio.Task[None] | None = None
-
-
-def start(pool: ConnectionPool) -> None:
-    """Refresh now and every `REFRESH_SECONDS` in the background, for the backend's lifetime."""
-    global _refresher
-    _refresher = asyncio.create_task(_refresh_forever(pool), name="usage-refresh")
-
-
-async def stop() -> None:
-    global _refresher
-    if _refresher:
-        _refresher.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await _refresher
-        _refresher = None
+async def refresh_forever(pool: ConnectionPool) -> None:
+    await background.repeat(lambda: asyncio.to_thread(refresh, pool), REFRESH_SECONDS, "Usage refresh failed")
 
 
 # Report ----------------------------------------------------------------------------------------------------------

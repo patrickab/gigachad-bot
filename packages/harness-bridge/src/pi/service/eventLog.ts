@@ -41,8 +41,7 @@ import { join } from "node:path";
 import { EngineError, type Cursor, type EngineEvent, type LiveEvent, type SessionId } from "harness-bridge";
 
 import { NEWLINE, readFileUnlessMissingSync, writeFileByRenameSync } from "../files";
-
-export type EventScope = { session: SessionId } | { all: true };
+import type { EventScope } from "../wire/protocol";
 
 type WithoutCursor<Event> = Event extends unknown ? Omit<Event, "cursor"> : never;
 type StampedEvent = WithoutCursor<EngineEvent>;

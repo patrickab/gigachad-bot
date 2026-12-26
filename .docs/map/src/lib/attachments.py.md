@@ -52,7 +52,7 @@ Facts:
 - [`src/backend/routes/documents.py`](../backend/routes/documents.py.md)
 - [`src/backend/routes/file_attach.py`](../backend/routes/file_attach.py.md)
 - [`src/backend/routes/files.py`](../backend/routes/files.py.md)
-- [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
+- [`src/lib/workbench/chats.py`](workbench/chats.py.md)
 
 ## Interfaces
 

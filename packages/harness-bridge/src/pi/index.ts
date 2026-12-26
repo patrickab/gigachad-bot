@@ -14,9 +14,9 @@ import { EngineError, type Engine } from "harness-bridge";
 import { piAgentDir } from "../places/piAgentDir";
 import { connectService, type RunningServiceOnly } from "./client";
 import { PiEngine } from "./engine";
-import { defaultStateDir, isInside } from "./service/paths";
+import { defaultStateDir, isInside } from "./wire/paths";
 
-export { TURN_LEFT_WITHOUT_END } from "./transcriptItems";
+export { TURN_LEFT_WITHOUT_END } from "./wire/operations";
 
 const DEFAULT_PI_COMMAND = ["pi"];
 

@@ -10,14 +10,12 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { State } from "../answers.ts";
-import { AGENT_ROLE_ENV } from "../agents/agent-roles.ts";
 import { threadRecordPath, type ThreadRecord } from "../agents/tool-server.ts";
-import { TASK_ID_VALUE } from "../task/launch.ts";
-import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import { drainOutbox, type OutboxLine } from "../task/tool-outbox.ts";
 import { AGENT_TOOLS, type AgentToolResult } from "../actions/agent-tools.ts";
-import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
+import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 
 const AGENT_CALL = join(import.meta.dirname, "..", "agent-call.ts");
 const scratch = await mkdtemp(join(tmpdir(), "coder-thread-tools-test-"));
@@ -37,7 +35,7 @@ async function coderThread(state: State): Promise<{ session: string; task: TaskR
   await mkdir(task.sessionDir, { recursive: true });
   await writeFile(join(task.sessionDir, `2026_${sessionId}.jsonl`), log.map((entry) => JSON.stringify(entry)).join("\n") + "\n");
   const session = `thread-${randomUUID()}`;
-  const record: ThreadRecord = { role: "coder", systemPrompt: "", startedAt: 0, workspace: root, values: { [TASK_SESSION_ENV]: "1", [AGENT_ROLE_ENV]: "coder", [TASK_ID_VALUE]: id } };
+  const record: ThreadRecord = { role: "coder", systemPrompt: "", startedAt: 0, workspace: root, values: { [AGENT_VALUE.taskSession]: "1", [AGENT_VALUE.agentRole]: "coder", [AGENT_VALUE.taskId]: id } };
   await mkdir(join(threadRecordPath(session), ".."), { recursive: true });
   await writeFile(threadRecordPath(session), JSON.stringify(record));
   return { session, task };

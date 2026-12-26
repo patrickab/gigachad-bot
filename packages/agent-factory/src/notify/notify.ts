@@ -13,7 +13,7 @@
  *   members' keys, which `notified.ts` claims with its own, so each block is delivered once
  */
 import { onlyAdds, type ContractChange } from "../wave/contracts.ts";
-import { blockedTasksCard, contractCard, failureExcerpt, lineNotice, notice, taskCard, taskNoticeCard, unreachableTasks, waveNoticeCard } from "../views/cards.ts";
+import { blockedTasksCard, contractCard, failureExcerpt, lineNotice, notice, taskCard, taskNoticeCard, waveNoticeCard } from "../views/cards.ts";
 import { card, type FactoryCard } from "../base/card.ts";
 import { needsAttention } from "../task/task-views.ts";
 import type { TaskView } from "../answers.ts";
@@ -22,6 +22,7 @@ import { planNameOf } from "../wave/wave-store.ts";
 import { isFinal } from "../task/state.ts";
 import { short } from "../base/util.ts";
 import type { WaveView } from "../answers.ts";
+import { stuckTestKey, type StuckTest } from "../pool/test-streaks.ts";
 import { awaitsRuling, awaitsWaveRuling, isAnsweredAt, isRoundsBlock, milestoneEnded, openOrchestratorQuestionIndex, passedOnNoteIndex, tagPrefix, untoldContractChanges, untoldMessages, waveFinal, waveTasksMerged, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
 
 /**
@@ -169,7 +170,7 @@ export function waveNotice(
     [event, n, what] = ["interrupted", events.findLastIndex((entry) => !SUPERVISOR_EVENTS.includes(entry.kind)) + 1, "was interrupted"];
   } else if (view.stage === "building" && view.stuck) {
     // The keys, not a log index: the runner's `stage` event naming them lands after the task state that made them so.
-    [event, n, what] = ["unreachable", unreachableTasks(view.tasks).join(","), "has tasks that can never start"];
+    [event, n, what] = ["unreachable", view.unreachable?.join(",") ?? "", "has tasks that can never start"];
   } else if (view.stage === "queued" && view.stuck) {
     // Not the stage event's index: the core may judge it stuck before its `queued` event saying why lands.
     [event, n, what] = ["never", view.after.join(","), "can never start"];
@@ -208,6 +209,13 @@ function silenceNotice(id: string, silentSince: string | null, origin: string, w
   if (minutes < SILENT_MINUTES) return null;
   const title = what(minutes);
   return { ...notice(`${id}:silent:${silentSince}`, origin, title, () => build(title)), needsAnswer: true };
+}
+
+/** The notice of a test the task's coder repeats slowly without a pass, one per report. Nothing is stopped: the supervisor decides. */
+function stuckTestNotice(task: TaskView, stuck: StuckTest, origin: string): Notice {
+  const minutes = Math.round(stuck.spentMs / 60_000);
+  const title = `task ${short(task.id)} ran ${stuck.test} ${stuck.runs} times in a row without a pass, ${minutes} min in all: tasks.message (one case alone, a short limit, another approach), tasks.cancel, or nothing`;
+  return { ...notice(`task:${task.id}:stuck:${stuckTestKey(stuck)}`, origin, title, () => taskCard(task, title, "attention")), needsAnswer: true };
 }
 
 /** One notice per `contract` event of a wave declared with tasks (`contracts.apply` changed a contract its done tasks worked by). */
@@ -254,6 +262,9 @@ export function orchestratorQuestionKey(waveId: string, events: readonly { kind:
 
 /** Whether the task's open question goes to its wave's orchestrator, not to the supervisor. */
 export const asksOrchestrator = (task: TaskView, isOrchestrated: boolean): boolean => isOrchestrated && task.state === "waiting_answer" && !task.interrupted;
+
+/** Whether the supervisor hears of the tests the task repeats: its coder is at work, and no orchestrator hears of them instead. */
+export const reportsStuckTests = (task: TaskView, isOrchestrated: boolean): boolean => !isOrchestrated && task.running && task.state === "running";
 
 /** The notice key of the note that passed the task's open question on to the supervisor; undefined while none did. */
 export function passedOnQuestionKey(waveId: string, task: TaskView, events: readonly WaveEvent[]): string | undefined {
@@ -330,7 +341,7 @@ export function scoutNoticeKey(id: string): string {
 
 /**
  * The notices of the events in `tasks`, `waves` and the items of the namespaces (`looked`, by namespace name: `scouts`,
- * `gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes, those without a card, need no answer), delivered or not: waves first, then tasks, then
+ * `gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes, those without a card, need no answer, `stuckTests` the due reports of repeated tests), delivered or not: waves first, then tasks, then
  * each namespace's by `namespaceNotices` (none without it).
  * `receiver`: the session the notices of origin-less waves and tasks go to (a plan's, contract supervisor-notice-routing); null: they go to nobody.
  */
@@ -344,6 +355,7 @@ export function pendingNotices(
   const notices: Notice[] = [];
   const openTaskIds = new Set(tasks.filter((task) => task.state === null || !isFinal(task.state)).map((task) => task.id));
   const landedPlans = new Set(looked.landedPlans as readonly string[] | undefined);
+  const stuckTests = (looked.stuckTests ?? []) as readonly StuckTest[];
   const stages = new Map(waves.map((wave) => [wave.view.id, wave.view.stage]));
   const orchestratedWaves = new Map(waves.filter((wave) => wave.view.goal !== undefined).map((wave) => [wave.view.id, wave]));
   const interruptedWaves = new Set(waves.filter((wave) => wave.view.interrupted).map((wave) => wave.view.id));
@@ -383,6 +395,9 @@ export function pendingNotices(
     if (notice !== null) notices.push({ ...notice, needsAnswer: needsAttention(task) });
     const silent = silenceNotice(`task:${task.id}`, task.silentSince, origin, (minutes) => `task ${short(task.id)} silent for ${minutes} min: tasks.message to nudge it, tasks.cancel, tasks.retry`, (title) => taskCard(task, title, "attention"));
     if (silent !== null) notices.push(silent);
+    if (reportsStuckTests(task, orchestrated !== undefined)) {
+      notices.push(...stuckTests.filter((stuck) => stuck.task === task.id).map((stuck) => stuckTestNotice(task, stuck, origin)));
+    }
   }
   notices.push(...namespaceNotices(looked));
   return notices;

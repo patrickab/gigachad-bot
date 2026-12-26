@@ -10,10 +10,11 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { basename, join } from "node:path";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
+import { caseTests, commitSettings, expectError, failure, git, noted, prompts, until } from "../base/base-test-kit.ts";
+import { approvedPlanStore, startPlanStore, caseDir, fakeRecord, makeRepo, recordById, reviewGate, runnerEnded, runnerHolding, spec, stateOf, TAG, taskId, taskOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { sentCommands, stubTaskRunners, getWave, registeredRepo, startWave } from "./actions-test-kit.ts";
 import { callAction } from "../core.ts";
 import type { TaskView } from "../answers.ts";
-import { approvedPlanStore, startPlanStore, caseDir, caseTests, commitSettings, getWave, expectError, fakeRecord, failure, git, makeRepo, noted, prompts, recordById, registeredRepo, reviewGate, runnerEnded, runnerHolding, spec, startWave, stateOf, TAG, taskId, taskOf, until, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, WAVE_TIERS } from "../base/settings.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
@@ -30,7 +31,8 @@ import { DEFAULT_THINKING } from "../wave/wave-record.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { liveWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, planNameOf, readWave } from "../wave/wave-store.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
-import { actionView, callFactoryTool } from "./factory-tool.ts";
+import { actionView } from "./factory-tool.ts";
+import { landPlanStore } from "../views/plan-card.ts";
 import { TIERS, type PlanState, type WavesListAnswer, WaveView, WorkNode, WorkState } from "../answers.ts";
 import { ANSWER_SAMPLES } from "../answer-samples.ts";
 import * as locks from "../base/lock.ts";
@@ -388,7 +390,7 @@ describe("waves", () => {
     await appendWaveEvent(id, { kind: "stage", stage: "merged", reason: null });
     const notes = async () => (await readWave(id)).events.filter((event) => event.kind === "note");
 
-    await landFinishedPlan((await readWave(id)).fold, callFactoryTool);
+    await landFinishedPlan((await readWave(id)).fold, landPlanStore);
     expect(await notes()).toEqual([]);
     expect(await callAction("plans.finish", { plan: plan.plan }, { cwd: repo })).toHaveProperty("proof");
 

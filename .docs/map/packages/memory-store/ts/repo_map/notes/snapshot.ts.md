@@ -2,7 +2,7 @@
 
 Reads the whole map of a repository in one call, or only its directories with their overviews.
 
-Consumers that need everything at once, such as the run that fills the map, use the whole read instead of reading page by page. Readers of overviews alone use the directories read, which skips notes and source analysis and is therefore much cheaper. In both, the module tree is read once and shared by files and directories, so they describe the same state.
+Consumers that need everything at once, such as the run that fills the map and the map viewer, use the whole read. Readers of overviews alone use the directories read, which skips notes and source analysis and is therefore much cheaper. In both, the module tree is read once and shared by files and directories, so they describe the same state.
 
 Consumes:
 - The module tree of the working tree, or of a commit when one is given
@@ -12,7 +12,7 @@ Consumes:
 Provides:
 - Files and directories sorted by path, plus interface rows and the files that did not parse cleanly
 - The directories alone, equal to those of the whole read at the same tree and store, with every file's header comment
-- The overview version and stale reasons by the same rules a directory page applies
+- For each directory the overview version the tree shows, with its stale reasons on the same tree
 
 Invariants:
 - The whole read reads every file once per call and analyses once each file of a language with a grammar
@@ -21,7 +21,7 @@ Invariants:
 
 Facts:
 - A malformed note log fails the whole read only, one outside the tree only while a file of the tree has no own note; a malformed overview log of a directory of the tree, or the older shared one, fails both
-- The default is the working tree, while a directory page defaults to HEAD: with uncommitted changes the two can show different overview versions and stale reasons
+- The default is the working tree, while an overview write checks against HEAD by default: with uncommitted changes the two can show different overview versions and stale reasons
 - Of the logs per directory only those of directories in the tree are opened, beside the older shared log, so overviews of removed directories do not appear
 
 ## Directory
@@ -45,6 +45,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/explore/coupling.ts`](../explore/coupling.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](../explore/decoupling-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/kept-snapshot.ts`](kept-snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/render/render.ts`](../render/render.ts.md)
 - [`packages/memory-store/ts/repo_map/views/views.ts`](../views/views.ts.md)
 
@@ -52,13 +53,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readRepository`](#interface-readRepository) | function | ×8 | ×12 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` |
+| [`readRepository`](#interface-readRepository) | function | ×9 | ×12 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` |
 | [`readDirectories`](#interface-readDirectories) | function | ×6 | ×10 | The directories of `readRepository` and every file's header comment, without reading notes or analysing source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` |
 | [`DirectoriesRead`](#interface-DirectoriesRead) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/snapshot.ts:27-32` |
 
 <a id="interface-readRepository"></a>
 
-**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` · function · ×8 files · ×12 uses
+**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` · function · ×9 files · ×12 uses
 
 ```ts
 export async function readRepository(repositoryDir: string, options: NotesReadOptions = {}): Promise<RepositorySnapshot>

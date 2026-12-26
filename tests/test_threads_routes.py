@@ -16,12 +16,14 @@ import pytest
 from starlette import status
 from starlette.websockets import WebSocketDisconnect
 
+from backend import thread_feed
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import deps, threads
 from lib import engine, genai_host, thread_sends, thread_shell, thread_tool_status
 from lib.changes import UserScope
 from lib.file_roots import FileRoots
 from lib.file_roots_repository import PostgresFileRootRepository
+from lib.thread_configs import ThreadConfigs
 from lib.thread_owners import ThreadOwners
 from lib.thread_ui_parts import ThreadUiParts
 from tests.conftest import create_user, git
@@ -76,9 +78,12 @@ class FakeEngine:
         self.event_frames: list[engine.Event] = []
         self.events_failure: Exception | None = None
         self.interrupt_failure: Exception | None = None
+        self.create_failure: Exception | None = None
 
     async def create_thread(self, cwd, model, role=None, title=None) -> engine.ThreadSummary:
         self.calls.append(("create_thread", (cwd, model, role, title)))
+        if self.create_failure is not None:
+            raise self.create_failure
         return _summary("created")
 
     async def resolve(self, cwd, role, deviations=None) -> engine.Resolution:
@@ -101,6 +106,12 @@ class FakeEngine:
         if self.interrupt_failure is not None:
             raise self.interrupt_failure
 
+    async def set_archived(self, thread_id: str, archived: bool) -> None:
+        self.calls.append(("set_archived", (thread_id, archived)))
+
+    async def delete_thread(self, thread_id: str) -> None:
+        self.calls.append(("delete_thread", (thread_id,)))
+
     async def checkpoints(self, thread_id: str) -> list[engine.Checkpoint]:
         self.calls.append(("checkpoints", (thread_id,)))
         return [engine.Checkpoint(id="cp-1", turn="t1", at="2026-11-19T10:06:00Z")]
@@ -111,10 +122,6 @@ class FakeEngine:
 
     async def rewind(self, thread_id: str, checkpoint_id: str, restore_files: bool) -> None:
         self.calls.append(("rewind", (thread_id, checkpoint_id, restore_files)))
-
-    async def harness_usage(self) -> list[engine.HarnessUsage]:
-        self.calls.append(("harness_usage", ()))
-        return []
 
     async def thread_usage(self, thread_id: str) -> engine.TokenUsage:
         self.calls.append(("thread_usage", (thread_id,)))
@@ -172,11 +179,12 @@ def fake(monkeypatch) -> FakeEngine:
         "list_threads",
         "send",
         "interrupt",
+        "set_archived",
+        "delete_thread",
         "checkpoints",
         "fork",
         "rewind",
         "events",
-        "harness_usage",
         "thread_usage",
         "context_usage",
         "pending_messages",
@@ -329,6 +337,33 @@ def test_create_registers_the_creator_and_tells_only_the_creators_sockets(fake, 
     assert ThreadOwners(pool, alice).owned() == ["created", "mine"]
 
 
+def test_a_start_the_engine_refuses_leaves_no_thread_owner_or_record_behind(fake, pool, alice):
+    fake.create_failure = engine.EngineRejected(400, "bad role")
+    client = _client(alice)
+
+    response = client.post("/api/threads", json={"cwd": "/home/me/git/app"})
+
+    assert response.status_code == 400
+    assert [summary["threadId"] for summary in client.get("/api/threads").json()] == ["mine"]
+    assert ThreadOwners(pool, alice).owned() == ["mine"]
+    assert ThreadConfigs(pool).get("created") is None
+
+
+def test_archiving_and_deleting_reach_the_engine_and_announce_the_thread(fake, pool, alice):
+    client = _client(alice)
+
+    with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        _wait_until_served(socket)
+        assert client.post("/api/threads/mine/archive", json={"archived": True}).status_code == 204
+        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["mine"]}
+        assert client.delete("/api/threads/mine").status_code == 204
+        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["mine"]}
+
+    assert fake.calls == [("set_archived", ("mine", True)), ("delete_thread", ("mine",))]
+    assert ThreadOwners(pool, alice).owned() == []
+    assert client.get("/api/threads").json() == []
+
+
 @pytest.mark.parametrize(
     ("path", "answer", "engine_call"),
     [
@@ -349,13 +384,6 @@ def test_a_read_route_passes_the_engine_answer_through(fake, alice, path, answer
 
     assert response.json() == answer
     assert fake.calls == [(engine_call, ("mine",))]
-
-
-def test_harness_usage_is_not_taken_for_a_thread_id(fake, alice):
-    response = _client(alice).get("/api/threads/usage")
-
-    assert response.json() == []
-    assert fake.calls == [("harness_usage", ())]
 
 
 def test_an_owned_threads_image_is_served_as_its_mime_without_sniffing(fake, alice):
@@ -435,7 +463,7 @@ _LISTENERS = "FROM pg_stat_activity WHERE datname = current_database() AND query
 
 
 def test_a_socket_is_closed_to_re_read_once_a_lost_listen_stands_again(fake, alice, pool, monkeypatch):
-    monkeypatch.setattr(threads, "CHANGES_LISTEN_RETRY_SECONDS", 0.1)
+    monkeypatch.setattr(thread_feed, "CHANGES_LISTEN_RETRY_SECONDS", 0.1)
     listen_query = (f'LISTEN "{thread_tool_status.CHANGES_CHANNEL}"',)
 
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:

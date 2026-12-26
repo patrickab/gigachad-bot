@@ -34,6 +34,9 @@ function ColorPicker({ color, onChange, presets = PRESET_COLORS }: {
   const swatch = (c: string) => (
     <button
       key={c}
+      type="button"
+      aria-label={`Color ${c}`}
+      aria-pressed={color === c}
       onClick={() => pick(c)}
       className={cn(
         "w-5 h-5 rounded-full border-2 transition-all",

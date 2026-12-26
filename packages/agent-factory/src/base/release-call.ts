@@ -5,10 +5,9 @@
  * - Releases of different ages call each other here: `src/cli.ts <action> - --call`, its params and its answer stay
  *   readable for older callers
  */
-import { join, relative } from "node:path";
-import { RELEASE_NAME } from "./release-users.ts";
-import { ownFactoryRoot } from "./release-roots.ts";
-import { releasesDir } from "./home.ts";
+import { join } from "node:path";
+import { AGENT_VALUE } from "./agent-values.ts";
+import { ownFactoryRoot, releaseOfPath } from "./release-roots.ts";
 import { onPath, type RunnerEnv } from "./spawn.ts";
 import { errorLine, FactoryError, type FactoryErrorCode, type FactoryErrorDetail } from "./util.ts";
 
@@ -19,8 +18,8 @@ type CliChild = { cwd: string | undefined; env: RunnerEnv; signal?: AbortSignal 
 
 /** The release of the factory root `root` by its full commit, which an agent's text keeps (it scrubs paths); else the root. */
 function releaseText(root: string): string {
-  const name = relative(releasesDir(), root).split("/")[0]!;
-  return RELEASE_NAME.test(name) ? `release ${name}` : root;
+  const release = releaseOfPath(root);
+  return release === null ? root : `release ${release}`;
 }
 
 /**
@@ -69,5 +68,5 @@ export async function startInRelease<Result>(root: string, action: string, param
   if (root === ownFactoryRoot) return startHere();
   const { cwd, env = process.env, origin, signal } = caller;
   // Without an origin the child must not take the session id this process inherited for one.
-  return callCli<Result>(root, action, params, { cwd, env: { ...env, PI_SESSION_ID: origin }, signal });
+  return callCli<Result>(root, action, params, { cwd, env: { ...env, [AGENT_VALUE.sessionId]: origin }, signal });
 }

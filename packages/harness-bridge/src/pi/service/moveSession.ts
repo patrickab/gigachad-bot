@@ -18,26 +18,18 @@ import { EngineError, type SessionId, type SessionSummary } from "harness-bridge
 
 import { writeFileByRename } from "../files";
 import type { PiSessionHeader } from "../sessionFile";
+import { MOVE_SESSION_METHODS, OPERATIONS } from "../wire/operations";
 import type { OperationGroup } from "./sessionMethods";
 import { requireWorkspace, type Sessions } from "./sessions";
 import type { ServiceApi } from "./server";
 
-/** The service methods of the `Engine` operation `moveSession`, without and with `readOnly`. */
-export const MOVE_SESSION_METHODS = {
-  moveSession: "sessions.moveSession",
-  moveSessionReadOnly: "sessions.moveSessionReadOnly",
-} as const;
-
-export type MoveSessionInput = { id: SessionId; workspace: string };
-
 const moveSession: OperationGroup = {
-  capabilities: [],
-  methods: Object.values(MOVE_SESSION_METHODS),
+  ...OPERATIONS.moveSession,
   register: ({ service, sessions }) => {
-    service.registerMethod(MOVE_SESSION_METHODS.moveSession, ({ id, workspace }: MoveSessionInput) =>
+    service.registerMethod(MOVE_SESSION_METHODS.moveSession, ({ id, workspace }) =>
       move(service, sessions, id, { cwd: workspace }),
     );
-    service.registerMethod(MOVE_SESSION_METHODS.moveSessionReadOnly, ({ id, workspace }: MoveSessionInput) =>
+    service.registerMethod(MOVE_SESSION_METHODS.moveSessionReadOnly, ({ id, workspace }) =>
       move(service, sessions, id, { cwd: workspace, readOnly: true }),
     );
   },

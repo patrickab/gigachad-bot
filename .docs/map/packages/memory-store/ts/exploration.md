@@ -24,7 +24,7 @@ Starting an exploration creates its memory store, or uses one that is already th
 
 | Name                                      | Description |
 | ----------------------------------------- | --- |
-| [`cli.ts`](exploration/cli.ts.md)         | The `memory-store exploration` command: search a repository for problems, then judge, resolve and report findings. |
+| [`cli.ts`](exploration/cli.ts.md)         | The `memory-store exploration` command: record problems found in a repository, judge, settle and report them. |
 | [`index.ts`](exploration/index.ts.md)     | Library through which many agents record, judge and resolve problems found in one repository, and get a report of them. |
 | [`records.ts`](exploration/records.ts.md) | Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep. |
 | [`report.ts`](exploration/report.ts.md)   | Renders the findings of a repository search as a Markdown report: confirmed ones in full, rejected ones in one line. |

@@ -106,7 +106,7 @@ Then `import { ... } from "memory-store"`.
 - `syncPages`, `SyncOptions` (`owned?`), `SyncResult` (`files`, `written`, `removed`): make a folder hold exactly a map of relative path -> text; writes only pages whose bytes differ, removes owned files that are no page and then the owned folders left empty, never `dir` itself; `owned` (entries ending in `/` are folders) limits what it may touch, default all of `dir`; `invalid` before any write for a page path that is empty, absolute, holds `..` or an empty segment, or lies outside `owned`
 
 **Locks and files**
-- `withLock`, `lockFile`, `unlockFile`, `lockHeld`, `procStart`, `procAlive`: pid lock files (`<pid> <start time>`, Linux `/proc`); a stale lock is taken over, a live one is `busy`
+- `withLock`, `lockFile`, `unlockFile`, `lockHeld`, `lockHolderPid`, `handLockFile`, `procStart`, `procAlive`: pid lock files (`<pid> <start time>`, Linux `/proc`); a stale lock is taken over, a live one is `busy`
 - `writeAtomic`: write through a temp file and a rename, optional file mode
 - `jsonLines`, `ifMissing`: tolerant JSON-lines parsing, a fallback for ENOENT
 

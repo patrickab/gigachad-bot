@@ -15,7 +15,7 @@
   core removed the task, `git revert` of that commit in the repo's checkout (`lib.factory_revert`). Reverting last
   matters: it rewrites the checkout, which reloads a dev server mid-request
 - Another behaviour of its own: after a successful `tasks.remove` it stops the removed task's preview
-  (`lib.factory_preview`, keyed by the result's `removed`), so a refused removal keeps the preview
+  (`lib.preview_runtime`, keyed by the result's `removed`), so a refused removal keeps the preview
 - `WS /api/factory/changes`: `{"type": "factory_changed"}` at most once per 500 ms while the factory's state changes
   on disk (`lib.factory_changes`, one watch shared by every socket); the board and the Pi tab's factory panel re-read
   on it. The client sends nothing; a login without host access is refused by the router before the handshake
@@ -41,7 +41,7 @@ from pydantic import BaseModel, ConfigDict
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib import factory_cli, factory_images, factory_preview, factory_revert
+from lib import factory_cli, factory_images, factory_revert, preview_runtime
 from lib.factory_changes import FactoryChanges
 from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, require_diffable, task_diff
 from lib.git import GitError
@@ -108,8 +108,8 @@ async def factory_result[Result](request: Awaitable[Result]) -> Result:
 async def _stop_removed_preview(task_id: str) -> None:
     """Stop the preview of the task the core just removed."""
     try:
-        await asyncio.to_thread(factory_preview.stop_preview, task_id)
-    except factory_preview.PreviewError as exc:
+        await asyncio.to_thread(preview_runtime.stop_preview, task_id)
+    except preview_runtime.PreviewError as exc:
         raise _error(502, "failed", f"Task {task_id} was removed, its preview did not stop: {exc}") from exc
 
 

@@ -51,7 +51,7 @@ def session_owner_login() -> str | None:
 
 
 # Tells the factory CLI that a preview calls it, and which variables are the preview's own (agent-factory's AGENTS.md,
-# "Calls from a sandbox"). Set by `lib.factory_preview` for every preview.
+# "Calls from a sandbox"). Set by `lib.preview_runtime` for every preview.
 FACTORY_SANDBOX_VARIABLE = "FACTORY_SANDBOX_ENV"
 
 

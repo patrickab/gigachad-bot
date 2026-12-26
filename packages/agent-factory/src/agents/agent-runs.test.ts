@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import { readAgentRecords, recordSessionThread, sessionFile, sessionThreads } from "./agent-runs.ts";
-import { caseDir, git, makeRepo, registeredRepo, runnerEnded, startTask, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { git, until } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, runnerEnded, useCoreFixture } from "../task/core-test-kit.ts";
+import { registeredRepo, startTask } from "../actions/actions-test-kit.ts";
 import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { runRoleChild, withRoleSlot } from "./role-child.ts";
 

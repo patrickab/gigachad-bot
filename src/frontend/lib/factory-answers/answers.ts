@@ -443,6 +443,8 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
    * that was cancelled or removed (`afterLook`). A stuck wave rests (its runner does too); it is not interrupted.
    */
   stuck: boolean;
+  /** The keys of its pending tasks that can never start (`unreachableKeys`), whatever its stage; the wave need not be `stuck`; absent in the answer of a release before it. */
+  unreachable?: string[];
   /** It waits for the supervisor: interrupted, stuck, or in one of `waveAttention`, whatever `running` says. */
   attention: boolean;
   /** What its runner waits for: cores for a gate, a pi-slot for its reviewer; absent otherwise. */
@@ -933,6 +935,8 @@ export type CommandFact = UsageSubject & {
   /** False: the core limit could not be enforced (no cgroup of its own). */
   limited: boolean;
   usage: MachineUsage;
+  /** The named tests it ran (contract test-runs); absent: it reported none. */
+  tests?: { name: string; outcome: "passed" | "failed" }[];
 };
 /** The whole machine at one moment. `heavy`: the group of all measured commands; `agents`: everything else the factory runs. */
 export type MachineSample = {
@@ -1272,6 +1276,9 @@ export interface WorkspaceConflict {
 // Workspaces (contract `workspaces`): a long-lived worktree an outside agent works in, landed through the factory.
 
 export type WorkspaceState = "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
+/** The actions whose acceptance depends on the workspace's state. */
+export const WORKSPACE_ACTIONS = ["workspaces.sync", "workspaces.land", "workspaces.review", "workspaces.commitMessage", "workspaces.changelog", "workspaces.rename", "workspaces.release"] as const;
+export type WorkspaceActionName = (typeof WORKSPACE_ACTIONS)[number];
 /** The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. */
 export type WorkspaceView = {
   /** Opaque, stable, unique per machine. */
@@ -1317,10 +1324,12 @@ export type WorkspaceView = {
     fixTask: { id: string; title: string } | null;
   } | null;
   createdAt: string;
-  /** Moves on every `workspaces.*` call naming the workspace. */
+  /** Always `createdAt`; nobody reads it. Kept for the same reason as `releasesAt`: both go with the next break of `waves.list`. */
   lastActiveAt: string;
   /** Always null: a workspace never ends by its age. Kept because removing a path raises the answer's version, which an older client refuses. */
   releasesAt: string | null;
+  /** The actions its state accepts now; `workspaces.land` and `workspaces.release` still answer `busy` while an agent's turn runs. */
+  actions: WorkspaceActionName[];
   /** Dollars of the agents the workspace caused (commit-message writer, reviewer). */
   cost: number;
 };

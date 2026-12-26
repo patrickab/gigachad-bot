@@ -13,7 +13,7 @@ Provides:
 - Three check stages: quick lint and types after each coder turn in a wave, type checks and affected tests before a session lands, every suite before a wave merges and in the background after a session landed
 - Protection of this file and `.factory/**`: a task whose change touches them gets a round to restore them
 - The processes, ports and environment of a preview, a workspace's live preview and the claimable `main` app
-- The models of the factory's tiers for this repository: one model for mini, small and big, a stronger one for huge, which architects use
+- The models of the factory's tiers for this repository: Sonnet for small, Opus for mini, big and huge; scouts use small, architects huge, and a coder task names big or the default small
 
 Invariants:
 - The factory reads only the `settings` section from the default branch; hooks, checks and the protected list come from a commit of the branch at hand, such as a task's base commit or a plan's tip
@@ -23,6 +23,7 @@ Invariants:
 - Previews keep their own memory store, plugins folder, tokens and tool state in the data directory, so they do not touch the host's
 
 Facts:
+- The coder tiers are also told to the orchestrator by PROMPT_CODER_TIERS in packages/agent-factory/src/agents/prompts.ts: the two are changed together
 - The protected list binds a task only when the task's base commit already holds it
 - Previews still share the host's one Pi engine service; a live preview therefore gets an own-threads file that limits it to changing threads it created
 - The after_land hook names ~/git/gigachad-bot literally: with the main checkout elsewhere a landing is not deployed, though the factory itself still pushes it

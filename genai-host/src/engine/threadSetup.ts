@@ -4,20 +4,20 @@
  * definition, model and thinking are applied. Without it a thread kept the setup of the day it was created. What the
  * version covers, among it copied agent dir files and the skills in listed folders: `roleDefinition.ts`.
  *
- * - Consumes: the backend's thread records (role and deviations, `ThreadRecords`); the tool server's bound-token
- *   state file (`tools/host.ts`, `{token, session, role, tools}` per token) to adopt a thread without record and to
- *   know its gigachad grant's token and tools; the place resolver (`roleDefinition.ts`); agent-factory's grants and
+ * - Consumes: the backend's thread records (role and deviations, `ThreadRecords`) over its internal routes; the tool server's
+ *   `latestGrant`, to adopt a thread without record and to keep its gigachad grant; the place resolver (`roleDefinition.ts`); agent-factory's grants and
  *   their recorded MCP entries (`factoryGrants.ts`); `Engine.setAgent`, the only way a definition reaches the engine
  * - Provides: `createThreadSetup`, whose `refresh` the engine bridge (`index.ts`) awaits before such a call;
  *   `configVersionStore`, the config version each thread last applied, which the bridge also sets at thread start;
+ *   `backendThreadRecords`, the records over the backend's request function (`../tools/backend.ts`);
  *   `runnableThinking`, the one rule for the thinking level under the preview model pin, here and in the bridge
  *
  * Invariants:
- * - genai-host never reads a definition back from the engine: the thread's grants are the last gigachad token bound to
- *   it (token state file) and the last factory grant recorded with its entry (`factoryGrants.ts`)
- * - A thread without record is adopted only when it has a bound gigachad token: role from the last bound one,
+ * - genai-host never reads a definition back from the engine: the thread's grants are the last gigachad grant bound to
+ *   it (`latestGrant`) and the last factory grant recorded with its entry (`factoryGrants.ts`)
+ * - A thread without record is adopted only when it has a bound gigachad grant: role from the last bound one,
  *   deviations `{harness, model, thinking}` of the session now; a 409 means the backend created one meanwhile, which
- *   is read again. Without record and token: left untouched
+ *   is read again. Without record and grant: left untouched
  * - A running thread is skipped: a running turn is never changed
  * - An unchanged version does nothing else: no `setAgent`, no `setModel`
  * - A changed version applies only when the resolved harness is the thread's (a thread's harness never changes); then
@@ -33,14 +33,18 @@
  * - Versions persist in their state file (a `jsonFileRecord` of `../json.ts`); without one they live in memory
  */
 import type { Engine, McpServer, ModelId, ResolvedPlace, SessionId, SessionSummary, ThinkingLevel } from "harness-bridge";
-import type { ToolServer } from "harness-bridge/tools";
-import { isRecord, jsonFileRecord, readIfPresent } from "../json.ts";
+import type { BoundGrant, RunningToolServer } from "harness-bridge/tools";
+import { isRecord, jsonFileRecord } from "../json.ts";
+import { BackendError, threadPath, type BackendRequest } from "../tools/backend.ts";
 import type { FactoryGrants, ThreadGrant } from "./factoryGrants.ts";
 import { parseDeviations, placeSetup, resolveThreadPlace, type Deviations, type PlaceOptions, type ThreadConfig } from "./roleDefinition.ts";
 
 const SETUP_NOTICE = "This thread's setup could not be refreshed: it runs with its previous setup.";
-const BEARER_PREFIX = "Bearer ";
 const THINKING_LEVELS_ASCENDING: readonly ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
+/** Every thread start and turn waits for this lookup. */
+const PLUGIN_LOOKUP_TIMEOUT_MS = 3000;
 
 /** The backend's thread records (contract thread-config, internal routes). */
 export type ThreadRecords = {
@@ -52,6 +56,34 @@ export type ThreadRecords = {
   hasPlugins(workspace: string): Promise<boolean>;
 };
 
+export function backendThreadRecords(requestBackend: BackendRequest): ThreadRecords {
+  return {
+    async threadConfig(threadId) {
+      try {
+        return await requestBackend<ThreadConfig>("GET", threadPath(threadId, "config"));
+      } catch (error) {
+        if (error instanceof BackendError && error.status === HTTP_NOT_FOUND) return undefined;
+        throw error;
+      }
+    },
+    async createThreadConfig(threadId, config) {
+      try {
+        await requestBackend("POST", threadPath(threadId, "config"), { body: config });
+        return true;
+      } catch (error) {
+        if (error instanceof BackendError && error.status === HTTP_CONFLICT) return false;
+        throw error;
+      }
+    },
+    async hasPlugins(workspace) {
+      const path = `/plugins?${new URLSearchParams({ workspace })}`;
+      const signal = AbortSignal.timeout(PLUGIN_LOOKUP_TIMEOUT_MS);
+      const { plugins } = await requestBackend<{ plugins: unknown[] }>("GET", path, { signal });
+      return plugins.length > 0;
+    },
+  };
+}
+
 /** The config version each thread last applied. */
 export type ConfigVersions = {
   get(session: SessionId): Promise<string | undefined>;
@@ -60,9 +92,7 @@ export type ConfigVersions = {
 };
 
 export type ThreadSetupOptions = {
-  toolServer: ToolServer;
-  /** The tool server's bound-token state file. */
-  tokenStatePath: string;
+  toolServer: RunningToolServer;
   records: ThreadRecords;
   versions: ConfigVersions;
   places: PlaceOptions;
@@ -76,14 +106,11 @@ export type ThreadSetup = {
   refresh(engine: Engine, session: SessionId): Promise<void>;
 };
 
-/** A token of the tool server's state file. */
-type BoundToken = { token: string; session: string; role: string; tools: string[] };
-
 /** What a refresh learned of the thread so far; `summary` is read at most once. */
 type ThreadState = {
   session: SessionId;
-  /** The gigachad tokens bound to the thread, the last bound last. */
-  tokens: BoundToken[];
+  /** The gigachad grant last bound to the thread. */
+  gigachadGrant: BoundGrant | undefined;
   summary(): Promise<SessionSummary>;
 };
 
@@ -119,7 +146,7 @@ export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup {
 async function refreshThread(engine: Engine, session: SessionId, options: ThreadSetupOptions): Promise<void> {
   const thread: ThreadState = {
     session,
-    tokens: (await readBoundTokens(options.tokenStatePath)).filter((bound) => bound.session === session),
+    gigachadGrant: options.toolServer.latestGrant(session),
     summary: once(() => engine.getSession(session)),
   };
   const config = await threadConfig(thread, options);
@@ -138,14 +165,14 @@ async function refreshThread(engine: Engine, session: SessionId, options: Thread
   await options.versions.set(session, place.version);
 }
 
-/** The thread's record, adopting a thread without one that has a bound gigachad token; undefined: leave it. */
+/** The thread's record, adopting a thread without one that has a bound gigachad grant; undefined: leave it. */
 async function threadConfig(thread: ThreadState, options: ThreadSetupOptions): Promise<ThreadConfig | undefined> {
   const recorded = await options.records.threadConfig(thread.session);
-  if (recorded !== undefined || thread.tokens.length === 0) return recorded;
+  if (recorded !== undefined || thread.gigachadGrant === undefined) return recorded;
 
   const { harness, model, thinking } = await thread.summary();
   const deviations: Deviations = { harness, model, ...(thinking === null ? {} : { thinking }) };
-  const adopted = { role: thread.tokens.at(-1)!.role, deviations };
+  const adopted = { role: thread.gigachadGrant.role, deviations };
   if (await options.records.createThreadConfig(thread.session, adopted)) return adopted;
   const createdMeanwhile = await options.records.threadConfig(thread.session);
   if (createdMeanwhile === undefined) throw new Error(`the backend refused a record for ${thread.session} but has none`);
@@ -162,10 +189,10 @@ async function applyDefinition(
 ): Promise<void> {
   const { toolServer, factoryGrants } = options;
   const setup = await placeSetup(place, toolServer);
-  const boundToken = thread.tokens.at(-1);
+  const boundGigachadGrant = thread.gigachadGrant;
   const engineSession = (await thread.summary()).harnessSessionId as SessionId | undefined;
   const boundFactoryGrant = await factoryGrants.latestBound(thread.session, engineSession);
-  const isGigachadGrantCurrent = boundToken !== undefined && isSameToolSet(boundToken.tools, setup.gigachadTools);
+  const isGigachadGrantCurrent = boundGigachadGrant !== undefined && isSameToolSet(boundGigachadGrant.tools, setup.gigachadTools);
   const isFactoryGrantCurrent = boundFactoryGrant !== undefined && isSameToolSet(boundFactoryGrant.tools, setup.factoryTools);
 
   const freshGrants: ThreadGrant[] = [];
@@ -190,7 +217,7 @@ async function applyDefinition(
       gigachadTools === undefined
         ? undefined
         : isGigachadGrantCurrent
-          ? toolServerEntry(toolServer, boundToken.token)
+          ? boundGigachadGrant.mcpServer
           : await freshEntry(() => toolServer.issue({ role, tools: gigachadTools }));
     const grantEntries = [gigachadEntry, factoryEntry].filter((entry) => entry !== undefined);
     const agent = { ...setup.agent, mcpServers: [...setup.agent.mcpServers, ...grantEntries] };
@@ -264,24 +291,4 @@ function isSameToolSet(granted: readonly string[], listed: readonly string[] | u
   const grantedTools = new Set(granted);
   const listedTools = new Set(listed);
   return grantedTools.size === listedTools.size && [...listedTools].every((tool) => grantedTools.has(tool));
-}
-
-/** The MCP entry of `toolServer`'s grant on `token`, as `ToolServer.issue` builds it. */
-function toolServerEntry(toolServer: ToolServer, token: string): McpServer {
-  return { name: toolServer.name, url: `${toolServer.url}/mcp`, headers: { Authorization: `${BEARER_PREFIX}${token}` } };
-}
-
-/** The tool server's bound tokens; a missing state file holds none. */
-async function readBoundTokens(statePath: string): Promise<BoundToken[]> {
-  const content = await readIfPresent(statePath);
-  if (content === undefined) return [];
-  const parsed: unknown = JSON.parse(content);
-  if (!Array.isArray(parsed) || !parsed.every(isBoundToken)) throw new Error(`${statePath} is no list of bound tokens`);
-  return parsed;
-}
-
-function isBoundToken(value: unknown): value is BoundToken {
-  if (!isRecord(value)) return false;
-  const isToolList = Array.isArray(value.tools) && value.tools.every((tool) => typeof tool === "string");
-  return typeof value.token === "string" && typeof value.session === "string" && typeof value.role === "string" && isToolList;
 }

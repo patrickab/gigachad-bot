@@ -2,8 +2,8 @@
 nothing else.
 
 - The factory's answer is fake, the databases are real ones on the test server (`POSTGRES_TEST_DATABASE_URL`)
-- That server may hold the real previews of open workspaces: every test looks only at databases under a prefix of its
-  own, never at `gigachad_preview_live-`
+- That server may hold the real previews of open workspaces: every sweep runs under a database prefix of the
+  test's own (`preview_runtime.DATABASE_PREFIX`), never under the real one
 """
 
 import asyncio
@@ -17,12 +17,12 @@ from uuid import uuid4
 
 import psycopg
 from psycopg import sql
-from pydantic import ValidationError
 import pytest
 import yaml
 
-from lib import factory_cli, factory_preview, preview_cleanup, workspace_preview
+from lib import factory_cli, preview_cleanup, preview_runtime, workspace_preview
 from lib.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.upstream import UpstreamContractError
 from tests.conftest import requires_proc, still_running
 
 PREVIEW_SECTION = {
@@ -33,7 +33,7 @@ PREVIEW_SECTION = {
 
 
 class PreviewServer:
-    """The test server's databases under this test's own prefix."""
+    """The test server's databases of live previews under this test's own prefix."""
 
     def __init__(self, url: str, prefix: str) -> None:
         self.url = url
@@ -65,10 +65,10 @@ class PreviewServer:
 
 @pytest.fixture
 def server(database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[PreviewServer]:
-    prefix = f"cleanup_{uuid4().hex[:8]}_live-"
+    prefix = f"cleanup_{uuid4().hex[:8]}_"
     monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", database_url)
-    monkeypatch.setattr(preview_cleanup, "DATABASE_PREFIX", prefix)
-    server = PreviewServer(database_url, prefix)
+    monkeypatch.setattr(preview_runtime, "DATABASE_PREFIX", prefix)
+    server = PreviewServer(database_url, f"{prefix}live-")
     yield server
     server.drop_all()
 
@@ -80,8 +80,31 @@ def state_root(scratch_state_home: Path) -> Path:
     return root
 
 
+def _workspace_view(workspace_id: str) -> dict[str, Any]:
+    """An open workspace as the factory lists it (`WorkspaceView` in `packages/agent-factory/src/answers.ts`)."""
+    return {
+        "id": workspace_id,
+        "repo": "repo",
+        "title": "work",
+        "owner": None,
+        "branch": "ws/work",
+        "target": "master",
+        "path": "/worktrees/work",
+        "state": "open",
+        "base": "abc",
+        "behind": 0,
+        "conflict": None,
+        "lastLand": None,
+        "review": None,
+        "createdAt": "2026-11-19T10:00:00Z",
+        "lastActiveAt": "2026-11-19T10:00:00Z",
+        "releasesAt": None,
+        "cost": 0,
+    }
+
+
 def _answer(*open_ids: str) -> dict[str, Any]:
-    return {"version": 1, "workspaces": [{"id": workspace_id, "state": "open"} for workspace_id in open_ids]}
+    return {"version": 1, "workspaces": [_workspace_view(workspace_id) for workspace_id in open_ids]}
 
 
 def _task_answer(*task_ids: str) -> dict[str, Any]:
@@ -107,7 +130,7 @@ def _free_port() -> int:
 def _select(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workspace_id: str) -> workspace_preview.LiveState:
     """The state of a running live preview of the workspace, with a database."""
     first_port = _free_port()
-    monkeypatch.setattr(factory_preview, "PREVIEW_PORTS", range(first_port, first_port + 5))
+    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first_port, first_port + 5))
     worktree = tmp_path / "worktree"
     worktree.mkdir()
     (worktree / "factory.yaml").write_text(yaml.safe_dump({"preview": PREVIEW_SECTION}))
@@ -132,17 +155,17 @@ def test_an_ended_workspaces_preview_goes_with_its_processes_directory_and_datab
         workspace_preview.forget(workspace_id)
 
 
-def _start(state_root: Path, tmp_path: Path, key: str) -> factory_preview.PreviewState:
+def _start(state_root: Path, tmp_path: Path, key: str) -> preview_runtime.PreviewState:
     """The state of a running task or review preview under state key *key*, with a database."""
     checkout = tmp_path / f"checkout-{key}"
     checkout.mkdir()
     (state_root / key).mkdir()
-    config = factory_preview.PreviewConfig.model_validate(PREVIEW_SECTION)
+    config = preview_runtime.PreviewConfig.model_validate(PREVIEW_SECTION)
     paths = {"repo_path": str(checkout)}
-    state = factory_preview._new_state(key, config, paths, with_review_gate=False)
+    state = preview_runtime.new_state(key, config, paths, with_review_gate=False)
     assert state.database is not None
-    factory_preview._create_empty_database(state.database)
-    factory_preview._start_processes(state, config, checkout, paths, with_review_gate=False)
+    preview_runtime.create_empty_database(state.database)
+    preview_runtime.start_processes(state, config, checkout, paths, with_review_gate=False)
     return state
 
 
@@ -154,7 +177,7 @@ def _make_overaged(directory: Path) -> None:
 @requires_proc
 def test_previews_of_removed_tasks_and_overaged_previews_end_and_the_others_run_on(server, state_root, tmp_path, monkeypatch):
     first_port = _free_port()
-    monkeypatch.setattr(factory_preview, "PREVIEW_PORTS", range(first_port, first_port + 20))
+    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first_port, first_port + 20))
     removed_task, listed_task, overaged_task = str(uuid4()), str(uuid4()), str(uuid4())
     overaged_review, fresh_review = f"review-{uuid4()}", f"review-{uuid4()}"
     _fake_factory(monkeypatch, _answer, lambda: _task_answer(listed_task, overaged_task))
@@ -171,12 +194,12 @@ def test_previews_of_removed_tasks_and_overaged_previews_end_and_the_others_run_
             assert not (state_root / key).exists()
             assert not server.has(states[key].database)
         for key in (listed_task, fresh_review):
-            assert factory_preview._ended_process(states[key]) is None
+            assert preview_runtime.ended_process(states[key]) is None
             assert (state_root / key / "state.json").exists()
             assert server.has(states[key].database)
     finally:
         for key in keys:
-            factory_preview.stop_preview(key)
+            preview_runtime.stop_preview(key)
 
 
 @pytest.mark.parametrize("failing_action", ["workspaces.list", "tasks.list"])
@@ -206,7 +229,8 @@ def test_the_cleanup_looks_for_the_names_live_previews_give_their_databases(data
     try:
         state = _select(tmp_path, monkeypatch, workspace_id)
 
-        assert state.database == f"{preview_cleanup.DATABASE_PREFIX}{workspace_id}"
+        assert state.database == f"gigachad_preview_{state.task_id}"
+        assert state.task_id in preview_runtime.database_keys("live-")
     finally:
         workspace_preview.forget(workspace_id)
 
@@ -252,7 +276,8 @@ def test_an_unreadable_state_does_not_keep_an_ended_workspaces_preview(server, s
         {"version": 1},
         {"version": 1, "workspaces": None},
         {"version": 1, "workspaces": [{"state": "open"}]},
-        {"version": 1, "workspaces": [{"id": "0876eaf6"}]},
+        {"version": 1, "workspaces": [{"id": "0876eaf6-0000-4000-8000-000000000000"}]},
+        _answer("0876eaf6"),
     ],
     ids=str,
 )
@@ -268,7 +293,7 @@ def test_a_failed_or_malformed_answer_drops_nothing(server, state_root, monkeypa
 
     _fake_factory(monkeypatch, answered)
 
-    with pytest.raises((FactoryCallError, FactoryPluginMissing, ValidationError)):
+    with pytest.raises((FactoryCallError, FactoryPluginMissing, UpstreamContractError, ValueError)):
         asyncio.run(preview_cleanup.sweep())
 
     assert server.ids() == {workspace_id}
@@ -301,7 +326,7 @@ def test_a_drop_that_fails_stops_no_other_and_is_tried_again(server, state_root,
 
     def stop_preview(key: str) -> None:
         if key == f"live-{failing_id}":
-            raise factory_preview.PreviewError("The preview database could not be dropped")
+            raise preview_runtime.PreviewError("The preview database could not be dropped")
 
     with monkeypatch.context() as failing:
         failing.setattr(preview_cleanup, "stop_preview", stop_preview)

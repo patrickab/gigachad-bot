@@ -6,7 +6,8 @@ import { beforeEach, expect } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
-import { caseDir, caseTests, commitSettings, git, makeRepo, noted, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { caseTests, commitSettings, git, noted } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { writeStore } from "../base/store-test-kit.ts";
@@ -18,7 +19,6 @@ import type { State, ThinkingLevel, Tier, WaveOverrides } from "../answers.ts";
 import type { NewWaveEvent, WaveEvent } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-store.ts";
 import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
-import { recordOrchestration, type OrchestrationDoneParams } from "./orchestration-closing.ts";
 import { agentConfigPath, resolveSettings, roleTier } from "../base/settings.ts";
 import { runWave } from "./wave-runner.ts";
 import { facts } from "../base/store.ts";
@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 const test = caseTests();
-const deps = { cancelled: () => false, signal: new AbortController().signal, log: () => {}, recordClosing: (handoff: unknown, ids: { wave: string; plan: string }) => recordOrchestration(handoff as OrchestrationDoneParams, ids) };
+const deps = { cancelled: () => false, signal: new AbortController().signal, log: () => {} };
 
 /**
  * A wave of the plan `plan` (default: its own) with goal `goal`, `events` in its log, declared `after` those waves; its

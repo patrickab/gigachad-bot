@@ -103,7 +103,7 @@ const WAVE: Spec<WaveView> = {
     dependencies: { optional: { array: { fields: { repo: "string", commit: "string" } } } },
     origin: { nullable: "string" }, createdAt: "string", after: STRINGS, stackedOn: STRINGS, stage: "string", stages: STRINGS,
     reason: { nullable: "string" }, detail: { nullable: "string" }, running: "boolean", interrupted: "boolean", stuck: "boolean",
-    attention: "boolean", waitingForSlot: { optional: "string" },
+    unreachable: { optional: STRINGS }, attention: "boolean", waitingForSlot: { optional: "string" },
     tasks: {
       array: {
         fields: {

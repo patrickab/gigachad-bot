@@ -33,7 +33,7 @@ const LATER = new Date(Date.now() + 60_000).toISOString()
 const EARLIER = new Date(Date.now() - 60_000).toISOString()
 
 function version(callId: string, at: string, html: string, title = "Costs"): UiPart {
-  return { callId, tool: "show_widget", toolCallId: null, at, content: { widget: "w1", title, html } }
+  return { callId, tool: "show_widget", at, content: { widget: "w1", title, html } }
 }
 
 const setParts = (uiParts: UiPart[]) => live.set({ isLoaded: true, thread: { uiParts } } as unknown as LiveThreadState)
@@ -129,7 +129,7 @@ it("reports a script error of the open widget, from its own frame only", () => {
 it("shows a file that arrives live in a tab of its own, once per file", async () => {
   setParts([])
   renderThread([])
-  const shown = (callId: string): UiPart => ({ callId, tool: "show_preview", toolCallId: null, at: LATER, content: { title: "Plan", file: "/w/plan.md" } })
+  const shown = (callId: string): UiPart => ({ callId, tool: "show_preview", at: LATER, content: { title: "Plan", file: "/w/plan.md" } })
   act(() => setParts([shown("p1"), shown("p2")]))
 
   expect(await screen.findAllByText("shows /w/plan.md")).toHaveLength(1)

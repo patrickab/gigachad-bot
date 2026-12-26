@@ -42,17 +42,17 @@ Facts:
 - [`packages/agent-factory/src/agents/context-map.ts`](context-map.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
 - [`packages/agent-factory/src/agents/session-figures.ts`](session-figures.ts.md)
+- [`packages/agent-factory/src/agents/thread-launch.ts`](thread-launch.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](thread-transcript.ts.md)
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
+- [`packages/agent-factory/src/stats/insights-card.ts`](../stats/insights-card.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
-- [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 - [`packages/agent-factory/src/task/tool-outbox.ts`](../task/tool-outbox.ts.md)
-- [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/wave/wave-table.ts`](../wave/wave-table.ts.md)
 - [`packages/agent-factory/src/wave/wave-test-kit.ts`](../wave/wave-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
@@ -61,18 +61,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentSession`](#interface-AgentSession) | type | ×12 | ×27 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
+| [`AgentSession`](#interface-AgentSession) | type | ×12 | ×28 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`CHARS_PER_TOKEN`](#interface-CHARS_PER_TOKEN) | constant | ×5 | ×5 | Estimated characters per token: the factory's one token estimate, no tokenizer runs. | `packages/agent-factory/src/agents/agent-contexts.ts:13` |
-| [`ContextPartRecord`](#interface-ContextPartRecord) | type | ×3 | ×15 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
+| [`ContextPartRecord`](#interface-ContextPartRecord) | type | ×4 | ×16 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
 | [`contextPart`](#interface-contextPart) | function | ×3 | ×7 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
-| [`recordContext`](#interface-recordContext) | function | ×3 | ×5 | Appends `entry` to the session's context record; append only, since launcher and plugin write from different processes. | `packages/agent-factory/src/agents/agent-contexts.ts:39-42` |
+| [`recordContext`](#interface-recordContext) | function | ×2 | ×3 | Appends `entry` to the session's context record; append only, since launcher and plugin write from different processes. | `packages/agent-factory/src/agents/agent-contexts.ts:39-42` |
 | [`AgentContext`](#interface-AgentContext) | type | ×1 | ×3 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:29` |
 | [`readAgentContexts`](#interface-readAgentContexts) | function | ×1 | ×1 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:45-62` |
 | [`ContextEntry`](#interface-ContextEntry) | type | ×0 | ×0 | A line of an agent session's context record: a launch opens, `parts` adds to it, `first_answer` gives its first… | `packages/agent-factory/src/agents/agent-contexts.ts:23-26` |
 
 <a id="interface-AgentSession"></a>
 
-**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×12 files · ×27 uses
+**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×12 files · ×28 uses
 
 ```ts
 export type AgentSession
@@ -92,7 +92,7 @@ Estimated characters per token: the factory's one token estimate, no tokenizer r
 
 <a id="interface-ContextPartRecord"></a>
 
-**`ContextPartRecord`** · `packages/agent-factory/src/agents/agent-contexts.ts:16` · type · ×3 files · ×15 uses
+**`ContextPartRecord`** · `packages/agent-factory/src/agents/agent-contexts.ts:16` · type · ×4 files · ×16 uses
 
 ```ts
 export type ContextPartRecord
@@ -110,7 +110,7 @@ export function contextPart(name: string, source: string, stable: boolean, text:
 
 <a id="interface-recordContext"></a>
 
-**`recordContext`** · `packages/agent-factory/src/agents/agent-contexts.ts:39-42` · function · ×3 files · ×5 uses
+**`recordContext`** · `packages/agent-factory/src/agents/agent-contexts.ts:39-42` · function · ×2 files · ×3 uses
 
 ```ts
 export async function recordContext(session: AgentSession, entry: ContextEntry): Promise<void>

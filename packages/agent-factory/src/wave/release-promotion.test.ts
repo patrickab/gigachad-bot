@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readlinkSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { callAction } from "../core.ts";
-import { caseDir, failure, fakeRecord, git, runnerHolding, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { failure, git, until } from "../base/base-test-kit.ts";
+import { caseDir, fakeRecord, runnerHolding, useCoreFixture } from "../task/core-test-kit.ts";
 import { taskLockPath, writeTask } from "../task/tasks.ts";
 import type { Promotion, ReleaseStatus } from "../answers.ts";
 

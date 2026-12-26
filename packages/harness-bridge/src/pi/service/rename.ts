@@ -4,23 +4,16 @@
 // - Made through whoever may write the session file (`recordedChange.ts`)
 // - As in Pi, line breaks become spaces and outer blanks are dropped; a name left blank rejects `invalid_input`
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `RENAME_METHODS`.
-import { EngineError, type SessionId } from "harness-bridge";
+import { EngineError } from "harness-bridge";
 
+import { OPERATIONS, RENAME_METHODS } from "../wire/operations";
 import { applyRecordedChange } from "./recordedChange";
 import type { OperationGroup } from "./sessionMethods";
 
-/** The service method of the `Engine` operation of the same name. */
-export const RENAME_METHODS = {
-  rename: "sessions.rename",
-} as const;
-
-export type RenameInput = { id: SessionId; title: string };
-
 const rename: OperationGroup = {
-  capabilities: ["rename"],
-  methods: [RENAME_METHODS.rename],
+  ...OPERATIONS.rename,
   register: ({ service, sessions }) => {
-    service.registerMethod(RENAME_METHODS.rename, async (input: RenameInput): Promise<void> => {
+    service.registerMethod(RENAME_METHODS.rename, async (input) => {
       const session = await sessions.sessionOnDisk(input.id);
       const name = input.title.replace(/[\r\n]+/g, " ").trim();
       if (name === "") throw new EngineError("invalid_input", "A session's name must not be blank");

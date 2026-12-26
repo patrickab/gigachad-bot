@@ -15,9 +15,11 @@ import { cleanUpTestWorld, createRepository, createTemporaryDirectory } from "..
 import { blockReport, finishedScoutReply, listedItemsOf, playFactory, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { explorationPath, openRunExploration } from "./findings.ts";
-import { judgeFindings, planJudgement } from "./judge-pass.ts";
+import { judgePass } from "./judge-pass.ts";
 import { readScoutLog, recordStartedScout } from "./records.ts";
 import type { ExplorePassOptions } from "./types.ts";
+
+const { run: judgeFindings, plan: planJudgement } = judgePass;
 
 const OPEN_SCOUT = "open-scout";
 const CONFIRMED = { status: "confirmed", reason: "seen in the source", rank: "medium", gain: "medium", complexity: "small" };

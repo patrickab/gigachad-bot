@@ -1,6 +1,6 @@
 /**
  * Where the record of an engine thread lies (contract factory-thread-agents) and the variable naming it to the thread's
- * commands: for its writer (`agents/tool-server.ts`), its readers (`actions/agent-values.ts`) and the shell of a reading
+ * commands: for its writer (`agents/tool-server.ts`), its readers (`base/agent-values.ts`) and the shell of a reading
  * thread (`pi/thread-shell.ts`), whose every start pays for its imports.
  */
 import { join } from "node:path";

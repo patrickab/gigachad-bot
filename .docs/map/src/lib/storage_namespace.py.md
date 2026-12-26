@@ -51,6 +51,7 @@ Facts:
 - [`src/lib/sandbox_service.py`](sandbox_service.py.md)
 - [`src/lib/sandbox_store.py`](sandbox_store.py.md)
 - [`src/lib/settings_sync.py`](settings_sync.py.md)
+- [`src/lib/workbench/chats.py`](workbench/chats.py.md)
 - [`src/lib/workbench/links.py`](workbench/links.py.md)
 
 ## Interfaces

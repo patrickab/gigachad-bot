@@ -26,9 +26,10 @@ Provides:
 - When a changed source replaces a running service (`replaceOutdatedSources`), why only one client per state dir may ask for it, and why that client has to be restarted after an update
 - What the Pi engine's step hook does: how long a held step waits, what ends it and how `stop` ends a turn
 - What `toolLimit`, model requests and resource usage do on the Pi engine, and when resource figures are null
+- How a consumer renews a thread's definition without storing tokens itself: the tool server answers the grant last bound to a session, after a restart only when it was given a `statePath`
 
 Facts:
-- Its claim that only the `tools` entry loads the MCP SDK is wrong: the Pi engine's structured output imports the SDK's JSON Schema validator at runtime
+- Its claim that only the `tools` entry loads the MCP SDK holds for programs importing `harness-bridge` or `harness-bridge/pi`, not for `harness-bridge/conformance`, which loads it too; the Pi service process loads the SDK's JSON Schema validator
 - Its limits do not mention that an interrupt waits without a bound for a Pi process that does not answer
 - A project's place file counts only as committed on the default branch: uncommitted edits and other branches have no effect
 - `worktree` in a role or place is only reported; harness-bridge never creates a worktree

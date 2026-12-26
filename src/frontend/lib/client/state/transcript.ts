@@ -14,13 +14,12 @@
 // - An item's `checkpointId` is the checkpoint whose turn equals the item's turn (a merged tool item: the call's turn);
 //   checkpoints arrive apart from items (`withCheckpoints`), so every item's turn is kept to set it again
 // - UI-only parts (gigachad's, not the engine's) arrive apart from items (`withUiParts`) and are placed anew on every
-//   change: after the `toolCall` item whose `callId` is the part's `toolCallId`, else before the first item that is later
-//   than the part; items of unknown time (an imported history) never push a part behind them
+//   change: before the first item that is later than the part; items of unknown time (an imported history) never push a part behind them
 // - An ended background process (contract engine-choice, "A background process that ended"): its `context_injected` item
 //   becomes a `contextInjected` item and its `terminal` tool's `processExit` part is paired with it, never placed on its own.
 //   Pairing runs anew on every change, so a part read after its item attaches to it: process items oldest first, each takes
 //   the latest untaken part of its process not later than the item; a part no item takes shows nothing. Every other `terminal`
-//   part without a tool call (stored by earlier genai-hosts) is dropped
+//   part (stored by earlier genai-hosts) is dropped
 // - Every item mapped from an engine item carries its `turnId` (a merged tool item: the call's turn)
 // - Engine `status` items never become ThreadItems: the latest per key sets a status line, merged with the tool-server
 //   lines (`withToolStatusLines`) into `statusLines`, the later `at` winning on a key both set. Engine `notice` items
@@ -192,7 +191,7 @@ function uiPartItem(part: UiPart, index: number): ThreadItem {
   const itemId = `ui-part:${index}`
   const knownItem = uiPartItems.get(part)
   if (knownItem?.itemId === itemId) return knownItem
-  const item: ThreadItem = { kind: "uiPart", itemId, tool: part.tool, toolCallId: part.toolCallId, at: part.at, content: part.content }
+  const item: ThreadItem = { kind: "uiPart", itemId, tool: part.tool, at: part.at, content: part.content }
   uiPartItems.set(part, item)
   return item
 }
@@ -206,24 +205,18 @@ function isEarlier(time: string, than: string): boolean {
 }
 
 /**
- * `items` with `parts` (oldest first) placed: after their tool call when it is among `items`, else by time. `processExit`
+ * `items` with `parts` (oldest first) placed by time. `processExit`
  * parts are left out (their item shows them), as are those from before `loadedFrom`, whose items are not loaded yet; skipping them here keeps every other part's item id, its index, stable.
  */
 function placeUiParts(
   items: ThreadItem[], parts: UiPart[], itemTimes: ReadonlyMap<string, string>, loadedFrom: string | null,
 ): ThreadItem[] {
   if (parts.length === 0) return items
-  const toolCallIds = new Set(items.flatMap((item) => item.kind === "toolCall" ? [item.callId] : []))
-  const partsByToolCall = new Map<string, ThreadItem[]>()
   const timedParts: { at: string; item: ThreadItem }[] = []
   parts.forEach((part, index) => {
     if (processExitPartOf(part) !== null) return
-    const partItem = uiPartItem(part, index)
-    const toolCallId = part.toolCallId
-    const isPlacedByTime = toolCallId === null || !toolCallIds.has(toolCallId)
-    if (isPlacedByTime && loadedFrom !== null && isEarlier(part.at, loadedFrom)) return
-    if (isPlacedByTime) return timedParts.push({ at: part.at, item: partItem })
-    partsByToolCall.set(toolCallId, [...partsByToolCall.get(toolCallId) ?? [], partItem])
+    if (loadedFrom !== null && isEarlier(part.at, loadedFrom)) return
+    timedParts.push({ at: part.at, item: uiPartItem(part, index) })
   })
 
   const placed: ThreadItem[] = []
@@ -233,7 +226,6 @@ function placeUiParts(
   for (const item of items) {
     while (isNextPartEarlierThan(itemTimes.get(item.itemId))) placed.push(timedParts[nextTimedPart++].item)
     placed.push(item)
-    if (item.kind === "toolCall") placed.push(...partsByToolCall.get(item.callId) ?? [])
   }
   placed.push(...timedParts.slice(nextTimedPart).map(({ item }) => item))
   return placed
@@ -241,12 +233,12 @@ function placeUiParts(
 
 /** The `processExit` content of an ended background process's part; null for every other part. */
 function processExitPartOf(part: UiPart): ProcessExit | null {
-  return part.tool === TERMINAL_UI_PART_TOOL && part.toolCallId === null ? processExitOf(part.content) : null
+  return part.tool === TERMINAL_UI_PART_TOOL ? processExitOf(part.content) : null
 }
 
-/** A `terminal` part without a tool call that is no `processExit`: an earlier genai-host's exit record, never shown. */
+/** A `terminal` part that is no `processExit`: an earlier genai-host's exit record, never shown. */
 function isLegacyTerminalPart(part: UiPart): boolean {
-  return part.tool === TERMINAL_UI_PART_TOOL && part.toolCallId === null && processExitOf(part.content) === null
+  return part.tool === TERMINAL_UI_PART_TOOL && processExitOf(part.content) === null
 }
 
 interface TimedProcessExit {

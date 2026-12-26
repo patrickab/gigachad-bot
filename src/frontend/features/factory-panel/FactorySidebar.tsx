@@ -526,6 +526,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
             const groupSections = sectionsOf(group)
             const cardCount = cardCountOf(groupSections)
             const isOpen = groupOpenOverrides[group] ?? isPlanGroupOpenAtFirst(group, cardCount)
+            // Only for what is open: sorting and drawing a card builds its plan's tree
             const sectionCards = (listed: ListedSection) => <>
               {listedCards(listed).map(({ kind, card }) => kind === "fastLane"
                 ? <FastLaneCardView key={card.id} card={card} />
@@ -534,19 +535,19 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
             </>
             return (
               <SectionToggle key={group} title={title} count={cardCount} isOpen={isOpen} onToggle={() => setGroupOpen(group, !isOpen)}>
-                {GROUPS_WITH_SECTIONS.has(group)
+                {isOpen && (GROUPS_WITH_SECTIONS.has(group)
                   ? groupSections.map((listed) => {
                     const isSectionShown = isSectionOpen(listed.section)
                     return (
                       <div key={listed.section.key} className="pl-3">
                         <SectionToggle title={listed.section.title} count={cardCountOf([listed])} isOpen={isSectionShown}
                           onToggle={() => setSectionOpen(listed.section.key, !isSectionShown)}>
-                          {sectionCards(listed)}
+                          {isSectionShown && sectionCards(listed)}
                         </SectionToggle>
                       </div>
                     )
                   })
-                  : groupSections.map((listed) => <Fragment key={listed.section.key}>{sectionCards(listed)}</Fragment>)}
+                  : groupSections.map((listed) => <Fragment key={listed.section.key}>{sectionCards(listed)}</Fragment>))}
               </SectionToggle>
             )
           })}

@@ -1,17 +1,17 @@
 /**
  * The run of `repo-map populate` on one repository: checks the preflight, runs the notes pass (measure -> split -> fan
  * out), the check of the notes, the overviews pass (./overview-pass.ts), the check of the overviews, in an exploring run the
- * workflow, decoupling and judge passes, then the render and the report.
+ * exploring passes, then the render and the report.
  *
  * - Consumes ../scouting/measure.ts, ../scouting/split.ts, ./fan-out.ts, ./overview-pass.ts, ./report.ts, the check pass
- *   (../checks/check-pass.ts), the exploring passes and the run's exploration (../explore/), `renderReport` of
+ *   (../checks/check-pass.ts), the list of exploring passes and the run's exploration (../explore/), `renderReport` of
  *   `memory-store/exploration` and repo-map's `readRepository`, `renderMap` and `headCommit`
- * - Provides `populate`, `PreflightError`, `EXPLORING_PASSES` and the default group sizes, used by
- *   ../cli/populate.ts, which resolves the repository argument
+ * - Provides `populate`, `PreflightError` and the default group sizes, used by ../cli/populate.ts, which resolves the
+ *   repository argument
  * - `scope` limits every pass to the given paths, the overviews of their ancestors are left alone; `pages` limits the check
  *   to exactly these pages
  * - With `explorationName` the checks record findings too, and the exploring passes run; the exploration is started before the
- *   first pass, never by a dry run. The judges come last, so that they see what every finder of the run found
+ *   first pass, never by a dry run
  * - `only` runs one pass, the check being one of both kinds of page; `--rewrite` reaches the two writing passes;
  *   `--dry-run` starts no scout and lists the groups of every pass that would run, those of the overviews and of the
  *   checks predicted from the map, those of the exploring passes from the map and the exploration as they are now
@@ -21,9 +21,9 @@
  * - Invariants:
  *   - The work directory is a `mkdtemp` under the system temp directory, never inside the repository; removed when
  *     the run completes, kept and named in the report or the error otherwise
- *   - Complete means no file and no directory missed, no page left unchecked, uncheckable pages aside, a list of workflows,
- *     and no workflow, folder or finding left over; what was written is kept either way and the render runs whenever the
- *     passes returned
+ *   - Complete means no file and no directory missed, no page left unchecked, uncheckable pages aside,
+ *     and every exploring pass complete by its own word; what was written is kept either way and the render runs whenever
+ *     the passes returned
  *   - The only paths written inside the repository are `.docs/module-map.md` and `.docs/map/**`, by repo-map's
  *     `renderMap`; populate writes no file there itself; `--dry-run` writes nothing there
  *   - `repomix` is required on PATH only when the notes pass or the check runs, `factory` unless the run is a dry run
@@ -34,12 +34,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { renderReport } from "memory-store/exploration";
 import { checkNotes, checkOverviews, planCheck } from "../checks/check-pass.ts";
-import type { CheckPassOptions, CheckPlan, PageKind } from "../checks/types.ts";
-import { exploreDecoupling, planDecoupling } from "../explore/decoupling-pass.ts";
+import type { CheckOutcome, CheckPassOptions, CheckPlan, PageKind } from "../checks/types.ts";
 import { explorationPath, openRunExploration } from "../explore/findings.ts";
-import { judgeFindings, planJudgement } from "../explore/judge-pass.ts";
-import type { ExplorePassOptions } from "../explore/types.ts";
-import { exploreWorkflows, planWorkflows } from "../explore/workflow-pass.ts";
+import { EXPLORING_PASSES } from "../explore/index.ts";
+import type { ExplorePassOptions, ExplorePlanOptions, ExploringPass } from "../explore/types.ts";
 import {
   headCommit,
   readRepository,
@@ -57,18 +55,16 @@ import { predictOverviewGroups, writeOverviews, type OverviewGroupOutcome } from
 import {
   dryRunListing,
   runReport,
-  type DryRunSummary,
+  type CheckSummary,
+  type ExploringPlan,
+  type ExploringSummary,
   type FileCounts,
   type PassSummary,
-  type RunSummary,
-  type TimedOutcome,
 } from "./report.ts";
 import type { GroupOutcome, PassName } from "./types.ts";
 
 const WORK_DIRECTORY_PREFIX = "repo-map-populate-";
 const MILLISECONDS_PER_SECOND = 1000;
-/** The passes that run only with an exploration, in run order. */
-export const EXPLORING_PASSES: readonly PassName[] = ["workflows", "decoupling", "judge"];
 
 export const DEFAULT_TARGET_TOKENS = 40_000;
 export const DEFAULT_OVERVIEW_TARGET_TOKENS = 25_000;
@@ -106,9 +102,6 @@ interface RunExploration {
   path: string;
   store: ResolvedStore;
 }
-
-type ExploringSummaries = Pick<RunSummary, "workflows" | "decoupling" | "judgement">;
-type ExploringPlans = Pick<DryRunSummary, "workflows" | "decoupling" | "judgement">;
 
 /** What one run works with; factoryCommand is null for a dry run, exploration for a run without one. */
 interface RunContext {
@@ -165,9 +158,12 @@ async function locateExploration(repositoryDir: string, name: string): Promise<R
 }
 
 function runsPass(options: PopulateOptions, passName: PassName): boolean {
-  const isWithoutItsExploration = EXPLORING_PASSES.includes(passName) && options.explorationName === null;
-  if (isWithoutItsExploration) return false;
   return options.only === null || options.only === passName;
+}
+
+/** In run order; for a run with an exploration only. */
+function exploringPassesOf(options: PopulateOptions): ExploringPass[] {
+  return EXPLORING_PASSES.filter((pass) => runsPass(options, pass.name));
 }
 
 /** The factory command resolved on PATH, null for a dry run, which needs none. */
@@ -194,14 +190,14 @@ async function run(context: RunContext): Promise<PopulateResult> {
     notesPlan === null ? null : await timedPass(() => runNotesPass(context, factoryCommand, filesBefore, notesPlan.groups));
   const heldFiles = heldPaths(notes?.outcomes ?? [], (group) => group.files);
   const noteCheck = runsPass(options, "check")
-    ? await timedOutcome(() => checkNotes({ ...checkOptions("note", context, factoryCommand), heldPaths: heldFiles }))
+    ? await timedCheck(() => checkNotes({ ...checkOptions("note", context, factoryCommand), heldPaths: heldFiles }))
     : null;
   const overviews = runsPass(options, "overviews") ? await timedPass(() => runOverviewsPass(context, factoryCommand)) : null;
   const heldDirectories = heldPaths(overviews?.outcomes ?? [], (group) => group.directories);
   const overviewCheck = runsPass(options, "check")
-    ? await timedOutcome(() => checkOverviews({ ...checkOptions("overview", context, factoryCommand), heldPaths: heldDirectories }))
+    ? await timedCheck(() => checkOverviews({ ...checkOptions("overview", context, factoryCommand), heldPaths: heldDirectories }))
     : null;
-  const exploringSummaries = await runExploringPasses(context, factoryCommand);
+  const exploringPasses = await runExploringPasses(context, factoryCommand);
   const render = await renderMap(repositoryDir);
   const filesAfter = (await readRepository(repositoryDir)).files;
 
@@ -209,13 +205,14 @@ async function run(context: RunContext): Promise<PopulateResult> {
   const checkGroups = [...(noteCheck?.groups ?? []), ...(overviewCheck?.groups ?? [])];
   const isEverythingWritten = outcomes.every((outcome) => outcome.missed.length === 0);
   const isEverythingChecked = checkGroups.every((group) => group.unchecked.length === 0);
-  const isComplete = isEverythingWritten && isEverythingChecked && isEverythingExplored(exploringSummaries);
+  const isEverythingExplored = exploringPasses.every(({ pass, outcome }) => pass.isComplete(outcome));
+  const isComplete = isEverythingWritten && isEverythingChecked && isEverythingExplored;
   const report = runReport({
     notes,
     noteCheck,
     overviews,
     overviewCheck,
-    ...exploringSummaries,
+    exploringPasses,
     skipped: notesPlan?.skipped ?? [],
     tooLarge: notesPlan?.tooLarge ?? [],
     countsBefore: fileCounts(filesBefore),
@@ -228,21 +225,18 @@ async function run(context: RunContext): Promise<PopulateResult> {
   return { report, isComplete };
 }
 
-/** The finders before the judges; a pass that does not run is null. */
-async function runExploringPasses(context: RunContext, factoryCommand: string): Promise<ExploringSummaries> {
+/** One after the other, as a later pass builds on what an earlier one found; none without an exploration. */
+async function runExploringPasses(context: RunContext, factoryCommand: string): Promise<ExploringSummary[]> {
   const { repositoryDir, options, exploration, workDirectory } = context;
-  if (exploration === null) return { workflows: null, decoupling: null, judgement: null };
+  if (exploration === null) return [];
   const passOptions: ExplorePassOptions = { repositoryDir, factoryCommand, workDirectory, scope: options.scope, exploration: exploration.path };
-  const workflows = runsPass(options, "workflows") ? await timedOutcome(() => exploreWorkflows(passOptions)) : null;
-  const decoupling = runsPass(options, "decoupling") ? await timedOutcome(() => exploreDecoupling(passOptions)) : null;
-  const judgement = runsPass(options, "judge") ? await timedOutcome(() => judgeFindings(passOptions)) : null;
-  return { workflows, decoupling, judgement };
-}
-
-function isEverythingExplored({ workflows, decoupling, judgement }: ExploringSummaries): boolean {
-  const isListFailed = workflows !== null && workflows.listFailure !== null;
-  const leftOvers = [...(workflows?.unexplored ?? []), ...(decoupling?.unexamined ?? []), ...(judgement?.unjudged ?? [])];
-  return !isListFailed && leftOvers.length === 0;
+  const summaries: ExploringSummary[] = [];
+  for (const pass of exploringPassesOf(options)) {
+    const startedAt = performance.now();
+    const outcome = await pass.run(passOptions);
+    summaries.push({ pass, outcome, wallTimeSeconds: secondsSince(startedAt) });
+  }
+  return summaries;
 }
 
 /** The paths of every group with a scout that may still run and write them. */
@@ -279,21 +273,19 @@ async function dryRun(context: RunContext, notesPlan: NotesPlan | null): Promise
     noteCheck: await planCheckIfRun("note", context),
     overviewGroups,
     overviewCheck: await planCheckIfRun("overview", context),
-    ...(await planExploringPasses(context)),
+    exploringPlans: await planExploringPasses(context),
     skipped: notesPlan?.skipped ?? [],
     tooLarge: notesPlan?.tooLarge ?? [],
   });
   return { report, isComplete: true };
 }
 
-async function planExploringPasses({ repositoryDir, options, exploration }: RunContext): Promise<ExploringPlans> {
-  if (exploration === null) return { workflows: null, decoupling: null, judgement: null };
-  const planOptions = { repositoryDir, scope: options.scope, exploration: exploration.path };
-  return {
-    workflows: runsPass(options, "workflows") ? await planWorkflows(planOptions) : null,
-    decoupling: runsPass(options, "decoupling") ? await planDecoupling(planOptions) : null,
-    judgement: runsPass(options, "judge") ? await planJudgement(planOptions) : null,
-  };
+async function planExploringPasses({ repositoryDir, options, exploration }: RunContext): Promise<ExploringPlan[]> {
+  if (exploration === null) return [];
+  const planOptions: ExplorePlanOptions = { repositoryDir, scope: options.scope, exploration: exploration.path };
+  const plans: ExploringPlan[] = [];
+  for (const pass of exploringPassesOf(options)) plans.push({ pass, plan: await pass.plan(planOptions) });
+  return plans;
 }
 
 function runNotesPass(
@@ -328,9 +320,9 @@ function checkPlanOptions(kind: PageKind, context: RunContext): Omit<CheckPassOp
   return { repositoryDir, workDirectory, targetTokens, scope: options.scope, pages: options.pages, exploration: exploration?.path ?? null };
 }
 
-async function timedOutcome<Outcome>(runPass: () => Promise<Outcome>): Promise<TimedOutcome<Outcome>> {
+async function timedCheck(runCheck: () => Promise<CheckOutcome>): Promise<CheckSummary> {
   const startedAt = performance.now();
-  const outcome = await runPass();
+  const outcome = await runCheck();
   return { ...outcome, wallTimeSeconds: secondsSince(startedAt) };
 }
 

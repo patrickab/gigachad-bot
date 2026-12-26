@@ -50,13 +50,14 @@ Facts:
 
 - [`genai-host/src/server.ts`](../server.ts.md)
 - [`genai-host/src/tools/browser.ts`](browser.ts.md)
+- [`genai-host/src/tools/host.ts`](host.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browserSessions`](#interface-browserSessions) | constant | ×2 | ×5 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:121-125` |
-| [`AgentBrowser`](#interface-AgentBrowser) | type | ×1 | ×3 | What the `browser` tool needs beyond the contract's seam. | `genai-host/src/tools/browserSessions.ts:73-81` |
+| [`AgentBrowser`](#interface-AgentBrowser) | type | ×2 | ×4 | What the `browser` tool needs beyond the contract's seam. | `genai-host/src/tools/browserSessions.ts:73-81` |
+| [`browserSessions`](#interface-browserSessions) | constant | ×2 | ×3 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:121-125` |
 | [`BrowserCommandOutput`](#interface-BrowserCommandOutput) | type | ×1 | ×1 |  | `genai-host/src/tools/browserSessions.ts:67` |
 | [`parseJsonResponse`](#interface-parseJsonResponse) | function | ×1 | ×2 | The `data` of agent-browser's `--json` answer; throws with its `error` when it failed. | `genai-host/src/tools/browserSessions.ts:380-390` |
 | [`BrowserCommandRunner`](#interface-BrowserCommandRunner) | type | ×0 | ×0 | Runs agent-browser with `args` (everything after the binary name). | `genai-host/src/tools/browserSessions.ts:70` |
@@ -67,25 +68,25 @@ Facts:
 | [`gpuSettings`](#interface-gpuSettings) | function | ×0 | ×0 | agent-browser's settings that let Chrome draw on the GPU; none where this user can open no render device. | `genai-host/src/tools/browserSessions.ts:128-140` |
 | [`scopedAgentBrowserRunner`](#interface-scopedAgentBrowserRunner) | function | ×0 | ×0 | Runs `binary` in its own scope of the browser slice where available, with the child allowlist plus agent-browser's… | `genai-host/src/tools/browserSessions.ts:143-149` |
 
-<a id="interface-browserSessions"></a>
-
-**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:121-125` · constant · ×2 files · ×5 uses
-
-```ts
-export const browserSessions: AgentBrowser
-```
-
-Production instance, lazy: starts nothing until first used.
-
 <a id="interface-AgentBrowser"></a>
 
-**`AgentBrowser`** · `genai-host/src/tools/browserSessions.ts:73-81` · type · ×1 files · ×3 uses
+**`AgentBrowser`** · `genai-host/src/tools/browserSessions.ts:73-81` · type · ×2 files · ×4 uses
 
 ```ts
 export type AgentBrowser
 ```
 
 What the `browser` tool needs beyond the contract's seam.
+
+<a id="interface-browserSessions"></a>
+
+**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:121-125` · constant · ×2 files · ×3 uses
+
+```ts
+export const browserSessions: AgentBrowser
+```
+
+Production instance, lazy: starts nothing until first used.
 
 <a id="interface-BrowserCommandOutput"></a>
 

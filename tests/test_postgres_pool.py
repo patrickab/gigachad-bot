@@ -8,7 +8,7 @@ import psycopg
 import pytest
 
 from lib import postgres_pool
-from lib.factory_preview import PreviewConfig, _process_environment
+from lib.preview_runtime import PreviewConfig, process_environment
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -37,13 +37,13 @@ def test_query_succeeds_after_every_pooled_backend_is_terminated(process_pool, d
 def test_a_previews_backend_keeps_one_connection_and_opens_at_most_three(
     database_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Task, review, workspace and app slot previews all start their processes with `_process_environment`."""
+    """Task, review, workspace and app slot previews all start their processes with `process_environment`."""
     backend = {"name": "backend", "argv": ["true"], "ready_url": "http://127.0.0.1/"}
     config = PreviewConfig.model_validate({
         "processes": [backend], "url": "http://127.0.0.1/", "env": {"GIGACHAD_DATABASE_URL": "{database_url}"},
     })
     values = {"database_url": database_url, "data_dir": str(tmp_path)}
-    for name, value in _process_environment(config, values).items():
+    for name, value in process_environment(config, values).items():
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(postgres_pool, "_postgres_pool", None)
 

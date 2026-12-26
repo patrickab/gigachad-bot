@@ -56,7 +56,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/agent-values.ts`](../actions/agent-values.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
 - [`packages/agent-factory/src/central/fork.ts`](../central/fork.ts.md)
@@ -82,7 +81,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SlotOwner`](#interface-SlotOwner) | interface | ×9 | ×11 |  | `packages/agent-factory/src/pool/pi-slots.ts:48-51` |
+| [`SlotOwner`](#interface-SlotOwner) | interface | ×8 | ×11 |  | `packages/agent-factory/src/pool/pi-slots.ts:48-51` |
 | [`lookPiSlots`](#interface-lookPiSlots) | function | ×8 | ×8 | The pool as it is, read without a lock. | `packages/agent-factory/src/pool/pi-slots.ts:358-360` |
 | [`PiSlot`](#interface-PiSlot) | interface | ×7 | ×9 |  | `packages/agent-factory/src/pool/pi-slots.ts:42-46` |
 | [`acquireSlot`](#interface-acquireSlot) | function | ×3 | ×3 | A lease on a slot of `repo` whose folder is at exactly `checkout`, once this owner's queue turn came; null when… | `packages/agent-factory/src/pool/pi-slots.ts:164-166` |
@@ -99,7 +98,7 @@ Facts:
 
 <a id="interface-SlotOwner"></a>
 
-**`SlotOwner`** · `packages/agent-factory/src/pool/pi-slots.ts:48-51` · interface · ×9 files · ×11 uses
+**`SlotOwner`** · `packages/agent-factory/src/pool/pi-slots.ts:48-51` · interface · ×8 files · ×11 uses
 
 ```ts
 export interface SlotOwner

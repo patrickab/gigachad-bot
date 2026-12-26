@@ -4,7 +4,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { agentConfigPath } from "../base/settings.ts";
-import { caseDir, caseTests, commitSettings, fakePiEngine, fakeRecord, getWave, hangingThread, makeRepo, runnerHolding, setMachine, stateEntry, taskId, TASK_AGENTS, TASK_ENTRY, until, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
+import { caseTests, commitSettings, fakePiEngine, until } from "../base/base-test-kit.ts";
+import { caseDir, fakeRecord, hangingThread, makeRepo, runnerHolding, setMachine, stateEntry, taskId, TASK_AGENTS, TASK_ENTRY, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
+import { getWave } from "../actions/actions-test-kit.ts";
 import { orchestratorHome } from "./orchestrator.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { sessionAgents } from "../views/tree-input.ts";
@@ -170,6 +172,25 @@ describe("waves", () => {
     const { view, unknown } = await lookWave(id);
     expect(view.tasks.map((task) => task.state)).toEqual(["done", "cancelled", "cancelled"]);
     expect(unknown).toHaveLength(2);
+  });
+
+  test("a wave's view names the pending tasks behind a cancelled one as unreachable, directly or not, none behind a blocked one, also once final", async () => {
+    const repo = makeRepo();
+    const id = waveId(7, 9);
+    await createWave({ id, repo, tag: "plan/w9", plan: null, title: "feat: w", request: "r", branch: "main-plan-w9", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    const [cancelled, blocked] = [1, 2].map((n) => ({ ...fakeRecord(taskId(n), repo), wave: id }));
+    const spec = (key: string, after: string[], taskNumber: number) => ({ key, title: `feat: ${key}`, request: "r", after, id: taskId(taskNumber) });
+    await appendWaveEvent(id, { kind: "tasks", tasks: [spec("cancelled", [], 1), spec("blocked", [], 2), spec("direct", ["cancelled"], 3), spec("indirect", ["direct"], 4), spec("waiting", ["blocked"], 5)] });
+    for (const [key, record] of Object.entries({ cancelled, blocked })) {
+      await writeTask(record);
+      await appendWaveEvent(id, { kind: "task", key, taskId: record.id, sessionId: record.sessionId });
+      writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:01.000Z", data: { state: key, round: 1 } }]);
+    }
+
+    expect((await getWave(id)).unreachable).toEqual(["direct", "indirect"]);
+
+    await appendWaveEvent(id, { kind: "stage", stage: "cancelled", reason: null });
+    expect((await getWave(id)).unreachable).toEqual(["direct", "indirect"]);
   });
 
   test("a wave's look without a handed list judges what it waits for and what blocks its removal as with every recent wave", async () => {

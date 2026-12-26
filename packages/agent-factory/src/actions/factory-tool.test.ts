@@ -4,12 +4,13 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ACTIONS, type ActionName } from "../core.ts";
 import { AGENT_ROLES, type ToolRole } from "../agents/agent-roles.ts";
-import { caseDir, makeRepo, RUN, runnerHolding, until, useCoreFixture, writeRestingTask } from "../task/core-test-kit.ts";
+import { RUN, until } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, runnerHolding, useCoreFixture, writeRestingTask } from "../task/core-test-kit.ts";
+import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { readDecisions } from "../notify/decisions.ts";
 import { agentError } from "../views/agent-view.ts";
 import { PARAM_DESCRIPTIONS } from "./action.ts";
 import { agentActions, callFactoryTool, hasView, offeredActions } from "./factory-tool.ts";
-import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { FactoryError } from "../base/util.ts";
 import { appendWaveEvent, createWave, liveWaveRunners, waveLockPath } from "../wave/wave-store.ts";
 

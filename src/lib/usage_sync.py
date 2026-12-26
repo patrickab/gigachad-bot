@@ -1,7 +1,7 @@
 """Token usage of the user's other hosts: each host copies the others' records, so the usage dashboard counts them all.
 
 - Consumes `lib.usage_report`'s tables and the hosts of `lib.machines`; provides `changes_after` for
-  `GET /api/threads/usage/changes` and `start()`/`stop()` for the backend lifespan
+  `GET /api/threads/usage/changes` and the background job `pull_forever(pool)`
 - A host asks each other one for the files that changed since the last change it holds (`usage_hosts`), in batches
 - Records travel, not sums: `usage_daily` counts a request that sits on several hosts once, by `entry_key`
 - A host that is off keeps counting with what it sent last. Only a host's own files are handed out, never copies
@@ -18,7 +18,7 @@ from uuid import UUID  # noqa: TC003 - Pydantic resolves it at runtime
 import httpx
 from pydantic import AwareDatetime, BaseModel, ValidationError
 
-from lib import machines, usage_report
+from lib import background, machines, usage_report
 
 if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
@@ -129,27 +129,14 @@ async def _pull(client: httpx.AsyncClient, pool: ConnectionPool, host: str) -> N
     _last_failures.pop(host, None)
 
 
-async def _pull_forever(pool: ConnectionPool) -> None:
+async def _pull_all(client: httpx.AsyncClient, pool: ConnectionPool) -> None:
+    for host in await machines.other_host_addresses():
+        await _pull(client, pool, host)
+
+
+async def pull_forever(pool: ConnectionPool) -> None:
+    """Follow the other hosts' usage. It only reads from them, so the development backend may too."""
     async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
-        while True:
-            try:
-                for host in await machines.other_host_addresses():
-                    await _pull(client, pool, host)
-            except Exception:
-                log.exception("The usage of the other hosts could not be read")
-            await asyncio.sleep(PULL_SECONDS)
-
-
-_tasks: list[asyncio.Task[None]] = []
-
-
-def start(pool: ConnectionPool) -> None:
-    """Follow the other hosts' usage for the backend's lifetime. It only reads from them, so the development backend may too."""
-    _tasks.append(asyncio.create_task(_pull_forever(pool), name="usage-sync"))
-
-
-async def stop() -> None:
-    for task in _tasks:
-        task.cancel()
-    await asyncio.gather(*_tasks, return_exceptions=True)
-    _tasks.clear()
+        await background.repeat(
+            lambda: _pull_all(client, pool), PULL_SECONDS, "The usage of the other hosts could not be read"
+        )

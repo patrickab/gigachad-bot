@@ -20,6 +20,7 @@ GENAI_HOST_TOKEN = "genai-host-full-token"
 AUTHORIZED = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
 ORIGIN = "http://localhost:2999"
 SOCKET = "/api/threads/ws"
+# As an older genai-host sends it: its `toolCallId` is ignored.
 OLDER_PART = {
     "session": "mine",
     "role": "coding",
@@ -82,11 +83,10 @@ def test_parts_posted_with_genai_hosts_token_are_listed_for_the_owner_oldest_fir
         {
             "callId": "call-1",
             "tool": "terminal",
-            "toolCallId": "toolu_1",
             "at": "2025-01-01T10:00:00Z",
             "content": {"lines": ["building", "done"]},
         },
-        {"callId": "call-2", "tool": "terminal", "toolCallId": None, "at": "2025-01-01T10:05:00Z", "content": "exit 0"},
+        {"callId": "call-2", "tool": "terminal", "at": "2025-01-01T10:05:00Z", "content": "exit 0"},
     ]
 
 

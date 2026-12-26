@@ -7,6 +7,7 @@ One set of rules serves four language variants. The queries are generated per gr
 Consumes:
 - The typescript, tsx and javascript tree-sitter grammars' node names
 - `compilerOptions.paths` and `baseUrl` of the nearest `tsconfig.json` or `jsconfig.json`; in the same directory `tsconfig.json` wins
+- The shared doc comment reader, with `//` as the line comment marker
 
 Provides:
 - Candidate files for an aliased or relative import, tried as written, with an added extension, as the TypeScript source of a JavaScript extension, then as an index file
@@ -27,7 +28,6 @@ Facts:
 - Exported destructuring declarations (`export const { a } = ...`) are not listed as definitions
 - `import()` and `require()` count only with a string literal
 - A config that does not parse only loses its aliases and raises no error
-- The doc comment rules are a copy of the shared comment helper's: change both together
 
 ## Directory
 
@@ -35,6 +35,7 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/repo_map/analysis/languages/comments.ts`](comments.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/languages/unit.ts`](unit.ts.md)
 
 ## Imported by
@@ -45,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`javascriptUnit`](#interface-javascriptUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:315` |
-| [`jsxUnit`](#interface-jsxUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:316` |
-| [`tsxUnit`](#interface-tsxUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:314` |
-| [`typescriptUnit`](#interface-typescriptUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:313` |
+| [`javascriptUnit`](#interface-javascriptUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:289` |
+| [`jsxUnit`](#interface-jsxUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:290` |
+| [`tsxUnit`](#interface-tsxUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:288` |
+| [`typescriptUnit`](#interface-typescriptUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:287` |
 
 <a id="interface-javascriptUnit"></a>
 
-**`javascriptUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:315` · constant · ×1 files · ×1 uses
+**`javascriptUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:289` · constant · ×1 files · ×1 uses
 
 ```ts
 export const javascriptUnit
@@ -60,7 +61,7 @@ export const javascriptUnit
 
 <a id="interface-jsxUnit"></a>
 
-**`jsxUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:316` · constant · ×1 files · ×1 uses
+**`jsxUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:290` · constant · ×1 files · ×1 uses
 
 ```ts
 export const jsxUnit
@@ -68,7 +69,7 @@ export const jsxUnit
 
 <a id="interface-tsxUnit"></a>
 
-**`tsxUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:314` · constant · ×1 files · ×1 uses
+**`tsxUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:288` · constant · ×1 files · ×1 uses
 
 ```ts
 export const tsxUnit
@@ -76,7 +77,7 @@ export const tsxUnit
 
 <a id="interface-typescriptUnit"></a>
 
-**`typescriptUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:313` · constant · ×1 files · ×1 uses
+**`typescriptUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:287` · constant · ×1 files · ×1 uses
 
 ```ts
 export const typescriptUnit

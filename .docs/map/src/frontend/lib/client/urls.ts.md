@@ -230,7 +230,7 @@ WebSocket streaming one thread's browser and taking the owner's input, see `back
 export function threadsSocketUrl(): string
 ```
 
-The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see `backend/routes/threads.py`.
+The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see `backend/thread_feed.py`.
 
 <a id="interface-toQuery"></a>
 

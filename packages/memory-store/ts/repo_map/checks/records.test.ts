@@ -7,9 +7,11 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { headCommit } from "../git.ts";
 import { readNote } from "../notes/read.ts";
+import { readDirectories } from "../notes/snapshot.ts";
 import { confirmNotes, writeNote } from "../notes/write.ts";
-import { readPage, writeOverview } from "../pages/page.ts";
+import { writeOverview } from "../pages/page.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import type { OverviewPartsWrite } from "../types.ts";
 import { isChecked, readCheckLog, readPageStates, recordStartedCheck, settleCheck } from "./records.ts";
@@ -52,7 +54,8 @@ async function writeTestNote(summary: string): Promise<void> {
 
 /** Write an overview on its latest version; without `parts` confirm it. */
 async function writeTestOverview(directory: string, parts?: OverviewPartsWrite): Promise<void> {
-  const { overview } = await readPage(repositoryDir, directory, store);
+  const { directories } = await readDirectories(repositoryDir, { store: store.store, commit: await headCommit(repositoryDir) });
+  const overview = directories.find((candidate) => candidate.path === directory)?.overview;
   const result = await writeOverview({ repositoryDir, store: store.store, directory, base: overview?.version ?? null, author: parts ? WRITER : CONFIRMER, parts });
   expect(result.ok).toBe(true);
 }

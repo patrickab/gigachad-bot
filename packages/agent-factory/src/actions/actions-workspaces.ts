@@ -1,9 +1,9 @@
 /**
  * The workspaces namespace (contract `workspaces`): an outside agent's long-lived worktree, opened, read, synced,
  * landed, reviewed, renamed, given its commit message and released over the CLI and the supervisor's `factory` tool.
- * - Every call that acts on a workspace moves its `lastActiveAt` first. `get` and `list` write nothing themselves: open
- *   pages read again on every change under the factory home, so a read that writes would cause the next one
- * - A `landing` or `reviewing` record read by get or list has its job resumed first (`resumeWorkspaceJob`):
+ * - `get` and `list` write nothing themselves: open pages read again on every change under the factory home, so a read
+ *   that writes would cause the next one
+ * - A `landing` or `reviewing` record read by get or list has its job resumed first (`readWorkspace`):
  *   that is how a job survives a restart
  * - The steps live in `src/workspace/`: the record and its open and release in `workspaces.ts`, one module per job
  */
@@ -13,32 +13,23 @@ import { short } from "../base/util.ts";
 import { targetMoved } from "../central/central.ts";
 import { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS } from "../task/commitmsg.ts";
 import { workspaceCard, workspaceSyncCard, workspacesCard } from "../views/cards.ts";
-import { resumeWorkspaceJob, startLand } from "../workspace/workspace-land.ts";
+import { readWorkspace, startLand } from "../workspace/workspace-land.ts";
 import { startReview } from "../workspace/workspace-review.ts";
 import { syncWorkspace } from "../workspace/workspace-sync.ts";
 import {
-  findWorkspace,
   listWorkspaces,
   openWorkspace,
   releaseWorkspace,
   renameCentralBranch,
   storeChangelog,
   storeCommitMessage,
-  updateWorkspace,
   workspaceView,
-  type WorkspaceRecord,
   workspaceTargets,
 } from "../workspace/workspaces.ts";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
 
 const WORKSPACE_ID = str({ description: "The workspace id or a unique prefix of it" });
 const OWNER = str({ description: "An opaque handle of the caller (e.g. a thread id); the factory never interprets it" });
-
-/** The workspace `id` names, its `lastActiveAt` moved to now. */
-async function touchWorkspace(id: string): Promise<WorkspaceRecord> {
-  const { id: exactId } = await findWorkspace(id);
-  return updateWorkspace(exactId, (record) => ({ ...record, lastActiveAt: new Date().toISOString() }));
-}
 
 export const WORKSPACES = namespace({
   name: "workspaces",
@@ -78,11 +69,7 @@ export const WORKSPACES = namespace({
       help: "- Answers its WorkspaceView; a land or review interrupted by a restart starts again first",
       params: { id: WORKSPACE_ID },
       mutates: true,
-      run: async (params, { env }) => {
-        const record = await findWorkspace(params.id);
-        await resumeWorkspaceJob(record, env ?? process.env);
-        return workspaceView(await findWorkspace(record.id));
-      },
+      run: async (params, { env }) => readWorkspace(params.id, env ?? process.env),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} ${workspace.state}`),
     }),
     "workspaces.list": action({
@@ -95,8 +82,7 @@ export const WORKSPACES = namespace({
       run: async (params, { cwd, env }): Promise<WorkspacesListAnswer> => {
         const repo = params.repo === undefined ? undefined : await primaryOf(params.repo, cwd);
         const records = await listWorkspaces({ repo, owner: params.owner });
-        for (const record of records) await resumeWorkspaceJob(record, env ?? process.env);
-        const workspaces = await Promise.all(records.map(async (record) => workspaceView(await findWorkspace(record.id))));
+        const workspaces = await Promise.all(records.map(({ id }) => readWorkspace(id, env ?? process.env)));
         return { version: ANSWER_VERSIONS["workspaces.get"], workspaces };
       },
       view: (answer) => workspacesCard(answer),
@@ -111,7 +97,7 @@ export const WORKSPACES = namespace({
       ].join("\n"),
       params: { id: WORKSPACE_ID },
       mutates: true,
-      run: async (params, { env }) => syncWorkspace((await touchWorkspace(params.id)).id, env ?? process.env),
+      run: async (params, { env }) => syncWorkspace(params.id, env ?? process.env),
       view: (sync, params) => workspaceSyncCard(sync, params.id),
     }),
     "workspaces.targetMoved": action({
@@ -141,7 +127,7 @@ export const WORKSPACES = namespace({
       ].join("\n"),
       params: { id: WORKSPACE_ID, skipGates: opt(bool({ description: "true: land at once without running any gate. Only when the user asked for it. Default: the gates decide" })) },
       mutates: true,
-      run: async (params, { env }) => workspaceView(await startLand((await touchWorkspace(params.id)).id, env ?? process.env, { skipsGates: params.skipGates })),
+      run: async (params, { env }) => workspaceView(await startLand(params.id, env ?? process.env, { skipsGates: params.skipGates })),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} lands`),
     }),
     "workspaces.review": action({
@@ -155,7 +141,7 @@ export const WORKSPACES = namespace({
       ].join("\n"),
       params: { id: WORKSPACE_ID, brief: opt(str({ description: "What the user wanted and which choices were deliberate, for the reviewer" })) },
       mutates: true,
-      run: async (params, { env }) => workspaceView(await startReview((await touchWorkspace(params.id)).id, params.brief, env ?? process.env)),
+      run: async (params, { env }) => workspaceView(await startReview(params.id, params.brief, env ?? process.env)),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} ${workspace.state === "reviewing" ? "under review" : "is still approved"}`),
     }),
     "workspaces.rename": action({
@@ -167,7 +153,7 @@ export const WORKSPACES = namespace({
       ].join("\n"),
       params: { id: WORKSPACE_ID, branch: str({ description: "The new branch name" }) },
       mutates: true,
-      run: async (params) => workspaceView(await renameCentralBranch((await touchWorkspace(params.id)).id, params.branch.trim())),
+      run: async (params) => workspaceView(await renameCentralBranch(params.id, params.branch.trim())),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} renamed to ${workspace.branch}`),
     }),
     "workspaces.changelog": action({
@@ -180,7 +166,7 @@ export const WORKSPACES = namespace({
       ].join("\n"),
       params: { id: WORKSPACE_ID, text: opt(str({ description: `The entry, as markdown:\n${CHANGELOG_FORMAT}` })), thread: opt(str({ description: "The engine thread that did the work" })) },
       mutates: true,
-      run: async (params) => workspaceView(await storeChangelog((await touchWorkspace(params.id)).id, params)),
+      run: async (params) => workspaceView(await storeChangelog(params.id, params)),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} has its changelog entry`),
     }),
     "workspaces.commitMessage": action({
@@ -193,7 +179,7 @@ export const WORKSPACES = namespace({
       ].join("\n"),
       params: { id: WORKSPACE_ID, message: str({ description: "The commit message: title, then optionally a blank line and the body" }) },
       mutates: true,
-      run: async (params) => workspaceView(await storeCommitMessage((await touchWorkspace(params.id)).id, params.message)),
+      run: async (params) => workspaceView(await storeCommitMessage(params.id, params.message)),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} has its commit message`),
     }),
     "workspaces.release": action({
@@ -205,7 +191,7 @@ export const WORKSPACES = namespace({
       ].join("\n"),
       params: { id: WORKSPACE_ID },
       mutates: true,
-      run: async (params) => workspaceView(await releaseWorkspace((await touchWorkspace(params.id)).id)),
+      run: async (params) => workspaceView(await releaseWorkspace(params.id)),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} ${workspace.state}`),
     }),
   },

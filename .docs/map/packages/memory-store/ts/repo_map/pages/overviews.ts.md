@@ -43,6 +43,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/memory-store/ts/repo_map/notes/kept-snapshot.ts`](../notes/kept-snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](../notes/snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](page.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/staleness.ts`](staleness.ts.md)
@@ -53,12 +54,13 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`Baseline`](#interface-Baseline) | interface | ×2 | ×5 | What an overview was written against: each part of its directory with a digest of that part's description. | `packages/memory-store/ts/repo_map/pages/overviews.ts:32-37` |
 | [`StoredOverview`](#interface-StoredOverview) | interface | ×2 | ×9 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:39-51` |
-| [`overviewVersions`](#interface-overviewVersions) | function | ×2 | ×3 | Every version of each of `directories` that has one, oldest first; creates nothing. | `packages/memory-store/ts/repo_map/pages/overviews.ts:120-134` |
-| [`appendOverview`](#interface-appendOverview) | function | ×1 | ×1 | Appends a version to the directory's own log when `base` is the version chosen for `baseline` (legacy included), else… | `packages/memory-store/ts/repo_map/pages/overviews.ts:167-191` |
-| [`versionForBaseline`](#interface-versionForBaseline) | function | ×1 | ×1 | Of a directory's `versions` (oldest first) the newest that is current for `baseline`, else the newest. | `packages/memory-store/ts/repo_map/pages/overviews.ts:137-140` |
+| [`overviewVersions`](#interface-overviewVersions) | function | ×2 | ×3 | Every version of each of `directories` that has one, oldest first; creates nothing. | `packages/memory-store/ts/repo_map/pages/overviews.ts:125-139` |
+| [`appendOverview`](#interface-appendOverview) | function | ×1 | ×1 | Appends a version to the directory's own log when `base` is the version chosen for `baseline` (legacy included), else… | `packages/memory-store/ts/repo_map/pages/overviews.ts:172-196` |
+| [`overviewLogFiles`](#interface-overviewLogFiles) | function | ×1 | ×1 | The absolute path of every log `overviewVersions` reads for `directories`, whether it exists or not. | `packages/memory-store/ts/repo_map/pages/overviews.ts:120-122` |
+| [`versionForBaseline`](#interface-versionForBaseline) | function | ×1 | ×1 | Of a directory's `versions` (oldest first) the newest that is current for `baseline`, else the newest. | `packages/memory-store/ts/repo_map/pages/overviews.ts:142-145` |
 | [`AppendResult`](#interface-AppendResult) | type | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:65` |
 | [`OverviewAppend`](#interface-OverviewAppend) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:53-63` |
-| [`latestOverviews`](#interface-latestOverviews) | function | ×0 | ×0 | The latest version of each of `directories` that has one, whatever tree it was written for. | `packages/memory-store/ts/repo_map/pages/overviews.ts:143-149` |
+| [`latestOverviews`](#interface-latestOverviews) | function | ×0 | ×0 | The latest version of each of `directories` that has one, whatever tree it was written for. | `packages/memory-store/ts/repo_map/pages/overviews.ts:148-154` |
 
 <a id="interface-Baseline"></a>
 
@@ -80,7 +82,7 @@ export interface StoredOverview
 
 <a id="interface-overviewVersions"></a>
 
-**`overviewVersions`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:120-134` · function · ×2 files · ×3 uses
+**`overviewVersions`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:125-139` · function · ×2 files · ×3 uses
 
 ```ts
 export async function overviewVersions(
@@ -93,7 +95,7 @@ Every version of each of `directories` that has one, oldest first; creates nothi
 
 <a id="interface-appendOverview"></a>
 
-**`appendOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:167-191` · function · ×1 files · ×1 uses
+**`appendOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:172-196` · function · ×1 files · ×1 uses
 
 ```ts
 export async function appendOverview(store: ResolvedStore, next: OverviewAppend): Promise<AppendResult>
@@ -101,9 +103,19 @@ export async function appendOverview(store: ResolvedStore, next: OverviewAppend)
 
 Appends a version to the directory's own log when `base` is the version chosen for `baseline` (legacy included), else answers that version and writes nothing.
 
+<a id="interface-overviewLogFiles"></a>
+
+**`overviewLogFiles`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:120-122` · function · ×1 files · ×1 uses
+
+```ts
+export function overviewLogFiles(store: ResolvedStore, directories: readonly DirectoryPath[]): string[]
+```
+
+The absolute path of every log `overviewVersions` reads for `directories`, whether it exists or not.
+
 <a id="interface-versionForBaseline"></a>
 
-**`versionForBaseline`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:137-140` · function · ×1 files · ×1 uses
+**`versionForBaseline`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:142-145` · function · ×1 files · ×1 uses
 
 ```ts
 export function versionForBaseline(versions: readonly StoredOverview[], baseline: Baseline): StoredOverview | undefined
@@ -129,7 +141,7 @@ export interface OverviewAppend
 
 <a id="interface-latestOverviews"></a>
 
-**`latestOverviews`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:143-149` · function · ×0 files · ×0 uses
+**`latestOverviews`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:148-154` · function · ×0 files · ×0 uses
 
 ```ts
 export async function latestOverviews(

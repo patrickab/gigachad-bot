@@ -14,8 +14,8 @@ Facts:
 
 ## Imported by
 
-- [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/sandbox_service.py`](sandbox_service.py.md)
+- [`src/lib/workbench/chats.py`](workbench/chats.py.md)
 
 ## Interfaces
 

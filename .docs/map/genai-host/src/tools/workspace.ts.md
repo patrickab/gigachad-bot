@@ -43,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`workspaceTools`](#interface-workspaceTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/workspace.ts:41-162` |
+| [`workspaceTools`](#interface-workspaceTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/workspace.ts:50-172` |
 
 <a id="interface-workspaceTools"></a>
 
-**`workspaceTools`** · `genai-host/src/tools/workspace.ts:41-162` · constant · ×1 files · ×1 uses
+**`workspaceTools`** · `genai-host/src/tools/workspace.ts:50-172` · constant · ×1 files · ×1 uses
 
 ```ts
 export const workspaceTools: ToolFactory

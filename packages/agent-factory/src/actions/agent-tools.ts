@@ -11,7 +11,7 @@
  *   server orders them (`harness-bridge/tools`)
  * - `factory` and `scout` read their schema from the checkout's CLI on first use (getters): `agent-call.ts` loads the
  *   table for every call and never needs them
- * - A coder thread (coder or documenter) finds its task by the thread record's `TASK_ID_VALUE`; its tools never write
+ * - A coder thread (coder or documenter) finds its task by the thread record's `AGENT_VALUE.taskId`; its tools never write
  *   the task log, whose one writer is the task runner: `factory_ask_supervisor` and `factory_note` append to the
  *   task's tool outbox (`task/tool-outbox.ts`), a handover goes to its task at once. Their checks are the Pi tools'
  *   (`decideNote`, `decideAsk` of `task/tool-outbox.ts`); the ask cannot end the run itself, so it tells the coder to
@@ -30,14 +30,13 @@
 import { readFileSync } from "node:fs";
 import { arr, map, obj, oneOf, opt, str, unknown, type Schema, type Static } from "harness-bridge/schema";
 import { headCommit } from "memory-store/repo-map";
-import { SCOUT_COMMIT_ENV, SCOUT_DIR_ENV, SCOUT_MAP_STORE_ENV, readScout } from "../agents/scouts.ts";
-import { AGENT_ROLE_ENV, ROLES, roleTools, type ToolRole } from "../agents/agent-roles.ts";
+import { readScout } from "../agents/scouts.ts";
+import { ROLES, roleTools, type ToolRole } from "../agents/agent-roles.ts";
 import { readThreadRecord } from "../agents/tool-server.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
-import { git, snapshotCommit } from "../base/git.ts";
+import { git } from "../base/git.ts";
 import { appLines, appSlotsOf, releaseApps, serveApp, visitedApp } from "../pool/app-claims.ts";
-import { TASK_ID_VALUE } from "../task/launch.ts";
 import { rebuild, type Snapshot } from "../task/state.ts";
 import { readTask, type TaskRecord } from "../task/tasks.ts";
 import { appendOutbox, decideAsk, decideNote } from "../task/tool-outbox.ts";
@@ -48,19 +47,17 @@ import { BRAINSTORM_TOOL, supervisorBrainstormTool, threadSupervisorDigest } fro
 import { DECISION_ASK_PARAMS, decisionAsk, renderDecisionAsk } from "../base/decision-ask.ts";
 import { errorText, FactoryError, isRecord } from "../base/util.ts";
 import { runCommand } from "../base/run.ts";
-import { ARCHITECT_PLAN_ENV } from "../plan/architect.ts";
-import { BROWSER_COMMANDS, REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSHOTS_VALUE, runReviewBrowser } from "../task/review-browser.ts";
-import { REVIEW_DIFF_ENV, readDiffText } from "../task/reviewer.ts";
+import { BROWSER_COMMANDS, runReviewBrowser } from "../task/review-browser.ts";
+import { readDiffText } from "../task/reviewer.ts";
 import { factoryToolError } from "../views/agent-view.ts";
 import { writePlanContract, writeWaveContract } from "../wave/contracts.ts";
-import { ORCHESTRATOR_PLAN_ENV, ORCHESTRATOR_QUESTION_TASK_ENV, ORCHESTRATOR_WAVE_ENV, ORCHESTRATOR_WORKTREE_ENV } from "../wave/orchestrator.ts";
 import { noteToSupervisor } from "../wave/wave-store.ts";
-import { agentChildEnv, agentValue, isScoutPi, REVIEW_PLAN_ENV, REVIEW_TASK_ENV, REVIEW_WAVE_ENV } from "./agent-values.ts";
 import { FEEDBACK_SPEC, recordFeedback, type FeedbackContext, type FeedbackParams } from "../plan/feedback.ts";
 import { GIT_TOOL } from "./git-tool.ts";
-import { MAP_TOOL_SPECS, mapToolContext, type MapTool, type MapToolContext } from "./map-tools.ts";
+import { MAP_TOOL_SPECS, mapToolContext, taskMapContext, type MapTool, type MapToolContext } from "./map-tools.ts";
 import { createScoutTracker, REVIEW_SCOUT, reviewScoutCall } from "./scout-tool.ts";
 import { callFactoryToolChild, cliJsonSync, FACTORY_TOOL_NAME, toolFailureLine } from "./factory-call.ts";
+import { AGENT_VALUE, agentChildEnv, agentValue, isScoutPi, type AgentValueName } from "../base/agent-values.ts";
 
 export type AgentToolCall = { cwd: string; sessionId: string; signal: AbortSignal };
 export type AgentToolResult = { text: string; isError: boolean };
@@ -91,7 +88,7 @@ interface ReviewerIds {
 }
 
 /** The value `name` of the current agent; refused when the agent is not one that has it. */
-function requiredValue(name: string, role: string): string {
+function requiredValue(name: AgentValueName, role: string): string {
   const value = agentValue(name);
   if (!value) throw new FactoryError("refused", `only the ${role} has this tool (no ${name})`);
   return value;
@@ -100,31 +97,31 @@ function requiredValue(name: string, role: string): string {
 // Read at each use: every call is its own thread's.
 const orchestratorIds = {
   get wave() {
-    return requiredValue(ORCHESTRATOR_WAVE_ENV, "orchestrator");
+    return requiredValue(AGENT_VALUE.orchestratorWave, "orchestrator");
   },
   get plan() {
-    return requiredValue(ORCHESTRATOR_PLAN_ENV, "orchestrator");
+    return requiredValue(AGENT_VALUE.orchestratorPlan, "orchestrator");
   },
 };
 const reviewerIds: ReviewerIds = {
   get wave() {
-    return requiredValue(REVIEW_WAVE_ENV, "reviewer of a wave");
+    return requiredValue(AGENT_VALUE.reviewWave, "reviewer of a wave");
   },
   get task() {
-    return agentValue(REVIEW_TASK_ENV) || null;
+    return agentValue(AGENT_VALUE.reviewTask) || null;
   },
   get plan() {
-    return agentValue(REVIEW_PLAN_ENV) || null;
+    return agentValue(AGENT_VALUE.reviewPlan) || null;
   },
 };
-const architectStore = () => requiredValue(ARCHITECT_PLAN_ENV, "architect");
+const architectStore = () => requiredValue(AGENT_VALUE.architectPlan, "architect");
 
 type ChildRole = "reviewer" | "orchestrator" | "architect";
 
 /** Which role child the current values name. */
 function childRole(): ChildRole {
-  if (agentValue(ORCHESTRATOR_PLAN_ENV) && agentValue(ORCHESTRATOR_WAVE_ENV)) return "orchestrator";
-  if (agentValue(ARCHITECT_PLAN_ENV)) return "architect";
+  if (agentValue(AGENT_VALUE.orchestratorPlan) && agentValue(AGENT_VALUE.orchestratorWave)) return "orchestrator";
+  if (agentValue(AGENT_VALUE.architectPlan)) return "architect";
   return "reviewer";
 }
 
@@ -145,9 +142,9 @@ const isBlank = (value: string) => value.trim() === "";
 
 /** A scout's map context: store, commit and directory from its values, its declaration from its record. */
 async function scoutMapContext({ cwd, sessionId }: AgentToolCall): Promise<MapToolContext> {
-  const mapStore = agentValue(SCOUT_MAP_STORE_ENV);
-  const commit = agentValue(SCOUT_COMMIT_ENV);
-  const scoutDir = agentValue(SCOUT_DIR_ENV);
+  const mapStore = agentValue(AGENT_VALUE.scoutMapStore);
+  const commit = agentValue(AGENT_VALUE.scoutCommit);
+  const scoutDir = agentValue(AGENT_VALUE.scoutDir);
   if (!mapStore || !commit || !scoutDir) throw new Error("the map tools run only in a scout (no map store, commit or scout directory in its values)");
   const { declaration } = await readScout(scoutDir);
   const author = { role: "scout", id: declaration.id };
@@ -156,7 +153,7 @@ async function scoutMapContext({ cwd, sessionId }: AgentToolCall): Promise<MapTo
 
 /** The task of a coder thread; null for any other agent. */
 async function threadTask(): Promise<TaskRecord | null> {
-  const id = agentValue(TASK_ID_VALUE);
+  const id = agentValue(AGENT_VALUE.taskId);
   return id ? readTask(id) : null;
 }
 
@@ -167,28 +164,21 @@ async function taskSnapshot(record: TaskRecord): Promise<Snapshot | undefined> {
   return rebuild(await sessionEntries(await sessionFile(taskSession(record))));
 }
 
-/** A coder's map context: its worktree at a snapshot commit, since a coder never commits (as on Pi). */
-async function taskMapContext(record: TaskRecord, { cwd, sessionId }: AgentToolCall): Promise<MapToolContext> {
-  const role = record.role ?? "coder";
-  const commit = await snapshotCommit(runCommand, cwd, `chore: the working tree of task ${record.id}`);
-  return mapToolContext(cwd, commit, { role, author: { role, id: record.id }, plan: record.plan, session: sessionId });
-}
-
 /** `map_write`'s context: a coder's or a scout's. */
 async function mapWriteContext(call: AgentToolCall): Promise<MapToolContext> {
   const task = await threadTask();
-  return task === null ? scoutMapContext(call) : taskMapContext(task, call);
+  return task === null ? scoutMapContext(call) : taskMapContext(task, call.cwd, call.sessionId);
 }
 
 /** `map_read`'s context: a coder's or a scout's own, the orchestrator's worktree or the architect's cwd at their HEAD. */
 async function mapReadContext(call: AgentToolCall): Promise<MapToolContext> {
   const task = await threadTask();
-  if (task !== null) return taskMapContext(task, call);
-  if (agentValue(SCOUT_MAP_STORE_ENV)) return scoutMapContext(call);
+  if (task !== null) return taskMapContext(task, call.cwd, call.sessionId);
+  if (agentValue(AGENT_VALUE.scoutMapStore)) return scoutMapContext(call);
   const session = call.sessionId;
   const role = childRole();
   if (role === "orchestrator") {
-    const worktree = requiredValue(ORCHESTRATOR_WORKTREE_ENV, "orchestrator");
+    const worktree = requiredValue(AGENT_VALUE.orchestratorWorktree, "orchestrator");
     const agent = { role, author: { role, id: orchestratorIds.wave }, plan: orchestratorIds.plan, session };
     return mapToolContext(worktree, await headCommit(worktree), agent);
   }
@@ -218,7 +208,7 @@ const READ_DIFF_TOOL: AgentTool = {
   promptSnippet: "Read the diff under review",
   parameters: READ_DIFF_PARAMS,
   async execute({ paths }: Static<typeof READ_DIFF_PARAMS>) {
-    const diffFile = agentValue(REVIEW_DIFF_ENV);
+    const diffFile = agentValue(AGENT_VALUE.reviewDiff);
     if (!diffFile) return { text: "read_diff: this agent reviews no diff", isError: true };
     return { text: readDiffText(readFileSync(diffFile, "utf8"), paths), isError: false };
   },
@@ -242,7 +232,7 @@ const BROWSER_TOOL: AgentTool = {
   parameters: BROWSER_PARAMS,
   async execute(params: Static<typeof BROWSER_PARAMS>, { cwd }) {
     const claim = await visitedApp(runCommand, await claimFolder(cwd));
-    const claimValues: Record<string, string> | null = claim && { [REVIEW_PREVIEW_URL_VALUE]: claim.url, [REVIEW_BROWSER_SESSION_VALUE]: claim.session, [REVIEW_SCREENSHOTS_VALUE]: claim.screenshots };
+    const claimValues: Partial<Record<AgentValueName, string>> | null = claim && { [AGENT_VALUE.reviewPreviewUrl]: claim.url, [AGENT_VALUE.reviewBrowserSession]: claim.session, [AGENT_VALUE.reviewScreenshots]: claim.screenshots };
     return runReviewBrowser(params, claimValues ? (name) => claimValues[name] : agentValue, runCommand, cwd);
   },
 };
@@ -340,7 +330,7 @@ const ASK_SUPERVISOR_TOOL: AgentTool = {
     const text = ask ? renderDecisionAsk(ask) : params.question;
     try {
       // In a turn on a coder's question, that coder waits for the supervisor's answer.
-      await noteToSupervisor(orchestratorIds.wave, text, agentValue(ORCHESTRATOR_QUESTION_TASK_ENV) ?? null, "orchestrator", undefined, ask ?? undefined);
+      await noteToSupervisor(orchestratorIds.wave, text, agentValue(AGENT_VALUE.orchestratorQuestionTask) ?? null, "orchestrator", undefined, ask ?? undefined);
       return { text: "The supervisor gets the question. Go on with what does not depend on it.", isError: false };
     } catch (error) {
       return failure(error);
@@ -466,7 +456,7 @@ const factorySpecs = new Map<string, FactorySpec>();
 
 /** The description and schema of the `factory` tool a session of `role` gets. */
 function factorySpec(role: string): FactorySpec {
-  const spec = factorySpecs.get(role) ?? cliJsonSync<FactorySpec>(["--tool-spec"], { ...agentChildEnv(), [AGENT_ROLE_ENV]: role });
+  const spec = factorySpecs.get(role) ?? cliJsonSync<FactorySpec>(["--tool-spec"], { ...agentChildEnv(), [AGENT_VALUE.agentRole]: role });
   factorySpecs.set(role, spec);
   return spec;
 }

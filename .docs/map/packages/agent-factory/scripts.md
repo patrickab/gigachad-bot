@@ -47,7 +47,6 @@ One regenerates the published sample answers of the factory, so that apps readin
 - [`packages/agent-factory/src/agents/`](src/agents.md)
 - [`packages/agent-factory/src/base/`](src/base.md)
 - [`packages/agent-factory/src/pi/`](src/pi.md)
-- [`packages/agent-factory/src/pool/`](src/pool.md)
 - [`packages/agent-factory/src/task/`](src/task.md)
 - [`packages/agent-factory/src/views/`](src/views.md)
 - [`packages/agent-factory/src/wave/`](src/wave.md)

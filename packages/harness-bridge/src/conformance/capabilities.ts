@@ -62,7 +62,6 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
     ({ engine, session }) => engine.contextUsage(session),
     ({ engine, session }) => engine.contextBreakdown(session),
   ],
-  usage: [({ engine, subject }) => engine.usage(subject.harness)],
   images: [
     ({ engine, session }) => engine.send(session, { message: IMAGE_MESSAGE }),
     ({ engine }) => engine.image(UNKNOWN_IMAGE),

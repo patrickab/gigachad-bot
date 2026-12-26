@@ -124,7 +124,6 @@ class UiOnlyPartBody(ContractModel):
 
     call_id: str
     tool: str
-    tool_call_id: str | None = None
     at: datetime
     content: JsonValue
 
@@ -181,7 +180,7 @@ async def post_secret_request(thread_id: str, body: SecretRequestBody, secrets: 
 @router.post("/threads/{thread_id}/ui-parts", status_code=204)
 async def post_ui_part(thread_id: str, body: UiOnlyPartBody, ui_parts: UiParts) -> None:
     """Store a tool call's output for people in the thread; its subscribed sockets hear `ui_parts_changed`."""
-    part = UiPart(call_id=body.call_id, tool=body.tool, tool_call_id=body.tool_call_id, at=body.at, content=body.content)
+    part = UiPart(call_id=body.call_id, tool=body.tool, at=body.at, content=body.content)
     with http_errors((ThreadNotOwned, 404, "Thread not found")):
         await asyncio.to_thread(ui_parts.add, thread_id, part)
 

@@ -9,7 +9,7 @@ import { EngineError, type Model, type ModelId, type ThinkingLevel } from "harne
 
 import { definedValues } from "../launch";
 import { PiProcess } from "../piProcess";
-import type { ServiceSettings } from "./server";
+import type { ServiceSettings } from "../wire/serviceLaunch";
 
 const PI_THINKING_LEVELS: readonly ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 /** Levels a model offers only when its `thinkingLevelMap` names them. */

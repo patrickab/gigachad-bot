@@ -14,7 +14,7 @@ import { readSupervisorBinding, readThreadRecord, threadRecordPath } from "./age
 import { closeEngine } from "./base/engine.ts";
 import { errorText } from "./base/util.ts";
 import { AGENT_TOOLS, isToolOfRole, SUPERVISOR_AGENT_TOOLS, type AgentTool, type AgentToolResult } from "./actions/agent-tools.ts";
-import { ASSIGNMENT_ENV } from "./actions/agent-values.ts";
+import { ASSIGNMENT_ENV } from "./base/thread-record.ts";
 
 /** Who calls for a session: its role, its tool table, its workspace and, for a thread record, its assignment file. */
 type Caller = { role: string; tools: readonly AgentTool[]; workspace: string; assignment?: string };

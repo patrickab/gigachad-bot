@@ -48,10 +48,9 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import type { Static } from "harness-bridge/schema";
 import type { State } from "../answers.ts";
-import { snapshotCommit } from "../base/git.ts";
 import { syncRecords } from "../plan/sync-facts.ts";
 import { boundarySync, syncDraft, worktreeRefusal } from "../task/worktree-sync.ts";
-import { DONE_REFUSAL, TASK_ID_VALUE } from "../task/launch.ts";
+import { DONE_REFUSAL } from "../task/launch.ts";
 import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL } from "../task/output-limits.ts";
 import {
   askSupervisor,
@@ -74,20 +73,19 @@ import {
   type MessageRoute,
   type OpsDeps,
 } from "../task/ops.ts";
-import { recordTimeoutsIn, runCommand } from "../base/run.ts";
-import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
+import { recordTimeoutsIn } from "../base/run.ts";
 import { applyEntry, isResting, messageText, rebuild, type EntryData, type EntryType } from "../task/state.ts";
 import { readTask, sessionTask, signalTaskChanged, type TaskRecord } from "../task/tasks.ts";
 import { errorText, isRecord } from "../base/util.ts";
 import { askRecordedAnswer, askSupervisorTool, handedOverAnswer, NOTE_TOOL, notedAnswer, type AskTurnEnd } from "../task/coder-tools.ts";
 import { askTurnRefusal, decideAsk, decideNote } from "../task/tool-outbox.ts";
 import { handOver, noteUndelivered, retitleTask, taskRunWave } from "../wave/wave-update.ts";
-import { agentValue } from "../actions/agent-values.ts";
 import { registerFeedbackTool } from "./feedback-tool.ts";
-import { mapToolContext } from "../actions/map-tools.ts";
+import { taskMapContext } from "../actions/map-tools.ts";
 import { registerMapTools } from "./map-tools.ts";
 import { createScoutTracker, type ScoutTracker } from "../actions/scout-tool.ts";
 import { toolError, toolText } from "../actions/factory-call.ts";
+import { AGENT_VALUE, agentValue } from "../base/agent-values.ts";
 
 /** Tag of the system prompt section that carries `.factory/agents/coder.md`. */
 const ROLE_SECTION = "factory_role";
@@ -102,7 +100,7 @@ const ASK_TURN_END: AskTurnEnd = {
 
 /** The record of the task in this Pi's session `sessionId`; undefined when the factory has none. */
 async function ownTask(sessionId: string): Promise<TaskRecord | undefined> {
-  const assignedId = agentValue(TASK_ID_VALUE);
+  const assignedId = agentValue(AGENT_VALUE.taskId);
   return assignedId === undefined ? sessionTask(sessionId) : readTask(assignedId);
 }
 
@@ -159,7 +157,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   /** The id of the task this session resumed. */
   let resumedTaskId: string | undefined;
   const signalChanged = () => {
-    const taskId = agentValue(TASK_ID_VALUE) ?? resumedTaskId;
+    const taskId = agentValue(AGENT_VALUE.taskId) ?? resumedTaskId;
     if (taskId !== undefined) signalTaskChanged(taskId);
   };
   const appendEntry = <K extends EntryType>(customType: K, data: EntryData[K]) => {
@@ -174,7 +172,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   };
   // A task's Pi records the limits its steps ran into (`timedOut`) in the task's session.
   recordTimeoutsIn((timeout) => {
-    if (agentValue(TASK_SESSION_ENV) !== "1" || !session.snapshot) return;
+    if (agentValue(AGENT_VALUE.taskSession) !== "1" || !session.snapshot) return;
     appendEntry("factory-timeout", timeout);
     session.snapshot = applyEntry(session.snapshot, "factory-timeout", timeout);
   });
@@ -249,14 +247,10 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
         return record === undefined ? null : { task: record.id, wave: record.wave, plan: record.plan };
       },
     });
-    // At a snapshot of the working tree: a coder never commits, and an overview written against it is current once
-    // the same content merges.
     registerMapTools(pi, ["map_read", "map_write"], async (ctx) => {
       const record = await sessionRecord(ctx);
       if (record === undefined) throw new Error("the map tools run only in a task's session");
-      const role = record.role ?? "coder";
-      const commit = await snapshotCommit(runCommand, ctx.cwd, `chore: the working tree of task ${record.id}`);
-      return mapToolContext(ctx.cwd, commit, { role, author: { role, id: record.id }, plan: record.plan, session: ctx.sessionManager.getSessionId() });
+      return taskMapContext(record, ctx.cwd, ctx.sessionManager.getSessionId());
     });
     // A terminating call, so the turn ends with the question. Pi ends a turn early only when every call of the batch
     // terminates, and runs a queued message anyway: the call is refused next to another tool call or while a message

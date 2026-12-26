@@ -1,7 +1,7 @@
 """The user's selections, kept the same on every host of the network: settings, model catalog and defaults, system prompts.
 
 - Consumes `users.settings`, the documents under `model/` and `prompt/` and the hosts of `lib.machines`; provides `receive`
-  for `POST /api/settings/sync` and `start()`/`stop()` for the backend lifespan
+  for `POST /api/settings/sync` and the background job `sync_forever(pool)`
 - One exchange serves both directions: a host sends all it has, the other keeps what is newer and answers with what it has newer
 - The newest change of a name wins, a removal included. The stores know nothing of this: `take_stock` compares the values with
   the digests of the last look (`setting_changes`) and dates what differs
@@ -30,7 +30,7 @@ from pydantic import AwareDatetime, BaseModel, TypeAdapter, ValidationError
 import yaml
 
 import config
-from lib import machines
+from lib import background, machines
 from lib.changes import UserScope
 from lib.data_store import ABSENT, InvalidStorageKey, StorageConflictError, validate_key
 from lib.identity_store import resolve_user
@@ -311,39 +311,39 @@ async def _exchange(client: httpx.AsyncClient, pool: ConnectionPool, user_id: UU
     await asyncio.to_thread(_apply, pool, user_id, stock, newer)
 
 
-async def _sync_forever(pool: ConnectionPool) -> None:
-    exchanged: dict[str, tuple[datetime, str]] | None = None
-    exchanged_at = 0.0
-    user_id: UUID | None = None
+class _Sync:
+    """The looks of one job, with what each remembers for the next."""
+
+    def __init__(self, client: httpx.AsyncClient, pool: ConnectionPool) -> None:
+        self._client = client
+        self._pool = pool
+        self._user_id: UUID | None = None
+        self._exchanged: dict[str, tuple[datetime, str]] | None = None
+        self._exchanged_at = 0.0
+
+    async def look(self) -> None:
+        """Take stock and exchange it when something changed or the last exchange is `EXCHANGE_SECONDS` ago."""
+        if self._user_id is None and (login := await machines.tailnet_login()):
+            # Created on a host the user never opened, so the first page there already has the settings
+            self._user_id = await asyncio.to_thread(resolve_user, self._pool, login, None)
+        user_id = self._user_id
+        if user_id is None:
+            return
+        stock = await asyncio.to_thread(take_stock, self._pool, user_id)
+        ranks = {name: _rank(held.change) for name, held in stock.items()}
+        if ranks == self._exchanged and time.monotonic() - self._exchanged_at < EXCHANGE_SECONDS:
+            return
+        self._exchanged, self._exchanged_at = ranks, time.monotonic()
+        hosts = await machines.other_host_addresses()
+        await asyncio.gather(*(_exchange(self._client, self._pool, user_id, address, stock) for address in hosts))
+
+
+async def sync_forever(pool: ConnectionPool) -> None:
+    """Keep the settings in step with the other hosts. Production only: they are its peers."""
     async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
-        while True:
-            try:
-                if user_id is None and (login := await machines.tailnet_login()):
-                    # Created on a host the user never opened, so the first page there already has the settings
-                    user_id = await asyncio.to_thread(resolve_user, pool, login, None)
-                if user_id is not None:
-                    stock = await asyncio.to_thread(take_stock, pool, user_id)
-                    ranks = {name: _rank(held.change) for name, held in stock.items()}
-                    if ranks != exchanged or time.monotonic() - exchanged_at >= EXCHANGE_SECONDS:
-                        exchanged, exchanged_at = ranks, time.monotonic()
-                        hosts = await machines.other_host_addresses()
-                        await asyncio.gather(*(_exchange(client, pool, user_id, address, stock) for address in hosts))
-            except Exception:
-                log.exception("The settings could not be synced with the other hosts")
-                await asyncio.sleep(EXCHANGE_SECONDS)
-            await asyncio.sleep(LOOK_SECONDS)
-
-
-_tasks: list[asyncio.Task[None]] = []
-
-
-def start(pool: ConnectionPool) -> None:
-    """Keep the settings in step with the other hosts for the backend's lifetime. Production only: they are its peers."""
-    _tasks.append(asyncio.create_task(_sync_forever(pool), name="settings-sync"))
-
-
-async def stop() -> None:
-    for task in _tasks:
-        task.cancel()
-    await asyncio.gather(*_tasks, return_exceptions=True)
-    _tasks.clear()
+        await background.repeat(
+            _Sync(client, pool).look,
+            LOOK_SECONDS,
+            "The settings could not be synced with the other hosts",
+            retry_seconds=EXCHANGE_SECONDS + LOOK_SECONDS,
+        )

@@ -35,10 +35,11 @@ import yaml
 
 from backend.identity import get_request_identity
 from backend.routes.factory_preview import router
-from lib import factory_cli, factory_preview, preview_plans
+from lib import factory_cli, factory_preview, preview_plans, preview_runtime
 from lib.addresses import address, tailnet_port
-from lib.factory_preview import Preview, PreviewError, PreviewNotConfigured, get_preview, start_preview, stop_preview
+from lib.factory_preview import get_preview, start_preview
 from lib.factory_task_code import FactoryTaskRef
+from lib.preview_runtime import Preview, PreviewError, PreviewNotConfigured, stop_preview
 from tests.conftest import git, is_running, requires_proc, still_running
 from tests.support.routes import request_identity, route_client
 from tests.test_app_slots import file_server
@@ -61,7 +62,7 @@ def previews(tmp_path, monkeypatch) -> Path:
     """The scratch state root. Previews take ports from four free ones, and none outlives the test."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     first = _free_port()
-    monkeypatch.setattr(factory_preview, "PREVIEW_PORTS", range(first, first + 4))
+    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first, first + 4))
     root = tmp_path / "state" / "gigachad-bot" / "factory-previews"
     yield root
     for directory in root.iterdir() if root.exists() else []:
@@ -101,8 +102,8 @@ def _wait_for(task_id: str, state: str, seconds: float = 15.0) -> Preview:
     return preview
 
 
-def _state(task_id: str) -> factory_preview.PreviewState:
-    state = factory_preview._read_state(task_id)
+def _state(task_id: str) -> preview_runtime.PreviewState:
+    state = preview_runtime.read_state(task_id)
     assert state is not None
     return state
 
@@ -123,9 +124,9 @@ def test_a_preview_starts_in_the_workspace_becomes_ready_behind_the_gate_and_sto
 
     state = _state(task.id)
     port, pid = state.ports["web"], state.processes[0].pid
-    gate_url = f"{factory_preview.preview_gate_url()}/app?x=1"
+    gate_url = f"{preview_runtime.preview_gate_url()}/app?x=1"
     assert started == Preview(state="starting", url=gate_url, error=None)
-    assert port in factory_preview.PREVIEW_PORTS
+    assert port in preview_runtime.PREVIEW_PORTS
     assert os.getsid(pid) == pid and os.getpgid(pid) == pid
     assert _wait_for(task.id, "ready") == Preview(state="ready", url=gate_url, error=None)
     with urllib.request.urlopen(f"http://127.0.0.1:{port}/factory.yaml", timeout=5) as response:
@@ -138,7 +139,7 @@ def test_a_preview_starts_in_the_workspace_becomes_ready_behind_the_gate_and_sto
 
     assert get_preview(task.id) is None
     assert still_running([pid], 5) == []
-    assert factory_preview._is_bindable(port)
+    assert preview_runtime._is_bindable(port)
     assert not (previews / task.id).exists()
 
 
@@ -148,9 +149,9 @@ def machine_file(tmp_path, monkeypatch) -> Iterator[Path]:
     path = tmp_path / "machine.yaml"
     monkeypatch.setenv("GIGACHAD_MACHINE_FILE", str(path))
     monkeypatch.delenv("GIGACHAD_PREVIEW_URL", raising=False)
-    factory_preview._machine_gate_url.clear()
+    preview_runtime._machine_gate_url.clear()
     yield path
-    factory_preview._machine_gate_url.clear()
+    preview_runtime._machine_gate_url.clear()
 
 
 REFUSED_MACHINE_FILE = "cores: many\n"
@@ -160,24 +161,24 @@ def test_a_configured_gate_url_wins_without_reading_the_machine_file(machine_fil
     machine_file.write_text(REFUSED_MACHINE_FILE)
     monkeypatch.setenv("GIGACHAD_PREVIEW_URL", "https://previews.example/")
 
-    assert factory_preview.preview_gate_url() == "https://previews.example"
+    assert preview_runtime.preview_gate_url() == "https://previews.example"
 
 
 def test_the_gate_url_is_the_machines_tailnet_address(machine_file):
     machine_file.write_text("name: workstation\ntailnet: example-1234.ts.net\n")
 
-    assert factory_preview.preview_gate_url() == f"https://workstation.example-1234.ts.net:{tailnet_port('previewGate')}"
+    assert preview_runtime.preview_gate_url() == f"https://workstation.example-1234.ts.net:{tailnet_port('previewGate')}"
 
 
 def test_the_gate_url_is_loopback_without_a_tailnet(machine_file):
-    assert factory_preview.preview_gate_url() == address("shared", "previewGate").url
+    assert preview_runtime.preview_gate_url() == address("shared", "previewGate").url
 
 
 def test_polls_share_one_reading_of_the_machine_file(machine_file):
-    first = factory_preview.preview_gate_url()
+    first = preview_runtime.preview_gate_url()
     machine_file.write_text(REFUSED_MACHINE_FILE)
 
-    assert factory_preview.preview_gate_url() == first
+    assert preview_runtime.preview_gate_url() == first
 
 
 def test_a_refused_machine_file_fails_a_start_before_anything_runs(tmp_path, previews, machine_file):
@@ -244,7 +245,7 @@ def test_a_preview_that_never_answers_fails_after_its_timeout(tmp_path):
     assert get_preview(task.id).state == "starting"
     state = _state(task.id)
     state.started_at -= 60
-    factory_preview._write_state(state)
+    preview_runtime.write_state(state)
 
     failed = get_preview(task.id)
     assert (failed.state, failed.error) == ("failed", "The preview was not ready after 60 s: web:\ncompiling")
@@ -278,7 +279,7 @@ def test_state_from_another_boot_or_a_reused_pid_reads_failed_and_stop_leaves_th
     try:
         state.boot_id = stale.get("boot_id", state.boot_id)
         state.processes[0].start_ticks = stale.get("start_ticks", state.processes[0].start_ticks)
-        factory_preview._write_state(state)
+        preview_runtime.write_state(state)
 
         assert get_preview(task.id).state == "failed"
 
@@ -289,13 +290,13 @@ def test_state_from_another_boot_or_a_reused_pid_reads_failed_and_stop_leaves_th
         assert is_running(pid)
     finally:
         os.killpg(pid, signal.SIGKILL)
-        factory_preview._reap()
+        preview_runtime.reap_children()
     assert still_running([pid], 5) == []
 
 
 def test_a_start_fails_when_the_ports_run_out_and_leaves_nothing(tmp_path, previews, monkeypatch):
     first = _free_port()
-    monkeypatch.setattr(factory_preview, "PREVIEW_PORTS", range(first, first + 1))
+    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first, first + 1))
     holder, late = _task(tmp_path, SERVED, "holder01"), _task(tmp_path, SERVED, "late0001")
     start_preview(holder)
     assert _state(holder.id).ports == {"web": first}
@@ -321,7 +322,7 @@ def test_an_unreadable_state_of_another_task_does_not_block_a_start(tmp_path, pr
 
 
 def test_a_port_something_else_listens_on_is_skipped(tmp_path):
-    first = factory_preview.PREVIEW_PORTS.start
+    first = preview_runtime.PREVIEW_PORTS.start
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", first))
         listener.listen()
@@ -487,7 +488,7 @@ def test_the_routes_start_show_and_stop_a_tasks_preview(tmp_path, tasks):
     task = tasks[TASK_ID] = _task(tmp_path, SERVED, TASK_ID)
     client = _client()
     path = "/api/factory/tasks/6f1c2a3b/preview"
-    gate_url = f"{factory_preview.preview_gate_url()}/app?x=1"
+    gate_url = f"{preview_runtime.preview_gate_url()}/app?x=1"
 
     absent = client.get(path)
     assert (absent.status_code, absent.json()) == (200, None)
@@ -585,7 +586,7 @@ def test_a_preview_database_url_carries_the_backends_password_only_on_the_backen
     if preview_server:
         monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", preview_server)
 
-    connection = conninfo_to_dict(factory_preview._preview_database_url("gigachad_preview_x"))
+    connection = conninfo_to_dict(preview_runtime._preview_database_url("gigachad_preview_x"))
 
     assert connection == {"user": "dev", "host": "db", "port": "5432", "dbname": "gigachad_preview_x", **password}
 
@@ -640,7 +641,7 @@ def test_a_review_start_blocks_until_every_process_answers_and_prints_the_url_on
     assert exit_code == 0
     assert stdout.splitlines()[-1] == f"http://127.0.0.1:{state.ports['gate']}/app?x=1"
     assert [process.name for process in state.processes] == ["web", "gate"]
-    assert all(factory_preview._responds(process.ready_url) for process in state.processes)
+    assert all(preview_runtime.responds(process.ready_url) for process in state.processes)
 
 
 @pytest.mark.parametrize(
@@ -686,7 +687,7 @@ def test_a_review_stop_frees_what_its_start_took_spares_the_ui_preview_and_may_r
 
     assert not (previews / f"review-{task.id}").exists()
     assert still_running([process.pid for process in review.processes], 5) == []
-    assert all(factory_preview._is_bindable(port) for port in review.ports.values())
+    assert all(preview_runtime._is_bindable(port) for port in review.ports.values())
     assert _wait_for(task.id, "ready").state == "ready"
 
 

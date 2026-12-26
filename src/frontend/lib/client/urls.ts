@@ -98,7 +98,7 @@ export function terminalSessionUrl(): string {
   return apiWsUrl("/terminal/session")
 }
 
-/** The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see `backend/routes/threads.py`. */
+/** The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see `backend/thread_feed.py`. */
 export function threadsSocketUrl(): string {
   return apiWsUrl("/threads/ws")
 }

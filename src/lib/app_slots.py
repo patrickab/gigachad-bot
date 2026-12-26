@@ -18,7 +18,7 @@
   fresh data, `on_claim`) is on record and made up by the next switch
 - A holder's name is good for one claim. `release` marks it released for good (`_released_mark`), which ends a claim or
   refresh of it that still runs, wherever that is; one busy with an install is freed by `maintain` afterwards
-- Locks: one lock file per slot for work on it, `factory_preview._locked` for choosing a slot and taking ports. Whoever
+- Locks: one lock file per slot for work on it, the runtime's `shared_lock` for choosing a slot and taking ports. Whoever
   needs both takes the slot's first; nothing slow runs under the second
 - A claim that needs a cold start next to an app in use waits while memory or CPU is short (`_shortage`), then fails
   with the reason. The first app of a pool always starts
@@ -32,7 +32,7 @@
   read once per claim and `maintain` run, before anything is touched: a refused machine file changes nothing
 - A slot's processes run in a systemd slice of their own: it is what gets frozen, and they outlive the service that
   started them. Without a systemd user manager they run as plain children and are never frozen
-- State key `slot-<app>-<repository hash>-<number>` in `lib.factory_preview`'s state root; ports, database, processes and
+- State key `slot-<app>-<repository hash>-<number>` in `lib.preview_runtime`'s state root; ports, database, processes and
   readiness are that module's
 - Everything blocks on subprocesses, the database and HTTP. `factory/preview.sh app ...` runs `_main` for the factory
 """
@@ -57,8 +57,10 @@ import urllib.error
 
 from pydantic import BaseModel, Field, ValidationError
 
-from lib.factory_preview import (
-    _DIRECT,
+from lib.git import main_checkout
+from lib.machine_settings import MachineFileError, MachineSettings, MachineSettingsUnavailable, machine_settings
+from lib.preview_runtime import (
+    DIRECT_OPENER,
     AppConfig,
     PreviewConfig,
     PreviewError,
@@ -66,34 +68,32 @@ from lib.factory_preview import (
     PreviewProcess,
     PreviewState,
     ProcessState,
-    _allocate_ports,
-    _boot_id,
-    _create_empty_database,
-    _drop_database,
-    _ended_error,
-    _ended_process,
-    _filled,
-    _locked,
-    _log_tail,
-    _new_state,
-    _own_groups,
-    _placeholder_values,
-    _preview_config,
-    _preview_processes,
-    _process_environment,
-    _process_stat,
-    _responds,
-    _run_setup,
-    _runs,
-    _signal_groups,
-    _spawn,
-    _state_root,
-    _task_directory,
-    _wait_until_gone,
-    _write_state,
+    allocate_ports,
+    create_empty_database,
+    current_boot_id,
+    drop_database,
+    ended_error,
+    ended_process,
+    fill_placeholders,
+    new_state,
+    own_groups,
+    placeholder_values,
+    preview_directory,
+    preview_processes,
+    process_environment,
+    process_stat,
+    read_log_tail,
+    read_preview_config,
+    responds,
+    run_setup,
+    shared_lock,
+    signal_groups,
+    spawn_process,
+    state_root,
+    still_runs,
+    wait_until_gone,
+    write_state,
 )
-from lib.git import main_checkout
-from lib.machine_settings import MachineFileError, MachineSettings, MachineSettingsUnavailable, machine_settings
 
 KEY_PREFIX = "slot-"
 # How long a warm app may take to serve the commit it was switched to before it is started cold.
@@ -163,7 +163,7 @@ class Claimed(BaseModel):
 def apps(worktree: Path) -> dict[str, str]:
     """Name and description of every app *worktree*'s `factory.yaml` defines."""
     try:
-        return {name: app.description for name, app in _preview_config(worktree).apps.items()}
+        return {name: app.description for name, app in read_preview_config(worktree).apps.items()}
     except PreviewNotConfigured:
         return {}
 
@@ -180,7 +180,7 @@ def claim(app: str, holder: str, worktree: Path, holder_pid: int | None = None) 
     commit = snapshot(worktree)
     has_made_room = False
     while True:
-        with _locked():
+        with shared_lock():
             _refuse_released(holder)
             held = _held(repo, app, holder)
             if held is not None:
@@ -196,7 +196,7 @@ def claim(app: str, holder: str, worktree: Path, holder_pid: int | None = None) 
                 state.is_new_claim = True
                 state.is_starting = is_cold
                 state.used_at = time.time()
-                _write_state(state)
+                write_state(state)
                 held = state.task_id
                 break
         if not has_made_room and _available_memory_mb() < settings.app_start_mb + settings.app_reserve_mb:
@@ -225,7 +225,7 @@ def release(holder: str, app: str | None = None) -> list[str]:
     Without *app* the holder is done for good: a claim of it that still runs gives up.
     """
     if app is None:
-        with _locked():
+        with shared_lock():
             _released_mark(holder).touch()
     released = []
     for candidate in _states():
@@ -251,7 +251,7 @@ def visit(app: str, holder: str, worktree: Path) -> str:
         if state is None or state.holder != holder:
             raise PreviewError("The app was taken back: claim it again")
         state.used_at = time.time()
-        _write_state(state)
+        write_state(state)
         return state.review_url or state.url
 
 
@@ -262,7 +262,7 @@ def maintain() -> dict[str, str]:
     """
     settings = _machine_settings()
     done = {}
-    for mark in _state_root().glob("released-*"):
+    for mark in state_root().glob("released-*"):
         if time.time() - mark.stat().st_mtime > RELEASED_MARK_SECONDS:
             mark.unlink(missing_ok=True)
     for candidate in sorted(_states(), key=lambda state: state.used_at):
@@ -278,7 +278,7 @@ def maintain() -> dict[str, str]:
                 done[state.task_id] = "released"
             elif not state.is_built or (not state.processes and _is_removal_due(idle_seconds)):
                 state.is_built = False
-                _write_state(state)
+                write_state(state)
                 is_to_be_removed = True
             elif not state.processes:
                 continue
@@ -287,7 +287,7 @@ def maintain() -> dict[str, str]:
                 done[state.task_id] = "stopped"
             elif idle_seconds > IDLE_SECONDS and not state.is_frozen and _set_frozen(state, True):
                 state.is_frozen = True
-                _write_state(state)
+                write_state(state)
                 done[state.task_id] = "frozen"
         if is_to_be_removed:
             _remove_unbuilt(candidate.task_id)
@@ -314,7 +314,7 @@ def _is_removal_due(idle_seconds: float) -> bool:
 def _are_ports_scarce() -> bool:
     """Whether fewer than `PORT_RESERVE` preview ports are free. Allocating only finds ports, a written state takes them."""
     try:
-        _allocate_ports([f"reserve{number}" for number in range(PORT_RESERVE)])
+        allocate_ports([f"reserve{number}" for number in range(PORT_RESERVE)])
     except PreviewError:
         return True
     return False
@@ -350,7 +350,7 @@ def _compress(key: str) -> bool:
         if state is None:
             return False
         state.is_compressed = True
-        _write_state(state)
+        write_state(state)
         return True
 
 
@@ -385,18 +385,18 @@ def snapshot(worktree: Path) -> str:
 def _serve(key: str, holder: str, commit: str, config: PreviewConfig, started_at: float) -> Claimed:
     """Bring slot *key* to *commit* and wait until it serves it."""
     with _slot_lock(key):
-        with _locked():  # a claim close to its expiry is not given away while it is served
+        with shared_lock():  # a claim close to its expiry is not given away while it is served
             state = _read(key)
             if state is None or state.holder != holder:
                 raise PreviewError("The app was taken back: claim it again")
             state.used_at = time.time()
-            _write_state(state)
+            write_state(state)
         try:
             return _serve_locked(state, commit, config, started_at)
         finally:
-            if state.is_starting and _task_directory(key).is_dir():
+            if state.is_starting and preview_directory(key).is_dir():
                 state.is_starting = False
-                _write_state(state)
+                write_state(state)
 
 
 def _serve_locked(state: SlotState, commit: str, config: PreviewConfig, started_at: float) -> Claimed:
@@ -405,14 +405,14 @@ def _serve_locked(state: SlotState, commit: str, config: PreviewConfig, started_
         _build(state, commit, config)
     app = config.apps[state.app]
     restarted, is_synced = _switch(state, commit, config, app)
-    is_cold = len(restarted) == len(_preview_processes(config, with_review_gate=True))
+    is_cold = len(restarted) == len(preview_processes(config, with_review_gate=True))
     if not _wait_until_serving(state, config, app, is_cold, is_synced):
         _end(state, {process.name for process in state.processes})
         restarted = _start_missing(state, config)
         if not _wait_until_serving(state, config, app, is_cold=True):
             raise PreviewError(f"The app runs but does not serve the current code{_logs(state)}")
     state.used_at = time.time()
-    _write_state(state)
+    write_state(state)
     return Claimed(
         slot=state.task_id, app=state.app, url=state.review_url or state.url, commit=commit, restarted=restarted,
         seconds=round(time.monotonic() - started_at, 2),
@@ -426,11 +426,11 @@ def _switch(state: SlotState, commit: str, config: PreviewConfig, app: AppConfig
     """
     checkout = _checkout(state)
     changed = _changed_files(checkout, state.commit, commit)
-    processes = _preview_processes(config, with_review_gate=True)
+    processes = preview_processes(config, with_review_gate=True)
     literal_paths = {path for process in processes for path in process.restart_on or []}
     before = {path: _file_hash(checkout / path) for path in literal_paths}
     launches = _launches(state, config)
-    stale = {process.name for process in state.processes if not _runs(state, process)} | {
+    stale = {process.name for process in state.processes if not still_runs(state, process)} | {
         process.name for process in processes
         if (state.is_new_claim and not process.keeps_running)
         or _matches(changed, process.restart_on)
@@ -443,8 +443,8 @@ def _switch(state: SlotState, commit: str, config: PreviewConfig, app: AppConfig
     state.commit = commit
     state.unsynced_files = sorted(changed.union(state.unsynced_files))
     state.is_clean = False
-    _write_state(state)
-    values = _placeholder_values(state, _paths(state))
+    write_state(state)
+    values = placeholder_values(state, _paths(state))
     syncs = [rule.run for rule in app.sync if _matches(set(state.unsynced_files), rule.when)]
     try:
         _run(syncs + (app.on_claim if state.is_new_claim else []), state, config, values)
@@ -453,7 +453,7 @@ def _switch(state: SlotState, commit: str, config: PreviewConfig, app: AppConfig
         installed = {path for path in literal_paths if _file_hash(checkout / path) != before[path]}
         _end(state, {process.name for process in processes if _matches(installed, process.restart_on)})
     state.is_new_claim, state.unsynced_files = False, []
-    _write_state(state)
+    write_state(state)
     if app.version is not None:
         file = checkout / app.version.file
         file.parent.mkdir(parents=True, exist_ok=True)
@@ -463,26 +463,26 @@ def _switch(state: SlotState, commit: str, config: PreviewConfig, app: AppConfig
 
 def _start_missing(state: SlotState, config: PreviewConfig) -> list[str]:
     """Start every process of *config* that does not run, in its order; their names."""
-    values = _placeholder_values(state, _paths(state))
-    environment = _process_environment(config, values)
+    values = placeholder_values(state, _paths(state))
+    environment = process_environment(config, values)
     launches = _launches(state, config)
     running = {process.name for process in state.processes}
     started = []
-    state.boot_id = _boot_id()
-    for process in _preview_processes(config, with_review_gate=True):
+    state.boot_id = current_boot_id()
+    for process in preview_processes(config, with_review_gate=True):
         if process.name in running:
             continue
-        argv = [_filled(argument, values) for argument in process.argv]
-        log = _task_directory(state.task_id) / f"{process.name}.log"
+        argv = [fill_placeholders(argument, values) for argument in process.argv]
+        log = preview_directory(state.task_id) / f"{process.name}.log"
         try:
-            state.processes.append(_spawn(
-                process.name, _in_slice(state, argv), _filled(process.ready_url, values), _checkout(state),
+            state.processes.append(spawn_process(
+                process.name, _in_slice(state, argv), fill_placeholders(process.ready_url, values), _checkout(state),
                 {**environment, **_manager_environment()}, log,
             ))
         except OSError as exc:
             raise PreviewError(f"The app process {process.name} did not start: {exc}") from exc
         state.launches[process.name] = launches[process.name]
-        _write_state(state)
+        write_state(state)
         started.append(process.name)
     return started
 
@@ -495,18 +495,18 @@ def _wait_until_serving(state: SlotState, config: PreviewConfig, app: AppConfig,
     """
     timeout_seconds = config.ready_timeout_s if is_cold else SWITCH_TIMEOUT_SECONDS
     deadline = time.monotonic() + timeout_seconds
-    version_url = app.version and _filled(app.version.url, _placeholder_values(state, _paths(state)))
+    version_url = app.version and fill_placeholders(app.version.url, placeholder_values(state, _paths(state)))
     silent = list(state.processes)
     broken_since: float | None = None
     while True:
         _refuse_released(state.holder)
-        ended = _ended_process(state)
+        ended = ended_process(state)
         if ended is not None:
-            raise PreviewError(_ended_error(ended))
+            raise PreviewError(ended_error(ended))
         status, body = (200, state.commit) if version_url is None else _answer(version_url)
         # The version first: a page answered before the watcher saw the checkout is the previous code's.
         if body == state.commit:
-            silent = [process for process in silent if not _responds(process.ready_url)]
+            silent = [process for process in silent if not responds(process.ready_url)]
             if not silent:
                 return True
         now = time.monotonic()
@@ -532,7 +532,7 @@ def _version_processes(state: SlotState, app: AppConfig) -> list[ProcessState]:
 def _answer(url: str) -> tuple[int, str]:
     """Status and start of the body *url* answers with, status 0 without an answer."""
     try:
-        with _DIRECT.open(url, timeout=10) as response:
+        with DIRECT_OPENER.open(url, timeout=10) as response:
             return response.status, response.read(200).decode(errors="replace").strip()
     except urllib.error.HTTPError as exc:
         return exc.code, ""
@@ -579,14 +579,14 @@ def _shortage(repo: str, app: str, settings: MachineSettings) -> str | None:
 
 
 def _new_slot(repo: str, app: str, commit: str, config: PreviewConfig) -> SlotState:
-    """The record of a further slot, its ports taken; `_build` makes the rest. Hold `_locked`."""
+    """The record of a further slot, its ports taken; `_build` makes the rest. Hold `shared_lock`."""
     prefix = f"{KEY_PREFIX}{app}-{hashlib.sha1(repo.encode()).hexdigest()[:8]}-"
     taken = {state.task_id for state in _pool(repo, app)}
     key = next(key for number in range(1, 1000) if (key := f"{prefix}{number}") not in taken)
-    directory = _task_directory(key)
+    directory = preview_directory(key)
     shutil.rmtree(directory, ignore_errors=True)  # a slot whose state is gone or unreadable
     directory.mkdir(parents=True)
-    base = _new_state(key, config, {"repo_path": repo, "worktree_path": str(directory / "checkout")}, with_review_gate=True)
+    base = new_state(key, config, {"repo_path": repo, "worktree_path": str(directory / "checkout")}, with_review_gate=True)
     return SlotState(**base.model_dump(), app=app, repo=repo, commit=commit, used_at=time.time())
 
 
@@ -595,29 +595,29 @@ def _build(state: SlotState, commit: str, config: PreviewConfig) -> None:
     try:
         _git(Path(state.repo), "worktree", "prune")
         _git(Path(state.repo), "worktree", "add", "--detach", "--quiet", str(_checkout(state)), commit)
-        values = _placeholder_values(state, _paths(state))
+        values = placeholder_values(state, _paths(state))
         _run(config.setup + [rule.run for rule in config.apps[state.app].sync], state, config, values)
         _reset_data(state)
     except Exception:
-        with _locked():
+        with shared_lock():
             _free(state)
         with suppress(PreviewError):
             _remove(state)
         raise
     state.is_built = True
-    _write_state(state)
+    write_state(state)
 
 
 def _run(commands: list[list[str]], state: SlotState, config: PreviewConfig, values: dict[str, str]) -> None:
-    filled = [[_filled(argument, values) for argument in argv] for argv in commands]
-    _run_setup(filled, _checkout(state), _process_environment(config, values), _task_directory(state.task_id) / "setup.log")
+    filled = [[fill_placeholders(argument, values) for argument in argv] for argv in commands]
+    run_setup(filled, _checkout(state), process_environment(config, values), preview_directory(state.task_id) / "setup.log")
 
 
 def _reset_data(state: SlotState) -> None:
     """End what uses the slot's data, then make database and data directory anew."""
     _end(state, {process.name for process in state.processes if process.name not in _kept_names(state)})
     if state.database is not None:
-        _create_empty_database(state.database)
+        create_empty_database(state.database)
     shutil.rmtree(state.data_dir, ignore_errors=True)
     Path(state.data_dir).mkdir(parents=True)
     state.is_clean = True
@@ -629,14 +629,14 @@ def _kept_names(state: SlotState) -> set[str]:
         config = _app_config(_checkout(state), state.app)
     except PreviewError:
         return set()
-    return {process.name for process in _preview_processes(config, with_review_gate=True) if process.keeps_running}
+    return {process.name for process in preview_processes(config, with_review_gate=True) if process.keeps_running}
 
 
 def _free(state: SlotState) -> None:
     state.is_starting = False
     state.holder = state.holder_pid = state.holder_start_ticks = None
     state.used_at = time.time()
-    _write_state(state)
+    write_state(state)
 
 
 def _end(state: SlotState, names: set[str]) -> None:
@@ -644,25 +644,25 @@ def _end(state: SlotState, names: set[str]) -> None:
     ending = [process for process in state.processes if process.name in names]
     if not ending:
         return
-    groups = _own_groups(state.model_copy(update={"processes": ending}))
-    _signal_groups(groups, signal.SIGKILL)
-    if not _wait_until_gone(groups, KILL_WAIT_SECONDS):
+    groups = own_groups(state.model_copy(update={"processes": ending}))
+    signal_groups(groups, signal.SIGKILL)
+    if not wait_until_gone(groups, KILL_WAIT_SECONDS):
         raise PreviewError(f"The app processes {', '.join(sorted(names))} did not end")
     state.processes = [process for process in state.processes if process.name not in names]
     if not state.processes:
         state.is_frozen = state.is_compressed = False
-    _write_state(state)
+    write_state(state)
 
 
 def _remove(state: SlotState) -> None:
     """Remove all the slot has. Hold its lock alone: the slow part must not keep other previews waiting."""
     _end(state, {process.name for process in state.processes})
     if state.database is not None:
-        _drop_database(state.database)
+        drop_database(state.database)
     shutil.rmtree(_checkout(state), ignore_errors=True)
     shutil.rmtree(state.data_dir, ignore_errors=True)
-    with _locked():
-        shutil.rmtree(_task_directory(state.task_id), ignore_errors=True)
+    with shared_lock():
+        shutil.rmtree(preview_directory(state.task_id), ignore_errors=True)
     _git(Path(state.repo), "worktree", "prune")
     if _manager_environment():  # an emptied slice stays loaded
         subprocess.run(
@@ -715,7 +715,7 @@ def _thaw(state: SlotState) -> None:
 def _app_config(worktree: Path, app: str) -> PreviewConfig:
     """*worktree*'s `preview` section reduced to the processes of *app*. The others' ports stay, `env` may name them."""
     try:
-        config = _preview_config(worktree)
+        config = read_preview_config(worktree)
     except PreviewNotConfigured as exc:
         raise PreviewError(str(exc)) from exc
     definition = config.apps.get(app)
@@ -736,18 +736,18 @@ def _app_config(worktree: Path, app: str) -> PreviewConfig:
 
 def _launches(state: SlotState, config: PreviewConfig) -> dict[str, str]:
     """Per process a hash of what it is started with. Ports a changed section added are taken for the slot first."""
-    processes = _preview_processes(config, with_review_gate=True)
+    processes = preview_processes(config, with_review_gate=True)
     names = [process.name for process in processes] + config.extra_ports
     missing = [name for name in names if name not in state.ports]
     if missing:
-        with _locked():
-            state.ports.update(_allocate_ports(missing))
-            _write_state(state)
-    values = _placeholder_values(state, _paths(state))
-    environment = {name: _filled(value, values) for name, value in config.env.items()}
+        with shared_lock():
+            state.ports.update(allocate_ports(missing))
+            write_state(state)
+    values = placeholder_values(state, _paths(state))
+    environment = {name: fill_placeholders(value, values) for name, value in config.env.items()}
 
     def launch_hash(process: PreviewProcess) -> str:
-        argv = [_filled(argument, values) for argument in process.argv]
+        argv = [fill_placeholders(argument, values) for argument in process.argv]
         return hashlib.sha1(json.dumps([argv, environment]).encode()).hexdigest()
 
     return {process.name: launch_hash(process) for process in processes}
@@ -758,7 +758,7 @@ def _paths(state: SlotState) -> dict[str, str]:
 
 
 def _checkout(state: SlotState) -> Path:
-    return _task_directory(state.task_id) / "checkout"
+    return preview_directory(state.task_id) / "checkout"
 
 
 def _repository(worktree: Path) -> str:
@@ -792,7 +792,7 @@ def _held(repo: str, app: str, holder: str) -> str | None:
 
 def _released_mark(holder: str) -> Path:
     """The file that says *holder* released its claim, kept for `RELEASED_MARK_SECONDS`."""
-    return _state_root() / f"released-{hashlib.sha1(holder.encode()).hexdigest()}"
+    return state_root() / f"released-{hashlib.sha1(holder.encode()).hexdigest()}"
 
 
 def _refuse_released(holder: str | None) -> None:
@@ -801,7 +801,7 @@ def _refuse_released(holder: str | None) -> None:
 
 
 def _is_running(state: SlotState) -> bool:
-    return bool(state.processes) and _ended_process(state) is None
+    return bool(state.processes) and ended_process(state) is None
 
 
 def _is_held(state: SlotState) -> bool:
@@ -809,11 +809,11 @@ def _is_held(state: SlotState) -> bool:
         return False
     if state.holder_pid is None:
         return True
-    return state.boot_id == _boot_id() and _start_ticks(state.holder_pid) == state.holder_start_ticks
+    return state.boot_id == current_boot_id() and _start_ticks(state.holder_pid) == state.holder_start_ticks
 
 
 def _start_ticks(pid: int | None) -> int | None:
-    stat = _process_stat(pid) if pid is not None else None
+    stat = process_stat(pid) if pid is not None else None
     return None if stat is None or stat[0] == "Z" else stat[2]
 
 
@@ -848,7 +848,7 @@ def _cpu_wait_percent() -> float:
 
 
 def _logs(state: SlotState, processes: list[ProcessState] | None = None) -> str:
-    return "".join(f"\n[{process.name}]{_log_tail(process.log)}" for process in (processes or state.processes))
+    return "".join(f"\n[{process.name}]{read_log_tail(process.log)}" for process in (processes or state.processes))
 
 
 def _pool(repo: str, app: str) -> list[SlotState]:
@@ -856,13 +856,13 @@ def _pool(repo: str, app: str) -> list[SlotState]:
 
 
 def _states() -> list[SlotState]:
-    keys = sorted(entry.name for entry in _state_root().glob(f"{KEY_PREFIX}*") if entry.is_dir())
+    keys = sorted(entry.name for entry in state_root().glob(f"{KEY_PREFIX}*") if entry.is_dir())
     return [state for key in keys if (state := _read(key)) is not None]
 
 
 def _read(key: str) -> SlotState | None:
     try:
-        return SlotState.model_validate_json((_task_directory(key) / "state.json").read_text())
+        return SlotState.model_validate_json((preview_directory(key) / "state.json").read_text())
     except (FileNotFoundError, ValidationError):
         return None
 
@@ -870,22 +870,22 @@ def _read(key: str) -> SlotState | None:
 @contextmanager
 def _slot_lock(key: str) -> Iterator[None]:
     """Hold slot *key* for a switch, a reset or its end. The file lies beside the slot, whose directory may go."""
-    with (_state_root() / f"{key}.lock").open("w") as lock:
+    with (state_root() / f"{key}.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
 
 
 @contextmanager
 def _free_slot(key: str) -> Iterator[SlotState | None]:
-    """Hold slot *key* and `_locked` while nobody has it, a released holder included, so no claim picks it meanwhile;
+    """Hold slot *key* and `shared_lock` while nobody has it, a released holder included, so no claim picks it meanwhile;
     None when someone does or works on it."""
-    with (_state_root() / f"{key}.lock").open("w") as lock:
+    with (state_root() / f"{key}.lock").open("w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             yield None
             return
-        with _locked():
+        with shared_lock():
             state = _read(key)
             is_released = state is not None and state.holder is not None and _released_mark(state.holder).exists()
             yield None if state is None or (_is_held(state) and not is_released) else state

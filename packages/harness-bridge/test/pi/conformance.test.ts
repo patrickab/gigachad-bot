@@ -14,7 +14,7 @@ import { runConformance, type ConformanceScenarios, type ConformanceSubject } fr
 import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService } from "../../src/pi/client";
-import { LIFECYCLE_METHODS } from "../../src/pi/service/lifecycle";
+import { LIFECYCLE_METHODS } from "../../src/pi/wire/operations";
 import {
   askDialog,
   busyUntilAborted,
@@ -135,7 +135,6 @@ const PI_SUBJECT: Required<ConformanceSubject> & { scenarios: Required<Conforman
   },
   readsPiExtras: true,
   reportsTurnUsage: true,
-  usageMeters: [],
   commands: FAKE_PI_COMMANDS,
   closeIdleProcess,
 };

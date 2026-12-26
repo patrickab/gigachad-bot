@@ -1,23 +1,14 @@
 """Workbench files on disk (`lib.workbench`) and the chat sessions of each, for logins with host access.
 
-- `/chat*`: the agent threads of a file (`workbench/chats.json`, G4), threads of role `workbench-<kind>` (the role
-  carries the kind's prompt) opened through `lib.engine` (contract workbench-chat). A PDF chat gets the path of the
-  PDF's extracted text (G3), a LaTeX chat the folder of the template sets
-- Ownership: a new thread is registered to the user (`lib.thread_owners`) and gets its config record
-  (`lib.thread_configs`: its role, a chosen model as deviations) before it is linked or answered; a linked id the user
-  does not own is treated like a thread the engine lost
-- Pi session ids linked before chats were threads are carried over: each becomes the user's continuable thread recorded
-  as imported from the session file named after that id (`lib.thread_imports`); nothing is imported, an id without
-  such a record stays linked by its session id
-- Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down); no link changes before the engine answered
+- Files: open a stored or mounted one, create one, turn a LaTeX file into a project folder, store a pasted image
+- `/chat*`: the agent threads of a file, all rules in `lib.workbench.chats`; its refusals become 400, 403 and 404 here
+  (`_CHAT_REFUSALS`)
+- Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down)
 """
 
-import asyncio
-from contextlib import suppress
 from datetime import datetime
-import hashlib
 from pathlib import Path, PurePosixPath
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
@@ -37,24 +28,29 @@ from backend.routes.deps import (
     resolve_allowed,
 )
 import config
-from lib import document_service, engine, extract_queue, latex, latex_templates
+from lib import document_service, engine, latex, latex_templates
 from lib.asset_store import AssetStore
-from lib.async_utils import KeyedLocks
 from lib.attachment_materialize import sync_library_pdf
-from lib.attachments import sync_pdf
 from lib.data_store import DataStore, InvalidStorageKey, StorageConflictError, StorageNotFoundError, validate_key
 from lib.disk_files import DiskFiles
 from lib.document_service import DocumentNameConflict, DocumentNotFound, Relocate, under
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
 from lib.references import is_project_document
-from lib.storage_namespace import MINERU, NOTE, PDFS, library_markdown, library_pdf, pdf_stem
-from lib.thread_configs import Deviations, ThreadConfig
+from lib.storage_namespace import NOTE, PDFS, library_pdf
 from lib.thread_imports import ThreadImports
-from lib.thread_owners import ThreadNotOwned, ThreadOwners
-from lib.workbench import Kind, document_folder, kind_directory, kind_of, new_folder, suffix_of
-from lib.workbench.links import Link, SessionLinks
-from lib.workbench.prompts import ChatKind
+from lib.thread_owners import ThreadOwners
+from lib.workbench import Kind, UnsupportedPath, document_folder, new_folder, require_kind, suffix_of
+from lib.workbench.chats import (
+    ChatFileNotFound,
+    ChatList,
+    ChatThreadNotFound,
+    DocumentChats,
+    LinkedSession,
+    OpenedChat,
+    PathNotAllowed,
+    canvas_key,
+)
 
 router = APIRouter(prefix="/api/workbench", tags=["workbench"], dependencies=[host_access_only("Workbench")])
 
@@ -62,9 +58,7 @@ _CONTENT: dict[Kind, str] = {"latex": latex.NEW_DOCUMENT, "markdown": ""}
 _IMAGE_DIRECTORY = latex_templates.IMAGE_DIRECTORY
 _MAX_IMAGE_BYTES = 20 * 1024 * 1024
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-# The chat of each file key being opened in this process, so concurrent first opens share the thread the first one starts.
-_opening: KeyedLocks[str] = KeyedLocks()
-_ENGINE_CONFLICT = "conflict"  # harness-bridge's `ErrorCode` for a thread that is in use
+_CHAT_REFUSALS = ((UnsupportedPath, 400, None), (PathNotAllowed, 403, None), ((ChatFileNotFound, ChatThreadNotFound), 404, None))
 
 
 class FilePath(BaseModel):
@@ -109,14 +103,6 @@ class StoredImage(BaseModel):
     changed: list[str] = []
 
 
-class LinkedSession(BaseModel):
-    """The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path."""
-
-    session_id: str | None
-    session_ids: list[str]
-    moved: list[str] = []
-
-
 class ThreadNotice(BaseModel):
     """The thread `thread_id` of the absolute file `path` was told where the file is now."""
 
@@ -124,31 +110,9 @@ class ThreadNotice(BaseModel):
     thread_id: str
 
 
-def _linked_session(link: Link) -> LinkedSession:
-    return LinkedSession(session_id=link.active, session_ids=list(link.sessions), moved=list(link.moved))
-
-
-def _link_key(path: str) -> str:
-    """*path*, 400 unless it is absolute or a stored canvas key (`_canvas_key`)."""
-    if not PurePosixPath(path).is_absolute() and _canvas_key(path) is None:
-        raise HTTPException(status_code=400, detail="Path must be absolute or a canvas key")
-    return path
-
-
-def _canvas_key(path: str) -> str | None:
-    """*path* as a stored `.canvas` key, None for anything else. Its chat is linked by the key, which renames and moves rewrite."""
-    try:
-        key = validate_key(path)
-    except InvalidStorageKey:
-        return None
-    return key if PurePosixPath(key).suffix == ".canvas" else None
-
-
 def _kind(name: str) -> Kind:
-    kind = kind_of(name)
-    if kind is None:
-        raise HTTPException(status_code=400, detail="The workbench edits only .tex, .bib, .sty, .cls and .md files")
-    return kind
+    with http_errors((UnsupportedPath, 400, None)):
+        return require_kind(name)
 
 
 def _prepared(path: Path | str, kind: Kind) -> PreparedFile:
@@ -195,7 +159,7 @@ def post_prepare(
             return _prepared(resolved, "canvas")
         kind = _kind(resolved.name)
         return _prepared(resolved, kind)
-    canvas = _canvas_key(body.path)
+    canvas = canvas_key(body.path)
     if canvas is not None:
         if not docs.is_file(canvas):
             raise HTTPException(status_code=404, detail="Canvas not found")
@@ -342,154 +306,25 @@ class ChatTarget(BaseModel):
     model: engine.ModelRef | None = None
 
 
-class PdfText(BaseModel):
-    """The PDF's extracted text: `ready` at the absolute `path`, `pending` while the extraction runs, or `failed`
-    when it failed recently."""
-
-    state: Literal["ready", "pending", "failed"]
-    path: str | None = None
-
-
-class OpenedChat(BaseModel):
-    """The thread (camelCase), the file's link, the chat's kind and folder, for a PDF its text and for LaTeX the
-    absolute folder of the template sets."""
-
-    thread: engine.ThreadSummary
-    link: LinkedSession
-    kind: ChatKind
-    cwd: str
-    pdf_text: PdfText | None = None
-    templates: str | None = None
-
-
-class ChatList(BaseModel):
-    """The file's link and its linked threads the user owns and the engine still has, unarchived, in link order."""
-
-    link: LinkedSession
-    threads: list[engine.ThreadSummary]
-
-
-class Chat(BaseModel):
-    """Where a chat runs: the file (or canvas key) it is about, its kind and its folder."""
-
-    file: str
-    kind: ChatKind
-    cwd: Path
-
-
-def _chat(path: str, docs: DataStore, roots: FileRoots) -> Chat:
-    """The chat of *path*, validated: 400 for a relative path or a file the workbench does not chat about, 403 outside
-    the file roots, 404 when missing.
-
-    - A canvas (stored or on disk), Markdown and PDF chat in their kind's directory, created when missing
-    - A LaTeX file chats in its project folder, a LaTeX project folder in itself (it holds a `.tex`)
-    - A notebook chats where its kernel runs: the mounted root holding it, else its folder
-    """
-    canvas = _canvas_key(path)
-    if not PurePosixPath(path).is_absolute():
-        if canvas is None:
-            raise HTTPException(status_code=400, detail="Path must be absolute or a canvas key")
-        if not docs.is_file(canvas):
-            raise HTTPException(status_code=404, detail="Canvas not found")
-        return Chat(file=canvas, kind="canvas", cwd=kind_directory(config.WORKBENCH, "canvas"))
-    if Path(path).is_dir():
-        with http_errors((ValueError, 403, "Unknown folder")):
-            folder = roots.resolve_folder(path)
-        if not any(folder.glob("*.tex")):
-            raise HTTPException(status_code=400, detail="The folder is no LaTeX project")
-        return Chat(file=str(folder), kind="latex", cwd=folder)
-    file = resolve_allowed(path, roots)
-    if file.suffix == ".canvas":
-        return Chat(file=str(file), kind="canvas", cwd=kind_directory(config.WORKBENCH, "canvas"))
-    if file.suffix.lower() == ".ipynb":
-        with suppress(ValueError):
-            return Chat(file=str(file), kind="notebook", cwd=roots.root_of(str(file)))
-        return Chat(file=str(file), kind="notebook", cwd=file.parent)
-    kind = _kind(file.name)
-    if kind == "latex":
-        return Chat(file=str(file), kind=kind, cwd=latex.project_of(file, ceiling=roots.ceiling_of(file)).folder)
-    return Chat(file=str(file), kind=kind, cwd=kind_directory(config.WORKBENCH, kind))
-
-
-def _pdf_text(pdf: Path, assets: AssetStore) -> PdfText:
-    """The PDF's MinerU markdown on disk (`<Documents>/Mineru/<stem>.md`), written when missing or stale. Pending
-    while it is extracted, queued here when needed, and failed when that extraction failed recently."""
-    content = pdf.read_bytes()
-    markdown = sync_pdf(assets, pdf.name, content)
-    if markdown is None:
-        has_failed = extract_queue.has_failed(pdf.name, hashlib.sha256(content).hexdigest())
-        return PdfText(state="failed" if has_failed else "pending")
-    stem = pdf_stem(pdf.name)
-    text = config.DOCUMENTS / MINERU / f"{stem}.md"
-    if not text.is_file() or text.read_text(encoding="utf-8") != markdown:
-        text = assets.mirror(assets.read(library_markdown(stem)), config.DOCUMENTS)
-    return PdfText(state="ready", path=str(text))
-
-
-def _prepare_chat(path: str, docs: DataStore, roots: FileRoots, assets: AssetStore) -> tuple[Chat, PdfText | None]:
-    """The chat of *path* with its folder made and, for a PDF, its text."""
-    chat = _chat(path, docs, roots)
-    if chat.cwd.parent == config.WORKBENCH:
-        chat.cwd.mkdir(parents=True, exist_ok=True)
-    pdf_text = _pdf_text(Path(chat.file), assets) if chat.kind == "pdf" else None
-    return chat, pdf_text
-
-
-async def _carried_over(key: str, link: Link, links: SessionLinks, owners: ThreadOwners, imports: ThreadImports) -> Link:
-    """*link* with every Pi session id stored before chats were threads replaced by the thread recorded as imported
-    from that session, stored so. An id with no such thread of the user's stays."""
-    owned = set(await asyncio.to_thread(owners.owned))
-    unowned = [linked_id for linked_id in link.sessions if linked_id not in owned]
-    if not unowned:
-        return link
-    originals = await asyncio.to_thread(imports.of_originals, unowned)
-    renamed = {
-        session_id: imported.thread_id
-        for session_id, imported in originals
-        if imported.continuable and imported.thread_id in owned
-    }
-    if not renamed:
-        return link
-    return await asyncio.to_thread(links.rename, key, renamed)
-
-
-async def _resumable(thread_id: str, owners: ThreadOwners) -> engine.ThreadSummary | None:
-    """The thread *thread_id* when the user owns it and the engine still has it, else None. Engine down raises."""
-    try:
-        await asyncio.to_thread(owners.require, thread_id)
-        return await engine.get_thread(thread_id)
-    except (ThreadNotOwned, engine.ThreadNotFound):
-        return None
-
-
-async def _in_existing_folder(thread: engine.ThreadSummary, folder: Path) -> engine.ThreadSummary:
-    """*thread*, moved to *folder* when its own is gone: a project rename moves a LaTeX document's folder.
-
-    A thread in use cannot be moved and stays as it is; the next open tries again.
-    """
-    if await asyncio.to_thread(Path(thread.cwd).is_dir):
-        return thread
-    try:
-        return await engine.move_thread(thread.thread_id, folder)
-    except engine.EngineRejected as exc:
-        if exc.code != _ENGINE_CONFLICT:
-            raise
-        return thread
-
-
-@router.post("/chat")
-async def post_chat(
-    body: ChatTarget,
+def get_document_chats(
     docs: Annotated[DataStore, Depends(get_document_store)],
     roots: Annotated[FileRoots, Depends(get_file_roots)],
     assets: Annotated[AssetStore, Depends(get_asset_store)],
     owners: Annotated[ThreadOwners, Depends(get_thread_owners)],
     imports: Annotated[ThreadImports, Depends(get_thread_imports)],
     configs: Configs,
-) -> OpenedChat:
-    """Open the chat of `path` and make its thread the file's active one (`ChatTarget`, `_chat`).
+) -> DocumentChats:
+    return DocumentChats(docs, roots, assets, owners, imports, configs)
 
-    - Linked Pi session ids become their imported threads first (`_carried_over`), so no file loses its chats
+
+Chats = Annotated[DocumentChats, Depends(get_document_chats)]
+
+
+@router.post("/chat")
+async def post_chat(body: ChatTarget, chats: Chats) -> OpenedChat:
+    """Open the chat of `path` and make its thread the file's active one (`ChatTarget`).
+
+    - Linked Pi session ids become their imported threads first, so no file loses its chats
     - A named thread that began elsewhere (any chat the document is attached to) owes the file's path to its next message,
       wherever that is typed
     - A new thread runs role `workbench-<kind>` in the chat's folder and is registered to the user before it is linked
@@ -497,57 +332,22 @@ async def post_chat(
       a named one answers 404 instead
     - Engine down answers 503 before any link changes
     - A PDF answers where its extracted text is, or that the extraction is pending (G3)
-    - Opens of one file in this process take turns (`_opening`): two tabs opening it at once share one new thread
+    - Two tabs opening a file at once share one new thread
     """
-    chat, pdf_text = await asyncio.to_thread(_prepare_chat, body.path, docs, roots, assets)
-    key = chat.file
-    links = SessionLinks(docs)
-
-    async with _opening(key):
-        link = await asyncio.to_thread(links.of, key, roots)
-        link = await _carried_over(key, link, links, owners, imports)
-        wanted = None if body.new else body.thread_id or link.active
-        thread = None if wanted is None else await _resumable(wanted, owners)
-        if thread is None:
-            is_named = wanted is not None and wanted == body.thread_id
-            if is_named:
-                raise HTTPException(status_code=404, detail="Thread not found")
-            config = ThreadConfig(role=f"workbench-{chat.kind}", deviations=Deviations.of_model(body.model))
-            thread = await engine.create_thread(chat.cwd, config.deviations, role=config.role)
-            await asyncio.to_thread(owners.register, thread.thread_id)
-            await asyncio.to_thread(configs.create, thread.thread_id, config)
-            if wanted is not None:
-                await asyncio.to_thread(links.discard, key, wanted)
-        else:
-            thread = await _in_existing_folder(thread, chat.cwd)
-        is_attached = thread.thread_id == body.thread_id
-        link = await asyncio.to_thread(links.activate, key, thread.thread_id, owes_path=is_attached)
-    templates = str(latex_templates.TEMPLATE_SETS) if chat.kind == "latex" else None
-    return OpenedChat(
-        thread=thread, link=_linked_session(link), kind=chat.kind, cwd=str(chat.cwd), pdf_text=pdf_text, templates=templates
-    )
+    with http_errors(*_CHAT_REFUSALS):
+        return await chats.open(body.path, thread_id=body.thread_id, new=body.new, model=body.model)
 
 
 @router.get("/chats")
-async def get_chats(
-    path: str,
-    docs: Annotated[DataStore, Depends(get_document_store)],
-    roots: Annotated[FileRoots, Depends(get_file_roots)],
-    owners: Annotated[ThreadOwners, Depends(get_thread_owners)],
-    imports: Annotated[ThreadImports, Depends(get_thread_imports)],
-) -> ChatList:
+async def get_chats(path: str, chats: Chats) -> ChatList:
     """The threads linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`) that the
     user owns and the engine still has, linked Pi sessions as their imported threads; archived ones are left out."""
-    key = _link_key(path)
-    links = SessionLinks(docs)
-    link = await asyncio.to_thread(links.of, key, roots)
-    link = await _carried_over(key, link, links, owners, imports)
-    owned = set(await asyncio.to_thread(owners.owned))
-    linked = await engine.list_threads(thread_id for thread_id in link.sessions if thread_id in owned)
-    return ChatList(link=_linked_session(link), threads=[thread for thread in linked if not thread.archived])
+    with http_errors(*_CHAT_REFUSALS):
+        return await chats.of(path)
 
 
 @router.post("/chat/informed")
-def post_chat_informed(body: ThreadNotice, docs: Annotated[DataStore, Depends(get_document_store)]) -> LinkedSession:
+def post_chat_informed(body: ThreadNotice, chats: Chats) -> LinkedSession:
     """The thread `thread_id` knows where the file `path` is now, so its messages stop naming it."""
-    return _linked_session(SessionLinks(docs).inform(_link_key(body.path), body.thread_id))
+    with http_errors(*_CHAT_REFUSALS):
+        return chats.inform(body.path, body.thread_id)

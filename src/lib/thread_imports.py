@@ -12,7 +12,7 @@
 - Original files are only read, and read again only after they changed; a file that is gone yields None, never an error
 - Lists need only an original's last entry time, read from the end of the file; a read-only summary parses it whole
 - `terminal_sessions` lists the session files a user ran in a terminal, header lines only, for adoption (`lib.factory_sessions`)
-- Used by `backend.routes.threads`, `backend.routes.workbench` and `lib.factory_sessions`
+- Used by `backend.routes.threads`, `lib.user_threads`, `lib.workbench.chats` and `lib.factory_sessions`
 """
 
 from __future__ import annotations

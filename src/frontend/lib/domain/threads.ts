@@ -85,9 +85,6 @@ export type Checkpoint = Schemas["Checkpoint"]
 /** The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none. */
 export type ThreadUsage = WithPresent<Schemas["TokenUsage"], "costUsd">
 
-/** One quota meter of a harness; `resetsAt` is an ISO time. */
-export type UsageMeter = Schemas["UsageMeter"]
-
 /** A waiting message taken off the queue, to change and send again. */
 export type TakenBackMessage = Schemas["TakenBackMessage"]
 
@@ -194,13 +191,13 @@ export type ThreadItem = ItemBase & (
   | ({ kind: "contextInjected"; processExit?: ProcessExit } & Omit<InjectedContext, "react">)
   /** A harness-specific item passed through, e.g. Pi's `custom/<customType>` extension messages. */
   | { kind: "harness"; harness: string; type: string; payload: Json }
-  /** Output a tool published for people only (`UiPart`), shown after its tool call, else at its time. */
-  | { kind: "uiPart"; tool: string; toolCallId: string | null; at: string; content: Json }
+  /** Output a tool published for people only (`UiPart`), shown at its time. */
+  | { kind: "uiPart"; tool: string; at: string; content: Json }
 )
 
 /**
  * Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread").
- * `toolCallId` is null for output published after its call returned; `at` is an ISO time.
+ * `at` is an ISO time.
  */
 export type UiPart = Omit<Schemas["UiPartView"], "content"> & { content: Json }
 

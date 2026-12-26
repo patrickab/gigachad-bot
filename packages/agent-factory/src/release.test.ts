@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { git, GIT_ENV, restoreEnv } from "./task/core-test-kit.ts";
+import { git, GIT_ENV, restoreEnv } from "./base/base-test-kit.ts";
 import { promote, rollback, status } from "./release.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-release-test-"));

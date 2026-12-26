@@ -1,7 +1,7 @@
 // The `Engine` of the Pi engine, on one connection to the Pi service (`client.ts`).
 // - Every operation of specifications 139 and 140 is delegated to a service method of a fixed name: the session
-//   methods (`SESSION_METHODS`) and those of the operation groups under `service/` (each names its methods in its module)
-// - `capabilities` is the union of the built-in operation groups' declarations (`PI_BARE_CAPABILITIES`); every
+//   methods (`SESSION_METHODS`) and those of the operation groups, all declared with their input and output in `wire/operations.ts`
+// - `capabilities` is the union of the built-in operation groups' declarations (`piBareCapabilities`); every
 //   operation a group serves is called as it is, a method an older running service lacks rejects `outdated` there
 //   (`client.ts`)
 // - A listing's `skip` crosses the wire as the offset cursor the service pages by, so a running service from before
@@ -29,7 +29,6 @@ import {
   type EngineEvent,
   type Harness,
   type HarnessCommand,
-  type HarnessId,
   type ImageId,
   type InjectedContext,
   type InjectResult,
@@ -50,41 +49,39 @@ import {
   type TurnId,
   type TurnResult,
   type TurnUsage,
-  type UsageMeter,
   type UserContent,
 } from "harness-bridge";
 
 import type { ServiceClient } from "./client";
 import { ConnectionRunHooks } from "./runHooks";
 import {
+  BTW_METHODS,
   CHECKPOINT_METHODS,
-  type CheckpointsInput,
-  type RemoveTurnInput,
-  type RewindInput,
-} from "./service/checkpoints";
-import { BTW_METHODS, type BtwInput } from "./service/btw";
-import { COMMAND_METHODS } from "./service/commands";
-import { CONTEXT_USAGE_METHODS } from "./service/contextUsage";
-import { DIALOG_METHODS } from "./service/dialogs";
-import { FORK_METHODS, type ForkInput } from "./service/fork";
-import { IMAGE_METHODS } from "./service/images";
-import { INJECTED_CONTEXT_METHODS } from "./service/injectedContext";
-import { MARK_METHODS, type ArchiveInput, type PinInput } from "./service/marks";
-import { MODEL_REQUEST_METHODS } from "./service/modelRequests";
-import { MODEL_SWITCH_METHODS } from "./service/modelSwitch";
-import { SESSION_METHODS } from "./service/protocol";
-import { RENAME_METHODS, type RenameInput } from "./service/rename";
-import { RESOURCE_USAGE_METHODS } from "./service/resourceUsage";
-import { SEARCH_METHODS, type SearchInput } from "./service/search";
-import { SESSION_DELETION_METHODS, type DeleteSessionInput } from "./service/sessionDeletion";
-import { PI_BARE_CAPABILITIES, type WireHarness } from "./service/sessionMethods";
-import type { CreateSessionInput, ListOptions } from "./service/sessions";
-import { MOVE_SESSION_METHODS, type MoveSessionInput } from "./service/moveSession";
-import { SET_AGENT_METHODS } from "./service/setAgent";
-import { STEP_HOOK_METHODS } from "./service/stepHooks";
-import { TOOL_LIMIT_METHODS } from "./service/toolLimit";
-import { TURN_CONTROL_METHODS, type PendingInput, type SendInput as WireSendInput } from "./service/turnControl";
-import { USAGE_METER_METHODS, type UsageInput } from "./service/usageMeters";
+  COMMAND_METHODS,
+  CONTEXT_USAGE_METHODS,
+  DIALOG_METHODS,
+  FORK_METHODS,
+  IMAGE_METHODS,
+  INJECTED_CONTEXT_METHODS,
+  MARK_METHODS,
+  MODEL_REQUEST_METHODS,
+  MODEL_SWITCH_METHODS,
+  MOVE_SESSION_METHODS,
+  piBareCapabilities,
+  RENAME_METHODS,
+  RESOURCE_USAGE_METHODS,
+  SEARCH_METHODS,
+  SESSION_DELETION_METHODS,
+  SESSION_METHODS,
+  SET_AGENT_METHODS,
+  STEP_HOOK_METHODS,
+  TOOL_LIMIT_METHODS,
+  TURN_CONTROL_METHODS,
+  type CreateSessionInput,
+  type ListOptions,
+  type WireMessage,
+} from "./wire/operations";
+import type { ServiceMethod } from "./wire/protocol";
 
 type SendInput = {
   message: UserContent[];
@@ -93,7 +90,7 @@ type SendInput = {
 };
 
 export class PiEngine implements Engine {
-  readonly capabilities: ReadonlySet<Capability> = new Set<Capability>(PI_BARE_CAPABILITIES);
+  readonly capabilities: ReadonlySet<Capability> = new Set(piBareCapabilities());
   private readonly runHooks: ConnectionRunHooks;
 
   constructor(private readonly connection: ServiceClient) {
@@ -112,20 +109,15 @@ export class PiEngine implements Engine {
   }
 
   async harnesses(): Promise<Harness[]> {
-    const harnesses = await this.connection.call<WireHarness[]>(SESSION_METHODS.harnesses);
+    const harnesses = await this.connection.call(SESSION_METHODS.harnesses, null);
     return harnesses.map((harness) => ({ ...harness, capabilities: new Set(harness.capabilities) }));
-  }
-
-  usage(harness: HarnessId): Promise<UsageMeter[]> {
-    const input: UsageInput = { harness };
-    return this.connection.call<UsageMeter[]>(USAGE_METER_METHODS.usage, input);
   }
 
   createSession(input: CreateSessionInput & { hooks?: RunHooks }): Promise<SessionSummary> {
     const { hooks, ...session } = input;
     return this.runHooks.createHookedSession(hooks, (hookSetup) => {
       const method = createSessionMethod(session.agent, hookSetup.hasStepHook);
-      return this.connection.call<SessionSummary>(method, { ...session, ...hookSetup });
+      return this.connection.call(method, { ...session, ...hookSetup });
     });
   }
 
@@ -134,41 +126,36 @@ export class PiEngine implements Engine {
   }
 
   getSession(id: SessionId): Promise<SessionSummary> {
-    return this.connection.call<SessionSummary>(SESSION_METHODS.getSession, { id });
+    return this.connection.call(SESSION_METHODS.getSession, { id });
   }
 
   list(opts: ListOptions = {}): Promise<Page<SessionSummary>> {
-    return this.connection.call<Page<SessionSummary>>(SESSION_METHODS.list, opts);
+    return this.connection.call(SESSION_METHODS.list, opts);
   }
 
   search(query: string, opts: { workspace?: string; sessions?: SessionId[]; limit?: number } = {}): Promise<SearchMatch[]> {
-    const input: SearchInput = { query, ...opts };
-    return this.connection.call<SearchMatch[]>(SEARCH_METHODS.search, input);
+    return this.connection.call(SEARCH_METHODS.search, { query, ...opts });
   }
 
   archive(id: SessionId, archived: boolean): Promise<void> {
-    const input: ArchiveInput = { id, archived };
-    return this.connection.call<void>(MARK_METHODS.archive, input);
+    return this.connection.call(MARK_METHODS.archive, { id, archived });
   }
 
   pin(id: SessionId, pinned: boolean): Promise<void> {
-    const input: PinInput = { id, pinned };
-    return this.connection.call<void>(MARK_METHODS.pin, input);
+    return this.connection.call(MARK_METHODS.pin, { id, pinned });
   }
 
   rename(id: SessionId, title: string): Promise<void> {
-    const input: RenameInput = { id, title };
-    return this.connection.call<void>(RENAME_METHODS.rename, input);
+    return this.connection.call(RENAME_METHODS.rename, { id, title });
   }
 
-  async send(id: SessionId, input: SendInput): Promise<TurnId> {
-    const wireInput: WireSendInput = { id, ...wireMessageOf(input.message), delivery: input.delivery, outputSchema: input.outputSchema };
-    return this.connection.call<TurnId>(TURN_CONTROL_METHODS.send, wireInput);
+  async send(id: SessionId, { message, delivery, outputSchema }: SendInput): Promise<TurnId> {
+    return this.connection.call(TURN_CONTROL_METHODS.send, { id, ...wireMessageOf(message), delivery, outputSchema });
   }
 
   async btw(id: SessionId, input: { message: UserContent[]; outputSchema?: JsonSchema }): Promise<BtwResult> {
-    const wireInput: BtwInput = { id, ...wireMessageOf(input.message), outputSchema: input.outputSchema };
-    return this.connection.call<BtwResult>(BTW_METHODS.btw, wireInput);
+    const { message, outputSchema } = input;
+    return this.connection.call(BTW_METHODS.btw, { id, ...wireMessageOf(message), outputSchema });
   }
 
   async handoff(id: SessionId, input: { schema: JsonSchema; message?: UserContent[] }): Promise<HandoffResult> {
@@ -180,89 +167,83 @@ export class PiEngine implements Engine {
   }
 
   interrupt(id: SessionId): Promise<void> {
-    return this.connection.call<void>(TURN_CONTROL_METHODS.interrupt, { id });
+    return this.connection.call(TURN_CONTROL_METHODS.interrupt, { id });
   }
 
   awaitTurn(turn: TurnId): Promise<TurnResult> {
-    return this.connection.call<TurnResult>(TURN_CONTROL_METHODS.awaitTurn, { turn });
+    return this.connection.call(TURN_CONTROL_METHODS.awaitTurn, { turn });
   }
 
   sessionUsage(id: SessionId): Promise<TurnUsage> {
-    return this.connection.call<TurnUsage>(TURN_CONTROL_METHODS.sessionUsage, { id });
+    return this.connection.call(TURN_CONTROL_METHODS.sessionUsage, { id });
   }
 
   async transcript(id: SessionId, opts: PageOptions = {}): Promise<Page<TranscriptItem>> {
-    return this.connection.call<Page<TranscriptItem>>(SESSION_METHODS.transcript, { id, ...wirePageOf(opts) });
+    return this.connection.call(SESSION_METHODS.transcript, { id, ...wirePageOf(opts) });
   }
 
   async modelRequests(id: SessionId, opts: PageOptions = {}): Promise<Page<ModelRequest>> {
-    return this.connection.call<Page<ModelRequest>>(MODEL_REQUEST_METHODS.modelRequests, { id, ...wirePageOf(opts) });
+    return this.connection.call(MODEL_REQUEST_METHODS.modelRequests, { id, ...wirePageOf(opts) });
   }
 
   resourceUsage(id: SessionId): Promise<ResourceUsage | null> {
-    return this.connection.call<ResourceUsage | null>(RESOURCE_USAGE_METHODS.resourceUsage, { id });
+    return this.connection.call(RESOURCE_USAGE_METHODS.resourceUsage, { id });
   }
 
   image(id: ImageId): Promise<Uint8Array> {
-    return this.connection.call<Uint8Array>(IMAGE_METHODS.image, { id });
+    return this.connection.call(IMAGE_METHODS.image, { id });
   }
 
   contextUsage(id: SessionId): Promise<ContextUsage> {
-    return this.connection.call<ContextUsage>(CONTEXT_USAGE_METHODS.contextUsage, { id });
+    return this.connection.call(CONTEXT_USAGE_METHODS.contextUsage, { id });
   }
 
   checkpoints(id: SessionId): Promise<Checkpoint[]> {
-    const input: CheckpointsInput = { id };
-    return this.connection.call<Checkpoint[]>(CHECKPOINT_METHODS.checkpoints, input);
+    return this.connection.call(CHECKPOINT_METHODS.checkpoints, { id });
   }
 
   rewind(id: SessionId, checkpoint: CheckpointId, opts: { restoreFiles?: boolean } = {}): Promise<void> {
-    const input: RewindInput = { id, checkpoint, ...opts };
-    return this.connection.call<void>(CHECKPOINT_METHODS.rewind, input);
+    return this.connection.call(CHECKPOINT_METHODS.rewind, { id, checkpoint, ...opts });
   }
 
   fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary> {
-    const input: ForkInput = { id, checkpoint };
-    return this.connection.call<SessionSummary>(FORK_METHODS.fork, input);
+    return this.connection.call(FORK_METHODS.fork, { id, checkpoint });
   }
 
   setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary> {
-    return this.connection.call<SessionSummary>(MODEL_SWITCH_METHODS.setModel, { id, ...input });
+    return this.connection.call(MODEL_SWITCH_METHODS.setModel, { id, ...input });
   }
 
   commands(id: SessionId): Promise<HarnessCommand[]> {
-    return this.connection.call<HarnessCommand[]>(COMMAND_METHODS.commands, { id });
+    return this.connection.call(COMMAND_METHODS.commands, { id });
   }
 
   runCommand(id: SessionId, input: { name: string; args?: string }): Promise<TurnId | null> {
-    return this.connection.call<TurnId | null>(COMMAND_METHODS.runCommand, { id, ...input });
+    return this.connection.call(COMMAND_METHODS.runCommand, { id, ...input });
   }
 
   pendingDialogs(id: SessionId): Promise<DialogRequest[]> {
-    return this.connection.call<DialogRequest[]>(DIALOG_METHODS.pendingDialogs, { id });
+    return this.connection.call(DIALOG_METHODS.pendingDialogs, { id });
   }
 
   answerDialog(requestId: string, answer: DialogAnswer): Promise<void> {
-    return this.connection.call<void>(DIALOG_METHODS.answerDialog, { requestId, answer });
+    return this.connection.call(DIALOG_METHODS.answerDialog, { requestId, answer });
   }
 
   deleteSession(id: SessionId): Promise<void> {
-    const input: DeleteSessionInput = { id };
-    return this.connection.call<void>(SESSION_DELETION_METHODS.deleteSession, input);
+    return this.connection.call(SESSION_DELETION_METHODS.deleteSession, { id });
   }
 
   pendingMessages(id: SessionId): Promise<PendingMessage[]> {
-    return this.connection.call<PendingMessage[]>(TURN_CONTROL_METHODS.pendingMessages, { id });
+    return this.connection.call(TURN_CONTROL_METHODS.pendingMessages, { id });
   }
 
   takeBackPending(id: SessionId, message: string): Promise<UserContent[]> {
-    const input: PendingInput = { id, message };
-    return this.connection.call<UserContent[]>(TURN_CONTROL_METHODS.takeBackPending, input);
+    return this.connection.call(TURN_CONTROL_METHODS.takeBackPending, { id, message });
   }
 
   steerPending(id: SessionId, message: string): Promise<void> {
-    const input: PendingInput = { id, message };
-    return this.connection.call<void>(TURN_CONTROL_METHODS.steerPending, input);
+    return this.connection.call(TURN_CONTROL_METHODS.steerPending, { id, message });
   }
 
   removeTurn(
@@ -270,32 +251,30 @@ export class PiEngine implements Engine {
     turn: TurnId,
     opts: { dryRun?: boolean; restoreFiles?: boolean } = {},
   ): Promise<TurnId[]> {
-    const input: RemoveTurnInput = { id, turn, ...opts };
-    return this.connection.call<TurnId[]>(CHECKPOINT_METHODS.removeTurn, input);
+    return this.connection.call(CHECKPOINT_METHODS.removeTurn, { id, turn, ...opts });
   }
 
   contextBreakdown(id: SessionId): Promise<ContextBreakdown> {
-    return this.connection.call<ContextBreakdown>(CONTEXT_USAGE_METHODS.contextBreakdown, { id });
+    return this.connection.call(CONTEXT_USAGE_METHODS.contextBreakdown, { id });
   }
 
   setAgent(id: SessionId, agent: AgentDefinition): Promise<void> {
     const method = agent.toolLimit === undefined ? SET_AGENT_METHODS.setAgent : TOOL_LIMIT_METHODS.setAgent;
-    return this.connection.call<void>(method, { id, agent });
+    return this.connection.call(method, { id, agent });
   }
 
   moveSession(id: SessionId, workspace: string, opts: { readOnly?: boolean } = {}): Promise<SessionSummary> {
-    const input: MoveSessionInput = { id, workspace };
     const method = opts.readOnly === true ? MOVE_SESSION_METHODS.moveSessionReadOnly : MOVE_SESSION_METHODS.moveSession;
-    return this.connection.call<SessionSummary>(method, input);
+    return this.connection.call(method, { id, workspace });
   }
 
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult> {
-    return this.connection.call<InjectResult>(INJECTED_CONTEXT_METHODS.injectContext, { id, ...input });
+    return this.connection.call(INJECTED_CONTEXT_METHODS.injectContext, { id, ...input });
   }
 }
 
 /** A method of its own for what an older service would ignore, so it rejects `outdated` instead. */
-function createSessionMethod(agent: AgentDefinition, hasStepHook: boolean): string {
+function createSessionMethod(agent: AgentDefinition, hasStepHook: boolean): ServiceMethod<CreateSessionInput, SessionSummary> {
   if (hasStepHook) return STEP_HOOK_METHODS.createSession;
   return agent.toolLimit === undefined ? SESSION_METHODS.createSession : TOOL_LIMIT_METHODS.createSession;
 }
@@ -314,7 +293,7 @@ function wirePageOf({ skip, ...page }: PageOptions): { cursor?: Cursor; limit?: 
 }
 
 /** A message's texts, one per line, and its images; `invalid_input` for one that holds neither. */
-function wireMessageOf(message: UserContent[]): Pick<BtwInput, "text" | "images"> {
+function wireMessageOf(message: UserContent[]): WireMessage {
   const images = message.filter((part) => part.type === "image");
   const text = message.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
   if (text === "" && images.length === 0) throw new EngineError("invalid_input", "The message holds no text");

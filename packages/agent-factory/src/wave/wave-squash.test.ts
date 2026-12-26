@@ -7,7 +7,7 @@ import { describe, expect } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { wavePath, appendWaveEvent, readWave, rebuildWaveState } from "./wave-store.ts";
-import { git } from "../task/core-test-kit.ts";
+import { git } from "../base/base-test-kit.ts";
 import { runWave } from "./wave-runner.ts";
 import { waveCommitsRef } from "./wave-review.ts";
 import { writeTask } from "../task/tasks.ts";

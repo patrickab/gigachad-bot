@@ -26,9 +26,9 @@ from psycopg.conninfo import make_conninfo
 import pytest
 import yaml
 
-from lib import factory_preview, workspace_preview
-from lib.factory_preview import PreviewError
+from lib import preview_runtime, workspace_preview
 from lib.machine_settings import MachineSettings, machine_settings
+from lib.preview_runtime import PreviewError
 from lib.workspace_preview import WorkspacePreview, forget, select, status
 from tests.conftest import requires_proc, still_running
 from tests.test_app_slots import file_server
@@ -56,7 +56,7 @@ def previews(tmp_path, monkeypatch, default_settings) -> Path:
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setattr(workspace_preview, "machine_settings", lambda: default_settings)
     first = _free_port()
-    monkeypatch.setattr(factory_preview, "PREVIEW_PORTS", range(first, first + 12))
+    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first, first + 12))
     root = tmp_path / "state" / "gigachad-bot" / "factory-previews"
     yield root
     _stop_all(root)
@@ -65,7 +65,7 @@ def previews(tmp_path, monkeypatch, default_settings) -> Path:
 def _stop_all(root: Path) -> None:
     for directory in root.iterdir() if root.exists() else []:
         if directory.is_dir():
-            factory_preview.stop_preview(directory.name)
+            preview_runtime.stop_preview(directory.name)
 
 
 def _execute(url: str, statement: str, name: str) -> None:
@@ -199,7 +199,7 @@ def test_the_processes_start_in_the_worktree_with_the_live_variants(tmp_path):
     started = select("ws-live", repo, worktree)
 
     port = _state("ws-live").ports["web"]
-    gate_url = f"{factory_preview.preview_gate_url()}/app"
+    gate_url = f"{preview_runtime.preview_gate_url()}/app"
     assert started == WorkspacePreview(
         state="starting", url=gate_url, agent_url=f"http://127.0.0.1:{port}/app", error=None, app=False,
     )
@@ -251,7 +251,7 @@ def test_a_running_preview_without_a_gate_address_reads_failed_until_the_address
     ready = _wait_for("ws-gate", "ready")
 
     with monkeypatch.context() as patch:
-        patch.setattr(factory_preview, "preview_gate_url", refuse_gate_url)
+        patch.setattr(preview_runtime, "preview_gate_url", refuse_gate_url)
         without_address = status("ws-gate")
 
     assert (without_address.state, without_address.url) == ("failed", None)
@@ -324,7 +324,7 @@ def test_forget_frees_ports_and_state_and_may_run_again(tmp_path, previews):
     assert status("ws-gone") is None
     assert not (previews / "live-ws-gone").exists()
     assert still_running([process.pid for process in state.processes], 5) == []
-    assert all(factory_preview._is_bindable(port) for port in state.ports.values())
+    assert all(preview_runtime._is_bindable(port) for port in state.ports.values())
 
 
 def test_forget_drops_the_previews_database_which_a_stop_keeps(tmp_path, monkeypatch, database_url, set_warm_previews):
@@ -415,7 +415,7 @@ def test_a_copy_whose_process_was_killed_reads_failed_leaves_nothing_and_can_be_
     failed = status(workspace_id)
     assert (failed.state, failed.url) == ("failed", None)
     assert failed.error
-    assert pid not in factory_preview._running_groups()
+    assert pid not in preview_runtime._running_groups()
     assert not _has_database(source_url, workspace_id)
 
     let_copies_finish()
@@ -432,7 +432,7 @@ def test_forget_during_a_copy_leaves_neither_process_nor_database(
     forget(workspace_id)
 
     assert status(workspace_id) is None
-    assert pid not in factory_preview._running_groups()
+    assert pid not in preview_runtime._running_groups()
     assert not _has_database(source_url, workspace_id)
 
 
@@ -444,7 +444,7 @@ def test_the_warm_set_ends_a_running_copy(tmp_path, set_warm_previews, source_ur
     select("ws-next", tmp_path / "repo", _workspace(tmp_path, "next", _section("exec sleep 30")))
 
     assert status(workspace_id).state == "stopped"
-    assert pid not in factory_preview._running_groups()
+    assert pid not in preview_runtime._running_groups()
     assert not _has_database(source_url, workspace_id)
 
 
@@ -456,7 +456,7 @@ def test_a_repeated_selection_keeps_the_running_copy_however_long_it_takes(
     pid = _copying_pid(source_url, workspace_id)
     state = _state(workspace_id)
     state.started_at -= 2 * state.ready_timeout_s
-    workspace_preview._write_state(state)
+    preview_runtime.write_state(state)
     _run(source_url, "INSERT INTO item VALUES (2)")
 
     assert select(workspace_id, tmp_path / "repo", worktree).state == "starting"
@@ -489,7 +489,7 @@ def test_the_live_env_overrides_the_sections_and_user_is_the_login_name(tmp_path
 def test_an_inconsistent_live_database_is_refused(tmp_path, section):
     worktree = _workspace(tmp_path, "invalid", _section("exec sleep 30", **section))
 
-    with pytest.raises(factory_preview.PreviewError, match="is invalid"):
+    with pytest.raises(preview_runtime.PreviewError, match="is invalid"):
         select("ws-invalid", tmp_path / "repo", worktree)
 
 
@@ -503,7 +503,7 @@ def test_the_app_flag_follows_the_section(tmp_path, section, app):
 def _make_idle(workspace_id: str) -> None:
     state = _state(workspace_id)
     state.selected_at -= workspace_preview.IDLE_SECONDS + 1
-    factory_preview._write_state(state)
+    preview_runtime.write_state(state)
 
 
 def test_a_host_that_never_had_a_preview_has_no_idle_one():
@@ -568,8 +568,8 @@ def test_the_agent_learns_why_the_preview_does_not_start(tmp_path):
 def probed_urls(monkeypatch) -> list[str]:
     """The URLs of the HTTP probes made from now on."""
     urls: list[str] = []
-    responds = factory_preview._responds
-    monkeypatch.setattr(factory_preview, "_responds", lambda url: urls.append(url) or responds(url))
+    responds = preview_runtime.responds
+    monkeypatch.setattr(preview_runtime, "responds", lambda url: urls.append(url) or responds(url))
     return urls
 
 
@@ -595,7 +595,7 @@ def test_the_agent_waits_for_a_ready_preview_that_no_longer_answers(tmp_path, mo
     worktree = _workspace(tmp_path, "ws1", _section(SERVER))
     url = select("ws1", tmp_path, worktree).agent_url
     _wait_for("ws1", "ready")
-    monkeypatch.setattr(factory_preview, "READY_REQUEST_TIMEOUT_SECONDS", 0.2)
+    monkeypatch.setattr(preview_runtime, "READY_REQUEST_TIMEOUT_SECONDS", 0.2)
     monkeypatch.setattr(workspace_preview, "OPEN_WAIT_SECONDS", 0.0)
     [pid] = _pids("ws1")
 

@@ -45,9 +45,9 @@ A check of notes or of overviews first collects the agents an aborted run left o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`CheckOutcome`](checks/types.ts.md#interface-CheckOutcome) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/checks/types.ts:104-111` |
 | [`CheckPlan`](checks/types.ts.md#interface-CheckPlan) | interface | ×2 | ×4 | What a check would do, for a dry run. | `packages/memory-store/ts/repo_map/checks/types.ts:129-134` |
 | [`CheckGroupOutcome`](checks/types.ts.md#interface-CheckGroupOutcome) | interface | ×1 | ×1 | What one job, or one collected scout of an earlier run, settled. | `packages/memory-store/ts/repo_map/checks/types.ts:90-102` |
-| [`CheckOutcome`](checks/types.ts.md#interface-CheckOutcome) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:104-111` |
 | [`CheckPassOptions`](checks/types.ts.md#interface-CheckPassOptions) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/checks/types.ts:113-126` |
 | [`Correction`](checks/types.ts.md#interface-Correction) | interface | ×1 | ×2 | One wrong claim of a page and what replaced it. | `packages/memory-store/ts/repo_map/checks/types.ts:34-41` |
 | [`ERROR_KINDS`](checks/types.ts.md#interface-ERROR_KINDS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:30` |
@@ -58,6 +58,12 @@ A check of notes or of overviews first collects the agents an aborted run left o
 | [`checkNotes`](checks/check-pass.ts.md#interface-checkNotes) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:97-99` |
 | [`checkOverviews`](checks/check-pass.ts.md#interface-checkOverviews) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:101-103` |
 | [`planCheck`](checks/check-pass.ts.md#interface-planCheck) | function | ×1 | ×1 | What a check would do with the map as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/checks/check-pass.ts:106-116` |
+
+**`CheckOutcome`** · `packages/memory-store/ts/repo_map/checks/types.ts:104-111` · interface · ×2 files · ×2 uses
+
+```ts
+export interface CheckOutcome
+```
 
 **`CheckPlan`** · `packages/memory-store/ts/repo_map/checks/types.ts:129-134` · interface · ×2 files · ×4 uses
 
@@ -74,12 +80,6 @@ export interface CheckGroupOutcome
 ```
 
 What one job, or one collected scout of an earlier run, settled.
-
-**`CheckOutcome`** · `packages/memory-store/ts/repo_map/checks/types.ts:104-111` · interface · ×1 files · ×1 uses
-
-```ts
-export interface CheckOutcome
-```
 
 **`CheckPassOptions`** · `packages/memory-store/ts/repo_map/checks/types.ts:113-126` · interface · ×1 files · ×2 uses
 

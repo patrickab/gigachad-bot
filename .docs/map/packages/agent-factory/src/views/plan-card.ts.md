@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - The landing card for the supervisor, without any wave tag or id
+- The landing of one plan store with its report and card bound (`landPlanStore`), the same for `plans.finish` and the wave runner
 
 Invariants:
 - Refused for a plan that has not landed, `not_found` for a store without a plan
@@ -42,16 +43,28 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-plans.ts`](../actions/actions-plans.ts.md)
+- [`packages/agent-factory/src/wave/wave-runner.ts`](../wave/wave-runner.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`planCard`](#interface-planCard) | function | ×1 | ×1 | The plan's landing card for the supervisor; no wave tag or id. | `packages/agent-factory/src/views/plan-card.ts:22-54` |
+| [`landPlanStore`](#interface-landPlanStore) | constant | ×2 | ×2 | Lands one store of a plan (`finishPlan`), with the plan's report and landing card. | `packages/agent-factory/src/views/plan-card.ts:24` |
+| [`planCard`](#interface-planCard) | function | ×0 | ×0 | The plan's landing card for the supervisor; no wave tag or id. | `packages/agent-factory/src/views/plan-card.ts:27-59` |
+
+<a id="interface-landPlanStore"></a>
+
+**`landPlanStore`** · `packages/agent-factory/src/views/plan-card.ts:24` · constant · ×2 files · ×2 uses
+
+```ts
+export const landPlanStore: LandPlanStore
+```
+
+Lands one store of a plan (`finishPlan`), with the plan's report and landing card.
 
 <a id="interface-planCard"></a>
 
-**`planCard`** · `packages/agent-factory/src/views/plan-card.ts:22-54` · function · ×1 files · ×1 uses
+**`planCard`** · `packages/agent-factory/src/views/plan-card.ts:27-59` · function · ×0 files · ×0 uses
 
 ```ts
 export async function planCard(store: string, scope: LandingScope): Promise<FactoryCard>

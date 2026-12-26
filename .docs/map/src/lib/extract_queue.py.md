@@ -44,10 +44,10 @@ Facts:
 
 ## Imported by
 
-- [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/backend/server.py`](../backend/server.py.md)
 - [`src/lib/attachment_materialize.py`](attachment_materialize.py.md)
 - [`src/lib/attachments.py`](attachments.py.md)
+- [`src/lib/workbench/chats.py`](workbench/chats.py.md)
 
 ## Interfaces
 

@@ -49,7 +49,6 @@ import {
   type EngineEvent,
   type Harness,
   type HarnessCommand,
-  type HarnessId,
   type ImageId,
   type InjectedContext,
   type InjectResult,
@@ -67,7 +66,6 @@ import {
   type TurnId,
   type TurnResult,
   type TurnUsage,
-  type UsageMeter,
   type UserContent,
 } from "harness-bridge";
 import type { FrozenHarness, FrozenIndex, ThreadsStore } from "./threadsStore.ts";
@@ -113,11 +111,6 @@ export class PiThreadsEngine implements Engine {
       .filter((harness) => !piHarnessIds.has(harness.id))
       .map(({ id, label }) => ({ id, label, capabilities: new Set<Capability>(), models: [] }));
     return [...piHarnesses, ...frozenHarnesses];
-  }
-
-  async usage(harness: HarnessId): Promise<UsageMeter[]> {
-    await this.directory();
-    return this.pi.usage(harness);
   }
 
   async createSession(input: Parameters<Engine["createSession"]>[0]): Promise<SessionSummary> {

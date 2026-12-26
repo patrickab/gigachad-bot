@@ -8,8 +8,7 @@ A wave is a group of tasks built, reviewed and merged together. A poke starts th
 Consumes:
 - The wave's log, which decides the next step; the poke marker only wakes the loop
 - The wave's lock, taken here or handed over by the poke that spawned the process (waited for up to 10 s)
-- The plan, stats and action areas above wave/: as the process's composition root it calls their functions itself or hands them to the stage modules, which lie below them
-- The effect of `orchestration_done`, handed to the orchestrator turns for a thread's closing
+- The plan, stats and views areas above wave/: as the process's composition root it calls their functions itself or hands them to the stage modules, which lie below them
 
 Provides:
 - One runner per wave: it holds the wave's lock while it drives and exits 0 when another process holds it
@@ -45,7 +44,6 @@ Facts:
 
 ## Imports
 
-- [`packages/agent-factory/src/actions/factory-tool.ts`](../actions/factory-tool.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
@@ -56,8 +54,8 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-state.ts`](../plan/plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
-- [`packages/agent-factory/src/wave/orchestration-closing.ts`](orchestration-closing.ts.md)
-- [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
+- [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
+- [`packages/agent-factory/src/views/plan-card.ts`](../views/plan-card.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](wave-cancel.ts.md)
 - [`packages/agent-factory/src/wave/wave-process.ts`](wave-process.ts.md)
@@ -76,11 +74,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:250-285` |
+| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:245-280` |
 
 <a id="interface-runWave"></a>
 
-**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:250-285` · function · ×0 files · ×0 uses
+**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:245-280` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runWave(id: string): Promise<number>

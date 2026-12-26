@@ -154,7 +154,6 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   const body = isGzipped ? await inflated(init!.body!) : typeof init?.body === "string" ? JSON.parse(init.body) : null
   backend.requests.push({ method, path, body })
   if (path === "/threads/harnesses") return backend.harnessesError ? json({ detail: backend.harnessesError }, 503) : json(backend.harnesses)
-  if (path === "/threads/usage") return json([])
   if (path === "/threads/defaults") return json(THREAD_DEFAULTS)
   if (path === "/threads/branches") return json(null)
   if (path === "/threads" && method === "POST") return (backend.create ?? createDefault)(body)

@@ -131,6 +131,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a central branch with
 - `commitMessage {id, message}`: what the user agreed to, landed as is. Refused while landing and once ended
 - `rename`: `git branch -m`
 - `release`: commits open work, frees the slot; the branch stays until the target has its commits
+- `actions` of its view: what its state accepts now, by the one check every step throws (`workspaceRefusal` in `src/workspace/workspaces.ts`)
 - Only a landing or `release` ends it, never its age
 - `tasks.wait {workspaces}` waits for a land or review; it, `get` and `list` resume an interrupted one
 - Board: `workspaces` of `waves.list` (`VIEWS.md`)
@@ -173,6 +174,7 @@ Every gate step, `factory slot` and `factory borrow` command books cores from on
 - `suiteCores` is what a `suite` or `measurement` books and the most a `check` or `probe` does
 - The file is optional. A change acts at once on commands, waiting ones too; on pi-slots from the next lease on, not on one already queued
 - An invalid file fails every booking, waiting ones too, and every use of a pi-slot, with an error naming the file and the entry; a gate run then throws and gives no verdict
+- **Named tests**: a `factory slot` or `factory borrow` command may name the tests it ran in the file `FACTORY_TEST_REPORT`, one `passed<TAB><name>` or `failed<TAB><name>` per line. The third run in a row of a task's test that failed after more than 60 s, and every third after it, prints a hint on stderr (`src/pool/test-streaks.ts`)
 - **Uses**: `check` a step of `gates`; `suite` the other steps of a wave's or plan's landing and of a proof; `probe` those of a task's merge, and `factory slot` without `--use`; `measurement` runs with no other booked command beside it
 - **Limit**: the CPU quota of a systemd user scope, also for a command started with `XDG_RUNTIME_DIR` unset or empty (then `/run/user/<uid>` is tried). Without a reachable user manager, `systemd-run` or the kernel's CPU controller the command still books, waits and gets `FACTORY_TEST_JOBS`, but nothing stops it from using more cores; `factory slot` and `factory borrow` then say so on stderr when it ended, a gate step only in its `command` fact (`limited: false`)
 - `--use <use>` counts only as the first argument of `factory slot`; `--use=<use>` is not supported

@@ -1,10 +1,8 @@
 /**
- * The shapes of repo-map's directory pages: data, write request and result, and the error class.
+ * The shapes of repo-map's directory overviews (data, write request and result) and repo-map's error class.
  *
- * - Consumes the note shapes of ts/notes/types.ts (type-only, for PageFile); provides the types every other module of repo-map imports
+ * - Provides the types every other module of repo-map imports
  */
-
-import type { FileNote, FileStatus } from "./notes/types.ts";
 
 /** Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". */
 export type DirectoryPath = string;
@@ -74,30 +72,8 @@ export interface Overview {
 
 export interface PageFile {
   path: string;
-  /** Header comment as the page shows it; null when the file has none. */
+  /** The whole header comment; null when the file has none. */
   header: string | null;
-  /** The file's note that matches its content, else its newest; absent when it has none, so a file without note stays `{ path, header }`. */
-  note?: FileNote;
-  /** The note's state at the page's commit: current, stale or check. Present exactly when `note` is. */
-  noteStatus?: FileStatus;
-}
-
-export interface PageChild {
-  path: DirectoryPath;
-  /** First line of the child's overview; null when it has none. */
-  overviewLine: string | null;
-}
-
-export interface Page {
-  directory: DirectoryPath;
-  /** The tree the page was read at. */
-  commit: string;
-  /** Null when never written. */
-  overview: Overview | null;
-  /** Own files only, sorted by path. */
-  files: PageFile[];
-  /** Direct child directories, sorted by path. */
-  children: PageChild[];
 }
 
 /** Root: memory-store root, passed through. */

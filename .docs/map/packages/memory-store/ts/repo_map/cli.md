@@ -33,6 +33,7 @@ Each command parses its arguments, calls the repo-map module that does the work,
 ## Imports from
 
 - [`packages/memory-store/ts/repo_map/`](../repo_map.md)
+- [`packages/memory-store/ts/repo_map/explore/`](explore.md)
 - [`packages/memory-store/ts/repo_map/notes/`](notes.md)
 - [`packages/memory-store/ts/repo_map/populate/`](populate.md)
 - [`packages/memory-store/ts/repo_map/render/`](render.md)

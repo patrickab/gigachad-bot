@@ -18,7 +18,6 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, tool_server
-from backend.routes.deps import is_foreign_thread
 from lib import (
     engine,
     factory_cli,
@@ -29,6 +28,7 @@ from lib import (
     workspace_follow_ups,
     workspace_preview,
 )
+from lib.background import BackgroundJobs
 from lib.factory_cli import FactoryCallError
 from lib.git import run_git
 from lib.thread_owners import ThreadOwners, owner_of
@@ -64,6 +64,7 @@ class FakeFactory:
         self.views: dict[str, dict[str, Any]] = {}
         self.conflict: dict[str, Any] | None = None
         self.unreadable_id: str | None = None
+        self.forgotten_id: str | None = None
         self.reported: list[str] = []
         self.report_failure: FactoryCallError | None = None
         self.during_sync: Callable[[], Awaitable[None]] | None = None
@@ -92,6 +93,8 @@ class FakeFactory:
             self.reported.append(params["target"])
             return params
         view = self.view_of(params["id"])
+        if params["id"] == self.forgotten_id:
+            raise FactoryCallError("not_found", f"No workspace {params['id']}")
         if params["id"] == self.unreadable_id:
             raise FactoryCallError("failed", "the record is broken")
         await asyncio.sleep(0)  # a real call lets the other driver run
@@ -299,7 +302,7 @@ def _workspace(client, thread_id: str = THREAD) -> dict[str, Any]:
 
 def _advance(pool, rounds: int = 1) -> None:
     for _ in range(rounds):
-        asyncio.run(workspace_follow_ups.advance(pool, is_foreign_thread))
+        asyncio.run(workspace_follow_ups.advance(pool))
 
 
 def _notices(pool) -> list[Any]:
@@ -612,7 +615,7 @@ def test_a_step_that_keeps_failing_pauses_longer_and_is_still_taken(client, pool
     def advance_until(end_seconds: int) -> None:
         nonlocal now_seconds
         while now_seconds < end_seconds:
-            asyncio.run(workspace_follow_ups.advance(pool, is_foreign_thread))
+            asyncio.run(workspace_follow_ups.advance(pool))
             now_seconds += workspace_follow_ups.POLL_SECONDS
 
     monkeypatch.setattr(workspace_follow_ups.time, "monotonic", lambda: now_seconds)
@@ -633,7 +636,7 @@ def test_two_drivers_tell_a_result_once(client, pool, factory, fake_engine):
 
     async def advance_twice_at_once() -> None:
         for _ in range(3):
-            await asyncio.gather(*(workspace_follow_ups.advance(pool, is_foreign_thread) for _ in range(2)))
+            await asyncio.gather(*(workspace_follow_ups.advance(pool) for _ in range(2)))
 
     asyncio.run(advance_twice_at_once())
 
@@ -648,11 +651,12 @@ def test_a_stuck_thread_holds_back_no_other_workspace(client, pool, factory, fak
         factory.finish_review(thread_id=thread_id)
 
     async def drive_until_the_other_is_done() -> None:
-        workspace_follow_ups.start(pool, is_foreign_thread)
+        jobs = BackgroundJobs()
+        jobs.start("workspace-follow-ups", workspace_follow_ups.carry_on_forever(pool))
         async with asyncio.timeout(10):
             while OTHER_THREAD in await asyncio.to_thread(thread_workspaces.pending_follow_ups, pool):
                 await asyncio.sleep(0.01)
-        await workspace_follow_ups.stop()
+        await jobs.stop()
 
     asyncio.run(drive_until_the_other_is_done())
 
@@ -689,7 +693,7 @@ def test_more_follow_ups_than_pool_connections_block_neither_the_loop_nor_the_po
             return TURN
 
         monkeypatch.setattr(engine, "inject", slow_inject)
-        driver_round = asyncio.create_task(workspace_follow_ups.advance(pool, is_foreign_thread))
+        driver_round = asyncio.create_task(workspace_follow_ups.advance(pool))
         pause = asyncio.create_task(_longest_pause_of_the_loop(driver_round))
         async with asyncio.timeout(20):
             await every_telling_is_at_work.wait()
@@ -714,15 +718,15 @@ def test_another_worker_takes_a_claimed_step_for_dead_only_once_its_worker_is(
     factory.finish_review()
 
     async def notices_while_and_after_the_first_worker_lives(other_worker_pool: ConnectionPool) -> tuple[int, int]:
-        first_worker = asyncio.create_task(workspace_follow_ups.advance(pool, is_foreign_thread))
+        first_worker = asyncio.create_task(workspace_follow_ups.advance(pool))
         async with asyncio.timeout(10):
             while thread_workspaces.pending_follow_ups(pool)[THREAD].step != "telling":
                 await asyncio.sleep(0.01)
-        await workspace_follow_ups.advance(other_worker_pool, is_foreign_thread)
+        await workspace_follow_ups.advance(other_worker_pool)
         notices_while_alive = len(_notices(pool))
         first_worker.cancel()
         await asyncio.wait([first_worker])
-        await workspace_follow_ups.advance(other_worker_pool, is_foreign_thread)
+        await workspace_follow_ups.advance(other_worker_pool)
         return notices_while_alive, len(_notices(pool))
 
     with ConnectionPool(database_url, min_size=1, max_size=2) as other_worker_pool:
@@ -1014,7 +1018,7 @@ def test_a_round_leaves_a_merge_alone_while_a_message_is_sent_or_taken_back(
 
     async def answer_after_a_round_of_another_worker(*args: object) -> object:
         with ConnectionPool(database_url, min_size=1, max_size=2) as other_worker_pool:
-            await workspace_follow_ups.advance(other_worker_pool, is_foreign_thread)
+            await workspace_follow_ups.advance(other_worker_pool)
         pending = thread_workspaces.pending_follow_ups(pool).get(THREAD)
         steps_after_the_round.append("ended" if pending is None else pending.step)
         return await answer(*args)
@@ -1313,7 +1317,7 @@ def test_two_drivers_send_one_fix_and_land_once(client, pool, factory, fake_engi
 
     async def advance_twice_at_once() -> None:
         for _ in range(3):
-            await asyncio.gather(*(workspace_follow_ups.advance(pool, is_foreign_thread) for _ in range(2)))
+            await asyncio.gather(*(workspace_follow_ups.advance(pool) for _ in range(2)))
 
     asyncio.run(advance_twice_at_once())
 
@@ -1430,7 +1434,7 @@ def test_a_merge_waits_for_the_turn_a_fork_is_just_starting(
         starting = asyncio.create_task(start_turn(pool, fork))
         await turn_is_starting.wait()
         await thread_workspaces.land(pool, THREAD)  # the engine still says that the fork is idle
-        await workspace_follow_ups.advance(pool, is_foreign_thread)
+        await workspace_follow_ups.advance(pool)
         assert factory.landings == []
         turn_may_start.set()
         await starting
@@ -1578,7 +1582,7 @@ def moved_target(client, pool, tmp_path) -> Callable[..., str]:
 
 
 def _follow(pool, reported: workspace_follow_ups.ReportedTips | None = None) -> None:
-    asyncio.run(workspace_follow_ups.follow_targets(pool, is_foreign_thread, {} if reported is None else reported))
+    asyncio.run(workspace_follow_ups.follow_targets(pool, {} if reported is None else reported))
 
 
 def test_a_target_branch_is_reported_once_per_move(moved_target, pool, factory, fake_engine):
@@ -1667,6 +1671,16 @@ def test_a_workspace_that_cannot_be_read_leaves_the_others_conflicts_alone(moved
         assert [thread_id for thread_id, _ in fake_engine.told] == [readable]
 
 
+def test_a_workspace_the_factory_no_longer_knows_is_skipped_without_a_warning(moved_target, pool, factory, fake_engine, caplog):
+    factory.conflict = CONFLICT
+    factory.forgotten_id = f"ws-{THREAD}"
+    _follow(pool)
+
+    assert "workspaces.get" in factory.calls
+    assert fake_engine.told == []
+    assert caplog.records == []
+
+
 def test_a_partly_resolved_conflict_wakes_the_idle_agent_only_for_a_new_file(moved_target, pool, factory, fake_engine):
     for files in (["a", "b"], ["b"], ["a", "b"]):
         factory.conflict = {"files": files, "target": "master"}
@@ -1730,7 +1744,7 @@ def test_no_conflict_is_told_under_a_running_turn_a_follow_up_or_a_message_being
 
     async def follow_while_a_message_is_sent() -> None:
         async with thread_workspaces.awaited_folder_lock(pool, f"ws-{THREAD}"):
-            await workspace_follow_ups.follow_targets(pool, is_foreign_thread, {})
+            await workspace_follow_ups.follow_targets(pool, {})
 
     asyncio.run(follow_while_a_message_is_sent())
     told_before_the_review = list(fake_engine.told)

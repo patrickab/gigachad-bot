@@ -31,7 +31,6 @@ import { EngineError, type Json, type SessionId, type ToolCallRequest, type Tool
 
 import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { encodeTurnId } from "../ids";
-import type { ToolGate } from "../launch";
 import type { PiRecord } from "../piProcess";
 import {
   READ_ONLY_BUILTIN_TOOLS,
@@ -39,6 +38,7 @@ import {
   type ToolApprovalAnswer,
   type ToolApprovalRequest,
 } from "../toolHookExtension";
+import { OPERATIONS, TOOL_HOOK_METHODS, type NextAskInput, type ToolCallAsk, type ToolGate } from "../wire/operations";
 import { expandHome } from "../../places/expandHome";
 import { isPlainObject } from "../../values";
 import type { LiveSession } from "./liveSession";
@@ -46,23 +46,6 @@ import { LongPollWaiters } from "./longPoll";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
-
-/** The service methods `runHooks.ts` calls for `beforeTool`. */
-export const TOOL_HOOK_METHODS = {
-  isGated: "toolHooks.isGated",
-  nextCall: "toolHooks.next",
-  decide: "toolHooks.decide",
-} as const;
-
-export type IsGatedInput = { id: SessionId };
-
-/** `deciding`: the request ids of the calls the caller is deciding now, which it is not offered again. */
-export type NextCallInput = { id: SessionId; deciding: string[] };
-
-/** A call waiting for its decision; `null` when none came within the long poll. */
-export type NextCall = { requestId: string; call: ToolCallRequest } | null;
-
-export type DecideInput = { requestId: string; decision: ToolDecision };
 
 /** Pi's tools that write the file their `path` names. */
 const PATH_WRITING_TOOLS: ReadonlySet<string> = new Set(["write", "edit"]);
@@ -73,13 +56,12 @@ const CODEMODE_TOOL = "codemode";
 type WaitingCall = { requestId: string; call: ToolCallRequest; live: LiveSession; piRequestId: string; turnKey: string };
 
 const toolHooks: OperationGroup = {
-  capabilities: ["toolHooks"],
-  methods: Object.values(TOOL_HOOK_METHODS),
+  ...OPERATIONS.toolHooks,
   register: ({ service, sessions }) => {
     const gates = new ToolGates(service, sessions);
-    service.registerMethod(TOOL_HOOK_METHODS.isGated, (input: IsGatedInput) => gates.isGated(input.id));
-    service.registerMethod(TOOL_HOOK_METHODS.nextCall, (input: NextCallInput) => gates.next(input));
-    service.registerMethod(TOOL_HOOK_METHODS.decide, (input: DecideInput) => gates.decide(input));
+    service.registerMethod(TOOL_HOOK_METHODS.isGated, (input) => gates.isGated(input.id));
+    service.registerMethod(TOOL_HOOK_METHODS.nextCall, (input) => gates.next(input));
+    service.registerMethod(TOOL_HOOK_METHODS.decide, (input) => gates.decide(input));
   },
 };
 
@@ -129,20 +111,20 @@ class ToolGates {
     return (await readToolGate(this.api.stateDir, id)) !== undefined;
   }
 
-  async next(input: NextCallInput): Promise<NextCall> {
+  async next(input: NextAskInput): Promise<ToolCallAsk | null> {
     await this.sessions.getSession(input.id);
     const offered = this.firstWaitingCall(input) ?? (await this.pollWaiters.wait().then(() => this.firstWaitingCall(input)));
     return offered === undefined ? null : { requestId: offered.requestId, call: offered.call };
   }
 
-  decide(input: DecideInput): void {
+  decide(input: { requestId: string; decision: ToolDecision }): void {
     const waiting = this.waitingCalls.get(input.requestId);
     if (waiting === undefined) throw new EngineError("not_found", `No tool call waits on request ${input.requestId}`);
     this.waitingCalls.delete(input.requestId);
     this.answer(waiting.live, waiting.piRequestId, input.decision);
   }
 
-  private firstWaitingCall(input: NextCallInput): WaitingCall | undefined {
+  private firstWaitingCall(input: NextAskInput): WaitingCall | undefined {
     const deciding = new Set(input.deciding);
     return [...this.waitingCalls.values()].find((waiting) => waiting.call.session === input.id && !deciding.has(waiting.requestId));
   }

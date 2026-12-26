@@ -20,15 +20,13 @@ import type { WorkspaceState, WorkspaceSync } from "../answers.ts";
 import { git, isAncestor } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
-import { errorText, FactoryError, short } from "../base/util.ts";
+import { errorText } from "../base/util.ts";
 import { affectedFiles, changedFiles, commitConflicts, markedFiles, syncCentral, syncMessage, targetMoved, tipOf, touchedFiles, type SyncHooks } from "../central/central.ts";
 import { landedCommits, syncRecords } from "../plan/sync-facts.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { localBranchExists } from "../task/launch.ts";
-import { findWorkspace, isTurnRunning, listWorkspaces, restingState, withWorkspace, workspaceCentral, type WorkspaceRecord } from "./workspaces.ts";
+import { findWorkspace, isTurnRunning, listWorkspaces, requireWorkspaceAction, restingState, withWorkspace, workspaceCentral, workspaceRefusal, type WorkspaceRecord } from "./workspaces.ts";
 
-/** States whose worktree the sync may change. */
-const SYNCABLE_STATES: readonly WorkspaceState[] = ["open", "conflict", "reviewing"];
 /** States in which the factory syncs without being asked: a reviewer reads a worktree that holds still. */
 const RESTING_STATES: readonly WorkspaceState[] = ["open", "conflict"];
 
@@ -54,7 +52,8 @@ export async function syncWorkspace(id: string, env: RunnerEnv): Promise<Workspa
   // Under the record's lock: a land cannot start while the worktree is merged into.
   return withWorkspace(exactId, async (record, save) => {
     // A session of the same worktree is in a turn: its own step syncs, here nothing changes under its tools.
-    if (record.path !== null && SYNCABLE_STATES.includes(record.state) && (await isTurnRunning(exactId, null))) return unsynced(record, record.path);
+    const isSyncable = workspaceRefusal(record, "workspaces.sync") === null;
+    if (isSyncable && (await isTurnRunning(exactId, null))) return unsynced(record, record.path!);
     return (await syncRecord(record, save, { env })).sync;
   });
 }
@@ -143,11 +142,8 @@ interface RecordSyncOptions {
 }
 
 async function syncRecord(record: WorkspaceRecord, save: (changed: WorkspaceRecord) => Promise<WorkspaceRecord>, { env, commit = null, isAtStep = false }: RecordSyncOptions): Promise<RecordSync> {
-  if (record.state === "landing") throw new FactoryError("refused", `workspace ${short(record.id)} is landing: sync it once the land ended (tasks.wait)`);
-  if (!SYNCABLE_STATES.includes(record.state) || record.path === null) {
-    throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state} and holds no worktree: open a new one with workspaces.open`);
-  }
-  const path = record.path;
+  requireWorkspaceAction(record, "workspaces.sync");
+  const path = record.path!;
   if (!(await localBranchExists(record.repo, record.target))) return { sync: { merged: 0, base: "", conflict: record.conflict, reinstalled: await refreshSlotPackages(path) }, isNewConflict: false };
   const tip = commit ?? (await tipOf(record.repo, record.target));
   const proof = commit === null ? { landed: landedCommits, env } : undefined;

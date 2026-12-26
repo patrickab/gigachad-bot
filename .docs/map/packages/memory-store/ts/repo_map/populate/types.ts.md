@@ -4,9 +4,10 @@ The data shapes only the steps of a populate run share: the outcome of a notes g
 
 Consumes:
 - The group and scout run shapes of the scouting directory, as types
+- The names of the exploring passes, which the explore directory declares
 
 Provides:
-- The pass names the command line accepts with `--only` and the report prints
+- The pass names the command line accepts with `--only`
 
 Invariants:
 - Types only, no behaviour
@@ -20,6 +21,7 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/repo_map/explore/types.ts`](../explore/types.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
 
 ## Imported by
@@ -33,12 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GroupOutcome`](#interface-GroupOutcome) | interface | ×3 | ×3 | written: the group's files no longer unexplored or stale; missed: those that still are; scoutRuns: first run, then the… | `packages/memory-store/ts/repo_map/populate/types.ts:10-15` |
-| [`PassName`](#interface-PassName) | type | ×3 | ×10 | One pass of a run: writing the notes of files or the overviews of directories, checking both against the source, or a… | `packages/memory-store/ts/repo_map/populate/types.ts:18` |
+| [`GroupOutcome`](#interface-GroupOutcome) | interface | ×3 | ×3 | written: the group's files no longer unexplored or stale; missed: those that still are; scoutRuns: first run, then the… | `packages/memory-store/ts/repo_map/populate/types.ts:11-16` |
+| [`PassName`](#interface-PassName) | type | ×3 | ×10 | One pass of a run: writing the notes of files or the overviews of directories, checking both against the source, or an… | `packages/memory-store/ts/repo_map/populate/types.ts:19` |
 
 <a id="interface-GroupOutcome"></a>
 
-**`GroupOutcome`** · `packages/memory-store/ts/repo_map/populate/types.ts:10-15` · interface · ×3 files · ×3 uses
+**`GroupOutcome`** · `packages/memory-store/ts/repo_map/populate/types.ts:11-16` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface GroupOutcome
@@ -48,10 +50,10 @@ written: the group's files no longer unexplored or stale; missed: those that sti
 
 <a id="interface-PassName"></a>
 
-**`PassName`** · `packages/memory-store/ts/repo_map/populate/types.ts:18` · type · ×3 files · ×10 uses
+**`PassName`** · `packages/memory-store/ts/repo_map/populate/types.ts:19` · type · ×3 files · ×10 uses
 
 ```ts
 export type PassName
 ```
 
-One pass of a run: writing the notes of files or the overviews of directories, checking both against the source, or a search for findings about the code (workflows, decoupling) and its judges.
+One pass of a run: writing the notes of files or the overviews of directories, checking both against the source, or an exploring pass.

@@ -10,6 +10,7 @@
 import type { SessionActivity, SessionId } from "harness-bridge";
 
 import type { PiRecord } from "../piProcess";
+import { OPERATIONS } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
@@ -23,8 +24,7 @@ type ActivityKind = WithoutSince<SessionActivity>;
 type RunningOutput = { timer: ReturnType<typeof setTimeout> | null; heldBack: string | null };
 
 const liveProgress: OperationGroup = {
-  capabilities: ["liveProgress"],
-  methods: [],
+  ...OPERATIONS.liveProgress,
   register: ({ service, sessions }) => {
     const progressBySession = new Map<SessionId, SessionProgress>();
     sessions.onLiveSessionStarted((live) => {

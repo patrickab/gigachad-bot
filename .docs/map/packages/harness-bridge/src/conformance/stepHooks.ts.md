@@ -1,6 +1,17 @@
 # `packages/harness-bridge/src/conformance/stepHooks.ts`
 
-Conformance suite: the step hook (`RunHooks.afterStep`) on a harness with the capability `stepHooks`; `capabilities.ts`…
+Conformance tests for the hook that lets a consumer continue or stop an agent after each tool step.
+
+Consumes:
+- The subject's `toolCall` and `reply` scenarios; each turn is one step
+
+Provides:
+- Proof that a held step keeps its turn running, that stop completes the turn, a throwing hook continues and an interrupt ends a waiting step
+- Proof that a step whose connection is gone waits until another connection attaches the hook
+
+Facts:
+- Tests return early on a harness without the `stepHooks` capability
+- Two tests watch a held step for 1.5 s to show nothing happens, so shortening that wait weakens them
 
 ## Directory
 

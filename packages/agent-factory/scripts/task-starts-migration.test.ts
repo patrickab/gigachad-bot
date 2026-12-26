@@ -8,7 +8,7 @@ import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFile
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { unlockFile } from "../src/base/lock.ts";
-import { restoreEnv } from "../src/task/core-test-kit.ts";
+import { restoreEnv } from "../src/base/base-test-kit.ts";
 import { lockTask, readTask, taskLockPath, tasksDir, taskStart, writeTask, type TaskRecord } from "../src/task/tasks.ts";
 import { appendWaveEvent, createWave, wavePath } from "../src/wave/wave-store.ts";
 

@@ -6,7 +6,7 @@
 - The only reader and writer of `thread_tool_status`; rows go with their thread (`agent_threads`, `lib.thread_owners`)
 - Production runs several backend workers: every line change is a Postgres NOTIFY on `CHANGES_CHANNEL` (payload: the
   thread id), every notice one on `NOTICES_CHANNEL` (payload: the notice as JSON); `changes()` and `notices()` listen,
-  `backend.routes.threads` relays them to sockets as `tool_status_changed` and `tool_notice`
+  `backend.thread_feed` relays them to sockets as `tool_status_changed` and `tool_notice`
 - NOTIFY payloads are limited to 8000 bytes: a notice's text is cut to `MAX_NOTICE_TEXT_CHARS`, then further until the
   UTF-8 payload fits `MAX_NOTICE_PAYLOAD_BYTES`; a notice too large with no text at all raises `ValueError`
 """

@@ -1,7 +1,7 @@
 """Identity gate in front of every factory preview: one port for all of them, picked by the URL path.
 
 - Consumes the factory previews on loopback ports `lib.addresses.PREVIEW_PORTS`, provides them to the browser
-  at `lib.factory_preview.preview_gate_url()` (Tailscale Serve terminates HTTPS in production)
+  at `lib.preview_runtime.preview_gate_url()` (Tailscale Serve terminates HTTPS in production)
 - `/preview/<port>/...` reaches the preview's frontend with the path kept, which Next serves under that base path.
   `/preview-api/<port>/...` reaches its backend with the prefix stripped
 - A preview runs the task agent's code as the host user: only the local dev login

@@ -46,6 +46,7 @@ Facts:
 - [`src/backend/routes/terminal.py`](../backend/routes/terminal.py.md)
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
+- [`src/backend/thread_feed.py`](../backend/thread_feed.py.md)
 - [`src/lib/claude_accounts.py`](claude_accounts.py.md)
 - [`src/lib/completions.py`](completions.py.md)
 - [`src/lib/engine.py`](engine.py.md)
@@ -58,7 +59,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContractModel`](#interface-ContractModel) | class | ×3 | ×84 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:87-90` |
+| [`ContractModel`](#interface-ContractModel) | class | ×4 | ×82 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:87-90` |
 | [`DEFAULT_URL`](#interface-DEFAULT_URL) | constant | ×0 | ×0 |  | `src/lib/genai_host.py:50` |
 | [`EditApplied`](#interface-EditApplied) | class | ×0 | ×0 |  | `src/lib/genai_host.py:123-125` |
 | [`EditFailed`](#interface-EditFailed) | class | ×0 | ×0 |  | `src/lib/genai_host.py:128-131` |
@@ -98,7 +99,7 @@ Facts:
 
 <a id="interface-ContractModel"></a>
 
-**`ContractModel`** · `src/lib/genai_host.py:87-90` · class · ×3 files · ×84 uses
+**`ContractModel`** · `src/lib/genai_host.py:87-90` · class · ×4 files · ×82 uses
 
 ```python
 class ContractModel(BaseModel)

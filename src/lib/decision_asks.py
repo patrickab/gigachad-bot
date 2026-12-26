@@ -27,8 +27,8 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from pydantic.alias_generators import to_camel
 
 from lib import engine, factory_cli, thread_owners, thread_workspaces
-from lib.factory_preview import PreviewError
 from lib.postgres_pool import get_postgres_pool
+from lib.preview_runtime import PreviewError
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 Delivery = Literal["sent", "pending", "failed"]

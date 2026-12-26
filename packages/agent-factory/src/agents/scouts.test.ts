@@ -7,13 +7,14 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction, type TaskView } from "../core.ts";
-import { caseDir, commitSettings, fakeRecord, git, ID_1, ID_2, makeRepo, until, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { commitSettings, git, until } from "../base/base-test-kit.ts";
+import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { cancelScout, cancelScouts, planScouts, readScout, recordScoutState, scoutDir, scoutDirs, scoutLockPath, scoutTier, scoutView, writeScoutDeclaration, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
 import type { AgentLaunch, Tier } from "../answers.ts";
 import { snapshotCommit } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { FactoryError } from "../base/util.ts";
-import { readDirectories, readPage } from "memory-store/repo-map";
+import { readDirectories } from "memory-store/repo-map";
 import { acquireSlot, type SlotLease, type SlotOwner } from "../pool/pi-slots.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { createWave } from "../wave/wave-store.ts";
@@ -153,8 +154,8 @@ describe("scouts.start", () => {
     const { scout } = (await callAction("scouts.start", { concern: writingConcern(".", "src"), writes: ["./"], wait: true }, { cwd: repo, origin: "s" })) as { scout: ScoutView };
     const [dir] = await scoutDirs();
     const { commit } = (await readScout(dir)).declaration;
-    const page = await readPage(repo, "", { store: MAP_STORE, commit });
-    expect(page.overview).toMatchObject({ parts: { summary: "OVERVIEW .", description: "OVERVIEW ." }, author: { role: "scout", id: scout.id }, stale: [] });
+    const { directories } = await readDirectories(repo, { store: MAP_STORE, commit });
+    expect(directories.find((directory) => directory.path === "")?.overview).toMatchObject({ parts: { summary: "OVERVIEW .", description: "OVERVIEW ." }, author: { role: "scout", id: scout.id }, stale: [] });
     expect(scout.writes).toEqual([""]);
     expect(scout.written).toEqual([""]);
     // The released reading folder still holds what the scout saw.
@@ -211,8 +212,8 @@ describe("scouts.start", () => {
       changeSource(folder);
       await start({ concern: writingConcern("src"), writes: ["src"], wait: true }, folder);
       const commit = await snapshotCommit(runCommand, folder, "the task's own check");
-      const page = await readPage(folder, "src", { store: MAP_STORE, commit });
-      expect(page.overview).toMatchObject({ stale: [] });
+      const { directories } = await readDirectories(folder, { store: MAP_STORE, commit });
+      expect(directories.find((directory) => directory.path === "src")?.overview).toMatchObject({ stale: [] });
     } finally {
       await lease.release();
     }

@@ -36,6 +36,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/server.ts`](server.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 
 ## Imported by
 
@@ -46,7 +47,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/liveProgress.ts:41` |
-| [`OUTPUT_TAIL_CHARS`](#interface-OUTPUT_TAIL_CHARS) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/liveProgress.ts:17` |
+| [`OUTPUT_TAIL_CHARS`](#interface-OUTPUT_TAIL_CHARS) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/liveProgress.ts:18` |
 
 <a id="interface-default"></a>
 
@@ -54,7 +55,7 @@ Facts:
 
 <a id="interface-OUTPUT_TAIL_CHARS"></a>
 
-**`OUTPUT_TAIL_CHARS`** · `packages/harness-bridge/src/pi/service/liveProgress.ts:17` · constant · ×0 files · ×0 uses
+**`OUTPUT_TAIL_CHARS`** · `packages/harness-bridge/src/pi/service/liveProgress.ts:18` · constant · ×0 files · ×0 uses
 
 ```ts
 export const OUTPUT_TAIL_CHARS

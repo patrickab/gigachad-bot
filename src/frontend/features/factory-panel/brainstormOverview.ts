@@ -9,6 +9,7 @@
 // - A cancelled plan (graph status "cancelled") is parked whatever waits on it: grey dot, its specifications' stage "cancelled"
 // - A plan the owner parked (parked "yes") is parked like a parked idea; Park and Unpark are offered for a plan only where its
 //   node of `work` names them (contract plan-graph-work-state)
+// - A card's agents, chain and tree and a task line's agents are built when first read: most cards of a long brainstorm stay closed
 // - An item's record fields may be absent (items older than the field): no factory plans, priority the factory's default 0, empty title
 // - Agent nodes become agent rows (contract agent-window) with the graph's values unchanged: a task line carries its own agents; a card
 //   every agent below it, graph order: a plan's below it and its specifications through waves and tasks, an idea's below its fast-lane tasks
@@ -374,9 +375,10 @@ function agentsBelow(starts: readonly BrainstormGraphNode[], index: GraphIndex):
   return nodesInGraphOrder(agentIds, index).flatMap(agentEntry)
 }
 
-const taskLine = (task: BrainstormGraphNode, index: GraphIndex): TaskLine => ({
-  id: task.id, title: task.title, dot: TASK_DOTS[task.state ?? ""] ?? "working", agents: agentsBelow([task], index),
-})
+function taskLine(task: BrainstormGraphNode, index: GraphIndex): TaskLine {
+  const agents = onFirstRead(() => agentsBelow([task], index))
+  return { id: task.id, title: task.title, dot: TASK_DOTS[task.state ?? ""] ?? "working", get agents() { return agents() } }
+}
 
 const isOwnerAuthored = (decision: BrainstormDecision) => OWNER_AUTHORS.has(decision.by)
 
@@ -465,6 +467,25 @@ function chainOf(
   return [...groupById.values(), ...(isNullGroupEmpty ? [] : [nullGroup])]
 }
 
+/** `build`'s value, built when it is first asked for and kept: what a closed card holds costs nothing. */
+function onFirstRead<T>(build: () => T): () => T {
+  let built: { value: T } | null = null
+  return () => (built ??= { value: build() }).value
+}
+
+/** The points by each record their `from` names, log order. */
+function pointsByRecordId(points: readonly BrainstormPoint[]): Map<string, BrainstormPoint[]> {
+  const pointsByRecord = new Map<string, BrainstormPoint[]>()
+  for (const point of points) {
+    for (const recordId of new Set(point.from ?? [])) {
+      const known = pointsByRecord.get(recordId)
+      if (known === undefined) pointsByRecord.set(recordId, [point])
+      else known.push(point)
+    }
+  }
+  return pointsByRecord
+}
+
 function sortCards(section: OverviewSectionKey, cards: readonly OverviewCard[]): OverviewCard[] {
   if (section === "landed") {
     const byAtDescending = (first: OverviewCard, second: OverviewCard) => recordOf(second).at.localeCompare(recordOf(first).at)
@@ -513,7 +534,9 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
   const ideaDrafts = ideaEntries.map((entry) => draftOf(entry, ideaSection))
   const planDrafts = planEntries.map((entry) => draftOf(entry, planSection))
 
-  const specificationsOf = ({ item }: RecordEntry<"plan">) => specificationEntries.filter((spec) => spec.item.plan_name === item.plan_name)
+  const specificationsByPlanName = Map.groupBy(specificationEntries, ({ item }) => item.plan_name)
+  const specificationsOf = ({ item }: RecordEntry<"plan">) => specificationsByPlanName.get(item.plan_name) ?? []
+  const pointsByRecord = pointsByRecordId(brainstorm.logs.point.items)
   const specificationLinesById = new Map(planDrafts.map(({ entry }) => [
     entry.item.id, specificationsOf(entry).map((spec) => specificationLine(spec, entry, brainstorm, index)),
   ]))
@@ -544,10 +567,11 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
   const ideaCards = ideaDrafts.map((draft): IdeaCard => {
     const { item } = draft.entry
     const planIds = planIdsOfIdea.get(item.id) ?? []
+    const agents = onFirstRead(() => agentsBelow(draft.attachments.tasks, index))
     return {
       kind: "idea", idea: item, id: item.id, title: item.title ?? "", dot: dotById.get(item.id) ?? "notYet",
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
-      agents: agentsBelow(draft.attachments.tasks, index),
+      get agents() { return agents() },
       decisions: ideaDecisions(draft, index),
       plans: planIds.map(referenceTo),
       tasks: draft.attachments.tasks.map((task) => taskLine(task, index)),
@@ -558,24 +582,28 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
     const specifications = specificationLinesById.get(item.id) ?? []
     const ownSpecifications = specificationsOf(draft.entry)
     const landedCount = ownSpecifications.filter((spec) => spec.node.status === "landed").length
+    const agents = onFirstRead(() => agentsBelow([node, ...ownSpecifications.map((spec) => spec.node)], index))
+    const chain = onFirstRead(() => chainOf(draft.entry, ownSpecifications, chainSources, questionLineOf, index))
+    const tree = onFirstRead(() =>
+      planTree({ plan: node, specifications: ownSpecifications, planPoints: draft.attachments.points, pointsByRecord }, index))
     return {
       kind: "plan", plan: item, id: item.id, title: item.plan_name ?? "", dot: dotById.get(item.id) ?? "notYet",
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
-      agents: agentsBelow([node, ...specificationsOf(draft.entry).map((spec) => spec.node)], index),
+      get agents() { return agents() },
       isApproved: item.approved === "yes",
       isParked: item.parked === "yes",
       parkAction: parkActionOf(item.id, brainstorm.work),
       hasStarted: hasStarted(item),
       isCancelled: isCancelled(node),
       ideas: (ideaIdsOfPlan.get(item.id) ?? []).map(referenceTo),
-      chain: chainOf(draft.entry, specificationsOf(draft.entry), chainSources, questionLineOf, index),
+      get chain() { return chain() },
       specifications,
       landedCount,
       points: orderedPoints(draft.attachments.points),
       factoryDecisions: draft.attachments.decisions.filter((decision) => !isOwnerAuthored(decision)),
       feedback: draft.attachments.feedback,
       cost: node.cost,
-      tree: planTree({ plan: node, specifications: ownSpecifications, planPoints: draft.attachments.points, points: brainstorm.logs.point.items }, index),
+      get tree() { return tree() },
     }
   })
 

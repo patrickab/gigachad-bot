@@ -7,7 +7,7 @@
  */
 import type { Item } from "memory-store";
 import type { TaskView } from "../answers.ts";
-import { ANSWER_VERSIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormLook, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
+import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormLook, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
 import type { ProofView } from "../central/central.ts";
 import type { PlanStanding } from "../plan/plan-standing.ts";
@@ -107,6 +107,7 @@ export function wave(over: Partial<WaveView> = {}): WaveView {
     running: true,
     interrupted: false,
     stuck: false,
+    unreachable: [],
     attention: false,
     tasks: [waveTask("record", "done"), waveTask("actions", "running", ["record"]), waveTask("docs", "pending", ["actions"])],
     counts: { total: 3, done: 1 },
@@ -542,11 +543,15 @@ const WORKSPACE: WorkspaceView = {
   commitMessage: "Keep the typed name after a failed login\n\nThe form no longer clears it.",
   fullRun: null,
   createdAt: "2025-01-02T09:00:00.000Z",
-  lastActiveAt: "2025-01-02T10:20:00.000Z",
+  lastActiveAt: "2025-01-02T09:00:00.000Z",
   // A string, though the factory answers null: the committed shape takes the path's type from here.
   releasesAt: "2025-01-09T10:20:00.000Z",
   cost: 0.42,
+  actions: [...WORKSPACE_ACTIONS],
 };
+
+/** What a workspace in state `conflict` accepts. */
+const CONFLICT_ACTIONS = WORKSPACE_ACTIONS.filter((action) => action !== "workspaces.review");
 
 /** An open workspace refused at its gates, its fields apart from `over`. */
 export function workspace(over: Partial<WorkspaceView> = {}): WorkspaceView {
@@ -558,6 +563,7 @@ const workspaceSample = (): WorkspaceView => ({
   ...WORKSPACE,
   state: "conflict",
   conflict: { files: ["src/login.ts"], target: "master" },
+  actions: CONFLICT_ACTIONS,
   fullRun: {
     proof: PROOF_ID,
     state: "failed",
@@ -582,6 +588,7 @@ const workspacesListSample = (): WorkspacesListAnswer => ({
       conflict: { files: ["src/export.ts"], target: "master" },
       lastLand: null,
       review: { state: "running" },
+      actions: CONFLICT_ACTIONS,
     },
   ],
 });

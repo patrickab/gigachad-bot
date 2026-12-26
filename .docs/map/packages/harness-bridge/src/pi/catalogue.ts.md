@@ -44,9 +44,9 @@ Facts:
 
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
 - [`packages/harness-bridge/src/pi/files.ts`](files.ts.md)
-- [`packages/harness-bridge/src/pi/service/paths.ts`](service/paths.ts.md)
 - [`packages/harness-bridge/src/pi/structuredOutput.ts`](structuredOutput.ts.md)
 - [`packages/harness-bridge/src/pi/transcriptItems.ts`](transcriptItems.ts.md)
+- [`packages/harness-bridge/src/pi/wire/paths.ts`](wire/paths.ts.md)
 - [`packages/harness-bridge/src/values.ts`](../values.ts.md)
 
 ## Imported by

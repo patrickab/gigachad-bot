@@ -8,7 +8,7 @@ import * as fsPromises from "node:fs/promises";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lockFile, lockHeld, procStart, unlockFile, withLock } from "./lock.ts";
+import { handLockFile, lockFile, lockHeld, lockHolderPid, procStart, unlockFile, withLock } from "./lock.ts";
 import { MemoryStoreError } from "./util.ts";
 
 let directory: string;
@@ -141,6 +141,35 @@ describe("lockFile, lockHeld, unlockFile", () => {
     await unlockFile(path);
     expect(await readFile(path, "utf8")).toBe(line);
     await expectBusy(lockFile(path, "held"));
+  });
+});
+
+describe("lockHolderPid, handLockFile", () => {
+  test("a lock's holder is read back as written", async () => {
+    const path = join(directory, "a.lock");
+    await lockFile(path, "busy");
+    expect(await lockHolderPid(path)).toBe(process.pid);
+  });
+
+  test.each([["missing", null], ["empty", ""], ["broken", "garbage\n"]])("a %s lock file names no holder", async (_, text) => {
+    const path = join(directory, "a.lock");
+    if (text !== null) await writeFile(path, text);
+    expect(await lockHolderPid(path)).toBeNull();
+  });
+
+  test("a handed-over lock names the new holder", async () => {
+    const path = join(directory, "a.lock");
+    await lockFile(path, "busy");
+    await handLockFile(path, 1);
+    expect(await readFile(path, "utf8")).toBe(await initLine());
+    expect(await lockHolderPid(path)).toBe(1);
+  });
+
+  test("handLockFile leaves another holder's lock", async () => {
+    const path = join(directory, "a.lock");
+    await writeFile(path, await initLine());
+    await handLockFile(path, process.pid);
+    expect(await readFile(path, "utf8")).toBe(await initLine());
   });
 });
 

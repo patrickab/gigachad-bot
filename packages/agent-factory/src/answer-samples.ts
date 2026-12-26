@@ -39,6 +39,7 @@ export const ANSWER_SAMPLES: {
         "running": true,
         "interrupted": false,
         "stuck": false,
+        "unreachable": [],
         "attention": false,
         "tasks": [
           {
@@ -165,6 +166,7 @@ export const ANSWER_SAMPLES: {
         "running": true,
         "interrupted": false,
         "stuck": false,
+        "unreachable": [],
         "attention": false,
         "tasks": [
           {
@@ -2128,9 +2130,18 @@ export const ANSWER_SAMPLES: {
         "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
         "fullRun": null,
         "createdAt": "2025-01-02T09:00:00.000Z",
-        "lastActiveAt": "2025-01-02T10:20:00.000Z",
+        "lastActiveAt": "2025-01-02T09:00:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",
-        "cost": 0.42
+        "cost": 0.42,
+        "actions": [
+          "workspaces.sync",
+          "workspaces.land",
+          "workspaces.review",
+          "workspaces.commitMessage",
+          "workspaces.changelog",
+          "workspaces.rename",
+          "workspaces.release"
+        ]
       },
       {
         "id": "6c2f1d8b-3333-4444-8555-a66667777888",
@@ -2156,9 +2167,17 @@ export const ANSWER_SAMPLES: {
         "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
         "fullRun": null,
         "createdAt": "2025-01-02T09:00:00.000Z",
-        "lastActiveAt": "2025-01-02T10:20:00.000Z",
+        "lastActiveAt": "2025-01-02T09:00:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",
-        "cost": 0.42
+        "cost": 0.42,
+        "actions": [
+          "workspaces.sync",
+          "workspaces.land",
+          "workspaces.commitMessage",
+          "workspaces.changelog",
+          "workspaces.rename",
+          "workspaces.release"
+        ]
       }
     ]
   },
@@ -4145,9 +4164,17 @@ export const ANSWER_SAMPLES: {
       }
     },
     "createdAt": "2025-01-02T09:00:00.000Z",
-    "lastActiveAt": "2025-01-02T10:20:00.000Z",
+    "lastActiveAt": "2025-01-02T09:00:00.000Z",
     "releasesAt": "2025-01-09T10:20:00.000Z",
-    "cost": 0.42
+    "cost": 0.42,
+    "actions": [
+      "workspaces.sync",
+      "workspaces.land",
+      "workspaces.commitMessage",
+      "workspaces.changelog",
+      "workspaces.rename",
+      "workspaces.release"
+    ]
   },
   "workspaces.list": {
     "version": 1,
@@ -4180,9 +4207,18 @@ export const ANSWER_SAMPLES: {
         "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
         "fullRun": null,
         "createdAt": "2025-01-02T09:00:00.000Z",
-        "lastActiveAt": "2025-01-02T10:20:00.000Z",
+        "lastActiveAt": "2025-01-02T09:00:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",
-        "cost": 0.42
+        "cost": 0.42,
+        "actions": [
+          "workspaces.sync",
+          "workspaces.land",
+          "workspaces.review",
+          "workspaces.commitMessage",
+          "workspaces.changelog",
+          "workspaces.rename",
+          "workspaces.release"
+        ]
       },
       {
         "id": "6c2f1d8b-3333-4444-8555-a66667777888",
@@ -4208,9 +4244,17 @@ export const ANSWER_SAMPLES: {
         "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
         "fullRun": null,
         "createdAt": "2025-01-02T09:00:00.000Z",
-        "lastActiveAt": "2025-01-02T10:20:00.000Z",
+        "lastActiveAt": "2025-01-02T09:00:00.000Z",
         "releasesAt": "2025-01-09T10:20:00.000Z",
-        "cost": 0.42
+        "cost": 0.42,
+        "actions": [
+          "workspaces.sync",
+          "workspaces.land",
+          "workspaces.commitMessage",
+          "workspaces.changelog",
+          "workspaces.rename",
+          "workspaces.release"
+        ]
       }
     ]
   }

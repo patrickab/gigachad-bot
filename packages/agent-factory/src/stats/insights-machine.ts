@@ -6,6 +6,7 @@
  * - A launch without a reading counts by its start, as unmeasured: it must show as unknown, not vanish
  * - A fact names a task by id or by key: both are one task where a wave of the scope knows it
  * - A sum or peak of nothing known is null, never 0
+ * - Holds the formats of these figures that `insights-card.ts` and `plan-report.ts` both print
  */
 import { TASK_ROLES, type AgentType, type CommandFact, type CommandInsight, type Insights, type MachineInsight, type MachineSample, type MachineUsage, type PressurePoint, type Spread, type SubjectUsage, type UsageSum } from "../answers.ts";
 import { known, sumKnown } from "../agents/metrics.ts";
@@ -13,6 +14,12 @@ import { coresUsed } from "../base/machine-usage.ts";
 import type { LaunchFact, RunFacts, TimeWindow } from "../base/run-facts.ts";
 import { quantile } from "../base/util.ts";
 import type { InsightWave } from "./insights.ts";
+
+export const BYTES_PER_GIB = 1024 ** 3;
+export const UNKNOWN = "unknown";
+export const orUnknown = <Value>(value: Value | null, shown: (value: Value) => string): string => (value === null ? UNKNOWN : shown(value));
+/** The note behind a count of runs or launches without a reading; empty without any. */
+export const unmeasuredText = (count: number): string => (count === 0 ? "" : ` (${count} unmeasured)`);
 
 const HOUR_MS = 3_600_000;
 const MAX_PRESSURE_POINTS = 120;

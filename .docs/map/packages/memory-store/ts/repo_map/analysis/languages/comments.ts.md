@@ -12,7 +12,7 @@ Provides:
 
 Facts:
 - The last comment decides: a doc block directly above wins alone, else only the trailing run of marked lines counts
-- The Rust unit uses it; the TypeScript unit holds its own copy of the same rules, so a fix here does not reach it
+- The Rust and TypeScript units use it, so a change to the extracted text needs a VERSION bump in both, else their parse cache serves old results
 
 ## Directory
 
@@ -21,16 +21,17 @@ Facts:
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/analysis/languages/rust.ts`](rust.ts.md)
+- [`packages/memory-store/ts/repo_map/analysis/languages/typescript.ts`](typescript.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`commentDocumentation`](#interface-commentDocumentation) | function | ×1 | ×1 | The documentation function of a unit whose line comments start with one of `lineMarkers` (e.g. "//", "#"). | `packages/memory-store/ts/repo_map/analysis/languages/comments.ts:12-27` |
+| [`commentDocumentation`](#interface-commentDocumentation) | function | ×2 | ×2 | The documentation function of a unit whose line comments start with one of `lineMarkers` (e.g. "//", "#"). | `packages/memory-store/ts/repo_map/analysis/languages/comments.ts:12-27` |
 
 <a id="interface-commentDocumentation"></a>
 
-**`commentDocumentation`** · `packages/memory-store/ts/repo_map/analysis/languages/comments.ts:12-27` · function · ×1 files · ×1 uses
+**`commentDocumentation`** · `packages/memory-store/ts/repo_map/analysis/languages/comments.ts:12-27` · function · ×2 files · ×2 uses
 
 ```ts
 export function commentDocumentation(lineMarkers: readonly string[]): (commentTexts: readonly string[]) => string

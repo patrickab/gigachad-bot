@@ -19,7 +19,9 @@ import { deliveryRecordsDir, readDeliveryRecord, toolServerPaths } from "../agen
 import { lockHeld } from "../base/lock.ts";
 import { factoryHome } from "../base/home.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { caseDir, fakePiEngine, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { fakePiEngine, git, until } from "../base/base-test-kit.ts";
+import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
+import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { endedLandHooksOf } from "../task/land-hook.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
 import { landJob, recordLandIntent } from "./workspace-land.ts";

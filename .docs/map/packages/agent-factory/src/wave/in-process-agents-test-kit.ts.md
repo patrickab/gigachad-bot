@@ -6,7 +6,7 @@ A real engine and tool server cost test time that a test about the factory's beh
 
 Consumes:
 - harness-bridge's Engine interface, as far as a read-only role child and the thread views call it
-- The knobs and the note log of the core test kit
+- The note log, fake Pi engine and settings commit of base/base-test-kit.ts, and the tool server stop of task/core-test-kit.ts
 - The real effects of an orchestrator's closing and of contract_write: both need a plan store
 
 Provides:
@@ -29,9 +29,10 @@ Facts:
 
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
+- [`packages/agent-factory/src/base/base-test-kit.ts`](../base/base-test-kit.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
-- [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](contracts.ts.md)
 
@@ -39,13 +40,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InProcessAgents`](#interface-InProcessAgents) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:49-54` |
-| [`useFakePiModels`](#interface-useFakePiModels) | function | ×0 | ×0 | Commits to `repo` that every tier is the model of the engine `isolated` gives. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:248-254` |
-| [`useInProcessAgents`](#interface-useInProcessAgents) | function | ×0 | ×0 | Registers the hooks; call it BEFORE `useInProcessRunners`: a test's end stops the agents still held at their gate, else… | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:60-100` |
+| [`InProcessAgents`](#interface-InProcessAgents) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:50-55` |
+| [`useFakePiModels`](#interface-useFakePiModels) | function | ×0 | ×0 | Commits to `repo` that every tier is the model of the engine `isolated` gives. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:249-255` |
+| [`useInProcessAgents`](#interface-useInProcessAgents) | function | ×0 | ×0 | Registers the hooks; call it BEFORE `useInProcessRunners`: a test's end stops the agents still held at their gate, else… | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:61-101` |
 
 <a id="interface-InProcessAgents"></a>
 
-**`InProcessAgents`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:49-54` · interface · ×0 files · ×0 uses
+**`InProcessAgents`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:50-55` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface InProcessAgents
@@ -53,7 +54,7 @@ export interface InProcessAgents
 
 <a id="interface-useFakePiModels"></a>
 
-**`useFakePiModels`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:248-254` · function · ×0 files · ×0 uses
+**`useFakePiModels`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:249-255` · function · ×0 files · ×0 uses
 
 ```ts
 export function useFakePiModels(repo: string): void
@@ -63,7 +64,7 @@ Commits to `repo` that every tier is the model of the engine `isolated` gives.
 
 <a id="interface-useInProcessAgents"></a>
 
-**`useInProcessAgents`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:60-100` · function · ×0 files · ×0 uses
+**`useInProcessAgents`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:61-101` · function · ×0 files · ×0 uses
 
 ```ts
 export function useInProcessAgents(): InProcessAgents

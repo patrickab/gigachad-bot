@@ -7,20 +7,20 @@
  * - Parses the arguments, runs populate of ../populate/populate.ts, maps the outcome to the exit code
  * - `--only <pass>` runs one pass; `--target` and `--overview-target` size the groups of notes and of overviews, written or
  *   checked; `--rewrite` writes both anew and is refused with an `--only` that writes no page
- * - `--explore <name>` starts or continues the exploration of that name: the workflow, decoupling and judge passes need it,
- *   `--only notes|overviews` refuse it
+ * - `--explore <name>` starts or continues the exploration of that name: the exploring passes of ../explore/index.ts
+ *   need it, `--only notes|overviews` refuse it
  * - `--path` (repeatable) limits every pass to files and directories, each with everything below; `--page` (repeatable, `.` is
  *   the root) limits `--only check` to exactly these pages and excludes `--path`
  * - Loaded only by ../cli.ts through dynamic import()
  * - Exit codes: 0 complete (files Repomix skipped and pages no scout can check do not fail a run); 1 a file or directory
- *   missed, a page left unchecked, or a workflow, folder or finding left over after its retry, or a failure underway;
+ *   missed, a page left unchecked, or an exploring pass with something left over after its retry, or a failure underway;
  *   2 usage and preflight errors
  */
 import { parseArgs } from "node:util";
+import { EXPLORING_PASSES } from "../explore/index.ts";
 import {
   DEFAULT_OVERVIEW_TARGET_TOKENS,
   DEFAULT_TARGET_TOKENS,
-  EXPLORING_PASSES,
   populate,
   PreflightError,
   type PopulateOptions,
@@ -28,12 +28,13 @@ import {
 import type { PassName } from "../populate/types.ts";
 import { resolveRepositoryArgument } from "./repository.ts";
 
+const WRITING_PASSES: readonly PassName[] = ["notes", "overviews"];
+const EXPLORING_PASS_NAMES: readonly PassName[] = EXPLORING_PASSES.map((pass) => pass.name);
+const PASS_NAMES: readonly PassName[] = [...WRITING_PASSES, "check", ...EXPLORING_PASS_NAMES];
 const USAGE =
   "usage: repo-map populate <name or path> [--path <path>]... [--target <tokens>] [--overview-target <tokens>]" +
-  " [--rewrite] [--explore <name>] [--only notes|overviews|check|workflows|decoupling|judge]" +
+  ` [--rewrite] [--explore <name>] [--only ${PASS_NAMES.join("|")}]` +
   " [--page <file or directory>]... [--dry-run]";
-const WRITING_PASSES: readonly PassName[] = ["notes", "overviews"];
-const PASS_NAMES: readonly PassName[] = [...WRITING_PASSES, "check", ...EXPLORING_PASSES];
 const ROOT_PAGE = ".";
 const ROOT_DIRECTORY = "";
 const EXIT_COMPLETE = 0;
@@ -66,7 +67,7 @@ function parseCommandLine(argv: readonly string[]): CommandLine {
   const only = parseOnly(values.only);
   const isCheckOnly = only === "check";
   const isWritingOnly = only !== null && WRITING_PASSES.includes(only);
-  const isExploringOnly = only !== null && EXPLORING_PASSES.includes(only);
+  const isExploringOnly = only !== null && EXPLORING_PASS_NAMES.includes(only);
   const isWritingNothing = only !== null && !isWritingOnly;
   if (values.rewrite && isWritingNothing) throw new UsageError(`--rewrite cannot be combined with --only ${only}, which writes no page anew`);
   if (isWritingOnly && values.explore !== undefined) throw new UsageError(`--explore cannot be combined with --only ${only}, which records no findings`);

@@ -9,6 +9,7 @@ The user's selections, kept the same on every host of the network: settings, mod
 ## Imports
 
 - [`src/config.py`](../config.py.md)
+- [`src/lib/background.py`](background.py.md)
 - [`src/lib/changes.py`](changes.py.md)
 - [`src/lib/data_store.py`](data_store.py.md)
 - [`src/lib/identity_store.py`](identity_store.py.md)
@@ -33,8 +34,7 @@ The user's selections, kept the same on every host of the network: settings, mod
 | [`EXCHANGE_SECONDS`](#interface-EXCHANGE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/settings_sync.py:61` |
 | [`LOOK_SECONDS`](#interface-LOOK_SECONDS) | constant | ×0 | ×0 |  | `src/lib/settings_sync.py:59` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/settings_sync.py:57` |
-| [`start`](#interface-start) | function | ×0 | ×0 | Keep the settings in step with the other hosts for the backend's lifetime. Production only: they are its peers. | `src/lib/settings_sync.py:340-342` |
-| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/settings_sync.py:345-349` |
+| [`sync_forever`](#interface-sync_forever) | function | ×0 | ×0 | Keep the settings in step with the other hosts. Production only: they are its peers. | `src/lib/settings_sync.py:341-349` |
 | [`take_stock`](#interface-take_stock) | function | ×0 | ×0 | Everything this host holds, removed names included. Dates what changed since the last look. | `src/lib/settings_sync.py:123-190` |
 
 <a id="interface-SettingChange"></a>
@@ -89,23 +89,15 @@ LOOK_SECONDS
 log
 ```
 
-<a id="interface-start"></a>
+<a id="interface-sync_forever"></a>
 
-**`start`** · `src/lib/settings_sync.py:340-342` · function · ×0 files · ×0 uses
-
-```python
-def start(pool: ConnectionPool) -> None
-```
-
-Keep the settings in step with the other hosts for the backend's lifetime. Production only: they are its peers.
-
-<a id="interface-stop"></a>
-
-**`stop`** · `src/lib/settings_sync.py:345-349` · function · ×0 files · ×0 uses
+**`sync_forever`** · `src/lib/settings_sync.py:341-349` · function · ×0 files · ×0 uses
 
 ```python
-async def stop() -> None
+async def sync_forever(pool: ConnectionPool) -> None
 ```
+
+Keep the settings in step with the other hosts. Production only: they are its peers.
 
 <a id="interface-take_stock"></a>
 

@@ -41,29 +41,20 @@ Facts:
 
 - [`packages/memory-store/ts/repo_map/analysis/index.ts`](index.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/pool.ts`](pool.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/graph.ts`](../visualize/graph.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CACHE_DIRECTORY`](#interface-CACHE_DIRECTORY) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:42` |
 | [`ExtractionCache`](#interface-ExtractionCache) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:63-68` |
 | [`openExtractionCache`](#interface-openExtractionCache) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:70-73` |
+| [`CACHE_DIRECTORY`](#interface-CACHE_DIRECTORY) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:42` |
 | [`CORE_EXTRACTION_VERSION`](#interface-CORE_EXTRACTION_VERSION) | constant | ×0 | ×0 | Bump whenever the generic layer (./extract.ts) changes what an extraction holds. | `packages/memory-store/ts/repo_map/analysis/cache.ts:40` |
 | [`CacheLookup`](#interface-CacheLookup) | interface | ×0 | ×0 | What a lookup found: the entry's key, and its extraction when the cache holds one. | `packages/memory-store/ts/repo_map/analysis/cache.ts:58-61` |
 | [`MAX_CACHE_ENTRIES`](#interface-MAX_CACHE_ENTRIES) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:53` |
 | [`MAX_ENTRIES_PER_SHARD`](#interface-MAX_ENTRIES_PER_SHARD) | constant | ×0 | ×0 | Far above one shard's share of a large read (6,646 entries spread over 256 shards are 26 per shard on average), so a… | `packages/memory-store/ts/repo_map/analysis/cache.ts:52` |
 | [`cacheEntriesDirectory`](#interface-cacheEntriesDirectory) | function | ×0 | ×0 | The directory holding every entry of the cache. | `packages/memory-store/ts/repo_map/analysis/cache.ts:76-78` |
 | [`cacheEntryPath`](#interface-cacheEntryPath) | function | ×0 | ×0 | The file holding the entry of `content` read by `unit`, whether or not it exists. | `packages/memory-store/ts/repo_map/analysis/cache.ts:81-83` |
-
-<a id="interface-CACHE_DIRECTORY"></a>
-
-**`CACHE_DIRECTORY`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:42` · constant · ×1 files · ×1 uses
-
-```ts
-export const CACHE_DIRECTORY
-```
 
 <a id="interface-ExtractionCache"></a>
 
@@ -79,6 +70,14 @@ export interface ExtractionCache
 
 ```ts
 export function openExtractionCache(storeDirectory: string | null): ExtractionCache
+```
+
+<a id="interface-CACHE_DIRECTORY"></a>
+
+**`CACHE_DIRECTORY`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:42` · constant · ×0 files · ×0 uses
+
+```ts
+export const CACHE_DIRECTORY
 ```
 
 <a id="interface-CORE_EXTRACTION_VERSION"></a>

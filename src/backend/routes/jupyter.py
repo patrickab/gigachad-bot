@@ -19,7 +19,6 @@ How the server runs, what the specs are and where kernels live is `lib.jupyter`.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -67,13 +66,6 @@ def _allowed_notebook(roots: FileRoots, path: str) -> str:
     return str(notebook)
 
 
-def _working_directory(roots: FileRoots, notebook: str) -> str:
-    """Where the notebook's kernel runs: the mounted root holding it, so repo-relative paths resolve, else its folder."""
-    with contextlib.suppress(ValueError):
-        return str(roots.root_of(notebook))
-    return str(Path(notebook).parent)
-
-
 @router.get("/kernelspecs", response_model=KernelSpecList, dependencies=[_host_only, _trusted])
 async def list_kernelspecs(
     path: str = Query(...), host: RemoteJupyterHost = Depends(get_jupyter_host), roots: FileRoots = Depends(get_file_roots)
@@ -87,8 +79,8 @@ async def start_kernel(
     req: StartKernelRequest, host: RemoteJupyterHost = Depends(get_jupyter_host), roots: FileRoots = Depends(get_file_roots)
 ) -> KernelRef:
     notebook = await asyncio.to_thread(_allowed_notebook, roots, req.path)
-    working_directory = await asyncio.to_thread(_working_directory, roots, notebook)
-    return await asyncio.to_thread(host.start_kernel, notebook, req.name, working_directory)
+    working_directory = await asyncio.to_thread(roots.notebook_directory, Path(notebook))
+    return await asyncio.to_thread(host.start_kernel, notebook, req.name, str(working_directory))
 
 
 @router.delete("/kernel", status_code=204, dependencies=[_host_only, _trusted])

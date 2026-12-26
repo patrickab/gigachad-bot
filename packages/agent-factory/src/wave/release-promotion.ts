@@ -9,17 +9,17 @@
  *   forward exits 0 and leaves `current`
  * - Running work: tasks and open waves whose runner lives, machine-wide; a promotion is refused while any runs
  * - `repo` must be the factory's own repository: its master holds `src/release.ts`
- * - Master is ahead by the commits in the packages the factory runs on (`releasedPathspec`, as in release.ts)
+ * - Master is ahead by the commits in the packages the factory runs on (`commitsBehindRelease`, as in release.ts)
  */
 import { existsSync } from "node:fs";
 import { lstat, mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { Promotion, ReleaseStatus } from "../answers.ts";
-import { factoryPackageDir, git, releasedPathspec } from "../base/git.ts";
+import { factoryPackageDir, git } from "../base/git.ts";
 import { readJob, runJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome, releasesDir } from "../base/home.ts";
-import { linkedCommit } from "../base/release-roots.ts";
+import { commitsBehindRelease, linkedCommit } from "../base/release-roots.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
 import { liveRunners } from "../task/launch.ts";
@@ -89,10 +89,8 @@ async function runningWork(): Promise<ReleaseStatus["running"]> {
 export async function releaseStatus(repo: string): Promise<ReleaseStatus> {
   const { master, packageDir } = await factoryMaster(repo);
   const current = await currentRelease();
-  const waiting = current === null ? master : `${current}..${master}`;
-  const pathspec = await releasedPathspec(runCommand, repo, master, packageDir);
-  const ahead = Number(await git(runCommand, repo, ["rev-list", "--count", waiting, ...pathspec]));
-  const subjects = ahead === 0 ? "" : await git(runCommand, repo, ["log", `--max-count=${LISTED_COMMITS_MAX}`, "--format=%s", waiting, ...pathspec]);
+  const waiting = await commitsBehindRelease(repo, current, master, packageDir);
+  const ahead = waiting.length;
   const switchedAt = await ifMissing(lstat(currentLink()), null);
   const running = await runningWork();
   const promotion = await lastPromotion();
@@ -106,7 +104,7 @@ export async function releaseStatus(repo: string): Promise<ReleaseStatus> {
     master,
     behind,
     ahead,
-    commits: subjects === "" ? [] : subjects.split("\n"),
+    commits: waiting.slice(0, LISTED_COMMITS_MAX).map((commit) => commit.subject),
     running,
     promoting,
     canPromote: behind && isIdle && !promoting,

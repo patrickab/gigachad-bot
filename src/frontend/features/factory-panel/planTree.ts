@@ -97,8 +97,8 @@ export interface PlanTreeSource {
   specifications: readonly { item: BrainstormSpecification; node: BrainstormGraphNode }[]
   /** The points reaching the plan card. */
   planPoints: readonly BrainstormPoint[]
-  /** Every point of the brainstorm's log. */
-  points: readonly BrainstormPoint[]
+  /** The points of the brainstorm's log by each record their `from` names. */
+  pointsByRecord: ReadonlyMap<string, readonly BrainstormPoint[]>
 }
 
 const STATUS_BY_STATE: Record<string, TreeStatus> = {
@@ -265,7 +265,7 @@ function planStatus(plan: BrainstormGraphNode, branches: readonly PlanTreeBranch
 }
 
 /** A plan card's tree: its specification and minors branches in merge order, with the plan's own agents and figures. */
-export function planTree({ plan, specifications, planPoints, points }: PlanTreeSource, graph: PlanTreeGraph): PlanTree {
+export function planTree({ plan, specifications, planPoints, pointsByRecord }: PlanTreeSource, graph: PlanTreeGraph): PlanTree {
   const specificationNodes = specifications.map(({ node }) => node)
   const waves = childrenOfKind([plan, ...specificationNodes], "wave", graph)
   const branchIdOfWave = branchIdByWave(waves, specificationNodes.map((node) => node.id))
@@ -277,7 +277,7 @@ export function planTree({ plan, specifications, planPoints, points }: PlanTreeS
   const specificationBranches = specifications.map(({ item, node }) => {
     const ownWaves = wavesOf(node.id)
     const status = node.status === "landed" ? "done" : latestWaveStatus(ownWaves)
-    const openPoints = openPointCount(points.filter((point) => (point.from ?? []).includes(item.id)))
+    const openPoints = openPointCount(pointsByRecord.get(item.id) ?? [])
     const agentNodes = [...childrenOfKind([node], "agent", graph), ...waveAgentsOf(node.id)]
     return treeBranch({ id: item.id, kind: "specification", title: item.title ?? "", specification: item, status }, ownWaves, agentNodes, openPoints, graph)
   })

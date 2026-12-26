@@ -22,10 +22,9 @@ Facts:
 
 ## Imports
 
-- [`packages/agent-factory/src/actions/agent-values.ts`](../actions/agent-values.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/actions/scout-tool.ts`](../actions/scout-tool.ts.md)
-- [`packages/agent-factory/src/agents/agent-roles.ts`](../agents/agent-roles.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/pi/cards-tui.ts`](cards-tui.ts.md)
 
 ## Imported by
@@ -36,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerFactoryTool`](#interface-registerFactoryTool) | function | ×1 | ×4 | `view`: the session's card switch (`registerCardRenderers`), shared with the notices. `exposure`: a supervisor session… | `packages/agent-factory/src/pi/register-factory-tool.ts:19-59` |
+| [`registerFactoryTool`](#interface-registerFactoryTool) | function | ×1 | ×4 | `view`: the session's card switch (`registerCardRenderers`), shared with the notices. `exposure`: a supervisor session… | `packages/agent-factory/src/pi/register-factory-tool.ts:18-58` |
 
 <a id="interface-registerFactoryTool"></a>
 
-**`registerFactoryTool`** · `packages/agent-factory/src/pi/register-factory-tool.ts:19-59` · function · ×1 files · ×4 uses
+**`registerFactoryTool`** · `packages/agent-factory/src/pi/register-factory-tool.ts:18-58` · function · ×1 files · ×4 uses
 
 ```ts
 export function registerFactoryTool(

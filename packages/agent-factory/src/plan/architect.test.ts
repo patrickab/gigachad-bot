@@ -3,7 +3,8 @@ import { describe, expect } from "bun:test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { callAction } from "../core.ts";
-import { startPlanStore, assignAgentValues, caseDir, caseTests, git, makeRepo, noted, restoreEnv, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { assignAgentValues, caseTests, git, noted, restoreEnv, until } from "../base/base-test-kit.ts";
+import { startPlanStore, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { appendArchitectEvent, architectContracts, architectDir, readArchitectLog, runArchitect, type ArchitectEvent } from "./architect.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
@@ -47,7 +48,7 @@ async function plannedPlan(): Promise<Plan> {
 
 async function architect(plan: Plan): Promise<string | null> {
   const record = (await readPlanState(plan.store))!;
-  return runArchitect({ plan: plan.store, repo: plan.repo, branch: record.branch, planDocument: "THE PLAN DOCUMENT", origin: null }, () => {}, recordArchitecture);
+  return runArchitect({ plan: plan.store, repo: plan.repo, branch: record.branch, planDocument: "THE PLAN DOCUMENT", origin: null }, () => {});
 }
 
 const ends = async (plan: Plan) => (await readArchitectLog(plan.store)).filter((event) => event.kind === "end");

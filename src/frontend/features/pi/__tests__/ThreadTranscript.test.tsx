@@ -158,7 +158,7 @@ describe("ThreadTranscript codemode call", () => {
 
 describe("ThreadTranscript UI parts", () => {
   const part = (tool: string, content: Json): ThreadItem =>
-    ({ kind: "uiPart", itemId: `ui-part:${tool}`, tool, toolCallId: null, at: AT, content })
+    ({ kind: "uiPart", itemId: `ui-part:${tool}`, tool, at: AT, content })
 
   it("shows a shell run as its command and output, with what the model gets of it", () => {
     const run = part("shell", { command: "git status", output: "clean", exitCode: 1, truncated: true, context: true, contextPending: true })

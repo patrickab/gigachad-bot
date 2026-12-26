@@ -15,11 +15,20 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, threads
-from lib import engine, factory_cli, thread_sends, thread_workspaces, workspace_follow_ups, workspace_preview
+from lib import (
+    engine,
+    factory_cli,
+    factory_workspaces,
+    thread_sends,
+    thread_workspaces,
+    workspace_follow_ups,
+    workspace_preview,
+)
 from lib.factory_cli import FactoryCallError
-from lib.factory_preview import PreviewError
+from lib.preview_runtime import PreviewError
 from lib.thread_configs import ThreadConfigs
 from lib.thread_ui_parts import ThreadUiParts
+from lib.upstream import UpstreamContractError
 from lib.workspace_preview import WorkspacePreview
 from tests.conftest import create_user, git
 from tests.support.routes import route_client
@@ -473,6 +482,16 @@ def test_an_ended_workspace_is_told_once_and_takes_commands_only_after_a_landing
         assert (shell.json()["output"].strip(), command.status_code) == (str(folders[0]), 204)
 
 
+def test_a_targets_answer_of_an_unknown_shape_is_a_broken_upstream_contract(folders, monkeypatch):
+    async def answer_without_branches(*_args: object) -> dict[str, str]:
+        return {"current": "work"}
+
+    monkeypatch.setattr(factory_cli, "factory_call", answer_without_branches)
+
+    with pytest.raises(UpstreamContractError):
+        asyncio.run(factory_workspaces.list_targets(folders[0]))
+
+
 def test_the_end_notice_of_a_landing_names_the_work_that_stayed_on_the_branch(client, folders, factory, pool):
     thread_id = _start(client, folders)
     factory.end("landed")
@@ -491,7 +510,7 @@ def _send(client, thread_id: str, text: str):
 
 def _advance(pool, rounds: int = 1) -> None:
     for _ in range(rounds):
-        asyncio.run(workspace_follow_ups.advance(pool, lambda _thread_id: False))
+        asyncio.run(workspace_follow_ups.advance(pool))
 
 
 def _land_after_review(pool, factory, thread_id: str, after_merge: str, *, new_worktree: bool | None = None) -> None:
@@ -909,7 +928,7 @@ PARK_NOTICE = "Your next message continues there."
 
 
 def _park(pool) -> None:
-    asyncio.run(workspace_follow_ups.park_unused(pool, lambda _thread_id: False))
+    asyncio.run(workspace_follow_ups.park_unused(pool))
 
 
 def test_an_unused_workspace_is_parked_once_and_its_thread_told(client, folders, fake_engine, factory, preview, pool):
@@ -933,7 +952,7 @@ def test_a_message_that_meets_the_parking_goes_on_in_a_new_workspace(client, fol
         workspace = await read_workspace(pool, thread_id)
         if not parked:
             parked.append(workspace.id)
-            await workspace_follow_ups.park_unused(pool, lambda _thread_id: False)
+            await workspace_follow_ups.park_unused(pool)
         return workspace
 
     monkeypatch.setattr(thread_workspaces, "workspace_of", park_after_the_read)
@@ -954,7 +973,7 @@ def test_a_review_click_that_meets_the_parking_starts_no_turn(client, folders, f
         workspace = await read_workspace(pool, thread_id)
         if not parked:
             parked.append(workspace.id)
-            await workspace_follow_ups.park_unused(pool, lambda _thread_id: False)
+            await workspace_follow_ups.park_unused(pool)
         return workspace
 
     monkeypatch.setattr(thread_workspaces, "workspace_of", park_after_the_read)
@@ -994,7 +1013,7 @@ def test_a_workspace_in_use_is_not_parked(client, folders, fake_engine, factory,
     async def park() -> None:
         lock = thread_workspaces.awaited_folder_lock(pool, WORKSPACE_ID) if use == "message" else nullcontext()
         async with lock:
-            await workspace_follow_ups.park_unused(pool, lambda _thread_id: False)
+            await workspace_follow_ups.park_unused(pool)
 
     try:
         asyncio.run(park())
@@ -1365,7 +1384,7 @@ def test_a_job_under_way_is_asked_for_every_30_seconds_without_a_change(
     started_at = time.monotonic()
     calls = []
     for seconds in (0, 29, 30, 59, 60):
-        monkeypatch.setattr(thread_workspaces, "time", SimpleNamespace(monotonic=lambda now=started_at + seconds: now))
+        monkeypatch.setattr(factory_workspaces, "time", SimpleNamespace(monotonic=lambda now=started_at + seconds: now))
         asyncio.run(thread_workspaces.workspace_of(pool, thread_id))
         calls.append(factory.actions().count("workspaces.get"))
 

@@ -31,38 +31,18 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 
 ## Imported by
 
-- [`packages/harness-bridge/src/pi/engine.ts`](../engine.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MOVE_SESSION_METHODS`](#interface-MOVE_SESSION_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operation `moveSession`, without and with `readOnly`. | `packages/harness-bridge/src/pi/service/moveSession.ts:26-29` |
-| [`MoveSessionInput`](#interface-MoveSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:31` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:46` |
-
-<a id="interface-MOVE_SESSION_METHODS"></a>
-
-**`MOVE_SESSION_METHODS`** · `packages/harness-bridge/src/pi/service/moveSession.ts:26-29` · constant · ×1 files · ×2 uses
-
-```ts
-export const MOVE_SESSION_METHODS
-```
-
-The service methods of the `Engine` operation `moveSession`, without and with `readOnly`.
-
-<a id="interface-MoveSessionInput"></a>
-
-**`MoveSessionInput`** · `packages/harness-bridge/src/pi/service/moveSession.ts:31` · type · ×1 files · ×1 uses
-
-```ts
-export type MoveSessionInput
-```
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:38` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/moveSession.ts:46` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/moveSession.ts:38` · unknown · ×1 files · ×1 uses

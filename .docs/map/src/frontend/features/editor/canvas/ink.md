@@ -45,11 +45,11 @@ The PDF viewer uses the same ink rules and the toolbar controls of `InkTools.tsx
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InkTools`](ink/InkTools.tsx.md#interface-InkTools) | function | ×2 | ×2 | Pen, highlighter and eraser, stroke width and the selected tool's colour. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:117-132` |
-| [`useInkSettings`](ink/InkTools.tsx.md#interface-useInkSettings) | function | ×2 | ×2 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:99-114` |
+| [`InkTools`](ink/InkTools.tsx.md#interface-InkTools) | function | ×2 | ×2 | Pen, highlighter and eraser, stroke width and the selected tool's colour. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:120-135` |
+| [`useInkSettings`](ink/InkTools.tsx.md#interface-useInkSettings) | function | ×2 | ×2 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:102-117` |
 | [`CanvasStrokeLayer`](ink/CanvasStrokeLayer.tsx.md#interface-CanvasStrokeLayer) | constant | ×1 | ×1 | The committed ink is by far the biggest thing on the canvas, and it does not change when you pan, zoom, type in a note… | `src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx:12-25` |
 | [`ERASER_RADIUS_PX`](ink/canvasInk.ts.md#interface-ERASER_RADIUS_PX) | constant | ×1 | ×1 | Eraser radius in screen px. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:33` |
-| [`InkSettings`](ink/InkTools.tsx.md#interface-InkSettings) | interface | ×1 | ×1 | Pen and highlighter settings behind `InkTools`. `color` and `width` are what a new stroke gets. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:85-96` |
+| [`InkSettings`](ink/InkTools.tsx.md#interface-InkSettings) | interface | ×1 | ×1 | Pen and highlighter settings behind `InkTools`. `color` and `width` are what a new stroke gets. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:88-99` |
 | [`appendPointerSamples`](ink/canvasInk.ts.md#interface-appendPointerSamples) | function | ×1 | ×1 | Appends every coalesced sample of a pointer move: they carry the pen's full sample rate (~240Hz) instead of one point… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:52-54` |
 | [`finishStroke`](ink/canvasInk.ts.md#interface-finishStroke) | function | ×1 | ×1 | Closes a stroke's points and returns them, or null when too short to keep. pointercancel and lostpointercapture carry… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:61-64` |
 | [`newStroke`](ink/canvasInk.ts.md#interface-newStroke) | function | ×1 | ×1 | New stroke of the given ink. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:82-84` |
@@ -58,7 +58,7 @@ The PDF viewer uses the same ink rules and the toolbar controls of `InkTools.tsx
 | [`strokesAfterErase`](ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-124` |
 | [`useInkSurface`](ink/useInkSurface.ts.md#interface-useInkSurface) | function | ×1 | ×1 | Pointer handling of the canvas's drawing layer: pen strokes, the eraser and rubber bands. | `src/frontend/features/editor/canvas/ink/useInkSurface.ts:50-199` |
 
-**`InkTools`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:117-132` · function · ×2 files · ×2 uses
+**`InkTools`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:120-135` · function · ×2 files · ×2 uses
 
 ```tsx
 export function InkTools({ ink }: { ink: InkSettings })
@@ -66,7 +66,7 @@ export function InkTools({ ink }: { ink: InkSettings })
 
 Pen, highlighter and eraser, stroke width and the selected tool's colour.
 
-**`useInkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:99-114` · function · ×2 files · ×2 uses
+**`useInkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:102-117` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useInkSettings(): InkSettings
@@ -94,7 +94,7 @@ export const ERASER_RADIUS_PX
 
 Eraser radius in screen px.
 
-**`InkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:85-96` · interface · ×1 files · ×1 uses
+**`InkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:88-99` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface InkSettings

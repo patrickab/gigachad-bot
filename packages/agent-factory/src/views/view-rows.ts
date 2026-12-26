@@ -17,7 +17,7 @@
  */
 import { basename } from "node:path";
 import { scrub } from "./agent-view.ts";
-import { slotWait, unreachableTasks } from "./cards.ts";
+import { slotWait } from "./cards.ts";
 import { type AgentRow, type AgentRun, type AgentTable, type AgentType, type BrainstormLook, type FactoryTree, type GraphNode, PLAN_MAP_KEYS, type PerTask, type PlanMap, type PlanView, TASK_ROLES, type TaskRole, type TreeHeader, type TreeMark, type TreeRow, type TypeTotal, type Unknown, type WaveStage, type WaveView, type Window, type WorkspaceView } from "../answers.ts";
 import { recordGraph } from "../plan/brainstorm-graph.ts";
 import type { MapReport } from "../agents/map-use.ts";
@@ -70,9 +70,9 @@ function titleFields(title: string): Pick<TreeRow, "prefix" | "description"> {
   return { prefix, description: text };
 }
 
-/** `WaveView.stuck`, or building with tasks that can never start (`unreachableTasks`). */
+/** `WaveView.stuck`, or building with tasks that can never start (`WaveView.unreachable`). */
 function isStuck(view: WaveView): boolean {
-  return view.stuck || (view.stage === "building" && unreachableTasks(view.tasks).length > 0);
+  return view.stuck || (view.stage === "building" && !!view.unreachable?.length);
 }
 
 function needsSupervisor(view: WaveView): boolean {

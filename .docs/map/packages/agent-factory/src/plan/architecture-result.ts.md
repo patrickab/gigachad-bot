@@ -15,7 +15,6 @@ What `architect_done` takes and does: the architect's answer format, and `record
 
 ## Imported by
 
-- [`packages/agent-factory/src/plan/architect-runner.ts`](architect-runner.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](architect.ts.md)
 
 ## Interfaces
@@ -24,8 +23,8 @@ What `architect_done` takes and does: the architect's answer format, and `record
 | --- | --- | --- | --- | --- | --- |
 | [`ARCHITECT_DONE_PARAMS`](#interface-ARCHITECT_DONE_PARAMS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/architecture-result.ts:14-19` |
 | [`ARCHITECT_DONE_TOOL`](#interface-ARCHITECT_DONE_TOOL) | constant | ×1 | ×2 |  | `packages/agent-factory/src/plan/architecture-result.ts:11` |
+| [`ArchitectDoneParams`](#interface-ArchitectDoneParams) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/architecture-result.ts:20` |
 | [`recordArchitecture`](#interface-recordArchitecture) | function | ×1 | ×1 | `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named. | `packages/agent-factory/src/plan/architecture-result.ts:23-31` |
-| [`ArchitectDoneParams`](#interface-ArchitectDoneParams) | type | ×0 | ×0 |  | `packages/agent-factory/src/plan/architecture-result.ts:20` |
 
 <a id="interface-ARCHITECT_DONE_PARAMS"></a>
 
@@ -43,6 +42,14 @@ export const ARCHITECT_DONE_PARAMS
 export const ARCHITECT_DONE_TOOL
 ```
 
+<a id="interface-ArchitectDoneParams"></a>
+
+**`ArchitectDoneParams`** · `packages/agent-factory/src/plan/architecture-result.ts:20` · type · ×1 files · ×1 uses
+
+```ts
+export type ArchitectDoneParams
+```
+
 <a id="interface-recordArchitecture"></a>
 
 **`recordArchitecture`** · `packages/agent-factory/src/plan/architecture-result.ts:23-31` · function · ×1 files · ×1 uses
@@ -52,11 +59,3 @@ export async function recordArchitecture(store: string, params: ArchitectDonePar
 ```
 
 `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named.
-
-<a id="interface-ArchitectDoneParams"></a>
-
-**`ArchitectDoneParams`** · `packages/agent-factory/src/plan/architecture-result.ts:20` · type · ×0 files · ×0 uses
-
-```ts
-export type ArchitectDoneParams
-```

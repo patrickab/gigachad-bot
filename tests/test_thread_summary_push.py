@@ -1,4 +1,4 @@
-"""`threads_changed` for threads no socket subscribed to, from the faked all-threads engine stream."""
+"""`threads_changed` for threads no socket subscribed to: from the faked all-threads engine stream and from routes."""
 
 import asyncio
 from collections.abc import AsyncIterator, Iterator
@@ -9,6 +9,7 @@ from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
 import pytest
 
+from backend import thread_feed
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
 from lib import engine
@@ -119,6 +120,21 @@ def test_an_unsubscribed_owned_threads_summary_change_reaches_only_its_owner(poo
 
         assert alice_socket.receive_json() == {"type": "threads_changed", "threadIds": ["alice-thread"]}
         # Events are handled in order: bob's first frame being his own thread's means alice's never reached him.
+        assert bob_socket.receive_json() == {"type": "threads_changed", "threadIds": ["bob-thread"]}
+
+
+def test_a_changed_thread_is_announced_to_every_socket_of_its_owner_only(pool, all_events, client):
+    alice, bob = _owner(pool, "alice-thread"), _owner(pool, "bob-thread")
+
+    with _connect(client, alice) as first_tab, _connect(client, alice) as second_tab, _connect(client, bob) as bob_socket:
+        for socket in (first_tab, second_tab, bob_socket):
+            _wait_until_served(socket)
+        client.portal.call(thread_feed.announce_changed, alice, "alice-thread")
+        client.portal.call(thread_feed.announce_changed, bob, "bob-thread")
+
+        alice_frame = {"type": "threads_changed", "threadIds": ["alice-thread"]}
+        assert [first_tab.receive_json(), second_tab.receive_json()] == [alice_frame, alice_frame]
+        # Bob's first frame being his own thread's means alice's never reached him.
         assert bob_socket.receive_json() == {"type": "threads_changed", "threadIds": ["bob-thread"]}
 
 

@@ -23,7 +23,7 @@ import {
 import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService } from "../../src/pi/client";
-import { LIFECYCLE_METHODS } from "../../src/pi/service/lifecycle";
+import { LIFECYCLE_METHODS } from "../../src/pi/wire/operations";
 import {
   busyUntilAborted,
   FAKE_PI_MESSAGE_USAGE,

@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - A writer that never throws: a failed write becomes a tool failure of the factory and the caller goes on
 - A reader that joins prompt parts, prices and the last usage reading to the launch they belong to
-- A cheap reader of the recent commands alone, bounded by file time and by bytes per file
+- Cheap readers of commands alone, bounded by bytes per file: the recent ones of all scopes, or those of one wave or of the work outside waves
 - Prompt texts stored once each, found by their sha256 hash
 - The name of this machine, put on every fact written
 - Whom a session's last launch works for: wave, plan, task id and agent
@@ -28,7 +28,7 @@ State:
 - `tool-failures.jsonl` in the factory home, or in the `run` folder of a plan's store
 
 Facts:
-- The recent-commands read takes only the last 2 MiB of each file: older commands of a larger file are left out even inside the asked time
+- Both command readers take only the last 2 MiB of each file: older commands of a larger file are left out
 - Prices, prompt parts, context changes and usage readings follow the wave recorded for their session, not one the caller names
 - An addition or reading joins the latest launch at or before its own time; times are compared as strings, so all must have the same ISO format
 - Machine samples are read only for an asked time window, whatever the scope; without one the list is empty
@@ -57,9 +57,11 @@ Facts:
 - [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
 - [`packages/agent-factory/src/base/machine-sampler-runner.ts`](machine-sampler-runner.ts.md)
 - [`packages/agent-factory/src/base/machine-usage.ts`](machine-usage.ts.md)
+- [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
+- [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 - [`packages/agent-factory/src/pool/core-sizes.ts`](../pool/core-sizes.ts.md)
 - [`packages/agent-factory/src/pool/launch-record.ts`](../pool/launch-record.ts.md)
 - [`packages/agent-factory/src/stats/insights-errors.ts`](../stats/insights-errors.ts.md)
@@ -74,6 +76,7 @@ Facts:
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
 - [`packages/agent-factory/src/views/view-fixtures.ts`](../views/view-fixtures.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](../wave/wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
@@ -90,10 +93,11 @@ Facts:
 | [`RuntimeSpan`](#interface-RuntimeSpan) | type | ×4 | ×7 |  | `packages/agent-factory/src/base/run-facts.ts:54-58` |
 | [`GateFact`](#interface-GateFact) | type | ×3 | ×14 |  | `packages/agent-factory/src/base/run-facts.ts:60-72` |
 | [`appendToolFailure`](#interface-appendToolFailure) | function | ×3 | ×3 |  | `packages/agent-factory/src/base/run-facts.ts:164-168` |
+| [`readCommands`](#interface-readCommands) | function | ×3 | ×3 | The recorded commands of wave `wave`, null: of the work outside waves. Empty without a record. | `packages/agent-factory/src/base/run-facts.ts:348-350` |
 | [`AgentReading`](#interface-AgentReading) | type | ×2 | ×2 | What an agent's processes used from the start of this launch of `session` until `at`; a later reading replaces it.… | `packages/agent-factory/src/base/run-facts.ts:52` |
 | [`PromptPartInput`](#interface-PromptPartInput) | type | ×2 | ×2 | A part of an agent's first context as its writer has it; the store keeps its text once by hash. | `packages/agent-factory/src/base/run-facts.ts:107` |
 | [`TimeWindow`](#interface-TimeWindow) | type | ×2 | ×11 | ISO times; `from` belongs to it, `to` does not. | `packages/agent-factory/src/base/run-facts.ts:104` |
-| [`readRunFacts`](#interface-readRunFacts) | function | ×2 | ×3 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:360-376` |
+| [`readRunFacts`](#interface-readRunFacts) | function | ×2 | ×3 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:366-382` |
 | [`MergeFact`](#interface-MergeFact) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/run-facts.ts:82` |
 | [`PlanSpecInputs`](#interface-PlanSpecInputs) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:76-80` |
 | [`SpanKind`](#interface-SpanKind) | type | ×1 | ×1 | agent: launch to exit; slot_wait: before a launch; review_wait: a round before its reviewer; answer_wait: on a… | `packages/agent-factory/src/base/run-facts.ts:29` |
@@ -160,6 +164,16 @@ export type GateFact
 export async function appendToolFailure(store: string | null, failure: { tool: string; action: string; error: string; agent: string }, by: string): Promise<void>
 ```
 
+<a id="interface-readCommands"></a>
+
+**`readCommands`** · `packages/agent-factory/src/base/run-facts.ts:348-350` · function · ×3 files · ×3 uses
+
+```ts
+export async function readCommands(wave: string | null): Promise<CommandFact[]>
+```
+
+The recorded commands of wave `wave`, null: of the work outside waves. Empty without a record.
+
 <a id="interface-AgentReading"></a>
 
 **`AgentReading`** · `packages/agent-factory/src/base/run-facts.ts:52` · type · ×2 files · ×2 uses
@@ -193,7 +207,7 @@ ISO times; `from` belongs to it, `to` does not.
 
 <a id="interface-readRunFacts"></a>
 
-**`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:360-376` · function · ×2 files · ×3 uses
+**`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:366-382` · function · ×2 files · ×3 uses
 
 ```ts
 export async function readRunFacts(scope: { wave: string } | "all", options: { samples?: TimeWindow } = {}): Promise<RunFacts>

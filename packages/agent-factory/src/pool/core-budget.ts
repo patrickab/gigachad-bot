@@ -18,20 +18,24 @@
  *   its parent holds could deadlock
  * - Works with `base/machine-usage.ts`, which enforces the cores and records the wait as the command's `booking`. Where
  *   it cannot enforce them the command runs all the same; only one on the caller's own streams says so, on stderr
+ * - Only a command on the caller's own streams gets a test report file. Where its tests make a report of
+ *   `test-streaks.ts` due, a hint on stderr says so
  */
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile, rm } from "node:fs/promises";
-import { constants } from "node:os";
+import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import { machineSettings, type MachineSettings } from "machine-settings";
 import type { CommandUse, CoreBooking, MachineUsage } from "../answers.ts";
 import { procAlive, procStart, withLock } from "../base/lock.ts";
-import { commandName, runMeasured, type MeasuredOptions, type MeasuredResult } from "../base/machine-usage.ts";
+import { commandName, runMeasured, type MeasuredOptions, type MeasuredResult, type RecordedCommand } from "../base/machine-usage.ts";
+import { readCommands } from "../base/run-facts.ts";
 import { runCommand, SLOT_HELD_ENV, TEST_JOBS_ENV, type CommandResult, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { ifMissing, isBusy, writeAtomic } from "../base/util.ts";
 import { recordedSize } from "./core-sizes.ts";
+import { stuckTests } from "./test-streaks.ts";
 
 const SUITE_OVERTAKING_LIMIT_MS = 60_000;
 const OVERTAKING_LIMIT_MS = 10 * 60_000;
@@ -281,6 +285,7 @@ export async function runBookedAttached(argv: string[], request: CoreRequest, fo
   let signal = null as NodeJS.Signals | null;
   let child: ReturnType<typeof Bun.spawn> | null = null;
   let bookedCores: number | null = null;
+  let recorded = null as RecordedCommand | null;
   const runAttached: Exec = async (command, { cwd, env, spawnAs }) => {
     if (signal !== null) return KILLED;
     const startedMs = Date.now();
@@ -304,12 +309,28 @@ export async function runBookedAttached(argv: string[], request: CoreRequest, fo
       exec: runAttached,
       stop: () => signal !== null,
       onBooked: ({ cores }) => (bookedCores = cores),
+      testReport: join(tmpdir(), `factory-test-report-${randomUUID()}`),
+      onRecorded: (fact) => (recorded = fact),
     });
     const hasRunUnlimited = bookedCores !== null && child !== null && !limited;
     if (hasRunUnlimited) console.error(`factory: the ${bookedCores} booked cores are not enforced, the command could use more: no systemd scope with a CPU quota`);
+    if (recorded !== null) await hintAtStuckTests(recorded);
     return exitCode ?? 128 + constants.signals[signal ?? "SIGTERM"];
   } finally {
     for (const name of signals) process.off(name, forward);
+  }
+}
+
+/** One line on stderr when the run of `fact` made a report of a stuck test due. */
+async function hintAtStuckTests({ task, wave, endedAt, tests }: RecordedCommand): Promise<void> {
+  if (task === null || tests === undefined) return;
+  try {
+    const stuck = stuckTests(await readCommands(wave)).filter((streak) => streak.task === task && streak.at === endedAt);
+    if (stuck.length === 0) return;
+    const failures = stuck.map(({ test, runs, spentMs }) => `${test} failed ${runs} times in a row for ${Math.round(spentMs / 60_000)} minutes`);
+    console.error(`factory: ${failures.join(", ")}. Run one case alone with a short time limit, or ask through factory_ask_supervisor.`);
+  } catch {
+    // Facts that cannot be read never change the command's exit code: it gets no hint.
   }
 }
 

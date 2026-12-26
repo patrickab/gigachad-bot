@@ -43,37 +43,25 @@ Facts:
 - [`packages/memory-store/ts/repo_map/scouting/measure.ts`](../scouting/measure.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/pack.ts`](../scouting/pack.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/report-block.ts`](../scouting/report-block.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/report-lines.ts`](../scouting/report-lines.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
 - [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
 
 ## Imported by
 
-- [`packages/memory-store/ts/repo_map/populate/populate.ts`](../populate/populate.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/index.ts`](index.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`judgeFindings`](#interface-judgeFindings) | function | ×1 | ×1 | Has every due finding in the scope judged; the outcome also holds what judges of an aborted run settled. | `packages/memory-store/ts/repo_map/explore/judge-pass.ts:47-70` |
-| [`planJudgement`](#interface-planJudgement) | function | ×1 | ×1 | The groups judges would get now; judges an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/explore/judge-pass.ts:98-102` |
+| [`judgePass`](#interface-judgePass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/judge-pass.ts:57-64` |
 
-<a id="interface-judgeFindings"></a>
+<a id="interface-judgePass"></a>
 
-**`judgeFindings`** · `packages/memory-store/ts/repo_map/explore/judge-pass.ts:47-70` · function · ×1 files · ×1 uses
-
-```ts
-export async function judgeFindings(options: ExplorePassOptions): Promise<JudgeOutcome>
-```
-
-Has every due finding in the scope judged; the outcome also holds what judges of an aborted run settled.
-
-<a id="interface-planJudgement"></a>
-
-**`planJudgement`** · `packages/memory-store/ts/repo_map/explore/judge-pass.ts:98-102` · function · ×1 files · ×1 uses
+**`judgePass`** · `packages/memory-store/ts/repo_map/explore/judge-pass.ts:57-64` · constant · ×1 files · ×1 uses
 
 ```ts
-export async function planJudgement(options: Omit<ExplorePassOptions, "factoryCommand" | "workDirectory">): Promise<JudgePlan>
+export const judgePass: ExploringPass<JudgePlan, JudgeOutcome>
 ```
-
-The groups judges would get now; judges an aborted run left open are not waited for.

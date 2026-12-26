@@ -12,6 +12,8 @@
  * - No release while an agent's turn runs in the worktree (`requireNoTurn`): it fails as `busy`. The turn locks are read
  *   here and written by `workspace-turns.ts`
  * - A released record keeps `landed` when it landed; `listWorkspaces` leaves out both, they hold no worktree
+ * - One check says which action a state accepts (`workspaceRefusal`): the steps throw it, `WorkspaceView.actions` lists
+ *   the accepted ones
  * - `commitMessage` is what the user agreed to for the landing (`workspace-land.ts` commits it); it never changes while
  *   the workspace lands
  * - `fullRun` (contract `workspace-full-run`) is written by `workspace-full-run.ts`, whose runner holds `fullRunLockPath`;
@@ -22,7 +24,7 @@
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { defaultBranch } from "harness-bridge";
-import type { WorkspaceState, WorkspaceView } from "../answers.ts";
+import { WORKSPACE_ACTIONS, type WorkspaceActionName, type WorkspaceState, type WorkspaceView } from "../answers.ts";
 import { git } from "../base/git.ts";
 import { lockHeld, withLock } from "../base/lock.ts";
 import { type Exec, runCommand } from "../base/run.ts";
@@ -66,7 +68,6 @@ export interface WorkspaceRecord {
   /** The branch's tip at the release: where its work is found once the branch was renamed; absent before. */
   releasedTip?: string;
   createdAt: string;
-  lastActiveAt: string;
   /** What each agent the workspace caused cost, USD. */
   costs: { role: "committer" | "reviewer"; usd: number; at: string }[];
 }
@@ -91,7 +92,8 @@ const isEnded = (record: WorkspaceRecord): boolean => ENDED_STATES.includes(reco
 /** The workspace's central branch as the shared code of `central/` takes it. */
 export const workspaceCentral = ({ id, repo, branch, target, path }: WorkspaceRecord): CentralBranch => ({ kind: "chat", id, repo, branch, target, worktree: path, rules: RULES.chat });
 
-async function readRecord(id: string): Promise<WorkspaceRecord> {
+/** The record `id` (exact) as it is now. */
+export async function readRecord(id: string): Promise<WorkspaceRecord> {
   return JSON.parse(await readFile(recordPath(id), "utf8")) as WorkspaceRecord;
 }
 
@@ -117,6 +119,40 @@ export async function isTurnRunning(id: string, session: string | null): Promise
 /** Refuses as `busy` while any session, the caller's own included, is in a turn; called under the record's lock. */
 export async function requireNoTurn(id: string): Promise<void> {
   if (await isTurnRunning(id, null)) throw new FactoryError("busy", `an agent works in workspace ${short(id)}: try again once its turn ended`);
+}
+
+/** Why the workspace's state refuses `action`, null when it accepts it. A turn running in the worktree is `requireNoTurn`'s. */
+export function workspaceRefusal({ id, state, path }: WorkspaceRecord, action: WorkspaceActionName): FactoryError | null {
+  const refused = (why: string) => new FactoryError("refused", `workspace ${short(id)} is ${state}${why}`);
+  const isResting = state === "open" || state === "conflict";
+  const isBeforeLanding = isResting || state === "reviewing";
+  switch (action) {
+    case "workspaces.sync":
+      if (state === "landing") return refused(": sync it once the land ended (tasks.wait)");
+      return isBeforeLanding && path !== null ? null : refused(" and holds no worktree: open a new one with workspaces.open");
+    case "workspaces.land":
+      return isResting ? null : refused(": only an open workspace lands");
+    case "workspaces.review":
+      if (state === "open") return null;
+      return refused(`: only an open workspace is reviewed${state === "conflict" ? " (resolve its conflict markers and sync first)" : ""}`);
+    case "workspaces.rename":
+      // Both jobs read the branch.
+      if (state === "landing" || state === "reviewing") return refused(": rename it once that ended (tasks.wait)");
+      return isResting ? null : refused(": only an open workspace is renamed");
+    case "workspaces.commitMessage":
+      return isBeforeLanding ? null : refused(": its commit message is set before it lands");
+    case "workspaces.changelog":
+      return isBeforeLanding ? null : refused(": its changelog entry is set before it lands");
+    case "workspaces.release":
+      // An ended one is accepted: a release is idempotent.
+      return state === "landing" ? refused(": release it once the land ended (tasks.wait)") : null;
+  }
+}
+
+/** Throws the workspace's refusal of `action`. */
+export function requireWorkspaceAction(record: WorkspaceRecord, action: WorkspaceActionName): void {
+  const refused = workspaceRefusal(record, action);
+  if (refused !== null) throw refused;
 }
 
 /** The state of a workspace no job holds: `conflict` while markers remain, else `open`. */
@@ -161,7 +197,9 @@ export function updateWorkspace(id: string, change: (record: WorkspaceRecord) =>
 export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceView> {
   const { costs, announcesTurns: _, conflictFiles: __, reviewed: ___, releasedTip: ____, ...fields } = record;
   const cost = costs.reduce((sum, each) => sum + each.usd, 0);
-  return { ...fields, ...(await branchPosition(record)), fullRun: await fullRunView(record), releasesAt: null, cost };
+  const actions = WORKSPACE_ACTIONS.filter((action) => workspaceRefusal(record, action) === null);
+  // `lastActiveAt` after `fields`: a record of an older release still holds a stamp of its own.
+  return { ...fields, ...(await branchPosition(record)), fullRun: await fullRunView(record), lastActiveAt: record.createdAt, releasesAt: null, cost, actions };
 }
 
 /** The full run of a landed workspace; `error` when its runner died before it wrote the end. */
@@ -244,7 +282,6 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
   const id = crypto.randomUUID();
   const { branch, start } = await continuedBranch(earlier, { branch: `workspace-${short(id)}`, start: `refs/heads/${target}` });
   return forkCentral({ kind: "chat", id, repo, branch, target, base: start, rules: RULES.chat }, async ({ worktree }) => {
-    const now = new Date().toISOString();
     const record: WorkspaceRecord = {
       id,
       repo,
@@ -259,8 +296,7 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
       review: null,
       ...(earlier?.commitMessage ? { commitMessage: earlier.commitMessage } : {}),
       ...(earlier?.changelog ? { changelog: earlier.changelog } : {}),
-      createdAt: now,
-      lastActiveAt: now,
+      createdAt: new Date().toISOString(),
       costs: [],
     };
     await withRecordLock(id, () => writeAtomic(recordPath(id), JSON.stringify(record)));
@@ -302,7 +338,7 @@ async function continuedBranch(earlier: WorkspaceRecord | null, fresh: { branch:
 export async function releaseWorkspace(id: string): Promise<WorkspaceRecord> {
   const { id: exactId } = await findWorkspace(id);
   return withWorkspace(exactId, async (record, save) => {
-    if (record.state === "landing") throw new FactoryError("refused", `workspace ${short(record.id)} is landing: release it once the land ended (tasks.wait)`);
+    requireWorkspaceAction(record, "workspaces.release");
     return freeFolder(record, save);
   });
 }
@@ -346,10 +382,7 @@ export async function renameCentralBranch(id: string, branch: string): Promise<W
   const { id: exactId } = await findWorkspace(id);
   return withWorkspace(exactId, async (record, save) => {
     if (branch === record.branch) return record;
-    if (record.state === "landing" || record.state === "reviewing") {
-      throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: rename it once that ended (tasks.wait)`);
-    }
-    if (isEnded(record)) throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: only an open workspace is renamed`);
+    requireWorkspaceAction(record, "workspaces.rename");
     // `--branch` would expand `@{-N}` to another branch while the record keeps the literal text: check the full ref
     const valid = await runCommand(["git", "check-ref-format", `refs/heads/${branch}`], { cwd: record.repo });
     if (valid.exitCode !== 0 || branch.startsWith("-")) throw new FactoryError("invalid", `${JSON.stringify(branch)} is no valid branch name`);
@@ -364,9 +397,7 @@ export async function storeCommitMessage(id: string, message: string): Promise<W
   const { id: exactId } = await findWorkspace(id);
   const commitMessage = commitText(agreedCommitMessage(message));
   return updateWorkspace(exactId, (record) => {
-    if (record.state === "landing" || isEnded(record)) {
-      throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: its commit message is set before it lands`);
-    }
+    requireWorkspaceAction(record, "workspaces.commitMessage");
     return { ...record, commitMessage };
   });
 }
@@ -381,9 +412,7 @@ export async function storeChangelog(id: string, { text, thread }: { text?: stri
   if (changelog === undefined && thread === undefined) throw new FactoryError("invalid", "pass `text`, `thread` or both");
   if (changelog === "") throw new FactoryError("invalid", `a changelog entry holds 1 to ${ENTRY_MAX_CHARS} characters`);
   return updateWorkspace(exactId, (record) => {
-    if (record.state === "landing" || isEnded(record)) {
-      throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: its changelog entry is set before it lands`);
-    }
+    requireWorkspaceAction(record, "workspaces.changelog");
     return { ...record, ...(changelog === undefined ? {} : { changelog }), ...(thread === undefined ? {} : { thread }) };
   });
 }

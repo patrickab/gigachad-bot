@@ -39,15 +39,14 @@ Facts:
 
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
+- [`packages/agent-factory/src/base/pi-events.ts`](../base/pi-events.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/pool/launch-record.ts`](../pool/launch-record.ts.md)
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
-- [`packages/agent-factory/src/actions/agent-values.ts`](../actions/agent-values.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](commit-writer.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
@@ -57,32 +56,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`REVIEW_DIFF_ENV`](#interface-REVIEW_DIFF_ENV) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/reviewer.ts:22` |
-| [`ReviewerRun`](#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:200-215` |
-| [`VERDICT_ENDING`](#interface-VERDICT_ENDING) | constant | ×2 | ×3 | How a prompt tells the reviewer to finish. | `packages/agent-factory/src/task/reviewer.ts:198` |
-| [`runReviewer`](#interface-runReviewer) | function | ×2 | ×2 | One run of a reviewer child: the diff behind `read_diff`, the verdict its handoff. | `packages/agent-factory/src/task/reviewer.ts:228-255` |
-| [`REVIEW_WORKSPACE_ENV`](#interface-REVIEW_WORKSPACE_ENV) | constant | ×1 | ×2 | The workspace a workspace's reviewer works for: the owner of the folders it borrows. | `packages/agent-factory/src/task/reviewer.ts:24` |
-| [`VERDICT_TOOL`](#interface-VERDICT_TOOL) | constant | ×1 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:21` |
-| [`gatesSection`](#interface-gatesSection) | function | ×1 | ×1 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:274-279` |
-| [`readDiffText`](#interface-readDiffText) | function | ×1 | ×1 | `read_diff`'s text of the diff file `json` (`{paths, patch}`): all of it, or only `paths` when given. | `packages/agent-factory/src/task/reviewer.ts:87-98` |
-| [`reviewPatch`](#interface-reviewPatch) | function | ×1 | ×1 | The patch as the reviewer gets it: every changed path first, then the patch cut at `maxChars`. | `packages/agent-factory/src/task/reviewer.ts:35-41` |
-| [`ReviewerLaunch`](#interface-ReviewerLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:217-225` |
-| [`VERDICT_PARAMS`](#interface-VERDICT_PARAMS) | constant | ×0 | ×0 | The reviewer's answer format: `submit_verdict`'s parameters and a thread's output schema. | `packages/agent-factory/src/task/reviewer.ts:101-125` |
-| [`VerdictParams`](#interface-VerdictParams) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:126` |
-| [`parseFindings`](#interface-parseFindings) | function | ×0 | ×0 | The findings of a `submit_verdict` call, or a string that says what is wrong with `value`. | `packages/agent-factory/src/task/reviewer.ts:129-146` |
-| [`parseVerdict`](#interface-parseVerdict) | function | ×0 | ×0 | A verdict in `submit_verdict`'s parameters (a thread's handoff has the same), or a string that says what is wrong with… | `packages/agent-factory/src/task/reviewer.ts:177-184` |
-
-<a id="interface-REVIEW_DIFF_ENV"></a>
-
-**`REVIEW_DIFF_ENV`** · `packages/agent-factory/src/task/reviewer.ts:22` · constant · ×2 files · ×2 uses
-
-```ts
-export const REVIEW_DIFF_ENV
-```
+| [`ReviewerRun`](#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:198-213` |
+| [`VERDICT_ENDING`](#interface-VERDICT_ENDING) | constant | ×2 | ×3 | How a prompt tells the reviewer to finish. | `packages/agent-factory/src/task/reviewer.ts:196` |
+| [`runReviewer`](#interface-runReviewer) | function | ×2 | ×2 | One run of a reviewer child: the diff behind `read_diff`, the verdict its handoff. | `packages/agent-factory/src/task/reviewer.ts:226-253` |
+| [`VERDICT_TOOL`](#interface-VERDICT_TOOL) | constant | ×1 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:22` |
+| [`gatesSection`](#interface-gatesSection) | function | ×1 | ×1 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:272-277` |
+| [`readDiffText`](#interface-readDiffText) | function | ×1 | ×1 | `read_diff`'s text of the diff file `json` (`{paths, patch}`): all of it, or only `paths` when given. | `packages/agent-factory/src/task/reviewer.ts:85-96` |
+| [`reviewPatch`](#interface-reviewPatch) | function | ×1 | ×1 | The patch as the reviewer gets it: every changed path first, then the patch cut at `maxChars`. | `packages/agent-factory/src/task/reviewer.ts:33-39` |
+| [`ReviewerLaunch`](#interface-ReviewerLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:215-223` |
+| [`VERDICT_PARAMS`](#interface-VERDICT_PARAMS) | constant | ×0 | ×0 | The reviewer's answer format: `submit_verdict`'s parameters and a thread's output schema. | `packages/agent-factory/src/task/reviewer.ts:99-123` |
+| [`VerdictParams`](#interface-VerdictParams) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:124` |
+| [`parseFindings`](#interface-parseFindings) | function | ×0 | ×0 | The findings of a `submit_verdict` call, or a string that says what is wrong with `value`. | `packages/agent-factory/src/task/reviewer.ts:127-144` |
+| [`parseVerdict`](#interface-parseVerdict) | function | ×0 | ×0 | A verdict in `submit_verdict`'s parameters (a thread's handoff has the same), or a string that says what is wrong with… | `packages/agent-factory/src/task/reviewer.ts:175-182` |
 
 <a id="interface-ReviewerRun"></a>
 
-**`ReviewerRun`** · `packages/agent-factory/src/task/reviewer.ts:200-215` · interface · ×2 files · ×3 uses
+**`ReviewerRun`** · `packages/agent-factory/src/task/reviewer.ts:198-213` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface ReviewerRun
@@ -90,7 +79,7 @@ export interface ReviewerRun
 
 <a id="interface-VERDICT_ENDING"></a>
 
-**`VERDICT_ENDING`** · `packages/agent-factory/src/task/reviewer.ts:198` · constant · ×2 files · ×3 uses
+**`VERDICT_ENDING`** · `packages/agent-factory/src/task/reviewer.ts:196` · constant · ×2 files · ×3 uses
 
 ```ts
 export const VERDICT_ENDING
@@ -100,7 +89,7 @@ How a prompt tells the reviewer to finish.
 
 <a id="interface-runReviewer"></a>
 
-**`runReviewer`** · `packages/agent-factory/src/task/reviewer.ts:228-255` · function · ×2 files · ×2 uses
+**`runReviewer`** · `packages/agent-factory/src/task/reviewer.ts:226-253` · function · ×2 files · ×2 uses
 
 ```ts
 export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun>
@@ -108,19 +97,9 @@ export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun>
 
 One run of a reviewer child: the diff behind `read_diff`, the verdict its handoff.
 
-<a id="interface-REVIEW_WORKSPACE_ENV"></a>
-
-**`REVIEW_WORKSPACE_ENV`** · `packages/agent-factory/src/task/reviewer.ts:24` · constant · ×1 files · ×2 uses
-
-```ts
-export const REVIEW_WORKSPACE_ENV
-```
-
-The workspace a workspace's reviewer works for: the owner of the folders it borrows.
-
 <a id="interface-VERDICT_TOOL"></a>
 
-**`VERDICT_TOOL`** · `packages/agent-factory/src/task/reviewer.ts:21` · constant · ×1 files · ×3 uses
+**`VERDICT_TOOL`** · `packages/agent-factory/src/task/reviewer.ts:22` · constant · ×1 files · ×3 uses
 
 ```ts
 export const VERDICT_TOOL
@@ -128,7 +107,7 @@ export const VERDICT_TOOL
 
 <a id="interface-gatesSection"></a>
 
-**`gatesSection`** · `packages/agent-factory/src/task/reviewer.ts:274-279` · function · ×1 files · ×1 uses
+**`gatesSection`** · `packages/agent-factory/src/task/reviewer.ts:272-277` · function · ×1 files · ×1 uses
 
 ```ts
 export function gatesSection(gates: GateData[]): string[]
@@ -139,7 +118,7 @@ test step's files): the reviewer reads them instead of running them again.
 
 <a id="interface-readDiffText"></a>
 
-**`readDiffText`** · `packages/agent-factory/src/task/reviewer.ts:87-98` · function · ×1 files · ×1 uses
+**`readDiffText`** · `packages/agent-factory/src/task/reviewer.ts:85-96` · function · ×1 files · ×1 uses
 
 ```ts
 export function readDiffText(json: string, paths?: readonly string[]): string
@@ -149,7 +128,7 @@ export function readDiffText(json: string, paths?: readonly string[]): string
 
 <a id="interface-reviewPatch"></a>
 
-**`reviewPatch`** · `packages/agent-factory/src/task/reviewer.ts:35-41` · function · ×1 files · ×1 uses
+**`reviewPatch`** · `packages/agent-factory/src/task/reviewer.ts:33-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function reviewPatch(diff: Pick<TaskDiff, "paths" | "patch">, maxChars: number): string
@@ -162,7 +141,7 @@ The patch as the reviewer gets it: every changed path first, then the patch cut 
 
 <a id="interface-ReviewerLaunch"></a>
 
-**`ReviewerLaunch`** · `packages/agent-factory/src/task/reviewer.ts:217-225` · interface · ×0 files · ×0 uses
+**`ReviewerLaunch`** · `packages/agent-factory/src/task/reviewer.ts:215-223` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ReviewerLaunch extends RoleLaunch
@@ -170,7 +149,7 @@ export interface ReviewerLaunch extends RoleLaunch
 
 <a id="interface-VERDICT_PARAMS"></a>
 
-**`VERDICT_PARAMS`** · `packages/agent-factory/src/task/reviewer.ts:101-125` · constant · ×0 files · ×0 uses
+**`VERDICT_PARAMS`** · `packages/agent-factory/src/task/reviewer.ts:99-123` · constant · ×0 files · ×0 uses
 
 ```ts
 export const VERDICT_PARAMS
@@ -180,7 +159,7 @@ The reviewer's answer format: `submit_verdict`'s parameters and a thread's outpu
 
 <a id="interface-VerdictParams"></a>
 
-**`VerdictParams`** · `packages/agent-factory/src/task/reviewer.ts:126` · type · ×0 files · ×0 uses
+**`VerdictParams`** · `packages/agent-factory/src/task/reviewer.ts:124` · type · ×0 files · ×0 uses
 
 ```ts
 export type VerdictParams
@@ -188,7 +167,7 @@ export type VerdictParams
 
 <a id="interface-parseFindings"></a>
 
-**`parseFindings`** · `packages/agent-factory/src/task/reviewer.ts:129-146` · function · ×0 files · ×0 uses
+**`parseFindings`** · `packages/agent-factory/src/task/reviewer.ts:127-144` · function · ×0 files · ×0 uses
 
 ```ts
 export function parseFindings(value: unknown): Finding[] | string
@@ -198,7 +177,7 @@ The findings of a `submit_verdict` call, or a string that says what is wrong wit
 
 <a id="interface-parseVerdict"></a>
 
-**`parseVerdict`** · `packages/agent-factory/src/task/reviewer.ts:177-184` · function · ×0 files · ×0 uses
+**`parseVerdict`** · `packages/agent-factory/src/task/reviewer.ts:175-182` · function · ×0 files · ×0 uses
 
 ```ts
 export function parseVerdict(value: unknown): Verdict | string

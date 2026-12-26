@@ -22,17 +22,18 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { test } from "bun:test";
 import { callAction } from "../core.ts";
-import { git, removeHome, restoreEnv, setMachine, stopToolServer, until } from "../task/core-test-kit.ts";
+import { git, GIT_ENV, removeHome, restoreEnv, until } from "../base/base-test-kit.ts";
+import { setMachine, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
 import { stopService } from "../../../harness-bridge/src/pi/client.ts";
 import { SERVER_TOOL_PREFIX } from "../agents/thread-transcript.ts";
 import { closeEngine } from "../base/engine.ts";
 import { VERDICT_TOOL } from "../task/reviewer.ts";
-import { liveRunners, stopRunners } from "../task/launch.ts";
+import { liveRunners } from "../task/launch.ts";
 import { writeStore, type StoreSeed } from "../base/store-test-kit.ts";
 import type { Notice } from "../notify/notify.ts";
 import { startNotifier } from "../actions/notifier.ts";
 import { listTasks } from "../task/tasks.ts";
-import { liveWaveRunners, stopWaveRunners, listWaves } from "../wave/wave-store.ts";
+import { liveWaveRunners } from "../wave/wave-store.ts";
 
 export type Role = "coder" | "reviewer";
 export interface ModelCall {
@@ -174,9 +175,7 @@ export async function terminate(id: string): Promise<void> {
  */
 async function stopAll(engineStateDir: string): Promise<void> {
   try {
-    // Wave runners first: they would start tasks while the tasks' runners stop.
-    for (const wave of await listWaves({ scope: "all" })) await stopWaveRunners(wave.declaration.id);
-    for (const record of await listTasks()) await stopRunners(record);
+    await stopAllRunners();
   } finally {
     await closeEngine();
     await stopToolServer();
@@ -226,11 +225,7 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
         PI_CODING_AGENT_DIR: agent,
         PI_OFFLINE: "1",
         FACTORY_READING_FOLDERS: "64",
-        GIT_CONFIG_GLOBAL: "/dev/null",
-        GIT_AUTHOR_NAME: "test",
-        GIT_COMMITTER_NAME: "test",
-        GIT_AUTHOR_EMAIL: "test@example.com",
-        GIT_COMMITTER_EMAIL: "test@example.com",
+        ...GIT_ENV,
       });
       setMachine({}, dir);
       // The real `pi` first; never the real `agent-worktree`: the factory makes the worktree with git.

@@ -8,20 +8,19 @@
  */
 import { arr, bool, opt, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
-import { MODEL_ROLES, type ModelRole, type PlanAnswer, type PlanSpecification, type SpecificationState, type WaveStage, type WaveState, type WaveTaskState, type WorkLink } from "../answers.ts";
+import { MODEL_ROLES, type ModelRole, type SpecificationState, type WaveStage, type WorkLink } from "../answers.ts";
 import { lineNotice, notice } from "../views/cards.ts";
 import { card, type CardRow } from "../base/card.ts";
 import type { LandHookEnd } from "../task/land-hook.ts";
 import type { MapReport } from "../agents/map-use.ts";
 import type { Notice } from "../notify/notify.ts";
 import { closePoints, type Point } from "../plan/plan-points.ts";
-import { coldResumeText, planReport, toolFailureText, writePlanReport } from "../stats/plan-report.ts";
+import { coldResumeText, planReport, toolFailureText } from "../stats/plan-report.ts";
 import { startApprovedPlan } from "../plan/plan-approval.ts";
 import { startDuePlans } from "../plan/plan-due.ts";
-import { specificationMarkdown } from "../plan/plan-store.ts";
-import { finishPlan, PLAN_FIX_WAVES } from "../plan/plan-landing.ts";
-import { planAnswer, planStageText, standingText } from "../views/plan-answer.ts";
-import { planCard } from "../views/plan-card.ts";
+import { PLAN_FIX_WAVES } from "../plan/plan-landing.ts";
+import { planAnswer, planMarkdown, planStageText, standingText } from "../views/plan-answer.ts";
+import { landPlanStore } from "../views/plan-card.ts";
 import { dollars, FactoryError, nonEmpty, short } from "../base/util.ts";
 
 const PLAN = str({ description: "The plan's store" });
@@ -41,28 +40,6 @@ function landHookNotice(hook: LandHookEnd): Notice {
   const key = `land-hook:${hook.id}:ended`;
   const build = () => card("action", tone, title, { text: hook.tail, rows });
   return isSuccess ? lineNotice(key, hook.origin, title, build) : { ...notice(key, hook.origin, title, build), needsAnswer: true };
-}
-
-function waveMarkdown(wave: WaveState): string[] {
-  const taskLine = (task: WaveTaskState) => {
-    const files = task.files.length > 0 ? ` (${task.files.join(", ")})` : "";
-    return `  - ${task.key}: ${task.state}${task.commit === null ? "" : ` ${short(task.commit)}`}, ${task.title}${files}`;
-  };
-  return [`- ${wave.tag}: ${wave.stage}, ${dollars(wave.cost)}`, ...wave.tasks.map(taskLine)];
-}
-
-/** The plan as one markdown document: per specification what was asked, then where it stands. */
-function planMarkdown(state: PlanAnswer): string {
-  const specificationStateMarkdown = (specification: PlanSpecification & SpecificationState) => [
-    specificationMarkdown(specification),
-    "### State",
-    `cost: ${dollars(specification.cost)}`,
-    ...state.waves.filter((wave) => specification.waves.includes(wave.tag)).flatMap(waveMarkdown),
-    "",
-  ];
-  const unserved = state.waves.filter((wave) => wave.specifications.length === 0);
-  const unservedMarkdown = unserved.length === 0 ? [] : ["## Waves serving no specification", "", ...unserved.flatMap(waveMarkdown)];
-  return [...state.specifications.flatMap(specificationStateMarkdown), ...unservedMarkdown].join("\n").trimEnd();
 }
 
 function specificationRow(specification: { id: string; title: string } & SpecificationState, stages: Map<string, WaveStage> = new Map()) {
@@ -140,7 +117,7 @@ export const PLANS = namespace({
       run: (params, { origin, env }) => {
         const plan = nonEmpty(params.plan);
         if (plan === undefined) throw new FactoryError("not_found", "plans.finish: (none) is no plan store; give the plan store <repo dir>/<plan name>");
-        return finishPlan(plan, { origin, env, writePlanReport, planCard });
+        return landPlanStore(plan, { origin, env });
       },
       view: (finished) =>
         finished.fixWave !== undefined

@@ -7,7 +7,7 @@
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from lib.factory_preview import PreviewError
+from lib.preview_runtime import PreviewError
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 

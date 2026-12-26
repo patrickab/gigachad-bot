@@ -10,10 +10,12 @@ Consumes:
 
 Provides:
 - The grant behind a token, or nothing for an unknown, unbound or revoked one
+- The token last bound to a session, also after a restart
 - The tokens a session's revocation dropped, so the server can end their waiting calls
 
 Invariants:
 - An issued token resolves to nothing until it is bound to a session
+- Tokens are kept in the order they were last bound, in memory and in the file: the latest grant of a session is read from that order
 - State file writes run one after another and replace the file by rename, so it holds the state of the last write that succeeded
 - The state file is readable only by its owner (mode 0600), since it holds live tokens
 
@@ -43,13 +45,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ResolvedToken`](#interface-ResolvedToken) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/tokenStore.ts:15` |
-| [`TokenStore`](#interface-TokenStore) | class | ×1 | ×1 |  | `packages/harness-bridge/src/tools/tokenStore.ts:20-99` |
-| [`Grant`](#interface-Grant) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/tokenStore.ts:14` |
+| [`ResolvedToken`](#interface-ResolvedToken) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/tokenStore.ts:17` |
+| [`TokenStore`](#interface-TokenStore) | class | ×1 | ×1 |  | `packages/harness-bridge/src/tools/tokenStore.ts:22-107` |
+| [`Grant`](#interface-Grant) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/tokenStore.ts:16` |
+| [`StoredToken`](#interface-StoredToken) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/tokenStore.ts:20` |
 
 <a id="interface-ResolvedToken"></a>
 
-**`ResolvedToken`** · `packages/harness-bridge/src/tools/tokenStore.ts:15` · type · ×2 files · ×3 uses
+**`ResolvedToken`** · `packages/harness-bridge/src/tools/tokenStore.ts:17` · type · ×2 files · ×3 uses
 
 ```ts
 export type ResolvedToken
@@ -57,7 +60,7 @@ export type ResolvedToken
 
 <a id="interface-TokenStore"></a>
 
-**`TokenStore`** · `packages/harness-bridge/src/tools/tokenStore.ts:20-99` · class · ×1 files · ×1 uses
+**`TokenStore`** · `packages/harness-bridge/src/tools/tokenStore.ts:22-107` · class · ×1 files · ×1 uses
 
 ```ts
 export class TokenStore
@@ -65,8 +68,16 @@ export class TokenStore
 
 <a id="interface-Grant"></a>
 
-**`Grant`** · `packages/harness-bridge/src/tools/tokenStore.ts:14` · type · ×0 files · ×0 uses
+**`Grant`** · `packages/harness-bridge/src/tools/tokenStore.ts:16` · type · ×0 files · ×0 uses
 
 ```ts
 export type Grant
+```
+
+<a id="interface-StoredToken"></a>
+
+**`StoredToken`** · `packages/harness-bridge/src/tools/tokenStore.ts:20` · type · ×0 files · ×0 uses
+
+```ts
+export type StoredToken
 ```

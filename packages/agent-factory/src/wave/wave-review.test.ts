@@ -8,7 +8,7 @@ import { afterEach, describe, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { git, noted, until } from "../task/core-test-kit.ts";
+import { git, noted, until } from "../base/base-test-kit.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";

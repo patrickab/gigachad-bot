@@ -9,8 +9,8 @@ Feed a running preview with the owner's present plans, so that the plan graph is
 ## Imports
 
 - [`src/config.py`](../config.py.md)
-- [`src/lib/factory_preview.py`](factory_preview.py.md)
 - [`src/lib/git.py`](git.py.md)
+- [`src/lib/preview_runtime.py`](preview_runtime.py.md)
 
 ## Interfaces
 

@@ -53,18 +53,19 @@ Facts:
 - [`src/lib/references.py`](references.py.md)
 - [`src/lib/sandbox_service.py`](sandbox_service.py.md)
 - [`src/lib/share_links.py`](share_links.py.md)
+- [`src/lib/workbench/chats.py`](workbench/chats.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssetStore`](#interface-AssetStore) | class | ×16 | ×62 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
+| [`AssetStore`](#interface-AssetStore) | class | ×17 | ×62 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
 | [`Asset`](#interface-Asset) | class | ×5 | ×11 |  | `src/lib/asset_store.py:40-48` |
 | [`ASSET_KINDS`](#interface-ASSET_KINDS) | constant | ×0 | ×0 |  | `src/lib/asset_store.py:27` |
 
 <a id="interface-AssetStore"></a>
 
-**`AssetStore`** · `src/lib/asset_store.py:51-186` · class · ×16 files · ×62 uses
+**`AssetStore`** · `src/lib/asset_store.py:51-186` · class · ×17 files · ×62 uses
 
 ```python
 class AssetStore

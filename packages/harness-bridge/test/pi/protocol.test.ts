@@ -1,7 +1,7 @@
 // The wire format of the Pi service without a socket: how text chunks become lines, and that byte arrays survive a frame.
 import { expect, test } from "bun:test";
 
-import { decodeFrameOrNull, encodeFrame, LineSplitter, type ServiceFrame } from "../../src/pi/service/protocol";
+import { decodeFrameOrNull, encodeFrame, LineSplitter, type ServiceFrame } from "../../src/pi/wire/protocol";
 
 test.each<{ name: string; chunks: string[]; linesPerChunk: string[][] }>([
   { name: "a line across several chunks", chunks: ["al", "ph", "a\n"], linesPerChunk: [[], [], ["alpha"]] },

@@ -52,7 +52,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`dropReviewSnapshot`](#interface-dropReviewSnapshot) | function | ×1 | ×2 |  | `packages/agent-factory/src/workspace/workspace-review.ts:29-31` |
-| [`resumeReview`](#interface-resumeReview) | function | ×1 | ×1 | Starts an interrupted review of a `reviewing` workspace again; nothing while its job runs. | `packages/agent-factory/src/workspace/workspace-review.ts:105-112` |
+| [`resumeReview`](#interface-resumeReview) | function | ×1 | ×1 | Starts an interrupted review of a `reviewing` workspace again; nothing while its job runs. | `packages/agent-factory/src/workspace/workspace-review.ts:100-107` |
 | [`reviewDir`](#interface-reviewDir) | constant | ×1 | ×1 | The directory of a workspace's review job: its lock, log and the reviewer's session dir. | `packages/agent-factory/src/workspace/workspace-review.ts:24` |
 | [`reviewJob`](#interface-reviewJob) | constant | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-review.ts:33-41` |
 | [`reviewSnapshotRef`](#interface-reviewSnapshotRef) | constant | ×1 | ×1 | The ref that keeps the snapshot of the reviewed worktree alive while its review runs. | `packages/agent-factory/src/workspace/workspace-review.ts:27` |
@@ -68,7 +68,7 @@ export async function dropReviewSnapshot(repo: string, id: string): Promise<void
 
 <a id="interface-resumeReview"></a>
 
-**`resumeReview`** · `packages/agent-factory/src/workspace/workspace-review.ts:105-112` · function · ×1 files · ×1 uses
+**`resumeReview`** · `packages/agent-factory/src/workspace/workspace-review.ts:100-107` · function · ×1 files · ×1 uses
 
 ```ts
 export async function resumeReview(record: WorkspaceRecord, env: RunnerEnv): Promise<void>

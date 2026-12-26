@@ -45,17 +45,17 @@ gigachad-bot and agent-factory use this library so that their code does not have
 ## Imported by
 
 - [`packages/agent-factory/scripts/`](../agent-factory/scripts.md)
+- [`packages/agent-factory/src/base/`](../agent-factory/src/base.md)
 - [`packages/agent-factory/src/scenarios/`](../agent-factory/src/scenarios.md)
-- [`packages/agent-factory/src/task/`](../agent-factory/src/task.md)
 - [`src/frontend/lib/domain/`](../../src/frontend/lib/domain.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](src/pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:250-261` |
+| [`stopService`](src/pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:253-264` |
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:250-261` · function · ×3 files · ×3 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:253-264` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>

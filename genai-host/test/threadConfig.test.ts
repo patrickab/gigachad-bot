@@ -1,7 +1,7 @@
 /**
  * Contract thread-config through the engine bridge: a role thread's start, the turn-start refresh before `send` and
  * `POST /engine/resolve`. Over a fake engine, the backend's record routes faked over HTTP and read through genai-host's
- * backend client, a fixture role and a temp git repository whose default branch `main` holds the project place file.
+ * backend request function, a fixture role and a temp git repository whose default branch `main` holds the project place file.
  * No global place file. Definitions are observed as the engine receives them: `createSession`, `setAgent`.
  */
 import { afterEach, expect, test } from "bun:test";
@@ -10,10 +10,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AgentDefinition, Engine, SessionId, SessionSummary } from "harness-bridge";
-import type { ToolServer } from "harness-bridge/tools";
+import type { RunningToolServer } from "harness-bridge/tools";
 import { createEngineBridge } from "../src/engine/index.ts";
 import type { ThreadConfig } from "../src/engine/roleDefinition.ts";
-import { createBackendClient } from "../src/tools/backend.ts";
+import { backendThreadRecords } from "../src/engine/threadSetup.ts";
+import { createBackendRequest } from "../src/tools/backend.ts";
 
 const THREAD = "thread-1" as SessionId;
 const ROLE_MODEL = "anthropic/role-model";
@@ -71,7 +72,7 @@ function fakeBackend(records: Map<string, ThreadConfig>, posts: ThreadConfig[]):
 }
 
 /** A temp world: roles, a repository with a committed project place file, fakes, wired into a bridge. */
-function world(options: { tokenRoles?: string[] } = {}) {
+function world(options: { boundGrantRole?: string } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "thread-config-"));
   folders.push(folder);
   const rolesDirectory = join(folder, "roles");
@@ -85,13 +86,9 @@ function world(options: { tokenRoles?: string[] } = {}) {
   git(repository, "add", ".");
   git(repository, "commit", "--quiet", "-m", "project place");
 
-  const tokenStatePath = join(folder, "tool-server.json");
-  const tokens = (options.tokenRoles ?? []).map((role, index) => ({ token: `token-${index}`, session: THREAD, role, tools: ["terminal"] }));
-  writeFileSync(tokenStatePath, JSON.stringify(tokens));
-
   const records = new Map<string, ThreadConfig>();
   const posts: ThreadConfig[] = [];
-  const backend = createBackendClient("genai-host-token", fakeBackend(records, posts));
+  const threadRecords = backendThreadRecords(createBackendRequest("genai-host-token", fakeBackend(records, posts)));
 
   /** Every definition the engine received: at a thread's start and by the refresh. */
   const agents: AgentDefinition[] = [];
@@ -132,9 +129,13 @@ function world(options: { tokenRoles?: string[] } = {}) {
   } as unknown as Engine;
 
   const notices: string[] = [];
-  const toolServer = { name: "gigachad", notice: (_session: string, notice: { text: string }) => void notices.push(notice.text) } as unknown as ToolServer;
+  const toolServer = {
+    name: "gigachad",
+    latestGrant: () => options.boundGrantRole && { role: options.boundGrantRole, tools: ["terminal"] },
+    notice: (_session: string, notice: { text: string }) => void notices.push(notice.text),
+  } as unknown as RunningToolServer;
   const bridge = createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, pinnedModel: undefined });
-  bridge.serveTools(toolServer, { tokenStatePath, records: backend });
+  bridge.serveTools(toolServer, { records: threadRecords });
 
   async function post(path: string, body: unknown): Promise<Response> {
     const url = new URL(`http://genai-host${path}`);
@@ -221,8 +222,8 @@ test("a running thread is not refreshed", async () => {
   expect(thread.callsOf("setModel")).toEqual([]);
 });
 
-test("a thread without record but with a bound token is adopted with its token's role and its current model", async () => {
-  const thread = world({ tokenRoles: ["worker"] });
+test("a thread without record but with a bound grant is adopted with its grant's role and its current model", async () => {
+  const thread = world({ boundGrantRole: "worker" });
 
   await thread.send();
 

@@ -69,13 +69,13 @@ Facts:
 | [`checkTaskGraph`](#interface-checkTaskGraph) | function | ×2 | ×2 | Checks that the wave's tasks wait only for other tasks of the wave and not in a cycle; a cycle is named from the first… | `packages/agent-factory/src/wave/wave-tasks.ts:244-259` |
 | [`isOpenTask`](#interface-isOpenTask) | function | ×2 | ×2 | Whether the task may still change files: neither `done` nor `cancelled`. | `packages/agent-factory/src/wave/wave-tasks.ts:30-33` |
 | [`stuckKeys`](#interface-stuckKeys) | function | ×2 | ×2 | The keys of the tasks that can never start while nothing else can move the wave: no task can start and no started task… | `packages/agent-factory/src/wave/wave-tasks.ts:148-157` |
+| [`unreachableKeys`](#interface-unreachableKeys) | function | ×2 | ×2 | The keys of tasks not yet started (nor dropped) that never can: an `after` task, directly or through others, is… | `packages/agent-factory/src/wave/wave-tasks.ts:108-122` |
 | [`afterWithout`](#interface-afterWithout) | function | ×1 | ×1 | The `after` of `task` once the pending task `cancelledKey` it names is cancelled: what that one waited for takes its… | `packages/agent-factory/src/wave/wave-tasks.ts:128-141` |
 | [`allCancelled`](#interface-allCancelled) | function | ×1 | ×1 | The wave has tasks and every one of them is `cancelled`. | `packages/agent-factory/src/wave/wave-tasks.ts:166-168` |
 | [`passedReview`](#interface-passedReview) | function | ×1 | ×1 | What a task that passed goes on with, `merging` or `reviewing`: its last review when that approved, for a task without… | `packages/agent-factory/src/wave/wave-tasks.ts:53-64` |
 | [`readyForReview`](#interface-readyForReview) | function | ×1 | ×1 | Every task, started or pending, is `done` or `cancelled`, and at least one is `done`. | `packages/agent-factory/src/wave/wave-tasks.ts:160-163` |
 | [`startableKeys`](#interface-startableKeys) | function | ×1 | ×1 | The keys of tasks not yet started (nor dropped) whose stack has passed its review, in declaration order. | `packages/agent-factory/src/wave/wave-tasks.ts:39-46` |
 | [`strandedKeys`](#interface-strandedKeys) | function | ×1 | ×1 | The started tasks, neither `done` nor `cancelled`, whose stack holds a `cancelled` task or a key no task has; in… | `packages/agent-factory/src/wave/wave-tasks.ts:89-102` |
-| [`unreachableKeys`](#interface-unreachableKeys) | function | ×1 | ×1 | The keys of tasks not yet started (nor dropped) that never can: an `after` task, directly or through others, is… | `packages/agent-factory/src/wave/wave-tasks.ts:108-122` |
 | [`TaskRounds`](#interface-TaskRounds) | type | ×0 | ×0 | The current round of each started task by wave task key; a key missing or null means it is not known. | `packages/agent-factory/src/wave/wave-tasks.ts:21` |
 
 <a id="interface-TaskStates"></a>
@@ -175,6 +175,17 @@ The keys of the tasks that can never start while nothing else can move the wave:
 task is active (every one rests). Empty otherwise. A `building` wave with such keys waits for the supervisor
 (`waves.cancel`, or `waves.add`, which drops them): it needs attention and its runner rests.
 
+<a id="interface-unreachableKeys"></a>
+
+**`unreachableKeys`** · `packages/agent-factory/src/wave/wave-tasks.ts:108-122` · function · ×2 files · ×2 uses
+
+```ts
+export function unreachableKeys(fold: Pick<WaveFold, "tasks">, states: TaskStates): string[]
+```
+
+The keys of tasks not yet started (nor dropped) that never can: an `after` task, directly or through others, is
+`cancelled`.
+
 <a id="interface-afterWithout"></a>
 
 **`afterWithout`** · `packages/agent-factory/src/wave/wave-tasks.ts:128-141` · function · ×1 files · ×1 uses
@@ -237,17 +248,6 @@ export function strandedKeys(fold: WaveFold, states: TaskStates): string[]
 ```
 
 The started tasks, neither `done` nor `cancelled`, whose stack holds a `cancelled` task or a key no task has; in declaration order.
-
-<a id="interface-unreachableKeys"></a>
-
-**`unreachableKeys`** · `packages/agent-factory/src/wave/wave-tasks.ts:108-122` · function · ×1 files · ×1 uses
-
-```ts
-export function unreachableKeys(fold: Pick<WaveFold, "tasks">, states: TaskStates): string[]
-```
-
-The keys of tasks not yet started (nor dropped) that never can: an `after` task, directly or through others, is
-`cancelled`.
 
 <a id="interface-TaskRounds"></a>
 

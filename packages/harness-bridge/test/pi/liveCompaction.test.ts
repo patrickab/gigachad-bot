@@ -9,7 +9,7 @@ import { join } from "node:path";
 import type { ContextUsage, Engine, EngineEvent, HarnessId, ModelId, SessionId } from "harness-bridge";
 
 import { connectService, stopService } from "../../src/pi/client";
-import { LIFECYCLE_METHODS } from "../../src/pi/service/lifecycle";
+import { LIFECYCLE_METHODS } from "../../src/pi/wire/operations";
 import {
   busyUntilAborted,
   compactContext,

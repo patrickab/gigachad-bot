@@ -8,6 +8,15 @@ import type { Tool, ToolResult } from "harness-bridge/tools";
 import { BackendError } from "./backend.ts";
 import type { ToolDeps, ToolFactory } from "./deps.ts";
 
+/** A plugin of a project with its actions; `error` says why they cannot be listed. */
+type WorkspacePlugin = {
+  plugin: string;
+  title: string;
+  description: string;
+  actions: { name: string; signature: string; description: string }[];
+  error: string | null;
+};
+
 export const PLUGIN_TOOLS: readonly string[] = ["plugin_list", "plugin_call"];
 
 /** Beyond it the answer is cut: a whole table would push everything else out of the model's context. */
@@ -37,7 +46,8 @@ export const pluginTools: ToolFactory = (deps) => {
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     call: (_input, { session }) =>
       inWorkspace(session, async (workspace) => {
-        const plugins = await deps.plugins.list(workspace);
+        const path = `/plugins/actions?${new URLSearchParams({ workspace })}`;
+        const { plugins } = await deps.requestBackend<{ plugins: WorkspacePlugin[] }>("GET", path);
         if (plugins.length === 0) return "This project has no plugins.";
         return plugins
           .map(({ plugin, title, description, actions, error }) => {
@@ -65,8 +75,11 @@ export const pluginTools: ToolFactory = (deps) => {
       if (typeof plugin !== "string" || typeof action !== "string" || !isRecord(parameters)) {
         return { text: "`plugin` and `action` must be texts, `input` an object.", isError: true };
       }
-      return inWorkspace(session, async (workspace) =>
-        JSON.stringify(await deps.plugins.call({ workspace, plugin, action, input: parameters }, signal)));
+      return inWorkspace(session, async (workspace) => {
+        const body = { workspace, plugin, action, input: parameters };
+        const { result } = await deps.requestBackend<{ result: unknown }>("POST", "/plugins/call", { body, signal });
+        return JSON.stringify(result);
+      });
     },
   };
   return [list, call];

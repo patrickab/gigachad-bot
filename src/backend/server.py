@@ -2,15 +2,8 @@
 # Traps: CORS allows CORS_ORIGINS plus the desktop app origin, but credentials and private-network access stay tied to an
 # exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import. ForeignOriginMiddleware refuses HTTP
 # requests of untrusted origins for every route, KnownHostMiddleware requests and WebSockets of unknown host names; both sit
-# inside CORS, which answers preflights first. The session sweep
-# (lib.factory_sessions) runs in every configuration and adopts settled terminal sessions; so does the preview cleanup
-# (lib.preview_cleanup), which drops the previews of ended workspaces and removed tasks, and the periodic usage refresh
-# (lib.usage_report), which parses every session file into a fresh database, and the start of due factory plans
-# (lib.plan_starts), which acts on the user's real repositories, except in a preview's own backend. The
-# exchange with the other hosts (lib.settings_sync, lib.login_sync) runs in production alone; their usage
-# (lib.usage_sync), which is only read, is followed in development too. The
-# workspace follow-ups (lib.workspace_follow_ups) carry on what a click on Review or Merge started; a preview runs them
-# for its own threads only. The malloc limits must be set before the worker's threads start.
+# inside CORS, which answers preflights first. `start_background_jobs` is the one list of the periodic jobs
+# (lib.background) and of where each runs. The malloc limits must be set before the worker's threads start.
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -66,7 +59,6 @@ from backend.routes import (
     tool_server,
     workbench,
 )
-from backend.routes.deps import is_foreign_thread
 from backend.routes.upstream import UPSTREAM_ERRORS
 from backend.sync import get_change_broker
 from backend.ui import UiFiles
@@ -89,6 +81,7 @@ from lib import (
     workspace_follow_ups,
 )
 from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound
+from lib.background import BackgroundJobs
 from lib.c4_service import C4ServiceUnavailable
 from lib.data_store import StorageConflictError
 from lib.db_schema import database_url, upgrade
@@ -137,6 +130,27 @@ def limit_retained_memory() -> None:
             log.warning("glibc refused mallopt(%d, %d)", parameter, value)
 
 
+def start_background_jobs() -> BackgroundJobs:
+    """Start the periodic jobs this backend runs, beside what it does for requests."""
+    pool = get_postgres_pool()
+    jobs = BackgroundJobs()
+    jobs.start("factory-session-sweep", factory_sessions.sweep_forever(pool))
+    # In a preview for its own threads only.
+    jobs.start("workspace-follow-ups", workspace_follow_ups.carry_on_forever(pool))
+    if not is_preview():
+        # These end real previews, start plans of the user's real repositories or parse every session file into a fresh database.
+        jobs.start("preview-cleanup", preview_cleanup.clean_up_forever())
+        jobs.start("app-slot-upkeep", preview_cleanup.maintain_app_slots_forever())
+        jobs.start("plan-starts", plan_starts.sweep_forever())
+        jobs.start("usage-refresh", usage_report.refresh_forever(pool))
+        if is_production() or is_development():  # only reads from the other hosts
+            jobs.start("usage-sync", usage_sync.pull_forever(pool))
+        if is_production():  # exchanges with the other hosts
+            jobs.start("settings-sync", settings_sync.sync_forever(pool))
+            jobs.start("login-sync", login_sync.sync_forever(pool))
+    return jobs
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     limit_retained_memory()
@@ -154,28 +168,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await extract_queue.start()
     await get_change_broker().start(database_url())
     engine.start_directory()
-    factory_sessions.start(get_postgres_pool())
-    if not is_preview():
-        preview_cleanup.start()
-        plan_starts.start()
-        usage_report.start(get_postgres_pool())
-        if is_production() or is_development():
-            usage_sync.start(get_postgres_pool())
-        if is_production():
-            settings_sync.start(get_postgres_pool())
-            login_sync.start(get_postgres_pool())
-    workspace_follow_ups.start(get_postgres_pool(), is_foreign_thread)
+    background_jobs = start_background_jobs()
     yield
     await plugin_service.aclose()
-    await workspace_follow_ups.stop()
-    await settings_sync.stop()
-    await usage_sync.stop()
-    await login_sync.stop()
-    await plan_starts.stop()
-    await preview_cleanup.stop()
-    await factory_sessions.stop()
+    await background_jobs.stop()
     await engine.stop_directory()
-    await usage_report.stop()
     cancel_parses()
     await jupyter_service.aclose()
     await upstream.close_clients()

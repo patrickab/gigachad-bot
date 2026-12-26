@@ -8,13 +8,13 @@ import { loadDefaults } from "../base/settings.ts";
 import { basename, join } from "node:path";
 import { openBrainstorm } from "./brainstorm.ts";
 import { callAction } from "../core.ts";
-import { git } from "../task/core-test-kit.ts";
+import { git } from "../base/base-test-kit.ts";
 import { isPlanLanded } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { appendPlanEvent, readPlanState, writeLandingIntent } from "./plan-state.ts";
 import { appendPoints, planPoints, type Point } from "./plan-points.ts";
 import { landFinishedPlan } from "./plan-stage.ts";
-import { callFactoryTool } from "../actions/factory-tool.ts";
+import { landPlanStore } from "../views/plan-card.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
 import { runWave } from "../wave/wave-runner.ts";
@@ -81,7 +81,7 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     await appendPoints(store, [minor(wave.declaration.id, "m1"), minor(wave.declaration.id, "m2")]);
     return { repo, store, waveId: wave.declaration.id };
   }
-  const land = async (waveId: string) => landFinishedPlan((await readWave(waveId)).fold, callFactoryTool);
+  const land = async (waveId: string) => landFinishedPlan((await readWave(waveId)).fold, landPlanStore);
 
   test("a finished plan with open minor points lands once, declaring no minors wave and leaving its points open; a wave declared after the landing reopens it", async () => {
     const { repo, store, waveId } = await endedPlan("lands-once");

@@ -5,7 +5,7 @@ import { mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseFactoryYaml } from "../base/config.ts";
-import { until } from "./core-test-kit.ts";
+import { until } from "../base/base-test-kit.ts";
 import { runCommand } from "../base/run.ts";
 import { isAfterMergeOwed, runAfterMerge } from "./after-merge.ts";
 import { bringUpstreamIn, gatesOnMerge, refreshTarget } from "./upstream.ts";

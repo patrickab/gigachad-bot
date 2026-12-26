@@ -35,16 +35,12 @@ import { newTurnKey } from "../ids";
 import { INJECT_COMMAND, type InjectCommandInput, type InjectDelivery } from "../piExtension";
 import type { PiRecord } from "../piProcess";
 import { INJECTED_CONTEXT_TYPE } from "../transcriptItems";
+import { INJECTED_CONTEXT_METHODS, OPERATIONS } from "../wire/operations";
 import type { LiveSession, TurnPrompt } from "./liveSession";
 import type { OperationGroup } from "./sessionMethods";
 import type { RunningTurn, Sessions } from "./sessions";
 import type { TurnControl } from "./turnControl";
 import { sourceOf } from "../../values";
-
-/** The service method of the `Engine` operation of the same name; input `{ id, ...InjectedContext }`. */
-export const INJECTED_CONTEXT_METHODS = {
-  injectContext: "context.inject",
-} as const;
 
 const OUTCOMES: ReadonlySet<string> = new Set<InjectionOutcome>(["info", "success", "warning", "error"]);
 
@@ -61,13 +57,10 @@ type UnreadInjection = { details: InjectionDetails; runningTurnKey: string; isDr
 type DeliveryOptions = { details?: InjectionDetails; isKept: boolean };
 
 const injectedContextGroup: OperationGroup = {
-  capabilities: ["injectContext", "idleContext"],
-  methods: Object.values(INJECTED_CONTEXT_METHODS),
+  ...OPERATIONS.injectedContext,
   register: ({ service, sessions, turnControl }) => {
     const injections = new InjectedContexts(sessions, turnControl);
-    service.registerMethod(INJECTED_CONTEXT_METHODS.injectContext, ({ id, ...input }: { id: SessionId } & InjectedContext) =>
-      injections.inject(id, input),
-    );
+    service.registerMethod(INJECTED_CONTEXT_METHODS.injectContext, ({ id, ...input }) => injections.inject(id, input));
   },
 };
 

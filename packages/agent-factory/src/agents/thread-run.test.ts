@@ -22,7 +22,6 @@ import { facts } from "../base/store.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { ORCHESTRATOR_NOTICE_TOKENS } from "../task/output-limits.ts";
 import { CONTRACT_DIR, waveContractName } from "../wave/contracts.ts";
-import { recordOrchestration, type OrchestrationDoneParams } from "../wave/orchestration-closing.ts";
 import { answerQuestion, orchestratorHome, relayChanges, type TurnDeps } from "../wave/orchestrator.ts";
 import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
 import { factoryHome } from "../base/home.ts";
@@ -32,7 +31,9 @@ import type { PiSlot } from "../pool/pi-slots.ts";
 import { callAction, type TaskView } from "../core.ts";
 import { worktreeSection } from "../task/ops.ts";
 import { TIERS } from "../answers.ts";
-import { caseDir, commitSettings, fakePiEngine, git, makeRepo, noted, recordOf, registeredRepo, runnerEnded, stateOf, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { commitSettings, fakePiEngine, git, noted, until } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, recordOf, runnerEnded, stateOf, useCoreFixture } from "../task/core-test-kit.ts";
+import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { FACTORY_TOOLS, visibleTools, type AgentRole } from "./agent-roles.ts";
 import { sessionFile, sessionThread } from "./agent-runs.ts";
 import { compose } from "./context-launcher.ts";
@@ -315,7 +316,7 @@ async function runOrchestratorTurns() {
   const id = crypto.randomUUID();
   const base = git(repo, "rev-parse", "main");
   await createWave({ id, repo, tag: "plan/w1", plan: "plan-w", title: "feat: w", request: "r", goal: "GOAL", branch: "main-plan-w1", target: "main", base, origin: null, createdAt: new Date().toISOString(), overrides: { models: { huge: "fake/echo" } } });
-  const deps: TurnDeps = { cancelled: () => false, signal: new AbortController().signal, log: () => {}, recordClosing: (handoff, ids) => recordOrchestration(handoff as OrchestrationDoneParams, ids) };
+  const deps: TurnDeps = { cancelled: () => false, signal: new AbortController().signal, log: () => {} };
   const wave = async () => {
     const { fold } = await readWave(id);
     return { ...fold, plan: fold.plan as string };

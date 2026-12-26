@@ -104,13 +104,6 @@ export const TURN_HANDLED_WITHOUT_RUN: TurnResult = {
   usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null },
 };
 
-/** The result of a turn without an end that no process runs any more. */
-export const TURN_LEFT_WITHOUT_END: TurnResult = {
-  status: "failed",
-  reason: "error",
-  message: "The turn ended without a result: its Pi process is gone",
-};
-
 /** The harness a `native` item names: Pi itself, whichever harness id the session runs under. */
 const NATIVE_ITEM_HARNESS = "pi" as HarnessId;
 

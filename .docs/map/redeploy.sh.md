@@ -3,7 +3,7 @@
 The one way to deploy production: updates its checkout, takes dependencies and restarts the services.
 Entry: Production deploy
 
-Runs either as a full deploy from the app's deploy button or by itself, after the agent factory has landed work (it then pushes the commit first) or to catch up with what other hosts landed. It moves the production worktree to origin/master, restarts the affected services (a full deploy always the backend and the preview gate) and writes a report. Restarting genai-host is handed to a separate systemd job that the deploy does not wait for.
+Runs either as a full deploy from the app's deploy button or by itself, after the agent factory has landed work (it then pushes the commit first) or to catch up with what other hosts landed. It moves the production worktree to origin/master, restarts the affected services (a full deploy always the backend and the preview gate), builds and compresses the web UI where needed and writes a report. Restarting genai-host is handed to a separate systemd job that the deploy does not wait for.
 
 Consumes:
 - deploy/lib.sh for addresses, the state folder, waiting helpers and the mapping from changed files to service areas
@@ -11,12 +11,14 @@ Consumes:
 - The installed systemd user units of the backend, genai-host, preview gate and Pi engine
 - `agent-subvol` and `agent-venv` on PATH
 - `rg` on PATH for the Pi engine's thread search, which the deploy only checks for
+- scripts/compress_ui.py of the production checkout, run with its .venv on every UI build
 
 Provides:
 - A landing made live, called by factory.yaml's after_land hook
 - A catch-up with other hosts' landings, which first brings the main checkout up to date
 - The factory release promoted when a landing changed the agent factory's or the merge queue's code
 - Exit 1 with the failed steps and the report path as last output lines, which is how the factory's supervisor learns of a failure
+- A UI build switched to only after it built and compressed; a failure of either keeps the former UI
 
 Invariants:
 - Full, landed and catch-up runs hold one lock, so two never overlap; the genai-host restart job does not take it
@@ -32,6 +34,7 @@ State:
 - Failures not yet told to anyone in deploy-failures.pending beside them
 - What is deployed is read from the production worktree's HEAD; areas a run began and did not finish are listed in deploy-owed
 - catch-up-tries keeps the commit, count and time of catch-ups that did not finish; a full deploy removes it
+- UI builds in ui/<time>-<commit> of the state folder, ui/current linking the served one, the last five kept
 
 Facts:
 - A failing catch-up to one commit waits longer before each retry and stops after five tries until a new commit or a full deploy

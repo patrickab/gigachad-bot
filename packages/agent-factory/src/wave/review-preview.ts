@@ -29,7 +29,7 @@ import { refreshSlotPackages, type SlotDependencies } from "../pool/pi-slots-fol
 import type { SlotOwner } from "../pool/pi-slots.ts";
 import { closeBrowser } from "../pool/app-claims.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
-import { REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSHOTS_VALUE } from "../task/review-browser.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 const READY_REQUEST_TIMEOUT_MS = 30_000;
 const CANCEL_POLL_MS = 200;
@@ -114,7 +114,7 @@ async function startPreview({ exec, cancelled }: WavePreviewDeps, request: WaveP
   const unserved = await unservedReason(url, cancelled);
   if (unserved !== null) return { isReady: false, reason: unserved };
   await mkdir(request.screenshots, { recursive: true });
-  const values = { [REVIEW_PREVIEW_URL_VALUE]: url.href, [REVIEW_BROWSER_SESSION_VALUE]: request.session, [REVIEW_SCREENSHOTS_VALUE]: request.screenshots };
+  const values = { [AGENT_VALUE.reviewPreviewUrl]: url.href, [AGENT_VALUE.reviewBrowserSession]: request.session, [AGENT_VALUE.reviewScreenshots]: request.screenshots };
   return { isReady: true, url: url.href, values };
 }
 

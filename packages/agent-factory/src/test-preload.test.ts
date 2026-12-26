@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { until } from "./task/core-test-kit.ts";
+import { until } from "./base/base-test-kit.ts";
 
 // The process left behind gets no `env` and keeps bringing its folder back, as a runner's late writes do.
 const LEAKING_TEST = `import { test } from "bun:test";

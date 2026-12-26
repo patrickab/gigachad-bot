@@ -11,8 +11,8 @@ The app's ports and loopback addresses for Python code, read from `deploy/addres
 - [`src/backend/preview_gate.py`](../backend/preview_gate.py.md)
 - [`src/backend/routes/repo_map.py`](../backend/routes/repo_map.py.md)
 - [`src/lib/c4_service.py`](c4_service.py.md)
-- [`src/lib/factory_preview.py`](factory_preview.py.md)
 - [`src/lib/genai_host.py`](genai_host.py.md)
+- [`src/lib/preview_runtime.py`](preview_runtime.py.md)
 
 ## Interfaces
 

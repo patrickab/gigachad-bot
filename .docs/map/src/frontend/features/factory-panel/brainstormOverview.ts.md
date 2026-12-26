@@ -27,28 +27,28 @@ The Brainstorm tab's flat model (contract brainstorm-overview): every idea and p
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OverviewCard`](#interface-OverviewCard) | type | ×4 | ×14 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:124` |
-| [`QuestionLine`](#interface-QuestionLine) | interface | ×4 | ×8 | answers: the decisions whose `from` names the question directly; empty = open question. ideaIds: ids of the idea… | `src/frontend/features/factory-panel/brainstormOverview.ts:39` |
-| [`AgentEntry`](#interface-AgentEntry) | interface | ×3 | ×5 | An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the… | `src/frontend/features/factory-panel/brainstormOverview.ts:43-45` |
-| [`PlanCard`](#interface-PlanCard) | interface | ×3 | ×7 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:95-123` |
-| [`IdeaCard`](#interface-IdeaCard) | interface | ×2 | ×4 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:86-94` |
-| [`OverviewDot`](#interface-OverviewDot) | type | ×2 | ×8 | done green, notYet grey, working blue, landing yellow (in review or merging), blocked danger; needsYou bright ink, set… | `src/frontend/features/factory-panel/brainstormOverview.ts:33` |
-| [`OverviewSection`](#interface-OverviewSection) | interface | ×2 | ×3 | title: "Needs you" \| "Building" \| "Ideas" \| "Landed" \| "Parked"; isOpenAtFirst false for landed and parked only. | `src/frontend/features/factory-panel/brainstormOverview.ts:30` |
-| [`SpecificationLine`](#interface-SpecificationLine) | interface | ×2 | ×4 | repo: directory name (last path segment) of `specification.repo`, or of the brainstorm's repo when empty stage: one… | `src/frontend/features/factory-panel/brainstormOverview.ts:56-59` |
-| [`CardReference`](#interface-CardReference) | interface | ×1 | ×1 | A card another card refers to (idea &lt;-> plan); `id` is the referred card's id. | `src/frontend/features/factory-panel/brainstormOverview.ts:41` |
-| [`OVERVIEW_SECTIONS`](#interface-OVERVIEW_SECTIONS) | constant | ×1 | ×1 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:27` |
-| [`OverviewSectionKey`](#interface-OverviewSectionKey) | type | ×1 | ×4 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:28` |
-| [`TaskLine`](#interface-TaskLine) | interface | ×1 | ×1 | A fast-lane task an idea led to, or a task of a specification's wave; agents: its own, graph order. | `src/frontend/features/factory-panel/brainstormOverview.ts:47` |
-| [`WaveLine`](#interface-WaveLine) | interface | ×1 | ×1 | A wave of a specification: its stage and its tasks, graph order. | `src/frontend/features/factory-panel/brainstormOverview.ts:49` |
-| [`agentEntry`](#interface-agentEntry) | function | ×1 | ×1 | An agent node as its row's entry; none for a node without its agent's data. | `src/frontend/features/factory-panel/brainstormOverview.ts:357-361` |
-| [`brainstormOverview`](#interface-brainstormOverview) | function | ×1 | ×1 | The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority. | `src/frontend/features/factory-panel/brainstormOverview.ts:484-589` |
-| [`emptySection`](#interface-emptySection) | constant | ×1 | ×1 | The section `key` without cards, for a list that adds cards of its own to it. | `src/frontend/features/factory-panel/brainstormOverview.ts:132-133` |
-| [`ChainGroup`](#interface-ChainGroup) | interface | ×0 | ×0 | One idea of a plan's chain with the chain records filed under it; idea null for the records reaching no chain idea.… | `src/frontend/features/factory-panel/brainstormOverview.ts:65-70` |
-| [`ParkAction`](#interface-ParkAction) | type | ×0 | ×0 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:84` |
+| [`OverviewCard`](#interface-OverviewCard) | type | ×4 | ×14 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:125` |
+| [`QuestionLine`](#interface-QuestionLine) | interface | ×4 | ×8 | answers: the decisions whose `from` names the question directly; empty = open question. ideaIds: ids of the idea… | `src/frontend/features/factory-panel/brainstormOverview.ts:40` |
+| [`AgentEntry`](#interface-AgentEntry) | interface | ×3 | ×5 | An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the… | `src/frontend/features/factory-panel/brainstormOverview.ts:44-46` |
+| [`PlanCard`](#interface-PlanCard) | interface | ×3 | ×7 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:96-124` |
+| [`IdeaCard`](#interface-IdeaCard) | interface | ×2 | ×4 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:87-95` |
+| [`OverviewDot`](#interface-OverviewDot) | type | ×2 | ×8 | done green, notYet grey, working blue, landing yellow (in review or merging), blocked danger; needsYou bright ink, set… | `src/frontend/features/factory-panel/brainstormOverview.ts:34` |
+| [`OverviewSection`](#interface-OverviewSection) | interface | ×2 | ×3 | title: "Needs you" \| "Building" \| "Ideas" \| "Landed" \| "Parked"; isOpenAtFirst false for landed and parked only. | `src/frontend/features/factory-panel/brainstormOverview.ts:31` |
+| [`SpecificationLine`](#interface-SpecificationLine) | interface | ×2 | ×4 | repo: directory name (last path segment) of `specification.repo`, or of the brainstorm's repo when empty stage: one… | `src/frontend/features/factory-panel/brainstormOverview.ts:57-60` |
+| [`CardReference`](#interface-CardReference) | interface | ×1 | ×1 | A card another card refers to (idea &lt;-> plan); `id` is the referred card's id. | `src/frontend/features/factory-panel/brainstormOverview.ts:42` |
+| [`OVERVIEW_SECTIONS`](#interface-OVERVIEW_SECTIONS) | constant | ×1 | ×1 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:28` |
+| [`OverviewSectionKey`](#interface-OverviewSectionKey) | type | ×1 | ×4 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:29` |
+| [`TaskLine`](#interface-TaskLine) | interface | ×1 | ×1 | A fast-lane task an idea led to, or a task of a specification's wave; agents: its own, graph order. | `src/frontend/features/factory-panel/brainstormOverview.ts:48` |
+| [`WaveLine`](#interface-WaveLine) | interface | ×1 | ×1 | A wave of a specification: its stage and its tasks, graph order. | `src/frontend/features/factory-panel/brainstormOverview.ts:50` |
+| [`agentEntry`](#interface-agentEntry) | function | ×1 | ×1 | An agent node as its row's entry; none for a node without its agent's data. | `src/frontend/features/factory-panel/brainstormOverview.ts:358-362` |
+| [`brainstormOverview`](#interface-brainstormOverview) | function | ×1 | ×1 | The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority. | `src/frontend/features/factory-panel/brainstormOverview.ts:505-617` |
+| [`emptySection`](#interface-emptySection) | constant | ×1 | ×1 | The section `key` without cards, for a list that adds cards of its own to it. | `src/frontend/features/factory-panel/brainstormOverview.ts:133-134` |
+| [`ChainGroup`](#interface-ChainGroup) | interface | ×0 | ×0 | One idea of a plan's chain with the chain records filed under it; idea null for the records reaching no chain idea.… | `src/frontend/features/factory-panel/brainstormOverview.ts:66-71` |
+| [`ParkAction`](#interface-ParkAction) | type | ×0 | ×0 |  | `src/frontend/features/factory-panel/brainstormOverview.ts:85` |
 
 <a id="interface-OverviewCard"></a>
 
-**`OverviewCard`** · `src/frontend/features/factory-panel/brainstormOverview.ts:124` · type · ×4 files · ×14 uses
+**`OverviewCard`** · `src/frontend/features/factory-panel/brainstormOverview.ts:125` · type · ×4 files · ×14 uses
 
 ```ts
 export type OverviewCard
@@ -56,7 +56,7 @@ export type OverviewCard
 
 <a id="interface-QuestionLine"></a>
 
-**`QuestionLine`** · `src/frontend/features/factory-panel/brainstormOverview.ts:39` · interface · ×4 files · ×8 uses
+**`QuestionLine`** · `src/frontend/features/factory-panel/brainstormOverview.ts:40` · interface · ×4 files · ×8 uses
 
 ```ts
 export interface QuestionLine
@@ -67,7 +67,7 @@ ideaIds: ids of the idea records in the question's reach, log order; what an ans
 
 <a id="interface-AgentEntry"></a>
 
-**`AgentEntry`** · `src/frontend/features/factory-panel/brainstormOverview.ts:43-45` · interface · ×3 files · ×5 uses
+**`AgentEntry`** · `src/frontend/features/factory-panel/brainstormOverview.ts:44-46` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface AgentEntry
@@ -77,7 +77,7 @@ An agent node as its row shows it (contract agent-window); `handle` opens its wi
 
 <a id="interface-PlanCard"></a>
 
-**`PlanCard`** · `src/frontend/features/factory-panel/brainstormOverview.ts:95-123` · interface · ×3 files · ×7 uses
+**`PlanCard`** · `src/frontend/features/factory-panel/brainstormOverview.ts:96-124` · interface · ×3 files · ×7 uses
 
 ```ts
 export interface PlanCard extends CardBase
@@ -85,7 +85,7 @@ export interface PlanCard extends CardBase
 
 <a id="interface-IdeaCard"></a>
 
-**`IdeaCard`** · `src/frontend/features/factory-panel/brainstormOverview.ts:86-94` · interface · ×2 files · ×4 uses
+**`IdeaCard`** · `src/frontend/features/factory-panel/brainstormOverview.ts:87-95` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface IdeaCard extends CardBase
@@ -93,7 +93,7 @@ export interface IdeaCard extends CardBase
 
 <a id="interface-OverviewDot"></a>
 
-**`OverviewDot`** · `src/frontend/features/factory-panel/brainstormOverview.ts:33` · type · ×2 files · ×8 uses
+**`OverviewDot`** · `src/frontend/features/factory-panel/brainstormOverview.ts:34` · type · ×2 files · ×8 uses
 
 ```ts
 export type OverviewDot
@@ -103,7 +103,7 @@ done green, notYet grey, working blue, landing yellow (in review or merging), bl
 
 <a id="interface-OverviewSection"></a>
 
-**`OverviewSection`** · `src/frontend/features/factory-panel/brainstormOverview.ts:30` · interface · ×2 files · ×3 uses
+**`OverviewSection`** · `src/frontend/features/factory-panel/brainstormOverview.ts:31` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface OverviewSection
@@ -113,7 +113,7 @@ title: "Needs you" | "Building" | "Ideas" | "Landed" | "Parked"; isOpenAtFirst f
 
 <a id="interface-SpecificationLine"></a>
 
-**`SpecificationLine`** · `src/frontend/features/factory-panel/brainstormOverview.ts:56-59` · interface · ×2 files · ×4 uses
+**`SpecificationLine`** · `src/frontend/features/factory-panel/brainstormOverview.ts:57-60` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface SpecificationLine
@@ -126,7 +126,7 @@ waves: the specification's wave nodes, graph order; [] when none
 
 <a id="interface-CardReference"></a>
 
-**`CardReference`** · `src/frontend/features/factory-panel/brainstormOverview.ts:41` · interface · ×1 files · ×1 uses
+**`CardReference`** · `src/frontend/features/factory-panel/brainstormOverview.ts:42` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface CardReference
@@ -136,7 +136,7 @@ A card another card refers to (idea <-> plan); `id` is the referred card's id.
 
 <a id="interface-OVERVIEW_SECTIONS"></a>
 
-**`OVERVIEW_SECTIONS`** · `src/frontend/features/factory-panel/brainstormOverview.ts:27` · constant · ×1 files · ×1 uses
+**`OVERVIEW_SECTIONS`** · `src/frontend/features/factory-panel/brainstormOverview.ts:28` · constant · ×1 files · ×1 uses
 
 ```ts
 export const OVERVIEW_SECTIONS
@@ -144,7 +144,7 @@ export const OVERVIEW_SECTIONS
 
 <a id="interface-OverviewSectionKey"></a>
 
-**`OverviewSectionKey`** · `src/frontend/features/factory-panel/brainstormOverview.ts:28` · type · ×1 files · ×4 uses
+**`OverviewSectionKey`** · `src/frontend/features/factory-panel/brainstormOverview.ts:29` · type · ×1 files · ×4 uses
 
 ```ts
 export type OverviewSectionKey
@@ -152,7 +152,7 @@ export type OverviewSectionKey
 
 <a id="interface-TaskLine"></a>
 
-**`TaskLine`** · `src/frontend/features/factory-panel/brainstormOverview.ts:47` · interface · ×1 files · ×1 uses
+**`TaskLine`** · `src/frontend/features/factory-panel/brainstormOverview.ts:48` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface TaskLine
@@ -162,7 +162,7 @@ A fast-lane task an idea led to, or a task of a specification's wave; agents: it
 
 <a id="interface-WaveLine"></a>
 
-**`WaveLine`** · `src/frontend/features/factory-panel/brainstormOverview.ts:49` · interface · ×1 files · ×1 uses
+**`WaveLine`** · `src/frontend/features/factory-panel/brainstormOverview.ts:50` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface WaveLine
@@ -172,7 +172,7 @@ A wave of a specification: its stage and its tasks, graph order.
 
 <a id="interface-agentEntry"></a>
 
-**`agentEntry`** · `src/frontend/features/factory-panel/brainstormOverview.ts:357-361` · function · ×1 files · ×1 uses
+**`agentEntry`** · `src/frontend/features/factory-panel/brainstormOverview.ts:358-362` · function · ×1 files · ×1 uses
 
 ```ts
 export function agentEntry(node: BrainstormGraphNode): AgentEntry[]
@@ -182,7 +182,7 @@ An agent node as its row's entry; none for a node without its agent's data.
 
 <a id="interface-brainstormOverview"></a>
 
-**`brainstormOverview`** · `src/frontend/features/factory-panel/brainstormOverview.ts:484-589` · function · ×1 files · ×1 uses
+**`brainstormOverview`** · `src/frontend/features/factory-panel/brainstormOverview.ts:505-617` · function · ×1 files · ×1 uses
 
 ```ts
 export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[]
@@ -192,7 +192,7 @@ The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; 
 
 <a id="interface-emptySection"></a>
 
-**`emptySection`** · `src/frontend/features/factory-panel/brainstormOverview.ts:132-133` · constant · ×1 files · ×1 uses
+**`emptySection`** · `src/frontend/features/factory-panel/brainstormOverview.ts:133-134` · constant · ×1 files · ×1 uses
 
 ```ts
 export const emptySection
@@ -202,7 +202,7 @@ The section `key` without cards, for a list that adds cards of its own to it.
 
 <a id="interface-ChainGroup"></a>
 
-**`ChainGroup`** · `src/frontend/features/factory-panel/brainstormOverview.ts:65-70` · interface · ×0 files · ×0 uses
+**`ChainGroup`** · `src/frontend/features/factory-panel/brainstormOverview.ts:66-71` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ChainGroup
@@ -213,7 +213,7 @@ specifications: chain specifications of another plan (the plan's own are its lin
 
 <a id="interface-ParkAction"></a>
 
-**`ParkAction`** · `src/frontend/features/factory-panel/brainstormOverview.ts:84` · type · ×0 files · ×0 uses
+**`ParkAction`** · `src/frontend/features/factory-panel/brainstormOverview.ts:85` · type · ×0 files · ×0 uses
 
 ```ts
 export type ParkAction

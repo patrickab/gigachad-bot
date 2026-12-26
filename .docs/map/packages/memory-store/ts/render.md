@@ -27,20 +27,20 @@ The tree helper gives the repository map's trees and the user memory's topic lis
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TreeNode`](render/tree.ts.md#interface-TreeNode) | interface | ×4 | ×4 |  | `packages/memory-store/ts/render/tree.ts:12-19` |
-| [`renderTree`](render/tree.ts.md#interface-renderTree) | function | ×4 | ×3 | One line per shown node, in the order of `nodes`; "" when no node is shown. | `packages/memory-store/ts/render/tree.ts:88-95` |
+| [`TreeNode`](render/tree.ts.md#interface-TreeNode) | interface | ×3 | ×3 |  | `packages/memory-store/ts/render/tree.ts:12-19` |
+| [`renderTree`](render/tree.ts.md#interface-renderTree) | function | ×3 | ×2 | One line per shown node, in the order of `nodes`; "" when no node is shown. | `packages/memory-store/ts/render/tree.ts:88-95` |
 | [`SyncResult`](render/sync.ts.md#interface-SyncResult) | interface | ×2 | ×1 |  | `packages/memory-store/ts/render/sync.ts:15-22` |
 | [`syncPages`](render/sync.ts.md#interface-syncPages) | function | ×2 | ×1 | `pages`: path relative to `dir` (POSIX) -> the file's whole UTF-8 text. `dir` absolute. | `packages/memory-store/ts/render/sync.ts:38-54` |
 | [`SyncOptions`](render/sync.ts.md#interface-SyncOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/sync.ts:24-27` |
 | [`TreeRenderOptions`](render/tree.ts.md#interface-TreeRenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/tree.ts:21-26` |
 
-**`TreeNode`** · `packages/memory-store/ts/render/tree.ts:12-19` · interface · ×4 files · ×4 uses
+**`TreeNode`** · `packages/memory-store/ts/render/tree.ts:12-19` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface TreeNode
 ```
 
-**`renderTree`** · `packages/memory-store/ts/render/tree.ts:88-95` · function · ×4 files · ×3 uses
+**`renderTree`** · `packages/memory-store/ts/render/tree.ts:88-95` · function · ×3 files · ×2 uses
 
 ```ts
 export function renderTree(nodes: readonly TreeNode[], options: TreeRenderOptions = {}): string

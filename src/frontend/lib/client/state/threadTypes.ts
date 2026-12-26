@@ -8,7 +8,7 @@ import type {
 export type {
   Capability, Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Cursor, Harness, ImportedFrom, Json, Model, ModelRef,
   NestedToolCall, NoticeAction, NoticeLevel, OutgoingImage, PendingMessage, SendMode, SkillSummary, TakenBackMessage, ThinkingLevel, ThreadActivity, ThreadCommand, ThreadContextFold, ThreadId, ThreadImage, ThreadItem,
-  ThreadSearchResult, ThreadStatus, ThreadSummary, ThreadUsage, ToolResult, ToolStatusLine, TurnId, UiPart, UsageMeter,
+  ThreadSearchResult, ThreadStatus, ThreadSummary, ThreadUsage, ToolResult, ToolStatusLine, TurnId, UiPart,
 } from "@/lib/domain/threads"
 
 /** An open request for the user's answer: an extension dialog (select, confirm, input). */

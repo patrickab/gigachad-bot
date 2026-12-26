@@ -15,10 +15,11 @@ import { factoryHome } from "../base/home.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { readJsonl } from "../base/util.ts";
-import { caseDir, fakePiEngine, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { fakePiEngine, until } from "../base/base-test-kit.ts";
+import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import { recordSessionThread } from "./agent-runs.ts";
 import { sessionUsage } from "./metrics.ts";
-import type { PiEvent } from "../pool/launch-record.ts";
+import type { PiEvent } from "../base/pi-events.ts";
 import { readToolFailures } from "./tool-failures.ts";
 import { agentSessionEntries, askThread, ThreadFollower } from "./thread-transcript.ts";
 

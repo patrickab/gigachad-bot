@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { jobsOf, readJob, startJob, stopJob, type JobKind } from "./job.ts";
 import { lockRunner, procStart } from "./lock.ts";
-import { restoreEnv, until } from "../task/core-test-kit.ts";
+import { restoreEnv, until } from "./base-test-kit.ts";
 
 type TestRecord = { origin: string | null; ended: boolean };
 

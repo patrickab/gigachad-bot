@@ -2,7 +2,7 @@
 
 - `user_program_environment` is the environment of every program started for a user (terminal, Neovim, Jupyter, plugins, `!`
   commands, the factory CLI): the backend's without `BACKEND_ONLY_ENV` and without its virtualenv on PATH. What a program
-  needs on top its starter adds. Previews build their own (`lib.factory_preview`)
+  needs on top its starter adds. Previews build their own (`lib.preview_runtime`)
 - `owned_environment` marks a child's environment with `GIGACHAD_PROCESS_OWNER=<pid>:<start time>` of the calling process.
   The child's own children (kernels, language servers, programs a notebook or Neovim runs) inherit the mark
 - Children end with the backend by themselves where they can (see the Jupyter Server bootstrap and Neovim's PTY hangup).

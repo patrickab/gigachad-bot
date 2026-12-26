@@ -1,4 +1,4 @@
-// A thread's UI-only parts: placed after their tool call, else at their time, and re-read on `ui_parts_changed`.
+// A thread's UI-only parts: placed at their time, and re-read on `ui_parts_changed`.
 // @vitest-environment node
 import { act } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
@@ -21,8 +21,13 @@ function toolCall(id: string, callId: string, second: number): TranscriptItem {
   return { id, turn: "t1", at: at(second), type: "tool_call", callId, name: "terminal", input: {} }
 }
 
-function part(text: string, second: number, toolCallId: string | null = null): UiPart {
-  return { callId: `mcp-${text}`, tool: "shell", toolCallId, at: at(second), content: text }
+function part(text: string, second: number): UiPart {
+  return { callId: `mcp-${text}`, tool: "shell", at: at(second), content: text }
+}
+
+function processExitPart(second: number): UiPart {
+  const content = { type: "processExit", process: "build", exit: "0", output: "ok" }
+  return { callId: "terminal-exit", tool: "terminal", at: at(second), content }
 }
 
 /** Each item as its id, a UI-only part as `part:<content>`. */
@@ -34,9 +39,8 @@ describe("placing UI-only parts", () => {
   const items = [user("u1", 1), toolCall("c1", "call-1", 2), user("u2", 5)]
 
   it.each([
-    { case: "after its tool call, whatever its time", parts: [part("log", 9, "call-1")], expected: ["u1", "c1", "part:log", "u2"] },
-    { case: "at its time without a tool call", parts: [part("exit", 3)], expected: ["u1", "c1", "part:exit", "u2"] },
-    { case: "at its time when its tool call is unknown", parts: [part("late", 0, "call-9")], expected: ["part:late", "u1", "c1", "u2"] },
+    { case: "between the items around its time", parts: [part("log", 3)], expected: ["u1", "c1", "part:log", "u2"] },
+    { case: "before every item when earlier than all", parts: [part("early", 0)], expected: ["part:early", "u1", "c1", "u2"] },
     { case: "after every item when later than all", parts: [part("end", 9)], expected: ["u1", "c1", "u2", "part:end"] },
   ])("places a part $case", ({ parts, expected }) => {
     const state = withUiParts(loadThreadState(THREAD_ID, items, "idle"), THREAD_ID, parts)
@@ -44,20 +48,22 @@ describe("placing UI-only parts", () => {
     expect(layout(state.transcript.items)).toEqual(expected)
   })
 
-  it("moves a part behind its tool call once the call arrives", () => {
-    const withPart = withUiParts(loadThreadState(THREAD_ID, [user("u1", 1)], "idle"), THREAD_ID, [part("log", 0, "call-1")])
-    expect(layout(withPart.transcript.items)).toEqual(["part:log", "u1"])
+  it("shows an ended process's part with its item, not on its own", () => {
+    const exitItem: TranscriptItem = {
+      id: "p1", turn: "t1", at: at(4), type: "context_injected", text: "build exited 0.", summary: "build exited 0", outcome: "success",
+      source: { kind: "process", name: "build" }, react: true,
+    }
 
-    const withCall = withUiParts(loadThreadState(THREAD_ID, [user("u1", 1), toolCall("c1", "call-1", 2)], "idle"), THREAD_ID, withPart.uiParts)
+    const state = withUiParts(loadThreadState(THREAD_ID, [exitItem], "idle"), THREAD_ID, [processExitPart(3)])
 
-    expect(layout(withCall.transcript.items)).toEqual(["u1", "c1", "part:log"])
+    expect(state.transcript.items).toMatchObject([{ kind: "contextInjected", processExit: { process: "build", exit: "0" } }])
   })
 
   it("keeps the items array while the streaming item is updated", () => {
     const answer = (text: string): TranscriptItem => ({ id: "a1", turn: "t1", at: at(6), type: "assistant", text })
-    const parts = [part("log", 9, "call-1"), part("exit", 3)]
+    const parts = [part("exit", 3), part("log", 9)]
     const previous = withUiParts(loadThreadState(THREAD_ID, [...items, answer("He")], "running"), THREAD_ID, parts)
-    expect(layout(previous.transcript.items)).toEqual(["u1", "c1", "part:log", "part:exit", "u2"])
+    expect(layout(previous.transcript.items)).toEqual(["u1", "c1", "part:exit", "u2", "part:log"])
 
     const next = applyThreadEvents(previous, THREAD_ID, [
       { type: "item.updated", item: answer("Hello"), cursor: "c1", session: THREAD_ID, at: at(7) },
@@ -158,7 +164,7 @@ describe("a live thread's UI-only parts", () => {
   })
 
   it("reads them with the items and again on ui_parts_changed", async () => {
-    storedParts = [part("started", 3, "call-1")]
+    storedParts = [part("started", 3)]
     releases.push(liveThread(THREAD_ID).attach())
     const socket = FakeSocket.instances.at(-1)!
     socket.open()

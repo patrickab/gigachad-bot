@@ -11,19 +11,19 @@ Consumes:
 
 Provides:
 - Batches of this host's own usage files changed since a position
-- Start and stop of the pull loop for the backend lifespan
+- A background job for the backend's lifetime that pulls at once and then every five minutes
 
 Invariants:
 - Only this host's own records are handed out, never copies
 - A batch is stored only if the copy's position did not move meanwhile, so several backend workers can pull side by side
 
 State:
-- Per process: the loop's task and the last failure message per host
+- Per process: the last failure message per host
 - Per other host in `usage_hosts`: the feed and change the copy reaches
 
 Facts:
 - An unreachable host is logged once per changed message and tried again on the next round
-- It is a plain create_task loop with a sleep: an example of a backend background loop without any leader election
+- Every backend worker that runs the job pulls: there is no leader election
 
 ## Directory
 
@@ -31,6 +31,7 @@ Facts:
 
 ## Imports
 
+- [`src/lib/background.py`](background.py.md)
 - [`src/lib/machines.py`](machines.py.md)
 - [`src/lib/usage_report.py`](usage_report.py.md)
 
@@ -48,8 +49,7 @@ Facts:
 | [`UsageFile`](#interface-UsageFile) | class | ×0 | ×0 | One session file's records, as rows of `usage_report.RECORD_COLUMNS`; none for a file that is gone. | `src/lib/usage_sync.py:33-37` |
 | [`changes_after`](#interface-changes_after) | function | ×0 | ×0 | The next batch of this host's own files for a host whose copy reaches change *after* of *feed*. | `src/lib/usage_sync.py:51-76` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/usage_sync.py:26` |
-| [`start`](#interface-start) | function | ×0 | ×0 | Follow the other hosts' usage for the backend's lifetime. It only reads from them, so the development backend may too. | `src/lib/usage_sync.py:146-148` |
-| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/usage_sync.py:151-155` |
+| [`pull_forever`](#interface-pull_forever) | function | ×0 | ×0 | Follow the other hosts' usage. It only reads from them, so the development backend may too. | `src/lib/usage_sync.py:137-142` |
 | [`store_changes`](#interface-store_changes) | function | ×0 | ×0 | Take a batch asked for at *position* over; False when another worker moved the copy on meanwhile. | `src/lib/usage_sync.py:86-101` |
 
 <a id="interface-PULL_SECONDS"></a>
@@ -99,23 +99,15 @@ The next batch of this host's own files for a host whose copy reaches change *af
 log
 ```
 
-<a id="interface-start"></a>
+<a id="interface-pull_forever"></a>
 
-**`start`** · `src/lib/usage_sync.py:146-148` · function · ×0 files · ×0 uses
-
-```python
-def start(pool: ConnectionPool) -> None
-```
-
-Follow the other hosts' usage for the backend's lifetime. It only reads from them, so the development backend may too.
-
-<a id="interface-stop"></a>
-
-**`stop`** · `src/lib/usage_sync.py:151-155` · function · ×0 files · ×0 uses
+**`pull_forever`** · `src/lib/usage_sync.py:137-142` · function · ×0 files · ×0 uses
 
 ```python
-async def stop() -> None
+async def pull_forever(pool: ConnectionPool) -> None
 ```
+
+Follow the other hosts' usage. It only reads from them, so the development backend may too.
 
 <a id="interface-store_changes"></a>
 

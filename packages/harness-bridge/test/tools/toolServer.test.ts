@@ -28,7 +28,6 @@ import {
   type ToolServer,
   type ThreadItemPart,
   type ToolServerOptions,
-  type UiOnlyPart,
 } from "../../src/tools";
 import { FakeEngine, fakeHarness } from "../support/fakeEngine";
 
@@ -68,8 +67,6 @@ const failingTool: Tool = {
   },
 };
 
-const reportTool = recordingTool("report", { text: "short summary", uiOnly: { log: ["line 1", "line 2"] } });
-
 const STEERING_HARNESS = fakeHarness("steering", ["steer"]);
 const INJECTING_HARNESS = fakeHarness("injecting", ["steer", "injectContext"]);
 const IDLE_CONTEXT_HARNESS = fakeHarness("idle-context", ["steer", "injectContext", "idleContext"]);
@@ -102,8 +99,8 @@ async function startServer(overrides: Partial<ToolServerOptions> = {}) {
   const server = await createToolServer({
     name: "consumer",
     engine,
-    tools: [recordingTool("alpha"), recordingTool("beta"), failingTool, reportTool],
-    fixedTokens: [{ token: FIXED_TOKEN, role: "terminal", tools: ["alpha", "report"] }],
+    tools: [recordingTool("alpha"), recordingTool("beta"), failingTool],
+    fixedTokens: [{ token: FIXED_TOKEN, role: "terminal", tools: ["alpha"] }],
     ...overrides,
   });
   openServers.push(server);
@@ -295,6 +292,36 @@ describe("issued tokens", () => {
     await client.callTool({ name: "alpha" });
     expect(calls.map((call) => call.session)).toEqual([SESSION]);
     await expect(connectClient(restarted, revoked)).rejects.toMatchObject({ code: 401 });
+  });
+
+  test("a session's latest bound grant is named with the entry it was issued with, also after a restart", async () => {
+    const statePath = await temporaryStatePath();
+    const { server } = await startServer({ statePath });
+    const later = server.issue({ role: "reviewer", tools: ["beta"] });
+    const earlier = server.issue({ role: "worker", tools: ["alpha"] });
+    await earlier.bind(SESSION);
+    await later.bind(SESSION);
+    const latest = { role: "reviewer", tools: ["beta"], mcpServer: later.mcpServer };
+    expect(server.latestGrant(SESSION)).toEqual(latest);
+    await server.close();
+
+    const { server: restarted } = await startServer({ statePath, port: Number(new URL(server.url).port) });
+    expect(restarted.latestGrant(SESSION)).toEqual(latest);
+  });
+
+  test("no grant is named for an unknown session, an unbound grant or a revoked one", async () => {
+    const { server } = await startServer();
+    const kept = server.issue({ role: "worker", tools: ["alpha"] });
+    const revoked = server.issue({ role: "worker", tools: ["beta"] });
+    expect(server.latestGrant(SESSION)).toBeUndefined();
+    await kept.bind(SESSION);
+    await revoked.bind(SESSION);
+
+    await revoked.revoke();
+    expect(server.latestGrant(SESSION)?.mcpServer).toEqual(kept.mcpServer);
+    expect(server.latestGrant("session-2" as SessionId)).toBeUndefined();
+    await server.revoke(SESSION);
+    expect(server.latestGrant(SESSION)).toBeUndefined();
   });
 
   test("a malformed state file rejects createToolServer", async () => {
@@ -534,38 +561,6 @@ describe("wake", () => {
   });
 });
 
-describe("UI-only output", () => {
-  test("a result with uiOnly calls onUiOnly once while the MCP result holds only the text", async () => {
-    const parts: UiOnlyPart[] = [];
-    const { server } = await startServer({ onUiOnly: (part) => parts.push(part) });
-    const client = await connectClient(server, await boundToken(server, ["report"]));
-
-    const result = await client.callTool({ name: "report", _meta: { "claudecode/toolUseId": "toolu_1" } });
-    expect(result).toEqual({ content: [{ type: "text", text: "short summary" }], isError: false });
-    expect(parts).toEqual([
-      {
-        session: SESSION,
-        role: "worker",
-        tool: "report",
-        callId: expect.any(String),
-        toolCallId: "toolu_1",
-        at: expect.any(String),
-        content: { log: ["line 1", "line 2"] },
-      },
-    ]);
-    expect(Number.isNaN(Date.parse(parts[0]!.at))).toBe(false);
-  });
-
-  test("a result without uiOnly calls nothing", async () => {
-    const parts: UiOnlyPart[] = [];
-    const { server } = await startServer({ onUiOnly: (part) => parts.push(part) });
-    const client = await connectClient(server, await boundToken(server, ["alpha"]));
-
-    await client.callTool({ name: "alpha" });
-    expect(parts).toEqual([]);
-  });
-});
-
 describe("status lines and notices", () => {
   const ORIGIN = { kind: "toolServer", server: "consumer" } as const;
   const expectedItems = (session: SessionId): ThreadItemPart[] => [
@@ -648,7 +643,7 @@ describe("fixed tokens", () => {
     const client = await connectClient(server, FIXED_TOKEN, { "Harness-Bridge-Session": "pi-a" });
 
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name)).toEqual(["alpha", "report"]);
+    expect(tools.map((tool) => tool.name)).toEqual(["alpha"]);
     expect(await callError(client, { name: "beta", arguments: {} })).toMatchObject({ code: INVALID_PARAMS });
     expect(calls).toEqual([]);
   });
@@ -680,9 +675,8 @@ describe("fixed tokens", () => {
     expect(calls[0]!.session).toBe(SESSION);
   });
 
-  test("wake lines and UI-only parts reach the event stream and resume from a cursor without gap or repeat", async () => {
-    const parts: UiOnlyPart[] = [];
-    const { server, engine } = await startServer({ onUiOnly: (part) => parts.push(part) });
+  test("wake lines and notices reach the event stream and resume from a cursor without gap or repeat", async () => {
+    const { server, engine } = await startServer();
     const live = await openEventStream(server, "pi-a");
     expect(live.status).toBe(200);
     expect(live.headers.get("Content-Type")).toBe("text/event-stream");
@@ -690,19 +684,17 @@ describe("fixed tokens", () => {
 
     await server.wake("pi-a" as SessionId, "one");
     await server.wake("pi-b" as SessionId, "elsewhere");
-    const client = await connectClient(server, FIXED_TOKEN, { "Harness-Bridge-Session": "pi-a" });
-    await client.callTool({ name: "report" });
+    server.notice("pi-a" as SessionId, { level: "warning", text: "two" });
     const first = await liveEvents.next();
     const second = await liveEvents.next();
     expect(first).toMatchObject({ event: "wake", data: { line: "one" } });
-    expect(second).toMatchObject({ event: "ui-only", data: parts[0] });
-    expect(parts[0]).toMatchObject({ session: "pi-a", role: "terminal", content: { log: ["line 1", "line 2"] } });
+    expect(second).toMatchObject({ event: "thread-item", data: { session: "pi-a", item: { type: "notice", text: "two" } } });
     await liveEvents.cancel();
     expect(engine.sendCalls).toEqual([]);
 
     await server.wake("pi-a" as SessionId, "three");
     const resumed = eventReader(await openEventStream(server, "pi-a", FIXED_TOKEN, first.id));
-    expect((await resumed.next()).event).toBe("ui-only");
+    expect((await resumed.next()).event).toBe("thread-item");
     expect((await resumed.next()).data).toEqual({ line: "three" });
     await server.wake("pi-a" as SessionId, "four");
     expect((await resumed.next()).data).toEqual({ line: "four" });
