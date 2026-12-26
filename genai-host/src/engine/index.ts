@@ -5,7 +5,7 @@
  *   the threads store (`piThreads.ts`, `threadsStore.ts`, contract pi-only-engine); tests pass their own `connect`
  * - Provides: `POST /engine/call`, `GET /engine/images/{imageId}`, `WS /engine/events` (contract engine-host-api);
  *   `POST /engine/resolve` (contract thread-config); `GET /engine/agents`, the agents a thread can be with their issues
- *   (contract thread-agents), which needs no engine; `GET /engine/skills` and `GET /engine/skills/{name}`, the user's
+ *   (contract thread-agents), which asks the engine only for the models agents name (`modelAliases.ts`); `GET /engine/skills` and `GET /engine/skills/{name}`, the user's
  *   skill library (`listSkills`, `readSkill`), which needs no engine; `server.ts` mounts them behind the full token and the Origin check
  *
  * Calls pass through unreshaped apart from the contract's JSON
@@ -71,7 +71,7 @@
  * session and ends its terminals there.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
-import { EngineError, listSkills, readSkill, type AgentDefinition, type AgentRef, type Engine, type ErrorCode, type ResolvedPlace, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
+import { EngineError, listSkills, readSkill, type AgentDefinition, type AgentRef, type AgentSource, type Engine, type ErrorCode, type ResolvedPlace, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 import type { RunningToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
@@ -192,7 +192,8 @@ async function connectPiThreads(): Promise<Engine> {
  * `factoryGrants` holds agent-factory's grants; `configVersions` each thread's last applied config version
  * (default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may);
  * `skillLibrary`, `agentsDirectory` and `promptsDirectory` are the folders of the user's skills, agents and the prompts
- * agents name (default: harness-bridge's).
+ * agents name (default: harness-bridge's); `installed` is the source of the installed agents (default: the machine's
+ * library).
  */
 export interface EngineBridgeOptions {
   connect?: () => Promise<Engine>;
@@ -205,6 +206,7 @@ export interface EngineBridgeOptions {
   skillLibrary?: string;
   agentsDirectory?: string;
   promptsDirectory?: string;
+  installed?: AgentSource;
 }
 
 export function createEngineBridge({
@@ -218,6 +220,7 @@ export function createEngineBridge({
   skillLibrary,
   agentsDirectory,
   promptsDirectory,
+  installed,
 }: EngineBridgeOptions = {}): EngineBridge {
   const ownThreadsGuard = ownThreadsFile ? createOwnThreadsGuard(ownThreadsFile) : undefined;
   const placeOptions: PlaceOptions = { rolesDirectory, globalPlaceFile };
@@ -229,6 +232,8 @@ export function createEngineBridge({
     agentsDirectory,
     promptsDirectory,
     skillLibrary,
+    installed,
+    engine,
     // Asked at each resolution: the tool server starts after this bridge
     serverTools: () => (toolServer ? { [toolServer.name]: toolServer.toolNames } : {}),
   });

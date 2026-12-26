@@ -1,13 +1,14 @@
 /**
  * Threads with an agent (contract agent-definition) through the engine bridge: the listing, `POST /engine/resolve`, the
  * start and the turn-start refresh. Over a fake engine and tool server, a base role, the owner's agent, prompt and skill
- * files in a temp folder, and the backend's record route faked over HTTP. No global place file, no project place file.
+ * files and the library in a temp folder, and the backend's record route faked over HTTP. No global place file, no
+ * project place file.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { AgentDefinition, Engine, SessionId } from "harness-bridge";
+import { openLibrary, type AgentDefinition, type Engine, type SessionId } from "harness-bridge";
 import type { RunningToolServer } from "harness-bridge/tools";
 import { createEngineBridge } from "../src/engine/index.ts";
 import type { ThreadConfig } from "../src/engine/roleDefinition.ts";
@@ -81,6 +82,7 @@ function world() {
   const agentPath = file("agents/reviewer.md", REVIEWER_FILE);
   const skillPath = skill("de-slop");
   file("pi/AGENTS.md", "Global instructions");
+  const library = openLibrary({ directory: join(folder, "library") });
   const baseRole = [
     "---",
     "name: coding",
@@ -98,7 +100,13 @@ function world() {
   const definitions: AgentDefinition[] = [];
   const summary = { id: THREAD, harness: "pi-bare", model: "anthropic/role-model", thinking: null, workspace, status: "idle" };
   let sentTurns = 0;
+  /** The models the engine's harness lists; undefined while the engine is unreachable. */
+  let offeredModels: { id: string }[] | undefined;
   const engine = {
+    harnesses: async () => {
+      if (offeredModels === undefined) throw new Error("the engine is unreachable");
+      return [{ models: offeredModels }];
+    },
     createSession: async ({ agent }: { agent: AgentDefinition }) => {
       definitions.push(agent);
       return summary;
@@ -128,6 +136,7 @@ function world() {
     agentsDirectory: join(folder, "agents"),
     promptsDirectory: join(folder, "prompts"),
     skillLibrary: join(folder, "skills"),
+    installed: library,
     globalPlaceFile: null,
     pinnedModel: undefined,
   });
@@ -148,11 +157,20 @@ function world() {
     expect((await create(REVIEWER)).status).toBe(200);
     records.set(THREAD, { role: "coding", deviations: {}, agent: REVIEWER });
   }
+  /** Install a Claude plugin of one agent file and one skill. */
+  function installBundle() {
+    const bundle = dirname(file("download/.claude-plugin/plugin.json", JSON.stringify({ name: "pr-review", description: "Reviews pull requests" })));
+    file("download/agents/pr-review.md", "---\nname: pr-review\ndescription: Reviews\ncolor: red\n---\nReview the pull request.");
+    file("download/skills/checklist/SKILL.md", "---\nname: checklist\ndescription: What to check\n---\n");
+    const origin = { catalogue: "plugins", entry: "pr-review", version: "commit-1", label: "acme/plugins", url: null };
+    return library.install({ kind: "agent", path: dirname(bundle) }, origin);
+  }
   async function send(): Promise<void> {
     const sent = await request("/engine/call", { method: "send", args: [THREAD, { message: [{ type: "text", text: "hi" }] }] });
     expect(sent.status).toBe(200);
   }
-  return { agentPath, promptPath, skillPath, definitions, issuedTools, notices, sentTurns: () => sentTurns, request, create, resolve, startReviewer, send };
+  const offerModels = (ids: string[]) => void (offeredModels = ids.map((id) => ({ id })));
+  return { library, installBundle, agentPath, promptPath, skillPath, definitions, issuedTools, notices, sentTurns: () => sentTurns, offerModels, request, create, resolve, startReviewer, send };
 }
 
 test("a thread starts with exactly its agent's tools, skill and prompts, and its text as system prompt", async () => {
@@ -182,6 +200,43 @@ test("the listing and the resolve route answer the agent with its issues", async
   expect(resolved.body).toMatchObject({ agent: REVIEWER, issues: REVIEWER_ISSUES, serverTools: { gigachad: ["web_search"] } });
   expect(resolved.body.layers).toContainEqual({ place: "agent", id: REVIEWER.id, version: null });
   expect(withoutAgent.body).toMatchObject({ agent: null, issues: [], serverTools: { gigachad: ["terminal", "browser"] } });
+});
+
+test("an installed bundle is listed, starts a thread and stays the same for it after its removal", async () => {
+  const thread = world();
+  const item = await thread.installBundle();
+  const unappliedColor = expect.objectContaining({ kind: "unapplied", field: "color" });
+
+  const listed = await thread.request("/engine/agents");
+  const installed = listed.body.find((agent: { id: string }) => agent.id === item.agent);
+  const agent = { id: installed.id, version: installed.version, name: installed.name };
+  const resolved = await thread.resolve(agent);
+  expect((await thread.create(agent)).status).toBe(200);
+  await thread.library.remove(item.id);
+  const resolvedAfterRemoval = await thread.resolve(agent);
+
+  expect(installed).toMatchObject({ source: "library", origin: "acme/plugins", issues: [unappliedColor] });
+  expect(thread.definitions).toEqual([
+    expect.objectContaining({
+      systemPrompt: "Review the pull request.",
+      skills: [{ name: "checklist", path: expect.stringContaining(join(folder, "library")) }],
+    }),
+  ]);
+  expect(resolved.status).toBe(200);
+  expect(resolvedAfterRemoval.body).toEqual(resolved.body);
+});
+
+test("an agent naming a model family is listed also without an engine, and resolves to the harness's model", async () => {
+  const thread = world();
+  file("agents/reviewer.md", REVIEWER_FILE.replace("prompts:", "model: sonnet\nprompts:"));
+  const missingModel = expect.objectContaining({ kind: "missing", layer: "model", name: "sonnet" });
+
+  const unreachable = await thread.request("/engine/agents");
+  thread.offerModels(["anthropic/claude-sonnet-5"]);
+  const resolved = await thread.resolve({ id: REVIEWER.id });
+
+  expect(unreachable.body).toEqual([expect.objectContaining({ id: REVIEWER.id, issues: expect.arrayContaining([missingModel]) })]);
+  expect(resolved.body).toMatchObject({ model: "anthropic/claude-sonnet-5", issues: REVIEWER_ISSUES });
 });
 
 test("an edited prompt applies at the next send, an unchanged agent changes nothing", async () => {

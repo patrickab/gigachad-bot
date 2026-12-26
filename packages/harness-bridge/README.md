@@ -5,6 +5,7 @@ The only seam between gigachad-bot / agent-factory and an agent engine (the Pi e
 - `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `completedDefinition`, `copiedAgentDirFiles`, `piAgentDir`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
 - The skill library (`listSkills`, `readSkill`): the skills a user calls by name, read from their folder (`src/skills/skills.ts`); no session loads them, so they cost no context until one is called
 - The agents (`src/agents/`): `ownAgentSource` reads the owner's agent files, `createAgentRegistry` turns an agent of any source into layers for a thread; a further source, layer kind or harness is passed in to the registry. Documented under "Agents" below
+- The library (`openLibrary`, `src/library/`): the agents, skills and connectors the owner installed, itself a source of agents and connectors. Documented under "Library" below
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
 - `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below
 - `harness-bridge/tools`: the tool server kit, documented below
@@ -441,6 +442,73 @@ const run = await runRole(engine, role, {
 ### `piAgentDir`
 
 - `piAgentDir(env?)`: the user's Pi agent dir: `PI_CODING_AGENT_DIR` (a leading `~` expanded) when set and non-empty, else `~/.pi/agent`
+
+## Library
+
+`openLibrary({ directory?, formats? })` keeps installed agents, skills and connectors, by default in `~/.local/share/gigachad/library`. It takes content that already lies on disk; finding and downloading it is the caller's work. Types and what each operation promises: `src/library/types.ts`.
+
+- **An item** is identified by its kind and the `catalogue` and `entry` of its origin; another `origin.version` updates it
+- **A bundle** (an agent with skills and connectors) is one item; removing it takes along what no other item holds
+- **Versions stay**: an update or a removal changes the lists only. A ref with a version keeps reading its agent, skill folder and connector, so old content is never cleaned up
+- **Names**: a taken one gets a number (`checks-2`), and the bundle's agent names that one. Connectors of the same name (`-` and `_` count as equal) and connection are one connector
+- **Formats** (`AgentFormat`) translate an outside agent file or folder into an agent. `openLibrary` reads Claude's plugin bundle and agent file unless `formats` says otherwise. Skill folders and connectors need none
+
+| On disk | Holds |
+| --- | --- |
+| `index.json` | what is and was installed, with the agents as translated at their install; replaced whole. Broken: every operation rejects `unavailable` (`readAgent`: `PlaceError` `unreadable`) |
+| `content/<uuid>/` | one install's copy; never changed once the index names it |
+| `library.lock` | the lock installs and removals of all processes take turns on; freed when its holder dies |
+
+### Claude's agent file and bundle
+
+**Agent file** (`*.md` with frontmatter)
+- `name`, `description` and the body are required; the body is the prompt
+- `model`, `effort` and `tools` become the agent's model, thinking and tools, with Claude's tool names translated. A field left out keeps the base's
+
+**Bundle** (folder with `.claude-plugin/plugin.json`): one agent, with the bundle's skills and MCP servers
+
+| Agent files in it | The agent's prompt | Model, thinking, tools |
+| --- | --- | --- |
+| one | that file's body; the bundle's description when the body is empty | that file's |
+| several | the bundle's description, then each file's path and description, to be read when a task fits | the base's |
+| none | the bundle's description | the base's |
+
+- Commands are listed in the prompt in the same way
+- A bundle without a description gets a sentence naming what it holds
+
+**Refused** (`invalid_input`, the message is fit to show)
+- An agent file without `name`, `description` or body; a `.md` file without frontmatter is of no known format
+- A bundle without a readable `plugin.json` and a `name` in it, or with no agent, command, skill or connector usable here
+- A bundle whose only agent file has unreadable frontmatter: the agent would run without its limits
+- Unreadable frontmatter of a standalone agent file, or `tools` that are not names
+
+**Unapplied** (installed anyway, each with a sentence for the owner)
+- A field without effect here, a tool without a counterpart, a limit on a tool (`Bash(git:*)`: all of `bash` is given)
+- An MCP server that cannot be a connector (e.g. `sse`, or more than one secret), and a server setting without effect
+- What else a bundle holds (hooks, language servers, output styles, ...), once per kind
+- Not facts about the bundle, such as its author or version: they have no effect in Claude either
+
+**Model names**
+- `inherit` or no `model`: the base's model
+- Any other name is stored as an alias. The library does not know which models exist: the consumer resolves it through the registry's `modelOf` (see "Layers")
+- Without `modelOf`, or for an alias it does not know, the base's model applies, with a `missing` issue
+
+### Adding a format
+
+An `AgentFormat` (`src/library/types.ts`) is an `id` and `read(path)`. The formats are asked in order, and the first answer that is not null wins.
+
+| Where | How |
+| --- | --- |
+| in the package, for every consumer | a module in `src/library/`, listed in `claudeFormats.ts`, the default list |
+| one consumer's library | `openLibrary({ formats })`. This replaces Claude's formats, which the package does not export |
+
+What the library expects of `read`:
+- null for a path of another format; `EngineError` `invalid_input` for one of this format that cannot be used
+- It only reads: no writes, nothing run, no network
+- Every path it answers or writes into a prompt, skill or connector is absolute, resolved against the folder it is given, and lies inside it. At an install that folder is the library's own copy, which stays
+- Skill names are unique, and so are connector names
+- The agent's layers name only skills and connectors the format brings, under the names it brings them; the library renames and fixes their versions. Anything else named keeps no version
+- `unapplied` holds everything of the source that has no effect here
 
 ## Agents
 

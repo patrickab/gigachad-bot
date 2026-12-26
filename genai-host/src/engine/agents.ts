@@ -1,11 +1,11 @@
 /**
- * The agents a thread can be (contract agent-definition): genai-host's one agent registry and the reading of the `agent`
- * a request names (contract fact genai-host-agent-routes). A further source of agents, layer kind or model alias is
- * added in `createThreadAgents`.
+ * The agents a thread can be (contract agent-definition): genai-host's one agent registry, the machine's one library of
+ * installed items (contract agent-library) and the reading of the `agent` a request names (contract fact
+ * genai-host-agent-routes). A further source of agents, layer kind or model alias is added in `createThreadAgents`.
  *
- * - Consumes: harness-bridge's registry, its source of the owner's agent files and `piAgentHarness`, whose global
- *   instructions file follows `PI_CODING_AGENT_DIR` of this process
- * - Provides: `createThreadAgents` and `requestedAgent` for the engine bridge (`index.ts`); `recordedAgent` for the
+ * - Consumes: harness-bridge's registry, its source of the owner's agent files, its library and `piAgentHarness`, whose
+ *   global instructions file follows `PI_CODING_AGENT_DIR` of this process; the model aliases of `modelAliases.ts`
+ * - Provides: `library`; `createThreadAgents` and `requestedAgent` for the engine bridge (`index.ts`); `recordedAgent` for the
  *   turn-start refresh (`threadSetup.ts`). `roleDefinition.ts` resolves a thread's place with the agent they answer
  *
  * Invariants:
@@ -14,15 +14,22 @@
 import {
   createAgentRegistry,
   EngineError,
+  openLibrary,
   ownAgentSource,
   PlaceError,
   type AgentId,
   type AgentRef,
   type AgentRegistry,
   type AgentRegistryOptions,
+  type AgentSource,
+  type Engine,
 } from "harness-bridge";
 import { piAgentHarness } from "harness-bridge/pi";
 import { isRecord } from "../json.ts";
+import { createModelOf } from "./modelAliases.ts";
+
+/** The agents, skills and connectors installed on this machine; nothing is read until asked. */
+export const library = openLibrary();
 
 /** The agent of a thread as the backend stores it; `name` as it was at the thread's start. */
 export type ThreadAgent = { id: string; version: string | null; name: string };
@@ -32,11 +39,17 @@ export type ThreadAgentsOptions = Required<Pick<AgentRegistryOptions, "serverToo
   agentsDirectory?: string;
   promptsDirectory?: string;
   skillLibrary?: string;
+  /** The installed agents and their skills; default: the machine's library. */
+  installed?: AgentSource;
+  /** The engine whose harnesses list the models an agent can name. */
+  engine: () => Promise<Engine>;
 };
 
-export function createThreadAgents({ agentsDirectory, promptsDirectory, skillLibrary, serverTools }: ThreadAgentsOptions): AgentRegistry {
+export function createThreadAgents(options: ThreadAgentsOptions): AgentRegistry {
+  const { agentsDirectory, promptsDirectory, skillLibrary, installed = library, serverTools, engine } = options;
   return createAgentRegistry({
-    sources: [ownAgentSource({ directory: agentsDirectory, skillLibrary })],
+    modelOf: createModelOf(engine),
+    sources: [ownAgentSource({ directory: agentsDirectory, skillLibrary }), installed],
     harnesses: [piAgentHarness],
     serverTools,
     promptsDirectory,
