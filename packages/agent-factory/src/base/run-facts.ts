@@ -1,6 +1,6 @@
 /**
  * The recorded run facts (contract run-facts): their types and enumerations, the one writer (`recordRunFact`,
- * `storeText`) and the one reader (`readRunFacts`, `readRecentCommands`, `readPromptText`); also the tool-failure log's record and location,
+ * `storeText`) and the one reader (`readRunFacts`, `readRecentCommands`, `readCommands`, `readPromptText`); also the tool-failure log's record and location,
  * which `agents/tool-failures.ts` builds on, so a failed write here can land in it.
  * - Store under `<factoryHome()>/run-facts/`, outside every session folder: `waves/<wave>.jsonl` (a wave's facts),
  *   `plans/<plan>.jsonl` (spec inputs), `unscoped.jsonl` (facts of no wave), `sessions/<session>` (the wave of a
@@ -333,7 +333,7 @@ async function readSamples(window: TimeWindow): Promise<StoredFact[]> {
   return lines.flat().filter((sample) => sample.fact === "machine_sample" && Date.parse(sample.at) >= fromMs && Date.parse(sample.at) < toMs);
 }
 
-/** How much of the end of one file `readRecentCommands` reads: some thousand facts. */
+/** How much of the end of one file `readRecentCommands` and `readCommands` read: some thousand facts. */
 const RECENT_TAIL_BYTES = 2 * 1024 * 1024;
 
 /** The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then. */
@@ -344,6 +344,12 @@ export async function readRecentCommands(sinceMs: number): Promise<CommandFact[]
   return foldFacts(lines.flat()).commands.filter((command) => Date.parse(command.endedAt) >= sinceMs);
 }
 
+/** The recorded commands of wave `wave`, null: of the work outside waves. Empty without a record. */
+export async function readCommands(wave: string | null): Promise<CommandFact[]> {
+  return foldFacts(await readRecentLines(scopeFile(machineDir(), wave), 0)).commands;
+}
+
+/** The facts at the end of the file at `path`; none when it was last written before `sinceMs`. */
 async function readRecentLines(path: string, sinceMs: number): Promise<StoredFact[]> {
   const file = await ifMissing(stat(path), null);
   if (file === null || file.mtimeMs < sinceMs) return [];

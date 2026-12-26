@@ -297,6 +297,7 @@ const HANDOFF_HOLD_MS = 10 * 60_000;
  * Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the
  * whole session's context, and one that decides nothing is wasted.
  * - A message or another wave's contract change wakes it at once: coders at work may build on what it changes
+ * - So does a slow test a coder repeats without a pass: the coder goes on spending time until someone steps in
  * - Handoffs and syncs wait until a decision nears: every task a pending one waits for has handed off (its gates and
  *   review still run, so the brief can change before it starts), or no coder is at work, so nothing else would wake it
  * - A coder at work whose task waited for a queued handoff releases it: a predecessor that passed its review without
@@ -307,6 +308,7 @@ export function relayReason(fold: Pick<WaveFold, "tasks">, states: TaskStates, e
   if (untold.isEmpty) return null;
   if (untold.messages.length > 0) return "the supervisor wrote to you";
   if (untold.contractChanges.length > 0) return "a contract the wave lists changed";
+  if (untold.stuckTests.length > 0) return "a coder runs the same slow test again and again without a pass";
   const told = events.flatMap((event) => (event.kind === "told" ? (event.handoffs ?? []) : []));
   const handedOff = new Set([...told, ...untold.handoffs.map(({ key }) => key)]);
   const working = new Set(fold.tasks.filter((task) => !handedOff.has(task.key) && !["done", "cancelled"].includes(waveTaskState(task, states))).map((task) => task.key));

@@ -533,6 +533,8 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 - Heard only at the 60 s look:
   - the first work of a session started by a factory command in a shell, and a session's only wave when this release cannot read it
   - a runner that died, an agent gone silent
+  - a coder that runs the same slow test again and again without a pass (every third such run in a row); in an orchestrated
+    wave its orchestrator is told instead, by the wave's runner within 10 s
   - an architect turn that ended on an older release, which writes no marker
   - a scout whose waiting tool call is aborted just after the scout ended: while the call waits, looks leave the scout to it
 - The terminal panel shows these up to 60 s late while no news arrives:

@@ -27,7 +27,8 @@
  *   text, so it decides knowing all of it: the supervisor's messages (`untoldMessages`), the changes of the contracts its
  *   wave lists (`untoldContractChanges`, never its own writes), the handoffs of its coders who finished
  *   (`untoldTaskHandoffs`, contract coder-handoffs: once the coder's report holds one, while its gates and review still
- *   run) and its central branch's syncs (`untoldSyncMessages`, contract target-sync; a silent sync has none); a turn that ran to
+ *   run), its central branch's syncs (`untoldSyncMessages`, contract target-sync; a silent sync has none) and the tests a
+ *   coder at work repeats slowly without a pass (`untoldStuckTests`, contract test-runs); a turn that ran to
  *   its end records all of them told in one `told` event, one cut short or failed gives them again
  * - A coder's question in an orchestrated wave is a turn too (`answerQuestion`): the orchestrator answers it itself with
  *   `tasks.message` to the asking task, or passes it on with `ask_supervisor`; its reply text reaches nobody, and the
@@ -61,16 +62,18 @@ import { ls } from "../base/store.ts";
 import { planScouts, type PlanScout } from "../agents/scouts.ts";
 import { waveContractName } from "./contracts.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
+import { stuckTestKey, stuckTests, type StuckTest } from "../pool/test-streaks.ts";
+import { readCommands } from "../base/run-facts.ts";
 import { ROLES } from "../agents/agent-roles.ts";
 import { type AgentLaunch, type Tier } from "../answers.ts";
 import { entryText } from "memory-store/changelog";
 import { CHANGELOG_FORMAT } from "../task/commitmsg.ts";
-import { sessionSummary } from "../task/task-views.ts";
-import { tasksWithIds } from "../task/tasks.ts";
+import { sessionSummary, type SessionSummary } from "../task/task-views.ts";
+import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { CONTRACT_DIR, contractNote, contractsByStability, readContract } from "./contracts.ts";
 import { FactoryError, ifMissing, short } from "../base/util.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
-import { untoldContractChanges, untoldHandoffs, untoldMessages, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { untoldContractChanges, untoldHandoffs, untoldMessages, untoldStuckTests, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { waveDir, appendWaveEvent, readWave, readWaveSyncs, waveSlotDependencies } from "./wave-store.ts";
 import type { Json, JsonSchema, RunStep, StepDecision, TurnId } from "harness-bridge";
 import { dueOrchestratorNotice, ORCHESTRATOR_NOTICE_TYPE, stepEntry, type SessionEntry } from "../task/output-limits.ts";
@@ -252,33 +255,54 @@ const SINCE_HEADING = "## Since your last turn (oldest first)";
 /** The handoff told for a `done` task whose coder's report holds none: the orchestrator still learns that it ended. */
 const NO_HANDOFF = "(no handoff)";
 
+/** A started task of the wave with its record and what its session says. */
+type StartedTask = { key: string; title: string; record: TaskRecord; summary: SessionSummary };
+
+async function startedTasks(fold: WaveFold): Promise<StartedTask[]> {
+  const records = await tasksWithIds(fold.tasks.filter((task) => task.started).map((task) => task.id));
+  const started = await Promise.all(
+    fold.tasks.map(async ({ key, title, id }) => {
+      const record = records.get(id);
+      if (record === undefined) return [];
+      return [{ key, title, record, summary: await sessionSummary({ dir: record.sessionDir, id: record.sessionId }) }];
+    }),
+  );
+  return started.flat();
+}
+
 /**
  * The handoffs of the wave's started tasks no turn of its orchestrator was told yet (contract coder-handoffs); `events` its log.
  * A task not cancelled has one once its report holds one, whatever its state; a `done` task without one has `NO_HANDOFF`.
  */
-export async function untoldTaskHandoffs(fold: WaveFold, events: readonly WaveEvent[]): Promise<{ key: string; title: string; handoff: string; at: string }[]> {
-  const records = await tasksWithIds(fold.tasks.filter((task) => task.started).map((task) => task.id));
-  const handoffs = await Promise.all(
-    fold.tasks.map(async ({ key, title, id }) => {
-      const record = records.get(id);
-      if (record === undefined) return { key, title, handoff: null, at: "" };
-      const summary = await sessionSummary({ dir: record.sessionDir, id: record.sessionId });
-      const state = summary.snapshot?.state;
-      // From the first report: later rounds must not restart the time a handoff has waited.
-      const at = summary.handoffAt ?? summary.snapshot?.at ?? record.createdAt;
-      if (state === "cancelled") return { key, title, handoff: null, at };
-      const handoff = summary.handoff ?? (state === "done" ? NO_HANDOFF : null);
-      return { key, title, handoff, at };
-    }),
-  );
+function untoldTaskHandoffs(tasks: readonly StartedTask[], events: readonly WaveEvent[]): { key: string; title: string; handoff: string; at: string }[] {
+  const handoffs = tasks.map(({ key, title, record, summary }) => {
+    const state = summary.snapshot?.state;
+    // From the first report: later rounds must not restart the time a handoff has waited.
+    const at = summary.handoffAt ?? summary.snapshot?.at ?? record.createdAt;
+    if (state === "cancelled") return { key, title, handoff: null, at };
+    const handoff = summary.handoff ?? (state === "done" ? NO_HANDOFF : null);
+    return { key, title, handoff, at };
+  });
   return untoldHandoffs(events, handoffs);
+}
+
+/** The reports of tests the coders at work repeat (contract test-runs) no turn was told yet, each with its task's key. */
+async function untoldTaskStuckTests(waveId: string, tasks: readonly StartedTask[], events: readonly WaveEvent[]): Promise<(StuckTest & { key: string })[]> {
+  const keysAtWork = new Map(tasks.filter(({ summary }) => summary.snapshot?.state === "running").map(({ key, record }) => [record.id, key]));
+  if (keysAtWork.size === 0) return [];
+  const untold = untoldStuckTests(events, stuckTests(await readCommands(waveId)));
+  return untold.flatMap((stuck) => {
+    const key = keysAtWork.get(stuck.task);
+    return key === undefined ? [] : [{ ...stuck, key }];
+  });
 }
 
 export interface UntoldItems {
   messages: ReturnType<typeof untoldMessages>;
   contractChanges: ReturnType<typeof untoldContractChanges>;
-  handoffs: Awaited<ReturnType<typeof untoldTaskHandoffs>>;
+  handoffs: ReturnType<typeof untoldTaskHandoffs>;
   syncMessages: ReturnType<typeof untoldSyncMessages>;
+  stuckTests: Awaited<ReturnType<typeof untoldTaskStuckTests>>;
   isEmpty: boolean;
 }
 
@@ -286,20 +310,33 @@ export interface UntoldItems {
 export async function untoldItems(fold: WaveFold, events: readonly WaveEvent[]): Promise<UntoldItems> {
   const messages = untoldMessages(events);
   const contractChanges = untoldContractChanges(events, fold.id);
-  const handoffs = await untoldTaskHandoffs(fold, events);
+  const tasks = await startedTasks(fold);
+  const handoffs = untoldTaskHandoffs(tasks, events);
   const syncMessages = untoldSyncMessages(events, await readWaveSyncs(fold.id));
-  const isEmpty = messages.length === 0 && contractChanges.length === 0 && handoffs.length === 0 && syncMessages.length === 0;
-  return { messages, contractChanges, handoffs, syncMessages, isEmpty };
+  const stuckTests = await untoldTaskStuckTests(fold.id, tasks, events);
+  const isEmpty = [messages, contractChanges, handoffs, syncMessages, stuckTests].every((items) => items.length === 0);
+  return { messages, contractChanges, handoffs, syncMessages, stuckTests, isEmpty };
+}
+
+/** What a turn reads of a test a coder repeats, with what it can do about it. */
+function stuckTestText({ key, test, runs, spentMs }: UntoldItems["stuckTests"][number]): string {
+  return [
+    `The coder of ${key} ran ${test} ${runs} times in a row without a pass, ${Math.round(spentMs / 60_000)} min in all. Nothing was stopped; you decide:`,
+    `- \`tasks.message\` to ${key}: run one case alone, set a short limit, or take another approach`,
+    `- \`tasks.cancel\` of ${key}`,
+    "- Nothing, when the runs bring it forward",
+  ].join("\n");
 }
 
 /** The untold items as one section, oldest first; empty without any. */
-function sinceLastTurn({ messages, contractChanges, handoffs, syncMessages, isEmpty }: UntoldItems): string[] {
+function sinceLastTurn({ messages, contractChanges, handoffs, syncMessages, stuckTests, isEmpty }: UntoldItems): string[] {
   if (isEmpty) return [];
   const items = [
     ...messages.map(({ at, text, question }) => ({ at, title: "Message of the supervisor", text: question === null ? text : `To your question "${question}": ${text}` })),
     ...contractChanges.map((event) => ({ at: event.at, title: "Contract change", text: contractNote(event.name, event.changes ?? []) })),
     ...handoffs.map(({ at, key, title, handoff }) => ({ at, title: `Handoff of ${key}: ${title}`, text: handoff })),
     ...syncMessages.map(({ at, message }) => ({ at, title: "Sync of the wave's central branch", text: message })),
+    ...stuckTests.map((stuck) => ({ at: stuck.at, title: `${stuck.key} repeats a slow test`, text: stuckTestText(stuck) })),
   ].toSorted((left, right) => Date.parse(left.at) - Date.parse(right.at));
   return [SINCE_HEADING, "", ...items.map(({ at, title, text }) => `### ${at.slice(11, 16)} UTC, ${title}\n\n${text}\n`), "## This turn", ""];
 }
@@ -397,7 +434,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const wave = await readWave(fold.id);
     const { events } = wave;
     const untold = await untoldItems(wave.fold, events);
-    const { messages, contractChanges, handoffs, syncMessages, isEmpty } = untold;
+    const { messages, contractChanges, handoffs, syncMessages, stuckTests, isEmpty } = untold;
     // DECISION GATE: Orchestrator tier, model and thinking: factory, by the wave's goal, stored settings and level (orchestratorAgent)
     const agent = await orchestratorAgent(fold);
     await appendWaveEvent(fold.id, { kind: "orchestrator_launch", agent, turn: turn.subject });
@@ -426,7 +463,8 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const isSettled = run.end.kind === "settled";
     const toldHandoffs = handoffs.length === 0 ? {} : { handoffs: handoffs.map(({ key }) => key) };
     const toldSyncs = syncMessages.length === 0 ? {} : { syncs: syncMessages.length };
-    if (isSettled && !isEmpty) await appendWaveEvent(fold.id, { kind: "told", count: messages.length, contracts: contractChanges.length, ...toldHandoffs, ...toldSyncs });
+    const toldStuckTests = stuckTests.length === 0 ? {} : { stuckTests: stuckTests.map(stuckTestKey) };
+    if (isSettled && !isEmpty) await appendWaveEvent(fold.id, { kind: "told", count: messages.length, contracts: contractChanges.length, ...toldHandoffs, ...toldSyncs, ...toldStuckTests });
     return { handoff: isSettled ? run.handoff : null, closing: isSettled ? recorded : null, edited: run.edited, isSettled };
   }, deps.signal);
 }
@@ -502,7 +540,7 @@ export async function ruleOn(fold: WaveFold & { plan: string }, task: { id: stri
 }
 
 /**
- * The orchestrator's turn on the messages, contract changes, coders' handoffs and central branch syncs its building wave was not told:
+ * The orchestrator's turn on the messages, contract changes, coders' handoffs, central branch syncs and repeated slow tests its building wave was not told:
  * `reason` says what woke it (`relayReason`); it passes each change on to the coders it affects and acts on each handoff and sync. A closing it ends with is recorded as an
  * `orchestrated` event, so the report reads the closing after the plan changed. True: ran to its end (told recorded);
  * false: its pi failed; null: cut short.

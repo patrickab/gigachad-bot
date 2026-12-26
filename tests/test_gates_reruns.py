@@ -1,10 +1,12 @@
 """What factory/gates.sh reruns itself, and the trailer that tells the agent factory so, which else repeats the whole run
-(`innerReruns` in packages/agent-factory/src/task/gates.ts).
+(`innerReruns` in packages/agent-factory/src/task/gates.ts). Named tests it runs once, and answers the same call with their
+stored failure until a file changes.
 
 Runs in a small repository that holds only what the script reads. pytest and bun run planted tests, vitest is a stub that
 answers each call with a prepared output, npm a stub that fails.
 """
 
+from collections.abc import Callable
 import json
 from pathlib import Path
 import shutil
@@ -52,6 +54,11 @@ UNHANDLED_ERROR = "Vitest caught 1 unhandled error during the test run.\nError: 
 UNHANDLED_ERROR_IN_C = f'{UNHANDLED_ERROR}This error originated in "{FRONTEND_FILES[2]}" test file. It does not mean\n'
 
 
+def git(repository: Path, *arguments: str) -> None:
+    identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+    subprocess.run(["git", *identity, *arguments], cwd=repository, check=True)
+
+
 @pytest.fixture
 def repository(tmp_path: Path) -> Path:
     repository = tmp_path / "repository"
@@ -66,7 +73,9 @@ def repository(tmp_path: Path) -> Path:
         (repository / "src/frontend" / name).parent.mkdir(parents=True, exist_ok=True)
         (repository / "src/frontend" / name).touch()
     (repository / ".venv").symlink_to(sys.prefix)
-    subprocess.run(["git", "init", "-q"], cwd=repository, check=True)
+    (repository / ".gitignore").write_text("__pycache__\nnode_modules\n.venv\n")
+    git(repository, "init", "-q", "-b", "master")
+    git(repository, "add", "-A")
     return repository
 
 
@@ -79,9 +88,10 @@ def home(tmp_path: Path) -> Path:
     return home
 
 
-def gates_run(repository: Path, home: Path, *arguments: str) -> tuple[int, list[str]]:
+def gates_run(repository: Path, home: Path, *arguments: str, **variables: str) -> tuple[int, list[str]]:
     """The exit code and the output lines of a run, stdout and stderr in the order they were written."""
-    environment = environment_with(home, HOME=str(home), FACTORY_SLOT_HELD="1", FACTORY_TEST_JOBS="1", POSTGRES_TEST_DATABASE_URL="")
+    slot = {"FACTORY_SLOT_HELD": "1", "FACTORY_TEST_JOBS": "1", "POSTGRES_TEST_DATABASE_URL": ""}
+    environment = environment_with(home, HOME=str(home), **slot, **variables)
     command = ["bash", "factory/gates.sh", *arguments]
     run = subprocess.run(
         command, cwd=repository, env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
@@ -112,7 +122,7 @@ def vitest_calls(home: Path) -> list[list[str]]:
 def test_a_test_that_fails_again_is_named_in_the_last_line_below_the_rerun_line(repository, home) -> None:
     (repository / "tests/test_sample.py").write_text(FAILING_PYTEST + FLAKY_PYTEST)
 
-    exit_code, output = gates_run(repository, home, "tests/test_sample.py")
+    exit_code, output = gates_run(repository, home, "python")
 
     assert exit_code == 1
     assert output[-2] == "rerun: factory/gates.sh tests/test_sample.py::test_fails"
@@ -122,7 +132,7 @@ def test_a_test_that_fails_again_is_named_in_the_last_line_below_the_rerun_line(
 def test_a_test_that_passes_on_its_rerun_is_flaky_and_the_run_passes(repository, home) -> None:
     (repository / "tests/test_sample.py").write_text(FLAKY_PYTEST)
 
-    exit_code, output = gates_run(repository, home, "tests/test_sample.py")
+    exit_code, output = gates_run(repository, home, "python")
 
     assert exit_code == 0
     assert "flaky: passed when run again alone: tests/test_sample.py::test_flaky" in output
@@ -132,32 +142,32 @@ def test_a_test_that_passes_on_its_rerun_is_flaky_and_the_run_passes(repository,
 def test_a_failed_step_whose_rerun_cannot_end_differently_is_named_by_itself(repository, home) -> None:
     (repository / "genai-host/a.test.ts").write_text(FAILING_BUN)
 
-    exit_code, output = gates_run(repository, home, "openapi", "genai-host/a.test.ts")
+    exit_code, output = gates_run(repository, home, "openapi", "genai-host")
 
     assert exit_code == 1
     assert trailer(output) == {"flaky": [], "reran": ["openapi", "genai-host/a.test.ts"]}
 
 
 @pytest.mark.parametrize(
-    ("path", "source"),
+    ("step", "path", "source"),
     [
-        ("src/c4/a.test.ts", 'throw new Error("always");\n'),
-        ("genai-host/b.test.ts", EXITING_BUN),
-        ("tests/test_broken.py", "import a_module_that_is_missing\n"),
-        ("packages/sample:check", '{"scripts": {\n"check": "exit 1"\n}}'),
+        ("c4", "src/c4/a.test.ts", 'throw new Error("always");\n'),
+        ("genai-host", "genai-host/b.test.ts", EXITING_BUN),
+        ("python", "tests/test_broken.py", "import a_module_that_is_missing\n"),
+        ("packages/sample:check", "packages/sample/package.json", '{"scripts": {\n"check": "exit 1"\n}}'),
     ],
     ids=["diagram service", "bun broke off", "pytest broke off", "package script"],
 )
-def test_one_failure_that_was_not_rerun_leaves_the_whole_run_to_the_factory(repository, home, path, source) -> None:
+def test_one_failure_that_was_not_rerun_leaves_the_whole_run_to_the_factory(repository, home, step, path, source) -> None:
     """The other failures were settled: a test that failed again, a flaky one and the API types."""
     (repository / "tests/test_sample.py").write_text(FAILING_PYTEST + FLAKY_PYTEST)
     (repository / "genai-host/a.test.ts").write_text(FAILING_BUN)
-    source_file = repository / path.replace(":check", "/package.json")
+    source_file = repository / path
     source_file.parent.mkdir(parents=True, exist_ok=True)
     source_file.write_text(source)
     (repository / "src/c4/node_modules").mkdir(parents=True, exist_ok=True)
 
-    exit_code, output = gates_run(repository, home, "openapi", "tests/test_sample.py", "genai-host/a.test.ts", path)
+    exit_code, output = gates_run(repository, home, *dict.fromkeys(["openapi", "python", "genai-host", step]))
 
     assert exit_code == 1
     assert output[-1].startswith("rerun: factory/gates.sh ")
@@ -167,7 +177,7 @@ def test_one_failure_that_was_not_rerun_leaves_the_whole_run_to_the_factory(repo
 def test_a_clean_run_prints_no_trailer(repository, home) -> None:
     (repository / "tests/test_sample.py").write_text(PASSING_PYTEST)
 
-    exit_code, output = gates_run(repository, home, "tests/test_sample.py")
+    exit_code, output = gates_run(repository, home, "python")
 
     assert exit_code == 0
     assert not has_trailer(output)
@@ -222,7 +232,159 @@ def test_the_trailer_of_many_failures_leaves_the_rerun_lines_in_the_output_the_f
     (repository / "tests/test_sample.py").write_text(tests)
     kept_characters = 4000
 
-    _, output = gates_run(repository, home, "tests/test_sample.py")
+    _, output = gates_run(repository, home, "python")
 
     assert trailer(output)["reran"]
     assert "rerun: factory/gates.sh tests/test_sample.py" in "\n".join(output)[-kept_characters:].splitlines()
+
+
+RUNNING_PYTEST = """
+import os
+from pathlib import Path
+
+def test_sample() -> None:
+    with (Path(os.environ["HOME"]) / "runs").open("a") as runs:
+        runs.write("run\\n")
+    {end}
+"""
+RUNNING_BUN = """
+import {{ test }} from "bun:test";
+import {{ appendFileSync, writeFileSync }} from "node:fs";
+test("sample", () => {{
+  appendFileSync(`${{process.env.HOME}}/runs`, "run\\n");
+  {end}
+}});
+"""
+PYTEST_PATH, BUN_PATH, VITEST_PATH = "tests/test_sample.py", "genai-host/a.test.ts", f"src/frontend/{FRONTEND_FILES[1]}"
+FAILING_NAMED_TESTS = {
+    PYTEST_PATH: RUNNING_PYTEST.format(end="assert False"),
+    BUN_PATH: RUNNING_BUN.format(end='throw new Error("always");'),
+    VITEST_PATH: "",  # the stub answers
+}
+
+
+def runs_of(home: Path) -> int:
+    """How often the planted test ran: its own record, or the stub's calls."""
+    records = [home / "runs", home / "vitest-calls"]
+    return sum(len(record.read_text().splitlines()) for record in records if record.exists())
+
+
+@pytest.fixture(params=FAILING_NAMED_TESTS, ids=["pytest", "bun", "vitest"])
+def failing_test(request, repository, home) -> str:
+    """A test file that always fails."""
+    (repository / request.param).write_text(FAILING_NAMED_TESTS[request.param])
+    answer_vitest(home, *[B_FAILED] * 5)
+    return request.param
+
+
+def test_a_named_test_runs_once_and_the_same_call_answers_with_its_failure(repository, home, failing_test) -> None:
+    exit_code, output = gates_run(repository, home, failing_test)
+
+    assert (exit_code, runs_of(home)) == (1, 1)
+    assert output[-1].startswith(f"rerun: factory/gates.sh {failing_test}")
+    assert not has_trailer(output)
+
+    second_exit_code, second_output = gates_run(repository, home, failing_test)
+
+    assert (second_exit_code, runs_of(home)) == (1, 1)
+    assert second_output[:-1] == output
+    assert "--again" in second_output[-1]
+
+
+def edit_a_tracked_file(repository: Path) -> None:
+    (repository / "compose.yaml").write_text("services: {}\n")
+
+
+def add_an_untracked_file(repository: Path) -> None:
+    (repository / "notes.txt").touch()
+
+
+@pytest.mark.parametrize("change", [edit_a_tracked_file, add_an_untracked_file], ids=lambda change: change.__name__)
+def test_a_failed_named_test_runs_again_after_any_change(repository, home, failing_test, change: Callable[[Path], None]) -> None:
+    gates_run(repository, home, failing_test)
+
+    change(repository)
+    gates_run(repository, home, failing_test)
+
+    assert runs_of(home) == 2
+
+
+@pytest.mark.parametrize("options", [["--again"], ["--timeout", "50"]], ids=["again", "another limit"])
+def test_a_failed_named_test_runs_again_on_request(repository, home, failing_test, options) -> None:
+    gates_run(repository, home, failing_test)
+
+    exit_code, _ = gates_run(repository, home, *options, failing_test)
+
+    assert (exit_code, runs_of(home)) == (1, 2)
+
+
+def test_a_pass_with_again_ends_the_stored_failure(repository, home) -> None:
+    answer_vitest(home, B_FAILED, "")
+    gates_run(repository, home, VITEST_PATH)
+    gates_run(repository, home, "--again", VITEST_PATH)
+
+    gates_run(repository, home, VITEST_PATH)
+
+    assert runs_of(home) == 3
+
+
+@pytest.mark.parametrize("is_own_tests_run", [False, True], ids=["affected", "own tests"])
+def test_an_affected_run_repeats_a_failure_and_ignores_the_stored_one(
+    repository, home, tmp_path, failing_test, is_own_tests_run
+) -> None:
+    (repository / "src/c4/node_modules").mkdir(parents=True)  # for the types, which fail for want of a compiler
+    (repository / failing_test).unlink()
+    git(repository, "add", "-A")
+    git(repository, "commit", "-q", "-m", "base")
+    (repository / failing_test).write_text(FAILING_NAMED_TESTS[failing_test])
+    gates_run(repository, home, failing_test)
+    changed_list = tmp_path / "changed"
+    changed_list.write_text(f"{failing_test}\n")
+    variables = {"FACTORY_OWN_TESTS": "1", "FACTORY_CHANGED": str(changed_list)} if is_own_tests_run else {}
+
+    for _ in range(2):
+        runs_before = runs_of(home)
+        exit_code, output = gates_run(repository, home, "--affected", **variables)
+
+        assert exit_code == 1, "\n".join(output)
+        assert runs_of(home) - runs_before >= 2
+
+
+@pytest.mark.parametrize(
+    ("path", "source"),
+    [
+        (BUN_PATH, RUNNING_BUN.format(end="process.exit(1);")),
+        (PYTEST_PATH, RUNNING_PYTEST.format(end="os.kill(os.getpid(), 9)")),
+        (BUN_PATH, RUNNING_BUN.format(end='writeFileSync("written", String(Math.random())); throw new Error("always");')),
+    ],
+    ids=["bun broke off", "pytest was killed", "a file changed meanwhile"],
+)
+def test_a_run_without_a_settled_failure_is_not_stored(repository, home, path, source) -> None:
+    (repository / path).write_text(source)
+
+    first, second = (gates_run(repository, home, path) for _ in range(2))
+
+    assert (first[0], second[0]) == (1, 1)
+    assert runs_of(home) == 2
+
+
+def test_a_broken_environment_is_not_stored(repository, home) -> None:
+    (repository / BUN_PATH).write_text(FAILING_NAMED_TESTS[BUN_PATH])
+    (repository / "node_modules").rmdir()
+    broken_exit_code, _ = gates_run(repository, home, BUN_PATH)
+    (repository / "node_modules").mkdir()  # ignored by git: the state of the files is the same
+
+    exit_code, _ = gates_run(repository, home, BUN_PATH)
+
+    assert (broken_exit_code, exit_code, runs_of(home)) == (75, 1, 1)
+
+
+def test_a_step_beside_a_named_test_keeps_its_repeat_and_stores_nothing(repository, home) -> None:
+    (repository / PYTEST_PATH).write_text(FAILING_NAMED_TESTS[PYTEST_PATH])
+    (repository / BUN_PATH).write_text(FAILING_BUN)
+
+    for runs in (2, 4):
+        _, output = gates_run(repository, home, "python", BUN_PATH)
+
+        assert runs_of(home) == runs
+        assert not has_trailer(output)
