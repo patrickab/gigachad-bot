@@ -166,6 +166,19 @@ test("a quiet stream holds the ack back until the agent acts again, and never pa
   client.socket.close();
 });
 
+test("the ack of a viewer who returns after the quiet time goes upstream, so the panel gets the current frame", async () => {
+  const upstream = fakeUpstream();
+  const client = await connect(serveRoute(fakeSessions(upstream.port), { quietMs: 20 }));
+  await upstream.socket;
+  await Bun.sleep(40);
+
+  client.socket.send(JSON.stringify({ type: "gigachad.resume" }));
+  client.socket.send(JSON.stringify({ type: "ack", seq: 1 }));
+  await until(() => upstream.received.length === 1);
+
+  expect(upstream.received).toEqual([{ type: "ack", seq: 1 }]);
+});
+
 test("a viewport message resizes the page, sizes outside the limits are ignored", async () => {
   const upstream = fakeUpstream();
   const sessions = fakeSessions(upstream.port);
