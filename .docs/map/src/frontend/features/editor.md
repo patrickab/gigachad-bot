@@ -100,16 +100,16 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×7 | ×16 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:438-477` |
-| [`useFreePanelFront`](editor/FilePanel.tsx.md#interface-useFreePanelFront) | function | ×6 | ×6 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:135-137` |
-| [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×5 | ×10 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:396-427` |
-| [`PanelLauncher`](editor/FilePanel.tsx.md#interface-PanelLauncher) | function | ×4 | ×4 | Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open;… | `src/frontend/features/editor/FilePanel.tsx:480-486` |
+| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×7 | ×16 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:445-484` |
+| [`useFreePanelFront`](editor/FilePanel.tsx.md#interface-useFreePanelFront) | function | ×6 | ×6 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:142-144` |
+| [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×5 | ×10 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:403-434` |
+| [`PanelLauncher`](editor/FilePanel.tsx.md#interface-PanelLauncher) | function | ×4 | ×4 | Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open;… | `src/frontend/features/editor/FilePanel.tsx:487-493` |
 | [`BranchDiffFile`](editor/diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:9-20` |
 | [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:346-359` |
 | [`useBranchDiff`](editor/diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:22-50` |
 | [`useBranchReview`](editor/diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:53-58` |
-| [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×3 | ×3 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:125-127` |
-| [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:140-143` |
+| [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×3 | ×3 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:127-129` |
+| [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:147-150` |
 | [`canvasView`](editor/snapViews.tsx.md#interface-canvasView) | constant | ×2 | ×3 |  | `src/frontend/features/editor/snapViews.tsx:31-38` |
 | [`saveOpenDocument`](editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×2 | ×2 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:22-25` |
 | [`useNeovimTerminal`](editor/NeovimEditor.tsx.md#interface-useNeovimTerminal) | function | ×2 | ×2 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:102-337` |
@@ -119,11 +119,11 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`DockedViews`](editor/DockedViews.tsx.md#interface-DockedViews) | function | ×1 | ×1 |  | `src/frontend/features/editor/DockedViews.tsx:29-37` |
 | [`DocumentPicker`](editor/DocumentPicker.tsx.md#interface-DocumentPicker) | function | ×1 | ×1 | Searchable document list scoped to the project or all documents. Left arrow toggles scope. | `src/frontend/features/editor/DocumentPicker.tsx:21-70` |
 | [`Draft`](editor/diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×1 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
-| [`FilePanelProvider`](editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:159-249` |
-| [`FilePanelSlot`](editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:259-304` |
-| [`FilePanelToggle`](editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle opening the collapsed or empty file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:307-311` |
+| [`FilePanelProvider`](editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:166-256` |
+| [`FilePanelSlot`](editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:266-311` |
+| [`FilePanelToggle`](editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle opening the collapsed or empty file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:314-318` |
 | [`FileViewer`](editor/FileViewer.tsx.md#interface-FileViewer) | function | ×1 | ×1 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:98-185` |
-| [`LOAD_MESSAGES`](editor/FilePanel.tsx.md#interface-LOAD_MESSAGES) | constant | ×1 | ×2 |  | `src/frontend/features/editor/FilePanel.tsx:488-493` |
+| [`LOAD_MESSAGES`](editor/FilePanel.tsx.md#interface-LOAD_MESSAGES) | constant | ×1 | ×2 |  | `src/frontend/features/editor/FilePanel.tsx:495-500` |
 | [`LazyAnnotatedPdfViewer`](editor/pdf/LazyAnnotatedPdfViewer.ts.md#interface-LazyAnnotatedPdfViewer) | constant | ×1 | ×1 | Own module, like LazyPdfViewer: a static import would pull react-pdf and pdf.js into every importer's bundle. | `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6-9` |
 | [`LazyArchitectureWindow`](editor/architecture/LazyArchitectureWindow.ts.md#interface-LazyArchitectureWindow) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would pull React Flow, libavoid and the diagram surface into… | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
 | [`LazyBranchDiff`](editor/diff/LazyDiffViewer.ts.md#interface-LazyBranchDiff) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:12-15` |
@@ -139,7 +139,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`ReviewActions`](editor/diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×4 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
 | [`ReviewNote`](editor/diff/review.ts.md#interface-ReviewNote) | interface | ×1 | ×4 |  | `src/frontend/features/editor/diff/review.ts:24-27` |
 | [`ShellTerminals`](editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:213-255` |
-| [`WorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:35-61` |
+| [`WorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:35-63` |
 | [`anchorAt`](editor/diff/review.ts.md#interface-anchorAt) | function | ×1 | ×1 | Anchor at `lines[index]`, quoting neighbours within the same hunk. | `src/frontend/features/editor/diff/review.ts:34-45` |
 | [`diagramView`](editor/snapViews.tsx.md#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:50-57` |
 | [`documentView`](editor/snapViews.tsx.md#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:62-73` |
@@ -151,11 +151,11 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`storeOldScratch`](editor/canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Store the old scratch canvas as `Scratch &lt;date>` under the general canvases. | `src/frontend/features/editor/canvas/oldScratch.ts:20-29` |
 | [`useDocumentTitle`](editor/snapViews.tsx.md#interface-useDocumentTitle) | function | ×1 | ×1 | Name of a document as the sidebar shows it. | `src/frontend/features/editor/snapViews.tsx:22-25` |
 | [`usePreviewEdits`](editor/usePreviewEdits.ts.md#interface-usePreviewEdits) | function | ×1 | ×1 | The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` changes with them, and the preview… | `src/frontend/features/editor/usePreviewEdits.ts:46-105` |
-| [`useRevealPanelTab`](editor/FilePanel.tsx.md#interface-useRevealPanelTab) | function | ×1 | ×1 | Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. A held… | `src/frontend/features/editor/FilePanel.tsx:130-132` |
+| [`useRevealPanelTab`](editor/FilePanel.tsx.md#interface-useRevealPanelTab) | function | ×1 | ×1 | Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. A held… | `src/frontend/features/editor/FilePanel.tsx:137-139` |
 | [`useReviewSession`](editor/diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
-| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:78-267` |
+| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:80-270` |
 
-**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:438-477` · function · ×7 files · ×16 uses
+**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:445-484` · function · ×7 files · ×16 uses
 
 ```tsx
 export function PinnedPanel({ id, label, icon, order, isActive = false, onClose, isHeld = false, detach, revealKey = null, children }: {
@@ -180,7 +180,7 @@ Keep `children` in the tab's file panel as pinned tab `id`, before whatever `Fil
 - `isHeld` keeps it in front of what opens by itself, once revealed, picked or pressed. The others also mount again with an old `revealKey`, so a click outside the panel that opens one calls `useFreePanelFront`
 - `detach` lets the user take the content out, by the header's button or by dragging the tab
 
-**`useFreePanelFront`** · `src/frontend/features/editor/FilePanel.tsx:135-137` · function · ×6 files · ×6 uses
+**`useFreePanelFront`** · `src/frontend/features/editor/FilePanel.tsx:142-144` · function · ×6 files · ×6 uses
 
 ```tsx
 export function useFreePanelFront(): () => void
@@ -188,7 +188,7 @@ export function useFreePanelFront(): () => void
 
 Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`, a `PinnedPanel` or `useRevealPanelTab`. What opens by itself must not call it.
 
-**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:396-427` · function · ×5 files · ×10 uses
+**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:403-434` · function · ×5 files · ×10 uses
 
 ```tsx
 export function FilePanel({ label, onClose, actions, width, bare = false, children }: {
@@ -207,7 +207,7 @@ Show `children` in the tab's file panel. The header holds the collapse toggle in
 - `bare` keeps only the toggle and `actions`, the toggle then closes through `onClose`, for owners with their own reopen control (PDF chat, workbench chat). It may open by itself, so a held tab stays in front: a click that opens it calls `useFreePanelFront`
 - Beside pinned tabs a `bare` one gets the tab row too, with its `actions` in a row below while it shows
 
-**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:480-486` · function · ×4 files · ×4 uses
+**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:487-493` · function · ×4 files · ×4 uses
 
 ```tsx
 export function PanelLauncher({ id, label, icon, order, onOpen }: Launcher)
@@ -256,7 +256,7 @@ export function useBranchReview(key: string, files: BranchDiffFile[] | undefined
 
 The review of `files` as the diff views take it: comments kept under `key`, sent to `target`.
 
-**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:125-127` · function · ×3 files · ×3 uses
+**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:127-129` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useOpenFile(): (path: string, line?: number) => void
@@ -264,7 +264,7 @@ export function useOpenFile(): (path: string, line?: number) => void
 
 Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
 
-**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:140-143` · function · ×3 files · ×3 uses
+**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:147-150` · function · ×3 files · ×3 uses
 
 ```tsx
 export function usePanelTabShown(id: string): boolean
@@ -367,10 +367,10 @@ export type Draft
 
 New note when noteId is null, otherwise an existing note.
 
-**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:159-249` · function · ×1 files · ×2 uses
+**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:166-256` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FilePanelProvider({ children }: { children: ReactNode })
+export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWorkbench?: (path: string) => void; children: ReactNode })
 ```
 
 Own one tab's right file panel, which shares the width with the chat.
@@ -380,7 +380,7 @@ Own one tab's right file panel, which shares the width with the chat.
 - `openFile` shows a file root path, e.g. a file link in a Pi answer. With Neovim a text file opened while one is shown becomes another buffer of its session
 - Collapsing hides the panel and keeps its content (Neovim keeps running), opening something expands it
 
-**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:259-304` · function · ×1 files · ×1 uses
+**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:266-311` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelSlot()
@@ -393,7 +393,7 @@ The panel itself, placed right after the tab's main surface: the right `SidePane
 - The owner's slot comes before the pinned tabs': while a pinned tab shows, only the owner's header stays in it
 - Without an owner the header is the slot's own, so a button in it keeps the focus while the tabs change
 
-**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:307-311` · function · ×1 files · ×1 uses
+**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:314-318` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelToggle()
@@ -419,7 +419,7 @@ export function FileViewer({
 
 File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in the picker's window.
 
-**`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:488-493` · constant · ×1 files · ×2 uses
+**`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:495-500` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const LOAD_MESSAGES: Record<FileLoadFailure, string>
@@ -542,7 +542,7 @@ Floating login shells on the backend host, one per tab, for logins with host acc
 - `exit` ends the shell and closes the window, closing its tab hangs it up
 - `openAgentTerminal(threadId)` replaces it with the thread's running processes (their tmux session), `t` then shows them again
 
-**`WorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:35-61` · interface · ×1 files · ×2 uses
+**`WorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:35-63` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface WorkbenchEditor
@@ -644,7 +644,7 @@ The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` c
 - When the last write failed, the preview goes back to the file's text at once
 - `settled` waits for the edits made so far, false when the last one was not saved
 
-**`useRevealPanelTab`** · `src/frontend/features/editor/FilePanel.tsx:130-132` · function · ×1 files · ×1 uses
+**`useRevealPanelTab`** · `src/frontend/features/editor/FilePanel.tsx:137-139` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useRevealPanelTab(): (id: string) => void
@@ -660,7 +660,7 @@ export function useReviewSession(root: string, review: ReviewTarget | undefined,
 
 Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:78-267` · function · ×1 files · ×1 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:80-270` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor

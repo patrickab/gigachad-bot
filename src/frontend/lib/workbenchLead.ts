@@ -8,6 +8,16 @@
 import type { OpenedWorkbenchChat, ThreadItem } from "@/lib/client"
 import { SKILL_CALL, type SendMode } from "@/lib/domain/threads"
 import { baseName, relativeIn } from "@/lib/paths"
+import { createStore } from "@/lib/store"
+
+/** The lead an open document's chat owes its thread, for the thread's other views: the agent's own tab the document is snapped in beside. */
+export interface OwedLead {
+  threadId: string
+  lead: string
+  onSent: () => void
+}
+
+export const owedLeads = createStore<readonly OwedLead[]>([])
 
 /** The line that names the file at `path` to a new session in `cwd`: relative to `cwd` when inside it, else absolute. */
 export function fileLead(path: string, cwd: string): string {
@@ -33,7 +43,7 @@ export function withoutFileLead(text: string): string {
 /** The lead of `chat`: the `named` lines naming the file, then a ready PDF text's `Text:` line, then the LaTeX template sets' `Templates:` line. */
 export function workbenchLead(named: string, chat: OpenedWorkbenchChat): string {
   const lines = [named]
-  if (chat.pdfText?.state === "ready") lines.push(`Text: ${relativeIn(chat.cwd, chat.pdfText.path)}`)
+  if (chat.pdfText?.state === "ready") lines.push(`Text: ${relativeIn(chat.thread.cwd, chat.pdfText.path)}`)
   if (chat.templates) lines.push(`Templates: ${chat.templates}`)
   return lines.join("\n")
 }

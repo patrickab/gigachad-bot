@@ -18,7 +18,7 @@ import { DocumentPicker } from "@/features/editor/DocumentPicker"
 import { DockedViews } from "@/features/editor/DockedViews"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
-import { newPiItem, shownItem, threadItem, useMarkTabActivity, useTab, useTabShown, type WorkspaceItem } from "@/contexts/TabContext"
+import { fileItem, newPiItem, shownItem, threadItem, useMarkTabActivity, useTab, useTabShown, type WorkspaceItem } from "@/contexts/TabContext"
 import type { Attachment } from "@/lib/domain/types"
 import { newThreadSessionKey, UPLOAD_RUNNING, useLaunchHarness, type CarriedDraft } from "@/features/pi/PiTab"
 import { HostPicker } from "@/features/pi/HostPicker"
@@ -38,15 +38,17 @@ interface TabContentProps {
   /** Open a chat in the tab `tabId`: the asking one may no longer be in front by then. */
   onOpenChat: (historyFile: string, tabId: string) => void
   onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void
+  /** Open the file at an absolute path as a document of the chat in front. */
+  onOpenInWorkbench?: (path: string) => void
   reveal: ChatReveal
 }
 
 /**
  * One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts.
- * Memoized on this hook-free wrapper (see `AppSidebar`), so a tab switch or a history refresh re-renders only the tabs whose context changed.
+ * Memoized on this wrapper that reads no context (see `AppSidebar`), so a tab switch or a history refresh re-renders only the tabs whose context changed.
  */
 export const TabContent = memo(function TabContent(props: TabContentProps) {
-  return <FilePanelProvider><ErrorBoundary><TopBarSlotProvider><TabWorkspace {...props} /></TopBarSlotProvider></ErrorBoundary><DockedViews /></FilePanelProvider>
+  return <FilePanelProvider onOpenInWorkbench={props.onOpenInWorkbench}><ErrorBoundary><TopBarSlotProvider><TabWorkspace {...props} /></TopBarSlotProvider></ErrorBoundary><DockedViews /></FilePanelProvider>
 })
 
 /**

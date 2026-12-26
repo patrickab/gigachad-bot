@@ -408,6 +408,21 @@ def test_a_resumed_thread_whose_folder_still_exists_stays_there(client, fake, ow
     assert (opened["thread"]["threadId"], opened["thread"]["cwd"]) == ("t1", str(vault))
 
 
+def test_an_attached_chat_joins_the_history_and_is_owed_the_path(client, fake, owners, root, vault):
+    tex = _latex_document(root / "latex" / "thesis" / "talk")
+    first = client.post("/api/workbench/chat", json={"path": str(tex)}).json()["thread"]["threadId"]
+    owners.register("chat")
+    fake.threads["chat"] = _summary("chat", str(vault), "coding")
+
+    attached = client.post("/api/workbench/chat", json={"path": str(tex), "thread_id": "chat"}).json()
+
+    assert attached["link"] == {"session_id": "chat", "session_ids": [first, "chat"], "moved": ["chat"]}
+    assert attached["thread"]["cwd"] == str(vault)
+    client.post("/api/workbench/chat/informed", json={"path": str(tex), "thread_id": "chat"})
+    again = client.post("/api/workbench/chat", json={"path": str(tex), "thread_id": "chat"}).json()
+    assert again["link"]["moved"] == []
+
+
 def test_a_canvas_and_a_notebook_chat_where_they_did(client, fake, root, vault, docs):
     key = "project/thesis/document/board.canvas"
     docs.write_bytes(key, b"{}")

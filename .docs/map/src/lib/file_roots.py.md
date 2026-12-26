@@ -16,6 +16,7 @@ Provides:
 - Mounting the primary checkout of the git repositories that hold given folders, one mount per repository; worktrees of a bare clone are mounted one by one; one the user unmounted is skipped until it is mounted by hand
 - Wiki links, embeds and relative images in markdown rewritten to links to root files
 - Writes that leave the old file whole when they fail, and keep its permission bits, its CRLF line endings and a symlink to it
+- The folder a notebook's kernel and chat run in: the root or worktree holding it, else its own folder
 
 Invariants:
 - Read, write and create resolve symlinks first and check and use the resolved path

@@ -61,10 +61,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BUILD_DIRECTORY`](#interface-BUILD_DIRECTORY) | constant | ×2 | ×3 |  | `src/lib/latex.py:39` |
-| [`aux_source_name`](#interface-aux_source_name) | function | ×1 | ×1 | Name of the `.tex` file whose aux file *name* would be (`main.aux` -> `main.tex`), None without an aux suffix. | `src/lib/latex.py:364-367` |
-| [`build_output`](#interface-build_output) | function | ×1 | ×4 | Locate the build output of *root* with *suffix* (`.pdf`, `.synctex.gz`). | `src/lib/latex.py:337-339` |
-| [`holds_root_document`](#interface-holds_root_document) | function | ×1 | ×1 | Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder. | `src/lib/latex.py:429-431` |
-| [`is_build_output`](#interface-is_build_output) | function | ×1 | ×1 | Whether *path* is LaTeX build output: inside `.latex-build/`, a `*.view.pdf`, or an aux file of a sibling `.tex`. | `src/lib/latex.py:356-361` |
+| [`aux_source_name`](#interface-aux_source_name) | function | ×1 | ×1 | Name of the `.tex` file whose aux file *name* would be (`main.aux` -> `main.tex`), None without an aux suffix. | `src/lib/latex.py:365-368` |
+| [`build_output`](#interface-build_output) | function | ×1 | ×4 | Locate the build output of *root* with *suffix* (`.pdf`, `.synctex.gz`). | `src/lib/latex.py:338-340` |
+| [`holds_root_document`](#interface-holds_root_document) | function | ×1 | ×1 | Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder. | `src/lib/latex.py:430-432` |
+| [`is_build_output`](#interface-is_build_output) | function | ×1 | ×1 | Whether *path* is LaTeX build output: inside `.latex-build/`, a `*.view.pdf`, or an aux file of a sibling `.tex`. | `src/lib/latex.py:357-362` |
 | [`LatexBuild`](#interface-LatexBuild) | class | ×0 | ×0 | Outcome of one build, `pdf_path` is the PDF of the last successful build (possibly an earlier one) or None. | `src/lib/latex.py:110-117` |
 | [`LatexIssue`](#interface-LatexIssue) | class | ×0 | ×0 | One TeX error, `line` is None when the log does not name a line of a project file. | `src/lib/latex.py:89-97` |
 | [`LatexUnavailable`](#interface-LatexUnavailable) | class | ×0 | ×0 | `latexmk` is not installed. | `src/lib/latex.py:84-85` |
@@ -73,16 +73,16 @@ Facts:
 | [`ROOT_COMMENT`](#interface-ROOT_COMMENT) | constant | ×0 | ×0 |  | `src/lib/latex.py:72` |
 | [`TexProject`](#interface-TexProject) | class | ×0 | ×0 | A tex project: its *folder*, its *root* document (None when unknown) and, without one, the root documents to choose… | `src/lib/latex.py:101-106` |
 | [`build`](#interface-build) | function | ×0 | ×0 | Compile *source* with latexmk, waiting for a build of the same file already running. | `src/lib/latex.py:232-262` |
-| [`discard_build`](#interface-discard_build) | function | ×0 | ×0 | Delete `&lt;directory>/.latex-build/&lt;stem>.*` of *source*. | `src/lib/latex.py:342-353` |
+| [`discard_build`](#interface-discard_build) | function | ×0 | ×0 | Delete `&lt;directory>/.latex-build/&lt;stem>.*` of *source*. | `src/lib/latex.py:343-354` |
 | [`engine_flag`](#interface-engine_flag) | function | ×0 | ×0 | The latexmk flag for the `% !TEX program = ...` magic comment in the first lines of *source*, `-pdf` without one. | `src/lib/latex.py:124-129` |
-| [`ensure_package`](#interface-ensure_package) | function | ×0 | ×0 | Add `\usepackage{package}` on its own line before the `\begin{document}` line of *root* unless it loads it already. | `src/lib/latex.py:375-403` |
+| [`ensure_package`](#interface-ensure_package) | function | ×0 | ×0 | Add `\usepackage{package}` on its own line before the `\begin{document}` line of *root* unless it loads it already. | `src/lib/latex.py:376-404` |
 | [`is_latexmk_installed`](#interface-is_latexmk_installed) | function | ×0 | ×0 |  | `src/lib/latex.py:120-121` |
-| [`is_root_document`](#interface-is_root_document) | function | ×0 | ×0 | Whether the `.tex` file *path* has a `\documentclass` before its `\begin{document}`, comments ignored. | `src/lib/latex.py:406-419` |
+| [`is_root_document`](#interface-is_root_document) | function | ×0 | ×0 | Whether the `.tex` file *path* has a `\documentclass` before its `\begin{document}`, comments ignored. | `src/lib/latex.py:407-420` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/latex.py:81` |
-| [`new_file_content`](#interface-new_file_content) | function | ×0 | ×0 | What a new file at *path* starts with: a `.tex` file points at its *root*, or is a new document without one. | `src/lib/latex.py:486-490` |
+| [`new_file_content`](#interface-new_file_content) | function | ×0 | ×0 | What a new file at *path* starts with: a `.tex` file points at its *root*, or is a new document without one. | `src/lib/latex.py:487-491` |
 | [`parse_errors`](#interface-parse_errors) | function | ×0 | ×0 | TeX errors from latexmk or `.log` text: `file:line: message` lines, else `! message` lines with their `l.N` line. | `src/lib/latex.py:132-149` |
-| [`project_of`](#interface-project_of) | function | ×0 | ×0 | The tex project of *path*, reading only inside *ceiling*. | `src/lib/latex.py:456-475` |
-| [`set_root`](#interface-set_root) | function | ×0 | ×0 | Make `% !TEX root = &lt;root relative to the folder>` the first line of the `.tex` file *path*, replacing its current one. | `src/lib/latex.py:478-483` |
+| [`project_of`](#interface-project_of) | function | ×0 | ×0 | The tex project of *path*, reading only inside *ceiling*. | `src/lib/latex.py:457-476` |
+| [`set_root`](#interface-set_root) | function | ×0 | ×0 | Make `% !TEX root = &lt;root relative to the folder>` the first line of the `.tex` file *path*, replacing its current one. | `src/lib/latex.py:479-484` |
 
 <a id="interface-BUILD_DIRECTORY"></a>
 
@@ -94,7 +94,7 @@ BUILD_DIRECTORY
 
 <a id="interface-aux_source_name"></a>
 
-**`aux_source_name`** · `src/lib/latex.py:364-367` · function · ×1 files · ×1 uses
+**`aux_source_name`** · `src/lib/latex.py:365-368` · function · ×1 files · ×1 uses
 
 ```python
 def aux_source_name(name: str) -> str | None
@@ -104,7 +104,7 @@ Name of the `.tex` file whose aux file *name* would be (`main.aux` -> `main.tex`
 
 <a id="interface-build_output"></a>
 
-**`build_output`** · `src/lib/latex.py:337-339` · function · ×1 files · ×4 uses
+**`build_output`** · `src/lib/latex.py:338-340` · function · ×1 files · ×4 uses
 
 ```python
 def build_output(root: Path, suffix: str) -> Path
@@ -114,7 +114,7 @@ Locate the build output of *root* with *suffix* (`.pdf`, `.synctex.gz`).
 
 <a id="interface-holds_root_document"></a>
 
-**`holds_root_document`** · `src/lib/latex.py:429-431` · function · ×1 files · ×1 uses
+**`holds_root_document`** · `src/lib/latex.py:430-432` · function · ×1 files · ×1 uses
 
 ```python
 def holds_root_document(folder: Path) -> bool
@@ -124,7 +124,7 @@ Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project f
 
 <a id="interface-is_build_output"></a>
 
-**`is_build_output`** · `src/lib/latex.py:356-361` · function · ×1 files · ×1 uses
+**`is_build_output`** · `src/lib/latex.py:357-362` · function · ×1 files · ×1 uses
 
 ```python
 def is_build_output(path: Path) -> bool
@@ -212,7 +212,7 @@ Raises `LatexUnavailable` when `latexmk` is missing. TeX errors and timeouts are
 
 <a id="interface-discard_build"></a>
 
-**`discard_build`** · `src/lib/latex.py:342-353` · function · ×0 files · ×0 uses
+**`discard_build`** · `src/lib/latex.py:343-354` · function · ×0 files · ×0 uses
 
 ```python
 def discard_build(source: Path) -> None
@@ -234,7 +234,7 @@ The latexmk flag for the `% !TEX program = ...` magic comment in the first lines
 
 <a id="interface-ensure_package"></a>
 
-**`ensure_package`** · `src/lib/latex.py:375-403` · function · ×0 files · ×0 uses
+**`ensure_package`** · `src/lib/latex.py:376-404` · function · ×0 files · ×0 uses
 
 ```python
 def ensure_package(root: Path, package: str) -> bool
@@ -258,7 +258,7 @@ def is_latexmk_installed() -> bool
 
 <a id="interface-is_root_document"></a>
 
-**`is_root_document`** · `src/lib/latex.py:406-419` · function · ×0 files · ×0 uses
+**`is_root_document`** · `src/lib/latex.py:407-420` · function · ×0 files · ×0 uses
 
 ```python
 def is_root_document(path: Path) -> bool
@@ -276,7 +276,7 @@ log
 
 <a id="interface-new_file_content"></a>
 
-**`new_file_content`** · `src/lib/latex.py:486-490` · function · ×0 files · ×0 uses
+**`new_file_content`** · `src/lib/latex.py:487-491` · function · ×0 files · ×0 uses
 
 ```python
 def new_file_content(path: Path, root: Path | None) -> str
@@ -299,7 +299,7 @@ else (a package) the file and line move into the message and the line is None.
 
 <a id="interface-project_of"></a>
 
-**`project_of`** · `src/lib/latex.py:456-475` · function · ×0 files · ×0 uses
+**`project_of`** · `src/lib/latex.py:457-476` · function · ×0 files · ×0 uses
 
 ```python
 def project_of(path: Path, *, ceiling: Path) -> TexProject
@@ -314,7 +314,7 @@ nearest of those folders that has one and have no candidates.
 
 <a id="interface-set_root"></a>
 
-**`set_root`** · `src/lib/latex.py:478-483` · function · ×0 files · ×0 uses
+**`set_root`** · `src/lib/latex.py:479-484` · function · ×0 files · ×0 uses
 
 ```python
 def set_root(path: Path, root: Path) -> None

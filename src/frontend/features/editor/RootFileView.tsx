@@ -5,7 +5,7 @@
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useState } from "react"
-import { PictureInPicture2 } from "lucide-react"
+import { PanelsTopLeft, PictureInPicture2 } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { openSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -22,7 +22,9 @@ import { fenceCode } from "@gigachad/chat-ui"
 import { TopBarSlot, TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
 import { NotebookDocument, useEditorPath } from "@/features/notebook/NotebookDocument"
 import { createNotebookTextStore } from "@/features/notebook/notebookTextStore"
-import { FilePanel, LOAD_MESSAGES } from "./FilePanel"
+import { opensInWorkbench } from "@/lib/domain/workbench"
+import { errorMessage } from "@/lib/utils"
+import { FilePanel, LOAD_MESSAGES, useOpenInWorkbench } from "./FilePanel"
 import { NeovimEditor } from "./NeovimEditor"
 import { RawFileView } from "./RawFileView"
 import { fileView } from "./snapViews"
@@ -110,12 +112,28 @@ function TextFileView({ path, at, onPathChange, onClose, label }: RootFileViewPr
   const revealLine = useEffectEvent((line: number) => editor.reveal(path, line))
   // Once the session takes commands (its terminal is set)
   const { terminal } = editor
+  const openInWorkbench = useOpenInWorkbench()
+  // The workbench reads the stored file, and closing the panel ends the session with every file opened in it
+  const moveToWorkbench = async () => {
+    try {
+      await editor.saveAll()
+    } catch (cause) {
+      setNotice(errorMessage(cause, "Could not save the file"))
+      return
+    }
+    onClose()
+    openInWorkbench?.(path)
+  }
   useEffect(() => {
     if (terminal && at) revealLine(at.line)
   }, [terminal, at])
 
   return (
-    <FilePanel label={label} onClose={onClose}>
+    <FilePanel
+      label={label}
+      onClose={onClose}
+      actions={openInWorkbench && terminal && opensInWorkbench(path) && <IconButton icon={PanelsTopLeft} label="Open in workbench" className="h-6 w-6" onClick={() => void moveToWorkbench()} />}
+    >
       <ErrorText className="px-4 pb-1">{notice}</ErrorText>
       {editor.loadError ? (
         <div className="flex flex-1 items-center justify-center text-xs text-ink-faint">{LOAD_MESSAGES[editor.loadError]}</div>

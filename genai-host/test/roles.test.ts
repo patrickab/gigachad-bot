@@ -7,7 +7,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { access, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { loadRole, resolvePlace, type HarnessId, type Json, type ResolvedPlace } from "harness-bridge";
 import { GATEWAY_EXTENSION } from "../src/gateway/extension.ts";
 
@@ -16,6 +16,7 @@ const BASE_ROLE = join(ROLES_DIR, "thread.role.md");
 const CODING_ROLE = join(ROLES_DIR, "coding.role.md");
 const PI_HARNESS = "pi-bare";
 const WORKBENCH_PROMPTS_DIR = resolve(import.meta.dir, "../../templates/workbench");
+const LATEX_GUIDE = resolve(import.meta.dir, "../../skills/gigachad-latex/SKILL.md");
 const WORKBENCH_KINDS = ["latex", "markdown", "notebook", "pdf", "canvas"];
 // Only coding remembers.
 const USER_MEMORY_TOOLS = ["memory_tree", "memory_read", "memory_remember", "memory_edit"];
@@ -116,14 +117,14 @@ describe("role files", () => {
     expect(rolesWithCodingOnlyItems).toEqual(["coding.role.md"]);
   });
 
-  test("coding is the base role plus its workspace, the workspace and memory tools and the user memory extension", async () => {
+  test("coding is the base role plus its workspace, the LaTeX guide, the workspace and memory tools and the user memory extension", async () => {
     const base = setupOf(await resolveRole("thread"));
     const baseExtras = base.definition.extras as PiExtras;
     const extensions = [...baseExtras.extensions, relative(ROLES_DIR, USER_MEMORY_EXTENSION)];
     const expected = {
       ...base,
       worktree: true,
-      definition: { ...base.definition, extras: { ...baseExtras, extensions } },
+      definition: { ...base.definition, skills: [...base.definition.skills, { name: "gigachad-latex", path: dirname(LATEX_GUIDE) }], extras: { ...baseExtras, extensions } },
       serverTools: { ...base.serverTools, gigachad: [...base.serverTools.gigachad!, ...CODING_ONLY_TOOLS] },
     };
     expect(setupOf(await resolveRole("coding"))).toEqual(expected);
@@ -148,7 +149,9 @@ describe("role files", () => {
     const kindPrompt = join(WORKBENCH_PROMPTS_DIR, `${kind}.md`);
     await access(kindPrompt);
 
-    const contextFiles = [...base.definition.contextFiles, { path: kindPrompt }];
+    // LaTeX has the guide every coding thread can read, here from the start
+    const guides = kind === "latex" ? [{ path: LATEX_GUIDE }] : [];
+    const contextFiles = [...base.definition.contextFiles, ...guides, { path: kindPrompt }];
     const expected = { ...base, definition: { ...base.definition, contextFiles } };
     expect(setupOf(await resolveRole(`workbench-${kind}`))).toEqual(expected);
   });

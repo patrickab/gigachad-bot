@@ -2,17 +2,17 @@
 
 Builds the cards of tasks, waves and other factory events, and the text and notices an agent reads from them.
 
-A card is the structured summary of a task, wave, scout, workspace, gate proof, release, insight or decision. Building it here once means the terminal and the chat bot only render it, and the agent reads the same content as text. Notices to the supervising session are made here too, cut to what it needs to act on.
+A card is the structured summary of a task, wave, scout, workspace, gate proof, release or decision. Building it here once means the terminal and the chat bot only render it, and the agent reads the same content as text. Notices to the supervising session are made here too, cut to what it needs to act on.
 
 Consumes:
-- The views of tasks, waves, scouts, workspaces, proofs, promotions and insights as the factory answers them
+- The views of tasks, waves, scouts, workspaces, proofs and promotions as the factory answers them, a wave's list of tasks that can never start among them
 - The card model of the base layer, and the text scrubbing for agents
 
 Provides:
 - Cards for all surfaces, complete: a surface computes nothing itself
 - The agent's text of a card, scrubbed, without what the agent itself just sent; the files of its log and report rows keep their uuids whole
 - Notices: the full text and card for the transcript, a brief of about three lines for the agent's context
-- The rule which pending tasks can never start, which the factory tree uses as well
+- The row helper and rate precision that the insights card in stats/ shares
 
 Invariants:
 - Pure: no I/O and no import of Pi
@@ -26,7 +26,8 @@ Facts:
 - A blocked task's notice puts its log row before the last row, relying on `next` being last
 - The first two lines of a failure excerpt are the failure's cause: the notifier groups blocked tasks by them
 - A brief with `withText` keeps a question whole and so can exceed three lines
-- The insights text cuts its lists of outliers, tools, gate steps, provider errors, commands and discarded work to the top or latest items, while roles, waves, landed plans and specifications are listed whole; the full answer keeps all of them
+- A wave card shows the tasks that can never start only while the wave is in stage building
+- The card of the `insights` answer is not here: `stats/insights-card.ts` builds it
 
 ## Directory
 

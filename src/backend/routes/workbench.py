@@ -189,7 +189,7 @@ def post_prepare(
     - Notes stay stored and open in the document editor, so their keys answer 400
     - A workbench folder the file roots cannot reach answers 403 and nothing moves
     """
-    if PurePosixPath(body.path).is_absolute():
+    if body.path.startswith(("/", "~/")):
         resolved = resolve_allowed(body.path, roots)
         if resolved.suffix == ".canvas":
             return _prepared(resolved, "canvas")
@@ -490,6 +490,8 @@ async def post_chat(
     """Open the chat of `path` and make its thread the file's active one (`ChatTarget`, `_chat`).
 
     - Linked Pi session ids become their imported threads first (`_carried_over`), so no file loses its chats
+    - A named thread that began elsewhere (any chat the document is attached to) owes the file's path to its next message,
+      wherever that is typed
     - A new thread runs role `workbench-<kind>` in the chat's folder and is registered to the user before it is linked
     - The active thread is unlinked and replaced by a new one when the user does not own it or the engine lost it;
       a named one answers 404 instead
@@ -518,7 +520,8 @@ async def post_chat(
                 await asyncio.to_thread(links.discard, key, wanted)
         else:
             thread = await _in_existing_folder(thread, chat.cwd)
-        link = await asyncio.to_thread(links.activate, key, thread.thread_id)
+        is_attached = thread.thread_id == body.thread_id
+        link = await asyncio.to_thread(links.activate, key, thread.thread_id, owes_path=is_attached)
     templates = str(latex_templates.TEMPLATE_SETS) if chat.kind == "latex" else None
     return OpenedChat(
         thread=thread, link=_linked_session(link), kind=chat.kind, cwd=str(chat.cwd), pdf_text=pdf_text, templates=templates

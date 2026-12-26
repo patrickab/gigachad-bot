@@ -836,6 +836,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── setup-postgres.sh                         Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker.
 │   └── sync-factory-answers.sh                   Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them.
 ├── skills/                                       Skills shipped with the app: instructions its agents load when a task calls for them.
+│   ├── gigachad-latex/                           ?
+│   │   └── SKILL.md                              ?
 │   └── gigachad-plugin/                          Skill that teaches coding agents to write a gigachad plugin: a page with live data for one project.
 │       └── SKILL.md                              Instructions for agents on writing a gigachad plugin: a page with live data for one project.
 ├── src/                                          The app's source: Python backend and its libraries, web frontend, Linux desktop app and the diagram service.

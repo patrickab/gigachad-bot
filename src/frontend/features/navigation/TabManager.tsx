@@ -8,7 +8,7 @@ import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutE
 import { isEditableTarget } from "@/lib/utils"
 import { PICKER_PANEL_RADIUS_PX } from "@/components/ui/CommandPicker"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
-import { ChromeTabContext, TabActivityContext, TabContext, TabPeekContext, chatProjectOf, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { piThreadOf, ChromeTabContext, TabActivityContext, TabContext, TabPeekContext, chatProjectOf, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -38,6 +38,8 @@ export interface TabManagerHandle {
   /** Show the chat in the tab `tabId`, by default the one in front. */
   showChat: (historyFile: string, tabId?: string) => void
   showItem: (item: WorkspaceItem) => void
+  /** Make the agent thread in front the chat of the workbench document tab `tabId` holds. Nothing changes when that tab itself or no agent thread is in front. */
+  attachDocument: (tabId: string) => void
   relocateHistories: (moves: ReadonlyMap<string, string>) => void
   /** Point every tab of project `oldSlug` at `newSlug`: files reload from the moved keys, a chat keeps its messages. */
   relocateProject: (oldSlug: string, newSlug: string) => void
@@ -226,12 +228,26 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
         openInNewTab({ ...showingItem(item), chatProjectSlug: item.projectSlug })
         return
       }
+      // A document never replaces an agent's chat: it opens in a tab of its own, tied to that chat only when the item says so (`fromThread`)
+      const front = tabs.find((tab) => tab.id === activeTab)
+      if (front && item.kind === "workbench" && piThreadOf(front)) {
+        openInNewTab({ ...showingItem(item), chatProjectSlug: item.projectSlug, openedFrom: activeTab })
+        return
+      }
       updateTab(activeTab, (tab) => ({
         ...showingItem(item),
         // Reopening the same project's architecture keeps the system it shows.
         workspaceItem: item.kind === "architecture" && tab.workspaceItem?.kind === "architecture"
           && tab.workspaceItem.projectSlug === item.projectSlug ? tab.workspaceItem : item,
       }))
+    },
+    attachDocument: (tabId) => {
+      const front = tabs.find((tab) => tab.id === activeTab)
+      const threadId = front && piThreadOf(front)
+      if (!threadId || front.id === tabId) return
+      updateTab(tabId, ({ workspaceItem }) => (
+        workspaceItem?.kind === "workbench" ? { workspaceItem: { ...workspaceItem, chat: { sessionId: threadId } } } : {}
+      ))
     },
     relocateHistories: (moves) => {
       setTabs((current) => current.map((tab) => {

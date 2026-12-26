@@ -20,3 +20,8 @@ describe("resolveLocalFileHref", () => {
     expect(resolveLocalFileHref(href, "/repo")).toBe(path)
   })
 })
+
+it("spells a home path out where the base tells the home directory", () => {
+  expect(resolveLocalFileHref("~/talk/main.tex", "/home/ada/repo")).toBe("/home/ada/talk/main.tex")
+  expect(resolveLocalFileHref("~/talk/main.tex", "/srv/repo")).toBe("~/talk/main.tex")
+})

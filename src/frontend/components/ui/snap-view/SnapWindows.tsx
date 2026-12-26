@@ -202,8 +202,8 @@ function FlyingView({ flight, onLanded }: { flight: Flight; onLanded: () => void
   )
 }
 
-/** Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDockInSidebar` also opens the sidebar. */
-export function SnapWindows({ activeTabId, onOpenAsTab, onDockInSidebar }: { activeTabId: string | null; onOpenAsTab: (view: OpenView) => void; onDockInSidebar: (view: OpenView) => void }) {
+/** Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDockInSidebar` also opens the sidebar, `onDocked` hears of both. */
+export function SnapWindows({ activeTabId, onOpenAsTab, onDockInSidebar, onDocked }: { activeTabId: string | null; onOpenAsTab: (view: OpenView) => void; onDockInSidebar: (view: OpenView) => void; onDocked?: (view: OpenView) => void }) {
   const views = useStore(openViews)
   const reduceMotion = useReducedMotion()
   const [landing, setLanding] = useState<{ over: DropTarget | null; places: Record<DropTarget, SnapRect> } | null>(null)
@@ -224,6 +224,7 @@ export function SnapWindows({ activeTabId, onOpenAsTab, onDockInSidebar }: { act
     if (target === "tab") onOpenAsTab(view)
     else if (target === "sidebar") onDockInSidebar(view)
     else if (activeTabId) dockView(view.id, activeTabId)
+    if (target !== "tab") onDocked?.(view)
   }
   return (
     <div className="pointer-events-none fixed inset-0 isolate z-[80] overflow-hidden">

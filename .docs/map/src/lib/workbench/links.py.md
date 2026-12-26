@@ -20,8 +20,8 @@ State:
 - One user's links in `workbench/chats.json`: absolute path or stored canvas key to active, linked and still-to-tell threads
 
 Facts:
-- The names say "session" for historical reasons; an id is an agent thread id, or a Pi session id stored before chats were threads, which the routes replace once that session has an imported thread
-- A stored id may name a thread the user no longer owns or one that is gone: the routes check that, not this file
+- The names say "session" for historical reasons; an id is an agent thread id, or a Pi session id stored before chats were threads, which `lib.workbench.chats` replaces once that session has an imported thread
+- A stored id may name a thread the user no longer owns or one that is gone: `lib.workbench.chats` checks that, not this file
 - Reading a LaTeX project folder without a link can write: it takes over the links of the LaTeX files inside it once
 - A link stored as a bare thread id is still read and is rewritten in the current shape on its next change
 
@@ -48,13 +48,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionLinks`](#interface-SessionLinks) | class | ×2 | ×5 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-164` |
+| [`SessionLinks`](#interface-SessionLinks) | class | ×2 | ×5 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-167` |
 | [`Link`](#interface-Link) | class | ×1 | ×3 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/workbench/links.py:40-62` |
-| [`owe_new_paths`](#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, every file whose path changed owing each of its sessions the new path (`moved`). | `src/lib/workbench/links.py:195-202` |
+| [`owe_new_paths`](#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, every file whose path changed owing each of its sessions the new path (`moved`). | `src/lib/workbench/links.py:198-205` |
 
 <a id="interface-SessionLinks"></a>
 
-**`SessionLinks`** · `src/lib/workbench/links.py:65-164` · class · ×2 files · ×5 uses
+**`SessionLinks`** · `src/lib/workbench/links.py:65-167` · class · ×2 files · ×5 uses
 
 ```python
 class SessionLinks
@@ -77,7 +77,7 @@ The active thread (None: a new one), every thread the file had (first linked fir
 
 <a id="interface-owe_new_paths"></a>
 
-**`owe_new_paths`** · `src/lib/workbench/links.py:195-202` · function · ×1 files · ×1 uses
+**`owe_new_paths`** · `src/lib/workbench/links.py:198-205` · function · ×1 files · ×1 uses
 
 ```python
 def owe_new_paths(before: object, after: object) -> object

@@ -325,7 +325,8 @@ def _publish(pdf: Path) -> None:
     shutil.copyfile(pdf, staging)
     with staging.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256").hexdigest()[:_PUBLISHED_HASH_LENGTH]
-    staging.replace(pdf.with_suffix(f".{digest}.view.pdf"))
+    published = pdf.with_suffix(f".{digest}.view.pdf")
+    staging.replace(published)
     for stale in _published_copies(pdf)[_KEPT_PUBLISHED_COPIES:]:
         stale.unlink(missing_ok=True)
 

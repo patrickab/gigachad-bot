@@ -56,7 +56,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Workbench`](#interface-Workbench) | function | ×2 | ×2 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:111-174` |
+| [`Workbench`](#interface-Workbench) | function | ×2 | ×2 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:112-179` |
 | [`WorkbenchPane`](#interface-WorkbenchPane) | interface | ×2 | ×2 | What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. | `src/frontend/features/workbench/Workbench.tsx:40-57` |
 | [`WorkbenchProps`](#interface-WorkbenchProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/Workbench.tsx:75-97` |
 | [`WorkbenchComments`](#interface-WorkbenchComments) | interface | ×1 | ×1 | Where the comments on the workbench's files go: its chat. | `src/frontend/features/workbench/Workbench.tsx:60-65` |
@@ -64,10 +64,10 @@ Facts:
 
 <a id="interface-Workbench"></a>
 
-**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:111-174` · function · ×2 files · ×2 uses
+**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:112-179` · function · ×2 files · ×2 uses
 
 ```tsx
-export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, ...chatProps }: WorkbenchProps)
+export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, originThread, ...chatProps }: WorkbenchProps)
 ```
 
 One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in the middle, the Pi chat in a drawer on the right.
@@ -79,6 +79,7 @@ One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neov
 - A pasted image is stored in `imgs/` next to the shown file and pasted as its reference, Ctrl+Shift+V fills an `example-image` placeholder on the cursor line with it
 - The top bar's status renders into its `workbenchStatus` slot, `center` into its `center` slot while Neovim is enabled
 - Its document can leave the tab for a window or panel (`snapWorkbenchView`), the chat then fills the tab
+- Until the item shows a chat of its own, its chat is the one the document was opened from (`originThread`), attached once the drawer opens or the document leaves the tab
 - One notice in the status says why the latest thing beside the editor did not work, the owner's and the editor's alike
 
 <a id="interface-WorkbenchPane"></a>

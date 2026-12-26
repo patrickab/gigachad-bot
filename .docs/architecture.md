@@ -421,6 +421,7 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 - Agents edit files on disk, so a stored Markdown or LaTeX document moves to disk on its first open and stays there. Stored PDFs and canvases stay stored. Notes are never moved and never open in the workbench.
 - Prompts are `templates/workbench/<kind>.md`, carried by the role. The backend never renders them.
 - Chats are linked to a file, a LaTeX project folder or a canvas in `workbench/chats.json`, owned by `lib/workbench/links.py`; renames rewrite it in SQL (`lib/project_rename.py`). After a move the next message tells the agent the new path.
+- A document attached to a chat that began elsewhere keeps that chat's role and folder; its next message names the document's path once (`moved` in the link), also when typed in the chat's own tab (`owedLeads`).
 - A rename keeps the workbench and its Neovim session mounted, so unsaved text survives.
 - The document can leave the tab for a window, the side panel or the sidebar while the chat fills the tab. The tab goes on rendering it, so Neovim and a build are not restarted (`components/ui/snap-view/README.md`). Notebooks stay in their tab.
 - `lib/file_watch.py` watches a file through its parent folder: a watch on the file itself misses saves that replace it by rename. Each folder's watch runs on while the followed set changes; a path that joins one is reported once, since a write before it would go unseen.
@@ -437,6 +438,7 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 
 ### Presentations
 
+- How LaTeX is written has one home, the skill `skills/gigachad-latex`: coding chats see its one line and read it when needed, the LaTeX chat holds it from the start.
 - A template set is a folder in `templates/latex/` with `template.toml` and `skeleton.tex`; `primitives/` makes it a presentation set. Editing rules: [templates/latex/AGENTS.md](../templates/latex/AGENTS.md).
 - A project copies its set's files and may diverge, so it builds anywhere.
 - A document is a presentation when its `\usetheme` names a presentation set. Nothing is stored.

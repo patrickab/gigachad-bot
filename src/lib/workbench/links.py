@@ -86,13 +86,16 @@ class SessionLinks:
             return None, Link.parse(links.get(path))
         return self._change(adopting)
 
-    def activate(self, path: str, session: str | None) -> Link:
-        """Make *session* the active one of the absolute file *path*, listed once after the earlier ones. None starts a new session."""
+    def activate(self, path: str, session: str | None, *, owes_path: bool = False) -> Link:
+        """Make *session* the active one of the absolute file *path*, listed once after the earlier ones. None starts a new session.
+
+        - *owes_path*: a session listed for the first time is still to be told the path (`moved`), as one that began elsewhere
+        """
         def activated(current: Link) -> Link:
-            sessions = current.sessions
-            if session is not None and session not in sessions:
-                sessions = (*sessions, session)
-            return replace(current, active=session, sessions=sessions)
+            if session is None or session in current.sessions:
+                return replace(current, active=session)
+            moved = (*current.moved, session) if owes_path else current.moved
+            return replace(current, active=session, sessions=(*current.sessions, session), moved=moved)
         return self._update(path, activated)
 
     def inform(self, path: str, session: str) -> Link:

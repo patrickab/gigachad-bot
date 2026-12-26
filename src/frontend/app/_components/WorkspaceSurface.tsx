@@ -125,6 +125,7 @@ function WorkbenchItemBody({ item, onItemChange, onModeLabel, drawerOpen, onDraw
   const props = {
     path: item.path,
     chatSessionId: item.chat?.sessionId,
+    originThread: item.fromThread,
     onChatSessionChange: (sessionId: string) => onItemChange({ ...item, chat: { sessionId } }),
     onPathChange: (path: string) => onItemChange({ ...item, path, sessionKey }),
     drawerOpen,
@@ -191,7 +192,8 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   const [agentHandle, setAgentHandle] = useState<string | null>(null)
   // The workbench's Pi chats need host access, other logins keep the PDF's local assistant
   const hostAccess = useHostAccess()
-  const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useState(true)
+  // A document opened from an agent's chat has that one beside it already: just opening it attaches nothing
+  const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useState(() => !tab.workspaceItem?.fromThread || tab.workspaceItem.chat !== undefined)
   const { config, projectSlug } = tab
   const launchPicking = useHarnessModelPicking(launchHarness?.controls, launchHarness?.choice ?? undefined, modelProps.models)
   const piSlots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage") }

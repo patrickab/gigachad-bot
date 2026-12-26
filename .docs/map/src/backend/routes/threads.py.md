@@ -21,7 +21,7 @@ Invariants:
 - A created thread, fork or side question is registered to its user before the answer
 - A model change reaches the stored record only after the engine accepted the switch
 - No default model is resolved or hard-coded here: genai-host's resolve route decides
-- Fixed paths such as `/defaults`, `/usage`, `/skills` are declared before `/{thread_id}`, which would otherwise take them for an id
+- Fixed paths such as `/defaults`, `/search`, `/skills` are declared before `/{thread_id}`, which would otherwise take them for an id
 - Archiving or deleting the thread a workspace was opened for releases the workspace first; a refused release fails the request with nothing deleted
 - Deleting a thread deletes its side questions after the release and before the thread itself, so a failure on the way leaves the thread to delete again
 

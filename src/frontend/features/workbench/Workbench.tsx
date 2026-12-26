@@ -106,13 +106,18 @@ export interface WorkbenchProps extends WorkbenchChatProps {
  * - A pasted image is stored in `imgs/` next to the shown file and pasted as its reference, Ctrl+Shift+V fills an `example-image` placeholder on the cursor line with it
  * - The top bar's status renders into its `workbenchStatus` slot, `center` into its `center` slot while Neovim is enabled
  * - Its document can leave the tab for a window or panel (`snapWorkbenchView`), the chat then fills the tab
+ * - Until the item shows a chat of its own, its chat is the one the document was opened from (`originThread`), attached once the drawer opens or the document leaves the tab
  * - One notice in the status says why the latest thing beside the editor did not work, the owner's and the editor's alike
  */
-export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, ...chatProps }: WorkbenchProps) {
+export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, originThread, ...chatProps }: WorkbenchProps) {
   const neovim = useNeovimSetting()
   useTabWorkingDirectory(project?.folder ?? dirName(path))
   const snap = useWorkbenchSnap()
-  const chat = useWorkbenchChat(project?.folder ?? path, (cwd) => (project ? projectLead(project.folder, project.root, cwd) : fileLead(path, cwd)), { ...chatProps, drawerOpen: chatProps.drawerOpen || snap.isFramed })
+  const chat = useWorkbenchChat(project?.folder ?? path, (cwd) => (project ? projectLead(project.folder, project.root, cwd) : fileLead(path, cwd)), {
+    ...chatProps,
+    chatSessionId: chatProps.chatSessionId ?? originThread,
+    drawerOpen: chatProps.drawerOpen || snap.isFramed,
+  })
   const [view, setView, show] = useWorkbenchView(snap.isFramed)
   const { notice, report } = notices
 

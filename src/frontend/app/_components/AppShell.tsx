@@ -37,7 +37,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { newThreadSessionKey } from "@/features/pi/PiTab"
 import { takeHostHandoff } from "@/lib/hostHandoff"
 import { startPiNotifications } from "@/features/pi/notifications"
-import { newPiItem, piThreadOf, showingItem, threadItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
+import { fileItem, newPiItem, piThreadOf, showingItem, threadItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useKernelShutdown } from "@/features/notebook/useKernelShutdown"
 import { fetchPiRepositories, markThreadRead, onFileMove, watchDocumentLists } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
@@ -158,11 +158,21 @@ export function AppShell() {
     } else openSnapView(canvasView, { path: item.path, projectSlug: item.projectSlug })
   }, [showInSidebar])
 
+  /** A document snapped in beside an agent's chat belongs to it from then on: that chat gets its comments and is in its history. */
+  const attachToChat = useCallback(({ owner }: OpenView) => {
+    if (owner) tabManagerRef.current?.attachDocument(owner)
+  }, [])
+
   const handleOpenItem = useCallback((item: WorkspaceItem, inNewTab = false) => {
     if (inNewTab) openNewTab(showingItem(item))
     else if (item.kind === "canvas" && !isDiskPath(item.path)) showCanvas(item)
     else tabManagerRef.current?.showItem(item)
   }, [openNewTab, showCanvas])
+
+  const openInWorkbench = useCallback((path: string) => {
+    const threadId = activeTabRef.current && piThreadOf(activeTabRef.current)
+    tabManagerRef.current?.showItem({ ...fileItem(path, null, true), ...(threadId && { fromThread: threadId }) })
+  }, [])
 
   const openViewAsTab = useCallback(async (view: OpenView) => {
     if (view.owner) {
@@ -266,13 +276,13 @@ export function AppShell() {
                 </AppChrome>
               )}
             >
-              <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} reveal={reveal} />
+              <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} onOpenInWorkbench={openInWorkbench} reveal={reveal} />
             </TabManager>
             {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}
             <ProviderUsagePoll />
             <MemoryViewer />
             <SnapContentLayer />
-            <SnapWindows activeTabId={activeTabId} onOpenAsTab={(view) => void openViewAsTab(view)} onDockInSidebar={showInSidebar} />
+            <SnapWindows activeTabId={activeTabId} onOpenAsTab={(view) => void openViewAsTab(view)} onDockInSidebar={showInSidebar} onDocked={attachToChat} />
             <ShellTerminals activeTabId={activeTabId} tabIds={tabIds} />
           </MemoryViewerProvider>
         </SidebarProvider>

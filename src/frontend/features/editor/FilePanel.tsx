@@ -107,6 +107,8 @@ interface FilePanelContextValue {
   /** Id of the shown tab's content, the tabs point at it. */
   panelId: string
   openFile: (path: string, line?: number) => void
+  /** Opens a file in the workbench of a tab of its own. */
+  onOpenInWorkbench?: (path: string) => void
   collapsed: boolean
   /** Something is in the panel, or the user opened it empty to launch something. */
   shown: boolean
@@ -124,6 +126,11 @@ function useFilePanelContext(): FilePanelContextValue {
 /** Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). */
 export function useOpenFile(): (path: string, line?: number) => void {
   return useFilePanelContext().openFile
+}
+
+/** Open an absolute Markdown or LaTeX path in a workbench tab, undefined where the app offers none. */
+export function useOpenInWorkbench(): ((path: string) => void) | undefined {
+  return useFilePanelContext().onOpenInWorkbench
 }
 
 /** Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. A held tab keeps the front: a click calls `useFreePanelFront` first. */
@@ -156,7 +163,7 @@ function isTextPath(path: string): boolean {
  * - `openFile` shows a file root path, e.g. a file link in a Pi answer. With Neovim a text file opened while one is shown becomes another buffer of its session
  * - Collapsing hides the panel and keeps its content (Neovim keeps running), opening something expands it
  */
-export function FilePanelProvider({ children }: { children: ReactNode }) {
+export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWorkbench?: (path: string) => void; children: ReactNode }) {
   const isNeovimEnabled = useNeovimSetting().enabled
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const [pinnedSlot, setPinnedSlot] = useState<HTMLElement | null>(null)
@@ -237,8 +244,8 @@ export function FilePanelProvider({ children }: { children: ReactNode }) {
     setOpenedByUser(!isExpanded)
   }, [isExpanded, hasContent])
   const value = useMemo(
-    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, forgetHeld, freeFront }),
-    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, forgetHeld, freeFront],
+    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, forgetHeld, freeFront }),
+    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, forgetHeld, freeFront],
   )
   return (
     <FilePanelContext.Provider value={value}>

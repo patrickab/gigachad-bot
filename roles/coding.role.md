@@ -6,6 +6,8 @@ name: coding
 include: thread.role.md
 # Every coding thread in a factory-registered repository works in its own factory workspace (worktree + preview).
 worktree: true
+# How to write LaTeX: one line in the prompt, read when needed. The LaTeX chat has the whole guide (`workbench-latex`).
+skills: [../skills/gigachad-latex]
 serverTools:
   gigachad: [review_fix_merge, merge_now, hold_merge, resume_merge, request_worktree, memory_tree, memory_read, memory_remember, memory_edit]
 harness:

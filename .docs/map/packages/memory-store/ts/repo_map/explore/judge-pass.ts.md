@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - Confirmed, rejected, duplicate and unjudged findings, the last with reasons; a duplicate of a rejected finding counts as unjudged
 - A plan of the groups, which is empty when the exploration was not started
+- The text of its plan and outcome, and whether an outcome is complete: no finding is left unjudged
 
 Invariants:
 - What is left to judge follows from the stored findings, not from the scout log
@@ -27,7 +28,7 @@ Facts:
 - The index shows a duplicate that is judged anew as proposed, so that the rules for proposed findings hold for it
 - Two judges can meet the same pair of duplicates at once, so the request has a tie rule: without clearly stronger evidence the smaller number is the original
 - A verdict needs a rank whatever its status, and it replaces the finder's
-- The outcome also holds findings outside the scope that judges of an aborted run settled
+- The outcome also holds findings outside the scope that judges of an aborted run settled; the unjudged ones all lie in the scope
 
 ## Directory
 

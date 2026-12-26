@@ -21,7 +21,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 - Store a new kind of data that links to other documents, so that renames and cleanup follow it: `src/lib/project_rename.py`, `src/lib/references.py`, `src/lib/storage_namespace.py`
 - Change what an agent is told along with a user's message: `src/lib/thread_sends.py`, `src/lib/thread_workspaces.py`
 - Change what happens by itself after an agent's review or merge: `src/lib/thread_workspaces.py`, `src/lib/workspace_follow_ups.py`
-- Change how running previews of the app get their ports, processes and database: `src/lib/app_slots.py`, `src/lib/factory_preview.py`, `src/lib/workspace_preview.py`
+- Change how running previews of the app get their ports, processes and database: `src/lib/preview_runtime.py`
 - Keep another credential file outside the mounted folders from being opened through the file views: `src/lib/host_access.py`
 
 ## Parent
@@ -331,7 +331,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`SecretHandleUnusable`](lib/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The thread's request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/thread_secrets.py:57-58` |
 | [`SecretNameUnknown`](lib/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 | The name is not on the allow list. | `src/lib/secret_allow_list.py:31-32` |
 | [`SecretRequest`](lib/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 |  | `src/lib/thread_secrets.py:70-74` |
-| [`SessionLinks`](lib/workbench/links.py.md#interface-SessionLinks) | class | ×1 | ×4 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-164` |
+| [`SessionLinks`](lib/workbench/links.py.md#interface-SessionLinks) | class | ×1 | ×4 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-167` |
 | [`SessionsAtWork`](lib/thread_workspaces.py.md#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/thread_workspaces.py:210-215` |
 | [`SettingChange`](lib/settings_sync.py.md#interface-SettingChange) | class | ×1 | ×2 | A value and when it was chosen; `value` is None once it was removed, a document's value is its text. | `src/lib/settings_sync.py:79-83` |
 | [`ShareGrant`](lib/share_links.py.md#interface-ShareGrant) | class | ×1 | ×10 | What a live secret grants: its owner's resource, acted on with the owner's authority. | `src/lib/share_links.py:84-88` |
@@ -372,7 +372,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`folders_shown`](lib/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/file_roots.py:67-82` |
 | [`get_preview`](lib/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/factory_preview.py:522-531` |
 | [`head_cursor`](lib/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/changes.py:89-92` |
-| [`holds_root_document`](lib/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 | Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder. | `src/lib/latex.py:429-431` |
+| [`holds_root_document`](lib/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 | Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder. | `src/lib/latex.py:430-432` |
 | [`image_thumbnail`](lib/completions.py.md#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/completions.py:195-204` |
 | [`is_canvas_key`](lib/canvas_store.py.md#interface-is_canvas_key) | function | ×1 | ×3 |  | `src/lib/canvas_store.py:110-111` |
 | [`kind_directory`](lib/workbench/__init__.py.md#interface-kind_directory) | function | ×1 | ×3 | The folder of every *kind* document, where their chats run unless they have a project folder of their own. | `src/lib/workbench/__init__.py:41-43` |
@@ -1620,7 +1620,7 @@ The name is not on the allow list.
 class SecretRequest
 ```
 
-**`SessionLinks`** · `src/lib/workbench/links.py:65-164` · class · ×1 files · ×4 uses
+**`SessionLinks`** · `src/lib/workbench/links.py:65-167` · class · ×1 files · ×4 uses
 
 ```python
 class SessionLinks
@@ -1958,7 +1958,7 @@ def head_cursor(pool: ConnectionPool, user_id: UUID) -> int
 
 Return this user's highest change sequence, 0 before their first change.
 
-**`holds_root_document`** · `src/lib/latex.py:429-431` · function · ×1 files · ×1 uses
+**`holds_root_document`** · `src/lib/latex.py:430-432` · function · ×1 files · ×1 uses
 
 ```python
 def holds_root_document(folder: Path) -> bool

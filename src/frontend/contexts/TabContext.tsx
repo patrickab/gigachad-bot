@@ -28,6 +28,8 @@ export interface WorkspaceItem {
   texFolder?: string
   /** The Pi `document` chat session a `workbench` item or a notebook `document` item shows. */
   chat?: { sessionId: string }
+  /** The agent thread a `workbench` item was opened from: the document's chat until the item shows another. */
+  fromThread?: string
   /** What a `pi` item shows: its repo and thread (or a legacy Pi session). */
   pi?: PiView
   /** The title of a `plugin` item's plugin when it was opened. */

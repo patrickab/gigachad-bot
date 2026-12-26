@@ -144,7 +144,7 @@ export function DocumentChat({ chat, width, onClose, modelProps, insertion, onIn
         <ThreadView
           key={opened.thread.threadId}
           threadId={opened.thread.threadId}
-          cwd={opened.cwd}
+          cwd={opened.thread.cwd}
           renderHeader={inBar}
           insertion={insertion}
           onInserted={onInserted}
