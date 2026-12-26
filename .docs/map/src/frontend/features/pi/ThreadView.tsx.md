@@ -2,45 +2,44 @@
 
 The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel.
 
-Connects a live thread to the Pi tab's components, so every harness (the agent program that runs a thread) is used through the same interface. What the user submits is sorted here into messages, commands, shell runs and side questions. Owners such as the Pi tab or a workbench chat add their extras (search, side panels) through optional props.
+Connects a live thread to the Pi tab's components, so every harness (the agent program that runs a thread) is used through the same interface. What the user submits is sorted here into messages, commands, shell runs and side questions. Owners such as the Pi tab or a workbench chat add their extras through optional props.
 
 Consumes:
-- The thread's live state and actions from the threads feature; the command list is the one thing it fetches directly
-- The thread's held follow-ups, through which every message is sent
+- The thread's live state and actions; the command list is fetched here
+- The thread's held follow-ups, through which messages are sent
 - The harness list, for the model, thinking and harness controls
-- The composer draft store, to give text back after a failed edit
+- The composer draft store
 
 Provides:
-- A docked layout for side panels and a tab layout that lifts the composer under the greeting while the thread is empty
+- A docked layout for side panels and a tab layout that lifts the composer while the thread is empty
 - Model controls built from any harness's models, handed to the caller's header
-- A launched prompt shown as a turn card until the thread itself holds it or its send failed
-- A first message that failed stands in this thread's composer, text and images
-- The thread's live notices above the composer, whose action runs a harness command or opens a link
+- A launched prompt shown as a turn card until the thread holds it or its send failed
+- A first message that failed stands in this thread's composer
+- The thread's live notices above the composer
 
 Invariants:
-- The view renders from single fields of the live state, and of the items only from whether there are any and whether one is a prompt; besides, an effect watches the items for files Pi asks to open. Only the transcript child renders them, so a streamed delta re-renders neither header nor composer
-- While the thread runs in a tab that is not shown, the transcript child keeps the transcript it had; the run's end and showing the tab bring the current one
-- A lead text goes out with one prompt only, even if its owner has not cleared it yet; commands never carry it
-- The first message is submitted once per mounted view, only after the thread is loaded, and reported to the owner before it settles, so a view mounted again does not send it twice
+- Only the transcript child renders the items, so a streamed delta re-renders neither header nor composer
+- While the thread runs in a tab that is not shown, the transcript child keeps the transcript it had
+- A lead text goes out with one prompt only; commands never carry it
+- The first message is submitted once per mounted view, after the thread is loaded
 - Showing a thread requests no command list: fetching it starts the thread's harness process
-- A sent text opening with / waits for the command list before it is taken as a command or a message
+- A sent text opening with / waits for the command list
 
 State:
-- The notice, the pending compact, the message returned to the composer, the lead already sent and the command list request are kept in the component; the draft lives in the shared draft store under the thread's id
+- The notice, pending compact, returned message, sent lead and command list request, in the component; the draft in the shared draft store
 
 Facts:
-- The command list is requested at the first typed edit or by a sent / text; after a failed read only a sent / text reads again
-- When the list cannot be read, a / text without images goes out as a message and one with images is refused with the error
-- A turn waiting for an answer counts as running: the composer offers Stop and a queued /compact keeps waiting
-- Escape on a text input or editor dialog cancels it through an escape layer registered here; without it the composer would stop the turn. Select and confirm dialogs take Escape in the composer's picker
-- A command call carries no images: with images a prompt or skill command goes out as an ordinary message, an extension command is refused
-- /compact sent with Alt+Enter during a turn waits for the turn's end, because compacting at once would abort it
-- Interrupting puts messages the agent had not read back into the composer, with their images unless taking one off the queue failed, which leaves its text; follow-ups held in the browser come back whole, on Stop and on Take back
-- Everything one Stop or Take back returns goes in as a single insertion, because the composer holds one at a time and a second would replace the first; it precedes an insertion from the owner
+- Until the thread is loaded the transcript is empty and the composer disabled
+- A shown transcript asks for its older items in the background
+- A turn waiting for an answer counts as running
+- Escape on a text input or editor dialog cancels it through an escape layer registered here
+- A command call carries no images
+- /compact sent with Alt+Enter during a turn waits for the turn's end
+- Interrupting puts unread messages back into the composer as one insertion
 - A failed edit gives its text back only when the draft is empty
-- A started thread shows its harness but offers no other: the engine refuses to move a thread between harnesses
-- Without a shell handler, ! commands are refused with a notice and the draft stays
-- Secret requests show as cards above the composer, not as its dialog
+- A started thread shows its harness but offers no other
+- Without a shell handler, ! commands are refused
+- Secret requests show as cards above the composer
 
 ## Directory
 

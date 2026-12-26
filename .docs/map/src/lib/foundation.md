@@ -25,7 +25,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`clock.py`](foundation/clock.py.md)                       | Gives the current UTC time as an ISO 8601 text. |
 | [`file_lock.py`](foundation/file_lock.py.md)               | Locks held across processes: production runs several backend workers, which no lock in memory excludes from each other. |
 | [`git.py`](foundation/git.py.md)                           | The common way to run git commands, with a timeout and one error type, and to snapshot a folder's files as a tree. |
-| [`git_worktree.py`](foundation/git_worktree.py.md)         | Clones and their worktrees: clone, list, create, remove, and delete branches. |
+| [`git_worktree.py`](foundation/git_worktree.py.md)         | Manages git clones and their worktrees: clone, list, create, remove, and delete branches. |
 | [`heavy_jobs.py`](foundation/heavy_jobs.py.md)             | Runs the programs of `src/heavy_jobs/` (PDF parsing, deep research) as processes in the environment made for them. |
 | [`json_io.py`](foundation/json_io.py.md)                   | Defines how the app writes and parses its stored JSON documents. |
 | [`llm_json.py`](foundation/llm_json.py.md)                 | Pulls the JSON object out of a model's answer that wraps it in code fences or prose. |

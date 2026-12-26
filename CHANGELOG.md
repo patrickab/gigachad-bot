@@ -2,6 +2,20 @@
 
 # 2026-12-26
 
+## test(frontend): end races in findings panel and phone chat tests
+
+*Interactive session*
+
+- Merges are no longer held up by two frontend test files that failed now and then without a real problem
+
+<details><summary>What changed</summary>
+
+- The findings panel test loads the markdown renderer first, so it no longer catches the plain text shown before it
+- The phone chat tests' fake chat server always receives Stop. Before, a memory cleanup at the wrong moment could leave a reply open and fail 15 tests at once
+- The first phone chat test waits until the chat has loaded
+
+</details>
+
 ## feat(access): admit only approved logins and fix guest reconnect loop
 
 *Interactive session*

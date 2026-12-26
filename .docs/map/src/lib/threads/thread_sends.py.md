@@ -1,6 +1,18 @@
 # `src/lib/threads/thread_sends.py`
 
-A user's message or harness command to an agent thread with everything gigachad does before its turn.
+Sends a user's message or harness command to a thread after everything the app adds before its turn.
+
+Behind the send and command routes: it expands skills, picks the folder of the turn, syncs the worktree, adds notes and shell output, then hands the message to the engine.
+
+Consumes:
+- The engine client, the thread's workspace decisions, stored shell output
+
+Provides:
+- The turn id of a sent message
+- Restores untold shell output when the engine refuses a send
+
+Facts:
+- The call returns only after the engine accepted the turn, which includes starting the thread's Pi process when none runs
 
 ## Directory
 

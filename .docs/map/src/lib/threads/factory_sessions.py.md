@@ -1,6 +1,15 @@
 # `src/lib/threads/factory_sessions.py`
 
-Terminal Pi sessions become the owner's threads: a background sweep adopts each settled one the engine knows.
+A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app.
+
+Consumes:
+- Session files on disk, the engine, and the records of created and factory agent threads
+
+Provides:
+- Adoption of settled sessions nobody owns, after a 60 second grace
+
+Facts:
+- An engine thread a backend creates but never registers is missing from the record of created threads, so this sweep would adopt it
 
 ## Directory
 

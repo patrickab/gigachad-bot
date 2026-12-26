@@ -1,6 +1,18 @@
 # `src/lib/factory_client/factory_supervisors.py`
 
-Which sessions started a factory wave: the app calls them supervisors.
+Finds which sessions started a factory wave, which the app marks as supervisors.
+
+Consumes:
+- The first line of each wave log under the factory home
+
+Provides:
+- The set of supervisor session ids
+
+State:
+- The origin per wave log, read once per process
+
+Facts:
+- Each call still globs all wave folders
 
 ## Directory
 

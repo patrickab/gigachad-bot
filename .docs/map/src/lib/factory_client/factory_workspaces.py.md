@@ -1,6 +1,12 @@
 # `src/lib/factory_client/factory_workspaces.py`
 
-Client of the factory's `workspaces.*` actions (contract factory-workspaces): one typed function per action the backend…
+The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release.
+
+Consumes:
+- The factory command through `factory_cli`
+
+Provides:
+- Workspaces and their sync conflicts as typed values; an unknown answer shape is an error
 
 ## Directory
 

@@ -1,6 +1,19 @@
 # `src/frontend/features/conversation/composer/CompletionMenu.tsx`
 
-The menu above a composer's draft and its keyboard state: suggestions while typing (`useCompletions`) or a choice the…
+The menu above a message draft: suggestions while typing, or a choice the draft filters, with its keyboard handling.
+
+Consumes:
+- A completion function for the draft and its caret
+- The composer editor's key events
+
+Provides:
+- Suggestion state and rows, applying a suggestion, and the draft picker
+
+Invariants:
+- Only the answer to the latest request shows
+
+Facts:
+- Suggestions are requested 80 ms after an edit
 
 ## Directory
 

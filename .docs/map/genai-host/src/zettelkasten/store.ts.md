@@ -1,6 +1,20 @@
 # `genai-host/src/zettelkasten/store.ts`
 
-The user's zettelkasten: Markdown notes sorted into folders, written by agents and read by the user in the app.
+Reads, searches and changes the user's zettelkasten, Markdown notes in one level of folders.
+
+Consumes:
+- The folder `ZK_ROOT`, by default `~/zettelkasten`
+
+Provides:
+- List, search, read, save, edit, move, mark read and delete notes, and manage folders, for the agent tools and the app's routes
+
+Invariants:
+- A note's name is unique across folders
+- An edit replaces a file only while it still has the content the caller read
+
+Facts:
+- Nothing is cached or indexed: listing, searching and reading one note read the folders, and list and search read and parse every note
+- Search terms are regular expressions that must all match; it yields to the event loop between notes
 
 ## Directory
 

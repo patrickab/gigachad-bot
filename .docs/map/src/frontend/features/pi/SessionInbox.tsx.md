@@ -1,26 +1,28 @@
 # `src/frontend/features/pi/SessionInbox.tsx`
 
-The sidebar's inbox: sessions waiting for the user or changed within the last hour, each with an archive button.
+The sidebar's inbox: agent sessions that need attention or are recent, grouped, with rename and archive.
 
-Brings the sessions that need attention to the front of the sidebar without a search. A click opens the session's thread; archiving takes it off the list.
+Brings the sessions that need attention to the front of the sidebar without a search: waiting, unread, running, pinned, with factory work or unmerged work, or changed within the last hour. A click opens the session's thread.
 
 Consumes:
 - The shared session list and its live statuses
+- Each listed session's workspace state, the unmerged threads and the factory work of supervising sessions
 - The front tab, to mark its session and to leave it when that session is archived
 
 Provides:
-- An inbox section that renders nothing while no session is due and no error is shown
+- An inbox section grouped into Needs you, Running, Pinned and Recent that renders nothing while no session is due and no error is shown
 
 Invariants:
 - A session being archived is hidden at once and released when the list reports it archived or the archiving fails, so one restored later shows again
 
 State:
-- The sessions being archived are kept in the component until the list confirms them
+- The sessions being archived and the row being renamed, in the component
 
 Facts:
-- The component does not sort: the order is the session list's own
-- A session waiting for the user stays regardless of its age
-- Archiving the session in the front tab drops that tab back to its chat: the start page, or the saved chat the session was opened over
+- Every listed row watches its thread's workspace, so each row of a thread with a workspace polls the backend on its own while the page is visible
+- Unmerged work keeps a session listed however old it is, until merged or archived
+- Within a group the order is the session list's own
+- Archiving a session with unmerged work asks first
 
 ## Directory
 

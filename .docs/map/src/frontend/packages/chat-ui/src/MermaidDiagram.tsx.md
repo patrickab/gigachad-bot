@@ -2,36 +2,31 @@
 
 Draws a mermaid code fence as a diagram in the app's colors.
 
-A streamed fence grows every frame, so its source shows as a code block until it rests for a moment and is drawn then. The wait is decided here for mind maps too.
+A streamed fence grows every frame, so its source shows as a code block until it rests for a moment and is drawn then, inside a frame the host supplies for panning and zooming. The wait is decided here for mind maps too.
 
 Consumes:
-- The mermaid library and its math plugin, both loaded only when the first diagram appears because they are large
-- The role colours of the active theme on the root element, as RGB or RGBA
-- The page's `--font-sans`, resolved to the font family it stands for
+- The mermaid library and its math plugin, loaded with the first diagram because they are large
+- The role colours of the active theme on the root element and the page's `--font-sans`
+- A `Frame` component from the host
 
 Provides:
-- The original fence in `data-markdown-source`, so copying a selection yields the source
+- The diagram in the host's frame, with the fenced source handed to the frame
 - The source as a code block while it grows and when mermaid rejects it
 - The wait before a diagram is drawn: none for the source it mounted with, 150 ms of rest for a changed one
 
 Invariants:
-- Mermaid renders run one at a time across the page
+- Mermaid renders run one at a time across the page, on the main thread
 - Each render gets a fresh id
 - Mermaid's strict security level stays on, because its svg goes into the page as raw HTML
 - A queued render that was superseded before it began is skipped
-- The `theme` prop must match the page's theme: it sets mermaid's `darkMode` and triggers the redraw, the colours come from the page
+- The `theme` prop must match the page's theme: a change of it draws again
 
 State:
 - A module-level promise queue that serializes all renders
 
 Facts:
-- Mermaid measures labels on a canvas, which ignores a CSS variable as font: it must get the resolved family
-- Mermaid cannot parse OKLCH, so role colours are converted first
-- An unresolved role colour is left out of the theme variables, not passed as undefined, so mermaid keeps its default
-- Formulas in labels need the separate math plugin, registered again before every render
-- Mermaid is initialized again before every render, so a theme switch never inherits old colors
+- Mermaid measures labels on a canvas, which ignores a CSS variable as font: it gets the resolved family
 - On a theme switch the diagram in the old colors stays until the new one is drawn
-- The first prefix of a streamed fence counts as the mounted source, so it is drawn or rejected at once
 
 ## Directory
 

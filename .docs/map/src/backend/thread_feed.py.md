@@ -1,6 +1,28 @@
 # `src/backend/thread_feed.py`
 
-The hub behind the page's agent-thread WebSocket (contract threads-http-api): what reaches the open sockets of this…
+Serves the page's agent-thread socket: live events of subscribed threads and notices that threads changed.
+
+Each browser page holds one socket. The backend checks ownership per subscription, relays the engine's events of that thread and tells the owner's sockets when a listed thread's summary changed, so lists re-read only what changed.
+
+Consumes:
+- The engine's per-thread and all-threads event streams
+- Postgres notifications of thread, secret, UI part and tool status changes
+
+Provides:
+- `subscribed`, `event`, `resync`, `error`, `threads_changed` and per-thread change frames
+- Long tool outputs shortened in relayed events
+
+Invariants:
+- Only one task writes to a socket
+- A `subscribed` frame is sent only after the engine's event socket stands
+
+State:
+- Open sockets per user, one LISTEN per change kind and one all-threads engine stream per backend process, held while any socket is open
+
+Facts:
+- Relayed `item.added` and `item.updated` events carry the whole item, not a delta
+- The `subscribed` frame carries no cursor, only whether the subscription resumed from one
+- A lost LISTEN closes all sockets with 1012 once it stands again
 
 ## Directory
 

@@ -1,6 +1,18 @@
 # `src/frontend/lib/client/state/factoryViews.ts`
 
-What each view reads of the factory (contract factory-read-client): per read the action, the params built from the…
+Declares what each factory view reads: the action, its parameters and the least rest between re-reads.
+
+Keeping all reads in one table lets views with equal action and parameters share one read.
+
+Consumes:
+- The factory read actions and the parts of the wave list
+
+Provides:
+- The only declarations the shared factory read accepts
+
+Facts:
+- A read caused by a factory notice rests at least 10 s before the next one, 30 s for the release status
+- `waves.list` is asked with only the parts a view shows
 
 ## Directory
 

@@ -10,7 +10,7 @@
 
 | Name                                      | Description |
 | ----------------------------------------- | --- |
-| [`NewSession.tsx`](new/NewSession.tsx.md) | The phone's new-session screen (`/m/new`): begin an agent session, a chat or a factory task from one composer. |
+| [`NewSession.tsx`](new/NewSession.tsx.md) | The phone screen that starts a new agent session or task and sends its first message. |
 
 ## Imports from
 

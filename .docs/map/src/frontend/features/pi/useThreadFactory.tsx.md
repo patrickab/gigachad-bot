@@ -2,28 +2,24 @@
 
 Connects an agent thread to the agent factory: its Factory panel, the top bar's button, active agents and cost.
 
-The factory files its work under the id of the session that started it, and one thread can have up to three such ids over its life. This hook reads the factory's data for each, merges it into one panel, and starts a brainstorm (the factory's planning record) when the owner first opens the panel.
+The factory files its work under the id of the session that started it, and one thread can have several such ids over its life. This hook merges the factory's data for them into one panel, and starts a brainstorm (the factory's planning record) when the owner first opens the panel.
 
 Consumes:
-- The factory work per session id, one read for each distinct id
+- The thread's factory work (`useThreadWork`)
 - The factory call `brainstorm.open`
-- The thread's summary: harness session id and, for an imported Pi session, its file name `<timestamp>_<session id>.jsonl`
 
 Provides:
 - The Factory panel for the thread view, null while the thread has no factory work and opening did not fail
 - The active agents, total known cost and Factory button of the top bar
+- Text of a plan or idea in the panel is asked about and commented on with this thread
 
 Invariants:
-- New factory work belongs to the harness's session id, or to the thread id until the harness has started
-- A brainstorm is opened only when every id has an answer and no failed read, where an answer the browser stored counts until the first read ends: opening after a failed read would re-point an existing brainstorm at this thread's folder
-- Panel and button show only where a host for agent windows is provided above the view
+- A brainstorm is opened only when every id has an answer and no failed read: opening after a failed read would re-point an existing brainstorm at this thread's folder
 
 Facts:
-- The factory is read while the thread's tab is in front and the page visible, also for a thread that never had factory work and without a window host; a background tab keeps its last answers
-- Cost is null, not zero, while no read knows it
-- Of several brainstorms the harness session's own wins, then the thread's, then the imported one
-- Each click on the button reveals the panel again, also when the panel first appears because of that click
-- The panel's code loads when it is first shown; the reveal request reaches it on mount, so a click during loading is not lost
+- Panel and button show only where a host for agent windows is provided above the view
+- Each click on the button reveals the panel again
+- The panel's code loads when it is first shown; the reveal request reaches it on mount
 
 ## Directory
 

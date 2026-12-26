@@ -3,7 +3,7 @@
 A large modal window floating over the app, and the animated panel that gives floating windows their look.
 
 Consumes:
-- The shared backdrop, which centers it on the content area
+- The shared backdrop, which centers it in the app window
 - The app's stack of Escape handlers
 
 Provides:
@@ -12,8 +12,9 @@ Provides:
 - The panel alone, for overlays such as the picker preview that place it themselves
 
 Facts:
-- Mounted means open: there is no open prop, and the exit animation needs a presence wrapper around it
-- Rendered in place, not in a portal: inside a containing block such as the sidebar the caller must portal it
+- The panel fades and grows in over 0.2 s unless reduced motion or the instant flag is set
+- Mounted means open: there is no open prop, and the exit animation needs a presence wrapper
+- Rendered in place, not in a portal: inside a containing block the caller must portal it
 
 ## Directory
 

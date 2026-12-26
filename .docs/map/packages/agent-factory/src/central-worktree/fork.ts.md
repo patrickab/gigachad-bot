@@ -1,6 +1,17 @@
 # `packages/agent-factory/src/central-worktree/fork.ts`
 
-Creates and removes central branches (contract central-branch): `forkCentral` and `cleanUpCentral`, for every kind.
+Creates and cleans up a central branch with its worktree, as plans, waves and workspaces need it.
+
+Consumes:
+- Local git branches and the pinned or own worktree its branch kind prescribes
+
+Provides:
+- A new branch with its checkout, leaving neither behind when a step fails
+- Clean-up that keeps a branch whose commits the target lacks
+
+Facts:
+- A fork resolves its base locally and fetches nothing
+- `busy` when no pi-slot is free within the machine's cap
 
 ## Directory
 

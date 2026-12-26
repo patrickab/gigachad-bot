@@ -1,6 +1,25 @@
 # `src/lib/threads/thread_workspaces.py`
 
-Which factory workspace an agent thread works in (contract thread-workspaces), and its life from start to end.
+Ties agent threads to factory workspaces and decides in which folder, and whether, each turn may run.
+
+A workspace is a git worktree on a branch of its own that the agent factory opens for a thread; without this file the backend would not know when to sync it, move a thread out of it or release it.
+
+Consumes:
+- The factory's workspace actions, run through the factory command
+- Workspace previews, the engine client and the follow-up store's locks
+
+Provides:
+- Opening a workspace with its preview and context file, and releasing one no thread got
+- The place of a turn: the worktree, or the main checkout read-only once the work merges or landed
+
+State:
+- One row per bound thread in `thread_workspaces`; a context file per workspace under the XDG state folder
+
+Facts:
+- Every message of a bound thread costs a factory command (`workspaces.get`) before it is sent
+- A sync runs only when the workspace is behind its target or holds a conflict
+- A workspace forks from the local target branch: nothing is fetched at open
+- The context file is compiled into the session's system prompt at Pi's start, so it must be final before the process starts
 
 ## Directory
 

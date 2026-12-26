@@ -6,7 +6,7 @@ It sits between the panel and agent-browser's own stream server. Pictures pass t
 
 Consumes:
 - The browser sessions adapter for stream port, control, viewport and viewer counting
-- agent-browser's local stream server with `pacing=ack`, which sends the next frame only after an acknowledgement
+- agent-browser's local stream server with `pacing=ack`, which paces its frames on acknowledgements
 
 Provides:
 - WS /browser/stream?session=<id>; server.ts serves it behind the full token
@@ -17,13 +17,13 @@ Invariants:
 - User input is forwarded only while this very socket holds control, checked again when queued messages are sent
 - Closing the socket releases the control it held and ends its count as a viewer
 - While a person holds control the stream never pauses
-- Watching alone starts no browser; only `gigachad.start` or the agent does
+- Watching alone starts no browser
 
 State:
 - Per socket: queued messages until the upstream opens, the held acknowledgement, the time of last activity, whether a browser runs
 
 Facts:
-- The pause works by holding back the client's acknowledgement once the agent has been idle for 10 s; an agent action, control change or resize sends it on
+- The pause works by holding back the client's acknowledgement once the agent has been quiet for 10 s; an agent action, control change, resize or `gigachad.resume` sends it on
 - Close code 1011 means the browser did not start or its stream port could not be reached, 1012 that a running stream ended (idle shutdown or crash)
 - Viewport sizes outside the limits are ignored silently
 - Client messages of unknown type are dropped

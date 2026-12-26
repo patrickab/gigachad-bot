@@ -1,6 +1,18 @@
 # `src/lib/threads/thread_imports.py`
 
-Threads made from old Pi and OMP session files: the `imported_threads` record and what gigachad serves from it.
+Serves threads imported from old Pi and OMP session files, and finds terminal sessions to adopt.
+
+Consumes:
+- The `imported_threads` table
+- The session file reader
+
+Provides:
+- Summaries and history of read-only imports
+- Which original sessions lists hide
+
+Facts:
+- Original files are only read, and again only after their size or time changed; a gone file yields nothing
+- A thread list needs only an original's last entry time, read from the file's end; a read-only summary parses the whole file
 
 ## Directory
 

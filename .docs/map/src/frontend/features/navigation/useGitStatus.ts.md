@@ -3,19 +3,22 @@
 Tells the sidebar which files in mounted folders have uncommitted git changes, and which folders contain them.
 
 Consumes:
-- The backend's list of changed files per root, with paths relative to that root
+- The backend's list of changed files per root (without line counts), with paths relative to that root
+- The file watch's notices of a changed git checkout
 
 Provides:
 - A lookup by absolute path: the change status of a file, `dirty` for a folder above a changed one, undefined when clean
 
 Invariants:
 - Marks keep their identity when a read finds nothing new, so unchanged reads cause no re-render
+- A slower earlier read of a root never replaces a later one
 
 State:
-- The last read marks, in memory
+- The last read marks per root, in memory
 
 Facts:
-- Reads happen when the sidebar opens, when the roots change and when the window regains focus, never on a timer
+- Reads happen when the sidebar opens, when the roots change, when the window regains focus (all roots) and when a root's checkout changes on disk (that root), never on a timer
+- Nothing is read while the page is hidden
 - A root that is no git repository or cannot be read has no marks and raises no error
 - The root folder itself is never marked, only folders below it
 

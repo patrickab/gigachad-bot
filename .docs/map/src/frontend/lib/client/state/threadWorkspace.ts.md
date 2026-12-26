@@ -2,14 +2,15 @@
 
 Shares and polls the state of an agent thread's code workspace and preview while a view watches it.
 
-No event tells when a landing, review or preview start progresses, so the state is polled. All views of a thread share one read and one poll.
+No event tells when a landing, review or preview start progresses, so the state is polled. All views of a thread share one read and one poll; the ids of threads with unmerged work are a second shared value.
 
 Consumes:
-- The thread workspace route
+- The thread workspace route and the unmerged-threads route
 
 Provides:
 - One shared workspace state per thread, which a mutation's answer can replace
 - A poll that runs while at least one caller watches; every new watcher reads at once
+- The ids of threads with unmerged work, and a fresh check of one thread that falls back to the last answer after 3 s
 
 Invariants:
 - The poll waits for a read under way and aborts it only when it is older than the hung-request bound, or on a slow host no answer would ever arrive
@@ -18,9 +19,9 @@ State:
 - One poll with its watcher count per watched thread, in module memory
 
 Facts:
-- The poll runs every 2 s while a landing, review, follow-up or preview start is under way, else every 10 s, also after a failed first read
+- The poll is per thread, one request each: every 2 s while a landing, review, follow-up or preview start is under way, else every 10 s, also after a failed first read
 - A thread without a workspace is read when a watch starts, but not polled
-- A landed or released workspace is still polled, because the next message replaces it
+- A landed or released workspace is still polled every 10 s, because the next message replaces it
 - An unchanged answer notifies nobody, so the poll schedules its next read itself
 - Visibility is not considered here: the React binding stops watching while the page is hidden or the tab is behind another
 

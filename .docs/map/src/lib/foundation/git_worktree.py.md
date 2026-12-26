@@ -1,6 +1,18 @@
 # `src/lib/foundation/git_worktree.py`
 
-Clones and their worktrees: clone, list, create, remove, and delete branches.
+Manages git clones and their worktrees: clone, list, create, remove, and delete branches.
+
+Consumes:
+- git, and the records under a clone's `.git/worktrees`
+
+Provides:
+- Clone, worktree and branch operations and their status
+
+Invariants:
+- Clones live in `~/git/<repository>`, worktrees in `~/git/worktrees/<repository>/<name>`
+
+Facts:
+- The linked worktree paths used for file access checks are read from git's records without starting git
 
 ## Directory
 

@@ -1,6 +1,20 @@
 # `src/lib/host_files/checkout_watch.py`
 
-Live reports of git checkouts whose state changed: files changed, added or removed against HEAD, a commit, a branch…
+Watches git checkouts and reports one when what git says about it changed.
+
+Serves the sidebar's git state: only folders git does not ignore are watched, and a change on disk only makes the watch ask git.
+
+Consumes:
+- `git status` and the branch refs of a checkout
+- File system events of the watched folders
+
+Provides:
+- A report per checkout whose changed files, commit or branches differ from the last look, and one when its watch starts
+
+Facts:
+- A further save of an already changed file reports nothing, since git's status stays the same
+- Each look is followed by a rest of at least 1 s and ten times what the look took
+- A checkout with more than 5000 folders is not watched
 
 ## Directory
 

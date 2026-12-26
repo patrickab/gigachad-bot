@@ -12,10 +12,10 @@
 | ---------------------------------------------------------------------- | --- |
 | [`NoteEditor.tsx`](zettelkasten/NoteEditor.tsx.md)                     | A note's whole file as text, its YAML header included, saved by the button or Ctrl/Cmd+S. |
 | [`NoteGraph.tsx`](zettelkasten/NoteGraph.tsx.md)                       | The notes as a graph: a dot per note, larger the longer its text, and a line per link. |
-| [`Zettelkasten.tsx`](zettelkasten/Zettelkasten.tsx.md)                 | The user's zettelkasten: every folder with its notes and a search, or one note to read or edit (`NoteEditor`) beside… |
+| [`Zettelkasten.tsx`](zettelkasten/Zettelkasten.tsx.md)                 | The zettelkasten window: notes by folder or as a link graph, a search, and reading or editing one note. |
 | [`noteLinks.ts`](zettelkasten/noteLinks.ts.md)                         | `[[name]]` and `[[name\|text]]` links between notes: as Markdown links the renderer draws, and which notes they connect. |
 | [`snapZettelkastenView.tsx`](zettelkasten/snapZettelkastenView.tsx.md) | The zettelkasten as a view that floats and snaps: one view for all notes, whose `path` is the open note's name, "" for… |
-| [`useZettelkasten.ts`](zettelkasten/useZettelkasten.ts.md)             | The zettelkasten's notes and folders as the window shows them, and the changes the user makes to them. |
+| [`useZettelkasten.ts`](zettelkasten/useZettelkasten.ts.md)             | Loads the zettelkasten's notes, folders and search hits, keeps them fresh and performs the user's changes. |
 
 ## Imports from
 

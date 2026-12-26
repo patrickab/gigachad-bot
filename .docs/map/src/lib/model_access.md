@@ -19,7 +19,7 @@ Backend routes and other modules of the app reach models through this package, s
 | [`ollama_models.py`](model_access/ollama_models.py.md)               | Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`. |
 | [`pi_models.py`](model_access/pi_models.py.md)                       | Pi as a model source: chats reach Pi's logins through genai-host's completion gateway. |
 | [`pi_models_json.py`](model_access/pi_models_json.py.md)             | Safely edits the provider list in Pi's model configuration file, `models.json` |
-| [`pi_session_files.py`](model_access/pi_session_files.py.md)         | Read-only transcripts of Pi and OMP session files that are not threads (contract legacy-session-transcript). |
+| [`pi_session_files.py`](model_access/pi_session_files.py.md)         | Reads Pi and OMP session files that are not threads and turns them into thread-view transcripts. |
 | [`prompt_store.py`](model_access/prompt_store.py.md)                 | Prompt store backed by the database-native ``prompt`` namespace. |
 | [`provider_usage.py`](model_access/provider_usage.py.md)             | Subscription quota usage of Pi's logins, read from genai-host's `/usage`. |
 | [`pyproject.toml`](model_access/pyproject.toml.md)                   | ? |

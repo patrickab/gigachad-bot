@@ -1,6 +1,16 @@
 # `src/frontend/features/zettelkasten/Zettelkasten.tsx`
 
-The user's zettelkasten: every folder with its notes and a search, or one note to read or edit (`NoteEditor`) beside…
+The zettelkasten window: notes by folder or as a link graph, a search, and reading or editing one note.
+
+Consumes:
+- The note library of `useZettelkasten`
+
+Provides:
+- The view for a given note or for the folders alone
+
+Facts:
+- The search field is debounced by 200 ms and takes regular expressions; a tag click searches for exactly that tag
+- Opening a note marks it as read
 
 ## Directory
 

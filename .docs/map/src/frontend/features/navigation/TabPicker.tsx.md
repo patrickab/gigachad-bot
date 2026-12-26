@@ -9,17 +9,19 @@ Consumes:
 - Agent thread rows and known repositories, for the title, checkout and last update of agent tabs
 
 Provides:
-- Opening tabs with Alt+T and closing tabs without leaving the picker; switching to a tab or its plus button closes it
+- Alt+T opens and Alt+W or Delete closes tabs without leaving the picker
 
 Invariants:
-- The order is frozen when the picker opens, so closing or opening tabs never reorders the list
+- The order is frozen when the picker opens
 - Its own Alt+T and Alt+W must stop propagation, or the tab manager's shortcuts would act too
 
 Facts:
 - Space opens on release and only when no pointer press came in between, since a held Space with a drag pans the canvas
 - Space pressed on buttons, links, terminals or text fields is left to them
-- Closing the front tab changes the front tab, which normally closes the picker; the stay-open flag keeps it open in that case
-- An agent thread's update time counts as activity too, so it includes turns from before this session
+- Closing the front tab normally closes the picker; the stay-open flag keeps it open in that case
+- An agent thread's update time counts as activity too
+- Rows are described and sorted on every render, also while the picker is closed
+- The preview follows the highlight without a delay
 
 ## Directory
 
