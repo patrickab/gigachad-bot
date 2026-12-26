@@ -2,6 +2,18 @@
 
 # 2026-12-26
 
+## ci(desktop): unpack the Tauri CLI on Windows without unzip
+
+*Interactive session*
+
+- The Windows build of the app no longer stops at its first step on GitHub. A Windows installer appears on the release page once a build passes all steps.
+
+<details><summary>What changed</summary>
+
+- `.github/actions/app-toolchain/action.yml` unpacks the Tauri CLI on Windows with the system's own `tar.exe`, because the GitHub runner has no `unzip`
+
+</details>
+
 ## feat(factory): coders ask and get answers through message pools
 
 *Brainstorm plan factory-message-pools*
