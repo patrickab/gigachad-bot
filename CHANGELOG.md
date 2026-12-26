@@ -2,6 +2,24 @@
 
 # 2026-12-26
 
+## feat(access): admit only approved logins and fix guest reconnect loop
+
+*Interactive session*
+
+- Only approved people can use gigachad: you through your host access, others when their login is in `GIGACHAD_ALLOWED_LOGINS`. Everyone else is refused and gets no account
+- Users without host access no longer see a permanent "Reconnecting", also when they open the page during a restart
+- The session list no longer misses a change made while the page is still connecting
+- The repository map opens inside the app, its separate address (port 8448) is gone. Its desktop app needs an SSH tunnel now
+
+<details><summary>What changed</summary>
+
+- `GIGACHAD_ALLOWED_LOGINS` is a comma-separated list in each host's environment file. Unset, only logins with host access get in. Restart the backend after a change
+- The page opens the live connection for agent chats only once the loaded config grants host access, and reads the session lists again when it opens. The phone pages load that config themselves and repeat a failed or hung read
+- New tests: a user without host access can chat, an unapproved login is refused on every route that needs a login and on every socket, and one user cannot read, change or delete another's chats, projects and documents
+- Two known bugs are recorded as expected failures: sending without a chosen model, and a retired model that is still selectable
+
+</details>
+
 ## feat(chat): show factory notices as quiet, readable rows
 
 *Interactive session*

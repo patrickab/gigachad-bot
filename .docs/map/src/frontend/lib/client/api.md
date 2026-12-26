@@ -98,7 +98,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`prepareWorkbench`](api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:16-18` |
 | [`saveChat`](api/projects.ts.md#interface-saveChat) | function | ×3 | ×3 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.… | `src/frontend/lib/client/api/projects.ts:82-90` |
 | [`writeBinaryDocument`](api/documents.ts.md#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:78-81` |
-| [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×2 | ×3 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`Explanation`](api/findings.ts.md#interface-Explanation) | type | ×2 | ×2 |  | `src/frontend/lib/client/api/findings.ts:13` |
 | [`FindingDetails`](api/findings.ts.md#interface-FindingDetails) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/findings.ts:12` |
 | [`FindingHead`](api/findings.ts.md#interface-FindingHead) | type | ×2 | ×9 |  | `src/frontend/lib/client/api/findings.ts:11` |
@@ -149,6 +148,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`uploadFactoryImage`](api/factory.ts.md#interface-uploadFactoryImage) | function | ×2 | ×2 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:52-57` |
 | [`writeArchitectureSource`](api/architecture.ts.md#interface-writeArchitectureSource) | function | ×2 | ×2 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/client/api/architecture.ts:33-36` |
 | [`zettelkastenNote`](api/zettelkasten.ts.md#interface-zettelkastenNote) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/zettelkasten.ts:15-17` |
+| [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×1 | ×2 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`ChatSearchHit`](api/chat.ts.md#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:103` |
 | [`ChatSearchMatch`](api/chat.ts.md#interface-ChatSearchMatch) | type | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/client/api/chat.ts:100` |
 | [`ClaudeAccounts`](api/system.ts.md#interface-ClaudeAccounts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
@@ -576,10 +576,6 @@ Resolves to the chat's new revision. With an `expectedRevision` the file no long
 export async function writeBinaryDocument(slug: string, filename: string, blob: Blob): Promise<ProjectDocument>
 ```
 
-**`ApiError`** · `src/frontend/lib/client/api/index.ts:3` · re-export · ×2 files · ×3 uses
-
-Defined in [`src/frontend/lib/client/http/request.ts`](http/request.ts.md#interface-ApiError)
-
 **`Explanation`** · `src/frontend/lib/client/api/findings.ts:13` · type · ×2 files · ×2 uses
 
 ```ts
@@ -927,6 +923,10 @@ Replaces `path` with `content`; rejected unless the model then parses without er
 ```ts
 export async function zettelkastenNote(name: string, signal?: AbortSignal): Promise<ZettelkastenNote>
 ```
+
+**`ApiError`** · `src/frontend/lib/client/api/index.ts:3` · re-export · ×1 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/http/request.ts`](http/request.ts.md#interface-ApiError)
 
 **`ChatSearchHit`** · `src/frontend/lib/client/api/chat.ts:103` · type · ×1 files · ×1 uses
 

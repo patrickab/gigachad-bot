@@ -3,7 +3,8 @@
 // - Installs the data layer's platform at module load: every `/m` page renders this screen, so its module runs before
 //   any request of the page
 // - The first screen of an app start loads the user's settings (`/api/settings`): no `SettingsProvider` runs under `/m`.
-//   A failed load leaves the ones cached in the browser
+//   A failed load leaves the ones cached in the browser. Every screen loads the backend config the same way while it is
+//   unread: the thread socket opens only once it grants host access
 // - Back returns to the phone screen before this one when there is one (`screenTrail`), so a file opened from a session leads
 //   back to it; a screen opened by its address goes to `back`
 // - Touch targets stay at least 44 px (`h-11`/`min-w-11`); safe-area insets pad the header top and the bottom edge
@@ -13,7 +14,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, type MouseEvent, type ReactNode } from "react"
 import { ChevronDown, ChevronLeft, Factory, FlaskConical, Folder, MessageSquare, Plus, type LucideIcon } from "lucide-react"
-import { configureClient } from "@/lib/client"
+import { configureClient, loadBackendConfigAtStart } from "@/lib/client"
 import { browserClientPlatform } from "@/lib/clientSetup"
 import { loadUserSettingsAtStart } from "@/lib/settings/userSettings"
 import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
@@ -52,6 +53,7 @@ export function MobileScreen({ title, subtitle, onTitle, back, actions, children
   const router = useRouter()
   useEffect(() => noteScreen(window.location.href), [])
   useEffect(loadUserSettingsAtStart, [])
+  useEffect(loadBackendConfigAtStart, [])
   const goBack = (event: MouseEvent) => {
     if (!hasScreenBefore()) return
     event.preventDefault()

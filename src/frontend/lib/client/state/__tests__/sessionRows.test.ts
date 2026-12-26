@@ -4,6 +4,7 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import type { SocketObserver } from "../../streams/threadSocket"
 import { sessionRowList, watchSessionRows } from "../sessionRows"
 import { resetResources } from "../resource"
+import { backendConfigResource } from "../resources"
 
 const backend = vi.hoisted(() => ({
   threads: new Map<string, unknown>(),
@@ -38,6 +39,7 @@ async function watchList() {
 
 beforeEach(async () => {
   Object.assign(backend, { reads: [], isOpen: true })
+  backendConfigResource.set({ host_access: true } as Parameters<typeof backendConfigResource.set>[0])
   backend.threads.clear()
   put("a", "A", 1)
   put("b", "B", 2)
@@ -75,7 +77,7 @@ it("reads the whole list for a thread it does not hold and after a dropped socke
   put("c", "C", 5)
   backend.observer!.onThreadsChanged!(["c"])
   await vi.waitFor(() => expect(titles()).toEqual(["C", "B", "A"]))
-  backend.observer!.onResync!()
+  backend.observer!.onOpen!()
   await vi.waitFor(() => expect(backend.reads).toEqual([null, null, null]))
 })
 
@@ -96,4 +98,22 @@ it("reads the whole list again when its last read could have missed an announcem
   backend.observer!.onThreadsChanged!(["a"])
   await vi.waitFor(() => expect(titles()).toEqual(["B changed unheard", "A"]))
   expect(backend.reads).toEqual([null, null])
+})
+
+it("shows a change made before the config granted the socket, whether the socket opens then or was open already", async () => {
+  for (const wasOpen of [false, true]) {
+    resetResources()
+    Object.assign(backend, { observer: null, isOpen: wasOpen })
+    put("a", "A", 1)
+    await watchList()
+    expect(backend.observer).toBeNull()
+    put("a", "A changed unheard", 7)
+    backendConfigResource.set({ host_access: true } as Parameters<typeof backendConfigResource.set>[0])
+    if (!wasOpen) {
+      backend.isOpen = true
+      backend.observer!.onOpen!()
+    }
+    await vi.waitFor(() => expect(titles()).toEqual(["A changed unheard", "B"]))
+    for (const stop of stops) stop()
+  }
 })
