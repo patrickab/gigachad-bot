@@ -2,6 +2,7 @@
 
 How coding work runs in the background here: a request becomes a commit that passed checks and review, without anyone
 watching. Read the first three sections for the picture, the rest when you change something.
+What the factory is, in one picture: [its README](../packages/agent-factory/README.md).
 How plans, goals, links and waves work together, from approval to landing: [planning](../packages/agent-factory/.docs/planning.md). This runbook does not repeat it.
 Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map: `.docs/module-map.md`.
 
@@ -12,8 +13,8 @@ Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map:
 - **A wave** is a set of tasks declared together. They build on one central branch, are reviewed once as a whole (a task declared with `review: true` also on its own, before it merges), and merge
   into the target branch as a whole, as one merge commit that keeps their commits.
 - **A central branch** collects work and lands on its target as a whole: a plan, a wave and a session's workspace each have
-  one. Its checkout is a **central worktree** (a wave has none), a coder's own copy a **task worktree**. Terms and how
-  the three differ: the header of `packages/agent-factory/src/central-worktree/central.ts`.
+  one. Its checkout is a **central worktree** (a wave has none), a coder's own copy a **task worktree**. How they relate
+  and differ: [central branches](../packages/agent-factory/.docs/central-worktree.md).
 - **Nothing merges unchecked**: quick checks after every coder turn, a task's own tests at its merge, and before a wave lands one review of its whole change, then the whole suite on what was approved.
 - **gigachad is a thin client.** The factory is a package of its own and runs with or without gigachad. gigachad adds
   the board, the settings dialog, previews and a revert on removal.
@@ -102,9 +103,9 @@ fails and its summary goes back to the coder.
 
 | List in `factory.yaml` | When | Here |
 |---|---|---|
-| `gates` | after every coder turn; on a session's central worktree, uncommitted, before it lands, where its verdict blocks nothing | `gates.sh --changed --reuse --fix lint types`: repairs the changed files, then checks them |
-| `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's central branch | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) nothing but the test files it changed |
-| `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved; not for a wave that changes no file of a target tip known green); a task outside a wave at its merge; in the background [after a session landed](#workspace-threads) | `gates.sh --reuse`, then `gates.sh --changed --reuse desktop` |
+| `gates` | after every coder turn of a wave's task; at the merge of a task outside a wave; on a session's central worktree, uncommitted, before it lands, where its verdict blocks nothing | `gates.sh --changed --reuse --fix lint types`: repairs the changed files, then checks them |
+| `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's central branch, a task outside a wave (after `gates`) | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) nothing but the test files it changed |
+| `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved; not for a wave that changes no file of a target tip known green); in the background [after a session landed](#workspace-threads) | `gates.sh --reuse`, then `gates.sh --changed --reuse desktop` |
 
 ```mermaid
 flowchart LR
@@ -636,24 +637,15 @@ thread-workspaces).
     cannot be selected; a workspace opened for a start that failed is released again
   - Forks and side questions share their origin's workspace; only the thread it was opened for releases it
   - The binding of thread to workspace lives in the backend's database, never in the factory
-- **Keeping up with the target**: the factory keeps every workspace up to the branch it lands on, whichever branch that is
-  (`syncDependents` in `packages/agent-factory/src/central-worktree/sync.ts`). A merge, never a rebase: commits the agent knows keep their ids
-  - A repository branch's commit is merged only once its gates passed; a plan's central branch hands on its tip as it is in a
-    run started at the plan's target. Only a conflict with a commit that may be merged is told to an agent
-  - Started by a wave's, plan's or task's landing and by a passed proof (`targetMoved`), which a session's landing gets
-    from its full run. The backend reports a target that moved otherwise, e.g. by
-    a commit in the main checkout, within about 30 seconds (`report_moved_targets` in `src/lib/threads/workspace_follow_ups.py`)
-  - A run started at a branch reaches every plan, wave and workspace below it, also a workspace on a plan's central branch
-  - A branch whose sync fails is logged and holds back no other branch
-  - A resting workspace is synced at once, one in a turn by its own session at the end of a step: never while a tool runs,
-    nor while changes are staged.
-    A turn holds a lock for that (`workspace-turns.ts`), taken by the factory's Pi extension
-  - A move while it was busy (a turn, a review) is caught up once it rests (`catchUp`)
-  - A session without that extension, or started before a release with it, is synced only when a message starts its turn
+- **Keeping up with the target**: the factory merges what passed its checks into every workspace
+  ([when and how](../packages/agent-factory/.docs/central-worktree.md#keeping-up-to-date)). What gigachad adds:
+  - The backend reports a target that moved without the factory, e.g. by a commit in the main checkout, within about 30
+    seconds (`report_moved_targets` in `src/lib/threads/workspace_follow_ups.py`)
+  - A session without the factory's Pi extension, or started before a release with it, is synced only when a message
+    starts its turn
   - A conflict goes to the agent: between two steps of its turn, in the next prompt or, on an idle thread, as a turn of its
     own that only resolves it (`tell_conflicts`); told again only for
     a further file or when it comes back after being resolved
-  - Further commits of the target wait while conflict markers are left in the worktree
 - **Review and merge on request** (`src/lib/threads/workspace_follow_ups.py`): the user says so in the chat, and the agent calls its
   tools `review_fix_merge` and `merge_now` (`genai-host/src/tools/workspace.ts`), or clicks the popover's buttons. The backend
   carries on with no browser open and after a restart

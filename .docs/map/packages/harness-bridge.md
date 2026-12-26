@@ -26,6 +26,7 @@ For a thread, the package merges global, role, project, agent and per-thread set
 
 | Name                                               | Description |
 | -------------------------------------------------- | --- |
+| [`.docs/`](harness-bridge/.docs.md)                | Hand-written explanation of how agents message each other through harness-bridge's message pools. |
 | [`docs/`](harness-bridge/docs.md)                  | Background reading on harness-bridge's Pi engine: why it is built as it is and which Pi behaviour it depends on. |
 | [`src/`](harness-bridge/src.md)                    | Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work. |
 | [`.gitignore`](harness-bridge/.gitignore.md)       | Keeps the installed dependencies of the harness-bridge package out of git. |

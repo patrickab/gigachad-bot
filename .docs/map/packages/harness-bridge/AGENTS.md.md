@@ -11,6 +11,7 @@ Provides:
 - The boundary rule for consumers: gigachad-bot and agent-factory import no engine types, this package's contract holds what they need
 - The boundary rule inside the Pi adapter: client and service share only `src/pi/wire/`, where operations are declared, and client files import nothing of `service/`, except that `src/pi/extraModules.ts` takes types from it
 - The check command for the package: `factory/gates.sh packages` runs its types and tests
+- The rule to read `.docs/message-pools.md` before changing the message pools and to keep it current
 
 ## Directory
 

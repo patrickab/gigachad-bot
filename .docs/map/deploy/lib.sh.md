@@ -15,7 +15,7 @@ Provides:
 - The shell's one resolver of gigachad's state folder and of Pi's agent folder, each following its environment variable
 - Stopping a process tree gracefully, then by force, without hanging on a stuck process
 - One install of the root bun workspace at a time, only when node_modules is missing or older than the root manifest, genai-host's manifest or the lockfile
-- A frontend install under the packages.lock of the checkout's git folder, which a deploy waits for before it copies the packages
+- Installs of the frontend and of the root workspace under the packages.lock of the checkout's git folder, which copies of the main checkout's packages wait for
 - The gateway address and gateway-only token in the environment of the Pi engine
 - The mapping from changed paths to the areas to redeploy: backend, genai-host, factory, frontend, heavy-jobs
 - One install command for the heavy jobs' environment (src/heavy_jobs/.venv) of a given checkout, used by the backend's launcher and the deploy
@@ -38,6 +38,8 @@ Facts:
 - A changed deploy/addresses.json redeploys backend, genai-host and frontend
 - Production and development PostgreSQL each have their own password variable; no environment variable overrides address or port
 - A change below src/heavy_jobs/ is an area of its own, heavy-jobs, that restarts nothing: its programs start from the checkout for each job
+- Production is a worktree with a git folder of its own, so its launchers take another packages.lock than the main checkout's and never wait for the deploy that restarts them
+- The workspace install skips packages.lock in a checkout without git
 
 ## Directory
 
